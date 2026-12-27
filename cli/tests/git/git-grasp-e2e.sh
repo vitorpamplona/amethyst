@@ -360,7 +360,8 @@ MIRROR2="http://$HOST:$PORT2/$M_NPUB/mirror.git"
 # The second server isn't running yet, so it hears of neither event.
 RADDR="$(M git announce --name mirror --d mirror --grasp "$RELAY,$RELAY2" --earliest-commit "$ROOT" | jq -r .address)"
 need raddr "$RADDR"
-M git state "$RADDR" --head main --branch "main=$ROOT" >/dev/null
+assert_refused 'amy_rc m git state "$RADDR" --head main --branch "main=$ROOT"' '"timeout".*allow-stale' state.relay_down "no state is signed while a relay of the repository can't say whether there is a newer one"
+M git state "$RADDR" --head main --branch "main=$ROOT" --allow-stale >/dev/null
 g -C "$WORK" push -q "$MIRROR" "$ROOT:refs/heads/main" >>"$LOG_FILE" 2>&1
 DOWN="$(M git status "$RADDR")"
 info "status: $DOWN"
@@ -382,6 +383,34 @@ assert_eq "$(g -C "$STATE_DIR/two" remote | wc -l | tr -d ' ')" "2" clone.two_se
 kill "${PIDS[2]}" 2>/dev/null; wait "${PIDS[2]}" 2>/dev/null
 ONE_DOWN="$(in_dir "$STATE_DIR/two" c git fetch)"
 assert_eq "$(echo "$ONE_DOWN" | jq -r '[.servers[].fetched] | sort | join(" ")')" "false true" fetch.one_down "one server down does not stop a fetch"
+assert_eq "$(echo "$ONE_DOWN" | jq -r .stale)" "true" fetch.one_down_stale "but its state may not be the newest, and the result says so"
+assert_eq "$(g -C "$STATE_DIR/two" rev-parse nostr-state/main)" "$ROOT" fetch.one_down_tips "and the signed tips stay"
+assert_refused '(cd "$STATE_DIR/two" && amy_rc m git state "$RADDR" --branch "next=$ROOT")' '"timeout"' state.one_down "a state is not changed while one of them is silent"
+M git state "$RADDR" --branch "next=$ROOT" --allow-stale >/dev/null
+assert_eq "$(M fetch --kind 30618 --author "$M_NPUB" --relay "$RELAY" | jq -r '[.events[] | select(.tags[] | .[0]=="d" and .[1]=="mirror") | .tags[] | .[0] | select(startswith("refs/heads/"))] | sort | join(" ")')" "refs/heads/main refs/heads/next" state.allow_stale "--allow-stale adds to the newest state known"
+
+# =============================================================================
+banner "a clone that fails takes only its own files along"
+EVIL="$STATE_DIR/evil"
+g init -q -b main "$EVIL"
+mkdir -p "$STATE_DIR/box/victim"
+printf 'mine\n' >"$STATE_DIR/box/victim/notes"
+ln -s ../victim "$EVIL/a-link"
+ln -s .. "$EVIL/up"
+printf '* filter=boom\n' >"$EVIL/.gitattributes"
+printf 'x\n' >"$EVIL/z"
+g -C "$EVIL" add -A
+g -C "$EVIL" commit -qm "links"
+ETIP="$(g -C "$EVIL" rev-parse HEAD)"
+EURL="$HTTP/$M_NPUB/evil.git"
+EADDR="$(M git announce --name evil --d evil --clone "$EURL" --relay "$RELAY" --earliest-commit "$ETIP" | jq -r .address)"
+need eaddr "$EADDR"
+assert_refused 'amy_rc c git clone "$EADDR" "$STATE_DIR/box/none" --relay "$RELAY"' "no_signed_state" clone.no_state "a repository without a signed state isn't cloned as if it were verified"
+M git state "$EADDR" --head main --branch "main=$ETIP" --relay "$RELAY" >/dev/null
+g -C "$EVIL" push -q "$EURL" main:main >>"$LOG_FILE" 2>&1
+printf '[filter "boom"]\n\tsmudge = false\n\trequired = true\n' >"$STATE_DIR/boom.gitconfig"
+assert_refused 'GIT_CONFIG_GLOBAL="$STATE_DIR/boom.gitconfig" amy_rc c git clone "$EADDR" "$STATE_DIR/box/dst" --relay "$RELAY"' "git_failed" clone.failed_checkout "a checkout that fails fails the clone"
+assert_eq "$(cd "$STATE_DIR/box" && find . -mindepth 1 | sort | tr '\n' ' ')" "./victim ./victim/notes " clone.links_kept "which leaves nothing behind, and what the repository's links point at untouched"
 
 # =============================================================================
 banner "private repository (GRASP-08)"

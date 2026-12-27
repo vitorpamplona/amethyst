@@ -60,6 +60,7 @@ object GitMergeCommand {
         val ref = args.positional(0, "pr-or-patch-id")
         val itemRef = GitItemRef.of(args, ref)
         val confirm = args.bool("yes")
+        val allowStale = args.bool("allow-stale")
         RawEventSupport.rejectUnknown(args)
 
         return Context.open(dataDir).use { ctx ->
@@ -73,10 +74,12 @@ object GitMergeCommand {
 
             // What threads onto the item: revisions, cover notes and renames (and a series' patches).
             val threadFilter = Filter(kinds = listOf(GitPatchEvent.KIND, GitPullRequestEvent.KIND, GitCoverNoteEvent.KIND, LabelEvent.KIND), tags = mapOf("e" to listOf(item.id)))
-            val repo = GitSupport.load(ctx, locator, args, withStates = true, extraFilters = listOf(threadFilter))
+            val repo = GitSupport.load(ctx, locator, args, withStates = true, extraFilters = listOf(threadFilter), stateIdleMs = GitSupport.CURRENT_STATE_IDLE_MS)
             val membership = repo.membership ?: return@use Output.error("not_found", "no announcement for ${repoAddress.toValue()}")
             val me = ctx.identity.pubKeyHex
             if (!membership.isMaintainer(me)) return@use Output.error("not_maintainer", "only a confirmed maintainer can merge")
+            // A merge signs a new state; its plan only reads this one.
+            if (confirm) GitSupport.requireCurrent(repo.state, allowStale)
             val repoRelays = repo.relays
             val authority = repo.authority
             val threaded = ctx.store.query<Event>(threadFilter)
@@ -101,7 +104,7 @@ object GitMergeCommand {
                     updatesOf = { pr -> sourceEvents.filterIsInstance<GitPullRequestUpdateEvent>().filter { it.parentPullRequestId() == pr.id } },
                     repository = repoAddress,
                     announcements = membership.confirmedAnnouncements,
-                    states = repo.states,
+                    states = listOfNotNull(repo.state.signed?.event),
                     authority = authority,
                     authorName = GitItems.nameOf(ctx, item.pubKey),
                     relayHint = repoRelays.firstOrNull(),
@@ -136,7 +139,7 @@ object GitMergeCommand {
                     "servers" to ready.targets.map { it.cloneUrl },
                     "not_grasp" to ready.otherClones,
                     "merged_from" to inputs.source.id,
-                )
+                ) + repo.staleField
             if (!confirm) {
                 Output.emit(plan + mapOf("merged" to false, "hint" to "pass --yes to sign the state, push and mark it merged"))
                 return@use 0

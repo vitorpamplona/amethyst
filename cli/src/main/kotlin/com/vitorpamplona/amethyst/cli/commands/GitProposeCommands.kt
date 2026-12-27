@@ -31,7 +31,6 @@ import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposalHost
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposalResult
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposalTarget
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposals
-import com.vitorpamplona.amethyst.commons.nip34Git.state.GitSignedState
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
@@ -108,7 +107,7 @@ object GitProposeCommands {
                 lead,
                 lead.relaysNorm().firstOrNull() ?: repo.relays.firstOrNull(),
                 repo.confirmed,
-                GitSignedState.latest(repo.states),
+                repo.state.signed,
                 GitMergeTargets.of(repo.confirmed),
             )
         val me = ctx.identity.pubKeyHex

@@ -20,6 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.nip34Git.local
 
+import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
+import com.vitorpamplona.quartz.utils.Log
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.nio.file.Files
 
@@ -125,7 +129,7 @@ class LocalGitPatches(
                 }
             work(files, scratch)
         } finally {
-            scratch.deleteRecursively()
+            if (!FileSystem.SYSTEM.deleteRecursivelyQuietly(scratch.toOkioPath())) Log.w("LocalGitPatches") { "could not delete $scratch" }
         }
     }
 }

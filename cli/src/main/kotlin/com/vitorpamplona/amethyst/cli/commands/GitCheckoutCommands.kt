@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.nip34Git.local.GitCloneFolder
 import com.vitorpamplona.amethyst.commons.nip34Git.local.GitManagedRemote
 import com.vitorpamplona.amethyst.commons.nip34Git.local.GitManagedRemotes
 import com.vitorpamplona.amethyst.commons.nip34Git.local.GitRepositoryName
@@ -33,11 +34,12 @@ import com.vitorpamplona.amethyst.commons.nip34Git.local.GitServerFetch
 import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitCheckout
 import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitRepository
 import com.vitorpamplona.amethyst.commons.nip34Git.local.fetchAll
+import com.vitorpamplona.amethyst.commons.nip34Git.local.fetchFirst
 import com.vitorpamplona.amethyst.commons.nip34Git.local.orThrow
-import com.vitorpamplona.amethyst.commons.nip34Git.state.GitSignedState
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpAuth
 import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
 import java.io.File
+import java.io.IOException
 
 /**
  * `amy git clone|fetch|pull` — a local checkout of a Nostr repository, moved by the user's own `git`:
@@ -69,7 +71,7 @@ object GitCheckoutCommands {
                 "branches" to signed.branches.map { mapOf("name" to it.name, "commit" to it.commit, "present" to it.present) },
                 "tags" to signed.tags.map { mapOf("name" to it.name, "oid" to it.oid, "outcome" to it.outcome.name.lowercase()) },
                 "unsigned_tags" to signed.unsignedTags,
-            ) + (if (repo.stale || !repo.statesServed) mapOf("stale" to true) else emptyMap())
+            ) + repo.staleField
     }
 
     /** Signs a new header for each git process: it is good for a minute only, and git can't renew it. */
@@ -100,8 +102,8 @@ object GitCheckoutCommands {
             }
         if (servers.isEmpty()) throw GitFailure("no_servers", "${repo.address.toValue()} names no http(s) git server to fetch from")
         val plan = local.reconcileRemotes(servers.filter { GitManagedRemotes.isManaged(it.name) })
-        val results = local.fetchAll(servers, timeoutSeconds, GitLocal.watched, authorization(ctx, repo))
-        val signed = local.recordSigned(GitSignedState.latest(repo.states)?.event, force)
+        val results = local.fetchAll(servers, timeoutSeconds, GitLocal.watched, authorization = authorization(ctx, repo))
+        val signed = local.recordSigned(repo.state.signed?.event, force)
         return Fetched(results, signed, plan.add.map { it.name }, plan.remove)
     }
 
@@ -160,7 +162,7 @@ object GitCheckoutCommands {
             val repo = GitSupport.load(ctx, locator, args, withStates = true)
             repo.requireLead(place.repository.text)
             val fetched = fetchInto(ctx, repo, place.local, timeout, force)
-            val result = fetched.fields(repo, GitSignedState.latest(repo.states)?.event)
+            val result = fetched.fields(repo, repo.state.signed?.event)
             if (!fetched.anyServed) return Output.error("unreachable", "no git server of the repository answered", result)
             warn(fetched)
             Output.emit(result)
@@ -190,8 +192,15 @@ object GitCheckoutCommands {
 
         val local = place.local
         val current = local.currentBranch()
+        val named = refspec?.substringAfter(':', "")?.ifEmpty { null }
+        // Before anything is fetched. A branch that isn't checked out only moves its ref, whatever goes on in the files.
+        if (named == null || named == current || current == null) {
+            local.unfinished()?.let {
+                return Output.error("merge_in_progress", "${place.root} has an unfinished $it: finish or end it first (`git status` says how), then pull", mapOf("operation" to it, "conflicts" to local.conflictedFiles()))
+            }
+        }
         val into =
-            refspec?.substringAfter(':', "")?.ifEmpty { null } ?: current
+            named ?: current
                 ?: return Output.error("bad_args", "no branch is checked out: name one with REMOTE:LOCAL")
         val from = refspec?.substringBefore(':')?.ifEmpty { null } ?: local.config("branch.$into.merge")?.removePrefix("refs/heads/") ?: into
         listOf(into, from).firstOrNull { !local.isBranchName(it) }?.let { return Output.error("bad_args", "'$it' is not a branch name") }
@@ -205,7 +214,7 @@ object GitCheckoutCommands {
             mustBelong(place, locator)
             val repo = GitSupport.load(ctx, locator, args, withStates = true)
             repo.requireLead(place.repository.text)
-            val state = GitSignedState.latest(repo.states) ?: return Output.error("not_found", "the maintainers signed no state, so there is no commit to pull")
+            val state = repo.state.signed ?: return Output.error(if (repo.state.isCurrent) "not_found" else "timeout", noState(repo) + ", so there is no commit to pull")
             val commit = state.commitFor(from) ?: return Output.error("not_found", "the maintainers signed no branch $from", mapOf("branches" to state.event.branches().map { it.shortName }))
             val fetched = fetchInto(ctx, repo, local, timeout, force = false)
             warn(fetched)
@@ -230,11 +239,13 @@ object GitCheckoutCommands {
                     "strategy" to outcome,
                     "updated" to (before != after),
                     "servers" to servers,
-                ) + (if (repo.stale || !repo.statesServed) mapOf("stale" to true) else emptyMap()),
+                ) + repo.staleField,
             )
             return 0
         }
     }
+
+    private fun noState(repo: GitSupport.LoadedRepository) = if (repo.state.isCurrent) "the maintainers signed no state" else "not every relay of the repository answered, and the others have no signed state"
 
     /** Merges or rebases the checked out branch, and returns what it did. A conflict stays in the files for the user. */
     private fun moveCurrent(
@@ -314,20 +325,19 @@ object GitCheckoutCommands {
         // Before anything is made: a missing git leaves nothing behind.
         GitLocal.git.version
 
-        val isNew = !dir.exists()
-        if (isNew && !dir.mkdirs()) return Output.error("bad_args", "could not create $dir")
-        var done = false
+        val folderMade =
+            try {
+                GitCloneFolder.open(dir, GitLocal.git)
+            } catch (e: IOException) {
+                return Output.error("bad_args", e.message)
+            }
         try {
             val result = if (url != null) cloneUrl(dir, url, timeout) else cloneRepository(dataDir, args, dir, source, checkNotNull(name), timeout, unverified)
-            done = true
+            folderMade.keep()
             Output.emit(result)
             return 0
         } finally {
-            // Only what this run made: the folder was new, or empty.
-            if (!done) {
-                dir.listFiles().orEmpty().forEach { it.deleteRecursively() }
-                if (isNew && !dir.delete() && dir.exists()) Output.warn("[git] could not remove $dir")
-            }
+            if (!folderMade.undo()) Output.warn("[git] could not remove all of the unfinished clone in $dir")
         }
     }
 
@@ -345,7 +355,10 @@ object GitCheckoutCommands {
             val git = GitLocal.git
             val repo = GitSupport.load(ctx, GitRepoArg.locator(ctx, name), args, withStates = true)
             val lead = repo.requireLead(source)
-            val state = GitSignedState.latest(repo.states)
+            val state = repo.state.signed
+            if (state == null && !unverified) {
+                throw GitFailure(if (repo.state.isCurrent) "no_signed_state" else "timeout", "${noState(repo)}, so nothing says which commit is right (--unverified checks out what the servers have)")
+            }
             val wanted = GitManagedRemotes.wanted(lead, repo.confirmed)
             if (wanted.isEmpty()) throw GitFailure("no_servers", "${repo.address.toValue()} names no http(s) git server to clone from")
             val sha256 =
@@ -360,18 +373,11 @@ object GitCheckoutCommands {
             // On GRASP servers every one is fetched; plain hosts hold copies, so the first that answers is `origin`.
             val servers = ArrayList<GitServerFetch>()
             if (wanted.first().name.startsWith(GitManagedRemotes.PLAIN)) {
-                for (mirror in wanted) {
-                    val origin = GitManagedRemote(ORIGIN, mirror.url)
-                    val fetched = local.fetchAll(listOf(origin), timeout, GitLocal.watched).single()
-                    servers += fetched
-                    if (fetched.error == null) {
-                        local.addRemote(origin)
-                        break
-                    }
-                }
+                servers += local.fetchFirst(wanted.map { GitManagedRemote(ORIGIN, it.url) }, timeout, GitLocal.watched).tried
+                servers.firstOrNull { it.error == null }?.let { local.addRemote(it.remote) }
             } else {
                 local.reconcileRemotes(wanted)
-                servers += local.fetchAll(wanted, timeout, GitLocal.watched, headers)
+                servers += local.fetchAll(wanted, timeout, GitLocal.watched, authorization = headers)
             }
             val serverFields = servers.map { mapOf("remote" to it.remote.name, "url" to it.remote.url, "fetched" to (it.error == null), "error" to it.error) }
             val answered = servers.filter { it.error == null }.map { it.remote }
@@ -390,6 +396,13 @@ object GitCheckoutCommands {
                 )
             }
             val tip = here ?: branch?.let { name -> answered.firstNotNullOfOrNull { local.commitOf("refs/remotes/${it.name}/$name") } }
+            if (branch != null && expected == null && tip != null && !unverified) {
+                throw GitFailure(
+                    "signed_commit_missing",
+                    "the maintainers signed no commit for $branch (--unverified checks out what the servers have)",
+                    mapOf("branch" to branch, "servers" to serverFields),
+                )
+            }
             if (here == null && tip != null) Output.warn("[git] the maintainers signed no commit for $branch that a server has: this is what a server says, unverified")
             if (branch != null && tip != null) local.checkOut(branch, tip, answered.first())
             LocalGitCheckout(git).write(dir, lead)
@@ -403,7 +416,7 @@ object GitCheckoutCommands {
                 "remotes" to local.remotes().keys.sorted(),
                 "servers" to serverFields,
                 "tags" to signed.tags.map { mapOf("name" to it.name, "oid" to it.oid, "outcome" to it.outcome.name.lowercase()) },
-            ) + (if (repo.stale || !repo.statesServed) mapOf("stale" to true) else emptyMap())
+            ) + repo.staleField
         }
 
     /** A git server's own URL: nobody signed anything about it. */

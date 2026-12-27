@@ -134,7 +134,9 @@ echo "hello" >"$INITREPO/README.md"
 git -C "$INITREPO" add README.md
 git -C "$INITREPO" commit -qm "initial commit"
 ROOT_COMMIT="$(git -C "$INITREPO" rev-list --max-parents=0 --first-parent HEAD | tail -1)"
-INIT="$(M git init --repo "$INITREPO" --relay "$RELAY_URL")"
+# With no remote, no --clone and no GRASP list there is no server to announce, and amy picks none by itself.
+assert_eq "$(M_error git init --repo "$INITREPO" --relay "$RELAY_URL" | jq -r .error)" "no_servers" init.no_server "without a server it publishes nothing"
+INIT="$(M git init --repo "$INITREPO" --relay "$RELAY_URL" --no-grasp)"
 info "init: $INIT"
 assert_eq "$(echo "$INIT" | jq -r '.from_git_repo')" "true" init.from_git "init derived fields from the git repo"
 assert_nonempty "$(echo "$INIT" | jq -r '.name')" init.name "repo name derived"
@@ -169,7 +171,7 @@ assert_eq "$(git -C "$QUIETREPO" config nostr.repo; ls "$QUIETREPO/nip34.json" 2
 SHALLOWREPO="$(mk_home)/shallowrepo"
 git clone -q --depth 1 "file://$INITREPO" "$SHALLOWREPO" 2>/dev/null || git clone -q --depth 1 "$INITREPO" "$SHALLOWREPO"
 if [[ "$(git -C "$SHALLOWREPO" rev-parse --is-shallow-repository)" == "true" ]]; then
-  SINIT="$(M git init --repo "$SHALLOWREPO" --d shallow-test --relay "$RELAY_URL")"
+  SINIT="$(M git init --repo "$SHALLOWREPO" --d shallow-test --no-grasp --relay "$RELAY_URL")"
   assert_eq "$(echo "$SINIT" | jq -r '.earliest_commit')" "null" init.shallow_euc "shallow clone omits the euc (no wrong identity)"
 else
   skip_msg "could not create a shallow clone for init.shallow_euc"

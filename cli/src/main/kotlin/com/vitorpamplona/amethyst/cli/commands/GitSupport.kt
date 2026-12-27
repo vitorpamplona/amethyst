@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
+import com.vitorpamplona.amethyst.commons.nip34Git.state.GitCurrentState
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -185,12 +186,10 @@ object GitSupport {
         val membership: GitRepositoryMembership?,
         /** Where its events are read: the relays asked for the announcement plus those the confirmed announcements name. */
         val relays: Set<NormalizedRelayUrl>,
-        /** The maintainers' states as its relays returned them now; as stored only when none answered. */
-        val states: List<GitRepositoryStateEvent>,
-        /** Every state of the maintainers this machine holds, one that no relay took included: for dating a new one after it. */
-        val storedStates: List<GitRepositoryStateEvent>,
-        /** Whether any relay answered when asked for the states (or the verb's own filters). Without one a newer state may have been missed. */
-        val statesServed: Boolean,
+        /** The maintainers' newest state, and whether it is sure to be the current one. */
+        val state: GitCurrentState,
+        /** The relays that answered when asked for the states (or the verb's own filters). */
+        val statesAnswered: Set<NormalizedRelayUrl>,
         val authority: GitAuthority,
         /** No relay answered for the announcement: this is the copy in the store, which may be old. */
         val stale: Boolean,
@@ -210,14 +209,17 @@ object GitSupport {
         /** The NIP-98 signer for a private repository's git requests, else null. */
         fun httpAuth(ctx: Context): GitHttpAuth? = if (isPrivate) GitHttpAuth(ctx.signer) else null
 
-        /** `stale: true` for the result of a verb that had to use the stored announcement. */
-        val staleField: Map<String, Any?> get() = if (stale) mapOf("stale" to true) else emptyMap()
+        /** `stale: true` for the result of a verb that had to use the stored announcement, or a state that may not be the current one. */
+        val staleField: Map<String, Any?> get() = if (stale || !state.isCurrent) mapOf("stale" to true) else emptyMap()
 
         fun requireLead(text: String): GitRepositoryEvent = lead ?: throw GitFailure("not_found", "no repository announcement found for $text")
     }
 
     /** Small queries: a relay quiet this long has nothing more to send. */
     const val RELAY_IDLE_MS = 3_000L
+
+    /** Longer for a verb that signs a new state over the current one: it is refused without every relay's answer. */
+    const val CURRENT_STATE_IDLE_MS = 10_000L
 
     /**
      * Loads the repository at [locator] as it is on relays now: the stored copy counts only when no
@@ -233,6 +235,7 @@ object GitSupport {
         args: Args,
         withStates: Boolean = false,
         extraFilters: List<Filter> = emptyList(),
+        stateIdleMs: Long = RELAY_IDLE_MS,
     ): LoadedRepository {
         val address = locator.address
         val leadFilter = Filter(kinds = listOf(GitRepositoryEvent.KIND), authors = listOf(address.pubKeyHex), tags = mapOf("d" to listOf(address.dTag)))
@@ -245,10 +248,13 @@ object GitSupport {
         val seen = ArrayList<Pair<NormalizedRelayUrl, Event>>()
         val answered = HashSet<NormalizedRelayUrl>()
 
-        suspend fun ask(filters: Map<NormalizedRelayUrl, List<Filter>>): FetchAllResult =
-            ctx.drainResult(filters, RELAY_IDLE_MS).also {
+        suspend fun ask(
+            filters: Map<NormalizedRelayUrl, List<Filter>>,
+            idleMs: Long = RELAY_IDLE_MS,
+        ): FetchAllResult =
+            ctx.drainResult(filters, idleMs).also {
                 seen += it.events
-                answered += it.doneReasons.filterValues { reason -> reason == EOSE }.keys
+                answered += it.answered()
             }
 
         val flag = RawEventSupport.relayFlag(args)
@@ -265,33 +271,30 @@ object GitSupport {
         }
         val lead = byAuthor[address.pubKeyHex]
         val membership = membershipOf(byAuthor)
-        val relays = asked + membership?.confirmedAnnouncements.orEmpty().flatMap { it.relaysNorm() }
+        val ownRelays = membership?.confirmedAnnouncements.orEmpty().flatMapTo(LinkedHashSet()) { it.relaysNorm() }
+        val relays = asked + ownRelays
         val stale = lead != null && !served
         if (stale) Output.warn("[git] no relay answered for ${address.toValue()}: using the copy stored here, which may be old")
 
         val stateFilter = membership?.let { Filter(kinds = listOf(GitRepositoryStateEvent.KIND), authors = it.confirmedMaintainers, tags = mapOf("d" to listOf(address.dTag))) }
         val more = listOfNotNull(stateFilter.takeIf { withStates }) + extraFilters
-        val result = if (more.isEmpty()) null else ask(relays.associateWith { more })
-        val stored = if (withStates && stateFilter != null) ctx.store.query<GitRepositoryStateEvent>(stateFilter) else emptyList()
-        val statesServed = result?.anyRelayServed == true
+        val result = if (more.isEmpty()) null else ask(relays.associateWith { more }, stateIdleMs)
+        val statesAnswered = result?.answered().orEmpty()
+        val state =
+            if (withStates && stateFilter != null) {
+                GitCurrentState.of(statesIn(seen, stateFilter), ctx.store.query<GitRepositoryStateEvent>(stateFilter), ownRelays, statesAnswered)
+            } else {
+                GitCurrentState.NOT_ASKED
+            }
+        if (!state.isCurrent && !stale) Output.warn("[git] ${whyNotCurrent(state)}: what the maintainers signed may be newer than what is used here")
         return LoadedRepository(
             address = address,
             lead = lead,
             announcements = byAuthor,
             membership = membership,
             relays = relays,
-            states =
-                if (statesServed) {
-                    result.events
-                        .map { it.second }
-                        .filterIsInstance<GitRepositoryStateEvent>()
-                        .filter { stateFilter?.match(it) == true }
-                        .distinctBy { it.id }
-                } else {
-                    stored
-                },
-            storedStates = stored,
-            statesServed = statesServed,
+            state = state,
+            statesAnswered = statesAnswered,
             authority = GitAuthority.of(mapOf(address.dTag to byAuthor)),
             stale = stale,
             seen = seen,
@@ -300,6 +303,38 @@ object GitSupport {
     }
 
     private const val EOSE = "eose"
+
+    private fun FetchAllResult.answered(): Set<NormalizedRelayUrl> = doneReasons.filterValues { it == EOSE }.keys
+
+    /** The states among [events] that [filter] asks for, each with its relay. */
+    fun statesIn(
+        events: List<Pair<NormalizedRelayUrl, Event>>,
+        filter: Filter,
+    ): List<Pair<NormalizedRelayUrl, GitRepositoryStateEvent>> = events.mapNotNull { (relay, event) -> (event as? GitRepositoryStateEvent)?.takeIf(filter::match)?.let { relay to it } }
+
+    private fun whyNotCurrent(state: GitCurrentState): String =
+        when {
+            state.silentRelays.isNotEmpty() -> "no answer from ${state.silentRelays.joinToString(", ") { it.url }}"
+            state.unanswered -> "no relay answered with the signed state"
+            else -> "the newest state known here (${state.signed?.event?.id?.take(8)}…) is on none of the repository's relays"
+        }
+
+    /**
+     * Stops a verb that signs a new state over [state] when that may not be the current one: the new
+     * one would drop every branch and tag signed since. [allowStale] is the user's word that it is fine.
+     */
+    fun requireCurrent(
+        state: GitCurrentState,
+        allowStale: Boolean,
+    ) {
+        if (state.isCurrent || allowStale) return
+        val remedy = if (state.undelivered && state.silentRelays.isEmpty() && !state.unanswered) "send it with `amy git sync`" else "try again"
+        throw GitFailure(
+            "timeout",
+            "${whyNotCurrent(state)}, and a state signed now could undo what was signed since: $remedy, or pass --allow-stale to build on what is known",
+            mapOf("silent_relays" to state.silentRelays.map { it.url }, "newest_known_state" to state.signed?.event?.id),
+        )
+    }
 
     /**
      * Parse a `--flag name=commit,other=commit` CSV of `key=value` pairs (used

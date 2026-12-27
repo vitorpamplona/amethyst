@@ -22,12 +22,14 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
+import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
 import com.vitorpamplona.amethyst.commons.nip34Git.pr.GitPatchSeries
 import com.vitorpamplona.amethyst.commons.nip34Git.pr.GitPullRequestRevisions
 import com.vitorpamplona.amethyst.commons.nip34Git.pr.GitPullRequestTip
 import com.vitorpamplona.amethyst.commons.nip34Git.status.GitStatuses
 import com.vitorpamplona.amethyst.commons.nip34Git.title.GitItemTitles
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.ChunkedRelayReader
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
@@ -73,18 +75,41 @@ object GitItems {
         repo: GitSupport.LoadedRepository,
         kinds: List<Int>,
         limit: Int,
+        reader: ChunkedRelayReader = ChunkedRelayReader(repo.relays),
     ): Fetched {
         val coordinates = repo.authority.coordinatesToTag(repo.address).map { it.toValue() }
         val filter = Filter(kinds = kinds, tags = mapOf("a" to coordinates), limit = limit)
         var served = false
-        val events = ctx.drainAllPages(repo.relays.associateWith { listOf(filter) }, idleTimeoutMs = READ_TIMEOUT_MS, onRelayResult = { _, result -> if (result.end in ANSWERED) served = true })
+        val events = reader.read(listOf(listOf(filter))) { asked -> pages(ctx, reader, asked) { if (it.end in ANSWERED) served = true } }
         val items =
             events
-                .map { it.second }
                 .filter { it.kind in kinds }
                 .distinctBy { it.id }
                 .sortedByDescending { it.createdAt }
         return Fetched(items.take(limit), served || items.isNotEmpty())
+    }
+
+    /** Every page of [filters]; a relay that lets one time out is no more asked by [reader]. */
+    private suspend fun pages(
+        ctx: Context,
+        reader: ChunkedRelayReader,
+        filters: Map<NormalizedRelayUrl, List<Filter>>,
+        onResult: (PagedFetchResult) -> Unit = {},
+    ): List<Event> =
+        ctx
+            .drainAllPages(
+                filters,
+                idleTimeoutMs = READ_TIMEOUT_MS,
+                onRelayResult = { relay, result ->
+                    if (result.end in SILENT) reader.giveUpOn(relay)
+                    onResult(result)
+                },
+            ).map { it.second }
+
+    /** Says which relays' statuses and comments a list may lack. */
+    fun warnSilent(reader: ChunkedRelayReader) {
+        val silent = reader.gaveUpOn
+        if (silent.isNotEmpty()) Output.warn("[git] no answer from ${silent.joinToString(", ") { it.url }}: what only they have is missing here")
     }
 
     /** What is threaded onto some items: their statuses, renames and labels by `e`, their comments and PR updates by `E`. */
@@ -126,19 +151,18 @@ object GitItems {
     @Suppress("DEPRECATION") // legacy kind:1622 replies still arrive.
     suspend fun threadsOf(
         ctx: Context,
-        relays: Set<NormalizedRelayUrl>,
+        reader: ChunkedRelayReader,
         items: List<Event>,
         authority: GitAuthority,
     ): Threads {
-        val events =
-            items.map { it.id }.chunked(ID_CHUNK).flatMap { ids ->
-                val filters =
-                    listOf(
-                        Filter(kinds = STATUS_KINDS + listOf(LabelEvent.KIND, GitReplyEvent.KIND), tags = mapOf("e" to ids)),
-                        Filter(kinds = listOf(CommentEvent.KIND, GitPullRequestUpdateEvent.KIND), tags = mapOf("E" to ids)),
-                    )
-                ctx.drainAllPages(relays.associateWith { filters }, idleTimeoutMs = READ_TIMEOUT_MS).map { it.second }
+        val filters =
+            items.map { it.id }.chunked(ID_CHUNK).map { ids ->
+                listOf(
+                    Filter(kinds = STATUS_KINDS + listOf(LabelEvent.KIND, GitReplyEvent.KIND), tags = mapOf("e" to ids)),
+                    Filter(kinds = listOf(CommentEvent.KIND, GitPullRequestUpdateEvent.KIND), tags = mapOf("E" to ids)),
+                )
             }
+        val events = reader.read(filters) { asked -> pages(ctx, reader, asked) }
         return Threads(events.distinctBy { it.id }, authority)
     }
 
@@ -238,6 +262,7 @@ object GitItems {
     }
 
     private val ANSWERED = setOf(PagedFetchResult.End.DRAINED, PagedFetchResult.End.LIMIT_REACHED)
+    private val SILENT = setOf(PagedFetchResult.End.IDLE, PagedFetchResult.End.CANNOT_CONNECT)
     private const val MAX_SERIES_ROUNDS = 64
     private const val NAMES_CHUNK = 100
     private const val SHORT_ID = 8

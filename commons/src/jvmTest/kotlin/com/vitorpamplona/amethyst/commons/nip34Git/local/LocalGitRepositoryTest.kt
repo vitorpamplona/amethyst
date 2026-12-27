@@ -20,9 +20,14 @@
  */
 package com.vitorpamplona.amethyst.commons.nip34Git.local
 
+import com.sun.net.httpserver.HttpServer
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
+import kotlinx.coroutines.runBlocking
 import java.io.File
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.ServerSocket
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -179,6 +184,139 @@ class LocalGitRepositoryTest {
         assertEquals(two, repository.commitOf("refs/tags/mine"))
     }
 
+    /** A relay that didn't answer looks the same as a repository without a state: neither says a branch was dropped. */
+    @Test
+    fun withoutAStateNothingRecordedIsDropped() {
+        val repository = repository()
+        val tip = commit(repository, "a", "1")
+        repository.recordSigned(state("refs/heads/main" to tip, "refs/heads/dev" to tip))
+        repository.recordSigned(null)
+        assertEquals(tip, repository.commitOf("nostr-state/main"))
+        assertEquals(tip, repository.commitOf("nostr-state/dev"))
+    }
+
+    /** Releases are named with dots, and each cost a git process on every fetch. */
+    @Test
+    fun manyTagsTakeAFewCommands() {
+        val repository = repository()
+        val tip = commit(repository, "a", "1")
+        var commands = 0
+        val counting =
+            LocalGitRepository(
+                { dir, args, network, input ->
+                    commands++
+                    git.run(dir, args, network, input)
+                },
+                repository.dir,
+            )
+        val tags = state(*Array(200) { "refs/tags/v1.$it.0" to tip })
+        assertEquals(setOf("CREATED"), counting.recordSigned(tags).tags.mapTo(HashSet()) { it.outcome.name })
+        assertEquals(setOf("CURRENT"), counting.recordSigned(tags).tags.mapTo(HashSet()) { it.outcome.name })
+        assertTrue(commands < 20, "$commands commands")
+    }
+
+    @Test
+    fun namesGitRefusesStayRefused() {
+        val repository = repository()
+        val tip = commit(repository, "a", "1")
+        val bad = listOf("a..b", "a.", ".a", "a.lock", "b.lock/c", "a//b", "a b", "a~1", "x.")
+        val signed = repository.recordSigned(state(*bad.map { "refs/tags/$it" to tip }.toTypedArray(), "refs/tags/v1.0" to tip))
+        assertEquals(bad.map { it to "INVALID" } + ("v1.0" to "CREATED"), signed.tags.map { it.name to it.outcome.name })
+        assertEquals("v1.0", run(repository.dir, "tag"))
+    }
+
+    /** A name from an event may be as long as the event. */
+    @Test
+    fun aVeryLongNameIsJudgedToo() {
+        val repository = repository()
+        val tip = commit(repository, "a", "1")
+        repository.recordSigned(state("refs/tags/v1.0" to tip, "refs/tags/" + "a/".repeat(30_000) + "a" to tip))
+        assertEquals("v1.0", run(repository.dir, "tag"))
+    }
+
+    // --- fetching
+
+    /** Takes connections and never answers. */
+    private fun <T> withSilentServer(work: (GitManagedRemote) -> T): T = ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { work(GitManagedRemote("nip34/grasp/silent", "http://127.0.0.1:${it.localPort}/app.git")) }
+
+    /** [source] over git's plain-file HTTP. */
+    private fun <T> withServerOf(
+        source: LocalGitRepository,
+        work: (GitManagedRemote) -> T,
+    ): T {
+        run(source.dir, "update-server-info")
+        val root = File(source.dir, ".git")
+        val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
+        server.createContext("/app.git/") { exchange ->
+            val file = File(root, exchange.requestURI.path.removePrefix("/app.git/"))
+            val bytes = if (file.isFile) file.readBytes() else null
+            exchange.sendResponseHeaders(if (bytes == null) 404 else 200, bytes?.size?.toLong()?.takeIf { it > 0 } ?: -1)
+            if (bytes != null) exchange.responseBody.write(bytes)
+            exchange.close()
+        }
+        server.start()
+        return try {
+            work(GitManagedRemote("nip34/grasp/live", "http://127.0.0.1:${server.address.port}/app.git"))
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    private val direct = LocalGit(direct = true)
+
+    @Test
+    fun aSilentServerDoesNotHoldUpAClone() {
+        val source = repository("source")
+        val tip = commit(source, "a", "1")
+        val target = LocalGitRepository(direct, repository("target").dir)
+        withServerOf(source) { live ->
+            withSilentServer { silent ->
+                val began = System.nanoTime()
+                val fetched = runBlocking { target.fetchAll(listOf(silent, live), patience = GitPatience(tryNextMillis = 300, giveUpMillis = 60_000)) }
+                assertEquals(listOf(silent.name, live.name), fetched.map { it.remote.name })
+                assertNotNull(fetched[0].error)
+                assertNull(fetched[1].error)
+                assertEquals(tip, target.commitOf("refs/remotes/${live.name}/main"))
+                assertTrue(System.nanoTime() - began < 20_000_000_000)
+            }
+        }
+    }
+
+    @Test
+    fun aServerThatNeverSaysAnythingIsGivenUpOn() {
+        val target = LocalGitRepository(direct, repository("target").dir)
+        commit(repository("other"), "a", "1")
+        withSilentServer { silent ->
+            val fetched = runBlocking { target.fetchAll(listOf(silent), patience = GitPatience(tryNextMillis = 100, giveUpMillis = 1_000)) }
+            assertEquals("sent nothing for 1s", fetched.single().error)
+        }
+    }
+
+    /** The first server that works is enough: the next one isn't bothered. */
+    @Test
+    fun aServerThatAnswersIsTheOnlyOneAsked() {
+        val source = repository("source")
+        commit(source, "a", "1")
+        val target = LocalGitRepository(direct, repository("target").dir)
+        withServerOf(source) { live ->
+            withSilentServer { silent ->
+                val first = runBlocking { target.fetchFirst(listOf(live, silent)) }
+                assertEquals(listOf(live), first.tried.map { it.remote })
+                assertEquals(listOf(silent), first.untried)
+            }
+        }
+    }
+
+    @Test
+    fun aRewriteToAnotherTransportIsNamed() {
+        val repository = repository()
+        run(repository.dir, "config", "url.ssh://git@127.0.0.1/.insteadOf", "http://127.0.0.1:1/")
+        val output = runBlocking { LocalGitRepository(direct, repository.dir).fetch(GitManagedRemote("nip34/grasp/x", "http://127.0.0.1:1/app.git")) }
+        assertFalse(output.ok)
+        assertTrue("url.ssh://git@127.0.0.1/.insteadOf=http://127.0.0.1:1/" in output.reason(), output.reason())
+        assertTrue("over ssh" in output.reason(), output.reason())
+    }
+
     // --- branches
 
     @Test
@@ -206,7 +344,16 @@ class LocalGitRepositoryTest {
         assertFalse(repository.integrate(theirs, LocalGitRepository.Strategy.FF_ONLY).ok)
         assertFalse(repository.integrate(theirs, LocalGitRepository.Strategy.MERGE).ok)
         assertEquals(listOf("a"), repository.conflictedFiles())
+        assertEquals("merge", repository.unfinished())
         assertEquals(mine, repository.commitOf("HEAD"))
+
+        run(repository.dir, "merge", "--abort")
+        assertNull(repository.unfinished())
+        assertFalse(repository.integrate(theirs, LocalGitRepository.Strategy.REBASE).ok)
+        assertEquals("rebase", repository.unfinished())
+        run(repository.dir, "rebase", "--abort")
+        assertFalse(git.run(repository.dir, "cherry-pick", theirs).ok)
+        assertEquals("cherry-pick", repository.unfinished())
     }
 
     // --- the checkout's name

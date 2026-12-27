@@ -32,7 +32,6 @@ import com.vitorpamplona.amethyst.commons.nip34Git.local.GitMissingException
 import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitCheckout
 import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitRepository
 import com.vitorpamplona.amethyst.commons.nip34Git.settings.GitRepositorySettings
-import com.vitorpamplona.amethyst.commons.nip34Git.state.GitSignedState
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip34Git.git.GitSmartHttpTransport
 import com.vitorpamplona.quartz.nip34Git.git.OkHttpGitTransport
@@ -67,7 +66,7 @@ object GitHealthCommands {
     ): Judged {
         val repo = GitSupport.load(ctx, repoArg.resolve(ctx), args, withStates = true)
         repo.requireLead(repoArg.text)
-        val state = GitSignedState.latest(repo.states)?.event
+        val state = repo.state.signed?.event
         val auth = if (ctx.anonymous) null else repo.httpAuth(ctx)
         val transport = GitSmartHttpTransport(OkHttpGitTransport { ctx.okhttp }, auth)
         val advertised =
@@ -152,7 +151,7 @@ object GitHealthCommands {
                     "healthy" to judged.servers.all { it.isHealthy },
                     "servers" to judged.servers.map(::summary),
                     "checkout" to checkoutOf(args, repo, repoArg.source)?.let { checkoutSummary(it, judged.state, lead) },
-                ) + (if (repo.stale || !repo.statesServed) mapOf("stale" to true) else emptyMap()),
+                ) + repo.staleField,
             )
             return 0
         }
@@ -254,7 +253,7 @@ object GitHealthCommands {
                     "accepted" to taken,
                     "servers" to servers,
                     "config_differs" to differing,
-                ) + announced + (if (fetched == null) emptyMap() else mapOf("fetched" to fetched)) + (if (repo.stale || !repo.statesServed) mapOf("stale" to true) else emptyMap())
+                ) + announced + (if (fetched == null) emptyMap() else mapOf("fetched" to fetched)) + repo.staleField
             if (!dryRun && asked > 0 && taken == 0) return Output.error("rejected", "no server took the events it lacks", result)
             Output.emit(result)
             return 0

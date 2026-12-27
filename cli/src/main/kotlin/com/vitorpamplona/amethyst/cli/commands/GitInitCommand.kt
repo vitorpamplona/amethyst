@@ -30,7 +30,6 @@ import com.vitorpamplona.amethyst.commons.nip34Git.local.GitSafety
 import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitCheckout
 import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitRepository
 import com.vitorpamplona.amethyst.commons.nip34Git.state.GitRepositoryRefs
-import com.vitorpamplona.amethyst.commons.nip34Git.state.GitSignedState
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.state.tags.RefTag
 import java.io.File
@@ -61,9 +60,12 @@ object GitInitCommand {
         val noState = args.bool("no-state")
         val noLocal = args.bool("no-local")
         val noGrasp = args.bool("no-grasp")
+        val defaultGrasp = args.bool("default-grasp")
         val gitInit = args.bool("git-init")
+        val allowStale = args.bool("allow-stale")
         val announcer = GitAnnouncer.of(args)
         if (noGrasp && args.listFlag("grasp").isNotEmpty()) return Output.error("bad_args", "--grasp and --no-grasp exclude each other")
+        if (defaultGrasp && (noGrasp || args.listFlag("grasp").isNotEmpty())) return Output.error("bad_args", "--default-grasp excludes --grasp and --no-grasp")
         RawEventSupport.rejectUnknown(args)
 
         val git = GitLocal.git
@@ -89,7 +91,7 @@ object GitInitCommand {
             val identifier = identifierFlag ?: named?.identifier ?: GitRepositoryEvent.suggestIdentifier(name)
             val earliestCommit = local?.let { earliestCommitOf(it, warn = earliestCommitFlag == null) }
 
-            val derived = GitAnnouncer.Derived(name, local?.config("remote.origin.url")?.let(::publicCloneUrl), earliestCommit, pickServers = !noGrasp)
+            val derived = GitAnnouncer.Derived(name, local?.config("remote.origin.url")?.let(::publicCloneUrl), earliestCommit, pickServers = !noGrasp, allowDefaultServers = defaultGrasp)
             val announced = announcer.announce(ctx, args, identifier, derived)
             val event = announced.event
             RawEventSupport.publishGuard(announced.ack, event.id)?.let { return it }
@@ -103,7 +105,7 @@ object GitInitCommand {
                     "from_git_repo" to (root != null),
                 )
             result.putAll(announced.fields)
-            if (!noState && local != null) result.putAll(publishFirstState(ctx, args, local, announced, announcer.replace))
+            if (!noState && local != null) result.putAll(publishFirstState(ctx, args, local, announced, announcer.replace, allowStale))
             if (!noLocal && root != null && local != null) result.putAll(rememberIn(checkout, root, local, event))
             Output.emit(result + RawEventSupport.ackFields(announced.ack))
             return 0
@@ -130,28 +132,29 @@ object GitInitCommand {
         return commit
     }
 
-    /** Signs this checkout's branches and tags as the repository's state, unless its maintainers already signed one. */
+    /** Signs this checkout's branches and tags as the repository's state, unless its maintainers already signed one, or may have. */
     private suspend fun publishFirstState(
         ctx: Context,
         args: Args,
         local: LocalGitRepository,
         announced: GitAnnouncer.Announced,
         replace: Boolean,
+        allowStale: Boolean,
     ): Map<String, Any?> {
         val event = announced.event
         val refs = local.publishableRefs()
         if (refs.isEmpty()) return emptyMap()
-        val repo = GitSupport.load(ctx, RepoLocator(event.address(), event.relaysNorm().toSet()), args, withStates = true)
-        val signed = GitSignedState.latest(repo.states)
+        val repo = GitSupport.load(ctx, RepoLocator(event.address(), event.relaysNorm().toSet()), args, withStates = true, stateIdleMs = GitSupport.CURRENT_STATE_IDLE_MS)
+        val signed = repo.state.signed
         if (signed != null && !replace) {
             Output.warn("[git init] the maintainers already signed a state (${signed.event.id.take(8)}…): left as it is. Change refs in it with `amy git state`.")
-            return emptyMap()
+            return mapOf("state_skipped" to "already_signed")
         }
-        if (!repo.statesServed && !replace) {
-            Output.warn("[git init] no relay answered whether a state is already signed, so none was published. Run this again, or use `amy git state`.")
-            return emptyMap()
+        if (!repo.state.isCurrent && !replace && !allowStale) {
+            Output.warn("[git init] not every relay of the repository answered whether a state is already signed, so none was published. Run this again, or pass --allow-stale.")
+            return mapOf("state_skipped" to "timeout")
         }
-        val latest = (repo.states + repo.storedStates).maxOfOrNull { it.createdAt } ?: 0
+        val latest = signed?.event?.createdAt ?: 0
         val head = local.currentBranch()
         val state = ctx.signer.sign(GitRepositoryRefs.edit(null, event.dTag(), refs.associate { it.name to it.commit }, head, notBefore = latest))
         // Surface the state publish result separately (state_*) rather than

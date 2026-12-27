@@ -298,7 +298,8 @@ Suite notes:
 - **`git/git-grasp-e2e.sh`** does the same with real git objects, against `amy serve --git-root` (a
   relay that is also a dev GRASP server): signed pushes, `pr --source`, `edit` and `merge`, then a
   checkout (`git clone`, `fetch`, `pull` with a rebase and a conflict, an unsigned tag, a signed
-  commit no server has), `git status` and `git sync` with a second server that was down, and a private
+  commit no server has), `git status` and `git sync` with a second server that was down (and a
+  `git state` refused while it is), and a private
   repository. It takes three ports from `--port N`; nothing leaves the machine.
 
 The Marmot harnesses come in two flavours, same scenarios:

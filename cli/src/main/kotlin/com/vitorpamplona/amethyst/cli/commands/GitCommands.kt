@@ -24,12 +24,13 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.nip34Git.DEFAULT_GRASP_SERVERS
 import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
 import com.vitorpamplona.amethyst.commons.nip34Git.local.GitCommandException
 import com.vitorpamplona.amethyst.commons.nip34Git.local.GitMissingException
 import com.vitorpamplona.amethyst.commons.nip34Git.local.GitRepositoryName
+import com.vitorpamplona.amethyst.commons.nip34Git.state.GitCurrentState
 import com.vitorpamplona.amethyst.commons.nip34Git.state.GitRepositoryRefs
-import com.vitorpamplona.amethyst.commons.nip34Git.state.GitSignedState
 import com.vitorpamplona.amethyst.commons.nip34Git.state.PEELED_SUFFIX
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -63,11 +64,13 @@ object GitCommands {
         |Repository:
         |  git init [--name N] [--description D]          bootstrap a repo from the local git checkout
         |      [--clone URL[,URL]] [--grasp HOST[,HOST]]    (derives name/clone/earliest-commit/state via
-        |      [--no-grasp] [--no-state] [--no-local]       `git`; publishes 30617 + the first 30618). With
-        |      [--git-init] [--repo PATH] [--d ID]          neither a remote nor --clone it takes your GRASP
-        |      [--web …] [--relay …] [--maintainer …]       servers (kind 10317, else amy's defaults).
-        |      [--hashtag …] [--earliest-commit C]          --no-local leaves the checkout's git config,
-        |      [--private] [--personal-fork] [--replace]    remotes and nip34.json alone
+        |      [--default-grasp|--no-grasp] [--no-state]    `git`; publishes 30617 + the first 30618). With
+        |      [--no-local] [--git-init] [--repo PATH]      neither a remote nor --clone it takes your GRASP
+        |      [--web …] [--relay …] [--maintainer …]       servers (kind 10317); without a list, name one or
+        |      [--hashtag …] [--earliest-commit C]          pass --default-grasp for the public servers
+        |      [--d ID] [--private] [--personal-fork]       @DEFAULTS@.
+        |      [--replace] [--allow-stale]                  --no-local leaves the checkout's git config,
+        |                                                   remotes and nip34.json alone
         |  git announce --name N [--description D]        publish a kind:30617 repo announcement
         |      [--clone URL[,URL]] [--web URL[,URL]]       (--d / --identifier sets the identifier;
         |      [--relay URL[,URL]] [--maintainer HEX[,]]    defaults to name)
@@ -80,7 +83,9 @@ object GitCommands {
         |  git state REPO|IDENTIFIER                       change refs in the signed state (kind 30618);
         |      [--head BRANCH] [--branch name=commit[,…]]   the ones you don't name are kept
         |      [--tag name=commit[,…]]
-        |      [--remove REF[,REF]] | [--replace]           (--replace: only the refs you name)
+        |      [--remove REF[,REF]] | [--replace]           (--replace: only the refs you name). Refused with
+        |      [--allow-stale]                              `timeout` unless every relay of the repo answers:
+        |                                                   --allow-stale builds on the newest state known
         |  git list [USER]                                list a user's repo announcements (default self)
         |  git show [REPO]                                print one repo announcement
         |  git status [REPO]                              per GRASP server: is the announcement, the state
@@ -91,7 +96,8 @@ object GitCommands {
         |
         |A local checkout (runs your `git`, 2.32 or newer):
         |  git clone REPO|URL [DIR]                       clone from the repo's servers and check out the
-        |      [--unverified] [--timeout SECONDS]           commit its maintainers signed
+        |      [--unverified] [--timeout SECONDS]           commit its maintainers signed (--unverified:
+        |                                                   what the servers have, when none is signed)
         |  git fetch [REPO] [--force] [--timeout SECONDS] fetch every GRASP server; the signed branch tips
         |                                                   become nostr-state/<branch>, signed tags tags
         |  git pull [REMOTE[:LOCAL]] [--rebase]           fetch, then merge or rebase onto the commit the
@@ -118,7 +124,7 @@ object GitCommands {
         |                                                   leaves a conflict to resolve, --mark-applied
         |                                                   publishes the applied status
         |  git merge PR_OR_PATCH_ID [--yes]               merge it on the repo's GRASP servers (merge
-        |                                                   commit; without --yes only prints the plan)
+        |      [--allow-stale]                              commit; without --yes only prints the plan)
         |  git pr REPO --commit TIP --clone URL[,URL]     publish a kind:1618 pull request [DESC|-]
         |      [--file PATH: the description]
         |      [--subject S] [--branch-name N] [--merge-base C] [--label L[,L]]
@@ -148,7 +154,7 @@ object GitCommands {
         |relays (else your outbox). A GRASP server that took commits from `pr`, `edit` or `merge` still
         |gets the event on its own relay, or it would drop them; init and announce always reach every
         |relay the announcement lists.
-        """.trimMargin()
+        """.trimMargin().replace("@DEFAULTS@", DEFAULT_GRASP_SERVERS.joinToString(" and "))
 
     suspend fun dispatch(
         dataDir: DataDir,
@@ -232,8 +238,8 @@ object GitCommands {
 
     /**
      * `amy git state REPO|IDENTIFIER` — changes the refs it names in the maintainers' signed state and
-     * keeps the rest. The base is the newest state the repository's relays return now: one stored
-     * here may never have been published, and one that no relay could be asked about may be newer.
+     * keeps the rest. The base is the newest state known, and only when every relay of the repository
+     * says there is none newer ([GitSupport.requireCurrent]).
      */
     private suspend fun state(
         dataDir: DataDir,
@@ -249,6 +255,7 @@ object GitCommands {
         val tags = GitSupport.keyValueCsv(args, "tag")
         val removed = args.listFlag("remove")
         val replace = args.bool("replace")
+        val allowStale = args.bool("allow-stale")
         RawEventSupport.rejectUnknown(args)
         if (branches.isEmpty() && tags.isEmpty() && newHead == null && removed.isEmpty()) {
             return Output.error("bad_args", "git state needs at least one --branch, --tag, --remove or --head")
@@ -261,17 +268,16 @@ object GitCommands {
             val locator = repoArg?.resolve(ctx) ?: RepoLocator(Address(GitRepositoryEvent.KIND, me, ownIdentifier.orEmpty()))
             val dTag = locator.address.dTag
             val mine = Filter(kinds = listOf(GitRepositoryStateEvent.KIND), authors = listOf(me), tags = mapOf("d" to listOf(dTag)))
-            val repo = GitSupport.load(ctx, locator, args, withStates = true, extraFilters = listOf(mine))
-            if (!repo.statesServed && !replace) {
-                return Output.error("timeout", "no relay of the repository answered with its current state, and changing an old one would undo what was signed since: try again, or pass --replace")
-            }
+            val repo = GitSupport.load(ctx, locator, args, withStates = true, extraFilters = listOf(mine), stateIdleMs = GitSupport.CURRENT_STATE_IDLE_MS)
+            val myStates = ctx.store.query<GitRepositoryStateEvent>(mine)
+            // Without an announcement nobody else is known to maintain it: the caller's own state is the one.
+            val current = if (repo.lead == null) GitCurrentState.of(GitSupport.statesIn(repo.seen, mine), myStates, emptySet(), repo.statesAnswered) else repo.state
+            GitSupport.requireCurrent(current, allowStale || replace)
             if (repo.membership?.isMaintainer(me) == false) {
                 Output.warn("[git] you are not a confirmed maintainer of ${repo.address.toValue()}: its readers and servers ignore a state you sign")
             }
-            // Without an announcement nobody else is known to maintain it: the caller's own state is the one.
-            val states = if (repo.lead == null) repo.served.filterIsInstance<GitRepositoryStateEvent>().filter { it.pubKey == me } else repo.states
-            val previous = GitSignedState.latest(states)?.event
-            val latest = (states + repo.storedStates + ctx.store.query<GitRepositoryStateEvent>(mine)).maxOfOrNull { it.createdAt } ?: 0
+            val previous = current.signed?.event
+            val latest = (myStates + listOfNotNull(previous)).maxOfOrNull { it.createdAt } ?: 0
             val before = previous?.refs().orEmpty().associate { it.name to it.commit }
 
             val unknown = ArrayList<String>()
@@ -302,7 +308,7 @@ object GitCommands {
                     "changed" to after.keys.filter { before[it] != after[it] },
                     "removed" to before.keys.filter { it !in after },
                     "refs" to after.keys.count { !it.endsWith(PEELED_SUFFIX) },
-                ) + repo.staleField + RawEventSupport.ackFields(ack),
+                ) + (if (repo.stale || !current.isCurrent) mapOf("stale" to true) else emptyMap()) + RawEventSupport.ackFields(ack),
             )
             return 0
         }

@@ -425,9 +425,9 @@ that took commits from `pr`, `edit` or `merge` still gets the event on its own r
 
 | Command | What it does |
 |---|---|
-| `amy git init [--name N] [--description D] [--clone URL[,URL]] [--grasp HOST[,HOST]\|--no-grasp] [--relay URL[,URL]] [--web …] [--maintainer …] [--hashtag …] [--no-state] [--no-local] [--git-init] [--replace] [--repo PATH] [--d ID]` | Announce the local git checkout (like `ngit init`): derives name, clone URL and earliest-unique-commit with `git`, publishes the kind:30617 announcement and, when there is no signed state yet, the first kind:30618. With neither a git remote nor `--clone`, it uses your GRASP servers (kind 10317, else amy's defaults; `grasp_source` says which; `--no-grasp` opts out). It writes the repository's name and its GRASP remotes to the checkout unless `--no-local`. `--git-init` creates the git repository first. |
+| `amy git init [--name N] [--description D] [--clone URL[,URL]] [--grasp HOST[,HOST]\|--default-grasp\|--no-grasp] [--relay URL[,URL]] [--web …] [--maintainer …] [--hashtag …] [--no-state] [--no-local] [--git-init] [--replace] [--allow-stale] [--repo PATH] [--d ID]` | Announce the local git checkout (like `ngit init`): derives name, clone URL and earliest-unique-commit with `git`, publishes the kind:30617 announcement and, when there is no signed state yet, the first kind:30618. With neither a git remote nor `--clone`, it uses your GRASP servers (kind 10317). If you have no such list it stops with `no_servers` and publishes nothing: name a server with `--grasp`, pass `--default-grasp` for the public ones (relay.ngit.dev and gitnostr.com), or `--no-grasp` for none; `grasp_source` says which were used. `state_skipped` says why no state was signed: `already_signed`, or `timeout` when a relay of the repository did not answer whether there is one. It writes the repository's name and its GRASP remotes to the checkout unless `--no-local`. `--git-init` creates the git repository first. |
 | `amy git announce --name N [--description D] [--clone URL[,URL]] [--web URL[,URL]] [--relay URL[,URL]] [--grasp URL[,URL]] [--maintainer USER[,USER]] [--hashtag T[,T]] [--earliest-commit C] [--personal-fork] [--private] [--replace] [--d ID]` | Publish a kind:30617 announcement by hand, no local repo needed. `--grasp` adds GRASP servers (clone URL + relay), `--private` marks it private. |
-| `amy git state [REPO\|IDENTIFIER] [--head BRANCH] [--branch name=commit[,…]] [--tag name=commit[,…]] [--remove REF[,REF]] [--replace]` | Change refs in the signed state (kind:30618). Refs you don't name are kept; `--replace` signs only the ones you name. |
+| `amy git state [REPO\|IDENTIFIER] [--head BRANCH] [--branch name=commit[,…]] [--tag name=commit[,…]] [--remove REF[,REF]] [--replace] [--allow-stale]` | Change refs in the signed state (kind:30618). Refs you don't name are kept; `--replace` signs only the ones you name. See "The current state" below for `--allow-stale`. |
 | `amy git list [USER]` | List a user's repo announcements (defaults to self). |
 | `amy git show [REPO]` | Print one repo announcement. |
 | `amy git status [REPO]` | For each GRASP server: whether its relay has the newest announcement and state (`current`, `outdated`, `missing`, `unreachable`), and whether each signed branch and tag is there (`synced`, `behind`, `not_pushed`). In a checkout, also how far your branch is from the signed one. |
@@ -440,13 +440,20 @@ add to it, `--clone`, `--web`, `--maintainer` and `--hashtag` replace that one l
 URLs stay), and everything you don't name is kept. When nothing changes, the signed event is sent again
 (`unchanged: true`). `--replace` writes it anew from the flags.
 
+**The current state.** A signed state replaces the whole list of branches and tags, so one signed on top
+of an old state drops what was signed since. `git state` and `git merge --yes` therefore stop with
+`timeout` (exit 124) unless every relay the maintainers' announcements name answered and one of them has
+the newest state known here; `silent_relays` lists the others. When the newest one is only on this
+machine, `git sync` sends it. `--allow-stale` builds on the newest state known all the same. Commands
+that only read go on, and add `stale: true` to their result.
+
 **A local checkout** (runs your own `git`, 2.32 or newer)
 
 | Command | What it does |
 |---|---|
-| `amy git clone REPO\|URL [DIR] [--unverified] [--timeout SECONDS]` | Clone from the repository's servers and check out the commit its maintainers signed. Fails with `signed_commit_missing` when no server has it; `--unverified` checks out what the servers have (`verified: false`). An `http(s)` URL clones without Nostr. |
+| `amy git clone REPO\|URL [DIR] [--unverified] [--timeout SECONDS]` | Clone from the repository's servers and check out the commit its maintainers signed. Fails with `signed_commit_missing` when no server has it, and with `no_signed_state` when they signed none; `--unverified` checks out what the servers have (`verified: false`). An `http(s)` URL clones without Nostr. A clone that fails or is interrupted leaves nothing behind. |
 | `amy git fetch [REPO] [--force] [--timeout SECONDS]` | Fetch every GRASP server (remotes `nip34/grasp/<host>`, as nak names them). The signed branch tips become `nostr-state/<branch>`, and a tag reaches your tags only when it is the signed one. `--force` replaces a tag of yours that differs. Your own branches and remotes are never touched. |
-| `amy git pull [REMOTE[:LOCAL]] [--rebase\|--ff-only\|--ff\|--no-ff] [--timeout SECONDS]` | `fetch`, then merge or rebase onto the signed commit. Without a flag your `pull.rebase`/`pull.ff` settings decide, else fast-forward only (`not_fast_forward` when it can't). A conflict is left in the files for you to resolve (`merge_conflict`). |
+| `amy git pull [REMOTE[:LOCAL]] [--rebase\|--ff-only\|--ff\|--no-ff] [--timeout SECONDS]` | `fetch`, then merge or rebase onto the signed commit. Without a flag your `pull.rebase`/`pull.ff` settings decide, else fast-forward only (`not_fast_forward` when it can't). A conflict is left in the files for you to resolve (`merge_conflict`). It refuses to start (`merge_in_progress`) while a merge, rebase or cherry-pick of yours is unfinished. |
 
 **Read repository content** (git smart-HTTP v2, read-only — needs a reachable git host)
 
@@ -486,7 +493,7 @@ Private repositories you are a member of are read with your account. `--ref` tak
 | `amy git resolve COMMENT` | Mark an inline-review thread resolved (a kind:1111 reply, the app's inline review). |
 | `amy git open TARGET [MSG]` | Publish a kind:1630 status (open / reopen / ready-for-review). |
 | `amy git applied TARGET [MSG] [--merge-commit C] [--commit C[,C]] [--patch ID[,ID]]` | Publish a kind:1631 status (applied / merged / resolved). Aliases: `merged`, `resolved`. |
-| `amy git merge PR_OR_PATCH [--yes]` | Merge a pull request or patch series on the repository's GRASP servers, as gitworkshop does: a merge commit (or the patches applied to the tip), the signed kind:30618 state published to each server's relay, the push, then a kind:1631 status naming the merge commit. Without `--yes` it prints the plan. Needs every clone URL to be a GRASP server and you to be a confirmed maintainer. |
+| `amy git merge PR_OR_PATCH [--yes] [--allow-stale]` | Merge a pull request or patch series on the repository's GRASP servers, as gitworkshop does: a merge commit (or the patches applied to the tip), the signed kind:30618 state published to each server's relay, the push, then a kind:1631 status naming the merge commit. Without `--yes` it prints the plan. Needs every clone URL to be a GRASP server and you to be a confirmed maintainer. |
 | `amy git close TARGET [MSG]` | Publish a kind:1632 status (closed). |
 | `amy git draft TARGET [MSG]` | Publish a kind:1633 status (draft). |
 

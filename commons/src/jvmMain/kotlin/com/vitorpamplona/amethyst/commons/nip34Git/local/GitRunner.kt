@@ -91,7 +91,30 @@ class GitNetwork(
     val timeoutSeconds: Long? = null,
     /** Passes what git prints about the transfer on as it comes. */
     val showProgress: Boolean = false,
+    /** Told when git starts and each time it prints something. */
+    val activity: GitActivity? = null,
 )
+
+/** Whether a git that talks to a server has heard from it: `git fetch --progress` prints as soon as the server says anything. */
+class GitActivity {
+    @Volatile private var last: Long? = null
+
+    /** Whether git printed anything since it started. */
+    @Volatile var answered = false
+        private set
+
+    fun started() {
+        last = System.nanoTime()
+    }
+
+    fun heard() {
+        answered = true
+        last = System.nanoTime()
+    }
+
+    /** How long nothing has come; 0 while git hasn't started (a signer may be asking its user). */
+    fun quietMillis(): Long = last?.let { (System.nanoTime() - it) / 1_000_000 } ?: 0
+}
 
 /** What may be handed to git when it came from an event, which anyone can publish. */
 object GitSafety {

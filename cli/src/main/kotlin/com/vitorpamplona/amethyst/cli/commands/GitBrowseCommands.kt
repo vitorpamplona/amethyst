@@ -259,6 +259,9 @@ object GitBrowseCommands {
 
         val matches: Boolean? get() = signedCommit?.let { it == commit }
 
+        /** `stale: true` when [signedCommit] may not be the newest. */
+        var staleField: Map<String, Any?> = emptyMap()
+
         val fields: Map<String, Any?> get() =
             mapOf(
                 "clone_url" to url,
@@ -267,7 +270,7 @@ object GitBrowseCommands {
                 "ref_type" to refType,
                 "signed_commit" to signedCommit,
                 "matches_signed" to matches,
-            )
+            ) + staleField
     }
 
     /**
@@ -291,7 +294,7 @@ object GitBrowseCommands {
             if (candidates.isEmpty()) {
                 return Output.error("bad_args", "repository has no http(s) clone URL (pass --clone URL)")
             }
-            val signed = repo?.let { GitSignedState.latest(it.states) }
+            val signed = repo?.state?.signed
             val servers = repo?.let { GitMergeTargets.of(it.confirmed).grasp }.orEmpty().mapTo(HashSet()) { it.cloneUrl }
             // The caller's signature goes to the repository's own servers, never to a URL that merely was passed in.
             val auth = if (ctx.anonymous) null else repo?.httpAuth(ctx)
@@ -324,6 +327,7 @@ object GitBrowseCommands {
             if (best.matches == false) {
                 Output.warn("[git] ${best.url} is at ${best.commit.take(SHORT_ID)}…, not the ${best.signedCommit?.take(SHORT_ID)}… the maintainers signed")
             }
+            best.staleField = repo?.staleField.orEmpty()
             return block(best)
         }
     }

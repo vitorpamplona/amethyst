@@ -116,6 +116,23 @@ class LocalGitRepository(
             .split('\u0000')
             .filter { it.isNotEmpty() }
 
+    /**
+     * What the user has begun here and not finished (a merge, a rebase or `git am`, a cherry-pick, a
+     * revert), or null. Moving the branch now would mix the two up.
+     */
+    fun unfinished(): String? {
+        val paths =
+            git
+                .line(dir, "rev-parse", *IN_PROGRESS.keys.flatMap { listOf("--git-path", it) }.toTypedArray())
+                ?.lines()
+                .orEmpty()
+        return IN_PROGRESS.values
+            .zip(paths)
+            .firstOrNull { (_, path) -> dir.resolve(path).exists() }
+            ?.first
+            ?: "conflicts".takeIf { conflictedFiles().isNotEmpty() }
+    }
+
     // --- remotes
 
     fun remotes(): Map<String, String> =
@@ -159,11 +176,13 @@ class LocalGitRepository(
         remote: GitManagedRemote,
         timeoutSeconds: Long? = null,
         showProgress: Boolean = true,
+        activity: GitActivity? = null,
         authorization: (suspend (String) -> String?)? = null,
     ): GitOutput {
         val args =
             buildList {
-                addAll(listOf("fetch", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules", "--no-auto-maintenance"))
+                // --progress: git keeps its meter to itself when stderr is a pipe, and it is what tells that the server answers.
+                addAll(listOf("fetch", "--progress", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules", "--no-auto-maintenance"))
                 // A remote of the user's own keeps the branches its server dropped.
                 if (GitManagedRemotes.isManaged(remote.name)) add("--prune")
                 add("--")
@@ -173,11 +192,12 @@ class LocalGitRepository(
             }
 
         suspend fun once(): GitOutput {
-            val network = GitNetwork(remote.url, authorization?.invoke(remote.url), timeoutSeconds, showProgress)
+            val network = GitNetwork(remote.url, authorization?.invoke(remote.url), timeoutSeconds, showProgress, activity)
             return blockingGit { git.run(dir, args, network, null) }
         }
         val first = once()
-        return if (!first.ok && authorization != null && first.stderr.isUnauthorized()) once() else first
+        val last = if (!first.ok && authorization != null && first.stderr.isUnauthorized()) once() else first
+        return if (last.ok) last else git.explainRewrite(dir, remote.url, last)
     }
 
     /** The branch the server's own HEAD names, for a repository whose maintainers signed none. */
@@ -222,7 +242,8 @@ class LocalGitRepository(
 
     /**
      * Writes [state]'s branch tips to `refs/remotes/nostr-state/` and its tags to `refs/tags`, each
-     * only when its object is here. A tag of the user's that differs is kept unless [force].
+     * only when its object is here. A tag of the user's that differs is kept unless [force]. Without a
+     * state nothing is known to be signed or dropped, so what was recorded before stays.
      */
     fun recordSigned(
         state: GitRepositoryStateEvent?,
@@ -244,7 +265,7 @@ class LocalGitRepository(
                 .filterKeys(::isRefName)
         val recorded = refsUnder(GitManagedRemotes.SIGNED_TIPS)
         // Stale ones first: `a` and `a/b` can't both exist.
-        (recorded.keys - tips.keys).forEach { git.run(dir, "update-ref", "--no-deref", "-d", it) }
+        if (state != null) (recorded.keys - tips.keys).forEach { git.run(dir, "update-ref", "--no-deref", "-d", it) }
         writeRefs(tips.filter { recorded[it.key] != it.value })
         val branches = signedBranches.map { SignedBranch(it.shortName, it.commit, types[it.commit] == "commit") }
 
@@ -275,11 +296,17 @@ class LocalGitRepository(
         force: Boolean,
     ): SignedTag.Outcome =
         when {
-            !GitSafety.isCommitId(tag.commit) || !isRefName(tag.name) -> SignedTag.Outcome.INVALID
+            // First: most tags of most fetches, and a tag that is here has a valid name.
             local == tag.commit -> SignedTag.Outcome.CURRENT
+
+            !GitSafety.isCommitId(tag.commit) || !isRefName(tag.name) -> SignedTag.Outcome.INVALID
+
             local != null && !force -> SignedTag.Outcome.KEPT_LOCAL
+
             !present -> SignedTag.Outcome.MISSING
+
             local == null -> SignedTag.Outcome.CREATED
+
             else -> SignedTag.Outcome.REPLACED
         }
 
@@ -293,7 +320,16 @@ class LocalGitRepository(
     }
 
     /** The plain names pass here; git itself judges the rest. */
-    private fun isRefName(ref: String): Boolean = PLAIN_REF.matches(ref) || (ref.none { it.isWhitespace() || it.isISOControl() } && git.run(dir, "check-ref-format", ref).ok)
+    private fun isRefName(ref: String): Boolean =
+        ref.length <= MAX_REF_LENGTH &&
+            (isPlainRef(ref) || (ref.none { it.isWhitespace() || it.isISOControl() } && git.run(dir, "check-ref-format", ref).ok))
+
+    /** No regex: a repeated group may overflow the stack on a long name. */
+    private fun isPlainRef(ref: String): Boolean =
+        ref.startsWith("refs/") &&
+            ref.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it in "_-./" } &&
+            ".." !in ref &&
+            ref.split('/').all { it.isNotEmpty() && it.first() != '.' && it.last() != '.' && !it.endsWith(".lock") }
 
     private fun refsUnder(prefix: String): Map<String, String> =
         git
@@ -360,7 +396,19 @@ class LocalGitRepository(
     companion object {
         private const val NAK_BOOKKEEPING = "refs/heads/nip34/"
         private const val HEAD_TIMEOUT_SECONDS = 60L
-        private val PLAIN_REF = Regex("^refs(/[A-Za-z0-9_][A-Za-z0-9_-]*)+$")
+
+        /** A ref is a file, and no system here takes a longer path. */
+        private const val MAX_REF_LENGTH = 4_000
+
+        /** What git leaves in its folder while each is going on. */
+        private val IN_PROGRESS =
+            linkedMapOf(
+                "rebase-merge" to "rebase",
+                "rebase-apply" to "rebase or git am",
+                "CHERRY_PICK_HEAD" to "cherry-pick",
+                "REVERT_HEAD" to "revert",
+                "MERGE_HEAD" to "merge",
+            )
         private val WHITESPACE = Regex("\\s+")
 
         /** A new repository in [dir] whose first branch is [branch]. */

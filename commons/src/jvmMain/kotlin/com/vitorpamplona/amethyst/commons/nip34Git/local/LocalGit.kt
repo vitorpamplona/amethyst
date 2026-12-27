@@ -25,7 +25,9 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import kotlin.concurrent.thread
 
 /** No usable `git` on this computer. */
@@ -58,6 +60,23 @@ class LocalGit(
     private val direct: Boolean = false,
     private val mayReach: (String) -> Boolean = { true },
 ) : GitRunner {
+    private val running: MutableSet<Process> = ConcurrentHashMap.newKeySet()
+
+    @Volatile private var stopped = false
+
+    /** Ends every git that runs here and starts no other: for a program that is exiting, so that nothing it started writes on. */
+    fun stop() {
+        stopped = true
+        val ended = running.toList().flatMap { stopWithChildren(it) + it.toHandle() }
+        ended.forEach {
+            try {
+                it.onExit().get(STOP_MILLIS, TimeUnit.MILLISECONDS)
+            } catch (_: TimeoutException) {
+                // Killed already; the system is slow to say so.
+            }
+        }
+    }
+
     /** `git --version`, checked once: config from the environment needs git 2.31, a three-way apply on an index alone 2.32. */
     val version: String by lazy {
         val found = execute(File("."), listOf("--version"), null).stdout.trim()
@@ -100,6 +119,7 @@ class LocalGit(
         index: File? = null,
         input: String? = null,
     ): GitOutput {
+        if (stopped) throw IOException("git was stopped: this program is exiting")
         val command = listOf(program) + (if (network == null) emptyList() else networkConfig(network)) + args
         val process =
             try {
@@ -113,6 +133,23 @@ class LocalGit(
                 if (!dir.isDirectory) throw IOException("$dir is not a directory", e)
                 throw GitMissingException("could not run $program: is git installed? (${e.message})")
             }
+        running += process
+        try {
+            // [stop] may have looked before this one was there to see.
+            if (stopped) stopWithChildren(process)
+            return finish(process, network, input)
+        } finally {
+            running -= process
+        }
+    }
+
+    /** Feeds [process] its [input], and waits for it to end. */
+    private fun finish(
+        process: Process,
+        network: GitNetwork?,
+        input: String?,
+    ): GitOutput {
+        network?.activity?.started()
         // From another thread: git may answer before it has read everything, and both pipes have limits.
         thread(isDaemon = true, name = "git-input") {
             try {
@@ -121,8 +158,8 @@ class LocalGit(
                 // Git ended without reading it all: its exit code says what happened.
             }
         }
-        val stdout = Capture(process.inputStream, null, keepAll = true)
-        val stderr = Capture(process.errorStream, progress.takeIf { network?.showProgress == true }, keepAll = false)
+        val stdout = Capture(process.inputStream, null, keepAll = true, network?.activity)
+        val stderr = Capture(process.errorStream, progress.takeIf { network?.showProgress == true }, keepAll = false, network?.activity)
         val finished =
             try {
                 val timeout = network?.timeoutSeconds
@@ -188,10 +225,11 @@ class LocalGit(
     }
 
     /** The parent goes first: one that sees its child die moves on to its next step. */
-    private fun stopWithChildren(process: Process) {
+    private fun stopWithChildren(process: Process): List<ProcessHandle> {
         val children = process.descendants().toList()
         process.destroyForcibly()
         children.forEach { it.destroyForcibly() }
+        return children
     }
 
     /** Reads a stream on a thread of its own, keeping all of it or its end, and passing it on to [tee]. */
@@ -199,6 +237,7 @@ class LocalGit(
         private val from: InputStream,
         private val tee: OutputStream?,
         private val keepAll: Boolean,
+        private val activity: GitActivity?,
     ) {
         private val kept = ByteArrayOutputStream()
 
@@ -209,6 +248,7 @@ class LocalGit(
                     while (true) {
                         val n = from.read(buffer)
                         if (n < 0) break
+                        activity?.heard()
                         tee?.run {
                             write(buffer, 0, n)
                             flush()
@@ -243,6 +283,7 @@ class LocalGit(
         const val BUFFER = 8_192
         const val KEPT_BYTES = 16_384
         const val DRAIN_MILLIS = 5_000L
+        const val STOP_MILLIS = 2_000L
         val VERSION = Regex("git version (\\d+)\\.(\\d+)")
     }
 }

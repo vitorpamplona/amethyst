@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli
 
+import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
 import com.vitorpamplona.geode.KtorRelay
 import com.vitorpamplona.geode.OptionalSignInPolicy
 import com.vitorpamplona.geode.RelayEngine
@@ -47,6 +48,8 @@ import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation.RelayInformationLimitation
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.serialization.json.JsonPrimitive
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.io.IOException
 import java.net.BindException
@@ -274,7 +277,7 @@ class ServedRelay private constructor(
         }
 
         private fun discard(directory: File) {
-            if (!directory.deleteRecursively()) Log.w(TAG) { "could not delete $directory" }
+            if (!FileSystem.SYSTEM.deleteRecursivelyQuietly(directory.toOkioPath())) Log.w(TAG) { "could not delete $directory" }
         }
     }
 }

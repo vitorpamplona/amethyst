@@ -64,6 +64,8 @@ class GitAnnouncer private constructor(
         val earliestCommit: String? = null,
         /** Whether a repository with no server of its own gets the user's, as `git init` promises. */
         val pickServers: Boolean = false,
+        /** Whether a user without a GRASP list gets the public servers amy knows. Only on their word: it hands the repository to strangers. */
+        val allowDefaultServers: Boolean = false,
     )
 
     class Announced(
@@ -132,7 +134,7 @@ class GitAnnouncer private constructor(
         val (servers, source) =
             when {
                 graspServers.isNotEmpty() -> graspServers to "flag"
-                derived.pickServers && clones.isEmpty() && previous == null -> ownServers(ctx, outbox)?.let { it to "list" } ?: (DEFAULT_GRASP_SERVERS to "default")
+                derived.pickServers && clones.isEmpty() && previous == null -> serversFor(ctx, outbox, derived.allowDefaultServers)
                 else -> emptyList<String>() to null
             }
         val template =
@@ -172,6 +174,21 @@ class GitAnnouncer private constructor(
         val ack = ctx.publish(event, targets)
         warnRefusals(event, ack, "announcement")
         return Announced(event, ack, targets, unchanged, graspSource, stale)
+    }
+
+    /** Where to put a repository that has no server: the user's own list, else the public ones when [allowDefaults]. */
+    private suspend fun serversFor(
+        ctx: Context,
+        relays: Set<NormalizedRelayUrl>,
+        allowDefaults: Boolean,
+    ): Pair<List<String>, String> {
+        ownServers(ctx, relays)?.let { return it to "list" }
+        if (allowDefaults) return DEFAULT_GRASP_SERVERS to "default"
+        throw GitFailure(
+            "no_servers",
+            "this repository has no git server yet, and no GRASP list of yours (kind 10317) was found. Name a server with --grasp HOST or --clone URL, " +
+                "take the public ones (${DEFAULT_GRASP_SERVERS.joinToString(", ")}) with --default-grasp, or announce it without one with --no-grasp",
+        )
     }
 
     /** The user's own GRASP list (kind 10317), or null when they have none. */

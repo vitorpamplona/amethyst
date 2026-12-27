@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
 import com.vitorpamplona.amethyst.commons.nip34Git.thread.GitDiscussion
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.ChunkedRelayReader
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
@@ -73,10 +74,12 @@ object GitReadCommands {
             ctx.prepare()
             val repo = GitSupport.load(ctx, repoArg.resolve(ctx), args)
 
+            val reader = ChunkedRelayReader(repo.relays)
+
             // One more than asked for tells whether there are more. With a filter, --limit counts
             // what passes it, so older items are looked at until it is full.
             val scan = if (wanted == null) limit + 1 else GitItems.SCAN_LIMIT
-            val found = if (limit == 0) emptyList() else GitItems.fetch(ctx, repo, listOf(itemKind), scan).items
+            val found = if (limit == 0) emptyList() else GitItems.fetch(ctx, repo, listOf(itemKind), scan, reader).items
             val shown = ArrayList<Pair<Event, Map<String, Any?>>>()
             var truncated = if (wanted == null) found.size > limit else found.size >= GitItems.SCAN_LIMIT
             for (page in (if (wanted == null) found.take(limit) else found).chunked(PAGE)) {
@@ -84,12 +87,13 @@ object GitReadCommands {
                     truncated = true
                     break
                 }
-                val threads = GitItems.threadsOf(ctx, repo.relays, page, repo.authority)
+                val threads = GitItems.threadsOf(ctx, reader, page, repo.authority)
                 shown += page.map { it to GitItems.summary(it, threads) }.filter { (_, summary) -> wanted == null || summary["status"] in wanted }
             }
             if (shown.size > limit) truncated = true
             val kept = shown.take(limit)
-            val names = GitItems.namesOf(ctx, repo.relays, kept.mapTo(HashSet()) { it.first.pubKey }, args)
+            GitItems.warnSilent(reader)
+            val names = GitItems.namesOf(ctx, reader.answering, kept.mapTo(HashSet()) { it.first.pubKey }, args)
             val items = kept.map { (event, summary) -> summary + mapOf("author_name" to names[event.pubKey]) }
 
             Output.emit(mapOf("repository" to GitSupport.repoCoordinate(repo.address), "count" to items.size, "truncated" to truncated, "items" to items) + repo.staleField)
@@ -116,7 +120,9 @@ object GitReadCommands {
             val item = GitSupport.itemOf(ctx, named, args) ?: named
             val repo = GitSupport.repositoryFor(ctx, item, args)
             val relays = repo?.relays ?: RawEventSupport.queryTargets(ctx, args)
-            val threads = GitItems.threadsOf(ctx, relays, listOf(item), repo?.authority ?: GitAuthority.EMPTY)
+            val reader = ChunkedRelayReader(relays)
+            val threads = GitItems.threadsOf(ctx, reader, listOf(item), repo?.authority ?: GitAuthority.EMPTY)
+            GitItems.warnSilent(reader)
             val discussion = GitDiscussion.of(item.id, threads.repliesTo(item))
             val tip = (item as? GitPullRequestEvent)?.let { threads.tipOf(it) }
 
