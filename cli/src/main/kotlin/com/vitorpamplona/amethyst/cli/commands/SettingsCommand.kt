@@ -236,37 +236,7 @@ object SettingsCommand {
             }
 
             ctx.prepare()
-            val account = ctx.account()
-            if (!account.signer.isWriteable()) return Output.error("read_only", "this account cannot sign; synced settings need a key or a bunker")
-            val outbox = ctx.outboxRelays()
-
-            // The newest blob first: the account applies it as it reaches the cache.
-            val (fetched, newest) = AccountSync.readSyncedSettings(ctx, account, timeoutMs)
-            if (!fetched.anyRelayServed) return Output.error("no_relays", "none of your outbox relays answered; the synced settings were not changed")
-            if (newest != null && !AccountSync.awaitApplied(account, newest, timeoutMs)) {
-                return Output.error("not_applied", "could not read your synced settings (${newest.id}); nothing was changed")
-            }
-
-            val changed = key.write(ctx, account, value)
-            if (!changed) {
-                Output.emit(mapOf("key" to key.name, "value" to value, "changed" to false, "synced" to true))
-                return 0
-            }
-            val signed = account.appSpecific.saveNewAppSpecificData()
-            val ack = ctx.publish(signed, outbox)
-            RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-            ctx.graph.platform.saveAccountSettings(account.settings)
-            Output.emit(
-                mapOf(
-                    "key" to key.name,
-                    "value" to value,
-                    "changed" to true,
-                    "synced" to true,
-                    "event_id" to signed.id,
-                    "based_on" to newest?.id,
-                ) + RawEventSupport.ackFields(ack),
-            )
-            return 0
+            return SyncedSettingsSupport.edit(ctx, timeoutMs, mapOf("key" to key.name, "value" to value)) { account -> key.write(ctx, account, value) }
         }
     }
 }

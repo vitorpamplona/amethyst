@@ -87,6 +87,11 @@ class CliFileFormatTest {
         assertEquals("""{"giftWrapSince":null,"groupSince":{}}""", CliJson.files.encodeToString(RunState()))
         assertEquals(RunState(5, mutableMapOf("g1" to 7L)), CliJson.files.decodeFromString<RunState>("""{"giftWrapSince":5,"groupSince":{"g1":7}}"""))
         assertEquals(RunState(), CliJson.files.decodeFromString<RunState>("""{"giftWrapSince":null,"groupSince":{}}"""))
+
+        // The direct messages' own cursors: absent until a relay served them, so older files read back.
+        val dms = RunState(5, mutableMapOf(), mutableMapOf("wss://a" to 9L))
+        assertEquals("""{"giftWrapSince":5,"groupSince":{},"dmSince":{"wss://a":9}}""", CliJson.files.encodeToString(dms))
+        assertEquals(dms, CliJson.files.decodeFromString<RunState>("""{"giftWrapSince":5,"groupSince":{},"dmSince":{"wss://a":9}}"""))
     }
 
     @Test

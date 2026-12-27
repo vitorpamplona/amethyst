@@ -1366,9 +1366,10 @@ class Context(
             cursors =
                 object : MarmotSyncPolicy.Cursors {
                     override var giftWrapSince: Long?
-                        get() = state.giftWrapSince
+                        // The policy takes it from the wraps' own dates: one dated ahead would hide every later Welcome.
+                        get() = state.giftWrapSince?.takeIf { it <= TimeUtils.now() }
                         set(value) {
-                            state.giftWrapSince = value
+                            state.giftWrapSince = value?.coerceAtMost(TimeUtils.now())
                         }
 
                     override fun groupSince(groupId: HexKey): Long? = state.groupSince[groupId]

@@ -24,6 +24,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 
@@ -32,6 +33,20 @@ import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
  * `Account.createAndSendDraft*` and `amy article --draft` save them, and where a draft goes.
  */
 object DraftTemplates {
+    /** What takes a draft away: an emptied version, for relays that keep replaceables, and the request to delete it. */
+    class Deleted(
+        val emptied: DraftWrapEvent,
+        val request: DeletionRequestEvent,
+    )
+
+    suspend fun delete(
+        draftTag: String,
+        signer: NostrSigner,
+    ): Deleted {
+        val emptied = DraftWrapEvent.createDeletedEvent(draftTag, signer)
+        return Deleted(emptied, signer.sign(DeletionRequestEvent.build(listOf(emptied))))
+    }
+
     class Wrapped(
         val rumor: Event,
         val wrap: DraftWrapEvent,
