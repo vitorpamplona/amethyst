@@ -157,4 +157,14 @@ class McpStdioServerTest {
 
         assertEquals(listOf(JsonPrimitive(2)), out.map { it["id"] })
     }
+
+    @Test
+    fun callsStillRunningWhenTheClientIsGoneAreStopped() {
+        // Nothing ever completes `slow` here, and the two calls share an id.
+        val slow = """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"slow"}}"""
+        val output = ByteArrayOutputStream()
+        runBlocking { withTimeout(10_000) { McpStdioServer(server, "$slow\n$slow".byteInputStream(), output, graceMs = 100).run() } }
+
+        assertEquals("", output.toString(Charsets.UTF_8))
+    }
 }
