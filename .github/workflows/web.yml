@@ -55,7 +55,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: vitorpamplona/quartz
-          ref: 4a27a114ac8ba23c1c92f8da28a182eeebf4140d
+          ref: 4a661b17182ff782a1288e8abc78df4ed7a2547e
           path: .web-libraries/quartz
 
       - name: Checkout cordn-kmp
