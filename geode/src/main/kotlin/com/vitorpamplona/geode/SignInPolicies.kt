@@ -29,14 +29,14 @@ import com.vitorpamplona.quartz.nip01Core.relay.server.policies.OptionalAuthPoli
  * Geode's AUTH decides nothing past the NIP-42 proof, so a key a NIP-98 header proved on a NIP-FE
  * command signs in just the same: the transport's proof is all the socket's would have been.
  */
-internal class SignInPolicy(
+class SignInPolicy(
     relay: NormalizedRelayUrl,
 ) : FullAuthPolicy(relay) {
     override suspend fun authorizeTransport(pubkey: HexKey): String? = null
 }
 
 /** [SignInPolicy] for optional AUTH. */
-internal class OptionalSignInPolicy(
+class OptionalSignInPolicy(
     relay: NormalizedRelayUrl,
 ) : OptionalAuthPolicy(relay) {
     override suspend fun authorizeTransport(pubkey: HexKey): String? = null

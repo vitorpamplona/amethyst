@@ -27,10 +27,14 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.relayManagement.Nip86Retriever
+import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip19Bech32.decodeEventIdAsHexOrNull
 import com.vitorpamplona.quartz.nip43RelayMembers.roles.RelayRole
 import com.vitorpamplona.quartz.nip86RelayManagement.Nip86Client
 import com.vitorpamplona.quartz.nip86RelayManagement.rpc.Nip86Request
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * `amy admin RELAY METHOD [args]` — NIP-86 Relay Management API (nak's
@@ -43,12 +47,12 @@ import com.vitorpamplona.quartz.nip86RelayManagement.rpc.Nip86Request
  *   admin wss://relay ban-pubkey HEX [--reason R]   / unban-pubkey HEX
  *   admin wss://relay allow-pubkey HEX [--reason R]  / list-allowed-pubkeys
  *   admin wss://relay list-banned-pubkeys
- *   admin wss://relay ban-event ID [--reason R] / unban-event ID / list-banned-events
- *   admin wss://relay allow-event ID [--reason R] / unallow-event ID / list-allowed-events
+ *   admin wss://relay ban-event EVENT [--reason R] / unban-event EVENT / list-banned-events
+ *   admin wss://relay allow-event EVENT [--reason R] / unallow-event EVENT / list-allowed-events
  *   admin wss://relay list-needing-moderation
  *   admin wss://relay create-role ID [--label L] [--description D] [--color HUE] [--order N]
  *   admin wss://relay edit-role ID [...] / delete-role ID
- *   admin wss://relay assign-role HEX ROLE / unassign-role HEX ROLE
+ *   admin wss://relay assign-role USER ROLE/ unassign-role HEX ROLE
  *   admin wss://relay create-claim CODE / delete-claim CODE / list-claims
  *   admin wss://relay change-name S / change-description S / change-icon URL
  *   admin wss://relay allow-kind N / disallow-kind N / list-allowed-kinds / list-disallowed-kinds
@@ -59,17 +63,17 @@ object AdminCommand {
         """
         |NIP-86 Relay Management (signs a NIP-98 request with the account key):
         |  admin RELAY supported-methods              list the methods the relay implements
-        |  admin RELAY ban-pubkey HEX [--reason R]    ban a pubkey
-        |  admin RELAY unban-pubkey HEX [--reason R]  lift a pubkey ban
+        |  admin RELAY ban-pubkey USER [--reason R]    ban a pubkey
+        |  admin RELAY unban-pubkey USER [--reason R]  lift a pubkey ban
         |  admin RELAY list-banned-pubkeys            list banned pubkeys
-        |  admin RELAY allow-pubkey HEX [--reason R]  allow-list a pubkey
-        |  admin RELAY unallow-pubkey HEX [--reason R] remove a pubkey from the allow-list
+        |  admin RELAY allow-pubkey USER [--reason R]  allow-list a pubkey
+        |  admin RELAY unallow-pubkey USER [--reason R] remove a pubkey from the allow-list
         |  admin RELAY list-allowed-pubkeys           list allowed pubkeys
-        |  admin RELAY ban-event ID [--reason R]      ban an event id (drops it from the allow-list)
-        |  admin RELAY unban-event ID [--reason R]    lift an event ban (does not allow-list it)
+        |  admin RELAY ban-event EVENT [--reason R]      ban an event id (drops it from the allow-list)
+        |  admin RELAY unban-event EVENT [--reason R]    lift an event ban (does not allow-list it)
         |  admin RELAY list-banned-events             list banned events
-        |  admin RELAY allow-event ID [--reason R]    allow-list an event id (lifts any ban)
-        |  admin RELAY unallow-event ID [--reason R]  remove an event id from the allow-list
+        |  admin RELAY allow-event EVENT [--reason R]    allow-list an event id (lifts any ban)
+        |  admin RELAY unallow-event EVENT [--reason R]  remove an event id from the allow-list
         |  admin RELAY list-allowed-events            list allow-listed events
         |  admin RELAY list-needing-moderation        list events flagged for moderation
         |  admin RELAY create-role ID [--label L] [--description D] [--color HUE] [--order N]
@@ -77,10 +81,10 @@ object AdminCommand {
         |  admin RELAY edit-role ID [--label L] [--description D] [--color HUE] [--order N]
         |                                             replace a role's definition
         |  admin RELAY delete-role ID                 delete a role
-        |  admin RELAY assign-role HEX ROLE           give a pubkey a role
-        |  admin RELAY unassign-role HEX ROLE         take a role from a pubkey
+        |  admin RELAY assign-role USER ROLE          give a pubkey a role
+        |  admin RELAY unassign-role USER ROLE        take a role from a pubkey
         |  admin RELAY list-claims                    list NIP-43 invite codes the relay accepts
-        |  admin RELAY create-claim CODE              create a NIP-43 invite code
+        |  admin RELAY create-claim [CODE]            create a NIP-43 invite code (a random one without CODE)
         |  admin RELAY delete-claim CODE              revoke a NIP-43 invite code
         |  admin RELAY change-name NAME               set the relay's name
         |  admin RELAY change-description TEXT        set the relay's description
@@ -92,10 +96,15 @@ object AdminCommand {
         |  admin RELAY block-ip IP [--reason R]       block an IP address
         |  admin RELAY unblock-ip IP                  unblock an IP address
         |  admin RELAY list-blocked-ips               list blocked IPs
+        |
+        |USER is an npub, nprofile, hex key, name@domain or alias; EVENT a note, nevent or hex id.
         """.trimMargin()
 
     private const val EVENT_ID_ARG = "event-id"
     private const val ROLE_ID_ARG = "role-id"
+
+    /** As long as the code the app offers for a new invite. */
+    private const val CLAIM_LENGTH = 12
 
     suspend fun run(
         dataDir: DataDir,
@@ -137,44 +146,54 @@ object AdminCommand {
             }
         val orderInt = order?.let { it.toIntOrNull() ?: return Output.error("bad_args", "--order must be an integer") }
 
-        val request: Nip86Request =
-            when (method) {
-                "supported-methods" -> Nip86Request.supportedMethods()
-                "ban-pubkey" -> Nip86Request.banPubkey(needArg("pubkey") ?: return 2, reason)
-                "unban-pubkey" -> Nip86Request.unbanPubkey(needArg("pubkey") ?: return 2, reason)
-                "list-banned-pubkeys" -> Nip86Request.listBannedPubkeys()
-                "allow-pubkey" -> Nip86Request.allowPubkey(needArg("pubkey") ?: return 2, reason)
-                "unallow-pubkey" -> Nip86Request.unallowPubkey(needArg("pubkey") ?: return 2, reason)
-                "list-allowed-pubkeys" -> Nip86Request.listAllowedPubkeys()
-                "ban-event" -> Nip86Request.banEvent(needArg(EVENT_ID_ARG) ?: return 2, reason)
-                "unban-event" -> Nip86Request.unbanEvent(needArg(EVENT_ID_ARG) ?: return 2, reason)
-                "list-banned-events" -> Nip86Request.listBannedEvents()
-                "allow-event" -> Nip86Request.allowEvent(needArg(EVENT_ID_ARG) ?: return 2, reason)
-                "unallow-event" -> Nip86Request.unallowEvent(needArg(EVENT_ID_ARG) ?: return 2, reason)
-                "list-allowed-events" -> Nip86Request.listAllowedEvents()
-                "list-needing-moderation" -> Nip86Request.listEventsNeedingModeration()
-                "create-role" -> Nip86Request.createRole(needArg(ROLE_ID_ARG) ?: return 2, label, description, colorInt, orderInt)
-                "edit-role" -> Nip86Request.editRole(needArg(ROLE_ID_ARG) ?: return 2, label, description, colorInt, orderInt)
-                "delete-role" -> Nip86Request.deleteRole(needArg(ROLE_ID_ARG) ?: return 2)
-                "assign-role" -> Nip86Request.assignRole(needArg("pubkey") ?: return 2, needSecondArg(ROLE_ID_ARG) ?: return 2)
-                "unassign-role" -> Nip86Request.unassignRole(needArg("pubkey") ?: return 2, needSecondArg(ROLE_ID_ARG) ?: return 2)
-                "list-claims" -> Nip86Request.listClaims()
-                "create-claim" -> Nip86Request.createClaim(needArg("claim") ?: return 2)
-                "delete-claim" -> Nip86Request.deleteClaim(needArg("claim") ?: return 2)
-                "change-name" -> Nip86Request.changeRelayName(needArg("name") ?: return 2)
-                "change-description" -> Nip86Request.changeRelayDescription(needArg("description") ?: return 2)
-                "change-icon" -> Nip86Request.changeRelayIcon(needArg("icon-url") ?: return 2)
-                "allow-kind" -> Nip86Request.allowKind((needArg("kind") ?: return 2).toIntOrNull() ?: return Output.error("bad_args", "kind must be an integer"))
-                "disallow-kind" -> Nip86Request.disallowKind((needArg("kind") ?: return 2).toIntOrNull() ?: return Output.error("bad_args", "kind must be an integer"))
-                "list-allowed-kinds" -> Nip86Request.listAllowedKinds()
-                "list-disallowed-kinds" -> Nip86Request.listDisallowedKinds()
-                "block-ip" -> Nip86Request.blockIp(needArg("ip") ?: return 2, reason)
-                "unblock-ip" -> Nip86Request.unblockIp(needArg("ip") ?: return 2)
-                "list-blocked-ips" -> Nip86Request.listBlockedIps()
-                else -> return Output.error("bad_args", "unknown method: $method")
-            }
+        args.rejectExtraPositionals(if (method == "assign-role" || method == "unassign-role") 4 else 3)
 
         Context.open(dataDir).use { ctx ->
+            // A relay takes hex only, and a laxer one might store what it was sent as it is.
+            val user = if (method.endsWith("-pubkey") || method.endsWith("assign-role")) needArg("pubkey")?.let { ctx.requireUserHex(it) } else null
+            val eventId =
+                if (method.endsWith("-event")) {
+                    needArg(EVENT_ID_ARG)?.let { decodeEventIdAsHexOrNull(it) ?: return Output.error("bad_args", "not an event id: $it (note, nevent or 64-char hex)") }
+                } else {
+                    null
+                }
+            val request: Nip86Request =
+                when (method) {
+                    "supported-methods" -> Nip86Request.supportedMethods()
+                    "ban-pubkey" -> Nip86Request.banPubkey(user ?: return 2, reason)
+                    "unban-pubkey" -> Nip86Request.unbanPubkey(user ?: return 2, reason)
+                    "list-banned-pubkeys" -> Nip86Request.listBannedPubkeys()
+                    "allow-pubkey" -> Nip86Request.allowPubkey(user ?: return 2, reason)
+                    "unallow-pubkey" -> Nip86Request.unallowPubkey(user ?: return 2, reason)
+                    "list-allowed-pubkeys" -> Nip86Request.listAllowedPubkeys()
+                    "ban-event" -> Nip86Request.banEvent(eventId ?: return 2, reason)
+                    "unban-event" -> Nip86Request.unbanEvent(eventId ?: return 2, reason)
+                    "list-banned-events" -> Nip86Request.listBannedEvents()
+                    "allow-event" -> Nip86Request.allowEvent(eventId ?: return 2, reason)
+                    "unallow-event" -> Nip86Request.unallowEvent(eventId ?: return 2, reason)
+                    "list-allowed-events" -> Nip86Request.listAllowedEvents()
+                    "list-needing-moderation" -> Nip86Request.listEventsNeedingModeration()
+                    "create-role" -> Nip86Request.createRole(needArg(ROLE_ID_ARG) ?: return 2, label, description, colorInt, orderInt)
+                    "edit-role" -> Nip86Request.editRole(needArg(ROLE_ID_ARG) ?: return 2, label, description, colorInt, orderInt)
+                    "delete-role" -> Nip86Request.deleteRole(needArg(ROLE_ID_ARG) ?: return 2)
+                    "assign-role" -> Nip86Request.assignRole(user ?: return 2, needSecondArg(ROLE_ID_ARG) ?: return 2)
+                    "unassign-role" -> Nip86Request.unassignRole(user ?: return 2, needSecondArg(ROLE_ID_ARG) ?: return 2)
+                    "list-claims" -> Nip86Request.listClaims()
+                    "create-claim" -> Nip86Request.createClaim(p2 ?: RandomInstance.randomChars(CLAIM_LENGTH))
+                    "delete-claim" -> Nip86Request.deleteClaim(needArg("claim") ?: return 2)
+                    "change-name" -> Nip86Request.changeRelayName(needArg("name") ?: return 2)
+                    "change-description" -> Nip86Request.changeRelayDescription(needArg("description") ?: return 2)
+                    "change-icon" -> Nip86Request.changeRelayIcon(needArg("icon-url") ?: return 2)
+                    "allow-kind" -> Nip86Request.allowKind((needArg("kind") ?: return 2).toIntOrNull() ?: return Output.error("bad_args", "kind must be an integer"))
+                    "disallow-kind" -> Nip86Request.disallowKind((needArg("kind") ?: return 2).toIntOrNull() ?: return Output.error("bad_args", "kind must be an integer"))
+                    "list-allowed-kinds" -> Nip86Request.listAllowedKinds()
+                    "list-disallowed-kinds" -> Nip86Request.listDisallowedKinds()
+                    "block-ip" -> Nip86Request.blockIp(needArg("ip") ?: return 2, reason)
+                    "unblock-ip" -> Nip86Request.unblockIp(needArg("ip") ?: return 2)
+                    "list-blocked-ips" -> Nip86Request.listBlockedIps()
+                    else -> return Output.error("bad_args", "unknown method: $method")
+                }
+
             val client = Nip86Client(relay, ctx.signer)
             val http = LocalOnly.httpClientBuilder().build()
             val retriever = Nip86Retriever { _ -> http }
@@ -183,7 +202,15 @@ object AdminCommand {
             // Reparse the kotlinx JSON result through Jackson so it renders as
             // structured JSON (text + --json) instead of a toString blob.
             val resultNode = response.result?.toString()?.let { CliJson.parse(it) }
-            Output.emit(mapOf("relay" to relay.url, "method" to method, "result" to resultNode))
+            val target =
+                user?.let { "pubkey" to it } ?: eventId?.let { "event_id" to it } ?: (
+                    "claim" to
+                        request.params
+                            .firstOrNull()
+                            ?.jsonPrimitive
+                            ?.contentOrNull
+                ).takeIf { method == "create-claim" }
+            Output.emit(mapOf("relay" to relay.url, "method" to method, "result" to resultNode) + listOfNotNull(target))
         }
         return 0
     }

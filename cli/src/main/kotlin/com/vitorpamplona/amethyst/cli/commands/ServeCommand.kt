@@ -25,16 +25,20 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.geode.KtorRelay
+import com.vitorpamplona.geode.OptionalSignInPolicy
 import com.vitorpamplona.geode.RelayEngine
 import com.vitorpamplona.geode.RelayInfo
+import com.vitorpamplona.geode.SignInPolicy
+import com.vitorpamplona.geode.StoreFactory
+import com.vitorpamplona.geode.config.RelayIdentity
 import com.vitorpamplona.geode.config.RuntimeConfig
 import com.vitorpamplona.geode.config.RuntimeConfigData
+import com.vitorpamplona.geode.config.StaticConfig
 import com.vitorpamplona.geode.grasp.GraspGitHost
 import com.vitorpamplona.quartz.buzz.relay.BuzzMembershipPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.IRelayPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.VerifyPolicy
-import com.vitorpamplona.quartz.nip01Core.store.sqlite.EventStore
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation.RelayInformationLimitation
 import kotlinx.coroutines.awaitCancellation
 import java.io.File
@@ -59,9 +63,19 @@ object ServeCommand {
         |        [--db FILE] [--admin NPUBS]            for a persistent SQLite store. The account's
         |        [--buzz [--members NPUBS]]             pubkey is always an admin; --admin adds more
         |        [--git-root DIR]                       also a dev GRASP server: git smart HTTP for
+        |        [--state-file FILE] [--membership]
+        |        [--auth|--optional-auth] [--no-search] [--info FILE]
         |        [--max-message-length N]               announced repositories on the relay's port
         |                                               (comma-separated npub/hex). Blocks until
         |                                               interrupted. Defaults: 127.0.0.1:7447/
+        |
+        |  --state-file FILE keeps what NIP-86 admins change (bans, allow lists, name, roles, invite
+        |  codes) across restarts; with --db it is FILE.state.json unless you name another.
+        |  --membership turns on NIP-43: only members write, admins manage roles and invite codes
+        |  (`admin create-claim`, `relay-member join`). The relay's own key is kept beside the
+        |  state file; without one it changes on every start.
+        |  --auth requires a NIP-42 login; --optional-auth only offers one.
+        |  --no-search drops the NIP-50 index. --info FILE serves this NIP-11 document (JSON).
         |
         |  --max-message-length advertises N as NIP-11 limitation.max_message_length, so a test
         |  can show a client a relay that takes only small events.
@@ -100,7 +114,18 @@ object ServeCommand {
         val extraAdmins = csv("admin")
         val buzz = args.bool("buzz")
         val extraMembers = csv("members")
+        val membership = args.bool("membership")
+        val requireAuth = args.bool("auth")
+        val optionalAuth = args.bool("optional-auth")
+        val fullTextSearch = !args.bool("no-search")
+        val infoFile = args.flag("info")?.let { File(it) }
+        // Beside the database, as geode keeps it: what admins change is part of what --db persists.
+        val stateFile = (args.flag("state-file") ?: dbFile?.let { "$it.state.json" })?.let { File(it).absoluteFile }
         args.rejectUnknown()
+        args.rejectExtraPositionals(0)
+        if (requireAuth && optionalAuth) return Output.error("bad_args", "--auth already offers the login --optional-auth does; give one of them")
+        if (buzz && (membership || requireAuth || optionalAuth)) return Output.error("bad_args", "--buzz has its own login and members; it takes none of --membership, --auth, --optional-auth")
+        if (infoFile != null && !infoFile.canRead()) return Output.error("bad_args", "cannot read --info $infoFile")
 
         // Resolve admin + member pubkeys (self + --admin [+ --members]) up front, then drop the
         // Context — the embedded relay owns its own store and needs no account.
@@ -130,27 +155,47 @@ object ServeCommand {
         val policyBuilder: () -> IRelayPolicy =
             if (buzz) {
                 { VerifyPolicy + BuzzMembershipPolicy(url, memberPubkeys) }
+            } else if (requireAuth) {
+                { VerifyPolicy + SignInPolicy(url) }
+            } else if (optionalAuth) {
+                { VerifyPolicy + OptionalSignInPolicy(url) }
             } else {
                 { VerifyPolicy }
             }
 
         // The NIP-11 doc: geode's default, plus the advertised message cap when one is asked for.
-        val defaultInfo = RelayInfo.default(url).document
+        val defaultInfo =
+            if (infoFile != null) {
+                RelayInfo.fromFile(infoFile).document
+            } else {
+                RelayInfo.default(url).document.let { doc -> if (fullTextSearch) doc else doc.copy(supported_nips = doc.supported_nips?.minus("50")) }
+            }
         val info =
             if (maxMessageLength == null) {
                 defaultInfo
             } else {
                 defaultInfo.copy(limitation = (defaultInfo.limitation ?: RelayInformationLimitation()).copy(max_message_length = maxMessageLength))
             }
-        val runtimeConfig = RuntimeConfig(file = null, seed = RuntimeConfigData(info = info))
+        val runtimeConfig = RuntimeConfig(file = stateFile, seed = RuntimeConfigData(info = info))
+        val restored = stateFile?.exists() == true
 
-        // In-memory is RelayEngine's default; only build a SQLite store for --db.
         val relay =
-            if (dbFile != null) {
-                RelayEngine(url, store = EventStore(dbName = dbFile, relay = url), runtimeConfig = runtimeConfig, policyBuilder = policyBuilder, adminPubkeys = adminPubkeys)
-            } else {
-                RelayEngine(url, runtimeConfig = runtimeConfig, policyBuilder = policyBuilder, adminPubkeys = adminPubkeys)
+            RelayEngine(
+                url,
+                // In memory without --db.
+                store = StoreFactory.open(StaticConfig(), url, fullTextSearch, dbOverride = dbFile),
+                runtimeConfig = runtimeConfig,
+                policyBuilder = policyBuilder,
+                adminPubkeys = adminPubkeys,
+                relayKey = RelayIdentity.resolve(StaticConfig.IdentitySection(), needed = membership, stateFile = stateFile?.path),
+                membership = membership,
+            )
+        // A state file carries the NIP-11 document of the last run; what this run was asked for wins.
+        if (restored && (infoFile != null || maxMessageLength != null)) {
+            relay.updateInfo { saved ->
+                if (infoFile != null) info.copy(self = saved.self) else saved.copy(limitation = (saved.limitation ?: RelayInformationLimitation()).copy(max_message_length = maxMessageLength))
             }
+        }
         val extensions =
             gitRoot
                 ?.let { dir ->
@@ -176,6 +221,18 @@ object ServeCommand {
                 "port" to port,
                 "path" to path,
                 "persistent" to (dbFile != null),
+                "state_file" to stateFile?.path,
+                "membership" to membership,
+                "self" to relay.relaySigner?.pubKey,
+                "auth" to
+                    if (requireAuth) {
+                        "required"
+                    } else if (optionalAuth) {
+                        "optional"
+                    } else {
+                        null
+                    },
+                "search" to fullTextSearch,
                 "git_root" to gitRoot?.let { File(it).absolutePath },
                 "max_message_length" to maxMessageLength,
                 "admin_pubkeys" to adminPubkeys.toList(),
