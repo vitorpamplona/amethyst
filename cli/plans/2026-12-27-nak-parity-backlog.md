@@ -48,11 +48,11 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `git-collab/list-filter-before-limit` | `git issues\|patches\|prs --open` finds older open items, with the same status as the app | bug | S | cli |
 | `git-collab/comment-reply-delivery` | Replies to a comment reach the repository's relays instead of only your outbox | bug | S | cli |
 | `git-collab/relay-flag-honoured` | `git pr`, `pr-update`, `edit` and `merge` publish only where `--relay` says | bug | S | cli |
-| `software-group-social/group-edit-safe-merge` | Editing a group can no longer wipe its metadata after a failed read | bug | S | cli |
-| `software-group-social/group-read-honesty` | Group reads say why they failed instead of reporting an empty or missing group | bug | M | commons, cli |
-| `software-group-social/free-text-args` | Group messages, replies and quotes send every word; put-user keeps every role | bug | S | cli |
-| `software-group-social/reply-emoji` | Custom emoji given to `notes reply --emoji` are written on the reply | bug | S | commons, cli |
-| `software-group-social/listing-merge` | Republishing an app listing keeps co-publishers, zap splits and older platforms | bug | M | commons, cli |
+| `software-group-social/group-edit-safe-merge` | Editing a group can no longer wipe its metadata after a failed read ✅ | bug | S | cli |
+| `software-group-social/group-read-honesty` | Group reads say why they failed instead of reporting an empty or missing group ✅ | bug | M | commons, cli |
+| `software-group-social/free-text-args` | Group messages, replies and quotes send every word; put-user keeps every role ✅ | bug | S | cli |
+| `software-group-social/reply-emoji` | Custom emoji given to `notes reply --emoji` are written on the reply ✅ | bug | S | commons, cli |
+| `software-group-social/listing-merge` | Republishing an app listing keeps co-publishers, zap splits and older platforms ✅ | bug | M | commons, cli |
 | `mcp-fs-spell-pakrr/search-correct-results` | `amy search` finds the right person first, honours --limit and accepts a key | bug | M | cli, commons |
 | `packaging/launcher-symlink-locale` | Release amy runs through a symlink and signs non-ASCII text correctly in any locale | bug | S | cli, geode, release |
 | `packaging/release-smoke-and-winarm` | Every published amy build is run before release, and the Windows arm64 zip works | bug | S | release, cli, geode |
@@ -128,11 +128,11 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `git-collab/pr-from-checkout` | Open or update a pull request straight from an unpushed local branch | missing | L | cli, commons |
 | `git-collab/pr-checkout` | Fetch a pull request's current tip into your checkout, as a ref or a branch | missing | M | cli, commons |
 | `git-collab/id-prefix` | Name an issue, patch or PR by a short id prefix | missing | M | cli |
-| `software-group-social/release-event-fixes` | Release events carry correct repository, platforms, SDK tags, image URLs and dry-run URLs | bug | S | commons, cli |
-| `software-group-social/group-info-fields` | Group info works with no account and shows all settings and people's names | partial | M | cli |
-| `software-group-social/group-addresses` | Use one address (wisp.chat/rootstock, naddr or relay'id) with every group command | partial | M | quartz, cli |
-| `software-group-social/thread-title` | `notes thread` and `notes show` display a forum topic's title | bug | S | commons |
-| `software-group-social/podcast-read-fixes` | `podcast list` always shows the show title and reads the show's own relays | bug | S | commons, cli |
+| `software-group-social/release-event-fixes` | Release events carry correct repository, platforms, SDK tags, image URLs and dry-run URLs ✅ | bug | S | commons, cli |
+| `software-group-social/group-info-fields` | Group info works with no account and shows all settings and people's names ✅ | partial | M | cli |
+| `software-group-social/group-addresses` | Use one address (wisp.chat/rootstock, naddr or relay'id) with every group command ✅ | partial | M | quartz, cli |
+| `software-group-social/thread-title` | `notes thread` and `notes show` display a forum topic's title ✅ | bug | S | commons |
+| `software-group-social/podcast-read-fixes` | `podcast list` always shows the show title and reads the show's own relays ✅ | bug | S | commons, cli |
 | `mcp-fs-spell-pakrr/mcp-server` | Run `amy mcp` so Claude, Goose, Codex and other MCP clients can use Nostr | missing | M | cli, commons |
 | `mcp-fs-spell-pakrr/kind-names` | Look up kinds by their spec names, including the 52 kinds amy does not know | partial | M | quartz, cli |
 | `mcp-fs-spell-pakrr/kind-names-in-flags` | Use kind names in every --kind flag: `amy fetch --kind reaction` | missing | S | cli |
@@ -195,15 +195,15 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `git-collab/list-details` | Lists show author names, current titles and the commit that applied each item | partial | S | cli, commons |
 | `git-collab/dry-run` | `--dry-run` shows the event and target relays before any git write | partial | M | cli, commons |
 | `software-group-social/software-publish` | Publish any Android app's release from a zapstore.yaml, an APK path or URL, and flags | missing | L | commons, cli |
-| `software-group-social/software-list` | List an author's or relay's apps, and an app's releases with their download files | missing | M | commons, cli |
-| `software-group-social/group-edit-flags` | Change a group's restricted, hidden, livekit, supported kinds and children settings | missing | M | commons, cli |
-| `software-group-social/group-chosen-id` | Create a group with an id you choose | missing | S | cli |
-| `software-group-social/group-forum` | List, read, create and comment on group forum topics | missing | M | commons, cli |
-| `software-group-social/group-chat-follow` | Follow a group's chat live, in order, with author names | partial | M | cli |
-| `software-group-social/podcast-discovery` | Find shows by their human author, for several people at once, with roles and show notes | partial | M | commons, cli |
-| `software-group-social/note-composer-flags` | Add extra tags, a date, a mentioned user, or force comment/reply when posting a note | missing | M | commons, cli |
-| `software-group-social/note-output-preview` | Posting returns the full signed event and nevent, and can be previewed first | partial | S | cli |
-| `software-group-social/reference-linking` | Codes next to punctuation, like (npub1...), become real mentions | partial | M | commons |
+| `software-group-social/software-list` | List an author's or relay's apps, and an app's releases with their download files ✅ | missing | M | commons, cli |
+| `software-group-social/group-edit-flags` | Change a group's restricted, hidden, livekit, supported kinds and children settings ✅ | missing | M | commons, cli |
+| `software-group-social/group-chosen-id` | Create a group with an id you choose ✅ | missing | S | cli |
+| `software-group-social/group-forum` | List, read, create and comment on group forum topics ✅ | missing | M | commons, cli |
+| `software-group-social/group-chat-follow` | Follow a group's chat live, in order, with author names ✅ | partial | M | cli |
+| `software-group-social/podcast-discovery` | Find shows by their human author, for several people at once, with roles and show notes ✅ | partial | M | commons, cli |
+| `software-group-social/note-composer-flags` | Add extra tags, a date, a mentioned user, or force comment/reply when posting a note ✅ | missing | M | commons, cli |
+| `software-group-social/note-output-preview` | Posting returns the full signed event and nevent, and can be previewed first ✅ | partial | S | cli |
+| `software-group-social/reference-linking` | Codes next to punctuation, like (npub1...), become real mentions ✅ | partial | M | commons |
 | `mcp-fs-spell-pakrr/search-author-relays` | Search one author's posts on that author's own searchable relays | partial | S | cli, commons |
 | `mcp-fs-spell-pakrr/kind-schema` | See what tags and content a kind needs with `amy kind N` | partial | S | cli |
 | `mcp-fs-spell-pakrr/spell-run` | Run a saved query published on Nostr with `amy spell run` | missing | L | quartz, commons, cli |
@@ -232,16 +232,16 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `git-collab/editor` | Write issues, PRs, patches and replies in your $EDITOR with `--edit` | missing | M | cli, commons |
 | `software-group-social/apk-label` | An app without a name in the yaml is listed under its own APK label | missing | M | commons |
 | `software-group-social/software-init` | Create or update a zapstore.yaml from an APK, the published listing and flags | missing | M | commons, cli |
-| `software-group-social/group-livekit` | Get a group's LiveKit audio/video server, token and join link | missing | S | commons, cli |
-| `software-group-social/podcast-play` | Play a podcast's latest episode, or a chosen one, in mpv, vlc or ffplay | missing | M | commons, cli |
-| `software-group-social/editor-compose` | Write a forum topic, comment or note in your own editor with --edit | missing | M | commons, cli |
+| `software-group-social/group-livekit` | Get a group's LiveKit audio/video server, token and join link ✅ | missing | S | commons, cli |
+| `software-group-social/podcast-play` | Play a podcast's latest episode, or a chosen one, in mpv, vlc or ffplay ✅ | missing | M | commons, cli |
+| `software-group-social/editor-compose` | Write a forum topic, comment or note in your own editor with --edit ✅ | missing | M | commons, cli |
 | `mcp-fs-spell-pakrr/spell-history` | List recent spells and re-run one by name | missing | S | cli |
 | `mcp-fs-spell-pakrr/nip-render` | Read NIPs formatted for the terminal | partial | S | cli |
 | `mcp-fs-spell-pakrr/pakrr-dht` | Use pakrr without a gateway, directly over its DHT | missing | L | quartz, cli |
 | `mcp-fs-spell-pakrr/fs-read` | Browse Nostr as files by mounting it with `amy fs` | missing | XL | cli, commons, new-dependency |
 | `mcp-fs-spell-pakrr/fs-write` | Post notes and edit articles or wiki pages by saving files in the mount | missing | L | cli, commons |
 | `packaging/docker-and-channels` | Install amy from Docker, AUR, Nix and Scoop | missing | M | cli, release |
-| `social/thread-parent-ids-once` | `notes thread` lists each parent of a comment once instead of repeating it | bug | S | commons |
+| `social/thread-parent-ids-once` | `notes thread` lists each parent of a comment once instead of repeating it ✅ | bug | S | commons |
 
 ## Decisions for the maintainer
 
