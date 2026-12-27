@@ -23,7 +23,6 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.relays.dialableReadRelays
@@ -37,7 +36,6 @@ import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
-import java.io.File
 
 /**
  * Glue the content verbs that publish through commons' `*Templates` share: naming an addressable
@@ -120,17 +118,6 @@ object ActionSupport {
             .values
             .flatMap { it.maxBy { list -> list.createdAt }.dialableReadRelays(mine).orEmpty() }
             .toSet()
-    }
-
-    /** A long text argument: `--file PATH`, else the positional at [index] (`-` reads stdin). */
-    fun text(
-        args: Args,
-        index: Int,
-    ): String? {
-        val file = args.flag("file")
-        if (file != null) return File(file).readText()
-        val arg = args.positionalOrNull(index) ?: return null
-        return if (arg == "-") Stdin.readText() else arg
     }
 
     /**

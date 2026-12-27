@@ -87,3 +87,17 @@ fun amy(vararg argv: String): CliResult {
         if (shared == null) tempHome.deleteRecursively()
     }
 }
+
+/** [amy] with [stdin] piped to it. */
+fun amyPiped(
+    stdin: String,
+    vararg argv: String,
+): CliResult {
+    val previous = System.`in`
+    System.setIn(stdin.byteInputStream())
+    return try {
+        amy(*argv)
+    } finally {
+        System.setIn(previous)
+    }
+}

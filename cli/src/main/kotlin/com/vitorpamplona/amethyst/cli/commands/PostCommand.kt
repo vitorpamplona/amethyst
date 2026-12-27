@@ -37,7 +37,7 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * `amy post <text> [composer flags] [--relay URL …]` — publish a short note to the user's
+ * `amy notes post [TEXT|-] [--file PATH] [composer flags] [--relay URL …]` — publish a short note to the user's
  * outbox relays, built by the app composer's own `NotePostBuilder`: its `NewMessageTagger`
  * (bare `npub`/`note` words become `nostr:` references, cited users are `p`-tagged), its
  * `messageTags` (`t`, `r`, `q`) and every option the composer offers ([NotePostFlags]: content
@@ -55,16 +55,15 @@ object PostCommand {
         // Args first, then the positional — so flags may appear anywhere
         // (`amy notes post --relay X "hi"` posts "hi", not "--relay").
         val args = Args(rest)
-        val text =
-            args.positionalOrNull(0)
-                ?: return Output.error("bad_args", "post <text> ${NotePostFlags.USAGE} [--relay URL …]")
-        if (text.isBlank()) return Output.error("bad_args", "post text must not be blank")
+        val textArg = TextArg.at(args, 0)
 
         // Strictly validated like every other `--relay` in amy — a malformed
         // entry is a bad_args failure, not a silent drop.
         val extraRelays = RawEventSupport.relayFlag(args)
         val flags = NotePostFlags.parse(args)
         args.rejectUnknown()
+        val text = textArg.orStdin("note text")
+        if (text.isBlank()) return Output.error("bad_args", "post text must not be blank")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

@@ -321,8 +321,10 @@ suspend fun run(rest: Array<String>): Int {
 - **The batch rule:** each input prints its own result; one that fails prints
   its error with `input_index` (from 0) and the rest still run; the exit code
   is 1 when any failed. A single input keeps its own exit code.
-- For one blob of text or JSON, `RawEventSupport.readArgOrStdin(args, "patch")`
-  or `ActionSupport.text(args, index)`. Every other read of stdin goes through
+- For one JSON value or ciphertext, `RawEventSupport.readArgOrStdin(args, "patch")`
+  (trimmed). For a text people write, `TextArg.at(args, index)` (argument, `--file`
+  or `-`, kept exactly), read after `rejectUnknown`: `orStdin("note text")` when
+  the verb can't work without it, `orNull()` when it is optional. Every other read of stdin goes through
   `Stdin`.
 - **Events as the result:** `Output.event(event, rest)`,
   `Output.events(head, events, tail)` and, in a live stream,

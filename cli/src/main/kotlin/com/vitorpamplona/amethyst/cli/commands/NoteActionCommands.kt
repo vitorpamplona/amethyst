@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -66,10 +67,10 @@ object NoteActionCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val usage = "notes reply EVENT TEXT ${NotePostFlags.USAGE.replace(" [--poll-option TEXT|…] [--poll-closes WHEN] [--poll-multi]", "")}"
+        val usage = "notes reply EVENT [TEXT|-] [--file PATH] ${NotePostFlags.USAGE.replace(" [--poll-option TEXT|…] [--poll-closes WHEN] [--poll-multi]", "")}"
         val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
-        val text = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
-        if (text.isBlank()) return Output.error("bad_args", "reply text must not be blank")
+        val textArg = TextArg.at(args, 1)
+        var text = ""
         // The composer offers no poll on a reply.
         val flags = NotePostFlags.parse(args, allowPoll = false)
         // The composer publishes with signAndComputeBroadcast: routed as the new note.
@@ -77,6 +78,10 @@ object NoteActionCommands {
             dataDir,
             args,
             ref,
+            readText = {
+                text = textArg.orStdin("reply text")
+                if (text.isBlank()) throw BadArgs("reply text must not be blank")
+            },
             build = { ctx, notes, target, _, seenOn ->
                 notes.loadMentions(text)
                 // Every author up the chain is notified: their notes must be loaded to be known.
@@ -94,13 +99,15 @@ object NoteActionCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", "notes quote EVENT [TEXT] ${NotePostFlags.USAGE}")
-        val text = args.positionalOrNull(1).orEmpty()
+        val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", "notes quote EVENT [TEXT|-] [--file PATH] ${NotePostFlags.USAGE}")
+        val textArg = TextArg.at(args, 1)
+        var text = ""
         val flags = NotePostFlags.parse(args)
         return interact(
             dataDir,
             args,
             ref,
+            readText = { text = textArg.orNull().orEmpty() },
             // Exactly the app's quote: the composer's pre-filled text and zap splits, posted as a note.
             build = { ctx, notes, target, _, _ ->
                 val message = quoteMessage(text, target).trim()
@@ -225,6 +232,8 @@ object NoteActionCommands {
         refInput: String,
         build: suspend (Context, OneShotNoteCache, target: Note, hint: EventHintBundle<Event>, seenOn: Set<NormalizedRelayUrl>) -> Event,
         route: (BroadcastRelayPlanner, target: Note, signed: Event, mine: Note) -> Set<NormalizedRelayUrl>,
+        /** Reads the text of the note, which may wait for stdin: after every argument was checked. */
+        readText: () -> Unit = {},
         /** Whether the event built stays in the target's NIP-29 group (it copies the `h` tag). A repost or quote does not. */
         scopesToGroup: Boolean = true,
         /** Runs before [build]; a non-null exit code ends the verb there (it already reported). */
@@ -235,6 +244,7 @@ object NoteActionCommands {
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
         val ref = EventRef.parse(refInput)
+        readText()
 
         Context.open(dataDir).use { ctx ->
             if (!ctx.signer.isWriteable()) return Output.error("read_only", "this account can't sign (npub-only login)")

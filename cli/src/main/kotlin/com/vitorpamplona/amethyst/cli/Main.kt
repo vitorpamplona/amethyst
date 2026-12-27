@@ -917,7 +917,8 @@ private fun usageText(): String =
         |               [--timeout SECS]
         |
         |Notes (NIP-10 kind:1) and interactions (EVENT = hex | note1 | nevent1 | naddr1):
-        |  notes post TEXT [--relay URL]               publish a kind:1 short text note
+        |  notes post [TEXT] [--relay URL]             publish a kind:1 short text note
+        |                                              (no TEXT: stdin; `-` too, or --file PATH)
         |             [--pow BITS [--pow-timeout SECS]] mine a NIP-13 proof of work first
         |                                              (exit 124 on timeout, nothing published)
         |                                              (--relay accepts comma-separated extras)
@@ -928,7 +929,7 @@ private fun usageText(): String =
         |             [--timeout SECS]
         |  notes show EVENT [--raw] [--refresh]        render one event of any kind
         |  notes thread EVENT [--limit N]              the conversation EVENT is in, depth-first
-        |  notes reply EVENT TEXT                      NIP-10 reply (kind:1) / NIP-22 comment (others)
+        |  notes reply EVENT [TEXT]                    NIP-10 reply (kind:1) / NIP-22 comment (others)
         |  notes quote EVENT [TEXT]                    NIP-18 quote post
         |  notes react EVENT [--content +|-|EMOJI]     NIP-25 reaction (default +)
         |  notes repost EVENT                          NIP-18 repost (kind:6 / kind:16)
@@ -1020,10 +1021,10 @@ private fun usageText(): String =
         |  git browse REPO [PATH] | cat REPO PATH       read repo tree/file over git smart-HTTP
         |  git log REPO [--depth N]                     recent commit history (read-only)
         |  git issue REPO --subject S [BODY]            publish a kind:1621 issue against a repo
-        |      [--hashtag T[,T]]                          (BODY from arg or stdin)
+        |      [--hashtag T[,T]]                          (BODY arg, --file PATH or stdin; "" for none)
         |  git patch REPO [--file P] [--root]           publish a kind:1617 patch (format-patch/stdin)
         |      [--commit C] [--parent-commit P] [--in-reply-to ID]
-        |  git pr REPO --commit TIP --clone URL[,URL]   publish a kind:1618 pull request [DESC]
+        |  git pr REPO --commit TIP --clone URL[,URL]   publish a kind:1618 pull request [DESC|-]
         |      [--subject S] [--branch-name N] [--merge-base C] [--label L[,L]]
         |  git pr-update PR --commit TIP --clone URL    publish a kind:1619 pull-request update
         |  git comment TARGET [BODY]                    NIP-22 kind:1111 comment on issue/patch/PR/repo
@@ -1264,7 +1265,7 @@ private fun usageText(): String =
         |                                              list, falls back to Amethyst defaults
         |
         |Direct messages (NIP-17):
-        |  dm send RECIPIENT[,RECIPIENT…] TEXT        send a gift-wrapped DM; several recipients
+        |  dm send RECIPIENT[,RECIPIENT…] TEXT|-      send a gift-wrapped DM; several recipients
         |    [--subject S] [--reply-to EVENT_ID]      make a group room (--subject names it)
         |    [--allow-fallback]                       (default: only deliver to recipient's kind:10050)
         |  dm send-file RECIPIENT --file PATH         encrypt + upload to Blossom + publish kind:15
@@ -1299,7 +1300,7 @@ private fun usageText(): String =
         |  relaygroup remove-user RELAY GID PUBKEY    kick a user (kind 9001)
         |
         |Public chats (NIP-28 channels, ephemeral rooms, live-activity chat, geohash cells):
-        |  chat send CHANNEL TEXT [--reply-to ID]     post as the app's chat composer does
+        |  chat send CHANNEL TEXT|- [--reply-to ID]   post as the app's chat composer does
         |  chat list CHANNEL [--limit N]              the newest messages
         |  geochat send GEOHASH TEXT [--as-self]      your per-cell identity, 8-bit PoW
         |  geochat listen|keys|nick …                 see `amy geochat --help`
@@ -1344,7 +1345,7 @@ private fun usageText(): String =
         |  marmot group leave GID                     self-remove
         |  marmot group disband GID --yes             end the group for everyone (irreversible)
         |
-        |  marmot message send GID TEXT               publish kind:9 inner event into the group
+        |  marmot message send GID TEXT|-             publish kind:9 inner event into the group
         |  marmot message list GID [--limit N]        dump decrypted inner events
         |  marmot message react GID EVENT_ID EMOJI    publish kind:7 reaction targeting an inner event
         |  marmot message delete GID EVENT_ID…        publish kind:5 deletion targeting inner events

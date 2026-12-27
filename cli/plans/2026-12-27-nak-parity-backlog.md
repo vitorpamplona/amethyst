@@ -19,8 +19,8 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `args/global-flags` | A flag's value or text after -- is never taken as --json, --account, -v or --help ✅ | bug | M | cli |
 | `args/bad-numbers-and-times` | A garbage --created-at, --since, --kind, --limit or --timeout fails instead of using a default ✅ | bug | M | cli |
 | `args/account-dir` | A typo in --account or a failed login no longer creates an empty account that blocks later runs ✅ | bug | S | cli |
-| `pipes/text-from-stdin` | Post, reply, quote and file git issues with text piped in or read from a file | bug | S | cli |
-| `pipes/encrypt-exact-text` | encrypt keeps the text exactly, including leading and trailing spaces | bug | S | cli |
+| `pipes/text-from-stdin` | Post, reply, quote and file git issues with text piped in or read from a file ✅ | bug | S | cli |
+| `pipes/encrypt-exact-text` | encrypt keeps the text exactly, including leading and trailing spaces ✅ | bug | S | cli |
 | `pipes/filters-from-json` | Run fetch, subscribe, count and sync from filters piped in as JSON, merged with flags | bug | M | cli |
 | `pipes/event-from-stdin` | Complete, change, re-sign and publish events piped in as JSON | bug | M | cli, commons |
 | `keys-signers/raw-event-no-client-tag` | amy event signs exactly the tags you gave, without a silent client tag | bug | S | cli |

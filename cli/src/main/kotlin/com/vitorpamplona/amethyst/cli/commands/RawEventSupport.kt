@@ -58,6 +58,12 @@ object RawEventSupport {
             else -> arg
         }.trim()
 
+    /** [readArgOrStdin] for a text that must arrive as it was given: see [TextArg]. */
+    fun readTextArgOrStdin(
+        args: Args,
+        what: String,
+    ): String = TextArg.of(args.positionalOrNull(0), path = null, fileFlag = "file").orStdin(what)
+
     /** Every `--relay` value (`--relay A --relay B`, `--relay A,B`), normalized; one that is no relay url is a `bad_args` failure. */
     fun relayFlag(
         args: Args,
