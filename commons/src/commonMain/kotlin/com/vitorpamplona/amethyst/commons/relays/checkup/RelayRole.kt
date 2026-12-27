@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.relays.checkup
 
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.MyRelayList
+import com.vitorpamplona.amethyst.commons.model.listedRelaysIn
 import com.vitorpamplona.amethyst.commons.model.relaysIn
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.serialization.Serializable
@@ -80,6 +81,9 @@ fun Account.relaysIn(role: RelayRole): List<NormalizedRelayUrl> =
         RelayRole.LOCAL -> localRelayList.flow.value.toList()
         else -> relaysIn(role.list!!)
     }
+
+/** [relaysIn] for an edit: throws when the signer can't read the list's private relays, instead of leaving them out. */
+suspend fun Account.listedRelaysIn(role: RelayRole): List<NormalizedRelayUrl> = role.list?.let { listedRelaysIn(it) } ?: relaysIn(role)
 
 /** Every role in [roles] that holds [relay]. */
 fun Account.rolesOf(

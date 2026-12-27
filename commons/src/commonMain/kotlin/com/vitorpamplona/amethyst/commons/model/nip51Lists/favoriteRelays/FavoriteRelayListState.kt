@@ -85,14 +85,17 @@ class FavoriteRelayListState(
                 emptySet(),
             )
 
+    /** Every relay of the user's own list, private ones too. Throws when the signer can't read those. */
+    suspend fun listedRelays(): Set<NormalizedRelayUrl> = decryptionCache.listedRelays(favoriteRelayListEvent(favoriteRelayListNote))
+
     suspend fun addRelay(relay: NormalizedRelayUrl): FavoriteRelayListEvent {
-        val current = normalizeFavoriteRelayListWithBackupNoDefaults(favoriteRelayListNote).toMutableList()
+        val current = listedRelays().toMutableList()
         if (relay !in current) current.add(relay)
         return saveRelayList(current)
     }
 
     suspend fun removeRelay(relay: NormalizedRelayUrl): FavoriteRelayListEvent? {
-        val current = normalizeFavoriteRelayListWithBackupNoDefaults(favoriteRelayListNote).toMutableList()
+        val current = listedRelays().toMutableList()
         if (relay !in current) return null
         current.remove(relay)
         return saveRelayList(current)

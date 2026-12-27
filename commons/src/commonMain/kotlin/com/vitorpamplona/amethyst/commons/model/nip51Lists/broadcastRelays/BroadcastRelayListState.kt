@@ -70,6 +70,9 @@ class BroadcastRelayListState(
                 emptySet(),
             )
 
+    /** Every relay of the user's own list, private ones too. Throws when the signer can't read those. */
+    suspend fun listedRelays(): Set<NormalizedRelayUrl> = decryptionCache.listedRelays(getBroadcastRelayList())
+
     suspend fun saveRelayList(broadcastRelays: List<NormalizedRelayUrl>): BroadcastRelayListEvent {
         val relayListForBroadcast = getBroadcastRelayList()
 

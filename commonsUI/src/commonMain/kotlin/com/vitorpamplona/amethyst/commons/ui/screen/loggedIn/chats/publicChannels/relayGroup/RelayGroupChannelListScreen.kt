@@ -491,7 +491,7 @@ fun RelayGroupChannelListScreen(
                     TorClearnetBanner(
                         relayName = relay.displayUrl(),
                         onUseClearnet = {
-                            accountViewModel.launchSigner { accountViewModel.account.saveTrustedRelayList((trustedRelays + relay).toList()) }
+                            accountViewModel.launchSigner { accountViewModel.account.trustRelay(relay) }
                         },
                     )
                 }
@@ -520,7 +520,7 @@ fun RelayGroupChannelListScreen(
                         TorClearnetBanner(
                             relayName = relay.displayUrl(),
                             onUseClearnet = {
-                                accountViewModel.launchSigner { accountViewModel.account.saveTrustedRelayList((trustedRelays + relay).toList()) }
+                                accountViewModel.launchSigner { accountViewModel.account.trustRelay(relay) }
                             },
                         )
                     }

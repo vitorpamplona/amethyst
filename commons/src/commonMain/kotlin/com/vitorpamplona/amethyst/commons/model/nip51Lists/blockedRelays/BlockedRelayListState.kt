@@ -75,6 +75,9 @@ class BlockedRelayListState(
                 emptySet(),
             )
 
+    /** Every relay of the user's own list, private ones too. Throws when the signer can't read those. */
+    suspend fun listedRelays(): Set<NormalizedRelayUrl> = decryptionCache.listedRelays(getBlockedRelayList() ?: settings.backupBlockedRelayList)
+
     /**
      * Adds [relay] to the kind-10006 list, keeping whatever is already there.
      *
@@ -84,7 +87,7 @@ class BlockedRelayListState(
      * add additive.
      */
     suspend fun addRelay(relay: NormalizedRelayUrl): BlockedRelayListEvent {
-        val current = normalizeBlockedRelayListWithBackup(blockedListNote).toMutableList()
+        val current = listedRelays().toMutableList()
         if (relay !in current) current.add(relay)
         return saveRelayList(current)
     }

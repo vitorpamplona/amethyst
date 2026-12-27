@@ -1897,7 +1897,7 @@ class Account(
      * feed set to Global onto it.
      */
     suspend fun adoptTrustProviderRelay(relay: NormalizedRelayUrl) {
-        editList(trustedRelayList) { trustedRelayList.addRelay(relay) }
+        trustRelay(relay)
         searchRelayList.withRelay(relay)?.let { saveSearchRelayList(it) }
         indexerRelayList.withRelay(relay)?.let { saveIndexerRelayList(it) }
         if (relay !in favoriteRelayList.flowNoDefaults.value) followRelayFeed(relay)
@@ -5057,10 +5057,18 @@ class Account(
         }
     }
 
-    suspend fun saveSearchRelayList(searchRelays: List<NormalizedRelayUrl>) {
+    /**
+     * [shown] is what the user was looking at when they edited: a private relay that wasn't in it,
+     * since the signer had not decrypted it, stays instead of counting as removed. Null means all of it.
+     */
+    suspend fun saveSearchRelayList(
+        searchRelays: List<NormalizedRelayUrl>,
+        shown: Set<NormalizedRelayUrl>? = null,
+    ) {
         val oldRelays = searchRelayList.flowNoDefaults.value
+        val unseen = if (shown == null) emptyList() else searchRelayList.listedRelays().filter { it !in shown && it !in searchRelays }
         val newRelays = searchRelays.toSet()
-        sendMyPublicAndPrivateOutbox(searchRelayList.saveRelayList(searchRelays))
+        sendMyPublicAndPrivateOutbox(searchRelayList.saveRelayList(searchRelays + unseen))
         // Only relays that joined lack these; the rest already hold them, and a removal needs nothing.
         val addedRelays = newRelays - oldRelays
         if (addedRelays.isNotEmpty()) {
@@ -5132,6 +5140,9 @@ class Account(
     suspend fun saveProxyRelayList(trustedRelays: List<NormalizedRelayUrl>) = editList(proxyRelayList) { proxyRelayList.saveRelayList(trustedRelays) }
 
     suspend fun saveTrustedRelayList(trustedRelays: List<NormalizedRelayUrl>) = editList(trustedRelayList) { trustedRelayList.saveRelayList(trustedRelays) }
+
+    /** Adds [relay] to the trusted list, keeping whatever is already there. */
+    suspend fun trustRelay(relay: NormalizedRelayUrl) = editList(trustedRelayList) { trustedRelayList.addRelay(relay) }
 
     suspend fun saveFavoriteRelayList(trustedRelays: List<NormalizedRelayUrl>) = editList(favoriteRelayList) { favoriteRelayList.saveRelayList(trustedRelays) }
 
