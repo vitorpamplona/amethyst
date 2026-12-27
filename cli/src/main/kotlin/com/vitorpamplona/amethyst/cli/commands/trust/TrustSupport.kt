@@ -115,7 +115,7 @@ internal suspend fun openTrustNetwork(
             source =
                 if (withClient) {
                     RelayTrustNetworkSource(
-                        clientBuilder = { NostrClient(BasicOkHttpWebSocket.Builder { ctx.okhttp }) },
+                        clientBuilder = { NostrClient(BasicOkHttpWebSocket.Builder { ctx.sockets }) },
                         authenticate =
                             if (isSelf) {
                                 { client, authScope ->

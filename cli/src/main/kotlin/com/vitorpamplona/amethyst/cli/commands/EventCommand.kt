@@ -27,11 +27,10 @@ import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.TagInput
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
-import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -61,6 +60,7 @@ object EventCommand {
         |        [--created-at TS] [--publish]          arguments) to broadcast it.
         |        [--relay URL[,URL…]] [wss://RELAY…]
         |
+        |  A code in an e, p, a or q tag becomes the id, key or address it names.
         |  --tag repeats; `;` adds entries: --tag 'e=ID;wss://hint;reply'. --tags takes a JSON
         |  array of arrays: '[["t","nostr"]]'. Short flags: -k kind, -c content, -t tag,
         |  --ts/--time created-at, -e/-p/-d/-h/-a VALUE for those tags. TS is unix seconds, a
@@ -88,18 +88,22 @@ object EventCommand {
             }
         // nak's `-a` is an address to tag or the pubkey to sign as; amy signs as the account only.
         val (addresses, authors) = args.flagAll("author").partition { Address.parse(it) != null || it.startsWith("naddr1") }
-        val tags = jsonTags + args.flagAll("tag").map(::parseTag) + addresses.map { arrayOf("a", addressOf(it)) }
+        val typedTags = args.flagAll("tag").map(::parseTag) + addresses.map { arrayOf("a", it) }
+        // A code a person copies becomes what relays index, and a value the tag could never hold fails
+        // here; `--tags` takes any text as it is. Null is a person to look up by name.
+        val decoded = typedTags.map { TagInput.decodeOrNull(it[0], it[1]) }
         val relays = RawEventSupport.targetRelays(args, schemeRequired = true)
         val wantPublish = args.bool("publish") || relays.isNotEmpty()
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             authors.forEach { author ->
-                if (decodePublicKeyAsHexOrNull(author) != ctx.identity.pubKeyHex) {
+                if (UserInput.keyOrNull(author)?.pubKey != ctx.identity.pubKeyHex) {
                     throw BadArgs("--author must be an address to tag or the account's own pubkey: choose who signs with --account")
                 }
             }
             ctx.prepare()
+            val tags = jsonTags + typedTags.mapIndexed { i, tag -> arrayOf(tag[0], decoded[i] ?: ctx.requireUserHex(tag[1])) + tag.drop(2) }
             val signed: Event = ctx.signer.sign(createdAt, kind, tags, content)
 
             if (!wantPublish) {
@@ -125,8 +129,6 @@ private fun parseTag(raw: String): Array<String> {
     if (name.isEmpty()) throw BadArgs("--tag expects NAME=VALUE, got '$raw'")
     return arrayOf(name) + raw.substringAfter('=').split(';')
 }
-
-private fun addressOf(raw: String): String = (Nip19Parser.uriToRoute(raw)?.entity as? NAddress)?.aTag() ?: raw
 
 /**
  * `--tags`: a JSON array of string arrays. A number or boolean inside a tag reads as its text,

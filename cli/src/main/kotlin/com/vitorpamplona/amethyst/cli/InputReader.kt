@@ -139,8 +139,14 @@ object InputReader {
     fun lines(
         args: Args,
         what: String,
+    ): Inputs = lines(args.positional, what)
+
+    /** [lines] for a verb that sorted its positionals itself: the ones [given] here are the inputs. */
+    fun lines(
+        given: List<String>,
+        what: String,
     ): Inputs =
-        read(args, what) { source ->
+        read(given, what) { source ->
             source.collect { line -> line.trim().takeIf { it.isNotEmpty() }?.let { emit(Input.Value(it)) } }
         }
 
@@ -154,18 +160,17 @@ object InputReader {
         args: Args,
         what: String,
     ): Inputs =
-        read(args, what) { source ->
+        read(args.positional, what) { source ->
             val splitter = JsonSplitter()
             source.collect { line -> splitter.line(line).forEach { emit(it) } }
             splitter.end()?.let { emit(it) }
         }
 
     private fun read(
-        args: Args,
+        given: List<String>,
         what: String,
         split: suspend FlowCollector<Input>.(Flow<String>) -> Unit,
     ): Inputs {
-        val given = args.positional
         val each =
             flow {
                 if (given.isEmpty()) Stdin.requirePiped(what)

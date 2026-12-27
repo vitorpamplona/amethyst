@@ -79,4 +79,19 @@ class GlobalArgsTest {
         assertTrue(globals.help)
         assertEquals(listOf("fetch"), globals.command)
     }
+
+    @Test
+    fun relayOptionsStandAnywhereToo() {
+        val globals = parse("fetch", "--trace-relays", "--kind", "1", "--connect-timeout", "3")
+        assertEquals(listOf("fetch", "--kind", "1"), globals.command)
+        assertEquals("3", globals.connectTimeout)
+        assertEquals(true, globals.traceRelays)
+    }
+
+    @Test
+    fun aConnectTimeoutIsANumberOfSeconds() {
+        listOf("0", "x", "3601", "1.5").forEach { assertEquals(2, amy("--connect-timeout", it, "kind", "1").exit, it) }
+        assertEquals(0, amy("--connect-timeout", "5", "kind", "1").exit)
+        assertEquals(0, amy("kind", "1").exit)
+    }
 }

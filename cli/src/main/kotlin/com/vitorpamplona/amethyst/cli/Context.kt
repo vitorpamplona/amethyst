@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli
 
 import com.sun.management.UnixOperatingSystemMXBean
 import com.vitorpamplona.amethyst.cli.commands.AccountSync
+import com.vitorpamplona.amethyst.cli.commands.NoteSupport
 import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
 import com.vitorpamplona.amethyst.cli.commands.SignerGateConsent
 import com.vitorpamplona.amethyst.cli.stores.MarmotStoreMigration
@@ -43,6 +44,10 @@ import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettings
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.indexerRelays.IndexerRelayListDecryptionCache
 import com.vitorpamplona.amethyst.commons.relayClient.auth.ScreenAuthAccount
 import com.vitorpamplona.amethyst.commons.relayClient.auth.UserAuthChoice
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.NamedUser
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.PetnameInput
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UnresolvedUser
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.amethyst.commons.relays.dialableRelays
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
@@ -85,9 +90,9 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.store.IEventStore
 import com.vitorpamplona.quartz.nip01Core.store.verifyAndInsert
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
-import com.vitorpamplona.quartz.nip05DnsIdentifiers.resolveUserHexOrNull
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
+import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BlockedRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.IndexerRelayListEvent
@@ -203,7 +208,7 @@ class Context(
             // (not 5s): a 5s cap struck too many merely-busy relays as connect
             // failures — the crawl treats a connect *timeout* as retryable anyway,
             // but the extra headroom lets slow-but-alive relays finish the handshake.
-            .connectTimeout(7, TimeUnit.SECONDS)
+            .connectTimeout(RelaySockets.connectSecs(7), TimeUnit.SECONDS)
             // DNS dominates a mass connection ramp without help: Dns.SYSTEM blocks a
             // dispatcher thread per lookup, the JVM's own cache lasts ~30s (useless
             // over a 30-minute crawl), a dead domain burns 10-30s of resolver
@@ -235,12 +240,16 @@ class Context(
      */
     val blossom: BlossomClient by lazy { BlossomClient(okhttp) }
 
+    internal val sockets = RelaySockets.over(okhttp)
+
     val client: NostrClient =
-        NostrClient(
-            websocketBuilder = BasicOkHttpWebSocket.Builder { okhttp },
-            // Skips re-parsing EVENT frames that arrive again via another
-            // subscription or relay.
-            decoder = CachingEventDecoder(),
+        RelaySockets.traced(
+            NostrClient(
+                websocketBuilder = BasicOkHttpWebSocket.Builder { sockets },
+                // Skips re-parsing EVENT frames that arrive again via another
+                // subscription or relay.
+                decoder = CachingEventDecoder(),
+            ),
         )
 
     /**
@@ -728,29 +737,39 @@ class Context(
     }
 
     /**
-     * Resolve an alias (per-account `aliases.json`) / `npub…` / `nprofile…` /
-     * 64-hex / `name@domain.tld` to a pubkey hex. Aliases are checked first —
-     * they are local, unambiguous names the user chose (`amy dm send bob "hi"`)
-     * — then the input delegates to the shared [resolveUserHexOrNull] in quartz
-     * so the UI and CLI accept the exact same identifier formats. Throws on
-     * unrecognised input — command handlers catch [IllegalArgumentException] at
-     * the top level and translate to `{"error": "bad_args"}`.
-     *
-     * A pubkey is always 32 bytes, so we require exactly 64 hex chars: the shared
-     * resolver's fallback runs a lenient `Hex.decode` that turns a short
-     * bech32/hex-ish word (e.g. a mistyped verb like `sync`) into a bogus few-byte
-     * "pubkey" instead of failing — this rejects that so a bad OBSERVER/USER errors
-     * cleanly rather than silently scoring/fetching garbage.
+     * The person [input] names: an alias (per-account `aliases.json`), an npub, nprofile or 64 hex,
+     * a `name@domain` or a bare domain, with the relays that came with the name, or a NIP-02
+     * petname path (`~/erin/david`, [PetnameInput]), whose npub is said on stderr. Aliases are checked
+     * first: they are local, unambiguous names the user chose (`amy dm send bob "hi"`). Anything
+     * else must be the name and nothing more ([UserInput]), or it throws an
+     * [IllegalArgumentException], which the top level answers with `bad_args`. An nsec is refused:
+     * whom to pay, follow or write to is public, and a private key has no place on a command line.
      */
-    suspend fun requireUserHex(input: String): HexKey {
-        val notResolved = "Could not resolve user: '$input' (accepts an alias, npub, nprofile, 64-hex, or name@domain.tld)"
-        val resolvable = aliasFor(input) ?: input
-        val hex =
-            resolveUserHexOrNull(resolvable, nip05Client)
-                ?: throw IllegalArgumentException(notResolved)
-        require(hex.length == 64) { notResolved }
-        return hex
+    suspend fun requireUser(input: String): NamedUser {
+        val named = aliasFor(input) ?: input
+        if (!PetnameInput.looksLikePath(named)) return UserInput.resolve(named, nip05Client)
+        UserInput.refusal(named)?.let { throw UnresolvedUser(it) }
+        val path =
+            PetnameInput.parseOrNull(named)
+                ?: throw UnresolvedUser("not a petname path: ${UserInput.shown(named)} (like '~/erin/david', '~npub1…/erin' or '~name@domain/erin'; names are letters, digits and _)")
+        // Quoting is easy to forget, and what a path means changes with the follow lists: show whom it named.
+        val pubKey =
+            withTimeoutOrNull(PETNAME_TIMEOUT_MS) {
+                prepare()
+                val access = NoteSupport.access(this@Context)
+                PetnameInput.walk(
+                    path = path,
+                    reader = identity.pubKeyHex.takeUnless { anonymous },
+                    followListOf = { key, refresh -> PetnameInput.followList(access, key, refresh, PETNAME_HOP_MS) },
+                    resolveNip05 = { UserInput.resolve(it, nip05Client).pubKey },
+                )
+            } ?: throw UnresolvedUser("${path.encode()} took over ${PETNAME_TIMEOUT_MS / 1000} seconds to follow")
+        System.err.println("${path.encode()} is ${NPub.create(pubKey)}")
+        return NamedUser(pubKey)
     }
+
+    /** The key of [requireUser], for a caller that has no use for the relays the name came with. */
+    suspend fun requireUserHex(input: String): HexKey = requireUser(input).pubKey
 
     /**
      * Outbox / NIP-65 write relays for this account. Read from the
@@ -1056,12 +1075,13 @@ class Context(
         filters: Map<NormalizedRelayUrl, List<Filter>>,
         idleTimeoutMs: Long = 8_000,
         pendingOnAuthRequired: Boolean = true,
+        unverified: UnverifiedEvents? = null,
     ): FetchAllResult =
         client.fetchAllWithHooks(
             filters = dialable(filters),
             idleTimeoutMs = idleTimeoutMs,
             pendingOnAuthRequired = pendingOnAuthRequired,
-        ) { _, event -> verifyAndStore(event) }
+        ) { _, event -> unverified?.accept(event) ?: verifyAndStore(event) }
 
     /**
      * Like [drain], but paginates every relay to completion via
@@ -1091,6 +1111,7 @@ class Context(
         onRelayResult: ((relay: NormalizedRelayUrl, result: PagedFetchResult) -> Unit)? = null,
         resumeBackoff: PageRetryBackoff? = null,
         onRelayResume: ((relay: NormalizedRelayUrl, attempt: Int, last: PagedFetchResult) -> Unit)? = null,
+        unverified: UnverifiedEvents? = null,
     ): List<Pair<NormalizedRelayUrl, Event>> =
         client.fetchAllPagesFromPoolWithHooks(
             filters = dialable(filters),
@@ -1099,7 +1120,7 @@ class Context(
             onRelayResult = onRelayResult,
             resumeBackoff = resumeBackoff,
             onRelayResume = onRelayResume,
-        ) { _, event -> verifyAndStore(event) }
+        ) { _, event -> unverified?.accept(event) ?: verifyAndStore(event) }
 
     /**
      * [drainAllPages] for a walk too large to hold: the same paging, verify+store and
@@ -1107,7 +1128,8 @@ class Context(
      * then dropped — only the dedup set's ids stay in memory. Events come in arrival order
      * (several relays page at once, so their events interleave), not sorted. A slow [onEvent]
      * holds the walks back. Returns how many were accepted. [cache] false verifies without
-     * storing, for an export too large for the local store.
+     * storing, for an export too large for the local store; [unverified] lets every event
+     * through, forged ones included, and stores none.
      */
     suspend fun streamAllPages(
         filters: Map<NormalizedRelayUrl, List<Filter>>,
@@ -1117,6 +1139,7 @@ class Context(
         cache: Boolean = true,
         resumeBackoff: PageRetryBackoff? = null,
         onRelayResume: ((relay: NormalizedRelayUrl, attempt: Int, last: PagedFetchResult) -> Unit)? = null,
+        unverified: UnverifiedEvents? = null,
         onEvent: (relay: NormalizedRelayUrl, event: Event) -> Unit,
     ): Int =
         client.streamAllPagesFromPoolWithHooks(
@@ -1126,7 +1149,7 @@ class Context(
             onRelayResult = onRelayResult,
             resumeBackoff = resumeBackoff,
             onRelayResume = onRelayResume,
-        ) { relay, event -> (if (cache) verifyAndStore(event) else event.verify()).also { if (it) onEvent(relay, event) } }
+        ) { relay, event -> (unverified?.accept(event) ?: if (cache) verifyAndStore(event) else event.verify()).also { if (it) onEvent(relay, event) } }
 
     /**
      * Publish [request] to [relays], then wait for the FIRST signed event matching [responseFilter]
@@ -1611,6 +1634,10 @@ class Context(
 
         /** How long that one question may hold up a command. */
         private const val SWITCH_RELAYS_TIMEOUT_MS = 10_000L
+
+        /** For a whole petname path: every hop may ask relays for a relay list and a follow list. */
+        private const val PETNAME_TIMEOUT_MS = 30_000L
+        private const val PETNAME_HOP_MS = 5_000L
 
         /**
          * How long one AUTH waits on the bunker, long enough for a tap on the phone. A read waits

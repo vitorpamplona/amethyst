@@ -133,10 +133,11 @@ object SyncCommand {
         val up = args.bool("up")
         val down = args.bool("down") || !up
         val syncDeletions = !args.bool("no-sync-deletions")
-        val filter = RawEventSupport.buildFilter(args)
+        val input = RawEventSupport.filterInput(args)
         args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
+            val filter = RawEventSupport.buildFilter(ctx, input)
             ctx.prepare()
             val localEvents = ctx.store.query<Event>(filter)
             val localById = localEvents.associateBy { it.id }

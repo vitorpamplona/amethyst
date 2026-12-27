@@ -34,6 +34,8 @@ class GlobalArgs private constructor(
     val secretBackend: String?,
     val passphraseFile: String?,
     val verbose: Boolean,
+    val connectTimeout: String?,
+    val traceRelays: Boolean,
     val mode: Output.Mode,
     /** The command and its arguments, `--` and what follows included. */
     val command: List<String>,
@@ -49,6 +51,8 @@ class GlobalArgs private constructor(
         ACCOUNT("--account", true),
         SECRET_BACKEND("--secret-backend", true),
         PASSPHRASE_FILE("--passphrase-file", true),
+        CONNECT_TIMEOUT("--connect-timeout", true),
+        TRACE_RELAYS("--trace-relays", false),
         JSON("--json", false),
         JSONL("--jsonl", false),
         VERBOSE("--verbose", false),
@@ -115,6 +119,8 @@ class GlobalArgs private constructor(
                 secretBackend = values[Option.SECRET_BACKEND],
                 passphraseFile = values[Option.PASSPHRASE_FILE],
                 verbose = switch(Option.VERBOSE),
+                connectTimeout = values[Option.CONNECT_TIMEOUT],
+                traceRelays = switch(Option.TRACE_RELAYS),
                 mode =
                     when {
                         jsonl -> Output.Mode.JSONL
