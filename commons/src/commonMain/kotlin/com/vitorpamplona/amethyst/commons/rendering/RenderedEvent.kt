@@ -208,6 +208,43 @@ sealed interface RenderedDetails {
         val image: String?,
         val publishedAt: Long?,
     ) : RenderedDetails
+
+    /** What was highlighted (the event's content) and where it came from. */
+    data class Highlight(
+        val quote: String,
+        val comment: String?,
+        val context: String?,
+        val sourceUrl: String?,
+        val sourceAddress: String?,
+        val sourceEvent: HexKey?,
+        val sourceAuthor: HexKey?,
+    ) : RenderedDetails
+
+    data class Wiki(
+        val identifier: String,
+        val image: String?,
+        val publishedAt: Long?,
+        val forkOf: String?,
+    ) : RenderedDetails
+
+    data class WikiRedirect(
+        val from: String,
+        val to: String?,
+    ) : RenderedDetails
+
+    data class WikiMergeRequest(
+        val article: String?,
+        val to: HexKey?,
+        val source: HexKey?,
+        val base: HexKey?,
+    ) : RenderedDetails
+
+    /** A NIP-37 draft: its content is encrypted to its author, so only what the wrap says is here. */
+    data class Draft(
+        val identifier: String,
+        val kind: Int?,
+        val deleted: Boolean,
+    ) : RenderedDetails
 }
 
 data class RelayEntry(

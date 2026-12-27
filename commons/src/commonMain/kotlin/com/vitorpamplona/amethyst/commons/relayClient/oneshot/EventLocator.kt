@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.relayClient.oneshot
 
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -31,7 +32,7 @@ import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 
-/** A parsed `hex` / `note1` / `nevent1` / `naddr1` (optionally `nostr:`-prefixed) event reference. */
+/** A parsed `hex` / `note1` / `nevent1` / `naddr1` (optionally `nostr:`-prefixed) or `kind:pubkey:d` event reference. */
 class EventRef(
     val input: String,
     val filter: Filter,
@@ -45,6 +46,7 @@ class EventRef(
             if (code.length == 64 && code.all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }) {
                 return EventRef(input, Filter(ids = listOf(code.lowercase()), limit = 1), emptySet(), null)
             }
+            Address.parse(code)?.let { return ofAddress(input, it, emptySet()) }
             return when (val entity = Nip19Parser.uriToRoute(code)?.entity) {
                 is NNote -> {
                     EventRef(input, Filter(ids = listOf(entity.hex), limit = 1), emptySet(), null)
@@ -55,26 +57,34 @@ class EventRef(
                 }
 
                 is NAddress -> {
-                    EventRef(
-                        input,
-                        Filter(
-                            kinds = listOf(entity.kind),
-                            authors = listOf(entity.author),
-                            // A replaceable kind (0, 3, 10000-19999) has no `d` tag: its naddr carries an
-                            // empty one, and `#d: [""]` would match nothing. Same rule as FilterMissingAddressables.
-                            tags = if (entity.kind < 25000 && entity.dTag.isBlank()) null else mapOf("d" to listOf(entity.dTag)),
-                            limit = 1,
-                        ),
-                        entity.relay.toSet(),
-                        entity.author,
-                    )
+                    ofAddress(input, entity.address(), entity.relay.toSet())
                 }
 
                 else -> {
-                    throw IllegalArgumentException("not an event reference: '$input' (expects a 64-hex id, note1…, nevent1… or naddr1…)")
+                    throw IllegalArgumentException("not an event reference: '$input' (expects a 64-hex id, note1…, nevent1…, naddr1… or kind:pubkey:d)")
                 }
             }
         }
+
+        /** The latest version at [address]. */
+        fun ofAddress(
+            input: String,
+            address: Address,
+            hints: Set<NormalizedRelayUrl>,
+        ): EventRef =
+            EventRef(
+                input,
+                Filter(
+                    kinds = listOf(address.kind),
+                    authors = listOf(address.pubKeyHex),
+                    // A replaceable kind (0, 3, 10000-19999) has no `d` tag: its naddr carries an
+                    // empty one, and `#d: [""]` would match nothing. Same rule as FilterMissingAddressables.
+                    tags = if (address.kind < 25000 && address.dTag.isBlank()) null else mapOf("d" to listOf(address.dTag)),
+                    limit = 1,
+                ),
+                hints,
+                address.pubKeyHex,
+            )
     }
 }
 

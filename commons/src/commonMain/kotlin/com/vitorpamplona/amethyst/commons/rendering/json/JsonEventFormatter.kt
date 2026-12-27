@@ -163,5 +163,34 @@ object JsonEventFormatter {
             is RenderedDetails.LongForm -> {
                 mapOf("type" to "long_form", "identifier" to details.identifier, "image" to details.image, "published_at" to details.publishedAt)
             }
+
+            is RenderedDetails.Highlight -> {
+                mapOf(
+                    "type" to "highlight",
+                    "quote" to details.quote,
+                    "comment" to details.comment,
+                    "context" to details.context,
+                    "source_url" to details.sourceUrl,
+                    "source_address" to details.sourceAddress,
+                    "source_event" to details.sourceEvent,
+                    "source_author" to details.sourceAuthor,
+                )
+            }
+
+            is RenderedDetails.Wiki -> {
+                mapOf("type" to "wiki", "identifier" to details.identifier, "image" to details.image, "published_at" to details.publishedAt, "fork_of" to details.forkOf)
+            }
+
+            is RenderedDetails.WikiRedirect -> {
+                mapOf("type" to "wiki_redirect", "from" to details.from, "to" to details.to)
+            }
+
+            is RenderedDetails.WikiMergeRequest -> {
+                mapOf("type" to "wiki_merge_request", "article" to details.article, "to" to details.to, "source" to details.source, "base" to details.base)
+            }
+
+            is RenderedDetails.Draft -> {
+                mapOf("type" to "draft", "identifier" to details.identifier, "draft_kind" to details.kind, "deleted" to details.deleted)
+            }
         }
 }
