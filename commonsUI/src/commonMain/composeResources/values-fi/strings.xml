@@ -5063,8 +5063,6 @@
     <string name="napplet_connected_app_empty">Yhtään sovellusta ei ole vielä yhdistetty.\n\nKun verkkosovellus yhdistää Nostr-avaimeesi, se näkyy täällä.</string>
     <string name="relay_auth_global_policy">Kun relay kysyy, kuka olet</string>
     <string name="relay_auth_auto_login_when">Kirjaudu kysymättä, kun…</string>
-    <string name="relay_auth_login_as">Kirjaudutaanko käyttäjänä %1$s?</string>
-    <string name="relay_auth_relay_asks">kysyy, kuka olet</string>
     <string name="relay_auth_why_send_dm">Se ei ota vastaan viestiäsi käyttäjälle %1$s, ellet kirjaudu sisään.</string>
     <string name="relay_auth_why_notify_inbox">%1$s ei saa tietoa vastauksestasi, ellet kirjaudu sisään.</string>
     <string name="relay_auth_why_read_outbox">Se ei tarjoa käyttäjän %1$s julkaisuja, ellet kirjaudu sisään.</string>
@@ -5076,8 +5074,6 @@
     <string name="relay_auth_why_my_own_relay">Tämä on yksi omista relayistasi, ja se pyytää kaikkia kirjautumaan.</string>
     <string name="relay_auth_why_other">Se pyytää kaikkia kirjautumaan. Amethyst ei tiedä, mitä se jättää kertomatta.</string>
     <string name="relay_auth_someone_unloaded">joku, jota et ole vielä ladannut</string>
-    <string name="relay_auth_remember_relay">Muista tälle relaylle</string>
-    <string name="relay_auth_log_in">Kirjaudu sisään</string>
     <string name="relay_auth_not_now">Ei nyt</string>
     <string name="relay_auth_exceptions">Poikkeukset</string>
     <string name="relay_auth_no_exceptions">Ei vielä poikkeuksia. Kaikki relayt noudattavat yllä olevia sääntöjä.</string>
@@ -7619,14 +7615,6 @@
     <string name="reaction_choices_remove">Poista reaktio</string>
     <string name="reaction_choices_add">Lisää reaktioita</string>
     <string name="reaction_choices_manage_packs">Emojipaketit</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Se jättää kertomatta myös %1$d muun asian.</item>
-        <item quantity="other">Se jättää kertomatta myös %1$d muuta asiaa.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Aina, kaikki relayt</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst kirjautuu käyttäjänä %1$s jokaiseen sitä pyytävään relayhin eikä enää kysy. Estämäsi relayt ja ne, joille et koskaan halua kirjautua, pysyvät ennallaan. Voit muuttaa tätä kohdassa Relay-kirjautuminen.</string>
-    <string name="relay_auth_always_everywhere_title">Kirjaudutaanko kaikkiin relayihin?</string>
-    <string name="relay_auth_always_log_in">Kirjaudu aina</string>
     <string name="relay_auth_auto_message_follows">…lähetän viestin jollekulle, jota seuraan</string>
     <string name="relay_auth_auto_message_strangers">…lähetän viestin kenelle tahansa muulle</string>
     <string name="relay_auth_auto_my_relays_and_venues">…kyseessä on oma relayni tai huone, johon olen liittynyt tai jota seuraan</string>
@@ -7637,10 +7625,6 @@
         <item quantity="one">%1$s ja %2$d muu</item>
         <item quantity="other">%1$s ja %2$d muuta</item>
     </plurals>
-    <string name="relay_auth_never">Ei koskaan</string>
-    <string name="relay_auth_never_allow_everywhere">Ei koskaan, kaikki relayt</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst ei enää kerro relayille, että olet %1$s, eikä kysy. Jotkin relayt kieltäytyvät palvelemasta sinua: viestit, vastaukset ja ilmoitukset eivät ehkä mene perille. Relayt, joille olet asettanut kirjautumisen aina, pysyvät ennallaan. Voit muuttaa tätä kohdassa Relay-kirjautuminen.</string>
-    <string name="relay_auth_never_everywhere_title">Eikö kirjauduta mihinkään relayhin?</string>
     <string name="relay_auth_policy_always">Kirjaudu aina</string>
     <string name="relay_auth_policy_always_desc">Jokainen relay, joka pyytää.</string>
     <string name="relay_auth_policy_custom">Päätä relay-kohtaisesti</string>
@@ -12877,4 +12861,8 @@
         <item quantity="other">%1$d päivää</item>
     </plurals>
     <string name="group_poll_invalid">Tarkista kysymys ja vaihtoehdot: 2–10 vaihtoehtoa, ei tyhjiä tekstejä.</string>
+    <string name="relay_auth_prompt_title">%1$s haluaa tietää, kuka olet</string>
+    <string name="relay_auth_prompt_always">Kirjaudu kaikkiin relayhin</string>
+    <string name="relay_auth_prompt_only_this">Vain tämä relay</string>
+    <string name="relay_auth_prompt_all_accounts">Kaikki tilit</string>
 </resources>

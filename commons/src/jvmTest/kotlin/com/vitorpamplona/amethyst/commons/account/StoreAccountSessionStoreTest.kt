@@ -145,6 +145,37 @@ class StoreAccountSessionStoreTest {
             assertEquals(RelayAuthPolicy.NEVER, store.savedRelayAuth(npub)?.policy)
         }
 
+    /** The relay login prompt's "All accounts" reaches logins that are not loaded, and those that are. */
+    @Test
+    fun stoppingTheRelayPromptsSurvivesARestartAndSparesNever() =
+        runTest {
+            val store = newStore()
+
+            suspend fun policyAfterStopping(
+                policy: RelayAuthPolicy,
+                loadedMeanwhile: Boolean,
+            ): RelayAuthPolicy {
+                val settings = AccountSettings(keyPair = KeyPair(), defaultRelayAuthPolicy = MutableStateFlow(policy))
+                val npub = settings.keyPair.pubKey.toNpub()
+                store.setDefaultAccount(settings)
+                if (!loadedMeanwhile) store.forgetLoadedSettings()
+
+                store.stopAskingRelayAuth(npub)
+
+                if (loadedMeanwhile) {
+                    // Its next save must not bring the old answer back.
+                    store.saveAccountSettings(settings)
+                    store.forgetLoadedSettings()
+                }
+                return assertNotNull(store.loadAccountConfigFromEncryptedStorage(npub)).defaultRelayAuthPolicy.value
+            }
+
+            listOf(true, false).forEach { loaded ->
+                assertEquals(RelayAuthPolicy.ALWAYS, policyAfterStopping(RelayAuthPolicy.CUSTOM, loaded))
+                assertEquals(RelayAuthPolicy.NEVER, policyAfterStopping(RelayAuthPolicy.NEVER, loaded))
+            }
+        }
+
     @Test
     fun aRemoteSignerLoginKeepsItsSignerAcrossARestart() =
         runTest {

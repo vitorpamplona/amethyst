@@ -5142,8 +5142,6 @@
     <string name="napplet_connected_app_empty">இன்னும் எந்தச் செயலியும் இணைக்கப்படவில்லை.\n\nவலைச் செயலி ஒன்று உங்கள் Nostr சாவியுடன் இணையும்போது, அது இங்கே தோன்றும்.</string>
     <string name="relay_auth_global_policy">நீங்கள் யார் என ரிலே கேட்கும்போது</string>
     <string name="relay_auth_auto_login_when">கேட்காமல் உள்நுழைய வேண்டிய சூழல்கள்\u2026</string>
-    <string name="relay_auth_login_as">%1$s ஆக உள்நுழையவா?</string>
-    <string name="relay_auth_relay_asks">நீங்கள் யார் எனக் கேட்கிறது</string>
     <string name="relay_auth_why_send_dm">நீங்கள் உள்நுழையாவிட்டால் %1$s-க்கான உங்கள் செய்தியை இது ஏற்காது.</string>
     <string name="relay_auth_why_notify_inbox">நீங்கள் உள்நுழையாவிட்டால் உங்கள் பதில் %1$s-க்குத் தெரியவராது.</string>
     <string name="relay_auth_why_read_outbox">நீங்கள் உள்நுழையாவிட்டால் %1$s-இன் இடுகைகளை இது வழங்காது.</string>
@@ -5155,8 +5153,6 @@
     <string name="relay_auth_why_my_own_relay">இது உங்கள் சொந்த ரிலேகளில் ஒன்று; இது அனைவரையும் உள்நுழையக் கேட்கிறது.</string>
     <string name="relay_auth_why_other">இது அனைவரையும் உள்நுழையக் கேட்கிறது. இது எதை நிறுத்தி வைத்துள்ளது என்பதை Amethyst-ஆல் சொல்ல முடியாது.</string>
     <string name="relay_auth_someone_unloaded">நீங்கள் இன்னும் ஏற்றாத ஒருவர்</string>
-    <string name="relay_auth_remember_relay">இந்த ரிலேவுக்கு நினைவில் வை</string>
-    <string name="relay_auth_log_in">உள்நுழை</string>
     <string name="relay_auth_not_now">இப்போது வேண்டாம்</string>
     <string name="relay_auth_exceptions">விதிவிலக்குகள்</string>
     <string name="relay_auth_no_exceptions">இன்னும் விதிவிலக்குகள் இல்லை. எல்லா ரிலேகளும் மேலே உள்ள விதிகளைப் பின்பற்றுகின்றன.</string>
@@ -7625,14 +7621,6 @@
     <string name="reaction_choices_remove">எதிர்வினையை அகற்று</string>
     <string name="reaction_choices_add">எதிர்வினைகளைச் சேர்</string>
     <string name="reaction_choices_manage_packs">இமோஜித் தொகுப்புகள்</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">இது வேறு %1$d விஷயத்தையும் நிறுத்தி வைத்துள்ளது.</item>
-        <item quantity="other">இது வேறு %1$d விஷயங்களையும் நிறுத்தி வைத்துள்ளது.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">எப்போதும், எல்லா ரிலேகளிலும்</string>
-    <string name="relay_auth_always_everywhere_body">கேட்கும் ஒவ்வொரு ரிலேவிலும் Amethyst %1$s ஆக உள்நுழையும், இனி உங்களிடம் கேட்காது. நீங்கள் தடுத்த ரிலேகளும், ஒருபோதும் உள்நுழைய வேண்டாம் என அமைத்தவையும் அப்படியே இருக்கும். இதை ‘ரிலே உள்நுழைவு’ என்பதன் கீழ் மாற்றலாம்.</string>
-    <string name="relay_auth_always_everywhere_title">ஒவ்வொரு ரிலேவிலும் உள்நுழையவா?</string>
-    <string name="relay_auth_always_log_in">எப்போதும் உள்நுழை</string>
     <string name="relay_auth_auto_message_follows">\u2026நான் பின்தொடரும் ஒருவருக்குச் செய்தி அனுப்பும்போது</string>
     <string name="relay_auth_auto_message_strangers">\u2026வேறு எவருக்கும் செய்தி அனுப்பும்போது</string>
     <string name="relay_auth_auto_my_relays_and_venues">\u2026அது என் ரிலே, அல்லது நான் சேர்ந்த அல்லது பின்தொடரும் அறை எனும்போது</string>
@@ -7643,10 +7631,6 @@
         <item quantity="one">%1$s மற்றும் %2$d நபர்</item>
         <item quantity="other">%1$s மற்றும் %2$d பேர்</item>
     </plurals>
-    <string name="relay_auth_never">ஒருபோதும் இல்லை</string>
-    <string name="relay_auth_never_allow_everywhere">ஒருபோதும் இல்லை, எல்லா ரிலேகளிலும்</string>
-    <string name="relay_auth_never_everywhere_body">நீங்கள் %1$s என ரிலேகளுக்குத் தெரிவிப்பதையும், உங்களிடம் கேட்பதையும் Amethyst நிறுத்தும். சில ரிலேகள் உங்களுக்குச் சேவை வழங்க மறுக்கும்: செய்திகள், பதில்கள், அறிவிப்புகள் சென்றுசேராமல் போகலாம். எப்போதும் உள்நுழைய நீங்கள் அமைத்த ரிலேகள் அப்படியே இருக்கும். இதை ‘ரிலே உள்நுழைவு’ என்பதன் கீழ் மாற்றலாம்.</string>
-    <string name="relay_auth_never_everywhere_title">எந்த ரிலேவிலும் ஒருபோதும் உள்நுழைய வேண்டாமா?</string>
     <string name="relay_auth_policy_always">எப்போதும் உள்நுழை</string>
     <string name="relay_auth_policy_always_desc">கேட்கும் ஒவ்வொரு ரிலேவிலும்.</string>
     <string name="relay_auth_policy_custom">ஒவ்வொரு ரிலேவுக்கும் தீர்மானி</string>
@@ -12877,4 +12861,8 @@
         <item quantity="other">%1$d நாட்கள்</item>
     </plurals>
     <string name="group_poll_invalid">கேள்வியையும் விருப்பங்களையும் சரிபார்க்கவும்: 2 முதல் 10 விருப்பங்கள், காலி உரை இருக்கக்கூடாது.</string>
+    <string name="relay_auth_prompt_title">நீங்கள் யார் என்பதை %1$s அறிய விரும்புகிறது</string>
+    <string name="relay_auth_prompt_always">எல்லா ரிலேக்களிலும் உள்நுழை</string>
+    <string name="relay_auth_prompt_only_this">இந்த ரிலே மட்டும்</string>
+    <string name="relay_auth_prompt_all_accounts">எல்லா கணக்குகளும்</string>
 </resources>

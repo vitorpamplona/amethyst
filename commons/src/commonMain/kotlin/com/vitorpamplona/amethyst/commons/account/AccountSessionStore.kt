@@ -61,6 +61,12 @@ interface AccountSessionStore {
     suspend fun switchToAccount(accountInfo: AccountInfo)
 
     suspend fun deleteAccount(accountInfo: AccountInfo)
+
+    /**
+     * Makes the saved login [npub] log in to every relay that asks instead of prompting, unless it
+     * is set to never log in. Written without loading the account, which could ask for its key.
+     */
+    suspend fun stopAskingRelayAuth(npub: String)
 }
 
 /** The live [Account]s [AccountSessionManager] logs into: built once per pubkey and kept. */

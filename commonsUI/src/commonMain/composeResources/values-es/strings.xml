@@ -3692,8 +3692,6 @@
     <string name="napplet_connected_app_empty">Aún no se ha conectado ninguna app.\n\nCuando una app web se conecte a tu clave de Nostr, aparecerá aquí.</string>
     <string name="relay_auth_global_policy">Cuando un relé pregunta quién eres</string>
     <string name="relay_auth_auto_login_when">Iniciar sesión sin preguntar cuando…</string>
-    <string name="relay_auth_login_as">¿Iniciar sesión como %1$s?</string>
-    <string name="relay_auth_relay_asks">pregunta quién eres</string>
     <string name="relay_auth_why_send_dm">No aceptará tu mensaje para %1$s a menos que inicies sesión.</string>
     <string name="relay_auth_why_notify_inbox">%1$s no se enterará de tu respuesta a menos que inicies sesión.</string>
     <string name="relay_auth_why_read_outbox">No entregará publicaciones de %1$s a menos que inicies sesión.</string>
@@ -3705,8 +3703,6 @@
     <string name="relay_auth_why_my_own_relay">Este es uno de tus propios relés y pide a todos que inicien sesión.</string>
     <string name="relay_auth_why_other">Pide a todos que inicien sesión. Amethyst no puede saber qué está reteniendo.</string>
     <string name="relay_auth_someone_unloaded">alguien que aún no has cargado</string>
-    <string name="relay_auth_remember_relay">Recordar para este relé</string>
-    <string name="relay_auth_log_in">Iniciar sesión</string>
     <string name="relay_auth_not_now">Ahora no</string>
     <string name="relay_auth_exceptions">Excepciones</string>
     <string name="relay_auth_no_exceptions">Aún no hay excepciones. Todos los relés siguen las reglas de arriba.</string>
@@ -5975,14 +5971,6 @@
     <string name="reaction_choices_remove">Quitar reacción</string>
     <string name="reaction_choices_add">Agregar reacciones</string>
     <string name="reaction_choices_manage_packs">Paquetes de emojis</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">También está reteniendo %1$d cosa más.</item>
-        <item quantity="other">También está reteniendo %1$d cosas más.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Siempre, en todos los relés</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst iniciará sesión como %1$s en todos los relés que lo pidan y dejará de preguntar. Los relés que bloqueaste y los que configuraste para no iniciar sesión nunca seguirán así. Puedes cambiar esto en Inicio de sesión en relés.</string>
-    <string name="relay_auth_always_everywhere_title">¿Iniciar sesión en todos los relés?</string>
-    <string name="relay_auth_always_log_in">Iniciar sesión siempre</string>
     <string name="relay_auth_auto_message_follows">…le escribo a alguien que sigo</string>
     <string name="relay_auth_auto_message_strangers">…le escribo a cualquier otra persona</string>
     <string name="relay_auth_auto_my_relays_and_venues">…es mi relé, o una sala a la que me uní o que sigo</string>
@@ -5993,10 +5981,6 @@
         <item quantity="one">%1$s y %2$d más</item>
         <item quantity="other">%1$s y %2$d más</item>
     </plurals>
-    <string name="relay_auth_never">Nunca</string>
-    <string name="relay_auth_never_allow_everywhere">Nunca, en ningún relé</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst dejará de decir a los relés que eres %1$s y dejará de preguntar. Algunos relés se negarán a atenderte: puede que los mensajes, respuestas y notificaciones no lleguen. Los relés que configuraste para iniciar sesión siempre seguirán así. Puedes cambiar esto en Inicio de sesión en relés.</string>
-    <string name="relay_auth_never_everywhere_title">¿No iniciar sesión nunca en ningún relé?</string>
     <string name="relay_auth_policy_always">Iniciar sesión siempre</string>
     <string name="relay_auth_policy_always_desc">En todos los relés que lo pidan.</string>
     <string name="relay_auth_policy_custom">Decidir por relé</string>
@@ -12891,4 +12875,8 @@
         <item quantity="one">%1$d en línea</item>
         <item quantity="other">%1$d en línea</item>
     </plurals>
+    <string name="relay_auth_prompt_title">%1$s quiere saber quién eres</string>
+    <string name="relay_auth_prompt_always">Iniciar sesión en todos los relés</string>
+    <string name="relay_auth_prompt_only_this">Solo este relé</string>
+    <string name="relay_auth_prompt_all_accounts">Todas las cuentas</string>
 </resources>

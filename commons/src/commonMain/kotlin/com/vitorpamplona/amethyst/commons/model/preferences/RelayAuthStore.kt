@@ -109,4 +109,14 @@ class RelayAuthStore(
             prefs[trustMessageStrangers] = value.trustMessageStrangers
         }
     }
+
+    /**
+     * Moves an account that still asks (CUSTOM, or no policy stored, which reads as CUSTOM) to
+     * [RelayAuthPolicy.ALWAYS]. One that chose [RelayAuthPolicy.NEVER] keeps it.
+     */
+    suspend fun stopAsking() {
+        store.edit { prefs ->
+            if (prefs[policyName] != RelayAuthPolicy.NEVER.name) prefs[policyName] = RelayAuthPolicy.ALWAYS.name
+        }
+    }
 }

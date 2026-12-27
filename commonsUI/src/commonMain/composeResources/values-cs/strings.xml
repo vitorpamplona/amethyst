@@ -1106,8 +1106,6 @@
     <string name="napplet_connected_app_empty">Zatím se nepřipojily žádné aplikace.\n\nAž se webová aplikace připojí k vašemu klíči Nostr, objeví se zde.</string>
     <string name="relay_auth_global_policy">Kdy se ověřovat</string>
     <string name="relay_auth_auto_login_when">Přihlásit se bez ptaní, když…</string>
-    <string name="relay_auth_login_as">Přihlásit se jako %1$s?</string>
-    <string name="relay_auth_relay_asks">se ptá, kdo jste</string>
     <string name="relay_auth_why_send_dm">Dokud se nepřihlásíte, nepřijme vaši zprávu pro %1$s.</string>
     <string name="relay_auth_why_notify_inbox">%1$s se o vaší odpovědi nedozví, dokud se nepřihlásíte.</string>
     <string name="relay_auth_why_read_outbox">Dokud se nepřihlásíte, nebude vydávat příspěvky od %1$s.</string>
@@ -1119,8 +1117,6 @@
     <string name="relay_auth_why_my_own_relay">Toto je jedno z vašich vlastních relé a žádá o přihlášení každého.</string>
     <string name="relay_auth_why_other">Žádá o přihlášení každého. Amethyst nedokáže zjistit, co zadržuje.</string>
     <string name="relay_auth_someone_unloaded">někdo, koho jste ještě nenačetl</string>
-    <string name="relay_auth_remember_relay">Zapamatovat pro toto relé</string>
-    <string name="relay_auth_log_in">Přihlásit se</string>
     <string name="relay_auth_not_now">Teď ne</string>
     <string name="relay_auth_exceptions">Výjimky</string>
     <string name="relay_auth_no_exceptions">Zatím žádné výjimky. Všechna relé se řídí pravidly výše.</string>
@@ -5615,16 +5611,6 @@
     <string name="read_from_relay_description">Množství bajtů, které bylo přijato z tohoto relé, včetně filtrů a událostí</string>
     <string name="read_only_user">Uživatel pouze pro čtení</string>
     <string name="record_a_message_description">Stiskněte a podržte pro nahrání zprávy</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Zadržuje také %1$d další věc.</item>
-        <item quantity="few">Zadržuje také %1$d další věci.</item>
-        <item quantity="many">Zadržuje také %1$d další věci.</item>
-        <item quantity="other">Zadržuje také %1$d dalších věcí.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Vždy, všechny relaye</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst se bude přihlašovat jako %1$s ke každému relayi, který o to požádá, a přestane se ptát. Relaye, které jste zablokovali, a ty, u kterých jste nastavili, že se nikdy nepřihlašovat, zůstanou beze změny. Změnit to můžete v nastavení Autentizace relay.</string>
-    <string name="relay_auth_always_everywhere_title">Přihlašovat se ke všem relayům?</string>
-    <string name="relay_auth_always_log_in">Vždy se přihlašovat</string>
     <string name="relay_auth_auto_message_follows">…píšu někomu, koho sleduji</string>
     <string name="relay_auth_auto_message_strangers">…píšu komukoli jinému</string>
     <string name="relay_auth_auto_my_relays_and_venues">…je to moje relé nebo místnost, do které jsem se přidal nebo kterou sleduji</string>
@@ -5637,10 +5623,6 @@
         <item quantity="many">%1$s a %2$d dalšího</item>
         <item quantity="other">%1$s a %2$d dalších</item>
     </plurals>
-    <string name="relay_auth_never">Nikdy</string>
-    <string name="relay_auth_never_allow_everywhere">Nikdy, všechny relaye</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst přestane relayům sdělovat, že jste %1$s, a přestane se ptát. Některé relaye vás odmítnou obsloužit: zprávy, odpovědi a oznámení nemusí projít. Relaye, u kterých jste nastavili, že se vždy přihlašovat, zůstanou beze změny. Změnit to můžete v nastavení Autentizace relay.</string>
-    <string name="relay_auth_never_everywhere_title">Nikdy se nepřihlašovat k žádnému relayi?</string>
     <string name="relay_auth_policy_always">Vždy se ověřovat</string>
     <string name="relay_auth_policy_always_desc">Podepisovat autentizační výzvy pro každý relay, který o to požádá</string>
     <string name="relay_auth_policy_custom">Vlastní</string>
@@ -13933,4 +13915,8 @@
         <item quantity="many">%1$d online</item>
         <item quantity="other">%1$d online</item>
     </plurals>
+    <string name="relay_auth_prompt_title">%1$s chce vědět, kdo jste</string>
+    <string name="relay_auth_prompt_always">Přihlásit se ke všem relayům</string>
+    <string name="relay_auth_prompt_only_this">Jen toto relé</string>
+    <string name="relay_auth_prompt_all_accounts">Všechny účty</string>
 </resources>

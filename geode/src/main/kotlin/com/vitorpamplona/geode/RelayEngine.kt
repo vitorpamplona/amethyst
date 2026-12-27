@@ -140,7 +140,10 @@ class RelayEngine(
     val membership: Boolean = false,
     /** How far a join / leave request's `created_at` may be from now. */
     membershipRequestWindowSeconds: Long = RelayMembershipServer.DEFAULT_REQUEST_WINDOW_SECONDS,
-    /** What one connection may ask for, enforced and advertised in NIP-11. Null (the default): anything. */
+    /**
+     * What one client connection may ask for, enforced ([ClientLimitsPolicy]) and advertised in
+     * NIP-11. The relay's own sessions are not limited. Null (the default): anything.
+     */
     private val limits: RelayLimits? = null,
 ) : AutoCloseable {
     init {
@@ -260,12 +263,13 @@ class RelayEngine(
             policyBuilder = {
                 val user = policyBuilder()
                 val banList = BanListPolicy(banStore, membersOnly = membership)
-                if (user === EmptyPolicy) banList else user + banList
+                val policy = if (user === EmptyPolicy) banList else user + banList
+                // Not NostrServer's own `limits`: those hold for the relay's [[mirror]] sessions too.
+                if (limits == null) policy else ClientLimitsPolicy(limits) + policy
             },
             parentContext = parentContext,
             parallelVerify = parallelVerify,
             negentropySettings = negentropySettings,
-            limits = limits,
         )
 
     /** Background scope for [RelayMembershipServer.requestSync]; cancelled on [close]. */
@@ -335,6 +339,10 @@ class RelayEngine(
                 max_filters = maxFilters,
                 max_limit = maxLimit,
                 default_limit = defaultLimit,
+                max_message_length = maxMessageLength,
+                max_subid_length = maxSubidLength,
+                max_event_tags = maxEventTags,
+                max_content_length = maxContentLength,
             )
     }
 }

@@ -5142,8 +5142,6 @@
     <string name="napplet_connected_app_empty">Henüz bağlanan uygulama yok.\n\nBir web uygulaması Nostr anahtarınıza bağlandığında burada görünür.</string>
     <string name="relay_auth_global_policy">Bir relay kim olduğunuzu sorduğunda</string>
     <string name="relay_auth_auto_login_when">Şu durumlarda sormadan giriş yap…</string>
-    <string name="relay_auth_login_as">%1$s olarak giriş yapılsın mı?</string>
-    <string name="relay_auth_relay_asks">kim olduğunuzu soruyor</string>
     <string name="relay_auth_why_send_dm">Giriş yapmazsanız %1$s için mesajınızı kabul etmez.</string>
     <string name="relay_auth_why_notify_inbox">Giriş yapmazsanız %1$s yanıtınızdan haberdar olmaz.</string>
     <string name="relay_auth_why_read_outbox">Giriş yapmazsanız %1$s tarafından paylaşılan gönderileri sunmaz.</string>
@@ -5155,8 +5153,6 @@
     <string name="relay_auth_why_my_own_relay">Bu sizin kendi relay'lerinizden biri ve herkesten giriş yapmasını istiyor.</string>
     <string name="relay_auth_why_other">Herkesten giriş yapmasını istiyor. Amethyst neyi sakladığını bilemiyor.</string>
     <string name="relay_auth_someone_unloaded">henüz yüklemediğiniz biri</string>
-    <string name="relay_auth_remember_relay">Bu relay için hatırla</string>
-    <string name="relay_auth_log_in">Giriş yap</string>
     <string name="relay_auth_not_now">Şimdi değil</string>
     <string name="relay_auth_exceptions">İstisnalar</string>
     <string name="relay_auth_no_exceptions">Henüz istisna yok. Her relay yukarıdaki kurallara uyar.</string>
@@ -7625,14 +7621,6 @@
     <string name="reaction_choices_remove">Tepkiyi kaldır</string>
     <string name="reaction_choices_add">Tepki ekle</string>
     <string name="reaction_choices_manage_packs">Emoji paketleri</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Ayrıca %1$d şeyi daha saklıyor.</item>
-        <item quantity="other">Ayrıca %1$d şeyi daha saklıyor.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Her zaman, tüm relay'ler</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst, soran her relay'e %1$s olarak giriş yapar ve sormayı bırakır. Engellediğiniz ve asla giriş yapılmayacak şekilde ayarladığınız relay'ler öyle kalır. Bunu Relay girişi altından değiştirebilirsiniz.</string>
-    <string name="relay_auth_always_everywhere_title">Her relay'e giriş yapılsın mı?</string>
-    <string name="relay_auth_always_log_in">Her zaman giriş yap</string>
     <string name="relay_auth_auto_message_follows">…takip ettiğim birine mesaj gönderiyorsam</string>
     <string name="relay_auth_auto_message_strangers">…başka herhangi birine mesaj gönderiyorsam</string>
     <string name="relay_auth_auto_my_relays_and_venues">…relay benimse veya katıldığım ya da takip ettiğim bir odaysa</string>
@@ -7643,10 +7631,6 @@
         <item quantity="one">%1$s ve %2$d kişi daha</item>
         <item quantity="other">%1$s ve %2$d kişi daha</item>
     </plurals>
-    <string name="relay_auth_never">Hiçbir zaman</string>
-    <string name="relay_auth_never_allow_everywhere">Hiçbir zaman, tüm relay'ler</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst, relay'lere %1$s olduğunuzu söylemeyi ve size sormayı bırakır. Bazı relay'ler size hizmet vermeyi reddeder: mesajlar, yanıtlar ve bildirimler ulaşmayabilir. Her zaman giriş yapılacak şekilde ayarladığınız relay'ler öyle kalır. Bunu Relay girişi altından değiştirebilirsiniz.</string>
-    <string name="relay_auth_never_everywhere_title">Hiçbir relay'e asla giriş yapılmasın mı?</string>
     <string name="relay_auth_policy_always">Her zaman giriş yap</string>
     <string name="relay_auth_policy_always_desc">Soran her relay.</string>
     <string name="relay_auth_policy_custom">Relay'e göre karar ver</string>
@@ -12877,4 +12861,8 @@
         <item quantity="other">%1$d gün</item>
     </plurals>
     <string name="group_poll_invalid">Soruyu ve seçenekleri kontrol edin: 2 ile 10 arası seçenek olmalı, boş metin olmamalı.</string>
+    <string name="relay_auth_prompt_title">%1$s kim olduğunuzu bilmek istiyor</string>
+    <string name="relay_auth_prompt_always">Tüm relaylara giriş yap</string>
+    <string name="relay_auth_prompt_only_this">Yalnızca bu relay</string>
+    <string name="relay_auth_prompt_all_accounts">Tüm hesaplar</string>
 </resources>
