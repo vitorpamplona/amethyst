@@ -347,7 +347,7 @@ private fun AppNavigation(
     // Shows the "log in to this relay?" dialog when a NIP-42 challenge needs the user to decide.
     // Hosted here rather than per account so one dialog serves the whole shell: challenges
     // arrive off the shared relay socket, not from whatever screen happens to be on top.
-    RelayAuthPromptHost(accountViewModel)
+    RelayAuthPromptHost(accountViewModel, sessionManager, nav)
 
     // One layout decision per window size for the whole shell: bottom bar vs rail vs
     // permanent drawer, plus the docked notification panel. Every screen, bar and panel

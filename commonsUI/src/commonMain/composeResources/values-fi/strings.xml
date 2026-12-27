@@ -4283,4 +4283,8 @@
     <string name="new_tor_circuits_failed">Uusien piirien hankinta epäonnistui.</string>
     <string name="hide_sensitive_content">Piilota</string>
     <string name="assistant_watching_relays">Avustaja seuraa: %1$s</string>
+    <string name="relay_auth_prompt_title">%1$s haluaa tietää, kuka olet</string>
+    <string name="relay_auth_prompt_always">Aina, kaikki relayt</string>
+    <string name="relay_auth_prompt_only_this">Vain tämä relay</string>
+    <string name="relay_auth_prompt_all_accounts">Koskee kaikkia tilejäni</string>
 </resources>

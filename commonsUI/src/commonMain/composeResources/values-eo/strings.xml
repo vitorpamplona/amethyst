@@ -4377,4 +4377,8 @@
     <string name="new_tor_circuits_failed">Ne eblis akiri novajn cirkvitojn.</string>
     <string name="hide_sensitive_content">Kaŝi</string>
     <string name="assistant_watching_relays">La asistanto observas %1$s</string>
+    <string name="relay_auth_prompt_title">%1$s volas scii, kiu vi estas</string>
+    <string name="relay_auth_prompt_always">Ĉiam, ĉiuj relays</string>
+    <string name="relay_auth_prompt_only_this">Nur ĉi tiu relay</string>
+    <string name="relay_auth_prompt_all_accounts">Inkluzivi ĉiujn miajn kontojn</string>
 </resources>

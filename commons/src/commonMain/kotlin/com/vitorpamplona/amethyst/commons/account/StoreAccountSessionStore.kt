@@ -392,6 +392,12 @@ class StoreAccountSessionStore(
             backedUpKeys.getOrPut(npub) { MutableStateFlow(hasBackedUpKeys(npub)) }
         }
 
+    override suspend fun stopAskingRelayAuth(npub: String) {
+        // Settings already read stay in memory for the run, and the next save writes them back.
+        loadMutex.withLock { cachedAccounts[npub] }?.stopAskingRelayAuth()
+        settingsStores.relayAuth(npub).stopAsking()
+    }
+
     override suspend fun deleteAccount(accountInfo: AccountInfo) {
         val npub = accountInfo.npub
         loadMutex.withLock { cachedAccounts.remove(npub) }

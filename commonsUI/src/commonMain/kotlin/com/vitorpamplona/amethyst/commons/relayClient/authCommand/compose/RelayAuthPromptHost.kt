@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.authCommand.compose
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,20 +27,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,19 +49,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.model.Channel
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip11RelayInfo.loadRelayInfo
 import com.vitorpamplona.amethyst.commons.relayClient.auth.RelayAuthPrompt
 import com.vitorpamplona.amethyst.commons.relayClient.auth.UserAuthChoice
@@ -72,22 +75,12 @@ import com.vitorpamplona.amethyst.commons.relayauth.AuthPurpose
 import com.vitorpamplona.amethyst.commons.relayauth.AuthPurposeKind
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.cancel
-import com.vitorpamplona.amethyst.commons.resources.relay_auth_also_holding_back
-import com.vitorpamplona.amethyst.commons.resources.relay_auth_always_allow_everywhere
-import com.vitorpamplona.amethyst.commons.resources.relay_auth_always_everywhere_body
-import com.vitorpamplona.amethyst.commons.resources.relay_auth_always_everywhere_title
-import com.vitorpamplona.amethyst.commons.resources.relay_auth_always_log_in
-import com.vitorpamplona.amethyst.commons.resources.relay_auth_log_in
-import com.vitorpamplona.amethyst.commons.resources.relay_auth_login_as
 import com.vitorpamplona.amethyst.commons.resources.relay_auth_name_and_n_others
-import com.vitorpamplona.amethyst.commons.resources.relay_auth_never
-import com.vitorpamplona.amethyst.commons.resources.relay_auth_never_allow_everywhere
-import com.vitorpamplona.amethyst.commons.resources.relay_auth_never_everywhere_body
-import com.vitorpamplona.amethyst.commons.resources.relay_auth_never_everywhere_title
 import com.vitorpamplona.amethyst.commons.resources.relay_auth_not_now
-import com.vitorpamplona.amethyst.commons.resources.relay_auth_relay_asks
-import com.vitorpamplona.amethyst.commons.resources.relay_auth_remember_relay
+import com.vitorpamplona.amethyst.commons.resources.relay_auth_prompt_all_accounts
+import com.vitorpamplona.amethyst.commons.resources.relay_auth_prompt_always
+import com.vitorpamplona.amethyst.commons.resources.relay_auth_prompt_only_this
+import com.vitorpamplona.amethyst.commons.resources.relay_auth_prompt_title
 import com.vitorpamplona.amethyst.commons.resources.relay_auth_someone_unloaded
 import com.vitorpamplona.amethyst.commons.resources.relay_auth_why_my_inbox
 import com.vitorpamplona.amethyst.commons.resources.relay_auth_why_my_own_relay
@@ -99,8 +92,10 @@ import com.vitorpamplona.amethyst.commons.resources.relay_auth_why_read_venue
 import com.vitorpamplona.amethyst.commons.resources.relay_auth_why_send_dm
 import com.vitorpamplona.amethyst.commons.resources.relay_auth_why_thread
 import com.vitorpamplona.amethyst.commons.resources.relay_auth_why_thread_with
+import com.vitorpamplona.amethyst.commons.resources.settings
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
@@ -120,15 +115,21 @@ private const val FACEPILE_MAX = 5
 /** Id of the avatar placeholder spliced into the reason sentence. */
 private const val AVATAR_SLOT = "avatar"
 
+/** Longest relay address shown whole in the title. */
+private const val MAX_TITLE_URL = 48
+
 /**
  * App-wide host for NIP-42 auth prompts. Collects [RelayAuthPromptBus.prompts] and shows one
  * dialog at a time explaining *why* a relay wants the user to log in (who it serves), letting the
- * user answer for this relay (once or for good, either way) or for every relay at once. Dismissing
- * answers [UserAuthChoice.DISMISS],
+ * user answer for every relay at once or for this one. Dismissing answers [UserAuthChoice.DISMISS],
  * which the bus also falls back to on timeout, so a relay connection never blocks on the UI.
  */
 @Composable
-fun RelayAuthPromptHost(accountViewModel: AccountViewModel) {
+fun RelayAuthPromptHost(
+    accountViewModel: AccountViewModel,
+    sessionManager: AccountSessionManager,
+    nav: INav,
+) {
     val coordinator = LocalAppServices.current.authCoordinator
     val bus = remember { coordinator.promptBus }
     val queue = remember { mutableStateListOf<RelayAuthPrompt>() }
@@ -142,84 +143,95 @@ fun RelayAuthPromptHost(accountViewModel: AccountViewModel) {
         }
     }
 
+    // Answers [prompt] and every queued one [alsoAnswers] picks: those were decided before this
+    // answer existed, so nothing else resolves them, and asking again right after "stop asking" reads
+    // as the answer not having taken.
+    //
+    // markShown() first even though these are never shown: a prompt still waiting its turn is parked
+    // in the bus's queue-wait window, and an answer dropped into it does not land until that window
+    // ends, five minutes of an unauthenticated relay the user already answered for. Marking it shown
+    // opens its answer window immediately.
+    fun answer(
+        prompt: RelayAuthPrompt,
+        choice: UserAuthChoice,
+        alsoAnswers: (RelayAuthPrompt) -> Boolean = { false },
+    ) {
+        queue.toList().filter { it !== prompt && alsoAnswers(it) }.forEach {
+            it.markShown()
+            it.respond(choice)
+        }
+        prompt.respond(choice)
+        queue.remove(prompt)
+    }
+
     // One dialog at a time. Everything else waits its turn, and tells the bus when its turn comes so
     // its answer window starts from the moment it is visible rather than from the challenge.
     queue.firstOrNull { !it.isResolved }?.let { prompt ->
         LaunchedEffect(prompt) { prompt.markShown() }
-        RelayAuthPromptDialog(prompt, accountViewModel) { choice ->
-            choice.policyEverywhere?.let { policy ->
-                // Applied here, not left to the answer below, so the setting survives an expired
-                // prompt — the answer window runs while the user reads the confirmation. See
-                // AuthCoordinator.applyPolicyEverywhere.
-                coordinator.applyPolicyEverywhere(prompt.askingAccount, policy)
 
-                // "all relays" has to mean the ones already queued behind this dialog too. They were
-                // decided before the policy existed, so nothing else resolves them, and asking again
-                // about relay B right after being told "always/never, all relays" reads as the answer
-                // not having taken. Same account only: the policy is that account's.
-                //
-                // markShown() first even though these are never shown: a prompt still waiting its
-                // turn is parked in the bus's queue-wait window, and an answer dropped into it does
-                // not land until that window ends — five minutes of an unauthenticated relay the
-                // user already answered for. Marking it shown opens its answer window immediately.
-                queue.toList().forEach {
-                    if (it.askingAccount == prompt.askingAccount) {
-                        it.markShown()
-                        it.respond(choice)
+        val savedAccounts by sessionManager.localPreferences.accountsFlow().collectAsState()
+        LaunchedEffect(sessionManager) {
+            if (savedAccounts == null) sessionManager.localPreferences.allSavedAccounts()
+        }
+
+        // Keyed, so a box ticked for one relay is not still ticked for the next.
+        key(prompt) {
+            RelayAuthPromptDialog(
+                prompt = prompt,
+                accountViewModel = accountViewModel,
+                hasOtherAccounts = savedAccounts.orEmpty().count { it.canSign() } > 1,
+                onAlways = { allAccounts ->
+                    // Applied here, not left to the answer, so the setting survives an expired prompt:
+                    // the answer window runs while the user reads. See AuthCoordinator.applyPolicyEverywhere.
+                    coordinator.applyPolicyEverywhere(prompt.askingAccount, RelayAuthPolicy.ALWAYS)
+                    if (allAccounts) sessionManager.stopAskingRelayAuthOnAllAccounts()
+                    answer(prompt, UserAuthChoice.ALWAYS_ALLOW_EVERYWHERE) {
+                        allAccounts || it.askingAccount == prompt.askingAccount
                     }
-                }
-            }
-            prompt.respond(choice)
-            queue.remove(prompt)
+                },
+                onOnlyThisRelay = { answer(prompt, UserAuthChoice.ALWAYS_ALLOW) },
+                onNotNow = { answer(prompt, UserAuthChoice.DISMISS) },
+                // The settings screen is the current account's, so a prompt about another one has no
+                // link to it.
+                onSettings =
+                    if (prompt.askingAccount == accountViewModel.account.pubKey) {
+                        {
+                            // The queued ones too, or the next would cover the screen just opened.
+                            answer(prompt, UserAuthChoice.DISMISS) { it.askingAccount == prompt.askingAccount }
+                            nav.nav(Route.RelayAuthSettings)
+                        }
+                    } else {
+                        null
+                    },
+            )
         }
     }
 }
 
 /**
- * One question, asked once.
+ * One question, one reason, two answers. It interrupts, so it has to read at a glance.
  *
- * The title is constant — the decision is always "do I identify myself here?" — and names the account
- * whose npub would be revealed, which on a multi-account device is the one thing the user cannot
- * infer. Everything that varies is a *single sentence* naming what the relay is refusing to do, with
- * the counterparty's avatar spliced into it inline. That sentence carries what used to be four
- * separate blocks: a purpose-specific title, a purpose label, an avatar row, and a red "if you don't"
- * consequence line, each of which repeated the same name.
+ * The title is the question, with the relay in it. It used to read "Log in as X?", which people who
+ * were already logged in to Amethyst took for having been logged out. Below it a single sentence
+ * says what the relay is refusing to do, with the counterparty's avatar spliced in.
  *
- * Two buttons and a switch replace four stacked buttons, and the switch means what it says for
- * *both* of them: it is the answer's scope, not a modifier on "Log in". The four combinations are
- * the four [UserAuthChoice] values for this relay — log in once or always, refuse once or for good —
- * which is why there is no separate "Never allow" button any more: it was "Not now" with the switch
- * on, written twice. Flipping the switch relabels the buttons to the answer they now give
- * ("Always log in" / "Never"), so the standing answer is never given under a one-off label.
+ * The main button is the answer that ends the prompts ([UserAuthChoice.ALWAYS_ALLOW_EVERYWHERE]).
+ * It used to be a small link under a "Log in" button that only answered once, so people met one
+ * prompt per relay and never found it. It reveals the account to every relay that asks, so its label
+ * says "all relays" next to "Only this relay", rather than a paragraph explaining it.
  *
- * That frees the row underneath for the two answers this relay's buttons cannot give, one per
- * direction: "Always, all relays" and "Never, all relays" set the account's [RelayAuthPolicy] so
- * nothing is asked again, either way. Both are account-wide, so both confirm before they write —
- * see [PolicyEverywhereConfirmation]. The old "always deliver my messages" is still gone: it
- * flipped the policy to CUSTOM plus two account-wide toggles *silently*, which is the part that was
- * wrong, not the writing itself.
+ * Refusing for good is rare and costs messages, so it lives on the settings screen, one tap away.
  */
 @Composable
 private fun RelayAuthPromptDialog(
     prompt: RelayAuthPrompt,
     accountViewModel: AccountViewModel,
-    onChoice: (UserAuthChoice) -> Unit,
+    hasOtherAccounts: Boolean,
+    onAlways: (allAccounts: Boolean) -> Unit,
+    onOnlyThisRelay: () -> Unit,
+    onNotNow: () -> Unit,
+    onSettings: (() -> Unit)?,
 ) {
-    var rememberRelay by remember(prompt) { mutableStateOf(false) }
-    // The account-wide answer waiting on its confirmation, or null while the prompt itself is up.
-    var confirming by remember(prompt) { mutableStateOf<UserAuthChoice?>(null) }
-    val accountName = rememberDisplayName(prompt.askingAccount, accountViewModel)
-
-    confirming?.let { choice ->
-        PolicyEverywhereConfirmation(
-            choice = choice,
-            accountName = accountName,
-            onDismiss = { confirming = null },
-            onConfirm = { onChoice(choice) },
-        )
-        return
-    }
-
     // The purpose the user is most likely to recognize as "what I was just doing".
     val primary = remember(prompt) { prompt.purposes.primary() }
 
@@ -259,174 +271,152 @@ private fun RelayAuthPromptDialog(
         }
 
     AlertDialog(
-        onDismissRequest = { onChoice(UserAuthChoice.DISMISS) },
-        title = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                RelayHeader(prompt, accountViewModel)
-                Text(
-                    text = stringRes(Res.string.relay_auth_login_as, accountName),
-                    style = MaterialTheme.typography.headlineSmall,
-                )
-            }
-        },
+        onDismissRequest = onNotNow,
+        icon = { RelayIcon(prompt.relayUrl) },
+        title = { PromptTitle(prompt.relayUrl) },
         text = {
             Column(
-                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth().keyboardVerticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                // One socket serves every logged-in account, so with several the one being asked
+                // about is not necessarily the one on screen.
+                if (hasOtherAccounts || prompt.askingAccount != accountViewModel.account.pubKey) {
+                    AskingAccount(prompt.askingAccount, accountViewModel)
+                }
                 ReasonSentence(
                     reason = reasonFor(primary?.kind, who, prompt.isMyOwnRelay),
                     name = who,
                     face = faces.firstOrNull(),
                     accountViewModel = accountViewModel,
                 )
-
-                // Everything else this relay is holding back, as one line instead of stacked sections.
-                secondaryLine(prompt.purposes, primary)?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-
-                RememberRow(checked = rememberRelay, onCheckedChange = { rememberRelay = it })
             }
         },
         confirmButton = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Both buttons read the switch, which is what makes it the scope of the answer
-                    // rather than a modifier on one of them. Refusing *and* remembering is the DENY
-                    // the red "Never allow" button used to write on its own.
-                    //
-                    // And both say so: with the switch on they relabel to the standing answer they
-                    // now give, so nothing turns a one-off refusal into a permanent one behind a
-                    // label that still reads "Not now". The refusal takes the error colour with it,
-                    // which is the weight the removed red button carried.
-                    OutlinedButton(
-                        onClick = { onChoice(if (rememberRelay) UserAuthChoice.BLOCK else UserAuthChoice.DISMISS) },
-                        modifier = Modifier.weight(1f),
-                        colors =
-                            if (rememberRelay) {
-                                ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                            } else {
-                                ButtonDefaults.outlinedButtonColors()
-                            },
-                    ) { Text(if (rememberRelay) stringRes(Res.string.relay_auth_never) else stringRes(Res.string.relay_auth_not_now)) }
-                    Button(
-                        onClick = { onChoice(if (rememberRelay) UserAuthChoice.ALWAYS_ALLOW else UserAuthChoice.ALLOW_ONCE) },
-                        modifier = Modifier.weight(1f),
-                    ) { Text(if (rememberRelay) stringRes(Res.string.relay_auth_always_log_in) else stringRes(Res.string.relay_auth_log_in)) }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    TextButton(
-                        onClick = { confirming = UserAuthChoice.NEVER_ALLOW_EVERYWHERE },
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    ) { Text(stringRes(Res.string.relay_auth_never_allow_everywhere), style = MaterialTheme.typography.labelMedium) }
-                    TextButton(
-                        onClick = { confirming = UserAuthChoice.ALWAYS_ALLOW_EVERYWHERE },
-                    ) { Text(stringRes(Res.string.relay_auth_always_allow_everywhere), style = MaterialTheme.typography.labelMedium) }
-                }
-            }
+            RelayAuthPromptActions(
+                hasOtherAccounts = hasOtherAccounts,
+                onAlways = onAlways,
+                onOnlyThisRelay = onOnlyThisRelay,
+                onNotNow = onNotNow,
+                onSettings = onSettings,
+            )
         },
     )
 }
 
-/**
- * The two actions in this flow that write an account-wide setting, so they ask first.
- *
- * The buttons above are about the one relay in the title, and both of their outcomes are listed and
- * reversible on the settings screen. These two are not about this relay at all: they decide every
- * relay that ever asks — revealing the npub named above to all of them, or cutting it off from all of
- * them — and a link label cannot carry that. The confirmation is where the scope becomes visible,
- * and it names the consequence each direction actually has.
- */
+/** The answers, the one that ends the prompts first. [onSettings] null hides the settings link. */
 @Composable
-private fun PolicyEverywhereConfirmation(
-    choice: UserAuthChoice,
-    accountName: String,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
+internal fun RelayAuthPromptActions(
+    hasOtherAccounts: Boolean,
+    onAlways: (allAccounts: Boolean) -> Unit,
+    onOnlyThisRelay: () -> Unit,
+    onNotNow: () -> Unit,
+    onSettings: (() -> Unit)?,
 ) {
-    val always = choice == UserAuthChoice.ALWAYS_ALLOW_EVERYWHERE
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(stringRes(if (always) Res.string.relay_auth_always_everywhere_title else Res.string.relay_auth_never_everywhere_title))
-        },
-        text = {
-            Text(
-                stringRes(
-                    if (always) Res.string.relay_auth_always_everywhere_body else Res.string.relay_auth_never_everywhere_body,
-                    accountName,
-                ),
-            )
-        },
-        confirmButton = {
-            // The label echoes the link that opened this, not the buttons behind it: with the switch
-            // on those now read "Always log in" / "Never" for *this relay*, so confirming an
-            // account-wide answer under the same words would make the scope ambiguous exactly where
-            // it matters most.
-            Button(
-                onClick = onConfirm,
-                colors =
-                    if (always) {
-                        ButtonDefaults.buttonColors()
-                    } else {
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError,
-                        )
-                    },
+    var allAccounts by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (hasOtherAccounts) {
+            Row(
+                modifier =
+                    Modifier
+                        .padding(bottom = 4.dp)
+                        .clip(MaterialTheme.shapes.small)
+                        .toggleable(value = allAccounts, role = Role.Checkbox, onValueChange = { allAccounts = it })
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(stringRes(if (always) Res.string.relay_auth_always_allow_everywhere else Res.string.relay_auth_never_allow_everywhere))
+                Checkbox(checked = allAccounts, onCheckedChange = null)
+                Text(
+                    text = stringRes(Res.string.relay_auth_prompt_all_accounts),
+                    style = MaterialTheme.typography.bodyMedium,
+                    // Without it the dialog's button colour applies, and the label reads as a link.
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) } },
-    )
+        }
+        Button(
+            onClick = { onAlways(allAccounts) },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(stringRes(Res.string.relay_auth_prompt_always), textAlign = TextAlign.Center) }
+        OutlinedButton(
+            onClick = onOnlyThisRelay,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(stringRes(Res.string.relay_auth_prompt_only_this), textAlign = TextAlign.Center) }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = if (onSettings == null) Arrangement.Center else Arrangement.SpaceBetween,
+        ) {
+            TextButton(onClick = onNotNow) { Text(stringRes(Res.string.relay_auth_not_now)) }
+            if (onSettings != null) {
+                TextButton(onClick = onSettings) { Text(stringRes(Res.string.settings)) }
+            }
+        }
+    }
 }
 
 /** The relay leads the dialog, because the relay is the thing being trusted. */
 @Composable
-private fun RelayHeader(
-    prompt: RelayAuthPrompt,
+private fun RelayIcon(relayUrl: NormalizedRelayUrl) {
+    val info = loadRelayInfo(relayUrl).value
+    RobohashFallbackAsyncImage(
+        robot = info.id ?: relayUrl.displayUrl(),
+        model = info.icon,
+        contentDescription = null,
+        colorFilter = RelayIconFilter,
+        modifier = Modifier.size(48.dp).clip(MaterialTheme.shapes.medium),
+        loadProfilePicture = LocalDisplaySettings.current.showProfilePictures,
+        loadRobohash = LocalDisplaySettings.current.loadRobohash,
+    )
+}
+
+/** "**relay.example.com** wants to know who you are". */
+@Composable
+private fun PromptTitle(relayUrl: NormalizedRelayUrl) {
+    val name = remember(relayUrl) { relayUrl.displayUrl().shortenedForTitle() }
+    val title = stringRes(Res.string.relay_auth_prompt_title, name)
+    Text(
+        text =
+            remember(title, name) {
+                buildAnnotatedString {
+                    append(title)
+                    val at = title.indexOf(name)
+                    if (at >= 0) addStyle(SpanStyle(fontWeight = FontWeight.SemiBold), at, at + name.length)
+                }
+            },
+        modifier = Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.titleLarge,
+        textAlign = TextAlign.Center,
+    )
+}
+
+/** Keeps the start, where the host is, so a long path can't push the question off the dialog. */
+private fun String.shortenedForTitle() = if (length <= MAX_TITLE_URL) this else take(MAX_TITLE_URL - 1) + "\u2026"
+
+/** Which of the user's accounts the relay would get to know. */
+@Composable
+private fun AskingAccount(
+    pubkey: HexKey,
     accountViewModel: AccountViewModel,
 ) {
-    val info = loadRelayInfo(prompt.relayUrl).value
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(11.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        RobohashFallbackAsyncImage(
-            robot = info.id ?: prompt.relayUrl.displayUrl(),
-            model = info.icon,
-            contentDescription = null,
-            colorFilter = RelayIconFilter,
-            modifier = Modifier.size(34.dp).clip(MaterialTheme.shapes.small),
-            loadProfilePicture = LocalDisplaySettings.current.showProfilePictures,
-            loadRobohash = LocalDisplaySettings.current.loadRobohash,
-        )
-        Column {
-            Text(
-                text = prompt.relayUrl.displayUrl(),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.MiddleEllipsis,
-            )
-            Text(
-                text = stringRes(Res.string.relay_auth_relay_asks),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        LoadRelayAuthUser(pubkey) { user ->
+            if (user != null) ClickableUserPicture(user, 20.dp, accountViewModel)
         }
+        Text(
+            text = rememberDisplayName(pubkey, accountViewModel),
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -462,7 +452,8 @@ private fun ReasonSentence(
 
     Text(
         text = annotated,
-        style = MaterialTheme.typography.bodyLarge,
+        style = MaterialTheme.typography.bodyMedium,
+        textAlign = TextAlign.Center,
         inlineContent =
             if (face == null) {
                 emptyMap()
@@ -479,33 +470,6 @@ private fun ReasonSentence(
                 )
             },
     )
-}
-
-/** Remembering becomes a switch, so "allow" and "allow forever" stop competing as two buttons. */
-@Composable
-private fun RememberRow(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    // No fill: this is the least important control in the dialog and it sits directly above the two
-    // that matter. A filled surfaceVariant block reads as a black box in dark theme and gives the
-    // switch more weight than the buttons under it.
-    Surface(
-        color = Color.Transparent,
-        modifier = Modifier.fillMaxWidth().clickable { onCheckedChange(!checked) },
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringRes(Res.string.relay_auth_remember_relay),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
-            )
-            Switch(checked = checked, onCheckedChange = onCheckedChange)
-        }
-    }
 }
 
 /**
@@ -587,17 +551,6 @@ private fun reasonFor(
         }
     }
 
-/** "Also holding back: …" — every other live purpose, as one line rather than stacked sections. */
-@Composable
-private fun secondaryLine(
-    purposes: List<AuthPurpose>,
-    primary: AuthPurpose?,
-): String? {
-    val others = purposes.filter { it !== primary }
-    if (others.isEmpty()) return null
-    return pluralStringRes(Res.plurals.relay_auth_also_holding_back, others.size, others.size)
-}
-
 /** A short label for a set of counterparties: the first person's name, or "Alice and 4 others". */
 @Composable
 private fun counterpartyLabel(
@@ -620,7 +573,7 @@ private fun counterpartyLabel(
  * a string the reader cannot recognize, dressed up as if it were a name. Falling back to the generic
  * phrase says the same amount and reads as language.
  *
- * The dialog *title* deliberately keeps the npub ([rememberDisplayName]): it names the account whose
+ * [AskingAccount] deliberately keeps the npub ([rememberDisplayName]): it names the account whose
  * identity is about to be revealed, where an unrecognizable-but-exact key still beats "someone you
  * haven't loaded yet" — the user can at least match it against the account they are logged in as.
  */

@@ -1072,8 +1072,6 @@
     <string name="napplet_connected_app_empty">Bisher haben sich keine Apps verbunden.\n\nWenn sich eine Web-App mit deinem Nostr-Schlüssel verbindet, erscheint sie hier.</string>
     <string name="relay_auth_global_policy">Wann authentifiziert wird</string>
     <string name="relay_auth_auto_login_when">Ohne Nachfrage anmelden, wenn…</string>
-    <string name="relay_auth_login_as">Als %1$s anmelden?</string>
-    <string name="relay_auth_relay_asks">fragt, wer du bist</string>
     <string name="relay_auth_why_send_dm">Es nimmt deine Nachricht an %1$s nicht an, solange du dich nicht anmeldest.</string>
     <string name="relay_auth_why_notify_inbox">%1$s erfährt nichts von deiner Antwort, solange du dich nicht anmeldest.</string>
     <string name="relay_auth_why_read_outbox">Es liefert keine Beiträge von %1$s, solange du dich nicht anmeldest.</string>
@@ -1085,8 +1083,6 @@
     <string name="relay_auth_why_my_own_relay">Das ist eines deiner eigenen Relays, und es fordert alle zur Anmeldung auf.</string>
     <string name="relay_auth_why_other">Es fordert alle zur Anmeldung auf. Amethyst kann nicht erkennen, was es zurückhält.</string>
     <string name="relay_auth_someone_unloaded">jemand, den du noch nicht geladen hast</string>
-    <string name="relay_auth_remember_relay">Für dieses Relay merken</string>
-    <string name="relay_auth_log_in">Anmelden</string>
     <string name="relay_auth_not_now">Jetzt nicht</string>
     <string name="relay_auth_exceptions">Ausnahmen</string>
     <string name="relay_auth_no_exceptions">Noch keine Ausnahmen. Jedes Relay folgt den Regeln oben.</string>
@@ -5304,14 +5300,6 @@
     <string name="read_from_relay_description">Die Menge in Bytes, die von diesem Relay empfangen wurde, einschließlich Filter und Ereignisse</string>
     <string name="read_only_user">Nur-Lese-Benutzer</string>
     <string name="record_a_message_description">Zum Aufnehmen einer Nachricht gedrückt halten</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Es hält außerdem %1$d weitere Sache zurück.</item>
-        <item quantity="other">Es hält außerdem %1$d weitere Dinge zurück.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Immer, alle Relays</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst meldet sich als %1$s bei jedem Relay an, das danach fragt, und fragt dich nicht mehr. Relays, die du blockiert hast, und solche, bei denen du dich nie anmelden willst, bleiben so. Du kannst das unter Relay-Authentifizierung ändern.</string>
-    <string name="relay_auth_always_everywhere_title">Bei jedem Relay anmelden?</string>
-    <string name="relay_auth_always_log_in">Immer anmelden</string>
     <string name="relay_auth_auto_message_follows">…ich jemandem schreibe, dem ich folge</string>
     <string name="relay_auth_auto_message_strangers">…ich jemand anderem schreibe</string>
     <string name="relay_auth_auto_my_relays_and_venues">…es ist mein Relay oder ein Raum, dem ich beigetreten bin oder dem ich folge</string>
@@ -5322,10 +5310,6 @@
         <item quantity="one">%1$s und %2$d weitere Person</item>
         <item quantity="other">%1$s und %2$d weitere Personen</item>
     </plurals>
-    <string name="relay_auth_never">Nie</string>
-    <string name="relay_auth_never_allow_everywhere">Nie, alle Relays</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst teilt Relays nicht mehr mit, dass du %1$s bist, und fragt dich nicht mehr. Manche Relays werden dich dann nicht bedienen: Nachrichten, Antworten und Benachrichtigungen kommen womöglich nicht durch. Relays, bei denen du dich immer anmelden willst, bleiben so. Du kannst das unter Relay-Authentifizierung ändern.</string>
-    <string name="relay_auth_never_everywhere_title">Bei keinem Relay anmelden?</string>
     <string name="relay_auth_policy_always">Immer authentifizieren</string>
     <string name="relay_auth_policy_always_desc">Auth-Challenges für jedes Relay signieren, das sie anfordert</string>
     <string name="relay_auth_policy_custom">Benutzerdefiniert</string>
@@ -12724,4 +12708,8 @@
     <string name="new_tor_circuits_failed">Keine neuen Verbindungsketten erhalten.</string>
     <string name="hide_sensitive_content">Ausblenden</string>
     <string name="assistant_watching_relays">Assistent beobachtet %1$s</string>
+    <string name="relay_auth_prompt_title">%1$s möchte wissen, wer du bist</string>
+    <string name="relay_auth_prompt_always">Immer, alle Relays</string>
+    <string name="relay_auth_prompt_only_this">Nur dieses Relay</string>
+    <string name="relay_auth_prompt_all_accounts">Alle meine Konten einschließen</string>
 </resources>

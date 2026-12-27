@@ -50,6 +50,7 @@ import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05RemoteSigner
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.resolveUserHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.Bech32Transcription
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
+import com.vitorpamplona.quartz.nip19Bech32.bech32.bechToBytes
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.entities.NProfile
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
@@ -643,6 +644,29 @@ class AccountSessionManager(
         localPreferences.switchToAccount(accountInfo)
         loginWithDefaultAccount(routeBuilder)
     }
+
+    /**
+     * Every saved login that can sign logs in to every relay that asks, and stops prompting: the
+     * relay login prompt's "Include all my accounts". One set to never log in keeps that. On the app's
+     * scope, so closing the prompt does not cut it short.
+     */
+    fun stopAskingRelayAuthOnAllAccounts() =
+        scope.launch {
+            localPreferences.allSavedAccounts().forEach { info ->
+                if (!info.canSign()) return@forEach
+                try {
+                    val loaded = accountsCache.loadedAccount(info.npub.bechToBytes().toHexKey())
+                    if (loaded != null) {
+                        loaded.settings.stopAskingRelayAuth()
+                    } else if (!info.isTransient) {
+                        localPreferences.stopAskingRelayAuth(info.npub)
+                    }
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.w("AccountSessionManager", "Could not change the relay login of a saved account", e)
+                }
+            }
+        }
 
     fun currentAccountNPub() =
         when (val state = _accountContent.value) {

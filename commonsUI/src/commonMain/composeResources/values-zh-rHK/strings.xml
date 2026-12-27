@@ -4116,4 +4116,8 @@
     <string name="new_tor_circuits_failed">無法取得新電路。</string>
     <string name="hide_sensitive_content">隱藏</string>
     <string name="assistant_watching_relays">助理正在監看 %1$s</string>
+    <string name="relay_auth_prompt_title">%1$s 想知道您是誰</string>
+    <string name="relay_auth_prompt_always">一律，所有中繼</string>
+    <string name="relay_auth_prompt_only_this">僅此中繼</string>
+    <string name="relay_auth_prompt_all_accounts">包括我的所有帳戶</string>
 </resources>

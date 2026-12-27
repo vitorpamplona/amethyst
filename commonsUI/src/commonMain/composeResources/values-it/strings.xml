@@ -4259,4 +4259,8 @@
     <string name="new_tor_circuits_failed">Impossibile ottenere nuovi circuiti.</string>
     <string name="hide_sensitive_content">Nascondi</string>
     <string name="assistant_watching_relays">L'assistente sta osservando %1$s</string>
+    <string name="relay_auth_prompt_title">%1$s vuole sapere chi sei</string>
+    <string name="relay_auth_prompt_always">Sempre, tutti i relay</string>
+    <string name="relay_auth_prompt_only_this">Solo questo relay</string>
+    <string name="relay_auth_prompt_all_accounts">Includi tutti i miei account</string>
 </resources>

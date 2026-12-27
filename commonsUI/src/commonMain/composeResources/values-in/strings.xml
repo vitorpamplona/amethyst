@@ -4226,4 +4226,8 @@
     <string name="new_tor_circuits_failed">Tidak dapat memperoleh sirkuit baru.</string>
     <string name="hide_sensitive_content">Sembunyikan</string>
     <string name="assistant_watching_relays">Asisten sedang memantau %1$s</string>
+    <string name="relay_auth_prompt_title">%1$s ingin tahu siapa Anda</string>
+    <string name="relay_auth_prompt_always">Selalu, semua relay</string>
+    <string name="relay_auth_prompt_only_this">Hanya relay ini</string>
+    <string name="relay_auth_prompt_all_accounts">Sertakan semua akun saya</string>
 </resources>

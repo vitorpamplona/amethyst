@@ -239,10 +239,10 @@ class AuthCoordinator(
         }
 
     /**
-     * Sets [askingAccount]'s top-level NIP-42 policy — the "Always, all relays" / "Never, all relays"
-     * answers. Public because the *prompt* calls it the moment the user confirms, instead of relying
+     * Sets [askingAccount]'s top-level NIP-42 policy — the prompt's "Always, all relays" answer.
+     * Public because the *prompt* calls it the moment the user taps, instead of relying
      * on the answer reaching the suspended challenge above: that answer window is 60s from the dialog
-     * appearing (see [RelayAuthPromptBus]), and a user who spends it reading the confirmation would
+     * appearing (see [RelayAuthPromptBus]), and a user who spends it reading would
      * otherwise have their setting silently dropped along with the expired prompt. The relay's own
      * AUTH is the only thing worth losing to a timeout; a setting is not, and the next challenge —
      * seconds later, on reconnect — is answered by the policy this wrote.

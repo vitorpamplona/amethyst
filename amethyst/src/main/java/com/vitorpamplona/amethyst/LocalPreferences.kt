@@ -722,6 +722,14 @@ object LocalPreferences : AccountSessionStore {
 
     override suspend fun allSavedAccounts(): List<AccountInfo> = savedAccounts()
 
+    override suspend fun stopAskingRelayAuth(npub: String) {
+        withContext(Dispatchers.IO) {
+            // Settings already read stay in memory for the run, and the next save writes them back.
+            mutex.withLock { cachedAccounts[npub] }?.stopAskingRelayAuth()
+            relayAuthStore(npub).stopAsking()
+        }
+    }
+
     suspend fun saveToEncryptedStorage(settings: AccountSettings) {
         Log.d("LocalPreferences", "Saving to encrypted storage")
         if (!settings.transientAccount) {

@@ -4290,4 +4290,8 @@
     <string name="new_tor_circuits_failed">Yangi zanjirlarni olib bo'lmadi.</string>
     <string name="hide_sensitive_content">Yashirish</string>
     <string name="assistant_watching_relays">Yordamchi %1$s ni kuzatmoqda</string>
+    <string name="relay_auth_prompt_title">%1$s kimligingizni bilmoqchi</string>
+    <string name="relay_auth_prompt_always">Har doim, barcha relaylar</string>
+    <string name="relay_auth_prompt_only_this">Faqat shu relay</string>
+    <string name="relay_auth_prompt_all_accounts">Barcha hisoblarimni qo‘shish</string>
 </resources>

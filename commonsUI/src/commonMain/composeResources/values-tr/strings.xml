@@ -4377,4 +4377,8 @@
     <string name="new_tor_circuits_failed">Yeni devreler alınamadı.</string>
     <string name="hide_sensitive_content">Gizle</string>
     <string name="assistant_watching_relays">Asistan izliyor: %1$s</string>
+    <string name="relay_auth_prompt_title">%1$s kim olduğunuzu bilmek istiyor</string>
+    <string name="relay_auth_prompt_always">Her zaman, tüm relaylar</string>
+    <string name="relay_auth_prompt_only_this">Yalnızca bu relay</string>
+    <string name="relay_auth_prompt_all_accounts">Tüm hesaplarımı dahil et</string>
 </resources>

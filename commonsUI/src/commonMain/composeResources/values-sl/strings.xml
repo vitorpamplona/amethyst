@@ -1109,8 +1109,6 @@
     <string name="napplet_connected_app_empty">Nobena aplikacija se še ni povezala..\n\nKo se spletna aplikacija poveže z vašim ključem Nostr, bo prikazana tukaj.</string>
     <string name="relay_auth_global_policy">Globalna pravila</string>
     <string name="relay_auth_auto_login_when">Prijavi se brez spraševanja, ko…</string>
-    <string name="relay_auth_login_as">Te vpišem kot %1$s?</string>
-    <string name="relay_auth_relay_asks">Vpraša kdo si</string>
     <string name="relay_auth_why_send_dm">Za %1$s ne bo sprejel vašega sporočila, razen če se prijavite.</string>
     <string name="relay_auth_why_notify_inbox">%1$s ne bo izvedel za vaš odgovor, razen če se prijavite.</string>
     <string name="relay_auth_why_read_outbox">Obvestila uporabnika %1$s ne bodo na voljo, razen če se prijavite.</string>
@@ -1122,8 +1120,6 @@
     <string name="relay_auth_why_my_own_relay">To je eden od vaših lastnih relejev, ki od vseh zahteva prijavo.</string>
     <string name="relay_auth_why_other">Od vseh zahteva prijavo, zato Amethyst ne more preveriti, kaj vse zadržuje.</string>
     <string name="relay_auth_someone_unloaded">nekdo, ki ga še niste naložili</string>
-    <string name="relay_auth_remember_relay">Zapomni si za ta rele</string>
-    <string name="relay_auth_log_in">Vpiši se</string>
     <string name="relay_auth_not_now">Ne zdaj</string>
     <string name="relay_auth_exceptions">Izjeme</string>
     <string name="relay_auth_no_exceptions">Še ni izjem. Vsak rele sledi zgornjim pravilom.</string>
@@ -5637,16 +5633,6 @@
     <string name="read_from_relay_description">Količina bajtov, ki je bila prejeta od tega releja, vključno s filtri in dogodki</string>
     <string name="read_only_user">Uporabnik samo za branje</string>
     <string name="record_a_message_description">Klikni in drži za snemanje sporočila</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Zadržuje pa še %1$d drugo stvar.</item>
-        <item quantity="two">Zadržuje pa še %1$d drugi stvari.</item>
-        <item quantity="few">Zadržuje pa še %1$d druge stvari.</item>
-        <item quantity="other">Zadržuje pa še %1$d drugih stvari.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Vedno, vsi releji</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst se bo kot %1$s prijavil na vsak rele, ki to zahteva, in nehal spraševati. Releji, ki si jih blokiral, in tisti, za katere si nastavil, da se nikoli ne prijaviš, ostanejo takšni. To lahko spremeniš pod Prijava v rele.</string>
-    <string name="relay_auth_always_everywhere_title">Prijavim se na vsak rele?</string>
-    <string name="relay_auth_always_log_in">Vedno se prijavi</string>
     <string name="relay_auth_auto_message_follows">…pošiljam sporočilo nekomu, ki mu sledim</string>
     <string name="relay_auth_auto_message_strangers">…pošiljam sporočilo komur koli drugemu</string>
     <string name="relay_auth_auto_my_relays_and_venues">…gre za moj rele ali sobo, ki sem se ji pridružil ali ji sledim</string>
@@ -5659,10 +5645,6 @@
         <item quantity="few">%1$s in  %2$d ostali</item>
         <item quantity="other">%1$s in %2$d ostalih</item>
     </plurals>
-    <string name="relay_auth_never">Nikoli</string>
-    <string name="relay_auth_never_allow_everywhere">Nikoli, vsi releji</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst relejem ne bo več povedal, da si %1$s, in nehal spraševati. Nekateri releji ti bodo odklonili storitev: sporočila, odgovori in obvestila morda ne bodo šli skozi. Releji, za katere si nastavil vedno prijavo, ostanejo takšni. To lahko spremeniš pod Prijava v rele.</string>
-    <string name="relay_auth_never_everywhere_title">Se nikoli ne prijavim na noben rele?</string>
     <string name="relay_auth_policy_always">Vedno zahtevaj avtentikacijo</string>
     <string name="relay_auth_policy_always_desc">Podpiši avtentikacijske izzive za vsak relej, ki to zahteva</string>
     <string name="relay_auth_policy_custom">Po meri</string>
@@ -12522,4 +12504,8 @@
     <string name="new_tor_circuits_failed">Novih vezij ni bilo mogoče pridobiti.</string>
     <string name="hide_sensitive_content">Skrij</string>
     <string name="assistant_watching_relays">Pomočnik spremlja %1$s</string>
+    <string name="relay_auth_prompt_title">%1$s želi vedeti, kdo si</string>
+    <string name="relay_auth_prompt_always">Vedno, vsi releji</string>
+    <string name="relay_auth_prompt_only_this">Samo ta rele</string>
+    <string name="relay_auth_prompt_all_accounts">Vključi vse moje račune</string>
 </resources>

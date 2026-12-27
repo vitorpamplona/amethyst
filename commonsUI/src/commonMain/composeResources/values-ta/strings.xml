@@ -4377,4 +4377,8 @@
     <string name="new_tor_circuits_failed">புதிய சுற்றுகளைப் பெற முடியவில்லை.</string>
     <string name="hide_sensitive_content">மறை</string>
     <string name="assistant_watching_relays">உதவியாளர் %1$s ஐக் கண்காணிக்கிறது</string>
+    <string name="relay_auth_prompt_title">நீங்கள் யார் என்பதை %1$s அறிய விரும்புகிறது</string>
+    <string name="relay_auth_prompt_always">எப்போதும், எல்லா ரிலேக்களும்</string>
+    <string name="relay_auth_prompt_only_this">இந்த ரிலே மட்டும்</string>
+    <string name="relay_auth_prompt_all_accounts">எனது எல்லா கணக்குகளையும் சேர்</string>
 </resources>
