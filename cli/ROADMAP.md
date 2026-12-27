@@ -109,13 +109,13 @@ the verb ships, not that it does everything nak does.
 | nak command | amy verb | Status | Notes |
 |---|---|---|---|
 | `decode` | `amy decode` | ✅ | NIP-19/21 → JSON. Quartz `Nip19Parser`. |
-| `encode` | `amy encode` | ✅ | npub/nsec/note/nevent/nprofile/naddr. |
-| `verify` | `amy verify` | ✅ | id-hash + signature, reported separately. One event per run. |
+| `encode` | `amy encode` | ✅ | npub/nsec/note/nevent/nprofile/naddr, or an event or pointer as JSON; many at once. |
+| `verify` | `amy verify` | ✅ | id-hash + signature, reported separately, for any number of events; `--strict` gate and `--pass` stage. |
 | `validate` | — | 🆕 | Checks events against the registry of kinds. |
 | `key` | `amy key generate\|public\|encrypt\|decrypt\|validate` | ✅ | generate/derive + NIP-49 encrypt/decrypt (bidirectionally nak-verified) + `validate` (npub/hex parse check). `expand`/`combine`(MuSig2)/`default` still 🆕. |
-| `event` | `amy event` | ✅ | build/sign an arbitrary event, optional `--publish`/`--relay`. |
-| `publish` | `amy publish` | ✅ | broadcast a pre-made event JSON (verified first); `--file` streams a file of events to one relay through quartz's windowed `publishStream`, with per-reason OK counts and round-trip percentiles. |
-| `req` (one-shot) | `amy fetch` | ✅ | filter → collect-until-EOSE, dedupe, sort, cap. `--paginate --limit 0 --out FILE` exports a whole walk as one event per line. Also accepts a nip19/nip05 code and resolves relays via the outbox model (code hints + author's NIP-65 write relays), like nak's `fetch`. |
+| `event` | `amy event` | ✅ | build/sign an arbitrary event, or complete, change and re-sign ones piped in; optional `--publish`/`--relay`, `--no-sign`, `--envelope`. |
+| `publish` | `amy publish` | ✅ | broadcast pre-made event JSON (verified first); `--file` streams a file or pipe of events, as they arrive, to many relays at once (or by author with `--outbox`) through quartz's windowed `publishStream`, with per-reason OK counts and round-trip percentiles. |
+| `req` (one-shot) | `amy fetch` | ✅ | filter → collect-until-EOSE, dedupe, sort, cap. `--paginate --limit 0 --out FILE` exports a whole walk as one event per line. Filters piped in as JSON, `--limit-per-relay`, `--references`, `--only-missing`, `--ids-only`. Also accepts a nip19/nip05 code and resolves relays via the outbox model (code hints + author's NIP-65 write relays), like nak's `fetch`. |
 | `req` (stream) | `amy subscribe` | ✅ | filter → live NDJSON stream to stdout. |
 | `count` | `amy count` | ✅ | NIP-45, per-relay counts. |
 | `encrypt` / `decrypt` | `amy encrypt\|decrypt` | ✅ | raw NIP-44 (default) / NIP-04. |
@@ -123,7 +123,7 @@ the verb ships, not that it does everything nak does.
 | `relay` (NIP-11) | `amy relay info` | ✅ | stateless NIP-11 doc fetch. |
 | Relay Checkup | `amy relay checkup` | ✅ | commons' `RelayCheckup` engine over the lists in the local store. |
 | `outbox` | `amy outbox` | ✅ | NIP-65 read/write relays, cache-first. |
-| `filter` | — | 🆕 | nak tests events against a filter. `amy filter` only assembles and prints a filter JSON (`nak req` without relays). |
+| `filter` | `amy filter EVENT\|-` | ✅ | prints the events that match. Without an event or `-` it prints the filter itself, or its websocket message with `--as req\|count` (`nak req` without relays). |
 | `blossom` | `amy blossom` | ✅ | upload/download/list/delete/check/mirror (reuses commons `BlossomClient`). |
 | `nip` | `amy nip` | ✅ | repo-first lookup + Nostr fallback (NipText kind:30817, wiki:30818, long-form:30023); `nip list`. |
 | `kind` | `amy kind` | ✅ | quartz `KindNames` registry (kind → English label + NIP) covering **every** event kind quartz defines (280 entries); number lookup + name search. |

@@ -26,7 +26,7 @@ What every caller — user, script, agent, CI — can rely on:
   before a `--`. A verb that takes several inputs prints one object per
   input (see [Reading arguments](#reading-arguments)).
 - **`--jsonl` prints bare events**, one per line on stdout, for the verbs
-  whose result is events (`event`, `fetch`, `subscribe`), so they can be
+  whose result is events (`JSONL_COMMANDS` in `Main.kt`), so they can be
   piped into `amy publish` or `nak`. The rest of the result goes to stderr
   as one JSON object. Other verbs refuse it.
 - **stderr is for humans.** Progress, warnings, per-relay ACK traces.
@@ -330,6 +330,15 @@ suspend fun run(rest: Array<String>): Int {
   `Output.events(head, events, tail)` and, in a live stream,
   `Output.streamed(event)` print the `--json` envelope or, under `--jsonl`, the
   bare events. A verb that uses them joins `JSONL_COMMANDS` in `Main.kt`.
+- **Bare results:** `Output.bare(text)` prints a line as it is in every mode,
+  for a result that is no object: an event passed on unchanged, a websocket
+  message, a list of ids. `--field` and `-q` work on every verb through
+  `Output`; a warning goes through `Output.warn(…)`, never `System.err`, or
+  `-q` can't silence it.
+- **Costly per-input work** goes in the `prepare` of `forEachPrepared`: it runs
+  on every core while the results still come one by one, in order.
+- **Filters:** `FilterInputs.of(args, …)` gives `--filter`, piped filters and
+  the merge with the flags. Don't call `buildFilter` alone in a new relay verb.
 - **A loop that streams** runs inside `Output.whileOpen { … }`: null means
   stdout was closed, so return `Output.EXIT_CLOSED`.
 

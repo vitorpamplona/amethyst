@@ -21,8 +21,8 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `args/account-dir` | A typo in --account or a failed login no longer creates an empty account that blocks later runs ✅ | bug | S | cli |
 | `pipes/text-from-stdin` | Post, reply, quote and file git issues with text piped in or read from a file ✅ | bug | S | cli |
 | `pipes/encrypt-exact-text` | encrypt keeps the text exactly, including leading and trailing spaces ✅ | bug | S | cli |
-| `pipes/filters-from-json` | Run fetch, subscribe, count and sync from filters piped in as JSON, merged with flags | bug | M | cli |
-| `pipes/event-from-stdin` | Complete, change, re-sign and publish events piped in as JSON | bug | M | cli, commons |
+| `pipes/filters-from-json` | Run fetch, subscribe, count and sync from filters piped in as JSON, merged with flags ✅ | bug | M | cli |
+| `pipes/event-from-stdin` | Complete, change, re-sign and publish events piped in as JSON ✅ | bug | M | cli, commons |
 | `keys-signers/raw-event-no-client-tag` | amy event signs exactly the tags you gave, without a silent client tag | bug | S | cli |
 | `keys-signers/seal-no-client-tag` | Gift-wrap seals carry no client tag, and unwrapped events have an id matching their tags | bug | S | quartz, cli |
 | `keys-signers/auth-opt-out` | Stop amy revealing your key to every relay: --no-auth per run, and saved policy is obeyed | bug | M | cli, commons |
@@ -68,12 +68,12 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `args/verb-table` | Every subcommand has its own --help page with its flags, defaults and short names | partial | L | cli |
 | `pipes/input-reader` | Any list verb reads many inputs, from arguments or stdin, with one batch rule ✅ | missing | M | cli |
 | `pipes/jsonl-output` | Print bare events, one per line, so amy commands chain into each other ✅ | partial | S | cli |
-| `pipes/fetch-incremental` | fetch streams each event as it arrives, for any limit, to stdout or a file | partial | M | cli |
-| `pipes/filter-match` | Filter a file or pipe of events locally and print the ones that match | missing | S | cli |
-| `pipes/publish-many` | Publish a stream of events to many relays, live, as each one arrives | partial | M | cli |
-| `pipes/verify-stream` | Check a whole file of events in one run and fail when any is invalid | partial | S | cli |
-| `pipes/decode-encode-many` | decode and encode take many values as arguments or stdin lines | missing | S | cli |
-| `pipes/encode-from-json` | encode turns an event or pointer JSON into the right nevent, naddr or nprofile | missing | M | quartz, cli |
+| `pipes/fetch-incremental` | fetch streams each event as it arrives, for any limit, to stdout or a file ✅ | partial | M | cli |
+| `pipes/filter-match` | Filter a file or pipe of events locally and print the ones that match ✅ | missing | S | cli |
+| `pipes/publish-many` | Publish a stream of events to many relays, live, as each one arrives ✅ | partial | M | cli |
+| `pipes/verify-stream` | Check a whole file of events in one run and fail when any is invalid ✅ | partial | S | cli |
+| `pipes/decode-encode-many` | decode and encode take many values as arguments or stdin lines ✅ | missing | S | cli |
+| `pipes/encode-from-json` | encode turns an event or pointer JSON into the right nevent, naddr or nprofile ✅ | missing | M | quartz, cli |
 | `pipes/sigpipe` | Streaming commands stop when the reader of their output goes away ✅ | bug | S | cli |
 | `keys-signers/per-call-key` | Sign any command with a one-off key: --sec or an environment variable, nothing saved | missing | M | cli |
 | `keys-signers/secret-prompts` | Type keys and passwords at a hidden prompt, or read them from a file, even in a pipe | partial | S | cli |
@@ -156,9 +156,9 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `args/suggestions` | A mistyped command or flag suggests the closest one ✅ | partial | S | cli |
 | `args/completion-man-version` | `amy completion bash\|zsh\|fish`, a man page and `amy --version` | missing | M | cli, release |
 | `pipes/jq` | Filter and reshape events with built-in --jq and --jq-raw, no jq installed | missing | M | cli, new-dependency |
-| `pipes/bare-field` | Print one result field bare, ready for $(...) or the next command | partial | S | cli |
-| `pipes/event-references` | Get nevent or naddr codes, with the relay each event came from | missing | S | cli |
-| `pipes/only-missing-ids-only` | Compare relays with a JSONL file and print only the missing events, or only ids | partial | M | cli |
+| `pipes/bare-field` | Print one result field bare, ready for $(...) or the next command ✅ | partial | S | cli |
+| `pipes/event-references` | Get nevent or naddr codes, with the relay each event came from ✅ | missing | S | cli |
+| `pipes/only-missing-ids-only` | Compare relays with a JSONL file and print only the missing events, or only ids ✅ | partial | M | cli |
 | `keys-signers/throwaway-and-machine-key` | Use amy with no setup: opt-in ephemeral or per-machine key, and AUTH without an account | missing | S | cli |
 | `keys-signers/gift-decoupled` | Send and open gift wraps that use separate encryption keys (NIP-4E) | missing | L | quartz, commons, cli |
 | `keys-signers/confirm-or-dry-run` | See the signed event and target relays before anything is published | missing | S | cli |
@@ -218,8 +218,8 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 
 | Item | What changes | Type | Effort | Where |
 |---|---|---|---|---|
-| `pipes/wire-envelopes` | Print ready-to-paste EVENT, REQ and COUNT websocket messages | missing | S | cli |
-| `pipes/quiet` | Silence notices with --quiet, or all output with --quiet twice | missing | S | cli |
+| `pipes/wire-envelopes` | Print ready-to-paste EVENT, REQ and COUNT websocket messages ✅ | missing | S | cli |
+| `pipes/quiet` | Silence notices with --quiet, or all output with --quiet twice ✅ | missing | S | cli |
 | `keys-signers/musig2` | Co-sign one event with several people (MuSig2), and combine public keys | missing | L | quartz, cli |
 | `keys-signers/dekey` | Create, rotate and share a separate encryption key between devices with amy dekey | missing | L | commons, cli |
 | `keys-signers/nip07` | Sign with a browser extension (NIP-07) from the command line | missing | M | commons, cli |
