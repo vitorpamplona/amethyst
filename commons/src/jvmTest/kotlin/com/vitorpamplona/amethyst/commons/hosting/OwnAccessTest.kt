@@ -34,6 +34,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -125,7 +126,9 @@ class OwnAccessTest {
         }
     }
 
-    private class Moves : PersonalServerAccountLists {
+    private class Moves(
+        val fail: Boolean = false,
+    ) : PersonalServerAccountLists {
         val moved = mutableListOf<Pair<String, String>>()
 
         override fun holding(addresses: PersonalServerAddresses) = emptySet<PersonalServerList>()
@@ -142,6 +145,7 @@ class OwnAccessTest {
             from: PersonalServerAddresses,
             to: PersonalServerAddresses,
         ): Set<PersonalServerList> {
+            if (fail) throw IllegalStateException("the relays refused the list")
             moved += from.host to to.host
             return emptySet()
         }
@@ -267,4 +271,71 @@ class OwnAccessTest {
 
         assertTrue("no console is documented" in PersonalServerGuide.render(deployment(SovereignHybridProvider.ID), npub, "Sovereign Hybrid Compute"))
     }
+
+    private val onDomain =
+        Deployment(
+            providerId = Deployment.EXISTING,
+            machineId = "",
+            planId = "",
+            regionId = "",
+            recipeId = "geode-personal",
+            recipeVersion = "",
+            monthlyPriceCents = 0,
+            currency = "",
+            createdAt = 1,
+            host = "203.0.113.7",
+            domain = "relay.example.com",
+        )
+
+    @Test
+    fun theDomainStaysWhenTheListsCantGoBackToTheIp() =
+        runTest {
+            val vault = InMemoryVault()
+            HostingSecrets(vault).saveRecord(owner, DeploymentRecord(onDomain, 1))
+            val calls = Calls()
+            val http = ScriptedHttp { _, _, _ -> HostingHttpResponse(200, "{}") }
+            val hosting =
+                PersonalServerHosting(
+                    owner = owner,
+                    providers = emptyList(),
+                    secrets = HostingSecrets(vault),
+                    http = http,
+                    settings = { settings },
+                    fetchStatus = { Result.success(PersonalServerStatus.parse(Json.parseToJsonElement("""{"version":"1.24.0","domain":"relay.example.com"}""").jsonObject)) },
+                    pollMs = 1,
+                    lists = Moves(fail = true),
+                    rpc = calls,
+                )
+            hosting.load()
+            hosting.removeDomain()
+            // The lists still name the domain, so the server keeps serving it.
+            val running = assertIs<PersonalServerHosting.Step.Running>(hosting.step.value)
+            assertNotNull(running.error)
+            assertEquals("relay.example.com", running.deployment.domain)
+            assertEquals("relay.example.com", HostingSecrets(vault).deployment(owner)?.domain)
+            assertTrue(calls.made.none { it.second == PersonalServerDomain.METHOD })
+        }
+
+    @Test
+    fun theAssistantsRemoveDomainStopsWhenTheListsCantGoBack() =
+        runTest {
+            val vault = InMemoryVault()
+            HostingSecrets(vault).saveRecord(owner, DeploymentRecord(onDomain, 1))
+            val calls = Calls()
+            val maintenance =
+                PersonalServerMaintenance(
+                    owner = owner,
+                    providers = emptyList(),
+                    secrets = HostingSecrets(vault),
+                    sync = DeploymentSync.None,
+                    fetchStatus = { Result.failure(IllegalStateException("not asked")) },
+                    fetchLogs = { _, _ -> Result.failure(IllegalStateException("not asked")) },
+                    requestUpdate = { _, _ -> Result.failure(IllegalStateException("not asked")) },
+                    rpc = calls,
+                    lists = Moves(fail = true),
+                )
+            assertFailsWith<IllegalStateException> { maintenance.removeDomain() }
+            assertEquals("relay.example.com", HostingSecrets(vault).deployment(owner)?.domain)
+            assertTrue(calls.made.isEmpty())
+        }
 }

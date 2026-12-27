@@ -1056,7 +1056,10 @@ class PersonalServerHosting(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            // The lists still name the domain: the server keeps serving it until they don't.
             Log.w(TAG, "Pointing the lists back at ${ip.host} failed", e)
+            _step.value = running.copy(error = e.message ?: e::class.simpleName)
+            return
         }
         val kept = running.deployment.copy(domain = null)
         if (kept != running.deployment) keep(kept)
