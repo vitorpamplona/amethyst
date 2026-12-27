@@ -105,11 +105,13 @@ import platform.darwin.dispatch_get_main_queue
  * [AmethystPlayer] over an [AVPlayer]. AVFoundation announces its changes through key-value
  * observing, which Kotlin/Native reaches only awkwardly, so this samples the player on the main
  * thread [TICK_MS] apart while anyone listens and fires the listener callbacks for what changed.
- * Ends, loops and failures come from notifications. A player that has settled (paused, loaded, not
- * in picture in picture) stops sampling after [SETTLE_TICKS]: nothing in it changes until one of its
- * own calls (play, pause, seek, a volume, a new item) samples it again and wakes the sampler. The
- * pool listens to every player it keeps, so without this each warm player woke the main thread five
- * times a second for as long as it stayed in the pool.
+ * Ends, loops and failures come from notifications. A player that has settled (paused, loaded,
+ * sized, not in picture in picture) for [SETTLE_TICKS] drops to one sample every [IDLE_TICK_MS],
+ * which still catches what AVFoundation changes on its own (an item that fails while paused, an
+ * AirPlay receiver that resumes it); one of its own calls (play, pause, seek, a volume, a new item)
+ * samples it at once and brings back the fast rate. The pool listens to every player it keeps, so
+ * without this each warm player woke the main thread five times a second for as long as it stayed
+ * in the pool.
  *
  * The picture is drawn by an `AVPlayerLayer` on [avPlayer] ([AvPlayerSurface]). Renditions map to
  * AVPlayer's own preferences: pinning one sets `preferredPeakBitRate` and
@@ -131,6 +133,7 @@ internal class AvAmethystPlayer(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var ticker: Job? = null
     private var settledTicks = 0
+    private var sizeWaitTicks = 0
     private val notificationTokens = mutableListOf<NSObjectProtocol>()
 
     private var item: AVPlayerItem? = null
@@ -265,8 +268,10 @@ internal class AvAmethystPlayer(
 
     override fun play() {
         playsCompleted = 0
-        if (!wantsToPlay) listeners.toList().forEach { it.onPlayWhenReadyChanged(true) }
+        // Set first: a listener reads playWhenReady back (the play/pause button does).
+        val changed = !wantsToPlay
         wantsToPlay = true
+        if (changed) listeners.toList().forEach { it.onPlayWhenReadyChanged(true) }
         if (ended) {
             ended = false
             avPlayer.seekToTime(kCMTimeZero.readValue())
@@ -276,8 +281,9 @@ internal class AvAmethystPlayer(
     }
 
     override fun pause() {
-        if (wantsToPlay) listeners.toList().forEach { it.onPlayWhenReadyChanged(false) }
+        val changed = wantsToPlay
         wantsToPlay = false
+        if (changed) listeners.toList().forEach { it.onPlayWhenReadyChanged(false) }
         avPlayer.pause()
         tick()
     }
@@ -509,35 +515,58 @@ internal class AvAmethystPlayer(
         tick()
     }
 
-    /** Samples until the player has stayed [isSettled] for [SETTLE_TICKS]; [tick] starts it again. */
+    /**
+     * Samples [TICK_MS] apart, or [IDLE_TICK_MS] apart once the player has stayed [isSettled] for
+     * [SETTLE_TICKS]; a [tick] while idle brings the fast rate back at once.
+     */
     private fun keepSampling() {
+        val wasIdle = settledTicks >= SETTLE_TICKS
         settledTicks = 0
-        if (ticker != null || listeners.isEmpty()) return
-        ticker =
+        if (listeners.isEmpty()) return
+        val running = ticker
+        if (running != null) {
+            // Fast already; an idle one sleeps up to IDLE_TICK_MS, so it starts over.
+            if (!wasIdle) return
+            running.cancel()
+        }
+        sizeWaitTicks = 0
+        lateinit var job: Job
+        job =
             scope.launch {
-                while (isActive) {
-                    delay(TICK_MS)
-                    sample()
-                    if (!isSettled()) {
-                        settledTicks = 0
-                    } else if (++settledTicks >= SETTLE_TICKS) {
-                        break
+                try {
+                    while (isActive) {
+                        delay(if (settledTicks >= SETTLE_TICKS) IDLE_TICK_MS else TICK_MS)
+                        sample()
+                        if (!isSettled()) {
+                            settledTicks = 0
+                        } else if (settledTicks < SETTLE_TICKS) {
+                            settledTicks++
+                        }
                     }
+                } finally {
+                    // A removeListener/addListener pair may already have started the next one.
+                    if (ticker === job) ticker = null
                 }
-                ticker = null
             }
+        ticker = job
     }
 
     /**
      * Nothing in the player moves by itself: the user's pause holds, the item and its tracks have
-     * loaded, and no picture in picture window can start it behind the app's back.
+     * loaded, the picture's size is known (it often comes after ReadyToPlay, and the surface draws
+     * nothing until it does), and no picture in picture window can start it behind the app's back.
      */
     private fun isSettled(): Boolean {
         if (wantsToPlay || isPlaying || PictureInPicture.activePlayer === this) return false
         if (failure != null || ended) return true
         // No item yet (the Tor relay is being set up): load() and fail() sample when it comes.
         val current = item ?: return true
-        return assetLoaded && current.status != AVPlayerItemStatusUnknown
+        if (!assetLoaded || current.status == AVPlayerItemStatusUnknown) return false
+        // A video whose size never comes (a broken stream) settles after SIZE_WAIT_TICKS anyway.
+        if (current.status == AVPlayerItemStatusReadyToPlay && hasVideoTrack && videoSize == VideoSize.UNKNOWN) {
+            return ++sizeWaitTicks > SIZE_WAIT_TICKS
+        }
+        return true
     }
 
     override fun removeListener(listener: AmethystPlayer.Listener) {
@@ -671,6 +700,12 @@ internal class AvAmethystPlayer(
 
         /** A second of samples with nothing that could move: enough for a pause to land in AVPlayer. */
         private const val SETTLE_TICKS = 5
+
+        /** How often a settled player is still sampled, for what AVFoundation changes by itself. */
+        private const val IDLE_TICK_MS = 2_000L
+
+        /** Ten seconds of fast samples waiting for a ready video's size before it settles without. */
+        private const val SIZE_WAIT_TICKS = 50
 
         // The asset properties this reads: caption groups and HLS renditions.
         private val ASSET_KEYS = listOf("availableMediaCharacteristicsWithMediaSelectionOptions", "variants")
