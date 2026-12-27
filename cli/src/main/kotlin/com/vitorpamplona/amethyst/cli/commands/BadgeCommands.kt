@@ -272,6 +272,7 @@ object BadgeCommands {
             .query<Event>(filter)
             .firstOrNull()
             ?.let { return it as? BadgeAwardEvent }
+        PrivateNotes.refuseToAsk(ctx, id)
         val parsed = EventRef.parse(ref)
         val issuer = parsed.author?.let { ctx.readRelaysOf(it) }.orEmpty()
         ctx.drain((ctx.inboxRelays() + ctx.outboxRelays() + relays + ctx.dialable(parsed.hints) + issuer).associateWith { listOf(filter) }, timeoutMs)

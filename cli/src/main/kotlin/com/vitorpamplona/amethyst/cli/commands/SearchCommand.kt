@@ -27,7 +27,6 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.SearchActions
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
-import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotRelayAccess
@@ -446,7 +445,7 @@ object SearchCommand {
                     if (options.local) {
                         ctx.store.query<Event>(code.ref.filter).take(1)
                     } else {
-                        listOfNotNull(EventLocator.locate(NoteSupport.access(ctx), code.ref, refresh = false, options.timeoutMs)?.event)
+                        listOfNotNull(PrivateNotes.locatePublic(ctx, code.ref, refresh = false, options.timeoutMs)?.event)
                     }
                 }
             }

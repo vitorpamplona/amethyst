@@ -141,6 +141,20 @@ object PrivateNotes {
         if (holdsAny(ctx, setOf(id))) throw CliFailure("private_note", "$id is a private note")
     }
 
+    /**
+     * [EventLocator.locate] for a verb about public events: a private note's id fails with
+     * `private_note` before any relay is asked for it.
+     */
+    suspend fun locatePublic(
+        ctx: Context,
+        ref: EventRef,
+        refresh: Boolean,
+        timeoutMs: Long,
+    ): LocatedEvent? {
+        ref.filter.ids?.forEach { refuseToAsk(ctx, it) }
+        return EventLocator.locate(NoteSupport.access(ctx), ref, refresh, timeoutMs)
+    }
+
     /** The private note [id], from what is stored here; null when it is a public one or not known. */
     suspend fun held(
         ctx: Context,

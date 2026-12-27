@@ -34,7 +34,6 @@ import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntr
 import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
 import com.vitorpamplona.amethyst.commons.notices.describe
 import com.vitorpamplona.amethyst.commons.polls.ZapPollRules
-import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.service.Bolt12LightningFallback
@@ -224,7 +223,7 @@ object ZapCommand {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val zappedEvent =
-                EventLocator.locate(NoteSupport.access(ctx), ref, refresh = false, timeoutMs = opts.timeoutMs)?.event
+                PrivateNotes.locatePublic(ctx, ref, refresh = false, timeoutMs = opts.timeoutMs)?.event
                     ?: return Output.error("not_found", "event ${opts.target} not found in the store or on relays")
             opts.pollOption?.let { option -> pollRefusal(ctx, zappedEvent, option, opts)?.let { return it } }
 
