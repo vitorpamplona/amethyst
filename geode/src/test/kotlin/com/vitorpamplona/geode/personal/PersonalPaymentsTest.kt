@@ -99,6 +99,39 @@ class PersonalPaymentsTest {
         }
 
     @Test
+    fun aFailedFetchIsTriedAgainOnTheNextPassNotAnHourLater() =
+        runBlocking {
+            val inbox = EventStore(null)
+            inbox.insert(owner.sign(MetadataEvent.createNew(name = "me", lnAddress = "me@wallet.example.com")))
+            inbox.insert(owner.sign(NutzapInfoEvent.build(listOf(NutzapMintTag("https://mint.example.com", listOf("sat"))), emptyList(), nutzapKey)))
+            var up = false
+            val lnurl: suspend (String) -> String? = { if (up) """{"allowsNostr":true,"nostrPubkey":"$provider"}""" else null }
+            val mint =
+                object : MintHttpTransport {
+                    override suspend fun get(url: String) = if (up) MintHttpResponse(200, """{"keysets":[{"id":"00ad268c4d1f5826","unit":"sat","keys":{"2":"$mintPub"}}]}""") else MintHttpResponse(503, "{}")
+
+                    override suspend fun postJson(
+                        url: String,
+                        json: String,
+                    ) = MintHttpResponse(404, "{}")
+                }
+            val payments = OwnerPayments(owner.pubKey)
+            val worker = PersonalPaymentsWorker(owner.pubKey, payments, inbox, lnurl, mint)
+            // Right after boot, the wallet and the mint don't answer.
+            worker.refresh()
+            assertEquals(emptySet(), payments.settings.zapProviders)
+            assertEquals(emptyMap(), payments.settings.nutzapMints)
+
+            // A pass later they do: the same events, yet the worker asks again.
+            up = true
+            worker.refresh()
+            assertEquals(setOf(provider), payments.settings.zapProviders)
+            assertEquals(setOf("https://mint.example.com"), payments.settings.nutzapMints.keys)
+
+            inbox.close()
+        }
+
+    @Test
     fun aStrangersOnchainZapIsARegularEvent() =
         runBlocking {
             val port = ServerSocket(0).use { it.localPort }

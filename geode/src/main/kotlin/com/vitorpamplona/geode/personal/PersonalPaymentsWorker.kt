@@ -51,8 +51,9 @@ import okhttp3.Request
  * Keeps [payments] in step with what the owner published on the inbox: the `nostrPubkey` of the
  * LNURL service behind their profile's `lud16`/`lud06`, the offers of their kind 10058, and the
  * P2PK key and mints of their kind 10019 with each mint's keys. It refetches when one of those
- * events changes, and every [refetchMs] anyway (mints rotate keysets). Before the first pass, and
- * while a fetch fails, the matching payments fall back to the payer's web of trust.
+ * events changes, and every [refetchMs] anyway (mints rotate keysets). A fetch that fails keeps
+ * what it gave before and is tried again on the next pass; until one first answers, the matching
+ * payments fall back to the payer's web of trust.
  *
  * On start it replays the payments already stored into [payments], so one paid once is still
  * counted once after a restart.
@@ -95,33 +96,67 @@ class PersonalPaymentsWorker(
         val current = listOfNotNull(profile?.id, offers?.id, nutzap?.id)
         if (current == sources && now - fetchedAt < refetchMs) return
 
-        val providers = profile?.contactMetaData()?.lnAddress()?.let { lnurlProvider(it) }
+        // A fetch that fails keeps what it gave before and leaves the pass incomplete, so the
+        // next one, [everyMs] later, asks again instead of waiting out [refetchMs].
+        val previous = payments.settings
+        var complete = true
+        val providers =
+            profile?.contactMetaData()?.lnAddress()?.let { address ->
+                when (val found = lnurlProvider(address)) {
+                    Lookup.Failed -> {
+                        complete = false
+                        previous.zapProviders
+                    }
+
+                    is Lookup.Found -> {
+                        setOfNotNull(found.pubkey)
+                    }
+                }
+            } ?: emptySet()
         val mints =
             nutzap
                 ?.mints()
                 .orEmpty()
-                .mapNotNull { tag -> mintKeys(tag.mintUrl)?.let { tag.mintUrl to it } }
-                .toMap()
+                .mapNotNull { tag ->
+                    val keys =
+                        mintKeys(tag.mintUrl) ?: run {
+                            complete = false
+                            previous.nutzapMints[tag.mintUrl]
+                        }
+                    keys?.let { tag.mintUrl to it }
+                }.toMap()
         payments.settings =
             OwnerPaymentSettings(
-                zapProviders = setOfNotNull(providers),
+                zapProviders = providers,
                 bolt12Offers = offers?.offers().orEmpty().toSet(),
                 nutzapKey = nutzap?.p2pkPubkey(),
                 nutzapMints = mints,
             )
-        sources = current
-        fetchedAt = now
-        Log.d(TAG) { "payments: ${if (providers != null) 1 else 0} lightning service, ${offers?.offers()?.size ?: 0} offers, ${mints.size} mints" }
+        if (complete) {
+            sources = current
+            fetchedAt = now
+        }
+        Log.d(TAG) { "payments: ${providers.size} lightning service, ${offers?.offers()?.size ?: 0} offers, ${mints.size} mints" }
     }
 
     private suspend inline fun <reified T : Event> latest(kind: Int): T? = inbox.query<T>(Filter(kinds = listOf(kind), authors = listOf(owner), limit = 1)).maxByOrNull { it.createdAt }
 
+    private sealed interface Lookup {
+        /** The endpoint answered: [pubkey] when it takes zaps, null when it doesn't. */
+        class Found(
+            val pubkey: HexKey?,
+        ) : Lookup
+
+        /** No answer, or one that isn't LNURL-pay: worth asking again. */
+        data object Failed : Lookup
+    }
+
     /** The `nostrPubkey` the owner's LNURL-pay endpoint advertises, when it takes zaps. */
-    private suspend fun lnurlProvider(address: String): HexKey? {
-        val url = LnurlForm.toUrl(address) ?: return null
-        val body = fetchText(url) ?: return null
-        val info = LnurlEndpointInfo.parse(body) ?: return null
-        return info.nostrPubkey?.takeIf { info.allowsNostr }
+    private suspend fun lnurlProvider(address: String): Lookup {
+        val url = LnurlForm.toUrl(address) ?: return Lookup.Found(null)
+        val body = fetchText(url) ?: return Lookup.Failed
+        val info = LnurlEndpointInfo.parse(body) ?: return Lookup.Failed
+        return Lookup.Found(info.nostrPubkey?.takeIf { info.allowsNostr })
     }
 
     /** `keyset id → amount → mint pubkey` from the mint's `/v1/keys`; null when it can't be read. */
