@@ -42,4 +42,13 @@ class BlossomUploadMirrorTest {
             BlossomUploadMirror.targets("https://files.example/", listOf("https://FILES.example/upload", "https://other.example")),
         )
     }
+
+    @Test
+    fun anotherPortIsAnotherServer() {
+        assertEquals(
+            listOf("http://localhost:3001"),
+            BlossomUploadMirror.targets("http://localhost:3000/abc", listOf("http://localhost:3000", "http://localhost:3001")),
+        )
+        assertEquals(emptyList(), BlossomUploadMirror.targets("https://files.example", listOf("https://files.example:443/")))
+    }
 }
