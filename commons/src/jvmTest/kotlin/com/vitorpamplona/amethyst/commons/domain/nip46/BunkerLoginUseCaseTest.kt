@@ -28,7 +28,11 @@ import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthSnapshot
 import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthenticator
+import com.vitorpamplona.quartz.nip01Core.relay.client.listeners.RelayConnectionListener
 import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.subscribe
+import com.vitorpamplona.quartz.nip01Core.relay.client.single.IRelayClient
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.EoseMessage
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.Message
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.server.NostrServer
@@ -52,6 +56,7 @@ import com.vitorpamplona.quartz.nip46RemoteSigner.server.Nip46ConnectDecision
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.Nip46RequestAuthorizer
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.NostrConnectSignerService
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -59,7 +64,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -163,12 +167,24 @@ class BunkerLoginUseCaseTest {
         val user = NostrSignerInternal(KeyPair())
         val transport = NostrSignerInternal(KeyPair())
         val signerClient = clientOf(server, scope)
-        val signerAuth = RelayAuthenticator(signerClient, scope) { _, template, _ -> listOf(transport.sign<RelayAuthEvent>(template)) }
+        val _ = RelayAuthenticator(signerClient, scope) { _, template, _ -> listOf(transport.sign<RelayAuthEvent>(template)) }
+        val listening = CompletableDeferred<Unit>()
+        signerClient.addConnectionListener(
+            object : RelayConnectionListener {
+                override suspend fun onIncomingMessage(
+                    relay: IRelayClient,
+                    msgStr: String,
+                    msg: Message,
+                ) {
+                    if (msg is EoseMessage) listening.complete(Unit)
+                }
+            },
+        )
         val processor = BunkerRequestProcessor(user, { setOf(relay) }, AllowAuthorizer())
         scope.launch { NostrConnectSignerService(signerClient, transport, processor, setOf(relay)).run() }
-        // Kind 24133 is ephemeral: a request sent before the signer is let in is lost.
-        withTimeout(10_000) { signerAuth.authStateFlow.first { it[relay]?.phase == RelayAuthSnapshot.Phase.AUTHENTICATED } }
-        delay(300)
+        // Kind 24133 is ephemeral: a request sent before the signer listens is lost. The relay closes its
+        // subscription until it has logged in, so the first EOSE says that it does.
+        withTimeout(10_000) { listening.await() }
 
         val result =
             withTimeout(20_000) {

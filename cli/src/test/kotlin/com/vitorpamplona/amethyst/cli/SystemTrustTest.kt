@@ -25,6 +25,7 @@ import com.sun.net.httpserver.HttpsServer
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.nio.file.Files
@@ -97,6 +98,9 @@ class SystemTrustTest {
         OkHttpClient
             .Builder()
             .proxy(Proxy.NO_PROXY)
+            // The server is on IPv4 alone. Where localhost is ::1 too, that would be tried after a refused
+            // certificate, and its "connection refused" reported instead.
+            .dns { listOf(InetAddress.getByAddress(it, byteArrayOf(127, 0, 0, 1))) }
             .sslSocketFactory(SystemTrust.socketFactory(trust), trust)
             .build()
             .newCall(Request.Builder().url("https://$host:${server.address.port}/").build())
