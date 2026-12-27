@@ -327,6 +327,49 @@ class PersonalServerMoveTest {
             assertTrue(lists.moves.isEmpty(), "the lists never left the old server")
         }
 
+    /** A move stopped after the lists took the new server but before it said so: the stage is still COPYING. */
+    private suspend fun moveStoppedMidSwitch(
+        account: Account,
+        lists: Lists,
+        vault: InMemoryVault,
+    ): PersonalServerHosting {
+        val hosting = hostingWith(account, Servers(), lists, vault)
+        hosting.load()
+        hosting.startMove()
+        val provider = hosting.provider(DigitalOceanProvider.ID)!!
+        hosting.pickProvider(provider)
+        val pick = assertIs<PersonalServerHosting.Step.PickPlan>(hosting.step.value)
+        hosting.create(provider, pick.plans[0], pick.plans[0].regions[0])
+        val moving = assertIs<PersonalServerHosting.Step.Moving>(hosting.step.value)
+        assertEquals(MoveStage.COPYING, moving.deployment.moveStage)
+        assertTrue("203.0.113.8" in lists.holders, "the new server is in the lists already")
+        return hosting
+    }
+
+    @Test
+    fun cancellingAMoveTakesTheListsBackWhateverItsStageSays() =
+        runTest {
+            val account = Account()
+            val lists = Lists(failOnce = true)
+            val hosting = moveStoppedMidSwitch(account, lists, InMemoryVault())
+            hosting.cancelMove()
+            assertTrue("42" in account.deleted)
+            assertEquals(setOf("203.0.113.7"), lists.holders)
+            assertEquals("203.0.113.8" to "203.0.113.7", lists.moves.last())
+        }
+
+    @Test
+    fun destroyingAMovesNewServerTakesTheListsBackToo() =
+        runTest {
+            val account = Account()
+            val lists = Lists(failOnce = true)
+            val hosting = moveStoppedMidSwitch(account, lists, InMemoryVault())
+            hosting.destroy()
+            assertTrue("42" in account.deleted)
+            assertEquals("203.0.113.7", assertIs<PersonalServerHosting.Step.Running>(hosting.step.value).deployment.host)
+            assertEquals(setOf("203.0.113.7"), lists.holders)
+        }
+
     @Test
     fun connectingWhilePickingAMoveLeavesTheRentedServerAlone() =
         runTest {

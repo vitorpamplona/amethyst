@@ -822,11 +822,7 @@ class PersonalServerHosting(
         val provider = provider(new.providerId) ?: return
         val token = secrets.token(provider.id, owner) ?: return run { _step.value = Step.SignIn(provider) }
         try {
-            if (new.moveStage == MoveStage.SWITCHED) {
-                val to = new.addresses
-                val from = old.addresses
-                if (to != null && from != null) lists.move(to, from)
-            }
+            listsBack(new, old)
             destroyMachine(provider, token, new)
             keep(old)
             resume(old)
@@ -836,6 +832,20 @@ class PersonalServerHosting(
             Log.w(TAG, "Cancelling the move to ${new.host} failed", e)
             _step.value = moving.copy(error = e.message ?: e::class.simpleName)
         }
+    }
+
+    /**
+     * The lists back on the old server before a move's new one goes. Whatever the stage says: the
+     * lists can hold the new server before [MoveStage.SWITCHED] is saved (a switch that failed
+     * halfway, the app closed in between).
+     */
+    private suspend fun listsBack(
+        new: Deployment,
+        old: Deployment,
+    ) {
+        val to = new.addresses ?: return
+        val from = old.addresses ?: return
+        if (lists.holding(to).isNotEmpty()) lists.move(to, from)
     }
 
     /** After a move: destroys the old server, which still bills, and forgets it. */
@@ -1148,9 +1158,10 @@ class PersonalServerHosting(
         val provider = provider(deployment.providerId) ?: return
         val token = secrets.token(provider.id, owner) ?: return run { _step.value = Step.SignIn(provider) }
         try {
-            destroyMachine(provider, token, deployment)
-            // A move's new server that failed: the old one is the server again.
+            // A move's new server that failed: the old one is the server again, in the lists first.
             val old = deployment.movingFrom?.takeIf { deployment.moveStage != MoveStage.DONE }
+            if (old != null) listsBack(deployment, old)
+            destroyMachine(provider, token, deployment)
             if (old != null) {
                 keep(old)
                 return resume(old)
