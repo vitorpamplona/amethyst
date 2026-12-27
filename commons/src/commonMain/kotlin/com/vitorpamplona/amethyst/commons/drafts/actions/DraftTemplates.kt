@@ -25,9 +25,18 @@ import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip01Core.tags.geohash.GeoHashTag
+import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
+import com.vitorpamplona.quartz.nip14Subject.SubjectTag
+import com.vitorpamplona.quartz.nip36SensitiveContent.ContentWarningTag
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
+import com.vitorpamplona.quartz.nip40Expiration.ExpirationTag
+import com.vitorpamplona.quartz.nip57Zaps.splits.BaseZapSplitSetup
+import com.vitorpamplona.quartz.nip57Zaps.zapraiser.ZapRaiserTag
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
+import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
+import com.vitorpamplona.quartz.nipA4PublicMessages.PublicMessageEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
@@ -56,6 +65,39 @@ object DraftTemplates {
 
     /** [tags] of a draft without its markers: what the sent event carries. */
     fun withoutMarkers(tags: TagArray): TagArray = tags.filter { it.isEmpty() || (it[0] != PRIVATE_NOTE_TAG && it[0] != ANONYMOUS_POST_TAG) }.toTypedArray()
+
+    /**
+     * The tags of [draft] once its text is another: what its old text brought ([before]) goes, what
+     * the new one brings ([after]) comes, and the rest stays, such as the thread it answers and its
+     * markers. The people of a reply, a message or a private note stay too: nothing tells who was
+     * there only for being named in the text. [content] is the new text, whose links keep their media tags.
+     */
+    fun retagged(
+        draft: Event,
+        before: TagArray,
+        after: TagArray,
+        content: String,
+    ): TagArray {
+        val fromOldText = before.mapTo(HashSet()) { it.toList() }
+        val replaced = after.mapNotNullTo(HashSet()) { tag -> tag.firstOrNull()?.takeIf { it in SET_ONCE } }
+        val keepsPeople = draft.kind == PublicMessageEvent.KIND || isPrivateNote(draft) || draft.tags.any { it.isNotEmpty() && it[0] in THREAD }
+        val kept =
+            draft.tags.filter { tag ->
+                val name = tag.firstOrNull() ?: return@filter false
+                when {
+                    name in replaced -> false
+                    name == IMetaTag.TAG_NAME -> tag.any { it.startsWith("url ") && it.substring(4) in content }
+                    name == PTag.TAG_NAME && keepsPeople -> true
+                    else -> tag.toList() !in fromOldText
+                }
+            }
+        val present = kept.mapTo(HashSet()) { it.take(2) }
+        return (kept + after.filter { it.firstOrNull() in SET_ONCE || present.add(it.take(2)) }).toTypedArray()
+    }
+
+    /** Tags a post has one set of: a new one takes the place of the old. */
+    private val SET_ONCE = setOf(ContentWarningTag.TAG_NAME, ExpirationTag.TAG_NAME, GeoHashTag.TAG_NAME, SubjectTag.TAG_NAME, ZapRaiserTag.TAG_NAME, BaseZapSplitSetup.TAG_NAME)
+    private val THREAD = setOf("e", "E", "a", "A", "i", "I")
 
     /** What takes a draft away: an emptied version, for relays that keep replaceables, and the request to delete it. */
     class Deleted(

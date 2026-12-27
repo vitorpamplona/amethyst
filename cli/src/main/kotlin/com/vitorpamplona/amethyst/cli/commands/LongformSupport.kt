@@ -58,8 +58,11 @@ object LongformSupport {
         rest: Array<String>,
         name: String,
         kinds: List<Int>,
+        /** What the events are about, read from the verb's own flags: then everyone's are listed, unless USER is named. */
+        about: (Args) -> Map<String, List<String>>? = { null },
     ): Int {
         val args = Args(rest)
+        val tags = about(args)
         val userArg = args.positionalOrNull(0)
         val limit = args.intFlag("limit", 50)
         require(limit > 0) { "--limit must be > 0" }
@@ -69,11 +72,16 @@ object LongformSupport {
         args.rejectExtraPositionals(1)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            if (userArg == null && ctx.anonymous) return@use Output.error("bad_args", "$name list USER")
-            val user = if (userArg == null) ctx.identity.pubKeyHex else ctx.requireUserHex(userArg)
+            if (userArg == null && tags == null && ctx.anonymous) return@use Output.error("bad_args", "$name list USER")
+            val user =
+                when {
+                    userArg != null -> ctx.requireUserHex(userArg)
+                    tags != null -> null
+                    else -> ctx.identity.pubKeyHex
+                }
             val access = NoteSupport.access(ctx)
-            val filter = Filter(kinds = kinds, authors = listOf(user), limit = limit)
-            val relays = chosen.ifEmpty { EventLocator.authorOutboxRelays(access, user, timeoutMs) + ctx.outboxRelays() + ctx.bootstrapRelays() }
+            val filter = Filter(kinds = kinds, authors = user?.let { listOf(it) }, tags = tags, limit = limit)
+            val relays = chosen.ifEmpty { user?.let { EventLocator.authorOutboxRelays(access, it, timeoutMs) }.orEmpty() + ctx.outboxRelays() + ctx.bootstrapRelays() }
             val events = NoteSupport.read(ctx, filter, relays, timeoutMs).sortedByDescending { it.createdAt }
             Output.emit(mapOf("author" to user, "count" to events.size, "${name}s" to rows(ctx, events, timeoutMs), "queried_relays" to relays.map { it.url }))
             0
