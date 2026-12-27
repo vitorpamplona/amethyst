@@ -346,6 +346,10 @@ class ClaudeChat internal constructor(
     @Volatile
     var unsent: String = ""
 
+    /** The images attached to [unsent], as their files: the screen reads them again to show them. */
+    @Volatile
+    var unsentImages: List<File> = emptyList()
+
     /** What `--model` starts the process with; [setModel] changes it, and the running process. */
     @Volatile
     private var model: String? = model

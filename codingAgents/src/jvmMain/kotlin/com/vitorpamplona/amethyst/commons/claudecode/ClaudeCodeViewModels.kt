@@ -570,6 +570,13 @@ class ClaudeCodeChatViewModel(
             chat?.unsent = value
         }
 
+    /** The images attached to [unsent], as their files. */
+    var unsentImages: List<File>
+        get() = chat?.unsentImages.orEmpty()
+        set(value) {
+            chat?.unsentImages = value
+        }
+
     /** Opens a copy of this session to go on with, while another Claude Code holds this one. */
     fun fork(onReady: (String) -> Unit) {
         val key = chat?.key ?: return
