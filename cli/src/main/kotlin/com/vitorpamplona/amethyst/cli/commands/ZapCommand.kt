@@ -34,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.model.NwcReply
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntryNorm
 import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
 import com.vitorpamplona.amethyst.commons.notices.describe
+import com.vitorpamplona.amethyst.commons.polls.ZapPollRules
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
@@ -46,6 +47,7 @@ import com.vitorpamplona.amethyst.commons.service.zaps.OneShotZapContext
 import com.vitorpamplona.amethyst.commons.service.zaps.ZapPlanner
 import com.vitorpamplona.quartz.experimental.clink.pointers.ClinkPointerParser
 import com.vitorpamplona.quartz.experimental.clink.pointers.NDebit
+import com.vitorpamplona.quartz.experimental.zapPolls.ZapPollEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
@@ -246,6 +248,7 @@ object ZapCommand {
             val zappedEvent =
                 EventLocator.locate(NoteSupport.access(ctx), ref, refresh = false, timeoutMs = opts.timeoutMs)?.event
                     ?: return Output.error("not_found", "event ${rest[0]} not found in the store or on relays")
+            opts.pollOption?.let { option -> pollRefusal(ctx, zappedEvent, option, opts)?.let { return it } }
 
             val zc = ctx.zapContext(opts.timeoutMs, includeOffers = opts.payer is Payer.Nwc)
             val recipients = ZapPlanner.recipients(zappedEvent, zc)
@@ -281,6 +284,36 @@ object ZapCommand {
                 ),
             )
             return 0
+        }
+    }
+
+    /** The error for a zap that would not count as a vote for [option], printed before anything is paid; null when it would. */
+    private suspend fun pollRefusal(
+        ctx: Context,
+        poll: Event,
+        option: Int,
+        opts: Options,
+    ): Int? {
+        if (poll !is ZapPollEvent) return Output.error("bad_args", "--poll-option is for zap polls (kind ${ZapPollEvent.KIND}); vote in a NIP-88 poll with `amy poll vote`")
+        val rules = ZapPollRules(poll)
+        val me = ctx.identity.pubKeyHex
+        // Only a fixed-price poll limits a person to one vote per option.
+        val votedFor =
+            if (rules.isFixedPrice()) {
+                PollVoteCommand
+                    .receiptsOf(ctx, Args(emptyArray()), poll)
+                    .filter { it.zappedRequestAuthor() == me }
+                    .mapNotNullTo(HashSet()) { it.zappedPollOption() }
+            } else {
+                emptySet()
+            }
+        return when (rules.refusal(option, opts.sats, me, votedFor)) {
+            ZapPollRules.Refusal.NO_SUCH_OPTION -> Output.error("bad_args", "the poll has no option $option: ${rules.options.entries.joinToString { "${it.key} (${it.value})" }}")
+            ZapPollRules.Refusal.CLOSED -> Output.error("poll_closed", "the poll is closed")
+            ZapPollRules.Refusal.OWN_POLL -> Output.error("own_poll", "you can't vote in your own poll")
+            ZapPollRules.Refusal.AMOUNT_OUT_OF_RANGE -> Output.error("bad_args", "a vote takes ${rules.minimum ?: 1} to ${rules.maximum ?: "any number of"} sats")
+            ZapPollRules.Refusal.ALREADY_VOTED -> Output.error("already_voted", "you already voted for option $option")
+            null -> null
         }
     }
 

@@ -55,8 +55,10 @@ import kotlin.math.round
  * --emoji CODE=URL[,…]       NIP-30 custom emojis; only codes the text uses are tagged
  * --imeta 'URL k=v …'[|…]    NIP-92 attachments; only URLs the text carries are tagged
  * --poll-option TEXT[|…]     makes a NIP-88 poll (2+ options)
- * --poll-closes WHEN         when the poll closes (default: one day, the composer's)
+ * --poll-closes WHEN         when the poll closes, or `never` (default: one day, the composer's)
  * --poll-multi               multiple-choice poll
+ * --poll-zap                 a zap poll (kind 6969) instead: people vote with sats
+ * --poll-min N, --poll-max N the sats a vote takes; --poll-consensus PCT, the share that settles it
  * --pow BITS [--pow-timeout SECS]   NIP-13 proof of work
  * ```
  */
@@ -71,7 +73,9 @@ class NotePostFlags private constructor(
     private val imetas: List<IMetaTag>,
     private val pollOptions: List<String>,
     private val pollCloses: Long?,
+    private val pollNeverCloses: Boolean,
     private val pollMulti: Boolean,
+    private val zapPoll: ZapPoll?,
     val pow: Pow?,
 ) {
     class Pow(
@@ -107,13 +111,22 @@ class NotePostFlags private constructor(
                     ZapSplitSetup(hex, notes.user(hex).bestRelayHint(), round(weight / total * 10000) / 10000)
                 }
             }
+        val closesAt = if (pollNeverCloses) null else pollCloses ?: (TimeUtils.now() + TimeUtils.ONE_DAY)
         val poll =
             if (pollOptions.isEmpty()) {
                 null
+            } else if (zapPoll != null) {
+                NotePoll.Zap(
+                    options = pollOptions.mapIndexed { index, text -> NotePollOption(index.toString(), text) },
+                    closesAt = closesAt,
+                    minAmount = zapPoll.minimum,
+                    maxAmount = zapPoll.maximum,
+                    consensusThreshold = zapPoll.consensusPercent?.let { it / 100.0 },
+                )
             } else {
                 NotePoll.Choice(
                     options = pollOptions.map { NotePollOption(RandomInstance.randomChars(6), it) },
-                    closesAt = pollCloses ?: (TimeUtils.now() + TimeUtils.ONE_DAY),
+                    closesAt = closesAt,
                     relays = ctx.outboxRelays().toList(),
                     type = if (pollMulti) PollType.MULTI_CHOICE else PollType.SINGLE_CHOICE,
                 )
@@ -137,13 +150,20 @@ class NotePostFlags private constructor(
         kinds: Set<Int> = setOf(kind),
     ): NostrSigner = powSigner(signer, pow, kind, kinds)
 
+    /** What `--poll-zap` adds: the sats a vote takes, and the share that settles the poll. */
+    private class ZapPoll(
+        val minimum: Long?,
+        val maximum: Long?,
+        val consensusPercent: Int?,
+    )
+
     companion object {
         private const val MAX_DIFFICULTY = 64
 
         const val USAGE =
             "[--cw REASON] [--expire WHEN] [--geohash HASH] [--zap-split USER[:W],…] [--zapraiser SATS] " +
                 "[--subject TEXT] [--emoji CODE=URL,…] [--imeta 'URL k=v'|…] [--poll-option TEXT|…] " +
-                "[--poll-closes WHEN] [--poll-multi] [--pow BITS [--pow-timeout SECS]]"
+                "[--poll-closes WHEN|never] [--poll-multi] [--poll-zap [--poll-min SATS] [--poll-max SATS] [--poll-consensus PCT]] [--pow BITS [--pow-timeout SECS]]"
 
         /** Reads the flags from [args]; a malformed value is an IllegalArgumentException (bad_args). */
         fun parse(
@@ -198,11 +218,38 @@ class NotePostFlags private constructor(
                 } else {
                     emptyList()
                 }
-            val pollCloses = if (allowPoll) args.flag("poll-closes")?.let { parseWhen(it, "--poll-closes") } else null
+            val pollClosesRaw = if (allowPoll) args.flag("poll-closes")?.trim() else null
+            val pollNeverCloses = pollClosesRaw.equals("never", ignoreCase = true)
+            val pollCloses = pollClosesRaw?.takeIf { !pollNeverCloses }?.let { parseWhen(it, "--poll-closes") }
+            val zapPoll = if (allowPoll) parseZapPoll(args) else null
             val pollMulti = allowPoll && args.bool("poll-multi")
             if (pollOptions.isNotEmpty()) require(pollOptions.size >= 2) { "a poll needs at least two --poll-option values (separate them with |)" }
             require(pollOptions.map { it.lowercase() }.distinct().size == pollOptions.size) { "poll options must differ" }
-            return NotePostFlags(cw, expire, geohash, splits, zapraiser, subject, emojis, imetas, pollOptions, pollCloses, pollMulti, parsePow(args))
+            require(pollOptions.isNotEmpty() || (pollClosesRaw == null && !pollMulti && zapPoll == null)) { "a poll needs --poll-option A|B" }
+            require(zapPoll == null || !pollMulti) { "--poll-multi is for NIP-88 polls: in a zap poll anyone may vote for several options" }
+            return NotePostFlags(cw, expire, geohash, splits, zapraiser, subject, emojis, imetas, pollOptions, pollCloses, pollNeverCloses, pollMulti, zapPoll, parsePow(args))
+        }
+
+        private fun parseZapPoll(args: Args): ZapPoll? {
+            fun sats(name: String) = args.flag(name)?.let { it.trim().toLongOrNull()?.takeIf { n -> n > 0 } ?: throw IllegalArgumentException("--$name takes a number of sats above 0") }
+
+            val zap = args.bool("poll-zap")
+            val minimum = sats("poll-min")
+            val maximum = sats("poll-max")
+            val consensus =
+                args.flag("poll-consensus")?.let {
+                    it
+                        .trim()
+                        .removeSuffix("%")
+                        .toIntOrNull()
+                        ?.takeIf { n -> n in 1..100 } ?: throw IllegalArgumentException("--poll-consensus takes a percentage, 1 to 100")
+                }
+            if (!zap) {
+                require(minimum == null && maximum == null && consensus == null) { "--poll-min, --poll-max and --poll-consensus need --poll-zap" }
+                return null
+            }
+            require(minimum == null || maximum == null || minimum <= maximum) { "--poll-min is above --poll-max" }
+            return ZapPoll(minimum, maximum, consensus)
         }
 
         /** `--pow BITS [--pow-timeout SECS]`. */
