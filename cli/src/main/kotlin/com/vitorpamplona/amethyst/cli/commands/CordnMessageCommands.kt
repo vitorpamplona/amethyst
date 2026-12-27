@@ -39,6 +39,7 @@ import com.vitorpamplona.cordn.client.CordnRoomState
 import com.vitorpamplona.cordn.spec02Envelopes.CordnCustomEmoji
 import com.vitorpamplona.cordn.spec02Envelopes.CordnDeliveredMessage
 import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageReferences
+import kotlinx.coroutines.delay
 import java.io.File
 import java.nio.file.Files
 
@@ -292,17 +293,33 @@ internal object CordnMessageCommands {
 
         if (timeoutMs < 1) return Output.error("bad_args", "--timeout must be positive")
 
-        return CordnRun.withSession(dataDir, args) { _, scope ->
-            val delivered = Delivered()
-            scope.manager.subscribe(timeoutMs) { delivered.add(it) }
-
-            Output.emit(
-                mapOf("coordinator" to scope.config.pubKey, "watched_ms" to timeoutMs) + delivered.toMap() +
-                    // Everything above came over the subscription, so this is
-                    // a fact about the run rather than a label.
-                    mapOf("via" to "msg_sub_many"),
-            )
-            0
+        // In slices, each its own run: the account's cordn state is held while one lasts, and other
+        // amy commands get in between two. The next slice opens the stream at the saved cursors, so
+        // what arrived in the gap is replayed.
+        val deadline = System.currentTimeMillis() + timeoutMs
+        val delivered = Delivered()
+        while (true) {
+            val slice = minOf(watchSliceMs, deadline - System.currentTimeMillis()).coerceAtLeast(1)
+            var last = false
+            val code =
+                CordnRun.withSession(dataDir, args) { _, scope ->
+                    val opened = System.currentTimeMillis()
+                    scope.manager.subscribe(slice) { delivered.add(it) }
+                    val now = System.currentTimeMillis()
+                    // Back before its time: the coordinator closed the stream, or there is no group.
+                    last = now - opened < slice - STREAM_CLOSED_EARLY_MS || now >= deadline - STREAM_CLOSED_EARLY_MS
+                    if (last) {
+                        Output.emit(
+                            mapOf("coordinator" to scope.config.pubKey, "watched_ms" to timeoutMs) + delivered.toMap() +
+                                // Everything above came over the subscription, so this is
+                                // a fact about the run rather than a label.
+                                mapOf("via" to "msg_sub_many"),
+                        )
+                    }
+                    0
+                }
+            if (last || code != 0) return code
+            delay(WATCH_GAP_MS)
         }
     }
 
@@ -536,4 +553,9 @@ internal object CordnMessageCommands {
 
     /** Long enough for a round trip, short enough to be a foreground command. */
     private const val DEFAULT_WATCH_SECS = 15L
+
+    /** How long `cordn watch` keeps other amy commands waiting at most, and the gap it leaves them. */
+    internal var watchSliceMs = 20_000L
+    private const val WATCH_GAP_MS = 500L
+    private const val STREAM_CLOSED_EARLY_MS = 250L
 }

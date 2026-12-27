@@ -41,6 +41,7 @@ import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import java.io.File
+import kotlin.coroutines.cancellation.CancellationException
 
 /** `amy concord channels|send|read` — the per-channel chat verbs. */
 object ConcordChannelCommands {
@@ -365,6 +366,8 @@ object ConcordChannelCommands {
             val ciphertext =
                 try {
                     ctx.blossom.download(attachment.url)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     return Output.error("download_failed", "${e.message}")
                 } ?: return Output.error("download_failed", "blob ${attachment.url} not available")
@@ -410,7 +413,17 @@ object ConcordChannelCommands {
     ): String? {
         if (ref == "general" && sc.generalChannelId.isNotBlank()) return sc.generalChannelId
         if (HEX64.matches(ref)) return ref
-        val state = foldState(ctx, sc)
+        return resolveIn(foldState(ctx, sc), sc, ref)
+    }
+
+    /** [resolve] against a community already folded. */
+    internal fun resolveIn(
+        state: ConcordCommunityState,
+        sc: StoredCommunity,
+        ref: String,
+    ): String? {
+        if (ref == "general" && sc.generalChannelId.isNotBlank()) return sc.generalChannelId
+        if (HEX64.matches(ref)) return ref
         return state.channels.values
             .firstOrNull { it.definition.name.equals(ref, ignoreCase = true) }
             ?.channelIdHex

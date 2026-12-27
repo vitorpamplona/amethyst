@@ -76,7 +76,8 @@ import okio.use
  * @param decrypt MUST return null rather than throwing for a segment it cannot
  *   open. One unreadable segment then costs only its own entries; a throw would
  *   abort the whole read, and a caller that reads an empty log can overwrite a
- *   history that was merely unreadable.
+ *   history that was merely unreadable. The segment itself is never dropped: every rewrite carries
+ *   its ciphertext along, so it reads again once its key does.
  * @param fileSystem where the logs live. Durability rests on
  *   [okio.FileHandle.flush], which on the JVM and Android is an `fsync`.
  */
@@ -98,6 +99,10 @@ class EncryptedAppendLog(
         var looseSegments: Int,
         /** Entries carried by those segments. */
         var looseEntries: Int,
+        /** The ciphertext of every segment [decrypt] could not open, in file order. */
+        val unreadable: MutableList<ByteArray>,
+        /** How many of [unreadable], its last ones, sit past [foldedLength]. */
+        var looseUnreadable: Int,
     )
 
     /**
@@ -132,6 +137,8 @@ class EncryptedAppendLog(
                 foldedLength = decoded.foldedLength,
                 looseSegments = decoded.looseSegments,
                 looseEntries = decoded.looseEntries,
+                unreadable = decoded.unreadable.toMutableList(),
+                looseUnreadable = decoded.looseUnreadable,
             )
         }
 
@@ -196,10 +203,7 @@ class EncryptedAppendLog(
         val prefix = fileSystem.read(file) { readByteArray(state.foldedLength) }
 
         val folded = encrypt(encodeEntries(state.entries.takeLast(state.looseEntries)))
-        val out = ByteArray(prefix.size + 4 + folded.size)
-        prefix.copyInto(out, 0)
-        lengthPrefix(folded.size).copyInto(out, prefix.size)
-        folded.copyInto(out, prefix.size + 4)
+        val out = prefix + framed(state.unreadable.takeLast(state.looseUnreadable) + folded)
         // The copied prefix still carries the old boundary; the whole file is
         // folded now.
         writeLong(out, MAGIC.size, out.size.toLong())
@@ -208,6 +212,7 @@ class EncryptedAppendLog(
         state.foldedLength = out.size.toLong()
         state.looseSegments = 0
         state.looseEntries = 0
+        state.looseUnreadable = 0
     }
 
     private fun appendSegment(
@@ -227,25 +232,22 @@ class EncryptedAppendLog(
         }
     }
 
-    /** Replace the whole log with [entries], as a single folded segment. */
+    /**
+     * Replace the whole log with [entries], as a single folded segment. Segments that could not be
+     * opened stay ahead of it as they are: the caller chose [entries] without having seen them.
+     */
     fun rewrite(
         file: Path,
         entries: List<String>,
     ) {
         file.parent?.let { fileSystem.createDirectories(it) }
 
-        val segment = encrypt(encodeEntries(entries))
-        val out = ByteArray(HEADER_LENGTH + 4 + segment.size)
+        val state = stateFor(file)
+        val out = ByteArray(HEADER_LENGTH) + framed(state.unreadable + encrypt(encodeEntries(entries)))
         MAGIC.copyInto(out, 0)
         writeLong(out, MAGIC.size, out.size.toLong())
-        lengthPrefix(segment.size).copyInto(out, HEADER_LENGTH)
-        segment.copyInto(out, HEADER_LENGTH + 4)
         atomicWrite(file, out)
 
-        val state =
-            logs.getOrPut(file.normalized()) {
-                LogState(mutableListOf(), mutableSetOf(), headed = true, foldedLength = 0L, looseSegments = 0, looseEntries = 0)
-            }
         state.entries.clear()
         state.entries.addAll(entries)
         state.seen.clear()
@@ -254,6 +256,7 @@ class EncryptedAppendLog(
         state.foldedLength = out.size.toLong()
         state.looseSegments = 0
         state.looseEntries = 0
+        state.looseUnreadable = 0
     }
 
     /** Drop the in-memory cache for [file]; call when the file is deleted. */
@@ -269,6 +272,8 @@ class EncryptedAppendLog(
         val foldedLength: Long,
         val looseSegments: Int,
         val looseEntries: Int,
+        val unreadable: List<ByteArray> = emptyList(),
+        val looseUnreadable: Int = 0,
     )
 
     private fun decodeFile(file: Path): Decoded {
@@ -279,13 +284,16 @@ class EncryptedAppendLog(
 
         if (!bytes.startsWithMagic() || bytes.size < HEADER_LENGTH) {
             // The older format: the file is one encrypted blob and nothing else.
-            val plain = decrypt(bytes) ?: return Decoded(emptyList(), false, 0L, 0L, 0, 0)
+            // Its layout is that of one segment, so one that does not open is kept as an unreadable one.
+            val plain = decrypt(bytes) ?: return Decoded(emptyList(), false, 0L, 0L, 0, 0, listOf(bytes).filter { it.isNotEmpty() })
             return Decoded(decodeEntries(plain), false, 0L, 0L, 0, 0)
         }
 
         val foldedLength = readLong(bytes, MAGIC.size).coerceIn(HEADER_LENGTH.toLong(), bytes.size.toLong())
 
         val result = ArrayList<String>()
+        val unreadable = ArrayList<ByteArray>()
+        var looseUnreadable = 0
         var offset = HEADER_LENGTH
         var looseSegments = 0
         var looseEntries = 0
@@ -302,8 +310,13 @@ class EncryptedAppendLog(
                 offset = segmentStart
                 break
             }
-            val plain = decrypt(bytes.copyOfRange(offset, offset + encLen))
+            val segment = bytes.copyOfRange(offset, offset + encLen)
+            val plain = decrypt(segment)
             offset += encLen
+            if (plain == null) {
+                unreadable += segment
+                if (segmentStart >= foldedLength) looseUnreadable += 1
+            }
 
             val entries = if (plain != null) decodeEntries(plain) else emptyList()
             result.addAll(entries)
@@ -320,7 +333,21 @@ class EncryptedAppendLog(
             foldedLength = foldedLength.coerceAtMost(offset.toLong()),
             looseSegments = looseSegments,
             looseEntries = looseEntries,
+            unreadable = unreadable,
+            looseUnreadable = looseUnreadable,
         )
+    }
+
+    /** [segments] one after another, each behind its length. */
+    private fun framed(segments: List<ByteArray>): ByteArray {
+        val out = ByteArray(segments.sumOf { 4 + it.size })
+        var offset = 0
+        for (segment in segments) {
+            lengthPrefix(segment.size).copyInto(out, offset)
+            segment.copyInto(out, offset + 4)
+            offset += 4 + segment.size
+        }
+        return out
     }
 
     private fun encodeEntries(entries: List<String>): ByteArray {

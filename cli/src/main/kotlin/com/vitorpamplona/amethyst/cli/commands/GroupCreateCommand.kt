@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -187,11 +188,21 @@ object GroupCreateCommand {
                     extras["image_error"] = e.message ?: e::class.simpleName
                 }
             }
-            if (policy != null) {
-                publishCommit(ctx, gid, ctx.marmot.setEncryptedMediaPolicy(gid, policy))
-                extras["media_servers"] = policy.defaultBlobEndpoints.map { it.baseUrl }
+            try {
+                if (policy != null) {
+                    publishCommit(ctx, gid, ctx.marmot.setEncryptedMediaPolicy(gid, policy))
+                    extras["media_servers"] = policy.defaultBlobEndpoints.map { it.baseUrl }
+                }
+                if (invitees.isNotEmpty()) extras["invited"] = GroupAddMemberCommand.invite(ctx, gid, invitees)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                // The group exists: running this again would make another one.
+                return Output.error(
+                    (e as? CliFailure)?.code ?: "runtime",
+                    "the group was created, but not all of it: ${e.message ?: e::class.simpleName}; go on with `marmot group add $gid USER`",
+                    mapOf("group_id" to gid, "name" to name) + extras,
+                )
             }
-            if (invitees.isNotEmpty()) extras["invited"] = GroupAddMemberCommand.invite(ctx, gid, invitees)
 
             Output.emit(
                 mapOf(

@@ -108,6 +108,9 @@ class CliFileFormatTest {
         assertEquals(value, CliJson.files.decodeFromString<List<StoredCommunity>>(jackson))
         // A file written before amy kept a channel key's extras still reads.
         assertEquals(value, CliJson.files.decodeFromString<List<StoredCommunity>>(jackson.replace(""","extras":{}""", "")))
+        // Who a reserved channel key was addressed to: written only while a rotation is unfinished.
+        val unfinished = community.copy(pendingChannelKeeps = mapOf("ch:4:pc" to setOf("aa", "bb")))
+        assertEquals(unfinished, CliJson.files.decodeFromString<StoredCommunity>(CliJson.files.encodeToString(unfinished)))
         // The older keys a channel rekey retired ride in extras.priors and come back as written.
         val withPriors = """{"channelId":"ch","key":"k","epoch":3,"name":"","extras":{"priors":[{"key":"k1","epoch":2,"retired_at":5}]}}"""
         assertEquals(withPriors, CliJson.files.encodeToString(CliJson.files.decodeFromString<StoredPrivateChannel>(withPriors)))

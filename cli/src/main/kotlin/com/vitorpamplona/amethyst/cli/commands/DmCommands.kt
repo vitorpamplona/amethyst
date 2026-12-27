@@ -410,10 +410,12 @@ object DmCommands {
             val target = findRumor(ctx, targetId, timeoutSecs) ?: return Output.error("not_found", "no DM $targetId in your inbox")
             if (target !is BaseDMGroupEvent && target !is ReactionEvent) return Output.error("bad_args", "$targetId is not a DM or a DM reaction (kind ${target.kind})")
             if (target.pubKey != ctx.signer.pubKey) return Output.error("bad_args", "$targetId is not yours; only its author can delete it")
-            val recipients = privateDeletionRecipients(target, ctx.signer.pubKey)
+            // A reaction names only whom it reacts to, but went to the whole room: that of the DM it is about.
+            val sentAround = (target as? ReactionEvent)?.originalPost()?.lastOrNull()?.let { findRumor(ctx, it, timeoutSecs) } ?: target
+            val recipients = privateDeletionRecipients(sentAround, ctx.signer.pubKey)
             val notes = roomCache(ctx, recipients + ctx.signer.pubKey)
             val sender = CliSender(ctx, NoteSupport.planner(ctx, notes, everywhere = false), strict, pow = 0)
-            val result = privateDeletion(listOf(target), target, ctx.signer)
+            val result = privateDeletion(listOf(target), sentAround, ctx.signer)
             return sender.publish(result, extra = mapOf("target" to targetId))
         }
     }
@@ -515,7 +517,15 @@ object DmCommands {
     ) {
         private var delivered: Delivery? = null
 
-        fun relaysFor(wrap: GiftWrapEvent): Nip17WrapRelaySet = planner.computeGiftWrapRelays(wrap).let { if (strict) Nip17WrapRelays.strict(it) else it }
+        fun relaysFor(recipient: HexKey): Nip17WrapRelaySet = planner.computeGiftWrapRelays(recipient).let { if (strict) Nip17WrapRelays.strict(it) else it }
+
+        /** The error exit code when a message to [recipients] (and our own copy) can't be sent, else null: asked before a file is uploaded for it. */
+        suspend fun refusal(recipients: List<HexKey>): Int? {
+            if (!ctx.account().chatFeedToggles.isEnabled(ChatFeedType.NIP17)) return nip17Off()
+            return (recipients + ctx.signer.pubKey).distinct().firstOrNull { relaysFor(it).relays.isEmpty() }?.let { noRelays(it) }
+        }
+
+        private fun nip17Off() = Output.error("nip17_off", "NIP-17 is off in your Messages settings, so the app would not send this; turn it on with `amy settings set nip17 on`")
 
         /** Runs [send] through the shared sender and emits what it delivered. */
         suspend fun run(
@@ -537,7 +547,7 @@ object DmCommands {
                         delivered = deliverAll(result)
                     }
                 }
-            if (!port.nip17Enabled()) return Output.error("nip17_off", "NIP-17 is off in your Messages settings, so the app would not send this; turn it on with `amy settings set nip17 on`")
+            if (!port.nip17Enabled()) return nip17Off()
             try {
                 if (difficulty != null) System.err.println("mining $difficulty bits on each gift wrap…")
                 if (send(port) == null) return Output.error("runtime", "nothing was sent")
@@ -572,7 +582,7 @@ object DmCommands {
             val planned =
                 result.wraps.mapNotNull { wrap ->
                     val target = wrap.recipientPubKey() ?: return@mapNotNull null
-                    Triple(wrap, target, relaysFor(wrap))
+                    Triple(wrap, target, relaysFor(target))
                 }
             planned.firstOrNull { it.third.relays.isEmpty() }?.let { throw NoDmRelays(it.second) }
             // Each wrap waits on its relays' OKs: published together, a room waits for its slowest relay once.
@@ -595,18 +605,19 @@ object DmCommands {
                     "kind" to result.msg.kind,
                     "recipients" to recipientsOut,
                 ),
-                acks,
+                // Our own copy is no delivery, unless the message is a note to ourselves.
+                planned.zip(acks).let { sent -> sent.filter { (plan, _) -> plan.second != ctx.signer.pubKey }.ifEmpty { sent } }.map { it.second },
             )
         }
     }
 
-    /** What a send delivered: its output, and every wrap's relay answers. */
+    /** What a send delivered: its output, and the relay answers of every wrap that counts as a delivery. */
     internal class Delivery(
         val fields: Map<String, Any?>,
         val acks: List<Map<NormalizedRelayUrl, PublishResult>>,
     ) {
         /**
-         * Emits [fields] + [extra] and returns 0, unless no relay took any wrap: then it fails as
+         * Emits [fields] + [extra] and returns 0, unless no relay took a wrap to anyone else: then it fails as
          * every publish verb does ([RawEventSupport.publishGuard]: `rejected` when a relay said
          * `OK false`, `timeout` when none answered), still reporting each recipient.
          */
@@ -733,7 +744,11 @@ object DmCommands {
                     args.flag("server") ?: ctx.accountBlossomServers().firstOrNull()
                         ?: return Output.error("no_server", "you have no media server list (kind 10063); pass --server URL")
                 }
-            if (unencrypted) return sendPlainFile(ctx, args, file!!, server, recipients, caption, warning, strict, pow)
+            val notes = roomCache(ctx, (recipients + ctx.signer.pubKey).distinct())
+            val sender = CliSender(ctx, NoteSupport.planner(ctx, notes, everywhere = false), strict, pow)
+            // Before the upload: a file nobody can be told about would stay on the server.
+            if (file != null) sender.refusal(recipients)?.let { return it }
+            if (unencrypted) return sendPlainFile(ctx, args, file!!, server, recipients, caption, warning, notes, sender)
 
             val (upload, summary) =
                 if (file != null) {
@@ -742,10 +757,8 @@ object DmCommands {
                     referencedFile(args) ?: return 1
                 }
 
-            val notes = roomCache(ctx, (recipients + ctx.signer.pubKey).distinct())
             val template: EventTemplate<ChatMessageEncryptedFileHeaderEvent> =
                 dmFileTemplate(recipients.map { notes.user(it).toPTag() }, upload, caption, warning)
-            val sender = CliSender(ctx, NoteSupport.planner(ctx, notes, everywhere = false), strict, pow)
             return sender.run(summary) { Nip17DmSender(it).sendFile(template) }
         }
     }
@@ -763,8 +776,8 @@ object DmCommands {
         recipients: List<HexKey>,
         caption: String?,
         warning: String?,
-        strict: Boolean,
-        pow: Int?,
+        notes: OneShotNoteCache,
+        sender: CliSender,
     ): Int {
         val uploaded =
             try {
@@ -787,9 +800,7 @@ object DmCommands {
                     caption?.let { alt(it) }
                     warning?.let { sensitiveContent(it) }
                 }.build()
-        val notes = roomCache(ctx, (recipients + ctx.signer.pubKey).distinct())
         val template = dmHiddenLinkTemplate(recipients.map { notes.user(it).toPTag() }, url, listOf(imeta), warning)
-        val sender = CliSender(ctx, NoteSupport.planner(ctx, notes, everywhere = false), strict, pow)
         return sender.run(mapOf("url" to url, "hash" to meta.sha256, "size" to meta.size, "mime_type" to mimeType, "encrypted" to false)) { Nip17DmSender(it).sendMessage(template) }
     }
 

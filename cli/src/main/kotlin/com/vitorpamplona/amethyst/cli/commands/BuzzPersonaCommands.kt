@@ -86,16 +86,24 @@ object BuzzPersonaCommands {
         }
     }
 
-    /** My personas, the newest version of each slug with the relays that hold it. Fails when no relay answered. */
+    /**
+     * My personas, the newest version of each slug with the relays that hold it. Fails when no relay
+     * answered, or with [every] when one did not: what it holds may be newer.
+     */
     private suspend fun fetch(
         ctx: Context,
         relays: Set<NormalizedRelayUrl>,
         slug: String?,
         timeoutMs: Long,
+        every: Boolean = false,
     ): List<Pair<PersonaEvent, List<String>>> {
         val filter = Filter(kinds = listOf(PersonaEvent.KIND), authors = listOf(ctx.identity.pubKeyHex), tags = slug?.let { mapOf("d" to listOf(it)) })
         val read = ctx.drainResult(relays.associateWith { listOf(filter) }, timeoutMs)
         if (!read.anyRelayServed) throw CliFailure("no_relays", "no relay answered: ${relays.joinToString { it.url }}")
+        val silent = relays.filter { read.doneReasons[it] != "eose" }
+        if (every && silent.isNotEmpty()) {
+            throw CliFailure("incomplete_read", "no answer from ${silent.joinToString { it.url }}, which may hold a newer $slug that this would replace; try again, or name the relays to use with --relays")
+        }
         val found = read.events.mapNotNull { (relay, event) -> (event as? PersonaEvent)?.let { relay to it } }
         return found.groupBy { it.second.slug() }.values.map { versions ->
             val newest = versions.map { it.second }.maxBy { it.createdAt }
@@ -129,8 +137,13 @@ object BuzzPersonaCommands {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val relays = BuzzWorkspaceRelays.of(ctx, relaysFlag)
-            val existing = fetch(ctx, relays, slug, READ_TIMEOUT_MS).firstOrNull()?.first
+            val workspaces = BuzzWorkspaceRelays.of(ctx, relaysFlag)
+            // The app's composer also keeps personas on the outbox, which the workspaces need not have.
+            val read = if (relaysFlag == null) workspaces + ctx.outboxRelays() else workspaces
+            val held = fetch(ctx, read, slug, READ_TIMEOUT_MS, every = true).firstOrNull()
+            val existing = held?.first
+            // Wherever the version it replaces is, so none of them keeps the old one.
+            val relays = workspaces + held?.second.orEmpty().mapNotNull { url -> read.firstOrNull { it.url == url } }
             val now =
                 when (existing) {
                     null -> AgentPersonas.Fields(displayName = name?.ifBlank { null } ?: return Output.error("bad_args", "a new persona needs --name"))

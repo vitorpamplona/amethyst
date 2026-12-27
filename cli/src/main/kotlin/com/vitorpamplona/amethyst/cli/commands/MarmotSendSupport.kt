@@ -87,9 +87,9 @@ object MarmotSendSupport {
         reaction: String,
         timeoutMs: Long = 4_000,
     ): Sent {
-        val shortcode = MarmotCustomEmoji.reactionShortcode(reaction) ?: return deliver(ctx, gid, PinnedRumor(ctx.marmot.buildReactionRumor(target, reaction), null))
+        val shortcode = MarmotCustomEmoji.reactionShortcode(reaction) ?: return deliver(ctx, gid, PinnedRumor(ctx.marmot.buildReactionRumor(target, reaction), null), keepUnsent = false)
         val attached = emojisIn(ctx, shortcode, timeoutMs).firstOrNull()?.let { attacher(ctx).reaction(gid, target.id, it) }
-        return deliver(ctx, gid, attached ?: PinnedRumor(ctx.marmot.buildReactionRumor(target, shortcode), null), attached == null)
+        return deliver(ctx, gid, attached ?: PinnedRumor(ctx.marmot.buildReactionRumor(target, shortcode), null), attached == null, keepUnsent = false)
     }
 
     private suspend fun emojisIn(
@@ -98,18 +98,23 @@ object MarmotSendSupport {
         timeoutMs: Long,
     ) = if (CustomEmoji.findAllEmojiCodes(text).isEmpty()) emptyList() else customEmojiTagsIn(text, ChatSupport.selectedEmojis(ctx, timeoutMs))
 
-    /** [pinned] sealed for the group in its epoch, published to the group's relays and kept as our own message. */
+    /**
+     * [pinned] sealed for the group in its epoch, published to the group's relays and kept as our own
+     * message. With [keepUnsent] false it is kept only once a relay took it: a reaction or a
+     * retraction on file counts as made, so running the command again would send nothing.
+     */
     suspend fun deliver(
         ctx: Context,
         gid: String,
         pinned: PinnedRumor,
         emojiNotAttached: Boolean = false,
+        keepUnsent: Boolean = true,
     ): Sent {
         val outbound = ctx.marmot.buildGroupMessage(gid, pinned.rumor, pinned.epoch)
         val targets = ctx.marmotGroupRelays(gid).ifEmpty { ctx.outboxRelays() }
         val ack = ctx.publish(outbound.signedEvent, targets)
         // As the manager's own text builder: our message is in the stored log whatever the relays said.
-        ctx.marmot.persistDecryptedMessage(gid, pinned.rumor.toJson(), outbound.epoch)
+        if (keepUnsent || ack.values.any { it.accepted }) ctx.marmot.persistDecryptedMessage(gid, pinned.rumor.toJson(), outbound.epoch)
         if (emojiNotAttached) System.err.println("[amy] warning: a custom emoji could not be attached and goes as text")
         return Sent(pinned.rumor, outbound, ack, emojiNotAttached)
     }

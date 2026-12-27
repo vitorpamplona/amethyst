@@ -67,7 +67,7 @@ object ConcordAdminCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val member = ctx.requireUserHex(userRef).lowercase()
-            val loaded = ConcordModCommands.load(ctx, sc, dataDir)
+            val loaded = ConcordPrivateChannelCommands.loadCurrentKeys(ctx, store, sc, dataDir)
             val cp = loaded.keys
             ConcordModCommands.writeGuard(cp)?.let { return it }
             val state = loaded.state()

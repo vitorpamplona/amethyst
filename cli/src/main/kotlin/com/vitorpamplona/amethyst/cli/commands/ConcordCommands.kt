@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.cli.stores.StoredHeldRoot
 import com.vitorpamplona.amethyst.cli.stores.StoredPrivateChannel
 import com.vitorpamplona.amethyst.commons.actions.ConcordActions
 import com.vitorpamplona.amethyst.commons.actions.ConcordAdmins
+import com.vitorpamplona.amethyst.commons.actions.ConcordListMerge
 import com.vitorpamplona.amethyst.commons.actions.ConcordModeration
 import com.vitorpamplona.amethyst.commons.actions.ConcordReceive
 import com.vitorpamplona.amethyst.commons.model.ConcordDirectInviteDraft
@@ -47,7 +48,6 @@ import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEntr
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListFragmentEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordDissolution
-import com.vitorpamplona.quartz.concord.cord02Community.ConcordEntryResidue
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordListFragmentSet
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordListResidue
 import com.vitorpamplona.quartz.concord.cord02Community.Guestbook
@@ -361,6 +361,8 @@ object ConcordCommands {
         // CORD-02 §6 caps, which every reader also enforces at fold.
         if (!ConcordLimits.nameFits(name)) return Output.error("bad_args", "community name exceeds ${ConcordLimits.NAME_MAX_BYTES} bytes").let { 2 }
         if (!ConcordLimits.descriptionFits(about)) return Output.error("bad_args", "description exceeds ${ConcordLimits.DESCRIPTION_MAX_BYTES} bytes").let { 2 }
+        // Read before anything is published: with nowhere to keep them, the new community's keys would be lost.
+        val store = ConcordStore(dataDir.concordFile).also { it.load() }
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -371,7 +373,13 @@ object ConcordCommands {
 
             val publishTo = normalize(relays).ifEmpty { ctx.outboxRelays() }
             val acked = mutableSetOf<NormalizedRelayUrl>()
-            for (wrap in community.genesisWraps) acked += ctx.publish(wrap, publishTo).filterValues { it.accepted }.keys
+            // A community whose genesis no relay holds can be folded by nobody, this account included,
+            // so it is not kept: running the command again starts a whole one.
+            for (wrap in community.genesisWraps) {
+                val ack = ctx.publish(wrap, publishTo)
+                RawEventSupport.publishGuard(ack, wrap.id)?.let { return it }
+                acked += ack.filterValues { it.accepted }.keys
+            }
             // `--roles-v2`: the owner's `@everyone` right after genesis switches it to Roles v2
             // (CORD-04 §2), so Roles are ranked and every later edition is marked.
             if (rolesV2) {
@@ -380,7 +388,7 @@ object ConcordCommands {
                 if (ctx.publish(everyone, publishTo).values.none { it.accepted }) return Output.error("publish_failed", "no relay accepted the Roles v2 switch (@everyone)")
             }
 
-            ConcordStore(dataDir.concordFile).upsert(
+            store.upsert(
                 StoredCommunity(
                     name = name,
                     communityId = community.communityIdHex,
@@ -473,45 +481,18 @@ object ConcordCommands {
             val imported =
                 entries.map { e ->
                     val prior = existing[e.id]
-                    // Control key material is per-epoch (CORD-02 §2): a stored value may only
-                    // backstop a list entry from the SAME epoch (e.g. another client republished
-                    // the list without the extension fields). Across a rotation the old pair is
-                    // stale — a prior-epoch control_root would derive a wrong address entirely,
-                    // and a prior-epoch control_pk would shadow a legacy rotation's address — so
-                    // it must never be carried forward (the invariant adoption enforces with its
-                    // derive-check, which this path has no way to run).
-                    val priorSameEpoch = prior?.takeIf { it.rootEpoch == e.rootEpoch }
-                    store.upsert(
-                        StoredCommunity(
-                            name = e.name.ifBlank { prior?.name ?: "" },
-                            communityId = e.id,
-                            owner = e.owner,
-                            ownerSalt = e.ownerSalt,
-                            root = e.root,
-                            rootEpoch = e.rootEpoch,
-                            // Carried straight from the list entry: the Control Plane address is
-                            // delivered, never derivable (CORD-02 §2), and the write secret only
-                            // rides the list when this account is staff. Both blank on a legacy
-                            // community, which keeps its old single-key plane.
-                            controlPk = e.controlPk ?: priorSameEpoch?.controlPk ?: "",
-                            controlRoot = e.controlRoot ?: priorSameEpoch?.controlRoot ?: "",
-                            generalChannelId = prior?.generalChannelId ?: "",
-                            relays = e.relays,
-                            heldRoots = e.heldRoots.map { StoredHeldRoot(it.epoch, it.key, it.controlPk ?: "", it.controlRoot ?: "") },
-                            // Survives every merge: losing the anchor makes the NEXT exclusion
-                            // unrecoverable, so a list entry without one must not clear ours.
-                            inviteRef = e.inviteRef ?: prior?.inviteRef ?: "",
-                            privateChannels = e.privateChannels.filter { it.key.isNotBlank() }.map { StoredPrivateChannel(it.channelId, it.key, it.epoch, it.name, it.extras) },
-                            addedAt = maxOf(e.addedAt, prior?.addedAt ?: 0),
-                        ),
-                    )
+                    // The higher epoch wins, per root and per private channel: the List may be the older
+                    // one here, and the store also holds rotations this account has not finished.
+                    val merged = if (prior == null) e else ConcordListMerge.merge(entryFor(prior), e)
+                    val base = prior ?: StoredCommunity(communityId = e.id, owner = e.owner, ownerSalt = e.ownerSalt)
+                    store.upsert(storedFrom(base, merged).copy(addedAt = maxOf(e.addedAt, prior?.addedAt ?: 0)))
                     mapOf(
                         "name" to e.name,
                         "community_id" to e.id,
-                        "root_epoch" to e.rootEpoch,
-                        "control_pk" to (e.controlPk ?: ""),
-                        "staff" to (e.controlRoot != null),
-                        "held_roots" to e.heldRoots.map { mapOf("epoch" to it.epoch, "root" to it.key) },
+                        "root_epoch" to merged.rootEpoch,
+                        "control_pk" to (merged.controlPk ?: ""),
+                        "staff" to (merged.controlRoot != null),
+                        "held_roots" to merged.heldRoots.map { mapOf("epoch" to it.epoch, "root" to it.key) },
                     )
                 }
             Output.emit(mapOf("imported" to imported))
@@ -561,7 +542,7 @@ object ConcordCommands {
                     val removedAt = doc.residue.removedAt(sc.communityId)
                     var addedAt = existing?.addedAt?.takeIf { it > 0 } ?: sc.addedAt.takeIf { it > 0 } ?: now
                     if (removedAt != null && addedAt <= removedAt) addedAt = maxOf(now, removedAt + 1)
-                    mergedListEntry(entryFor(sc), existing, addedAt)
+                    ConcordListMerge.merge(entryFor(sc), existing, addedAt)
                 }
             val ids = written.mapTo(HashSet()) { it.id } + removing
             val entries = doc.entries.filterNot { it.id in ids } + written
@@ -611,32 +592,6 @@ object ConcordCommands {
             acked += ack.filterValues { it.accepted }.keys.map { it.url }
         }
         return fragments.size to acked
-    }
-
-    /** amy's [stored] entry over the List's [existing] one: the stored keys win, the List's residue and the keys amy lacks ride through. */
-    private fun mergedListEntry(
-        stored: ConcordCommunityListEntry,
-        existing: ConcordCommunityListEntry?,
-        addedAt: Long,
-    ): ConcordCommunityListEntry {
-        val held = stored.privateChannels.mapTo(HashSet()) { it.channelId }
-        return ConcordCommunityListEntry(
-            id = stored.id,
-            owner = stored.owner,
-            ownerSalt = stored.ownerSalt,
-            root = stored.root,
-            rootEpoch = stored.rootEpoch,
-            controlPk = stored.controlPk ?: existing?.controlPk?.takeIf { existing.rootEpoch == stored.rootEpoch },
-            controlRoot = stored.controlRoot ?: existing?.controlRoot?.takeIf { existing.rootEpoch == stored.rootEpoch },
-            heldRoots = (stored.heldRoots + existing?.heldRoots.orEmpty()).distinctBy { it.epoch },
-            privateChannels = stored.privateChannels + existing?.privateChannels.orEmpty().filter { it.channelId !in held },
-            relays = stored.relays.ifEmpty { existing?.relays.orEmpty() },
-            name = stored.name.ifBlank { existing?.name ?: "" },
-            addedAt = addedAt,
-            inviteRef = stored.inviteRef ?: existing?.inviteRef,
-            excludedAtEpoch = existing?.excludedAtEpoch?.takeIf { it >= stored.rootEpoch },
-            residue = existing?.residue ?: ConcordEntryResidue.EMPTY,
-        )
     }
 
     private suspend fun invite(
@@ -1019,12 +974,17 @@ object ConcordCommands {
                 // A (re-)join starts a new membership: a Kick from before it no longer applies.
                 addedAt = TimeUtils.nowMillis(),
             )
-        ConcordStore(dataDir.concordFile).upsert(stored)
+        // An invite knows less than a membership already here: no staff key, no past roots, and only the
+        // channel keys it carries.
+        val store = ConcordStore(dataDir.concordFile)
+        val held = store.load().firstOrNull { it.communityId.equals(stored.communityId, ignoreCase = true) }
+        val joined = if (held == null) stored else storedFrom(held, ConcordListMerge.merge(entryFor(stored), entryFor(held))).copy(addedAt = stored.addedAt)
+        store.upsert(joined)
 
         // Announce the membership (CORD-05 §6 / CORD-02 §5): a Guestbook Join is how a later
         // Refounding finds this member to re-key, and it echoes the link's attribution so link
         // holders can count per-link joins. Best-effort, like every Guestbook motion.
-        val announced = announceGuestbookJoin(ctx, stored, inviteCreator, inviteLabel)
+        val announced = announceGuestbookJoin(ctx, joined, inviteCreator, inviteLabel)
         Output.emit(mapOf("community_id" to bundle.communityId, "name" to bundle.name, "relays" to bundle.relays, "guestbook_join" to announced))
         return 0
     }
@@ -1047,6 +1007,8 @@ object ConcordCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val recipient = ctx.requireUserHex(to)
+            // The keys as the relays last rotated them: one from a stale store opens nothing said since.
+            val held = ConcordPrivateChannelCommands.loadCurrentKeys(ctx, ConcordStore(dataDir.concordFile), sc, dataDir).community
             // The fold decides which Private Channel keys the recipient's Roles entitle them to and
             // whether either side is banned; no fold, no verdict, no send.
             val state = ConcordChannelCommands.foldState(ctx, sc)
@@ -1062,7 +1024,7 @@ object ConcordCommands {
                     .ifEmpty { null }
             val expiresAtMs = expiresInSecs?.let { TimeUtils.nowMillis() + it * 1000 }
             val invite =
-                when (val draft = ConcordActions.draftDirectInvite(entryFor(sc), state, ctx.signer.pubKey, recipient, expiresAtMs, onlyChannels)) {
+                when (val draft = ConcordActions.draftDirectInvite(entryFor(held), state, ctx.signer.pubKey, recipient, expiresAtMs, onlyChannels)) {
                     is ConcordDirectInviteDraft.Ready -> {
                         draft.invite
                     }
@@ -1667,7 +1629,7 @@ object ConcordCommands {
             for (id in targets.map { it.communityId }) {
                 val fresh = store.load().firstOrNull { it.communityId == id } ?: continue
                 if (isDissolved(ctx, fresh)) continue
-                channelResults += ConcordPrivateChannelCommands.drainChannelRekeys(ctx, store, fresh)
+                channelResults += ConcordPrivateChannelCommands.followChannelRekeys(ctx, store, ConcordModCommands.load(ctx, fresh)).results
             }
             Output.emit(mapOf("communities" to results, "channel_rekeys" to channelResults))
             return 0

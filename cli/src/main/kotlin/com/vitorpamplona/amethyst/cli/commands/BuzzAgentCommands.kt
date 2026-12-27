@@ -54,7 +54,6 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Collections
-import java.util.concurrent.TimeUnit
 
 /**
  * `amy buzz agent …` — the AGENT side of the Buzz job protocol: a headless SCHEDULER that
@@ -261,17 +260,22 @@ object BuzzAgentCommands {
             check("worktree clean", status.stdout.isBlank(), if (status.stdout.isBlank()) "no uncommitted changes" else "uncommitted changes present")
         }
 
-        val ghAuth = runExec("gh auth status", "", emptyMap(), 20, repo)
+        val ghAuth = ShellExec.run("gh auth status", "", emptyMap(), 20, repo)
         val ghOk = ghAuth.exit == 0
         check("gh authenticated", ghOk, if (ghOk) "ok" else "run: gh auth login")
 
         if (ghOk) {
-            val perm = runExec("gh repo view --json viewerPermission -q .viewerPermission", "", emptyMap(), 20, repo).stdout.trim()
+            val perm = ShellExec.run("gh repo view --json viewerPermission -q .viewerPermission", "", emptyMap(), 20, repo).stdout.trim()
             val canWrite = perm == "WRITE" || perm == "MAINTAIN" || perm == "ADMIN"
             check("token can write to repo", canWrite, if (canWrite) "permission: $perm" else "permission: ${perm.ifBlank { "unknown" }} — needs Contents:RW + Pull requests:RW on this repo")
 
-            val def = runExec("gh repo view --json defaultBranchRef -q .defaultBranchRef.name", "", emptyMap(), 20, repo).stdout.trim().ifBlank { "main" }
-            val prot = runExec("gh api repos/{owner}/{repo}/branches/$def/protection --jq .allow_force_pushes.enabled", "", emptyMap(), 20, repo)
+            val def =
+                ShellExec
+                    .run("gh repo view --json defaultBranchRef -q .defaultBranchRef.name", "", emptyMap(), 20, repo)
+                    .stdout
+                    .trim()
+                    .ifBlank { "main" }
+            val prot = ShellExec.run("gh api repos/{owner}/{repo}/branches/$def/protection --jq .allow_force_pushes.enabled", "", emptyMap(), 20, repo)
             val isProtected = prot.exit == 0
             val forcePushOff = prot.stdout.trim() == "false"
             check(
@@ -610,7 +614,7 @@ object BuzzAgentCommands {
                         put("BUZZ_BASE_REF", opts.baseRef)
                     }
                 }
-            val run = runExec(opts.exec!!, job.request ?: "", env, opts.execTimeoutSecs, workdir)
+            val run = ShellExec.run(opts.exec!!, job.request ?: "", env, opts.execTimeoutSecs, workdir)
 
             return if (run.exit == 0) {
                 val body = run.stdout.ifBlank { "(no output)" }
@@ -656,43 +660,6 @@ object BuzzAgentCommands {
         val stderr: String,
     )
 
-    /** Run `sh -c CMD` in [workdir], piping [input] to stdin and exporting [env]; capture both streams. */
-    private suspend fun runExec(
-        cmd: String,
-        input: String,
-        env: Map<String, String>,
-        timeoutSecs: Long,
-        workdir: String?,
-    ): ExecResult =
-        withContext(Dispatchers.IO) {
-            val pb = ProcessBuilder("sh", "-c", cmd)
-            workdir?.let { pb.directory(File(it)) }
-            pb.environment().putAll(env)
-            val proc = pb.start()
-            coroutineScope {
-                // Drain stdout and stderr on their own coroutines and feed stdin on another, so a
-                // child that fills one pipe while we block on the other can't deadlock. The timeout
-                // is enforced by waitFor (NOT by the reads, which have none): on expiry we
-                // destroyForcibly, which closes the child's pipes and lets the readers finish.
-                val outDeferred = async { proc.inputStream.readBytes().decodeToString() }
-                val errDeferred = async { proc.errorStream.readBytes().decodeToString() }
-                launch { val _ = runCatching { proc.outputStream.use { it.write(input.encodeToByteArray()) } } }
-
-                val finished =
-                    if (timeoutSecs > 0) {
-                        proc.waitFor(timeoutSecs, TimeUnit.SECONDS)
-                    } else {
-                        proc.waitFor()
-                        true
-                    }
-                if (!finished) proc.destroyForcibly()
-
-                val out = outDeferred.await()
-                val err = errDeferred.await()
-                if (finished) ExecResult(proc.exitValue(), out, err) else ExecResult(124, out, "exec timed out after ${timeoutSecs}s")
-            }
-        }
-
     /** Run `git -C dir args…`, capturing exit + both streams. */
     private suspend fun git(
         dir: String,
@@ -701,7 +668,7 @@ object BuzzAgentCommands {
         withContext(Dispatchers.IO) {
             val proc = ProcessBuilder(listOf("git", "-C", dir) + gitArgs).start()
             coroutineScope {
-                // Drain both pipes concurrently (same rationale as runExec) before waiting.
+                // Drain both pipes concurrently (same rationale as [ShellExec]) before waiting.
                 val outDeferred = async { proc.inputStream.readBytes().decodeToString() }
                 val errDeferred = async { proc.errorStream.readBytes().decodeToString() }
                 proc.waitFor()

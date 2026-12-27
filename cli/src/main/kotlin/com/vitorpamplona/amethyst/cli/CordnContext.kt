@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli
 
+import com.vitorpamplona.amethyst.cli.stores.GroupStateLock
 import com.vitorpamplona.amethyst.commons.cordn.CordnBackupFiles
 import com.vitorpamplona.amethyst.commons.cordn.CordnStorageLayout
 import com.vitorpamplona.amethyst.commons.cordn.FileBackedCordnScopeFactory
@@ -41,8 +42,11 @@ import com.vitorpamplona.quartz.nip01Core.core.isValid
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import okio.Path
 import okio.Path.Companion.toOkioPath
+import java.io.File
 
 /**
  * cordn wiring for the CLI, split out of [Context] the way [CashuContext] is
@@ -74,6 +78,24 @@ class CordnContext(
     private val ctx: Context,
 ) {
     private val accountPubKey: HexKey get() = ctx.identity.pubKeyHex
+
+    /**
+     * Keeps other amy processes out of this account's cordn state, `<account>/cordn.lock`, from the
+     * first cordn call of a run until it ends: every cordn verb reads the state, changes it and exits.
+     * `cordn watch` makes a run of each of its slices.
+     */
+    private val lock =
+        GroupStateLock(File(ctx.dataDir.root, "cordn.lock")) {
+            listOf(CordnStorageLayout.accountDirectoryFor(migrationRoot, accountPubKey).toFile())
+        }
+
+    init {
+        // Like `Context.marmot`: read as a property, once per run.
+        runBlocking(Dispatchers.IO) { lock.acquire() }
+    }
+
+    /** Lets the next command at the cordn state; called when the run ends. */
+    fun release() = lock.release()
 
     private val cipher: CordnBlobCipher by lazy { KeyedCordnBlobCipher(blobKey()) }
 

@@ -24,6 +24,8 @@ import com.sun.management.UnixOperatingSystemMXBean
 import com.vitorpamplona.amethyst.cli.commands.AccountSync
 import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
 import com.vitorpamplona.amethyst.cli.commands.SignerGateConsent
+import com.vitorpamplona.amethyst.cli.stores.AmyMarmotStores
+import com.vitorpamplona.amethyst.cli.stores.GroupStateLock
 import com.vitorpamplona.amethyst.cli.stores.MarmotStoreMigration
 import com.vitorpamplona.amethyst.commons.cashu.CashuWalletReader
 import com.vitorpamplona.amethyst.commons.cashu.ops.CashuWalletOps
@@ -595,7 +597,25 @@ class Context(
         loadedAccount?.takeIf { it.marmotRestored.isCompleted }?.let { return it }
         check(!anonymous) { "Marmot needs an account: run `amy login` or `amy create` first" }
         // The verbs read `ctx.marmot` as a property; the account loads on IO threads meanwhile.
-        return runBlocking(Dispatchers.IO) { account().also { it.awaitMarmotRestored() } }
+        // Under the lock from the first read of the state to [close] (or [releaseMarmot]).
+        return runBlocking(Dispatchers.IO) {
+            marmotLock.acquire()
+            account().also { it.awaitMarmotRestored() }
+        }
+    }
+
+    /** Keeps other amy processes out of this account's Marmot state while this one holds it. */
+    val marmotLock: GroupStateLock by lazy { AmyMarmotStores.lockFor(dataDir, File(dataDir.appDir, "accounts/${identity.pubKeyHex}")) }
+
+    /**
+     * Writes the Marmot state and lets other amy commands in, between two passes of a verb that
+     * keeps running ([MarmotPasses][com.vitorpamplona.amethyst.cli.commands.MarmotPasses]). The next pass starts with [marmotLock]'s `resume`.
+     */
+    suspend fun releaseMarmot() {
+        if (marmotLock.isStale) return marmotLock.release()
+        loadedAccount?.flushMarmotReceivedState()
+        dataDir.saveRunState(state)
+        marmotLock.release()
     }
 
     /** The settings amy's Marmot runs with beyond the account's own: its env vars and one-shot runs. */
@@ -685,7 +705,8 @@ class Context(
      * [CordnContext]. Lazy for the same reason: a run that never says `cordn`
      * opens no ContextVM transport and writes no blob key.
      */
-    val cordn: CordnContext by lazy { CordnContext(this) }
+    private val cordnDelegate = lazy { CordnContext(this) }
+    val cordn: CordnContext by cordnDelegate
 
     /** See [CashuContext.ops]. */
     fun cashuOps(): CashuWalletOps = cashu.ops()
@@ -1598,12 +1619,14 @@ class Context(
     override fun close() {
         try {
             // Nothing to persist for an anonymous run (no account dir to write into).
-            if (!anonymous) closeStep("save the run state to ${dataDir.stateFile}") { dataDir.saveRunState(state) }
+            // A run whose Marmot state another command moved past saved its own cursors before that.
+            val stale = !anonymous && marmotLock.isStale
+            if (!anonymous && !stale) closeStep("save the run state to ${dataDir.stateFile}") { dataDir.saveRunState(state) }
             // The account's settings are saved after a debounce: write them now, then stop its work.
             accountValue?.let { account ->
                 // Marmot's receive ratchets are written after a burst; write them now, before the scope
                 // goes. A lost write means re-deriving keys a peer already moved past, so it gets longer.
-                writeOnClose("the Marmot receive state", MARMOT_FLUSH_TIMEOUT_MS) { account.flushMarmotReceivedState() }
+                if (!stale) writeOnClose("the Marmot receive state", MARMOT_FLUSH_TIMEOUT_MS) { account.flushMarmotReceivedState() }
                 writeOnClose("the account settings", ACCOUNT_SETTLE_TIMEOUT_MS) { graph.platform.saveAccountSettings(account.settings) }
                 closeStep("save the client-tag setting") {
                     val tag = account.settings.syncedSettings.security.addClientTag.value
@@ -1618,6 +1641,8 @@ class Context(
             closeStep("save the DNS cache") { dnsStore.save() }
             remoteSigner?.let { closeStep("close the remote signer's subscription") { it.closeSubscription() } }
         } finally {
+            if (!anonymous) closeStep("release the Marmot lock") { marmotLock.release() }
+            if (cordnDelegate.isInitialized()) closeStep("release the cordn lock") { cordn.release() }
             closeStep("close the relay client") { client.close() }
             // Only close the store if it was actually opened — by-lazy
             // otherwise allocates the lock channel just to release it.
