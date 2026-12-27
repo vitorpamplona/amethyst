@@ -32,7 +32,7 @@ import kotlinx.coroutines.CoroutineScope
 import platform.AVFAudio.AVAudioSession
 
 /** One call's media: the shared session over WebRTC, and how its video is drawn. */
-class IosCallMedia(
+internal class IosCallMedia(
     val session: MediaCallSession<*>,
     val video: CallVideoSlots,
 )
@@ -43,7 +43,7 @@ class IosCallMedia(
  * and a stand-in in `src/iosNoWebRtcMain` (elsewhere), whose [available] is false, so a Linux build
  * of `:iosApp` compiles and simply offers no calls.
  */
-interface IosCallMediaFactory {
+internal interface IosCallMediaFactory {
     /** Whether calls can run: false in a build without the WebRTC framework. */
     val available: Boolean
 

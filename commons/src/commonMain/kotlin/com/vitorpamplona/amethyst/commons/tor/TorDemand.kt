@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.tor
 
+import com.vitorpamplona.amethyst.commons.relayClient.RelayDialParking
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -56,7 +57,12 @@ fun torRelayDemand(
  * and connected relays are left alone (their sockets ride circuits that still work, or they fail
  * and redial on their own).
  */
-fun INostrClient.redialTorRelays(evaluation: TorRelayEvaluation) {
+fun INostrClient.redialTorRelays(
+    evaluation: TorRelayEvaluation,
+    parking: RelayDialParking? = null,
+) {
+    // The parked Tor-routed relays that had worked failed on the same dead circuits.
+    parking?.clearProven { evaluation.useTor(it) }
     val connected = connectedRelaysFlow().value
     var any = false
     availableRelaysFlow().value.forEach { url ->

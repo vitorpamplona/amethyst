@@ -81,7 +81,7 @@ import platform.darwin.dispatch_queue_create
  * disk until a background thread needs it: [assetFor] runs on the main thread.
  */
 @OptIn(ExperimentalForeignApi::class)
-object IosVideoCache {
+internal object IosVideoCache {
     private const val TAG = "IosVideoCache"
 
     /** What a cached asset's URL starts with, before the original `https://…`. */

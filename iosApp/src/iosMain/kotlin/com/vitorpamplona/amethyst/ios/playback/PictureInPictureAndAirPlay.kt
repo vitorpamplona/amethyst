@@ -43,7 +43,7 @@ import platform.darwin.NSObject
  * background one: [IosPlayerPool] keeps it playing when the app leaves the screen.
  */
 @OptIn(ExperimentalForeignApi::class)
-object PictureInPicture {
+internal object PictureInPicture {
     val isSupported: Boolean get() = AVPictureInPictureController.isPictureInPictureSupported()
 
     // The view on screen for each player: picture in picture grows out of its layer.
@@ -113,7 +113,7 @@ object PictureInPicture {
 /** AirPlay: Apple's route picker, which lists the speakers and TVs the player can go to. */
 @OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
 @Composable
-fun AirPlayButton(
+internal fun AirPlayButton(
     tint: Color,
     modifier: Modifier = Modifier,
 ) {

@@ -45,7 +45,7 @@ import platform.UIKit.UIApplication
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun IosCallLayer(
+internal fun IosCallLayer(
     coordinator: IosCallCoordinator,
     accountViewModel: AccountViewModel,
 ) {

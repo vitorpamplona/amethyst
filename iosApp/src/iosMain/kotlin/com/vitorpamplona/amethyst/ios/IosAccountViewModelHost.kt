@@ -50,7 +50,7 @@ import platform.Foundation.NSURL
 import platform.UIKit.UIApplication
 
 /** What the shared account ViewModel asks of the platform, from [IosAppModules]. */
-class IosAccountViewModelHost(
+internal class IosAccountViewModelHost(
     private val modules: IosAppModules,
 ) : AccountViewModelHost {
     // UIApplicationDidReceiveMemoryWarningNotification, what Android reads from onTrimMemory; the

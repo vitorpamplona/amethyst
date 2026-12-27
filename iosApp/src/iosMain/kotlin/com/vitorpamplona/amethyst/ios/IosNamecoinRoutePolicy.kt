@@ -25,7 +25,7 @@ import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.ElectrumXRouteProvi
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.ElectrumxServer
 
 /** Applies Amethyst's current NIP-05/Tor settings independently to every ElectrumX connection. */
-class IosNamecoinRoutePolicy(
+internal class IosNamecoinRoutePolicy(
     private val useTor: (ElectrumxServer) -> Boolean,
     private val socksPort: () -> Int?,
     private val sessionBypass: () -> Boolean,

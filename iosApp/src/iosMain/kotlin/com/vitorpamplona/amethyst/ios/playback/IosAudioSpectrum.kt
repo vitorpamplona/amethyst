@@ -112,7 +112,7 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * does on offloaded audio.
  */
 @OptIn(ExperimentalForeignApi::class, ExperimentalAtomicApi::class, ExperimentalCoroutinesApi::class)
-object IosAudioSpectrum {
+internal object IosAudioSpectrum {
     private const val TAG = "IosAudioSpectrum"
 
     // How often the main-thread watcher looks for the player and its current item.
