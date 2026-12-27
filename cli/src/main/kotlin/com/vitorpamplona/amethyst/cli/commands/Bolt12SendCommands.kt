@@ -38,7 +38,7 @@ import com.vitorpamplona.quartz.nipB1Bolt12Zaps.verify.Bolt12ZapValidation
 
 /**
  * The BOLT12 send-side sub-verbs of `amy bolt12` (split from [Bolt12Commands] to keep
- * each file focused). Two steps because amy has no NWC rail to fetch the proof itself:
+ * each file focused), for an offer paid outside amy (`amy zap --with nwc` does it all):
  * [intent] signs the 9737 and prints the `payer_note`; the caller pays the offer
  * out-of-band with that note; [zap] wraps the same intent + settled proof into a 9736.
  */
@@ -57,6 +57,7 @@ object Bolt12SendCommands {
             body[1].toLongOrNull()?.takeIf { it > 0 }
                 ?: return Output.error("bad_args", "sats must be a positive integer (got '${body[1]}')")
         val args = Args(body.drop(2).toTypedArray())
+        args.rejectExtraPositionals(0)
         val offerArg = args.flag("offer") ?: return Output.error("bad_args", "--offer <lno1…> is required")
         val offer = Bolt12ZapActions.canonicalOfferOrNull(offerArg) ?: return Output.error("bad_args", "--offer is not a valid BOLT12 offer")
         val comment = args.flag("comment") ?: ""
@@ -115,6 +116,7 @@ object Bolt12SendCommands {
         val proofArg = args.flag("proof") ?: return Output.error("bad_args", "--proof <lnp1…> is required")
         val anonKey = args.flag("anon-key")
         args.rejectUnknown()
+        args.rejectExtraPositionals(0)
         val anonSigner =
             anonKey?.let {
                 runCatching { NostrSignerInternal(KeyPair(it.trim().hexToByteArray())) }.getOrNull()

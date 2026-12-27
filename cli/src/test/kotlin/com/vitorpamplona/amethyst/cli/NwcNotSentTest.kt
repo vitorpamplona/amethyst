@@ -52,6 +52,11 @@ class NwcNotSentTest {
     private lateinit var engine: RelayEngine
     private lateinit var relay: KtorRelay
 
+    private companion object {
+        /** 1 sat, made up: the payment hash is 0x01 repeated, the signature is empty, and it outlives this test. */
+        const val INVOICE = "lnbc10n1p54twgqpp5qyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqsdq8w3jhxaqsp5qgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqxq8sqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqj576h"
+    }
+
     @BeforeTest
     fun setup() {
         engine = RelayEngine(url = "ws://127.0.0.1:7783/".normalizeRelayUrl(), policyBuilder = { RefuseAll() })
@@ -73,7 +78,7 @@ class NwcNotSentTest {
             setup.forEach { argv -> run(*argv).also { assertEquals(0, it.exit, it.stdout + it.stderr) } }
             val uri = "nostr+walletconnect://$wallet?relay=${URLEncoder.encode(relay.url, Charsets.UTF_8)}&secret=$secret"
             assertEquals(0, run("nwc", "add", uri).exit)
-            val r = run("nwc", "pay", "lnbc10n1notarealinvoice", "--timeout", "5")
+            val r = run("nwc", "pay", INVOICE, "--timeout", "5")
             assertEquals(1, r.exit, r.stdout + r.stderr)
             val error =
                 JsonNode.parse(

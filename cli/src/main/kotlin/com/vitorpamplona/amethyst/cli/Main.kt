@@ -317,8 +317,8 @@ private suspend fun dispatch(argv: Array<String>): Int {
     }
 
     // `cashu mint ping|info URL` is a stateless NIP-60 /v1/info probe — no
-    // account, no relays. The rest of `cashu …` operates on the account.
-    if (head == "cashu" && tail.firstOrNull() == "mint") {
+    // account, no relays. `cashu mint list` and the rest of `cashu …` read them.
+    if (head == "cashu" && tail.firstOrNull() == "mint" && tail.getOrNull(1) != "list") {
         return CashuMintCommands.dispatch(tail.drop(1).toTypedArray())
     }
 
@@ -1120,6 +1120,7 @@ private fun printUsage() {
         |  highlight QUOTE --url|--event|--article      a NIP-84 highlight [--comment C]
         |  wiki publish SLUG --title T [BODY]           a NIP-54 wiki article [--fork EVENT]
         |  goal create --amount SATS [DESCRIPTION]      a NIP-75 zap goal
+        |  goal show EVENT | goal list [USER]           a goal and what it raised, someone's goals
         |  workout log --exercise X --duration SECS     a workout record
         |  classified publish --title T --price SATS    a NIP-99 classified listing
         |  music publish --title T --artist A --audio U a music track [--edit TRACK]
@@ -1249,27 +1250,49 @@ private fun printUsage() {
         |  fof sync [--timeout SECS]                  refresh your follows' kind:3 from the index relays
         |                                              so the next get/list is current (`wot` = alias).
         |
+        |Payments: money is spent only with --with, or by a pay/send verb; those take --dry-run.
+        |Exit 124 `payment_unconfirmed` = it may still go through: never pay again. Every group
+        |lists its flags with --help.
+        |
         |Zaps (NIP-57, NIP-B1):
         |  zap user USER SATS               sign the zap request, fetch a BOLT11 from USER's
         |    [--comment X]                     LN service (not paid unless --with)
         |    [--anon|--private|--nonzap]
-        |    [--with NDEBIT|nwc[:WALLET]]      pay through a CLINK debit or a stored NWC wallet
-        |    [--timeout SECS]                  (BOLT12 first when the wallet pays offers)
+        |    [--with WALLET] [--dry-run]     WALLET: NDEBIT, debit[:NAME], nwc[:WALLET] or
+        |    [--timeout SECS]                  cashu[:MINT] (BOLT12 first when an nwc one pays offers)
         |  zap event EVENT SATS              same for an event (hex, note1, nevent1, naddr1);
         |    [--poll-option N] [...]           splits honored, --poll-option votes in a poll
+        |  zap list EVENT                    an event's zaps over every rail, checked, and the total
+        |  zap received [USER]               zaps USER (you) got, and who sent most
+        |  zap verify EVENT                  judge one zap
+        |
+        |Cashu wallet (NIP-60 / NIP-61):
+        |  cashu wallet create|edit|show     the wallet, its mints and its nutzap advertisement
+        |  cashu sync | balance | history    pull it off the relays; what it holds, what moved
+        |  cashu receive | send              lightning, tokens and nutzaps, in and out
+        |  cashu move SATS --from M --to M   move ecash between mints
+        |  cashu token show|redeem TOKEN     look at a token, or melt it to a lightning address
+        |  cashu mint list|ping|info         find a mint, probe one
         |
         |Nostr Wallet Connect (NIP-47):
         |  nwc add URI [--name N]            store a wallet (secret kept like the account key)
-        |  nwc list | nwc remove WALLET      stored wallets, without secrets
-        |  nwc balance [--wallet W]          get_balance
-        |  nwc history [--wallet W]          list_transactions [--offset N] [--limit N]
-        |  nwc pay BOLT11|LNADDRESS          pay_invoice [--sats N] [--wallet W]
+        |  nwc list|remove|export            stored wallets; export prints the secret URI
+        |  nwc info|balance|budget           what the wallet is, holds and may still spend
+        |  nwc history [--wallet W]          list_transactions [--offset N] [--limit N] [--type T]
+        |  nwc pay BOLT11|LNADDRESS          pay_invoice [--sats N] [--wallet W] [--dry-run]
+        |  nwc lookup INVOICE|HASH           was it paid? [--await]
+        |  nwc keysend NODE SATS             pay a node without an invoice [--dry-run]
         |  nwc invoice SATS                  make_invoice [--description S] [--wallet W]
+        |  nwc listen                        payment notifications, one JSON object per line
+        |  nwc backup status|publish|…       the encrypted wallet backup shared with other apps
         |
-        |On-chain zaps (NIP-BC):
+        |On-chain wallet and zaps (NIP-BC):
+        |  onchain balance|address|history   your Taproot address, what it holds and what moved
+        |  onchain fees                      current fee rates
+        |  onchain send ADDRESS SATS|--max   pay a Bitcoin address [--fee-rate N] [--dry-run]
         |  onchain zap user|event TARGET SATS pay their Taproot address, publish the kind:8333
-        |    [--fee-rate N] [--comment X]      receipt (--explorer URL: another Esplora)
-        |    [--explorer URL]
+        |    [--fee-rate N] [--max-fee SATS]   receipt (--explorer URL: another Esplora)
+        |    [--comment X] [--dry-run]
         |
         |Payment targets (NIP-A3):
         |  payment-targets list [USER]       a user's kind:10133 targets (yours by default)
@@ -1278,9 +1301,10 @@ private fun printUsage() {
         |
         |BOLT12 zaps (NIP-B1):
         |  bolt12 decode LNO1|LNP1           decode a BOLT12 offer or payer proof
-        |  bolt12 verify EVENT-ID            validate a kind:9736 zap in the local store
-        |  bolt12 offer get USER             fetch + show a user's kind:10058 offers
-        |  bolt12 offer set LNO1 [LNO1 …]    publish your own kind:10058 offer list
+        |  bolt12 verify EVENT               validate a kind:9736 zap
+        |  bolt12 offer get [USER]           a user's kind:10058 offers (yours by default)
+        |  bolt12 offer set|add|remove LNO1… edit your own kind:10058 offer list
+        |  bolt12 offer clear --yes          empty it
         |  bolt12 intent [event] TARGET SATS sign a 9737 intent; prints its payer_note
         |    --offer LNO1 [--comment X]        (pay the offer out-of-band with that note;
         |    [--anon]                          --anon signs with a throwaway key)
@@ -1289,20 +1313,23 @@ private fun printUsage() {
         |
         |CLINK Offers:
         |  offer info NOFFER                          decode a noffer1… pointer (local, no network)
-        |  offer discover USER                        find a user's published offers
-        |  offer pay NOFFER --with NDEBIT             request an invoice AND settle it through the
-        |    [--amount SATS] [--timeout SECS]          given debit pointer in one step (a variable-
-        |    [--max-amount SATS]                       price offer pays up to --max-amount)
+        |  offer discover NIP05                       the offer a name@domain advertises
+        |  offer pay NOFFER --with WALLET             request an invoice AND settle it with an
+        |    [--amount SATS] [--timeout SECS]          NDEBIT, debit[:NAME], nwc[:WALLET] or
+        |    [--max-amount SATS] [--dry-run]           cashu[:MINT] (a variable-price offer pays up
+        |                                              to --max-amount)
         |  offer request NOFFER [--amount SATS]       kind:21001 round-trip: ask the service for a
         |    [--follow] [--timeout SECS]               fresh BOLT11 (amount required for spontaneous
         |                                              offers, else the pointer's fixed price;
-        |                                              --follow waits for settlement)
+        |                                              --follow chases a moved offer)
         |
         |CLINK Debits:
         |  debit info NDEBIT                          decode an ndebit1… pointer (local, no network)
-        |  debit pay NDEBIT BOLT11 [--amount SATS]    kind:21002 round-trip: ask the wallet to pay the
-        |    [--timeout SECS]                            invoice; prints the preimage or a GFY error
-        |  debit budget NDEBIT --amount SATS          authorize a spending budget; omit --frequency
+        |  debit add NDEBIT | list | remove DEBIT     pointers kept for `--with debit[:NAME]`
+        |  debit pay NDEBIT|DEBIT BOLT11              kind:21002 round-trip: ask the wallet to pay the
+        |    [--amount SATS] [--timeout SECS]          invoice; prints the preimage or a GFY error
+        |    [--dry-run]
+        |  debit budget NDEBIT|DEBIT --amount SATS    authorize a spending budget; omit --frequency
         |    [--frequency day|week|month] [--timeout SECS] for a one-time budget
         |
         |Search (NIP-50):
