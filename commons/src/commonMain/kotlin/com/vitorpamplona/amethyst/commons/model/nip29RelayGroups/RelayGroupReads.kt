@@ -59,19 +59,24 @@ enum class RelayGroupTrust {
  *  3. No `self`, another key, and the relay lists NIP 29: accepted, unproven.
  *  4. Neither, or no document: unknown. A read of one named group may still show it; a directory
  *     may not, or any general relay would list what its users made up.
+ *
+ * The key an address names (`addressKey`) proves nothing: whoever wrote the address chose it. Where
+ * the relay names no `self`, it only narrows the read to that key's events, still trusted as above.
  */
 class RelayGroupSigners(
     info: Nip11RelayInformation?,
-    /** The key a group's own address (an naddr) names, which stands in for a `self` the relay doesn't publish. */
+    /** The key a group's own address (an naddr) names: with no `self`, only its events are read. */
     addressKey: HexKey? = null,
 ) {
-    private val self = info?.self?.lowercase()?.ifBlank { null } ?: addressKey?.lowercase()
+    private val self = info?.self?.lowercase()?.ifBlank { null }
+    private val named = addressKey?.lowercase()?.takeIf { self == null }
     private val contact = info?.pubkey?.lowercase()?.ifBlank { null }
     private val speaksGroups = info?.supported_nips?.any { it == "29" } == true
 
     fun trustOf(author: HexKey): RelayGroupTrust =
         when {
             self != null -> if (author == self) RelayGroupTrust.VERIFIED else RelayGroupTrust.FOREIGN
+            named != null && author != named -> RelayGroupTrust.FOREIGN
             author == contact -> RelayGroupTrust.VERIFIED
             speaksGroups -> RelayGroupTrust.UNPROVEN
             else -> RelayGroupTrust.UNKNOWN
@@ -85,11 +90,12 @@ class RelayGroupSigners(
 
     /**
      * [base] asked so that forged copies can't crowd out the relay's own: of the relay's key alone
-     * when it names one, else of its contact key first and then of anyone.
+     * when it names one, else of the address's key, else of its contact key first and then of anyone.
      */
     fun filters(base: Filter): List<Filter> =
         when {
             self != null -> listOf(base.copy(authors = listOf(self)))
+            named != null -> listOf(base.copy(authors = listOf(named)))
             contact != null -> listOf(base.copy(authors = listOf(contact)), base)
             else -> listOf(base)
         }
@@ -125,6 +131,12 @@ data class RelayReadFailure(
                 else -> RelayReadFailure(Reason.UNREACHABLE, message)
             }
         }
+
+        /** Why each of [relays] that did not serve this fetch to its EOSE didn't. Empty: what [result] lacks, none of them holds. */
+        fun allOf(
+            result: FetchAllResult,
+            relays: Collection<NormalizedRelayUrl>,
+        ): Map<NormalizedRelayUrl, RelayReadFailure> = relays.mapNotNull { relay -> of(result, relay)?.let { relay to it } }.toMap()
 
         /** Why a paged walk ended before the relay had given everything it was asked for, or null. */
         fun of(result: PagedFetchResult): RelayReadFailure? =
@@ -235,6 +247,7 @@ sealed interface RelayGroupRead {
 class RelayGroupDirectory(
     val groups: List<GroupMetadataEvent>,
     val dropped: Int,
+    /** Whether [groups] is proven to be what the relay signed. Never of an empty list that left groups out. */
     val verified: Boolean,
 ) {
     companion object {
@@ -251,7 +264,9 @@ class RelayGroupDirectory(
                     .values
                     .mapNotNull { signers.best(it) }
                     .sortedBy { it.name()?.lowercase() ?: it.groupId() }
-            return RelayGroupDirectory(groups, strays.size, verified = groups.all { signers.trustOf(it.pubKey) == RelayGroupTrust.VERIFIED })
+            // With no document nothing says who the relay is, and "none of these" proves nothing either.
+            val told = info != null && (groups.isNotEmpty() || strays.isEmpty())
+            return RelayGroupDirectory(groups, strays.size, verified = told && groups.all { signers.trustOf(it.pubKey) == RelayGroupTrust.VERIFIED })
         }
     }
 }

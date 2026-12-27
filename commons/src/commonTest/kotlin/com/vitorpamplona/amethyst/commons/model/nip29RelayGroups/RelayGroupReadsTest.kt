@@ -23,7 +23,9 @@ package com.vitorpamplona.amethyst.commons.model.nip29RelayGroups
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.FetchAllResult
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
@@ -119,12 +121,46 @@ class RelayGroupReadsTest {
             }
         }
 
-    /** The key in a group's own address stands in for a `self` the relay doesn't publish, and never overrides one it does. */
+    /** Whoever wrote an address chose the key in it: it narrows the read and proves nothing. */
     @Test
-    fun theAddressKeyStandsInForSelf() {
-        assertEquals(RelayGroupTrust.VERIFIED, RelayGroupSigners(info(nip29 = true), relayKey.pubKey).trustOf(relayKey.pubKey))
-        assertEquals(RelayGroupTrust.FOREIGN, RelayGroupSigners(info(nip29 = true), relayKey.pubKey).trustOf(forger.pubKey))
-        assertEquals(RelayGroupTrust.FOREIGN, RelayGroupSigners(info(self = relayKey.pubKey), forger.pubKey).trustOf(forger.pubKey))
+    fun theAddressKeyOnlyNarrows() =
+        runTest {
+            val base = Filter(kinds = listOf(GroupMetadataEvent.KIND))
+            for (info in listOf(null, info(), info(nip29 = true))) {
+                val signers = RelayGroupSigners(info, forger.pubKey)
+                assertEquals(false, signers.trustOf(forger.pubKey) == RelayGroupTrust.VERIFIED)
+                assertEquals(RelayGroupTrust.FOREIGN, signers.trustOf(relayKey.pubKey))
+                assertEquals(listOf(listOf(forger.pubKey)), signers.filters(base).map { it.authors })
+
+                // An edit through a stranger's address must not start from their forged metadata.
+                val read = RelayGroupRead.of(eose(metadata(forger, "Forged")), relay, "abc", info, forger.pubKey)
+                assertEquals(false, assertIs<RelayGroupRead.Found>(read).state.verified)
+                assertEquals(RelayGroupEditBase.Why.UNVERIFIED, assertIs<RelayGroupEditBase.Refused>(RelayGroupEditBase.of(read)).why)
+            }
+            // The relay's own word still counts: its contact key, and a `self` over any address.
+            assertEquals(RelayGroupTrust.VERIFIED, RelayGroupSigners(info(pubkey = relayKey.pubKey), relayKey.pubKey).trustOf(relayKey.pubKey))
+            assertEquals(RelayGroupTrust.FOREIGN, RelayGroupSigners(info(self = relayKey.pubKey), forger.pubKey).trustOf(forger.pubKey))
+            assertEquals(RelayGroupTrust.VERIFIED, RelayGroupSigners(info(self = relayKey.pubKey), forger.pubKey).trustOf(relayKey.pubKey))
+        }
+
+    /** "None of these is the relay's" is not a verified empty directory. */
+    @Test
+    fun aDirectoryThatLeftEverythingOutIsNotVerified() =
+        runTest {
+            val group = metadata(forger, "Made up")
+            assertEquals(false, RelayGroupDirectory.of(listOf(group), null).verified)
+            assertEquals(false, RelayGroupDirectory.of(emptyList(), null).verified)
+            assertEquals(false, RelayGroupDirectory.of(listOf(group), info(self = relayKey.pubKey)).verified)
+            assertTrue(RelayGroupDirectory.of(emptyList(), info(self = relayKey.pubKey)).verified)
+        }
+
+    /** One relay that answered says nothing of what the others hold. */
+    @Test
+    fun everyRelayThatDidNotFinishIsNamed() {
+        val other = "wss://other.example/".normalizeRelayUrl()
+        val result = FetchAllResult(emptyList(), stalled = emptySet(), doneReasons = mapOf(relay to "eose", other to "cannot:refused"))
+        assertEquals(setOf(other), RelayReadFailure.allOf(result, listOf(relay, other)).keys)
+        assertEquals(emptyMap(), RelayReadFailure.allOf(result, listOf(relay)))
     }
 
     /** Only an answer that reached its end may say a group is missing. */
