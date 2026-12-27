@@ -1075,8 +1075,6 @@
     <string name="napplet_connected_app_empty">कोई क्रमक संयोजित नहीं अब तक। \n\n जब एक जाल क्रमक आपकी Nostr कुंचिका के साथ जुडता है तब वह यहाँ प्रकट होगा।</string>
     <string name="relay_auth_global_policy">जब एक पुनःप्रसारक पूछता है कि आप कौन हैं</string>
     <string name="relay_auth_auto_login_when">कब पूछे बिना प्रवेशांकन करें\u2026</string>
-    <string name="relay_auth_login_as">क्या %1$s के रूप में प्रवेशांकन करें।</string>
-    <string name="relay_auth_relay_asks">पूछता है आप कौन हैं</string>
     <string name="relay_auth_why_send_dm">प्रवेशांकन बिना स्वीकार नहीं करेगा आपका सन्देश %1$s के प्रति।</string>
     <string name="relay_auth_why_notify_inbox">%1$s को आपका प्रतिवचन प्राप्त नहीं होगा जबतक आप प्रवेशांकन नहीं करते।</string>
     <string name="relay_auth_why_read_outbox">%1$s से पत्र प्राप्त नहीं होंगे जबतक आप प्रवेशांकन नहीं करते।</string>
@@ -1088,8 +1086,6 @@
     <string name="relay_auth_why_my_own_relay">यह आपके पुनःप्रसारकों में से एक है। तथा सबको प्रवेशांकन करने को कहता है।</string>
     <string name="relay_auth_why_other">यह सबको प्रवेशांकन करने को कहता है। Amethyst अनुमान नहीं कर सकता कि इसे क्या रोक रहा है।</string>
     <string name="relay_auth_someone_unloaded">कोई जिसका आवहन आपने नहीं किया अब तक</string>
-    <string name="relay_auth_remember_relay">इस पुनःप्रसारक के लिए स्मृत रखें</string>
-    <string name="relay_auth_log_in">प्रवेशांकन</string>
     <string name="relay_auth_not_now">अभी नहीं</string>
     <string name="relay_auth_exceptions">अपवर्ग</string>
     <string name="relay_auth_no_exceptions">कोई अपवर्ग नहीं अब तक। सभी पुनःप्रसारक ऊपर के नियमों का पालन करते हैं।</string>
@@ -5342,14 +5338,6 @@
     <string name="read_from_relay_description">अष्टकों में मात्रा जो इस पुनःप्रसारक से प्राप्त हुआ था छलनियाँ तथा घटनाएँ समेत</string>
     <string name="read_only_user">केवल पढनेवाला उपयोगकर्ता</string>
     <string name="record_a_message_description">टाँकें तथा दबाए रखें संदेश का अभिलेखन करने के लिए</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">यह %1$d अन्य वस्तु को भी रोक रहा है।</item>
-        <item quantity="other">यह %1$d अन्य वस्तुओं को भी रोक रहा है।</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">सर्वदा तथा सभी पुनःप्रसारक</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst %1$s के नाम से प्रवेशांकन करेगा प्रत्येक पुनःप्रसारक में जो पूछता है तथा आपको नहीं पूछेगा। पुनःप्रसारक जिनको आपने बाधित किए अथवा जिनमें कभी भी प्रवेशांकन ना करने का विकल्प आपने स्थापित किए हैं वैसे ही रहेंगे। आप इसका परिवर्तन कर सकते हैं पुनःप्रसारक प्रवेशांकन के नीचे।</string>
-    <string name="relay_auth_always_everywhere_title">क्या सभी पुनःप्रसारकों में प्रवेशांकन करें।</string>
-    <string name="relay_auth_always_log_in">सर्वदा प्रवेशांकन</string>
     <string name="relay_auth_auto_message_follows">\u2026मैं सन्देश भेज रहा हूँ किसी को जिसका मैं अनुगमन करता हूँ</string>
     <string name="relay_auth_auto_message_strangers">\u2026मैं किसी अन्य को सन्देश भेज रहा हूँ</string>
     <string name="relay_auth_auto_my_relays_and_venues">\u2026यह मेरा पुनःप्रसारक है। अथवा एक शाला जिससे मैं जुड चुका अथवा जिसका मैं अनुगामी</string>
@@ -5360,10 +5348,6 @@
         <item quantity="one">%1$s तथा %2$d अन्य</item>
         <item quantity="other">%1$s तथा %2$d अन्य</item>
     </plurals>
-    <string name="relay_auth_never">कभी नहीं</string>
-    <string name="relay_auth_never_allow_everywhere">कभी नही तथा सभी पुनःप्रसारक</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst पुनःप्रसारकों को आप %1$s हैं बताना रोकेगा तथा आपको पूछना भी रोकेगा। कुछ पुनःप्रसारक आपकी सेवा करना रोकेंगे। सन्देश प्रतिवचन तथा सूचनाएँ सम्भाव्यतः प्राप्त नहीं होंगे। पुनःप्रसारक जिनपर आपने सर्वदा प्रवेशांकन करने का विकल्प स्थापित किए हैं वैसे ही रहेंगे। आप इसका परिवर्तन कर सकते हैं पुनःप्रसारक प्रवेशांकन के नीचे।</string>
-    <string name="relay_auth_never_everywhere_title">क्या किसी भी पुनःप्रसारक में प्रवेशांकन ना करें।</string>
     <string name="relay_auth_policy_always">सर्वदा प्रवेशांकन</string>
     <string name="relay_auth_policy_always_desc">प्रत्येक पुनःप्रसारक जो पूछता है।</string>
     <string name="relay_auth_policy_custom">निर्णय लें प्रति पुनःप्रसारक अनुसार</string>
@@ -12877,4 +12861,8 @@
         <item quantity="one">%1$d ऑनलाइन</item>
         <item quantity="other">%1$d ऑनलाइन</item>
     </plurals>
+    <string name="relay_auth_prompt_title">%1$s जानना चाहता है कि आप कौन हैं</string>
+    <string name="relay_auth_prompt_always">सभी पुनःप्रसारकों में प्रवेशांकन करें</string>
+    <string name="relay_auth_prompt_only_this">केवल यह पुनःप्रसारक</string>
+    <string name="relay_auth_prompt_all_accounts">सभी खाते</string>
 </resources>

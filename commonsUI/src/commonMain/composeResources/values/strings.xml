@@ -1127,8 +1127,6 @@
     <string name="napplet_connected_app_empty">No apps have connected yet.\n\nWhen a web app connects to your Nostr key, it will appear here.</string>
     <string name="relay_auth_global_policy">When a relay asks who you are</string>
     <string name="relay_auth_auto_login_when">Log in without asking when\u2026</string>
-    <string name="relay_auth_login_as">Log in as %1$s?</string>
-    <string name="relay_auth_relay_asks">asks who you are</string>
     <string name="relay_auth_why_send_dm">It won't accept your message for %1$s unless you log in.</string>
     <string name="relay_auth_why_notify_inbox">%1$s won't hear about your reply unless you log in.</string>
     <string name="relay_auth_why_read_outbox">It won't serve posts from %1$s unless you log in.</string>
@@ -1140,8 +1138,6 @@
     <string name="relay_auth_why_my_own_relay">This is one of your own relays, and it asks everyone to log in.</string>
     <string name="relay_auth_why_other">It asks everyone to log in. Amethyst can't tell what it's holding back.</string>
     <string name="relay_auth_someone_unloaded">someone you haven't loaded yet</string>
-    <string name="relay_auth_remember_relay">Remember for this relay</string>
-    <string name="relay_auth_log_in">Log in</string>
     <string name="relay_auth_not_now">Not now</string>
     <string name="relay_auth_exceptions">Exceptions</string>
     <string name="relay_auth_no_exceptions">No exceptions yet. Every relay follows the rules above.</string>
@@ -6781,14 +6777,6 @@
     <string name="read_from_relay_description">The amount in bytes that was received from this relay, including filters and events</string>
     <string name="read_only_user">Read-only user</string>
     <string name="record_a_message_description">Click and hold to record a message</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">It's also holding back %1$d other thing.</item>
-        <item quantity="other">It's also holding back %1$d other things.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Always, all relays</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst will log in as %1$s to every relay that asks, and stop asking. Relays you blocked, and the ones you set to never log in, stay that way. You can change this under Relay login.</string>
-    <string name="relay_auth_always_everywhere_title">Log in to every relay?</string>
-    <string name="relay_auth_always_log_in">Always log in</string>
     <string name="relay_auth_auto_message_follows">\u2026I'm messaging someone I follow</string>
     <string name="relay_auth_auto_message_strangers">\u2026I'm messaging anyone else</string>
     <string name="relay_auth_auto_my_relays_and_venues">\u2026it's my relay, or a room I joined or follow</string>
@@ -6799,10 +6787,6 @@
         <item quantity="one">%1$s and %2$d other</item>
         <item quantity="other">%1$s and %2$d others</item>
     </plurals>
-    <string name="relay_auth_never">Never</string>
-    <string name="relay_auth_never_allow_everywhere">Never, all relays</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst will stop telling relays that you are %1$s, and stop asking. Some relays will refuse to serve you: messages, replies and notifications may not go through. Relays you set to always log in stay that way. You can change this under Relay login.</string>
-    <string name="relay_auth_never_everywhere_title">Never log in to any relay?</string>
     <string name="relay_auth_policy_always">Always log in</string>
     <string name="relay_auth_policy_always_desc">Every relay that asks.</string>
     <string name="relay_auth_policy_custom">Decide per relay</string>
@@ -13017,4 +13001,8 @@
         <item quantity="one">%1$d online</item>
         <item quantity="other">%1$d online</item>
     </plurals>
+    <string name="relay_auth_prompt_title">%1$s wants to know who you are</string>
+    <string name="relay_auth_prompt_always">Log in to all relays</string>
+    <string name="relay_auth_prompt_only_this">Only this relay</string>
+    <string name="relay_auth_prompt_all_accounts">All accounts</string>
 </resources>

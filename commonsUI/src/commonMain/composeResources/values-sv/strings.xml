@@ -1072,8 +1072,6 @@
     <string name="napplet_connected_app_empty">Inga appar har anslutit ännu.\n\nNär en webbapp ansluter till din Nostr-nyckel visas den här.</string>
     <string name="relay_auth_global_policy">När autentisering ska ske</string>
     <string name="relay_auth_auto_login_when">Logga in utan att fråga när…</string>
-    <string name="relay_auth_login_as">Logga in som %1$s?</string>
-    <string name="relay_auth_relay_asks">frågar vem du är</string>
     <string name="relay_auth_why_send_dm">Det tar inte emot ditt meddelande till %1$s om du inte loggar in.</string>
     <string name="relay_auth_why_notify_inbox">%1$s får inte veta om ditt svar om du inte loggar in.</string>
     <string name="relay_auth_why_read_outbox">Det levererar inte inlägg från %1$s om du inte loggar in.</string>
@@ -1085,8 +1083,6 @@
     <string name="relay_auth_why_my_own_relay">Det här är ett av dina egna reläer, och det ber alla att logga in.</string>
     <string name="relay_auth_why_other">Det ber alla att logga in. Amethyst kan inte avgöra vad det håller inne med.</string>
     <string name="relay_auth_someone_unloaded">någon du inte laddat in än</string>
-    <string name="relay_auth_remember_relay">Kom ihåg för det här reläet</string>
-    <string name="relay_auth_log_in">Logga in</string>
     <string name="relay_auth_not_now">Inte nu</string>
     <string name="relay_auth_exceptions">Undantag</string>
     <string name="relay_auth_no_exceptions">Inga undantag än. Varje relä följer reglerna ovan.</string>
@@ -5315,14 +5311,6 @@
     <string name="read_from_relay_description">Mängden data i byte som mottogs från detta relä, inklusive filter och händelser</string>
     <string name="read_only_user">Skrivskyddad användare</string>
     <string name="record_a_message_description">Tryck och håll in för att spela in ett meddelande</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Det håller också inne med %1$d annan sak.</item>
-        <item quantity="other">Det håller också inne med %1$d andra saker.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Alltid, alla reläer</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst loggar in som %1$s på varje relä som frågar och slutar fråga dig. Reläer du har blockerat, och de du har ställt in att aldrig logga in på, förblir som de är. Du kan ändra detta under Reläautentisering.</string>
-    <string name="relay_auth_always_everywhere_title">Logga in på alla reläer?</string>
-    <string name="relay_auth_always_log_in">Logga alltid in</string>
     <string name="relay_auth_auto_message_follows">…jag skriver till någon jag följer</string>
     <string name="relay_auth_auto_message_strangers">…jag skriver till någon annan</string>
     <string name="relay_auth_auto_my_relays_and_venues">…det är mitt relä, eller ett rum jag gått med i eller följer</string>
@@ -5333,10 +5321,6 @@
         <item quantity="one">%1$s och %2$d till</item>
         <item quantity="other">%1$s och %2$d till</item>
     </plurals>
-    <string name="relay_auth_never">Aldrig</string>
-    <string name="relay_auth_never_allow_everywhere">Aldrig, alla reläer</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst slutar berätta för reläer att du är %1$s och slutar fråga dig. Vissa reläer kommer att vägra betjäna dig: meddelanden, svar och aviseringar kanske inte går fram. Reläer du har ställt in att alltid logga in på förblir som de är. Du kan ändra detta under Reläautentisering.</string>
-    <string name="relay_auth_never_everywhere_title">Logga aldrig in på något relä?</string>
     <string name="relay_auth_policy_always">Autentisera alltid</string>
     <string name="relay_auth_policy_always_desc">Signera autentiseringsutmaningar för varje relä som begär det</string>
     <string name="relay_auth_policy_custom">Anpassad</string>
@@ -12877,4 +12861,8 @@
         <item quantity="one">%1$d online</item>
         <item quantity="other">%1$d online</item>
     </plurals>
+    <string name="relay_auth_prompt_title">%1$s vill veta vem du är</string>
+    <string name="relay_auth_prompt_always">Logga in på alla reläer</string>
+    <string name="relay_auth_prompt_only_this">Bara det här reläet</string>
+    <string name="relay_auth_prompt_all_accounts">Alla konton</string>
 </resources>

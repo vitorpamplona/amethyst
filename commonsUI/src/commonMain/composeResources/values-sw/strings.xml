@@ -5062,8 +5062,6 @@
     <string name="napplet_connected_app_empty">Bado hakuna programu zilizounganishwa.\n\nProgramu ya wavuti inapounganishwa na ufunguo wako wa Nostr, itaonekana hapa.</string>
     <string name="relay_auth_global_policy">Relay inapouliza wewe ni nani</string>
     <string name="relay_auth_auto_login_when">Ingia bila kuuliza wakati…</string>
-    <string name="relay_auth_login_as">Uingie kama %1$s?</string>
-    <string name="relay_auth_relay_asks">inauliza wewe ni nani</string>
     <string name="relay_auth_why_send_dm">Haitakubali ujumbe wako kwa %1$s usipoingia.</string>
     <string name="relay_auth_why_notify_inbox">%1$s hatapata habari za jibu lako usipoingia.</string>
     <string name="relay_auth_why_read_outbox">Haitatoa machapisho ya %1$s usipoingia.</string>
@@ -5075,8 +5073,6 @@
     <string name="relay_auth_why_my_own_relay">Hii ni mojawapo ya relay zako mwenyewe, na humtaka kila mtu aingie.</string>
     <string name="relay_auth_why_other">Humtaka kila mtu aingie. Amethyst haiwezi kujua inazuia nini.</string>
     <string name="relay_auth_someone_unloaded">mtu ambaye bado hujampakia</string>
-    <string name="relay_auth_remember_relay">Kumbuka kwa relay hii</string>
-    <string name="relay_auth_log_in">Ingia</string>
     <string name="relay_auth_not_now">Si sasa</string>
     <string name="relay_auth_exceptions">Vighairi</string>
     <string name="relay_auth_no_exceptions">Bado hakuna vighairi. Kila relay hufuata kanuni zilizo hapo juu.</string>
@@ -7616,14 +7612,6 @@
     <string name="reaction_choices_remove">Ondoa mwitikio</string>
     <string name="reaction_choices_add">Ongeza miitikio</string>
     <string name="reaction_choices_manage_packs">Pakiti za emoji</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Pia inazuia kitu kingine %1$d.</item>
-        <item quantity="other">Pia inazuia vitu vingine %1$d.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Daima, relay zote</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst itaingia kama %1$s kwenye kila relay inayouliza, na kuacha kuuliza. Relay ulizozuia, na zile ulizoweka zisiingiwe kamwe, hubaki hivyo. Unaweza kubadilisha hili chini ya Kuingia kwenye relay.</string>
-    <string name="relay_auth_always_everywhere_title">Uingie kwenye kila relay?</string>
-    <string name="relay_auth_always_log_in">Ingia daima</string>
     <string name="relay_auth_auto_message_follows">…ninamtumia ujumbe mtu ninayemfuata</string>
     <string name="relay_auth_auto_message_strangers">…ninamtumia ujumbe mtu mwingine yeyote</string>
     <string name="relay_auth_auto_my_relays_and_venues">…ni relay yangu, au chumba nilichojiunga au ninachofuata</string>
@@ -7634,10 +7622,6 @@
         <item quantity="one">%1$s na mwingine %2$d</item>
         <item quantity="other">%1$s na wengine %2$d</item>
     </plurals>
-    <string name="relay_auth_never">Kamwe</string>
-    <string name="relay_auth_never_allow_everywhere">Kamwe, relay zote</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst itaacha kuziambia relay kwamba wewe ni %1$s, na kuacha kuuliza. Baadhi ya relay zitakataa kukuhudumia: ujumbe, majibu na arifa huenda zisifike. Relay ulizoweka ziingiwe daima hubaki hivyo. Unaweza kubadilisha hili chini ya Kuingia kwenye relay.</string>
-    <string name="relay_auth_never_everywhere_title">Usiingie kamwe kwenye relay yoyote?</string>
     <string name="relay_auth_policy_always">Ingia daima</string>
     <string name="relay_auth_policy_always_desc">Kila relay inayouliza.</string>
     <string name="relay_auth_policy_custom">Amua kwa kila relay</string>
@@ -12877,4 +12861,8 @@
         <item quantity="other">siku %1$d</item>
     </plurals>
     <string name="group_poll_invalid">Angalia swali na chaguo: chaguo 2 hadi 10, bila maandishi matupu.</string>
+    <string name="relay_auth_prompt_title">%1$s inataka kujua wewe ni nani</string>
+    <string name="relay_auth_prompt_always">Ingia kwenye relay zote</string>
+    <string name="relay_auth_prompt_only_this">Relay hii tu</string>
+    <string name="relay_auth_prompt_all_accounts">Akaunti zote</string>
 </resources>

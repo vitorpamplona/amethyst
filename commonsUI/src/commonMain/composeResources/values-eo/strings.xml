@@ -5142,8 +5142,6 @@
     <string name="napplet_connected_app_empty">Ankoraŭ neniuj aplikaĵoj konektiĝis.\n\nKiam retaplikaĵo konektiĝos al via Nostr-ŝlosilo, ĝi aperos ĉi tie.</string>
     <string name="relay_auth_global_policy">Kiam relay-o demandas, kiu vi estas</string>
     <string name="relay_auth_auto_login_when">Ensaluti sen demando, kiam…</string>
-    <string name="relay_auth_login_as">Ĉu ensaluti kiel %1$s?</string>
-    <string name="relay_auth_relay_asks">demandas, kiu vi estas</string>
     <string name="relay_auth_why_send_dm">Ĝi ne akceptos vian mesaĝon por %1$s, se vi ne ensalutos.</string>
     <string name="relay_auth_why_notify_inbox">%1$s ne ekscios pri via respondo, se vi ne ensalutos.</string>
     <string name="relay_auth_why_read_outbox">Ĝi ne liveros afiŝojn de %1$s, se vi ne ensalutos.</string>
@@ -5155,8 +5153,6 @@
     <string name="relay_auth_why_my_own_relay">Ĉi tio estas unu el viaj propraj relay-oj, kaj ĝi petas ĉiujn ensaluti.</string>
     <string name="relay_auth_why_other">Ĝi petas ĉiujn ensaluti. Amethyst ne povas scii, kion ĝi retenas.</string>
     <string name="relay_auth_someone_unloaded">iu, kiun vi ankoraŭ ne ŝargis</string>
-    <string name="relay_auth_remember_relay">Memori por ĉi tiu relay-o</string>
-    <string name="relay_auth_log_in">Ensaluti</string>
     <string name="relay_auth_not_now">Ne nun</string>
     <string name="relay_auth_exceptions">Esceptoj</string>
     <string name="relay_auth_no_exceptions">Ankoraŭ neniuj esceptoj. Ĉiu relay-o sekvas la suprajn regulojn.</string>
@@ -7625,14 +7621,6 @@
     <string name="reaction_choices_remove">Forigi reagon</string>
     <string name="reaction_choices_add">Aldoni reagojn</string>
     <string name="reaction_choices_manage_packs">Emoĝiaj pakaĵoj</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Ĝi retenas ankaŭ %1$d alian aferon.</item>
-        <item quantity="other">Ĝi retenas ankaŭ %1$d aliajn aferojn.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Ĉiam, ĉiuj relay-oj</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst ensalutos kiel %1$s al ĉiu relay-o, kiu petas, kaj ĉesos demandi. Relay-oj, kiujn vi blokis, kaj tiuj, kiujn vi agordis al neniama ensaluto, restas tiaj. Vi povas ŝanĝi tion sub Ensaluto al relay-o.</string>
-    <string name="relay_auth_always_everywhere_title">Ĉu ensaluti al ĉiu relay-o?</string>
-    <string name="relay_auth_always_log_in">Ĉiam ensaluti</string>
     <string name="relay_auth_auto_message_follows">…mi skribas al iu, kiun mi sekvas</string>
     <string name="relay_auth_auto_message_strangers">…mi skribas al iu ajn alia</string>
     <string name="relay_auth_auto_my_relays_and_venues">…ĝi estas mia relay-o, aŭ ĉambro, al kiu mi aliĝis aŭ kiun mi sekvas</string>
@@ -7643,10 +7631,6 @@
         <item quantity="one">%1$s kaj %2$d alia</item>
         <item quantity="other">%1$s kaj %2$d aliaj</item>
     </plurals>
-    <string name="relay_auth_never">Neniam</string>
-    <string name="relay_auth_never_allow_everywhere">Neniam, ĉiuj relay-oj</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst ĉesos diri al relay-oj, ke vi estas %1$s, kaj ĉesos demandi. Kelkaj relay-oj rifuzos servi vin: mesaĝoj, respondoj kaj sciigoj eble ne trapasos. Relay-oj, kiujn vi agordis al ĉiama ensaluto, restas tiaj. Vi povas ŝanĝi tion sub Ensaluto al relay-o.</string>
-    <string name="relay_auth_never_everywhere_title">Ĉu neniam ensaluti al iu ajn relay-o?</string>
     <string name="relay_auth_policy_always">Ĉiam ensaluti</string>
     <string name="relay_auth_policy_always_desc">Ĉiu relay-o, kiu petas.</string>
     <string name="relay_auth_policy_custom">Decidi por ĉiu relay-o</string>
@@ -12877,4 +12861,8 @@
         <item quantity="other">%1$d tagoj</item>
     </plurals>
     <string name="group_poll_invalid">Kontrolu la demandon kaj la opciojn: 2 ĝis 10 opcioj, neniu malplena teksto.</string>
+    <string name="relay_auth_prompt_title">%1$s volas scii, kiu vi estas</string>
+    <string name="relay_auth_prompt_always">Ensaluti al ĉiuj relays</string>
+    <string name="relay_auth_prompt_only_this">Nur ĉi tiu relay</string>
+    <string name="relay_auth_prompt_all_accounts">Ĉiuj kontoj</string>
 </resources>

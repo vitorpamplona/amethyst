@@ -4911,8 +4911,6 @@
     <string name="napplet_connected_app_empty">尚未連接任何應用程式。\n\n當網頁應用程式連接到您的 Nostr 金鑰時，它會出現在這裡。</string>
     <string name="relay_auth_global_policy">當中繼詢問您的身分時</string>
     <string name="relay_auth_auto_login_when">在以下情況下無需詢問即登入…</string>
-    <string name="relay_auth_login_as">以 %1$s 身分登入？</string>
-    <string name="relay_auth_relay_asks">詢問您的身分</string>
     <string name="relay_auth_why_send_dm">除非您登入，否則它不會接受您發給 %1$s 的訊息。</string>
     <string name="relay_auth_why_notify_inbox">除非您登入，否則 %1$s 不會得知您的回覆。</string>
     <string name="relay_auth_why_read_outbox">除非您登入，否則它不會提供來自 %1$s 的貼文。</string>
@@ -4924,8 +4922,6 @@
     <string name="relay_auth_why_my_own_relay">這是您自己的中繼之一，它要求所有人登入。</string>
     <string name="relay_auth_why_other">它要求所有人登入。Amethyst 無法得知它隱瞞了什麼。</string>
     <string name="relay_auth_someone_unloaded">某位尚未載入的使用者</string>
-    <string name="relay_auth_remember_relay">為此中繼記住選擇</string>
-    <string name="relay_auth_log_in">登入</string>
     <string name="relay_auth_not_now">暫時不要</string>
     <string name="relay_auth_exceptions">例外</string>
     <string name="relay_auth_no_exceptions">尚無例外。所有中繼都遵循上述規則。</string>
@@ -7339,13 +7335,6 @@
     <string name="reaction_choices_remove">移除回應</string>
     <string name="reaction_choices_add">新增回應</string>
     <string name="reaction_choices_manage_packs">表情符號包</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="other">它還隱瞞了其他 %1$d 項內容。</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">一律，所有中繼</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst 將以 %1$s 的身分登入每個提出要求的中繼，並不再詢問。您封鎖的中繼以及設為永不登入的中繼保持不變。您可以在「中繼登入」中變更此設定。</string>
-    <string name="relay_auth_always_everywhere_title">要登入所有中繼嗎？</string>
-    <string name="relay_auth_always_log_in">一律登入</string>
     <string name="relay_auth_auto_message_follows">…我要傳訊息給我追蹤的人</string>
     <string name="relay_auth_auto_message_strangers">…我要傳訊息給其他任何人</string>
     <string name="relay_auth_auto_my_relays_and_venues">…這是我的中繼，或我加入或追蹤的聊天室</string>
@@ -7355,10 +7344,6 @@
     <plurals name="relay_auth_name_and_n_others">
         <item quantity="other">%1$s 和其他 %2$d 個</item>
     </plurals>
-    <string name="relay_auth_never">永不</string>
-    <string name="relay_auth_never_allow_everywhere">永不，所有中繼</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst 將不再告訴中繼您是 %1$s，也不再詢問。有些中繼會拒絕為您提供服務：訊息、回覆和通知可能無法送達。設為一律登入的中繼保持不變。您可以在「中繼登入」中變更此設定。</string>
-    <string name="relay_auth_never_everywhere_title">要永不登入任何中繼嗎？</string>
     <string name="relay_auth_policy_always">一律登入</string>
     <string name="relay_auth_policy_always_desc">每個提出要求的中繼。</string>
     <string name="relay_auth_policy_custom">依中繼決定</string>
@@ -12349,4 +12334,8 @@
         <item quantity="other">%1$d 天</item>
     </plurals>
     <string name="group_poll_invalid">請檢查問題和選項：2 到 10 個選項，且不能有空文字。</string>
+    <string name="relay_auth_prompt_title">%1$s 想知道您是誰</string>
+    <string name="relay_auth_prompt_always">登入所有中繼</string>
+    <string name="relay_auth_prompt_only_this">僅此中繼</string>
+    <string name="relay_auth_prompt_all_accounts">所有帳號</string>
 </resources>
