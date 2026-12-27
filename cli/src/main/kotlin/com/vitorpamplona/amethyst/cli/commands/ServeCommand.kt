@@ -23,21 +23,28 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.NativeLibrary
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.UnsupportedPlatform
 import com.vitorpamplona.geode.KtorRelay
 import com.vitorpamplona.geode.RelayEngine
 import com.vitorpamplona.geode.RelayInfo
 import com.vitorpamplona.geode.config.RuntimeConfig
 import com.vitorpamplona.geode.config.RuntimeConfigData
+import com.vitorpamplona.geode.config.StaticConfig
 import com.vitorpamplona.geode.grasp.GraspGitHost
 import com.vitorpamplona.quartz.buzz.relay.BuzzMembershipPolicy
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.IRelayPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.VerifyPolicy
+import com.vitorpamplona.quartz.nip01Core.store.IEventStore
 import com.vitorpamplona.quartz.nip01Core.store.sqlite.EventStore
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation.RelayInformationLimitation
 import kotlinx.coroutines.awaitCancellation
 import java.io.File
+import java.nio.file.Files
+import com.vitorpamplona.geode.StoreFactory as RelayStoreFactory
 
 /**
  * `amy serve [--host H] [--port N] [--path P] [--db FILE] [--admin NPUBS]` —
@@ -65,6 +72,9 @@ object ServeCommand {
         |
         |  --max-message-length advertises N as NIP-11 limitation.max_message_length, so a test
         |  can show a client a relay that takes only small events.
+        |
+        |  Where amy has no SQLite library (macOS on Intel), events are kept as files: --db names a
+        |  folder, and without it they go to a temporary one, deleted when the relay stops.
         |
         |  --buzz turns this into a private Buzz workspace relay (NIP-42 required; only members
         |  and NIP-OA-attested agents may read/write). Members = admins + --members.
@@ -133,9 +143,17 @@ object ServeCommand {
         val runtimeConfig = RuntimeConfig(file = null, seed = RuntimeConfigData(info = info))
 
         // In-memory is RelayEngine's default; only build a SQLite store for --db.
+        val hasSqlite = NativeLibrary.SQLITE.isBundled()
+        val temporaryStore = if (hasSqlite || dbFile != null) null else Files.createTempDirectory("amy-serve").toFile()
+        val store =
+            when {
+                !hasSqlite -> fileStore(url, dbFile?.let(::File) ?: checkNotNull(temporaryStore))
+                dbFile != null -> EventStore(dbName = dbFile, relay = url)
+                else -> null
+            }
         val relay =
-            if (dbFile != null) {
-                RelayEngine(url, store = EventStore(dbName = dbFile, relay = url), runtimeConfig = runtimeConfig, policyBuilder = policyBuilder, adminPubkeys = adminPubkeys)
+            if (store != null) {
+                RelayEngine(url, store = store, runtimeConfig = runtimeConfig, policyBuilder = policyBuilder, adminPubkeys = adminPubkeys)
             } else {
                 RelayEngine(url, runtimeConfig = runtimeConfig, policyBuilder = policyBuilder, adminPubkeys = adminPubkeys)
             }
@@ -154,6 +172,7 @@ object ServeCommand {
             Thread {
                 val _ = runCatching { server.stop() }
                 val _ = runCatching { relay.close() }
+                if (temporaryStore?.deleteRecursively() == false) System.err.println("[serve] could not delete $temporaryStore")
             },
         )
 
@@ -175,5 +194,22 @@ object ServeCommand {
 
         // Block until the process is interrupted; the shutdown hook tears down.
         awaitCancellation()
+    }
+
+    /** geode's file store, for a platform with no SQLite library: a relay that works, only slower. */
+    private fun fileStore(
+        url: NormalizedRelayUrl,
+        folder: File,
+    ): IEventStore {
+        if (folder.isFile) {
+            throw UnsupportedPlatform("SQLite has no build for ${NativeLibrary.platform()}, so amy can't open $folder; give --db a folder to keep the events as files")
+        }
+        System.err.println("[serve] SQLite has no build for ${NativeLibrary.platform()}: keeping events as files in $folder")
+        return RelayStoreFactory.open(
+            config = StaticConfig(database = StaticConfig.DatabaseSection(backend = "fs")),
+            relay = url,
+            fullTextSearch = true,
+            dbOverride = folder.absolutePath,
+        )
     }
 }

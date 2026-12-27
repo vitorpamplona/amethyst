@@ -187,6 +187,7 @@ fun runCli(argv: Array<String>): Int {
     val code =
         try {
             globals.error?.let { throw it }
+            rejectDamagedArguments(argv)
             runBlocking { dispatch(globals) }
         } catch (e: BadArgs) {
             Output.error("bad_args", e.message, mapOf("did_you_mean" to e.didYouMean))
@@ -196,10 +197,36 @@ fun runCli(argv: Array<String>): Int {
             Output.error("bad_args", e.message)
         } catch (e: AwaitTimeout) {
             Output.error("timeout", e.message)
+        } catch (e: UnsupportedPlatform) {
+            Output.error("unsupported_platform", e.message)
         } catch (e: Exception) {
             if (Output.isClosed) Output.EXIT_CLOSED else Output.error("runtime", "${e::class.simpleName}: ${e.message}")
+        } catch (e: LinkageError) {
+            // An Error, not an Exception: a native library that isn't there or didn't load.
+            Log.d("Main", "a class or a native library did not load", e)
+            val (error, detail) = NativeLibrary.describe(e)
+            Output.error(error, detail)
         }
     return if (Output.isClosed) Output.EXIT_CLOSED else code
+}
+
+/**
+ * Refuses an argument the JVM could not decode, rather than sign it with U+FFFD where the user typed a
+ * letter. The launchers start Java in a UTF-8 locale; this is for a machine that has none, or for amy's
+ * jars run without a launcher. With a UTF-8 command line a U+FFFD is what the user passed.
+ */
+internal fun rejectDamagedArguments(
+    argv: Array<String>,
+    encoding: String? = System.getProperty("sun.jnu.encoding"),
+) {
+    if (encoding.equals("UTF-8", ignoreCase = true)) return
+    val damaged = argv.indexOfFirst { '\uFFFD' in it }
+    if (damaged >= 0) {
+        throw BadArgs(
+            "argument ${damaged + 1} has characters Java cannot read in this locale ($encoding); " +
+                "set LC_ALL to an installed UTF-8 locale, such as C.UTF-8, or pass the text on stdin or in a file",
+        )
+    }
 }
 
 class AwaitTimeout(
@@ -969,15 +996,7 @@ private fun usageText(): String =
         |  gift unwrap [GIFTWRAP-JSON]                  decrypt + unseal a kind:1059 wrap addressed
         |                                                to the active account.
         |
-        |Blossom blobs (NIP-B7 / BUD-01/02/04):
-        |  blossom upload --server URL FILE             upload a file (authed); prints the blob URL.
-        |          [--mime-type M]
-        |  blossom download URL [--out FILE]            download a blob (public). Accepts a full URL,
-        |  blossom download HASH --server URL            or a HASH plus --server.
-        |  blossom list --server URL [USER]             list a user's blobs (defaults to self)
-        |  blossom delete HASH --server URL             delete a blob you own
-        |  blossom check --server URL HASH[,HASH]       HEAD-check blobs exist (fails if any missing)
-        |  blossom mirror --server URL SOURCE-URL       ask the server to mirror a blob (BUD-04)
+        |${BlossomCommands.USAGE}
         |
         |Custom emoji packs (NIP-30, kind:30030 / 10030):
         |  emoji pack list [USER]                       a user's emoji packs (default self)

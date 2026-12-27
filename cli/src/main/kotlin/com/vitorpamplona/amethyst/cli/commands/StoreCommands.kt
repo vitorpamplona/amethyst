@@ -88,7 +88,7 @@ object StoreCommands {
         )
 
     private suspend fun stat(dataDir: DataDir): Int =
-        when (StoreFactory.backend()) {
+        when (StoreFactory.backend(dataDir.eventsDbFile)) {
             StoreBackend.SQLITE -> sqliteStat(dataDir)
             StoreBackend.FS -> fsStat(dataDir)
         }
