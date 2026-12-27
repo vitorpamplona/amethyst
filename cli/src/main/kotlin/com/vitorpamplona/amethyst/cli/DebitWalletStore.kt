@@ -38,7 +38,7 @@ internal class DebitWalletStore(
 
     private val file = File(dataDir.root, "debits.json")
 
-    fun list(): List<ClinkDebitWalletEntry> = if (file.exists()) CliJson.sparseFiles.decodeFromString(StoreFile.serializer(), file.readText()).debits else emptyList()
+    fun list(): List<ClinkDebitWalletEntry> = readStoredOrNull<StoreFile>(file, "your CLINK debit pointers")?.debits ?: emptyList()
 
     /** The debit named [nameOrId], or the first one when null. */
     fun find(nameOrId: String?): ClinkDebitWalletEntry? {
