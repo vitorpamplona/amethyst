@@ -126,6 +126,7 @@ object ArgNames {
             "up",
             "update",
             "with-edits",
+            "with-inbox",
             "yes",
         )
 

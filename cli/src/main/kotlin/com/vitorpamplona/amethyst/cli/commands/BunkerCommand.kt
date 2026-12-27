@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -46,14 +47,14 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * `amy bunker [--relay URL[,URL…]] [--secret S] [--perms P] [--interactive] [--timeout SECS]`
+ * `amy bunker [RELAY…] [--relay URL[,URL…]] [--with-inbox] [--secret S] [--perms P] [--interactive] [--timeout SECS]`
  *
  * Run a NIP-46 remote signer (a "bunker") for the active LOCAL account
  * (nak's `bunker`), the app's own: the account's
  * [Nip46SignerState][com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46SignerState]
  * with its transport key (so the address does not name the account), its
- * pairing secret, its Connected Apps ledger and its inbox relays (plus
- * `--relay`). Prints a `bunker://…` connection string, then serves kind:24133
+ * pairing secret and its Connected Apps ledger, on the relays given or, with
+ * none, on its inbox relays (`--with-inbox` for both). Prints a `bunker://…` connection string, then serves kind:24133
  * requests until the timeout or an interrupt. [SignerGateConsent] answers the
  * consent dialogs the app would show.
  *
@@ -124,15 +125,17 @@ object BunkerCommand {
     val USAGE: String =
         """
         |Remote signing (NIP-46):
-        |  bunker [RELAY…] [--relay URL[,URL…]]
+        |  bunker [RELAY…] [--relay URL[,URL…]] [--with-inbox]
         |                               run a remote signer for this (local-key) account; prints a
         |    [--secret S] [--timeout SECS]  bunker:// uri and signs requests until interrupt/timeout.
         |    [--perms P] [--interactive]    --perms sign_event:1,nip44_encrypt,… restricts which ops
         |                                    are allowed (rest rejected); --interactive prompts y/N on
         |                                    the terminal for anything not pre-allowed (needs a TTY).
         |                                    Default (neither): approve everything.
-        |                                    Listens on your inbox relays plus those named, under the
-        |                                    account's own bunker transport key and secret (kept).
+        |                                    Listens on the relays named, or on your inbox relays when
+        |                                    none is (--with-inbox: both), under the account's own
+        |                                    bunker transport key and secret (kept). Apps paired with
+        |                                    a nostrconnect:// uri are still answered on their relays.
         |  bunker connect NOSTRCONNECT-URI             act as signer for a client's nostrconnect://
         |    [--perms P] [--interactive] [--timeout SECS]  offer (acks + services; same gating flags)
         |  --dev-transport-self             either form: the account key is the transport key and
@@ -162,8 +165,10 @@ object BunkerCommand {
         val timeoutMs = args.timeoutMsOrNull()
         SignerGate.interactiveTtyError(args)?.let { return it }
         val devSelf = args.bool(DEV_TRANSPORT_SELF)
+        val withInbox = args.bool("with-inbox")
         val named = RawEventSupport.targetRelays(args)
         args.rejectUnknown("secret", "perms")
+        if (withInbox && devSelf) throw BadArgs("--with-inbox does not go with --$DEV_TRANSPORT_SELF, which has no inbox relays")
         val accountError = checkHostable(dataDir)
         if (accountError != null) return accountError
 
@@ -172,7 +177,7 @@ object BunkerCommand {
                 return Output.error("read_only", "bunker host needs a local private key (this account is read-only)")
             }
             ctx.prepare()
-            return if (devSelf) advertiseSelf(ctx, args, named, timeoutMs) else advertiseAccount(ctx, args, named, timeoutMs)
+            return if (devSelf) advertiseSelf(ctx, args, named, timeoutMs) else advertiseAccount(ctx, args, named, withInbox, timeoutMs)
         }
     }
 
@@ -181,11 +186,13 @@ object BunkerCommand {
         ctx: Context,
         args: Args,
         named: Set<NormalizedRelayUrl>,
+        withInbox: Boolean,
         timeoutMs: Long?,
     ): Int {
         val account = ctx.account()
         val state = account.nip46Signer
-        val relays = account.nip65RelayList.inboxFlow.value + named
+        if (named.isEmpty() || withInbox) state.listenAlsoOn(named) else state.listenOnlyOn(named)
+        val relays = state.homeRelays()
         if (relays.isEmpty()) return Output.error("no_relays", "no inbox relays to listen on; pass --relay or run `amy relay inbox add`")
 
         val gate = SignerGate.fromArgs(args, "bunker")
@@ -194,7 +201,6 @@ object BunkerCommand {
         if (gate.gated) state.runGate = Nip46RunGate { client, request -> gate.allows("${client.take(8)}…", request) }
         try {
             args.flag("secret")?.let { account.settings.changeNip46BunkerSecret(it) }
-            state.listenAlsoOn(named)
             state.setEnabled(true)
             // Clients answer the address at once and kind 24133 is ephemeral: print it once the listener is on.
             withTimeoutOrNull(LISTENER_READY_TIMEOUT_MS) { state.subscribedOn.first { it.isNotEmpty() } }

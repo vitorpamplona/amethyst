@@ -26,7 +26,7 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `keys-signers/raw-event-no-client-tag` | amy event signs exactly the tags you gave, without a silent client tag | bug | S | cli |
 | `keys-signers/seal-no-client-tag` | Gift-wrap seals carry no client tag, and unwrapped events have an id matching their tags | bug | S | quartz, cli |
 | `keys-signers/auth-opt-out` | Stop amy revealing your key to every relay: --no-auth per run, and saved policy is obeyed | bug | M | cli, commons |
-| `bunker/switch-relays` | Clients of `amy bunker --relay` are no longer told to move to unrelated public relays | bug | S | commons |
+| `bunker/switch-relays` | Clients of `amy bunker --relay` are no longer told to move to unrelated public relays ✅ | bug | S | commons |
 | `query/strict-user-input` | A user argument that only contains an npub is refused, not resolved to the wrong person | bug | S | cli, quartz |
 | `query/filter-values` | Filters accept npub, note, nevent, naddr and NIP-05 in --author, --id and --tag values | bug | M | commons, cli |
 | `query/fetch-code-mode` | `amy fetch CODE...` honours --relay and filter flags, and takes many codes or stdin | bug | M | cli, commons |
@@ -81,7 +81,7 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `keys-signers/negentropy-auth-retry` | amy sync works against relays that require login | bug | M | quartz, geode |
 | `keys-signers/key-tools` | Fix key validate and add key expand, --logn, compressed keys, key export and batch input | partial | M | quartz, cli |
 | `keys-signers/gift-input-and-verify` | Gift wrap any unsigned event as yourself; unwrap fails on a forged seal; encrypt keeps spaces | partial | M | quartz, cli |
-| `bunker/relays-exclusive` | `amy bunker RELAY...` listens on and advertises exactly the relays you give it | bug | S | commons, cli |
+| `bunker/relays-exclusive` | `amy bunker RELAY...` listens on and advertises exactly the relays you give it ✅ | bug | S | commons, cli |
 | `bunker/state-saved-before-uri` | The bunker address and secret survive a Ctrl-C right after they are printed | bug | S | cli |
 | `bunker/relay-readiness` | `amy bunker` reports each relay's connection and fails when none can be reached | partial | S | cli |
 | `bunker/offer-race` | `amy login --nostrconnect` no longer misses a signer that answers immediately | bug | S | commons, cli |
