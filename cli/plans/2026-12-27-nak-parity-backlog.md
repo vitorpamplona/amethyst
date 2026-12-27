@@ -89,7 +89,7 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `bunker/clients` | List the apps paired with your bunker and revoke one ✅ | missing | S | commons, cli |
 | `bunker/one-time-secret` | Single-use pairing secrets, and a verb to change the bunker's secret or address ✅ | missing | M | commons, cli |
 | `bunker/authorized-clients` | Pre-authorize client keys and accept several secrets at once ✅ | missing | S | commons, cli |
-| `bunker/auth-relay` | Use a bunker whose relay requires login, instead of timing out or hanging | missing | M | commons, cli |
+| `bunker/auth-relay` | Use a bunker whose relay requires login, instead of timing out or hanging ✅ | missing | M | commons, cli |
 | `bunker/per-call-and-ephemeral` | Sign through a bunker URL, or host a bunker for any key, without saving an account | missing | M | cli, commons |
 | `query/relay-to-relay-sync` | `amy sync RELAY_A RELAY_B [filter]` copies what each relay lacks, storing nothing locally | partial | L | quartz, cli |
 | `query/outbox-routing` | `--outbox` reads each author from their own write relays, or tagged people from their inboxes | missing | L | commons, cli |

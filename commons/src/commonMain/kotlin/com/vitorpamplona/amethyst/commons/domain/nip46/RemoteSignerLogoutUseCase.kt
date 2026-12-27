@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.domain.nip46
 
+import com.vitorpamplona.amethyst.commons.relayClient.auth.ClientKeyAuth
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
@@ -57,6 +58,7 @@ object RemoteSignerLogoutUseCase {
                 return false
             }
 
+        val signIn = ClientKeyAuth.on(client).open(remoteSigner.relays, remoteSigner.signer)
         return try {
             withTimeoutOrNull(LOGOUT_TIMEOUT_MS) {
                 remoteSigner.logout()
@@ -68,6 +70,7 @@ object RemoteSignerLogoutUseCase {
             Log.d(TAG, "Remote signer did not take the logout", e)
             false
         } finally {
+            signIn.close()
             remoteSigner.closeSubscription()
         }
     }

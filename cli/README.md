@@ -282,6 +282,8 @@ connect` (amy signs, event authored by nak's key). A scripted nak harness
 under `cli/tests/` is still pending, so treat these as dev-verified, not
 CI-pinned.
 
+A relay that requires a login (NIP-42) is logged in to with the keys NIP-46 already uses there, signed locally: the client key on the login and account side, the bunker's transport key on the hosting side when the relay is not one of the account's own. Neither tells the relay whose signer it is. On an inbox relay of the account (the default without RELAY) the bunker logs in as the account only, since both keys on one connection would name each other; a relay that then shows a key nobody's messages but its own won't pass the bunker its requests, so name another relay for it. A bunker account whose signer does not answer within 45 s fails with `signer_error` (it waits on when the signer sent you to a page).
+
 One bunker runs per account: a second one fails with `already_running`. While it runs, `connect`, `clients`, `forget`, `rotate` and `uri` go to it over a control socket only its owner can open (`~/.amy/<account>/bunker.sock`, or `$XDG_RUNTIME_DIR/amy/` when that path is too long for a socket). With none running they work on the account's files.
 
 Supports `connect` (secret-checked), `get_public_key`, `get_relays`, `sign_event`, `nip04_encrypt/decrypt`, `nip44_encrypt/decrypt`, `ping`, `switch_relays` and `logout`. When a bunker answers with an `auth_url` challenge, amy prints the authorization URL to stderr and keeps waiting for the real response (open the URL in a browser to authorize).

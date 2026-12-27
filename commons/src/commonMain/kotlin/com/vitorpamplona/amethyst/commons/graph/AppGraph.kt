@@ -238,6 +238,7 @@ class AppGraph(
                 signerRelayRouting = signerRelayRouting,
                 remoteSignerAuthPrompts = remoteSignerAuthPrompts,
                 localSignerPort = platform.localSignerPort,
+                clientKeyAuth = authCoordinator,
             )
         }
 

@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.domain.nip46
 
+import com.vitorpamplona.amethyst.commons.relayClient.auth.ClientKeyAuth
 import com.vitorpamplona.crypto.random.SecureRandom
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -130,6 +131,20 @@ object NostrConnectLoginUseCase {
          * is never called and the login fails with [SignerRelaysUnreachableException].
          */
         onListening: ((Set<NormalizedRelayUrl>) -> Unit)? = null,
+        /** Signs in to the signer's relays when they ask; the app's shared client needs its own ([ClientKeyAuth.on]). */
+        clientKeyAuth: ClientKeyAuth = ClientKeyAuth.on(client),
+    ): BunkerLoginResult =
+        clientKeyAuth.open(uriData.relays, uriData.ephemeralSigner).use {
+            awaitSigner(uriData, client, authPrompts, connectTimeoutMs, onAuthUrl, onListening)
+        }
+
+    private suspend fun awaitSigner(
+        uriData: NostrConnectUri,
+        client: INostrClient,
+        authPrompts: RemoteSignerAuthPrompts?,
+        connectTimeoutMs: Long,
+        onAuthUrl: ((String) -> Unit)?,
+        onListening: ((Set<NormalizedRelayUrl>) -> Unit)?,
     ): BunkerLoginResult {
         val connectData =
             waitForConnectRequest(

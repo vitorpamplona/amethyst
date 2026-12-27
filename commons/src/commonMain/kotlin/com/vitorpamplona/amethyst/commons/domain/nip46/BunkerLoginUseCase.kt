@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.domain.nip46
 
+import com.vitorpamplona.amethyst.commons.relayClient.auth.ClientKeyAuth
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerClientMetadata
@@ -46,6 +47,8 @@ object BunkerLoginUseCase {
          * answers to [NostrSignerRemote], which waits 65 s per request and retries once.
          */
         answerTimeoutMs: Long? = null,
+        /** Signs in to the signer's relays when they ask; the app's shared client needs its own ([ClientKeyAuth.on]). */
+        clientKeyAuth: ClientKeyAuth = ClientKeyAuth.on(client),
     ): BunkerLoginResult {
         val remoteSigner =
             NostrSignerRemote.fromBunkerUri(
@@ -65,6 +68,7 @@ object BunkerLoginUseCase {
                 onAuthUrlSettled = authPrompts?.let { prompts -> { url -> prompts.settled(url) } },
             )
         if (remoteSigner.relays.isEmpty()) throw Exception("The bunker address names no relay")
+        val signIn = clientKeyAuth.open(remoteSigner.relays, ephemeralSigner)
         remoteSigner.openSubscription()
 
         val started = TimeSource.Monotonic.markNow()
@@ -92,6 +96,8 @@ object BunkerLoginUseCase {
             // Cancellation included: nobody else holds this signer to close it.
             remoteSigner.closeSubscription()
             throw e
+        } finally {
+            signIn.close()
         }
     }
 }

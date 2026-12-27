@@ -220,6 +220,15 @@ class Nip46SignerState(
     private fun transportSigner(): NostrSignerInternal = NostrSignerInternal(KeyPair(ensureTransportKeyBytes()))
 
     /**
+     * The key this signer answers apps with, while it listens on [relay]: a relay that requires a login
+     * and serves only NIP-46 messages is logged in to with it, so it isn't told whose signer this is.
+     */
+    fun transportKeyOn(relay: NormalizedRelayUrl): NostrSignerInternal? {
+        if (!(settings.nip46SignerEnabled.value || enabledForRun.value) || relay !in listeningRelays.value) return null
+        return parseTransportKey(settings.nip46TransportKey.value)?.let { NostrSignerInternal(KeyPair(it)) }
+    }
+
+    /**
      * All relays the signer listens on: its [homeRelays] plus the ones paired nostrconnect apps picked,
      * which stay listened to whatever the run's relays are, or those apps could not reach it.
      */

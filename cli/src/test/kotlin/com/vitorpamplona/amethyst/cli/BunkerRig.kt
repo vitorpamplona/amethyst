@@ -23,11 +23,19 @@ package com.vitorpamplona.amethyst.cli
 import com.vitorpamplona.geode.KtorRelay
 import com.vitorpamplona.geode.RelayEngine
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.ReqCmd
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.EmptyPolicy
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.FullAuthPolicy
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.IRelayPolicy
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.PolicyResult
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSocket
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip42RelayAuth.RelayAuthEvent
 import com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
@@ -49,12 +57,37 @@ class BunkerRig : AutoCloseable {
     private val http = OkHttpClient()
     val client = NostrClient(BasicOkHttpWebSocket.Builder { _ -> http }, scope)
 
-    fun relay(): String {
-        val relay = KtorRelay(RelayEngine(url = "ws://127.0.0.1:7785/".normalizeRelayUrl()), host = "127.0.0.1", port = 0).start()
+    fun relay(): String = relay { EmptyPolicy }
+
+    /** A relay that requires a login. [loggedIn] collects who did, and [forItsOwnKeyOnly] refuses a REQ for another key's messages. */
+    fun relayWithLogin(
+        loggedIn: MutableSet<HexKey>,
+        forItsOwnKeyOnly: Boolean = true,
+    ): String =
+        relay { url ->
+            object : FullAuthPolicy(url) {
+                override suspend fun authorize(event: RelayAuthEvent) {
+                    loggedIn += event.pubKey
+                }
+
+                override fun accept(cmd: ReqCmd): PolicyResult<ReqCmd> {
+                    val asked = cmd.filters.flatMap { it.tags?.get("p").orEmpty() }
+                    return when {
+                        !isAuthenticated() -> super.accept(cmd)
+                        forItsOwnKeyOnly && asked.any { it !in authenticatedUsers } -> PolicyResult.Rejected("restricted: these are not your messages")
+                        else -> PolicyResult.Accepted(cmd)
+                    }
+                }
+            }
+        }
+
+    private fun relay(policy: (NormalizedRelayUrl) -> IRelayPolicy): String {
+        // The port, and so the address a login must name, is known only once it runs.
+        lateinit var url: NormalizedRelayUrl
+        val relay = KtorRelay(RelayEngine(url = "ws://127.0.0.1:7785/".normalizeRelayUrl(), policyBuilder = { policy(url) }), host = "127.0.0.1", port = 0).start()
         relays += relay
-        return relay.url
-            .normalizeRelayUrl()
-            .url
+        url = relay.url.normalizeRelayUrl()
+        return url.url
     }
 
     /** Starts `amy --json --account [account] [argv]`. */
