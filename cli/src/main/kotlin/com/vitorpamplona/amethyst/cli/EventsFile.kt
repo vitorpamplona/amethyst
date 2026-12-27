@@ -25,11 +25,21 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.store.IEventStore
 import com.vitorpamplona.quartz.nip01Core.store.NdjsonImportExport
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
 import java.io.BufferedInputStream
 import java.io.BufferedReader
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
+import java.nio.file.attribute.PosixFileAttributeView
 import java.util.zip.GZIPInputStream
 
 /**
@@ -56,15 +66,30 @@ class EventsFile private constructor(
         return (if (magic.contentEquals(GZIP_MAGIC)) GZIPInputStream(input, BUFFER) else input).bufferedReader()
     }
 
-    private fun requireEvents() {
-        var number = 0
+    /** Parsed on every core, a chunk at a time: it is half of an import's work. */
+    private suspend fun requireEvents() {
+        var before = 0
         reader().use { reader ->
-            reader.forEachLine { line ->
-                number++
-                if (line.isNotBlank() && runCatching { Event.fromJson(line) }.isFailure) throw BadArgs("$name line $number is not a Nostr event")
+            for (chunk in reader.lineSequence().chunked(CHUNK)) {
+                val bad = chunk.firstBad()
+                if (bad >= 0) throw BadArgs("$name line ${before + bad + 1} is not a Nostr event")
+                before += chunk.size
             }
         }
     }
+
+    private suspend fun List<String>.firstBad(): Int =
+        coroutineScope {
+            val part = CHUNK / PARTS
+            chunked(part)
+                .mapIndexed { index, lines ->
+                    async(Dispatchers.Default) {
+                        val bad = lines.indexOfFirst { it.isNotBlank() && runCatching { Event.fromJson(it) }.isFailure }
+                        if (bad < 0) bad else index * part + bad
+                    }
+                }.awaitAll()
+                .firstOrNull { it >= 0 } ?: -1
+        }
 
     override fun close() {
         if (temporary && !file.delete() && file.exists()) Log.w(TAG) { "could not delete $file" }
@@ -74,13 +99,17 @@ class EventsFile private constructor(
         private const val TAG = "EventsFile"
         private const val STDIN = "-"
         private const val BUFFER = 1 shl 16
+        private const val CHUNK = 4_096
+        private const val PARTS = 8
         private val GZIP_MAGIC = byteArrayOf(0x1f, 0x8b.toByte())
 
-        fun open(source: String): EventsFile {
+        suspend fun open(source: String): EventsFile {
             val events =
                 if (source == STDIN) {
                     // Checked and then imported, so read twice. A temp file is the owner's only.
                     val spool = Files.createTempFile("amy-events", ".ndjson").toFile()
+                    // For a Ctrl-C, which skips [close].
+                    spool.deleteOnExit()
                     EventsFile(spool, "stdin", temporary = true).also { opened ->
                         opened.closeOnFailure { spool.outputStream().use { System.`in`.copyTo(it) } }
                     }
@@ -112,31 +141,55 @@ class EventsFile private constructor(
                 "failed" to stats.failed,
             )
 
-        /** Writes every event of [store] to [target], which is replaced only once the whole of it is written. */
+        /**
+         * Writes every event of [store] to [target]. A file is replaced only once the whole of it is
+         * written, and keeps its permissions; through a link, the file it points to. Anything else (a
+         * fifo, `/dev/null`, `>(gzip)`) is written to as it is.
+         */
         suspend fun export(
             store: IEventStore,
             target: File,
         ): Long {
-            val absolute = target.absoluteFile
-            val folder = absolute.parentFile
-            if (folder == null || !folder.isDirectory) throw BadArgs("no such directory: $folder")
-            val temp = Files.createTempFile(folder.toPath(), ".${target.name}.", ".tmp")
+            if (target.isDirectory) throw BadArgs("$target is a directory")
+            val path = target.absoluteFile.toPath()
+            val exists = Files.exists(path)
+            if (Files.isSymbolicLink(path) && !exists) throw BadArgs("$target is a link to a file that does not exist")
+            if (exists && !Files.isRegularFile(path)) return Files.newBufferedWriter(path, StandardOpenOption.WRITE).use { NdjsonImportExport.export(store, it) }
+            val file = if (exists) path.toRealPath() else path
+            val folder = file.parent
+            if (folder == null || !Files.isDirectory(folder)) throw BadArgs("no such directory: $folder")
+            val temp = Files.createTempFile(folder, ".${file.fileName}.", ".tmp")
             try {
                 val count = Files.newBufferedWriter(temp).use { NdjsonImportExport.export(store, it) }
-                Files.move(temp, absolute.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                if (exists) copyPermissions(file, temp)
+                Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING)
                 return count
             } finally {
                 val _ = Files.deleteIfExists(temp)
             }
         }
 
-        /** Writes every event of [store] to stdout, as bare events. */
+        private fun copyPermissions(
+            from: Path,
+            to: Path,
+        ) {
+            // Null where files have none (Windows).
+            val existing = Files.getFileAttributeView(from, PosixFileAttributeView::class.java) ?: return
+            val _ = Files.setPosixFilePermissions(to, existing.readAttributes().permissions())
+        }
+
+        /** Writes every event of [store] to stdout, as bare events, until its reader leaves. Returns how many. */
         suspend fun exportToStdout(store: IEventStore): Long {
             var count = 0L
-            store.query<Event>(Filter()) { event ->
-                Output.bare(event)
-                count++
-            }
+            val _ =
+                Output.whileOpen {
+                    val running = currentCoroutineContext().job
+                    store.query<Event>(Filter()) { event ->
+                        running.ensureActive()
+                        Output.bare(event)
+                        if (!Output.isClosed) count++
+                    }
+                }
             return count
         }
     }

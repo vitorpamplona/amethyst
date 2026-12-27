@@ -24,10 +24,15 @@ import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** `amy store import` and `store export`: events in and out of the shared store as NDJSON. */
 class StoreImportExportTest {
@@ -72,5 +77,37 @@ class StoreImportExportTest {
             assertContains(refused.stderr, "line 2")
             assertEquals(1, amy("store", "export", "-").stdoutLines.size, "the good line of a broken file was stored")
             assertEquals(2, amy("store", "export", File(home, "none/out").path).exit)
+        }
+
+    /** Replacing the target is for files: a fifo or a device has to be written to, and a link kept. */
+    @Test
+    fun anExportKeepsWhatItsTargetIs() =
+        withSharedAmyHome { home ->
+            val source = File(home, "in.ndjson").apply { writeText(events.joinToString("\n") { it.toJson() }) }
+            assertEquals(0, amy("store", "import", source.path).exit)
+
+            val real = File(home, "real").apply { writeText("old") }
+            Files.setPosixFilePermissions(real.toPath(), PosixFilePermissions.fromString("rw-r--r--"))
+            val link = Files.createSymbolicLink(File(home, "link").toPath(), real.toPath())
+            assertEquals(0, amy("store", "export", link.toString()).exit)
+            assertTrue(Files.isSymbolicLink(link))
+            assertEquals(3, real.readLines().size)
+            assertEquals("rw-r--r--", PosixFilePermissions.toString(Files.getPosixFilePermissions(real.toPath())))
+
+            val fifo = File(home, "fifo")
+            assertEquals(0, ProcessBuilder("mkfifo", fifo.path).start().waitFor())
+            val read = CompletableFuture.supplyAsync { fifo.readLines() }
+            assertEquals(0, amy("store", "export", fifo.path).exit)
+            assertEquals(3, read.get(10, TimeUnit.SECONDS).size)
+            assertFalse(fifo.isFile, "the fifo is still one")
+        }
+
+    @Test
+    fun aVerbThatTakesNothingRefusesWhatItIsGiven() =
+        withSharedAmyHome {
+            for (verb in listOf("stat", "sweep-expired", "scrub", "compact", "reindex-fts")) {
+                assertEquals(2, amy("store", verb, "--dry-run").exit, verb)
+                assertEquals(2, amy("store", verb, "extra").exit, verb)
+            }
         }
 }
