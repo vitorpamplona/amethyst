@@ -456,6 +456,7 @@ fun PersonalServerScreen(
                         maintenanceSections = {
                             PersonalServerMaintenanceSections(
                                 maintenance,
+                                scope,
                                 s.deployment,
                                 providerName,
                                 s.signedInHere,

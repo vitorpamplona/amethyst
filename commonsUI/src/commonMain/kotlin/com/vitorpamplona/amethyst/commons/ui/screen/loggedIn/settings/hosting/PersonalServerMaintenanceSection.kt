@@ -106,6 +106,8 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSe
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.util.formatFileSize
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import kotlin.math.roundToLong
@@ -120,6 +122,11 @@ import kotlin.math.roundToLong
 @Composable
 internal fun PersonalServerMaintenanceSections(
     maintenance: PersonalServerMaintenance,
+    /**
+     * Where the host's jobs run: one that outlives the screen (the account's), so leaving it
+     * halfway through a resize doesn't stop it with the machine off.
+     */
+    jobScope: CoroutineScope,
     deployment: Deployment,
     providerName: String,
     signedInHere: Boolean,
@@ -237,7 +244,7 @@ internal fun PersonalServerMaintenanceSections(
                     onTake = {
                         snapshotJob = Job.Running
                         scope.launch {
-                            snapshotJob = attempt { maintenance.snapshot() }
+                            snapshotJob = attempt { outliving(jobScope) { maintenance.snapshot() } }
                             reloadSnapshots()
                         }
                     },
@@ -285,7 +292,7 @@ internal fun PersonalServerMaintenanceSections(
         Confirm(text = stringRes(Res.string.hosting_restart_text), action = stringRes(Res.string.hosting_restart), onDismiss = { confirmRestart = false }) {
             confirmRestart = false
             restartJob = Job.Running
-            scope.launch { restartJob = attempt { maintenance.reboot() } }
+            scope.launch { restartJob = attempt { outliving(jobScope) { maintenance.reboot() } } }
         }
     }
     confirmDelete?.let { snapshot ->
@@ -293,7 +300,7 @@ internal fun PersonalServerMaintenanceSections(
             confirmDelete = null
             deleting = deleting + snapshot.id
             scope.launch {
-                val result = attempt { maintenance.deleteSnapshot(snapshot.id) }
+                val result = attempt { outliving(jobScope) { maintenance.deleteSnapshot(snapshot.id) } }
                 deleting = deleting - snapshot.id
                 if (result is Job.Failed) snapshotJob = result else deleted = deleted + snapshot.id
                 reloadSnapshots()
@@ -317,7 +324,7 @@ internal fun PersonalServerMaintenanceSections(
             storageJob = Job.Running
             storagePrices = null
             scope.launch {
-                storageJob = attempt { maintenance.growStorage(size) }
+                storageJob = attempt { outliving(jobScope) { maintenance.growStorage(size) } }
                 if (storageJob == Job.Done) onResized()
             }
         }
@@ -332,7 +339,7 @@ internal fun PersonalServerMaintenanceSections(
             dialog = null
             resizeJob = Job.Running
             scope.launch {
-                resizeJob = attempt { maintenance.resize(plan.id) }
+                resizeJob = attempt { outliving(jobScope) { maintenance.resize(plan.id) } }
                 if (resizeJob == Job.Done) {
                     onResized()
                     onResizedPlan()
@@ -343,6 +350,16 @@ internal fun PersonalServerMaintenanceSections(
 }
 
 private enum class MaintenanceDialog { LOGS, SNAPSHOTS, SIZES, STORAGE }
+
+/**
+ * Runs [block] in [scope], which outlives the screen, and waits for it there: closing the screen
+ * ends the wait, not a resize the host is halfway through. A failure comes back here instead of
+ * failing [scope].
+ */
+internal suspend fun <T> outliving(
+    scope: CoroutineScope,
+    block: suspend () -> T,
+): T = scope.async { runCatching { block() } }.await().getOrThrow()
 
 /** The sizes the storage dialog offers: a little, more, a lot more than [current], within what the hosts allow. */
 internal fun storageSteps(current: Int): List<Int> = listOf(10, 50, 100).map { current + it }.filter { it <= PersonalServerMaintenance.MAX_VOLUME_GB }
