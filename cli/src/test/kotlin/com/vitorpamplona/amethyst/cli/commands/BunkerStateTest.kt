@@ -95,7 +95,7 @@ class BunkerStateTest {
         BunkerRig().use { rig ->
             rig.run("init")
             val up = rig.relay()
-            val public = "wss://relay.damus.io/"
+            val public = "wss://relay.example.com/"
             val out = rig.start("bunker", up, "ws://127.0.0.1:1/", public).json()
             assertEquals(listOf(up), out["connected_relays"].map { it.asText() })
             val failed = out["failed_relays"].associate { it["relay"].asText() to it["reason"].asText() }

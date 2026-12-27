@@ -22,7 +22,9 @@ package com.vitorpamplona.amethyst.commons.model.nip46Signer
 
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46PermissionAuthorizer
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppSignerPolicy
+import com.vitorpamplona.amethyst.commons.domain.nip46.FollowSignerRelaysUseCase
 import com.vitorpamplona.amethyst.commons.domain.nip46.NostrConnectLoginUseCase
+import com.vitorpamplona.amethyst.commons.domain.nip46.SignerRelaysAnswer
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -114,6 +116,22 @@ class Nip46SignerSwitchRelaysTest {
                 // Asked again (next launch), it is already home.
                 assertNull(withTimeout(20_000) { app.switchRelays() })
                 app.closeSubscription()
+            } finally {
+                setup.close()
+            }
+        }
+
+    /** The app tries the move on a second connection first, then asks again on the one it works with. */
+    @Test
+    fun anAppThatChecksTheNewRelaysFirstMovesThisSessionToo() =
+        runBlocking(Dispatchers.Default) {
+            val setup = Nip46SignerTestNet(listOf(appRelay, inboxRelay))
+            try {
+                val paired = pairApp(setup)
+                assertEquals(SignerRelaysAnswer.Moved(setOf(inboxRelay)), FollowSignerRelaysUseCase.execute(paired.app))
+                assertEquals(setOf(inboxRelay), paired.app.relays)
+                setup.awaitOwnRelays(paired.coordinate, emptySet())
+                paired.app.closeSubscription()
             } finally {
                 setup.close()
             }

@@ -288,7 +288,7 @@ One bunker runs per account: a second one fails with `already_running`. While it
 
 Supports `connect` (secret-checked), `get_public_key`, `get_relays`, `sign_event`, `nip04_encrypt/decrypt`, `nip44_encrypt/decrypt`, `ping`, `switch_relays` and `logout`. When a bunker answers with an `auth_url` challenge, amy prints the authorization URL to stderr and keeps waiting for the real response (open the URL in a browser to authorize).
 
-A bunker account asks its signer `switch_relays` at most once a day, right after the connect handshake (waiting at most 10 s), and saves a new relay list into `identity.json` for the next run. `amy logoff` sends the signer `logout` before deleting the account (`--offline` skips it).
+A bunker account asks its signer `switch_relays` at most once a day, right after the connect handshake (waiting at most 10 s), and saves a new relay list into `identity.json` for the next run once the signer answered a ping there; when it does not, amy warns and stays on the old relays. `amy logoff` sends the signer `logout` before deleting the account (`--offline` skips it).
 
 Example (two terminals, shared `$HOME`):
 

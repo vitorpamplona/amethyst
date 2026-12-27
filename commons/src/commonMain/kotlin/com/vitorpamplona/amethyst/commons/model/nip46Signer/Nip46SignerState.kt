@@ -172,6 +172,13 @@ class Nip46SignerState(
     /** Clients told to move (`switch_relays`) and the relays each was given, until a request shows it did. */
     private val movingClients = MutableStateFlow<Map<HexKey, Set<NormalizedRelayUrl>>>(emptyMap())
 
+    /**
+     * Clients that moved in this session and the relays each was given. One that asks again is told the
+     * same again: a client that tried the move on a second connection first (as this app does) asks once
+     * more on the one it works with.
+     */
+    private val movedClients = MutableStateFlow<Map<HexKey, Set<NormalizedRelayUrl>>>(emptyMap())
+
     /** Newest-first, in-memory feed of serviced requests, so the UI can show what apps are doing. */
     val activityLog = Nip46ActivityLog(scope)
 
@@ -493,6 +500,9 @@ class Nip46SignerState(
      * for an app already there, or when no home relay would carry the session.
      */
     private suspend fun relaysToMoveTo(clientPubKey: HexKey): Set<NormalizedRelayUrl>? {
+        movedClients.value[clientPubKey]?.let { given ->
+            return (given intersect homeRelays() intersect subscribedRelays.value intersect client.connectedRelaysFlow().value).ifEmpty { null }
+        }
         val session = sessionRelays(clientPubKey)
         val home = homeRelays()
         if (session.isEmpty() || home.containsAll(session)) return null
@@ -543,6 +553,7 @@ class Nip46SignerState(
             val session = sessionRelays(clientPubKey)
             if (session.isEmpty() || relay in session) return@launch
             movingClients.update { it - clientPubKey }
+            movedClients.update { it + (clientPubKey to given) }
             val coordinate = authorizer.coordinateFor(clientPubKey)
             val info = clientStore.load(coordinate) ?: return@launch
             val own = if (inboxRelays.value.containsAll(given)) emptySet() else given.mapTo(LinkedHashSet()) { it.url }

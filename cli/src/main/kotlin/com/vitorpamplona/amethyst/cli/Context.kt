@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.cli
 
+import com.vitorpamplona.amethyst.commons.domain.nip46.FollowSignerRelaysUseCase
+import com.vitorpamplona.amethyst.commons.domain.nip46.SignerRelaysAnswer
 import com.vitorpamplona.quartz.nip42RelayAuth.RelayAuthEvent
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.amethyst.commons.relayClient.auth.BackgroundAuths
@@ -748,7 +750,8 @@ class Context(
      * NIP-46 asks clients to send `switch_relays` once connected, so a signer that moved can say so.
      * amy runs once per command, so it asks at most once a [SWITCH_RELAYS_INTERVAL_SECONDS] and
      * waits [SWITCH_RELAYS_TIMEOUT_MS]: a signer from before the method may never answer it. A
-     * refusal or no answer changes nothing; a new relay list is saved for the next run.
+     * refusal or no answer changes nothing; a new relay list is saved for the next run once the
+     * signer answered there.
      */
     private suspend fun askToSwitchRelays(remote: NostrSignerRemote) {
         val bunker = identity.bunker ?: return
@@ -756,17 +759,26 @@ class Context(
         val checkedAt = bunker.relaysCheckedAt
         if (checkedAt != null && now - checkedAt < SWITCH_RELAYS_INTERVAL_SECONDS) return
 
-        val moved =
-            try {
-                withTimeoutOrNull(SWITCH_RELAYS_TIMEOUT_MS) { remote.switchRelays() }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                System.err.println("[nip46] remote signer did not take switch_relays: ${e.message}")
-                null
+        val relays =
+            when (val answer = FollowSignerRelaysUseCase.execute(remote, SWITCH_RELAYS_TIMEOUT_MS, SWITCH_RELAYS_TIMEOUT_MS)) {
+                SignerRelaysAnswer.Stayed -> {
+                    remote.relays
+                }
+
+                is SignerRelaysAnswer.Moved -> {
+                    System.err.println("[nip46] remote signer moved to ${answer.relays.joinToString { it.url }}")
+                    answer.relays
+                }
+
+                is SignerRelaysAnswer.Unreachable -> {
+                    System.err.println(
+                        "[nip46] warning: the remote signer says it moved to ${answer.relays.joinToString { it.url }}, but does not answer there. " +
+                            "Staying on ${remote.relays.joinToString { it.url }}",
+                    )
+                    remote.relays
+                }
             }
-        if (moved != null) System.err.println("[nip46] remote signer moved to ${moved.joinToString { it.url }}")
-        dataDir.updateBunkerRelays(remote.relays.map { it.url }, now)
+        dataDir.updateBunkerRelays(relays.map { it.url }, now)
     }
 
     /**
