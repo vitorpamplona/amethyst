@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.awaitInterruptedVerb
 import com.vitorpamplona.amethyst.cli.closingOnInterrupt
 import com.vitorpamplona.amethyst.cli.printable
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46RunGate
@@ -246,8 +247,13 @@ object BunkerCommand {
         // Not an account yet: opening it says so, and binding would leave an empty folder of that name.
         if (!dataDir.identityExists()) return Context.open(dataDir).use { Output.error("runtime", "no account") }
         val control = BunkerSocket.claim(dataDir) ?: return running()
-        // A second interrupt, or one that finds the run stuck, still takes the socket file with it.
-        val cleanup = Thread { control.close() }
+        // Given up any earlier, the account could be opened by the next amy while this run still saves it. A
+        // run that is stuck is waited for only so long, and then the socket file goes all the same.
+        val cleanup =
+            Thread {
+                awaitInterruptedVerb()
+                control.close()
+            }
         Runtime.getRuntime().addShutdownHook(cleanup)
         return try {
             held(control)
@@ -376,6 +382,7 @@ object BunkerCommand {
             actions.saveKeys()?.let { return Output.error("runtime", it) }
             options.applyTo(state)
             state.requestListener = log
+            log.start()
             state.startForRun()
             // Clients answer the address at once and kind 24133 is ephemeral: print it once the listener is on.
             withTimeoutOrNull(LISTENER_READY_TIMEOUT_MS) { state.subscribedOn.first { it.isNotEmpty() } }
@@ -509,11 +516,12 @@ object BunkerCommand {
         // Set before the listener starts, and never cleared: see Nip46SignerState.runGate.
         if (gate.gated) state.runGate = Nip46RunGate { client, request -> gate.allows("${client.take(8)}…", request) }
         val actions = BunkerActions(ctx, state, serving = true)
-        val log = BunkerLog(state, full = false)
+        val log = BunkerLog(state, full = false) { restart?.paired(it) }
         val reach = BunkerRelays(ctx.client, offer.relays)
         try {
             actions.saveKeys()?.let { return Output.error("runtime", it) }
             state.requestListener = log
+            log.start()
             state.startForRun()
             val code = actions.connect(uri, offer, reach).print()
             if (code != 0) return code
@@ -551,7 +559,6 @@ object BunkerCommand {
         log: BunkerLog,
         beside: CoroutineScope.() -> Unit = {},
     ) = coroutineScope {
-        log.start()
         beside()
         launch { log.run() }
         if (control != null) launch { BunkerSocket.serve(control, actions::handle) }

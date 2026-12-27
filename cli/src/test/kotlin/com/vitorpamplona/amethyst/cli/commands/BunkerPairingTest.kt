@@ -26,11 +26,14 @@ import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -43,6 +46,76 @@ import kotlin.test.assertTrue
 /** Who gets in to a running bunker, and what its log says about it. */
 class BunkerPairingTest {
     private suspend fun connect(app: NostrSignerRemote) = withTimeout(20_000) { app.connect() }
+
+    /** Every operation of [app], which never paired or no longer is, is refused. */
+    private suspend fun assertRefused(app: NostrSignerRemote) {
+        assertFailsWith<SignerExceptions.ManuallyUnauthorizedException> { ask(app) { sign(TimeUtils.now(), 1, emptyArray(), "hello") } }
+        assertFailsWith<SignerExceptions.ManuallyUnauthorizedException> { ask(app) { nip44Encrypt("x", remotePubkey) } }
+        assertFailsWith<SignerExceptions.ManuallyUnauthorizedException> { ask(app) { nip04Encrypt("x", remotePubkey) } }
+    }
+
+    private suspend fun <T> ask(
+        app: NostrSignerRemote,
+        request: suspend NostrSignerRemote.() -> T,
+    ): T = withTimeout(20_000) { app.request() }
+
+    /** `--dev-transport-self` prints its address before it listens; a ping needs no pairing. */
+    private suspend fun awaitAnswers(app: NostrSignerRemote) =
+        withTimeout(30_000) {
+            while (withTimeoutOrNull(2_000) { app.ping() } == null) delay(100)
+        }
+
+    /** The transport key is public on the relay, so knowing it must not be enough. */
+    @Test
+    fun anAppThatNeverPairedIsRefused(): Unit =
+        BunkerRig().use { rig ->
+            rig.run("init")
+            val relay = rig.relay()
+            for (argv in listOf(emptyArray(), arrayOf("--perms", "sign_event,encrypt"), arrayOf("--one-time"), arrayOf("--dev-transport-self"), arrayOf("--dev-transport-self", "--perms", "sign_event,encrypt"))) {
+                val bunker = rig.start("bunker", "--relay", relay, *argv)
+                val address = bunker.json()["bunker_uri"].asText()
+                runBlocking {
+                    val stranger = rig.app(address)
+                    awaitAnswers(stranger)
+                    assertRefused(stranger)
+                    val app = rig.app(address)
+                    connect(app)
+                    assertEquals(1, rig.sign(app).kind, argv.joinToString(" "))
+                }
+                bunker.interrupt()
+            }
+        }
+
+    @Test
+    fun aForgottenAppIsRefusedUntilItPairsAgain(): Unit =
+        BunkerRig().use { rig ->
+            rig.run("init")
+            val address = rig.start("bunker", rig.relay()).json()["bunker_uri"].asText()
+            val key = KeyPair()
+            runBlocking {
+                val app = rig.app(address, key)
+                connect(app)
+                assertEquals(1, rig.sign(app).kind)
+                rig.run("bunker", "forget", key.pubKey.toNpub())
+                assertRefused(app)
+                connect(app)
+                assertEquals(1, rig.sign(app).kind)
+            }
+        }
+
+    /** The transport is stopped before the socket goes, so the next run finds everything saved. */
+    @Test
+    fun anInterruptedBunkerEndsPromptlyAndFreesTheAccount(): Unit =
+        BunkerRig().use { rig ->
+            rig.run("init")
+            val relay = rig.relay()
+            val bunker = rig.start("bunker", relay)
+            bunker.json()
+            val started = System.nanoTime()
+            bunker.interrupt()
+            assertTrue(System.nanoTime() - started < 8_000_000_000, "it did not wait out the time a stuck run gets")
+            rig.start("bunker", relay).json()
+        }
 
     @Test
     fun aOneTimeAddressPairsOneApp(): Unit =
