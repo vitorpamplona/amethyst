@@ -21,49 +21,50 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.commons.actions.SearchActions
 import com.vitorpamplona.amethyst.commons.search.QueryParser
-import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip50Search.SearchRelayListEvent
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 /**
  * `amy search <user|note> <query>` — NIP-50 full-text search across the
  * caller's configured search relays (kind:10007) or, when none is set,
  * Amethyst's curated default search-relay list.
  *
- * Two subcommands:
- *   * `search user <query>` drains kind:0 metadata events whose content
- *     matches [query] — useful for resolving a partial display name to
- *     an npub before a follow / DM.
+ *   * `search user <query>` finds people: a key or `name@domain` gives that
+ *     person, anything else the kind:0 events that match it, best match first
+ *     ([SearchRanking.profiles]).
  *   * `search note <query>` runs the app's search: the query is parsed the
  *     way the search screen parses it (`from:`, `to:`, `#tag`, `kind:`,
  *     `since:`… become filter fields, the rest is the NIP-50 text), over
  *     every kind the app renders unless the query or `--kind` names a
  *     window (`--kinds` is kept as a silent alias). Built by
- *     [SearchActions.searchNotesFilters], the search screen's builder.
+ *     [SearchActions.searchNotesFilters], the search screen's builder, and
+ *     ranked by [SearchRanking.notes] after the app's client-side pass
+ *     ([SearchActions.keep]: negated terms, `kind:reply`, `kind:media`).
  *
- * Output is the hit set deduped by event id and sorted by `created_at`
- * descending, after the app's client-side pass ([SearchActions.keep]:
- * negated terms, `kind:reply`, `kind:media`).
+ * The hits are ranked as a whole and only then cut to `--limit`.
  */
 object SearchCommand {
     val USAGE: String =
         """
         |Search (NIP-50):
-        |  search user QUERY [--limit N]              search kind:0 profiles (default limit 50)
-        |                    [--timeout SECS]
-        |  search note QUERY [--limit N]              search event content
+        |  search user QUERY [--limit N]              search kind:0 profiles (default limit 50), the
+        |                    [--timeout SECS]          closest names first. An npub, nprofile, hex key
+        |                    [--relay URL[,URL…]]      or name@domain gives that person.
+        |                    [--sort newest]
+        |  search note QUERY [--limit N]              search event content, best match first
         |                    [--kind K[,K…]]           (the app's query syntax: from:, #tag,
         |                    [--timeout SECS]           kind:, since:…; default every kind the
-        |                                              app renders; --kinds is an alias)
-        |                                              uses your kind:10007 search-relay
-        |                                              list, falls back to Amethyst defaults
+        |                    [--relay URL[,URL…]]       app renders; --kinds is an alias)
+        |                    [--sort newest]
+        |
+        |  Asks --relay, else your kind:10007 search-relay list, else Amethyst's defaults. A note
+        |  query with from: asks the write relays of those authors instead, where they support
+        |  search. --sort newest orders by date instead of --sort relevance.
         """.trimMargin()
 
     suspend fun dispatch(
@@ -82,6 +83,21 @@ object SearchCommand {
                 ),
         )
 
+    /** The flags both searches take. */
+    private class Options(
+        args: Args,
+    ) {
+        val limit = args.intFlag("limit", 50, min = 0)
+        val timeoutMs = args.timeoutMs(8)
+        val relays = RawEventSupport.relayFlag(args)
+        val newestFirst =
+            when (val sort = args.flag("sort")) {
+                null, "relevance" -> false
+                "newest" -> true
+                else -> throw BadArgs("--sort expects relevance or newest, got '$sort'")
+            }
+    }
+
     private suspend fun searchUsers(
         dataDir: DataDir,
         rest: Array<String>,
@@ -89,37 +105,25 @@ object SearchCommand {
         val args = Args(rest)
         val given = args.firstPositionals(1, "search user <query> [--limit N] [--timeout SECS]")
         val query = given[0]
-        val limit = args.longFlag("limit", 50L, min = 0).toInt()
-        val timeoutMs = args.timeoutMs(8)
+        val options = Options(args)
         args.rejectUnknown()
+        if (query.isBlank()) return Output.error("bad_args", "query must not be blank")
 
-        val filter =
-            SearchActions.searchProfilesFilter(query, limit)
-                ?: return Output.error("bad_args", "query must not be blank")
-
-        return runSearch(dataDir, query, listOf(filter), timeoutMs) { events ->
-            events
-                .mapNotNull { it as? MetadataEvent }
-                // Dedup by pubkey, not event id — multiple relays may return
-                // different kind:0 revisions for the same author; keep only
-                // the freshest. Matches the App Functions adapter so amy
-                // and Gemini surface the same profile count for a query.
-                .sortedByDescending { it.createdAt }
-                .distinctBy { it.pubKey }
-                .map { ev ->
-                    val parsed =
-                        try {
-                            CliJson.parse(ev.content)
-                        } catch (_: Exception) {
-                            null
-                        }
+        Context.openOrAnonymous(dataDir).use { ctx ->
+            ctx.prepare()
+            val found = SearchLoader(ctx).users(query, options.relays, options.limit, options.timeoutMs, options.newestFirst)
+            return emit(
+                query,
+                found.asked,
+                found.events.map { ev ->
                     mapOf(
                         "event_id" to ev.id,
                         "pubkey" to ev.pubKey,
                         "created_at" to ev.createdAt,
-                        "metadata" to (parsed ?: emptyMap<String, Any?>()),
+                        "metadata" to (CliJson.parseOrNull(ev.content) ?: emptyMap<String, Any?>()),
                     )
-                }
+                },
+            )
         }
     }
 
@@ -130,20 +134,20 @@ object SearchCommand {
         val args = Args(rest)
         val given = args.firstPositionals(1, "search note <query> [--limit N] [--timeout SECS] [--kind K[,K…]]")
         val query = given[0]
-        val limit = args.longFlag("limit", 50L, min = 0).toInt()
-        val timeoutMs = args.timeoutMs(8L)
+        val options = Options(args)
         // `--kinds` is an older spelling of `--kind`.
         val kindList = (args.kindListFlag("kind") + args.kindListFlag("kinds")).distinct().ifEmpty { null }
         args.rejectUnknown()
 
-        val parsed = QueryParser.parse(query)
-        val filters = SearchActions.searchNotesFilters(parsed, kinds = kindList, limit = limit)
-        if (filters.isEmpty()) return Output.error("bad_args", "query must not be blank or name nothing a relay can search")
-
-        return runSearch(dataDir, query, filters, timeoutMs) { events ->
-            SearchActions
-                .keep(events, parsed, kindList)
-                .map { ev ->
+        Context.openOrAnonymous(dataDir).use { ctx ->
+            ctx.prepare()
+            val found =
+                SearchLoader(ctx).notes(QueryParser.parse(query), kindList, options.relays, options.limit, options.timeoutMs, options.newestFirst)
+                    ?: return Output.error("bad_args", "query must not be blank or name nothing a relay can search")
+            return emit(
+                query,
+                found.asked,
+                found.events.map { ev ->
                     mapOf(
                         "event_id" to ev.id,
                         "author" to ev.pubKey,
@@ -151,60 +155,24 @@ object SearchCommand {
                         "created_at" to ev.createdAt,
                         "content" to ev.content,
                     )
-                }
-        }
-    }
-
-    private suspend fun runSearch(
-        dataDir: DataDir,
-        query: String,
-        filters: List<Filter>,
-        timeoutMs: Long,
-        render: (List<Event>) -> List<Map<String, Any?>>,
-    ): Int {
-        Context.openOrAnonymous(dataDir).use { ctx ->
-            ctx.prepare()
-            val relays =
-                SearchActions.resolveSearchRelays(
-                    signer = ctx.signer,
-                    currentList = loadOwnSearchList(ctx),
-                )
-            if (relays.isEmpty()) {
-                return Output.error("no_relays", "no search relays available (no kind:10007 and DefaultSearchRelayList is empty?)")
-            }
-
-            val received = ctx.drain(relays.associateWith { filters }, timeoutMs)
-            val deduped =
-                received
-                    .map { it.second }
-                    .distinctBy { it.id }
-                    .sortedByDescending { it.createdAt }
-
-            Output.emit(
-                mapOf(
-                    "query" to query,
-                    "queried_relays" to relays.map { it.url },
-                    "match_count" to deduped.size,
-                    "results" to render(deduped),
-                ),
+                },
             )
-            return 0
         }
     }
 
-    /**
-     * Pull the caller's own kind:10007 from the local store. Returns null
-     * when amy has never observed one — caller falls back to
-     * [com.vitorpamplona.amethyst.commons.defaults.DefaultSearchRelayList]
-     * via [SearchActions.resolveSearchRelays].
-     */
-    private suspend fun loadOwnSearchList(ctx: Context): SearchRelayListEvent? =
-        ctx.store
-            .query<Event>(
-                Filter(
-                    authors = listOf(ctx.identity.pubKeyHex),
-                    kinds = listOf(SearchRelayListEvent.KIND),
-                    limit = 1,
-                ),
-            ).firstOrNull() as? SearchRelayListEvent
+    private fun emit(
+        query: String,
+        asked: Set<NormalizedRelayUrl>,
+        results: List<Map<String, Any?>>,
+    ): Int {
+        Output.emit(
+            mapOf(
+                "query" to query,
+                "queried_relays" to asked.map { it.url },
+                "match_count" to results.size,
+                "results" to results,
+            ),
+        )
+        return 0
+    }
 }
