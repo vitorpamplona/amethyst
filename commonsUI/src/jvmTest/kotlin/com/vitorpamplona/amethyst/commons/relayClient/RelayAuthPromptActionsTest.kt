@@ -64,9 +64,9 @@ class RelayAuthPromptActionsTest {
         assertEquals(listOf("always all=false", "this relay", "not now", "settings"), answers)
     }
 
-    /** Naming the user's other accounts to every relay is theirs to ask for, so the box starts empty. */
+    /** Naming the user's other accounts to every relay is theirs to ask for, so the switch starts off. */
     @Test
-    fun otherAccountsAreIncludedOnlyWhenTicked() {
+    fun otherAccountsAreIncludedOnlyWhenTurnedOn() {
         show(hasOtherAccounts = true)
         compose.onNodeWithText(ALL_ACCOUNTS).assertIsOff()
 

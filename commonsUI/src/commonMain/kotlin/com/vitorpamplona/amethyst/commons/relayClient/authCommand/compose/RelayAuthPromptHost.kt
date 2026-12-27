@@ -32,9 +32,9 @@ import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -174,7 +174,7 @@ fun RelayAuthPromptHost(
             if (savedAccounts == null) sessionManager.localPreferences.allSavedAccounts()
         }
 
-        // Keyed, so a box ticked for one relay is not still ticked for the next.
+        // Keyed, so a switch turned on for one relay is not still on for the next.
         key(prompt) {
             RelayAuthPromptDialog(
                 prompt = prompt,
@@ -326,18 +326,19 @@ internal fun RelayAuthPromptActions(
                     Modifier
                         .padding(bottom = 4.dp)
                         .clip(MaterialTheme.shapes.small)
-                        .toggleable(value = allAccounts, role = Role.Checkbox, onValueChange = { allAccounts = it })
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                        .toggleable(value = allAccounts, role = Role.Switch, onValueChange = { allAccounts = it })
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Checkbox(checked = allAccounts, onCheckedChange = null)
                 Text(
                     text = stringRes(Res.string.relay_auth_prompt_all_accounts),
+                    modifier = Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.bodyMedium,
                     // Without it the dialog's button colour applies, and the label reads as a link.
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Switch(checked = allAccounts, onCheckedChange = null)
             }
         }
         Button(
