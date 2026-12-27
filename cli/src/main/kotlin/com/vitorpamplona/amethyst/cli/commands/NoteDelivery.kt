@@ -53,6 +53,9 @@ import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 /**
@@ -270,7 +273,7 @@ class NoteDelivery private constructor(
         val relays = route(ctx, notes, mined.event) + extraRelays
         if (relays.isEmpty()) return RawEventSupport.noRelays()
         val post = ScheduledPostTemplates.post(mined.event, relays, emptyList(), at)
-        ScheduledCommands.store(ctx.dataDir).add(post)
+        ScheduledCommands.save(ctx.dataDir, post)
         Output.emit(describe(mined, fields) + mapOf("scheduled_id" to post.id, "publish_at" to at, "relays" to post.relayUrls, "published" to false) + after())
         return 0
     }
@@ -295,7 +298,7 @@ class NoteDelivery private constructor(
         routed.firstOrNull { (wrap, relays) -> relays.isEmpty() && wrap.recipientPubKey() in to }?.let { (wrap, _) ->
             return Output.error("no_dm_relays", "no DM relays known for ${wrap.recipientPubKey()}; nothing was sent")
         }
-        val results = routed.map { (wrap, relays) -> wrap to ctx.publish(wrap, relays) }
+        val results = coroutineScope { routed.map { (wrap, relays) -> async { wrap to ctx.publish(wrap, relays) } }.awaitAll() }
         val delivered = results.associate { (wrap, ack) -> wrap.recipientPubKey().orEmpty() to ack.values.any { it.accepted } }
         if (delivered.none { (user, ok) -> ok && user in to }) {
             return Output.error("rejected", "no relay took the note for any recipient")
@@ -439,19 +442,7 @@ class NoteDelivery private constructor(
             ctx: Context,
             template: EventTemplate<out Event>,
         ) {
-            val ids =
-                template.tags
-                    .filter { it.size > 1 && it[0] in CITING && it[1].length == 64 }
-                    .map { it[1] }
-                    .distinct()
-            if (ids.isEmpty()) return
-            val stored = ctx.store.query<Event>(Filter(ids = ids))
-            val unknown = ids - stored.mapTo(HashSet()) { it.id }
-            if (stored.any { it.sig.isEmpty() } || (unknown.isNotEmpty() && PrivateNotes.all(ctx, 0, fetch = false).any { it.id in unknown })) {
-                throw CliFailure("private_note", "this would name a private note in public; --private keeps it among its people")
-            }
+            PrivateNotes.refuseCitations(ctx, template.tags, template.content)
         }
-
-        private val CITING = setOf("e", "E", "q")
     }
 }
