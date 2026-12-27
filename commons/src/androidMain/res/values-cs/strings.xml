@@ -2,4 +2,30 @@
 <resources>
     <string name="browser_address_hint">Hledat nebo zadat adresu</string>
     <string name="napplet_untitled">Nepojmenovaný nApplet</string>
+    <string name="browser_file_chooser_title">Vyberte soubor</string>
+    <string name="browser_file_chooser_unavailable">Žádná aplikace nemůže vybrat soubor</string>
+    <string name="browser_link_copied">Odkaz zkopírován</string>
+    <string name="browser_no_other_browser">Není nainstalován žádný jiný prohlížeč</string>
+    <string name="browser_download_started">Stahování %1$s…</string>
+    <string name="browser_download_saved">%1$s uloženo do složky Stažené</string>
+    <string name="browser_download_failed">%1$s se nepodařilo stáhnout</string>
+    <string name="browser_share_chooser">Sdílet</string>
+    <string name="browser_site_data_cleared">Data webu byla vymazána</string>
+    <string name="browser_fullscreen_notice">%1$s je na celé obrazovce. Ukončíte ji přejetím od okraje nebo tlačítkem Zpět.</string>
+    <string name="browser_permission_camera">Používat vaši kameru</string>
+    <string name="browser_permission_microphone">Používat váš mikrofon</string>
+    <string name="browser_permission_location">Znát vaši přibližnou polohu</string>
+    <string name="browser_permission_system_denied">Amethyst k tomu nemá oprávnění systému Android. Povolte ho v nastavení systému.</string>
+    <string name="browser_permission_ask">Zeptat se</string>
+    <string name="browser_permission_allowed">Povoleno</string>
+    <string name="browser_permission_blocked">Blokováno</string>
+    <string name="browser_permission_section">Oprávnění webu</string>
+    <string name="browser_ctx_open_new_window">Otevřít v novém okně</string>
+    <string name="browser_ctx_copy_link">Kopírovat adresu odkazu</string>
+    <string name="browser_ctx_share_link">Sdílet odkaz</string>
+    <string name="browser_ctx_download_image">Stáhnout obrázek</string>
+    <string name="browser_ctx_copy_image_link">Kopírovat adresu obrázku</string>
+    <string name="browser_home_shortcut_unsupported">Váš spouštěč nepodporuje zkratky</string>
+    <string name="browser_renderer_gone">Tato stránka přestala fungovat</string>
+    <string name="browser_renderer_gone_reload">Obnovit</string>
 </resources>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address_hint">Sök eller ange adress</string>
+    <string name="napplet_untitled">Namnlös nApplet</string>
+    <string name="browser_file_chooser_title">Välj en fil</string>
+    <string name="browser_file_chooser_unavailable">Det finns ingen app som kan välja en fil</string>
+    <string name="browser_link_copied">Länken kopierad</string>
+    <string name="browser_no_other_browser">Ingen annan webbläsare är installerad</string>
+    <string name="browser_download_started">Laddar ner %1$s…</string>
+    <string name="browser_download_saved">%1$s sparades i Hämtade filer</string>
+    <string name="browser_download_failed">Kunde inte ladda ner %1$s</string>
+    <string name="browser_share_chooser">Dela</string>
+    <string name="browser_site_data_cleared">Webbplatsdata har rensats</string>
+    <string name="browser_fullscreen_notice">%1$s visas i helskärm. Svep från en kant eller tryck på Bakåt för att avsluta.</string>
+    <string name="browser_permission_camera">Använda din kamera</string>
+    <string name="browser_permission_microphone">Använda din mikrofon</string>
+    <string name="browser_permission_location">Veta din ungefärliga plats</string>
+    <string name="browser_permission_system_denied">Amethyst saknar Androids behörighet för detta. Tillåt det i systeminställningarna.</string>
+    <string name="browser_permission_ask">Fråga</string>
+    <string name="browser_permission_allowed">Tillåten</string>
+    <string name="browser_permission_blocked">Blockerad</string>
+    <string name="browser_permission_section">Webbplatsbehörigheter</string>
+    <string name="browser_ctx_open_new_window">Öppna i nytt fönster</string>
+    <string name="browser_ctx_copy_link">Kopiera länkadress</string>
+    <string name="browser_ctx_share_link">Dela länk</string>
+    <string name="browser_ctx_download_image">Ladda ner bild</string>
+    <string name="browser_ctx_copy_image_link">Kopiera bildadress</string>
+    <string name="browser_home_shortcut_unsupported">Din startapp stöder inte genvägar</string>
+    <string name="browser_renderer_gone">Den här sidan slutade fungera</string>
+    <string name="browser_renderer_gone_reload">Ladda om</string>
+</resources>

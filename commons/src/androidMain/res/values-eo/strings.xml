@@ -2,4 +2,30 @@
 <resources>
     <string name="browser_address_hint">Serĉi aŭ enigi adreson</string>
     <string name="napplet_untitled">Sennoma nApplet</string>
+    <string name="browser_file_chooser_title">Elektu dosieron</string>
+    <string name="browser_file_chooser_unavailable">Neniu aplikaĵo povas elekti dosieron</string>
+    <string name="browser_link_copied">Ligilo kopiita</string>
+    <string name="browser_no_other_browser">Neniu alia retumilo estas instalita</string>
+    <string name="browser_download_started">Elŝutado de %1$s…</string>
+    <string name="browser_download_saved">%1$s konservita en Elŝutoj</string>
+    <string name="browser_download_failed">Ne eblis elŝuti %1$s</string>
+    <string name="browser_share_chooser">Kunhavigi</string>
+    <string name="browser_site_data_cleared">Retejaj datumoj forigitaj</string>
+    <string name="browser_fullscreen_notice">%1$s estas plenekrana. Por eliri, glitu de rando aŭ premu Reen.</string>
+    <string name="browser_permission_camera">Uzi vian kameraon</string>
+    <string name="browser_permission_microphone">Uzi vian mikrofonon</string>
+    <string name="browser_permission_location">Scii vian proksimuman lokon</string>
+    <string name="browser_permission_system_denied">Amethyst ne havas la permeson de Android por tio. Permesu ĝin en la sistemaj agordoj.</string>
+    <string name="browser_permission_ask">Demandi</string>
+    <string name="browser_permission_allowed">Permesita</string>
+    <string name="browser_permission_blocked">Blokita</string>
+    <string name="browser_permission_section">Permesoj de retejoj</string>
+    <string name="browser_ctx_open_new_window">Malfermi en nova fenestro</string>
+    <string name="browser_ctx_copy_link">Kopii la adreson de la ligilo</string>
+    <string name="browser_ctx_share_link">Kunhavigi la ligilon</string>
+    <string name="browser_ctx_download_image">Elŝuti la bildon</string>
+    <string name="browser_ctx_copy_image_link">Kopii la adreson de la bildo</string>
+    <string name="browser_home_shortcut_unsupported">Via lanĉilo ne subtenas ŝparvojojn</string>
+    <string name="browser_renderer_gone">Ĉi tiu paĝo ĉesis funkcii</string>
+    <string name="browser_renderer_gone_reload">Reŝargi</string>
 </resources>

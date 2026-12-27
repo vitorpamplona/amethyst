@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">Ogiltig nApplet.</string>
+    <string name="napplet_webview_too_old">Enhetens WebView är för gammal för att köra nApplets säkert.</string>
+    <string name="napplet_action_published">”%1$s” publicerade ett inlägg som dig</string>
+    <string name="napplet_action_uploaded">”%1$s” laddade upp en fil</string>
+    <string name="napplet_action_paid">”%1$s” gjorde en betalning</string>
+    <string name="napplet_unavailable_title">Kunde inte ladda ”%1$s”</string>
+    <string name="napplet_unavailable_subtitle">Utgivarens servrar kan vara offline, eller så är du inte ansluten. Du kan försöka igen.</string>
+    <string name="napplet_unavailable_retry">Försök igen</string>
+    <string name="napplet_console_load_error">Det gick inte att ladda (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">Inte laddad: Tor är inte tillgängligt för den här sidan ännu. Försök igen om en stund.</string>
+</resources>

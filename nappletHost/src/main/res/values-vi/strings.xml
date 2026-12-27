@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">nApplet không hợp lệ.</string>
+    <string name="napplet_webview_too_old">WebView của thiết bị này quá cũ để chạy nApplet an toàn.</string>
+    <string name="napplet_action_published">“%1$s” đã đăng một ghi chú với tư cách bạn</string>
+    <string name="napplet_action_uploaded">“%1$s” đã tải lên một tệp</string>
+    <string name="napplet_action_paid">“%1$s” đã thực hiện một khoản thanh toán</string>
+    <string name="napplet_unavailable_title">Không thể tải “%1$s”</string>
+    <string name="napplet_unavailable_subtitle">Máy chủ của nhà phát hành có thể đang ngoại tuyến, hoặc bạn chưa kết nối. Bạn có thể thử lại.</string>
+    <string name="napplet_unavailable_retry">Thử lại</string>
+    <string name="napplet_console_load_error">Tải không thành công (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">Chưa tải: Tor chưa sẵn sàng cho trang này. Hãy thử lại sau giây lát.</string>
+</resources>

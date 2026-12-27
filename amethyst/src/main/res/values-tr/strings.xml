@@ -162,4 +162,71 @@
     <string name="relay_move_notification_copying">%1$s adresine kopyalanıyor</string>
     <string name="relay_move_notification_checking">%1$s kontrol ediliyor…</string>
     <string name="relay_move_notification_pause">Duraklat</string>
+    <string name="always_on_notif_tile_label">Bildirim hizmeti</string>
+    <string name="share_target_as_highlight">Yeni Vurgu</string>
+    <string name="share_target_as_picture">Yeni Resim</string>
+    <string name="share_target_as_short_video">Yeni Kısa Video</string>
+    <string name="share_target_as_video">Yeni Video</string>
+    <string name="share_target_scan_qr">QR kodu tara</string>
+    <string name="shortcut_scan_qr_short">QR tara</string>
+    <string name="shortcut_scan_qr_long">QR kodu tara</string>
+    <string name="always_on_notif_hide_details">Ayrıntıları gizle</string>
+    <string name="always_on_notif_show_details">Ayrıntıları göster</string>
+    <string name="always_on_notif_tile_subtitle_off">Kapalı</string>
+    <string name="always_on_notif_tile_subtitle_on">Açık</string>
+    <string name="blossom_sync_cancel">İptal</string>
+    <string name="blossom_sync_channel_description">Dosyalarınız Blossom sunucularınız arasında kopyalanırken ilerlemeyi gösterir.</string>
+    <string name="blossom_sync_channel_name">Blossom eşitlemesi</string>
+    <string name="pow_notification_channel_description">NIP-13 iş kanıtı hâlâ hesaplanan gönderileri gösterir; böylece uygulamadan ayrıldıktan sonra da tamamlanabilirler.</string>
+    <string name="pow_notification_channel_name">İş kanıtı madenciliği</string>
+    <string name="pow_notification_send_without_pow">Şimdi gönder</string>
+    <string name="blossom_syncing">Dosyalarınız sunucular arasında kopyalanıyor…</string>
+    <plurals name="pow_mining_job">
+        <item quantity="one">%1$s • %2$d bit hesaplanıyor</item>
+        <item quantity="other">%1$s • %2$d bit hesaplanıyor</item>
+    </plurals>
+    <plurals name="pow_mining_progress">
+        <item quantity="one">İş kanıtı hesaplanıyor… (sırada %1$d gönderi)</item>
+        <item quantity="other">İş kanıtı hesaplanıyor… (sırada %1$d gönderi)</item>
+    </plurals>
+    <string name="pow_mining_title">İş kanıtı hesaplanıyor</string>
+    <string name="pow_notification_sending">Relay\'lere gönderiliyor…</string>
+    <string name="pow_notification_cancel_all">İptal</string>
+    <string name="front_page_print_channel_name">The Observer baskısı</string>
+    <string name="front_page_print_channel_description">The Observer basılırken gösterilir; böylece uygulamadan ayrıldıktan sonra da tamamlanabilir.</string>
+    <string name="front_page_print_cancel">İptal</string>
+    <string name="front_page_print_title">The Observer basılıyor</string>
+    <string name="front_page_print_step_probe">Sıralamanız kontrol ediliyor</string>
+    <string name="front_page_print_step_pull">Masalar okunuyor · %1$d / %2$d</string>
+    <string name="front_page_print_step_write">Yazılıyor</string>
+    <string name="front_page_print_step_fix">Sayfa düzeltiliyor</string>
+    <string name="front_page_print_step_check">Alıntılar, resimler ve bağlantılar kontrol ediliyor</string>
+    <string name="front_page_print_step_publish">Observer\'ınız yayınlanıyor</string>
+    <string name="pow_time_left">≈ %1$s kaldı</string>
+    <string name="pow_time_left_soon">her an bitebilir</string>
+    <string name="pow_estimate_instant">&lt;1 sn</string>
+    <plurals name="pow_estimate_seconds">
+        <item quantity="one">%1$d saniye</item>
+        <item quantity="other">%1$d saniye</item>
+    </plurals>
+    <plurals name="pow_estimate_minutes">
+        <item quantity="one">%1$d dakika</item>
+        <item quantity="other">%1$d dakika</item>
+    </plurals>
+    <plurals name="pow_estimate_hours">
+        <item quantity="one">%1$d saat</item>
+        <item quantity="other">%1$d saat</item>
+    </plurals>
+    <plurals name="pow_estimate_days">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d gün</item>
+    </plurals>
+    <string name="pow_kind_report">Rapor</string>
+    <string name="health_connect_rationale_activity_label">Health Connect ve Amethyst</string>
+    <string name="pow_kind_chat_message">Sohbet mesajı</string>
+    <string name="napplet_cap_signer">Şifreleme</string>
+    <string name="napplet_cap_outbox">Giden kutusu</string>
+    <string name="napplet_cap_fs">Dosyalar</string>
+    <string name="napplet_cap_common">Sosyal eylemler</string>
+    <string name="napplet_cap_intent">Diğer uygulamaları açma</string>
 </resources>

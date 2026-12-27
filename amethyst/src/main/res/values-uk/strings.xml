@@ -164,4 +164,83 @@
     <string name="relay_move_notification_copying">Копіюємо на %1$s</string>
     <string name="relay_move_notification_checking">Перевіряємо %1$s…</string>
     <string name="relay_move_notification_pause">Призупинити</string>
+    <string name="always_on_notif_tile_label">Служба сповіщень</string>
+    <string name="share_target_as_highlight">Нове виділення</string>
+    <string name="share_target_as_picture">Нове зображення</string>
+    <string name="share_target_as_short_video">Нове коротке відео</string>
+    <string name="share_target_as_video">Нове відео</string>
+    <string name="share_target_scan_qr">Сканувати QR-код</string>
+    <string name="shortcut_scan_qr_short">Сканувати QR</string>
+    <string name="shortcut_scan_qr_long">Сканувати QR-код</string>
+    <string name="always_on_notif_hide_details">Приховати подробиці</string>
+    <string name="always_on_notif_show_details">Показати подробиці</string>
+    <string name="always_on_notif_tile_subtitle_off">Вимкнено</string>
+    <string name="always_on_notif_tile_subtitle_on">Увімкнено</string>
+    <string name="blossom_sync_cancel">Скасувати</string>
+    <string name="blossom_sync_channel_description">Показує перебіг копіювання ваших файлів між вашими серверами Blossom.</string>
+    <string name="blossom_sync_channel_name">Синхронізація Blossom</string>
+    <string name="pow_notification_channel_description">Показує дописи, для яких ще обчислюється доказ роботи NIP-13, щоб це могло завершитися після виходу із застосунку.</string>
+    <string name="pow_notification_channel_name">Обчислення доказу роботи</string>
+    <string name="pow_notification_send_without_pow">Надіслати зараз</string>
+    <string name="blossom_syncing">Копіювання ваших файлів між серверами…</string>
+    <plurals name="pow_mining_job">
+        <item quantity="one">%1$s • обчислення, %2$d біт</item>
+        <item quantity="few">%1$s • обчислення, %2$d біти</item>
+        <item quantity="many">%1$s • обчислення, %2$d бітів</item>
+        <item quantity="other">%1$s • обчислення, %2$d біта</item>
+    </plurals>
+    <plurals name="pow_mining_progress">
+        <item quantity="one">Обчислення доказу роботи… (%1$d допис у черзі)</item>
+        <item quantity="few">Обчислення доказу роботи… (%1$d дописи в черзі)</item>
+        <item quantity="many">Обчислення доказу роботи… (%1$d дописів у черзі)</item>
+        <item quantity="other">Обчислення доказу роботи… (%1$d допису в черзі)</item>
+    </plurals>
+    <string name="pow_mining_title">Обчислення доказу роботи</string>
+    <string name="pow_notification_sending">Надсилання на relay…</string>
+    <string name="pow_notification_cancel_all">Скасувати</string>
+    <string name="front_page_print_channel_name">The Observer, друк</string>
+    <string name="front_page_print_channel_description">Показує The Observer під час друку, щоб він міг завершитися після виходу із застосунку.</string>
+    <string name="front_page_print_cancel">Скасувати</string>
+    <string name="front_page_print_title">Друк The Observer</string>
+    <string name="front_page_print_step_probe">Перевірка вашого рейтингу</string>
+    <string name="front_page_print_step_pull">Читання рубрик · %1$d з %2$d</string>
+    <string name="front_page_print_step_write">Написання</string>
+    <string name="front_page_print_step_fix">Виправлення сторінки</string>
+    <string name="front_page_print_step_check">Перевірка цитат, зображень і посилань</string>
+    <string name="front_page_print_step_publish">Публікація вашого Observer</string>
+    <string name="pow_time_left">≈ залишилося %1$s</string>
+    <string name="pow_time_left_soon">ось-ось</string>
+    <string name="pow_estimate_instant">&lt;1 с</string>
+    <plurals name="pow_estimate_seconds">
+        <item quantity="one">%1$d секунда</item>
+        <item quantity="few">%1$d секунди</item>
+        <item quantity="many">%1$d секунд</item>
+        <item quantity="other">%1$d секунди</item>
+    </plurals>
+    <plurals name="pow_estimate_minutes">
+        <item quantity="one">%1$d хвилина</item>
+        <item quantity="few">%1$d хвилини</item>
+        <item quantity="many">%1$d хвилин</item>
+        <item quantity="other">%1$d хвилини</item>
+    </plurals>
+    <plurals name="pow_estimate_hours">
+        <item quantity="one">%1$d година</item>
+        <item quantity="few">%1$d години</item>
+        <item quantity="many">%1$d годин</item>
+        <item quantity="other">%1$d години</item>
+    </plurals>
+    <plurals name="pow_estimate_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дні</item>
+        <item quantity="many">%1$d днів</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
+    <string name="pow_kind_report">Скарга</string>
+    <string name="health_connect_rationale_activity_label">Health Connect і Amethyst</string>
+    <string name="pow_kind_chat_message">Повідомлення в чаті</string>
+    <string name="napplet_cap_signer">Шифрування</string>
+    <string name="napplet_cap_outbox">Вихідні</string>
+    <string name="napplet_cap_fs">Файли</string>
+    <string name="napplet_cap_common">Соціальні дії</string>
+    <string name="napplet_cap_intent">Відкривання інших застосунків</string>
 </resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">nApplet غير صالح.</string>
+    <string name="napplet_webview_too_old">إصدار WebView على هذا الجهاز قديم جدًا لتشغيل nApplets بأمان.</string>
+    <string name="napplet_action_published">نشر «%1$s» منشورًا نيابةً عنك</string>
+    <string name="napplet_action_uploaded">رفع «%1$s» ملفًا</string>
+    <string name="napplet_action_paid">أجرى «%1$s» عملية دفع</string>
+    <string name="napplet_unavailable_title">تعذّر تحميل «%1$s»</string>
+    <string name="napplet_unavailable_subtitle">قد تكون خوادم الناشر متوقفة، أو أنك غير متصل. يمكنك المحاولة مرة أخرى.</string>
+    <string name="napplet_unavailable_retry">المحاولة مرة اخرى</string>
+    <string name="napplet_console_load_error">فشل التحميل (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">لم يتم التحميل: Tor غير متاح لهذه الصفحة بعد. حاول مرة أخرى بعد قليل.</string>
+</resources>

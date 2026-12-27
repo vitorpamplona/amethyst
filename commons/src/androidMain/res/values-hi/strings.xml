@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address_hint">ढूँढें अथवा पता प्रविष्ट करें</string>
+    <string name="napplet_untitled">शीर्षकरहित Nostr संलग्नक्रमक</string>
+    <string name="browser_file_chooser_title">सञ्चिका चुनें</string>
+    <string name="browser_file_chooser_unavailable">सञ्चिका चुनने के लिए कोई क्रमक उपलब्ध नहीं</string>
+    <string name="browser_link_copied">योजक की अनुकृति हो गई</string>
+    <string name="browser_no_other_browser">कोई अन्य जालविचरक स्थापित नहीं</string>
+    <string name="browser_download_started">%1$s का अवारोहण हो रहा है…</string>
+    <string name="browser_download_saved">%1$s डौनलोड्स में सुरक्षित</string>
+    <string name="browser_download_failed">%1$s का अवारोहण असफल</string>
+    <string name="browser_share_chooser">बाँटें</string>
+    <string name="browser_site_data_cleared">जालस्थल का विवरण मिटाया गया</string>
+    <string name="browser_fullscreen_notice">%1$s पूर्ण पटल पर है। बाहर आने के लिए किनारे से सरकाएँ अथवा वापस दबाएँ।</string>
+    <string name="browser_permission_camera">चित्रग्राहक का प्रयोग</string>
+    <string name="browser_permission_microphone">ध्वनिग्राहक का प्रयोग</string>
+    <string name="browser_permission_location">स्थूलतः स्थान की जानकारी</string>
+    <string name="browser_permission_system_denied">इसके लिए Amethyst के पास Android की अनुमति नहीं है। यन्त्र के स्थापना विकल्पों में अनुमति दें।</string>
+    <string name="browser_permission_ask">पूछें</string>
+    <string name="browser_permission_allowed">अनुमत</string>
+    <string name="browser_permission_blocked">बाधित</string>
+    <string name="browser_permission_section">जालस्थान अनुमतियाँ</string>
+    <string name="browser_ctx_open_new_window">नये गवाक्ष में खोलें</string>
+    <string name="browser_ctx_copy_link">जालपता की प्रतिलिपि बनाएँ</string>
+    <string name="browser_ctx_share_link">जालपता बाँटें</string>
+    <string name="browser_ctx_download_image">चित्र का अवारोहण करें</string>
+    <string name="browser_ctx_copy_image_link">चित्र के पते की प्रतिलिपि बनाएँ</string>
+    <string name="browser_home_shortcut_unsupported">आपका लॉन्चर शॉर्टकट का समर्थन नहीं करता</string>
+    <string name="browser_renderer_gone">इस पृष्ठ ने कार्य करना बन्द कर दिया</string>
+    <string name="browser_renderer_gone_reload">पुनःआवहन</string>
+</resources>

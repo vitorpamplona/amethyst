@@ -2,4 +2,30 @@
 <resources>
     <string name="browser_address_hint">தேடவும் அல்லது முகவரியை உள்ளிடவும்</string>
     <string name="napplet_untitled">தலைப்பற்ற nApplet</string>
+    <string name="browser_file_chooser_title">ஒரு கோப்பைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="browser_file_chooser_unavailable">கோப்பைத் தேர்ந்தெடுக்க எந்தச் செயலியும் இல்லை</string>
+    <string name="browser_link_copied">இணைப்பு நகலெடுக்கப்பட்டது</string>
+    <string name="browser_no_other_browser">வேறு உலாவி எதுவும் நிறுவப்படவில்லை</string>
+    <string name="browser_download_started">%1$s பதிவிறக்கப்படுகிறது…</string>
+    <string name="browser_download_saved">%1$s பதிவிறக்கங்களில் சேமிக்கப்பட்டது</string>
+    <string name="browser_download_failed">%1$s-ஐப் பதிவிறக்க முடியவில்லை</string>
+    <string name="browser_share_chooser">பகிர்</string>
+    <string name="browser_site_data_cleared">தளத் தரவு அழிக்கப்பட்டது</string>
+    <string name="browser_fullscreen_notice">%1$s முழுத்திரையில் உள்ளது. வெளியேற விளிம்பிலிருந்து ஸ்வைப் செய்யவும் அல்லது பின்செல் என்பதை அழுத்தவும்.</string>
+    <string name="browser_permission_camera">உங்கள் கேமராவைப் பயன்படுத்த</string>
+    <string name="browser_permission_microphone">உங்கள் மைக்ரோஃபோனைப் பயன்படுத்த</string>
+    <string name="browser_permission_location">உங்கள் தோராயமான இருப்பிடத்தை அறிய</string>
+    <string name="browser_permission_system_denied">இதற்கான Android அனுமதி Amethyst-க்கு இல்லை. கணினி அமைப்புகளில் அனுமதிக்கவும்.</string>
+    <string name="browser_permission_ask">கேள்</string>
+    <string name="browser_permission_allowed">அனுமதிக்கப்பட்டது</string>
+    <string name="browser_permission_blocked">தடுக்கப்பட்டது</string>
+    <string name="browser_permission_section">தள அனுமதிகள்</string>
+    <string name="browser_ctx_open_new_window">புதிய சாளரத்தில் திற</string>
+    <string name="browser_ctx_copy_link">இணைப்பு முகவரியை நகலெடு</string>
+    <string name="browser_ctx_share_link">இணைப்பைப் பகிர்</string>
+    <string name="browser_ctx_download_image">படத்தைப் பதிவிறக்கு</string>
+    <string name="browser_ctx_copy_image_link">பட முகவரியை நகலெடு</string>
+    <string name="browser_home_shortcut_unsupported">உங்கள் துவக்கி குறுக்குவழிகளை ஆதரிக்கவில்லை</string>
+    <string name="browser_renderer_gone">இந்தப் பக்கம் செயல்படுவதை நிறுத்தியது</string>
+    <string name="browser_renderer_gone_reload">மீண்டும் ஏற்று</string>
 </resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">Neplatný nApplet.</string>
+    <string name="napplet_webview_too_old">WebView v tomto zařízení je příliš starý na bezpečné spouštění nAppletů.</string>
+    <string name="napplet_action_published">„%1$s“ zveřejnil příspěvek vaším jménem</string>
+    <string name="napplet_action_uploaded">„%1$s“ nahrál soubor</string>
+    <string name="napplet_action_paid">„%1$s“ provedl platbu</string>
+    <string name="napplet_unavailable_title">„%1$s“ se nepodařilo načíst</string>
+    <string name="napplet_unavailable_subtitle">Servery vydavatele mohou být offline, nebo nejste připojeni. Můžete to zkusit znovu.</string>
+    <string name="napplet_unavailable_retry">Zkusit znovu</string>
+    <string name="napplet_console_load_error">Načtení se nezdařilo (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">Nenačteno: Tor zatím není pro tuto stránku k dispozici. Zkuste to za chvíli znovu.</string>
+</resources>
