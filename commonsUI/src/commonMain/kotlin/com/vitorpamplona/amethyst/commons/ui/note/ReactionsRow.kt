@@ -113,7 +113,6 @@ import com.vitorpamplona.amethyst.commons.model.PendingActions
 import com.vitorpamplona.amethyst.commons.model.ReactionRowAction
 import com.vitorpamplona.amethyst.commons.model.ReactionRowItem
 import com.vitorpamplona.amethyst.commons.model.User
-import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeReplyTo
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
@@ -326,12 +325,6 @@ private fun InnerReactionRow(
     // A group thread (kind 11) and its comments are not attached to the channel as gatherers, so
     // the event's own `h` tag says it too: a boost would copy it, a quote or fork cite it, in public.
     val isRelayGroupMessage = baseNote.inGatherers?.any { it is RelayGroupChannel } == true || baseNote.event?.isGroupScoped() == true
-    // A repost of a group's message is different: it carries the group's `h` and goes to the
-    // group's host alone, so it stays in the room. It is offered (without quote or fork) when a
-    // host is known and takes reposts; a Buzz relay refuses kinds 6 and 16, so not there. Buzz is
-    // detected as its events arrive, hence the flow.
-    val buzzRelays by BuzzRelayDialect.flow.collectAsStateWithLifecycle()
-    val canRepostInGroup = isRelayGroupMessage && remember(baseNote, buzzRelays) { accountViewModel.canRepost(baseNote) }
 
     GenericInnerReactionRow(
         showReactionDetail = showReactionDetail,
@@ -359,7 +352,7 @@ private fun InnerReactionRow(
 
                 ReactionRowAction.Boost -> {
                     val isDM = baseNote.event is ChatroomKeyable
-                    if (!isDM && !isPrivateRumor && (!isRelayGroupMessage || canRepostInGroup)) {
+                    if (!isDM && !isPrivateRumor && !isRelayGroupMessage) {
                         BoostWithDialog(
                             baseNote,
                             editState,
@@ -367,7 +360,6 @@ private fun InnerReactionRow(
                             accountViewModel,
                             nav,
                             showCounter = item.showCounter,
-                            repostOnly = isRelayGroupMessage,
                         )
                     }
                 }
@@ -724,14 +716,12 @@ private fun BoostWithDialog(
     accountViewModel: AccountViewModel,
     nav: INav,
     showCounter: Boolean = true,
-    repostOnly: Boolean = false,
 ) {
     BoostReaction(
         baseNote,
         grayTint,
         accountViewModel,
         showCounter = showCounter,
-        repostOnly = repostOnly,
         onQuotePress = {
             nav.nav {
                 Route.NewShortNote(
@@ -1019,8 +1009,6 @@ fun BoostReaction(
     iconSizeModifier: Modifier = Size19Modifier,
     iconSize: Dp = Size20dp,
     showCounter: Boolean = true,
-    /** Only a repost, without the quote/fork choice: a group's message, which may only be reposted into its own group. */
-    repostOnly: Boolean = false,
     onQuotePress: () -> Unit,
     onForkPress: () -> Unit,
 ) {
@@ -1029,9 +1017,7 @@ fun BoostReaction(
     ClickableBox(
         modifier = iconSizeModifier,
         onClick = {
-            accountViewModel.tryBoost(baseNote) {
-                if (repostOnly) accountViewModel.boost(baseNote) else wantsToBoost = true
-            }
+            accountViewModel.tryBoost(baseNote) { wantsToBoost = true }
         },
     ) {
         ObserveBoostIcon(baseNote, accountViewModel) { hasBoosted ->
