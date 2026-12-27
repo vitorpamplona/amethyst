@@ -120,10 +120,10 @@ the PR that ships its feature. The review behind it, with the bugs found and the
 | `key` | `amy key generate\|public\|encrypt\|decrypt\|validate` | partial | `combine` (MuSig2), `expand`, `default` |
 | `kind` | `amy kind` | partial | the kind registry's schema and the kinds quartz doesn't type |
 | `verify` | `amy verify` | partial | an exit code for an invalid event |
-| `relay` | `amy relay info`, `amy relay probe` | partial | many relays per run, NIP-11 fields quartz doesn't know |
-| `admin` | `amy admin RELAY METHOD` | partial | `stats`, granting admins and methods |
+| `relay` | `amy relay info`, `amy relay probe` | **full** | — |
+| `admin` | `amy admin RELAY METHOD` | **full** | — (khatru's own methods are checked as request bodies, not yet against a khatru relay) |
 | `bunker` | `amy bunker`, `amy login bunker://`, `amy login --nostrconnect` | partial | authorized keys, one-time secrets, a client list, a QR code, hand-off to a running bunker |
-| `serve` | `amy serve` (geode) | partial | `--auth`, `--events`, `--blossom`, a request log, running without an account |
+| `serve` | `amy serve` (geode) | partial | `--blossom` |
 | `blossom` | `amy blossom` | partial | many files, stdin and stdout |
 | `dekey` | — | **missing** | NIP-4E keys (kinds 10044, 4454, 4455) |
 | `encrypt` | `amy encrypt` | partial | the text exactly as given, spaces included |

@@ -33,8 +33,8 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `query/subscribe-reliability` | `amy subscribe` prints each event once and says when relays refuse or cannot be reached | bug | M | cli |
 | `query/count-failures` | `amy count` fails when no relay answered instead of reporting zero events | bug | S | cli, quartz |
 | `query/encode-validation` | `amy encode` refuses bad authors, kinds, relays and naddr parts, and accepts npub or note codes | bug | S | cli |
-| `serve-admin/relay-probe-named-only` | `amy relay probe URL...` dials only the named relays and needs no key or passphrase | bug | S | cli |
-| `serve-admin/admin-validate-inputs` | admin accepts npub, nprofile, NIP-05, note and nevent, and refuses garbage before sending | bug | S | cli |
+| `serve-admin/relay-probe-named-only` | `amy relay probe URL...` dials only the named relays and needs no key or passphrase ✅ | bug | S | cli |
+| `serve-admin/admin-validate-inputs` | admin accepts npub, nprofile, NIP-05, note and nevent, and refuses garbage before sending ✅ | bug | S | cli |
 | `http/blossom-many-args` | Blossom upload, download, check and delete handle every argument instead of only the first | bug | M | cli |
 | `http/nsite-publish-all-servers` | nsite publish really uploads the site to every --server it advertises | bug | M | commons, cli |
 | `http/nsite-publish-preflight` | nsite publish shows a plan, refuses hidden files and never ignores a relay or argument | bug | S | commons, cli |
@@ -96,14 +96,14 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `query/refresh-relay-lists` | An old cached relay list is refreshed, and `amy fetch --refresh` forces it | partial | S | commons, cli |
 | `query/profile-finds-outbox` | `amy profile show` finds people who publish only to their own relays | bug | S | commons, cli |
 | `query/resolve-with-relays` | A bare domain works as a user everywhere, and relays from nostr.json are used | partial | S | quartz, cli |
-| `serve-admin/serve-no-account` | `amy serve` starts on a fresh machine with no account or passphrase | partial | S | cli |
-| `serve-admin/serve-addresses` | AUTH and admin work whichever local address the client dials, including --port 0 | bug | M | cli, geode, quartz |
-| `serve-admin/serve-auth-challenge` | Protected (NIP-70) events can be published to `amy serve`, which now sends an AUTH challenge | bug | S | cli, geode |
-| `serve-admin/serve-auth-flag` | `amy serve --auth` refuses reads and writes until any key authenticates | partial | S | cli, geode |
-| `serve-admin/serve-preload-events` | `amy serve --events FILE\|-` starts the relay with events already loaded | partial | S | cli |
+| `serve-admin/serve-no-account` | `amy serve` starts on a fresh machine with no account or passphrase ✅ | partial | S | cli |
+| `serve-admin/serve-addresses` | AUTH and admin work whichever local address the client dials, including --port 0 ✅ | bug | M | cli, geode, quartz |
+| `serve-admin/serve-auth-challenge` | Protected (NIP-70) events can be published to `amy serve`, which now sends an AUTH challenge ✅ | bug | S | cli, geode |
+| `serve-admin/serve-auth-flag` | `amy serve --auth` refuses reads and writes until any key authenticates ✅ | partial | S | cli, geode |
+| `serve-admin/serve-preload-events` | `amy serve --events FILE\|-` starts the relay with events already loaded ✅ | partial | S | cli |
 | `serve-admin/serve-blossom` | `amy serve --blossom` runs a Blossom media server beside the relay | missing | L | cli, geode |
-| `serve-admin/admin-wire-compat` | Role edits, unblock reasons and relay replies work correctly with khatru relays | bug | S | quartz, commons, cli |
-| `serve-admin/relay-info-raw-many` | `relay info` prints the relay's full document, for many relays, from arguments or stdin | bug | S | cli |
+| `serve-admin/admin-wire-compat` | Role edits, unblock reasons and relay replies work correctly with khatru relays ✅ | bug | S | quartz, commons, cli |
+| `serve-admin/relay-info-raw-many` | `relay info` prints the relay's full document, for many relays, from arguments or stdin ✅ | bug | S | cli |
 | `http/blossom-list-json` | blossom list prints its blobs as JSON instead of failing when the list is not empty | bug | S | cli |
 | `http/server-url` | Give a Blossom server as a bare hostname, and get an error for an invalid one | partial | S | quartz, commons, cli |
 | `http/blossom-stdio` | Pipe a blob into blossom upload and out of blossom download | missing | S | cli |
@@ -175,12 +175,12 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `query/encode-outbox-hints` | `amy encode ... --outbox` adds the author's write relays as hints | missing | S | cli |
 | `query/decode-nip05` | `amy decode name@domain` prints the pubkey and relays | missing | S | cli |
 | `query/connection-diagnostics` | See every relay message with --trace-relays, and set the connect timeout | missing | S | cli |
-| `serve-admin/serve-request-log` | `amy serve --log` shows each request, event, sign-in and live counters | missing | M | cli, geode |
-| `serve-admin/serve-grasp-conformance` | `amy serve --grasp` advertises itself, works from browsers and checks pull-request refs | partial | M | cli, geode |
-| `serve-admin/admin-new-methods` | admin gains stats, grant-admin, revoke-admin, assign-method, unassign-method and a raw `call` | missing | S | cli, quartz |
-| `serve-admin/admin-multi-relay-dry-run` | admin applies one call to several relays, and --dry-run prints the request without a key | missing | S | cli |
+| `serve-admin/serve-request-log` | `amy serve --log` shows each request, event, sign-in and live counters ✅ | missing | M | cli, geode |
+| `serve-admin/serve-grasp-conformance` | `amy serve --grasp` advertises itself, works from browsers and checks pull-request refs ✅ | partial | M | cli, geode |
+| `serve-admin/admin-new-methods` | admin gains stats, grant-admin, revoke-admin, assign-method, unassign-method and a raw `call` ✅ | missing | S | cli, quartz |
+| `serve-admin/admin-multi-relay-dry-run` | admin applies one call to several relays, and --dry-run prints the request without a key ✅ | missing | S | cli |
 | `serve-admin/nip11-lenient-numbers` | One oversized number no longer makes amy and the app lose a relay's whole NIP-11 document | bug | S | quartz |
-| `serve-admin/relay-nip66-event` | `relay probe URL --checks open,read,write,nip11\|all` prints an unsigned NIP-66 event per relay | partial | M | quartz, cli |
+| `serve-admin/relay-nip66-event` | `relay probe URL --checks open,read,write,nip11\|all` prints an unsigned NIP-66 event per relay ✅ | partial | M | quartz, cli |
 | `http/nsite-publish-options` | nsite publish: default servers, extra tags, outbox plus relays, and the site's address | missing | S | cli |
 | `http/nsite-site-pointers` | Open an nsite by naddr, nevent, base36 label or gateway URL | partial | M | quartz, commons, cli |
 | `git-sync/status` | `amy git status` shows, per server, whether the announcement and pushed branches are current | missing | M | commons, cli |

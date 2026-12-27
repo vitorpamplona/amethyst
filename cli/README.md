@@ -285,7 +285,7 @@ Army-knife verbs that operate purely on their arguments. They never touch
 | `amy sno <parse\|work\|verify>` | Simple Nostr Objects (DECK-0003): validate a payload against §1.9, price the proof of work an avatar owes for it (§8.10), or check whether a kind:11333 avatar event has paid. Local and accountless; every rule lives in quartz. |
 | `amy namecoin resolve IDENT [--server HOST:PORT[:tcp][,…]] [--timeout SECS]` | Resolve a Namecoin identifier (`.bit`, `d/`, `id/`, `alice@example.bit`) to a Nostr pubkey + relays via the Namecoin blockchain. Stateless: talks directly to one or more ElectrumX servers over TLS (`:tcp` for plaintext), no account needed. Reuses the same NIP-05-Namecoin parser, server set, and pinned trust store as the Android and Desktop apps. |
 | `amy namecoin servers` | Print the default ElectrumX server list (host, port, TLS flag). |
-| `amy relay info URL` | Fetch and print a relay's NIP-11 information document. |
+| `amy relay info URL… [--nip66 CHECKS]` | Print each relay's NIP-11 document **as it serves it**: keys amy does not know and out-of-range numbers included. `warning` says when an app that reads NIP-11 strictly would reject the document, and `status` when a relay answered with an HTTP error and a document. URLs come as arguments or, one per line, on stdin (`-`). Needs no account. `--nip66` checks the relay instead, as `relay probe --checks` does. |
 
 ### Remote signing (NIP-46 bunker)
 
@@ -634,25 +634,53 @@ Signs a NIP-98 request with the active account and POSTs it to the relay's
 HTTP endpoint. Reuses quartz's `Nip86Client` and the shared `Nip86Retriever`
 (the same path Amethyst's relay-management screen runs).
 
+`RELAY` may be several relays, comma-separated: each gets its own signature, the
+results come in the order given, one that fails is a `relay_error` on stderr with
+its `input_index` and `relay`, and the exit code is 1 if any failed. `USER` is an npub,
+nprofile, hex, NIP-05 or alias, `ID` is hex, note or nevent. A value that is not
+what the method needs (a kind above 65535, a host name for an IP) is `bad_args`
+and nothing is sent. `--dry-run` prints the `request` each relay would get and
+stops: no account, no signature, no connection. The relay's own method names
+(`banpubkey`, `changerelayname`, …), which nak uses, work too.
+
 | Command | What it does |
 |---|---|
 | `amy admin RELAY supported-methods` | List the NIP-86 methods the relay implements. |
-| `amy admin RELAY ban-pubkey HEX [--reason R]` / `unban-pubkey HEX` / `list-banned-pubkeys` | Pubkey ban list. |
-| `amy admin RELAY allow-pubkey HEX [--reason R]` / `unallow-pubkey HEX` / `list-allowed-pubkeys` | Pubkey allow list. |
+| `amy admin RELAY ban-pubkey USER [--reason R]` / `unban-pubkey USER` / `list-banned-pubkeys` | Pubkey ban list. |
+| `amy admin RELAY allow-pubkey USER [--reason R]` / `unallow-pubkey USER` / `list-allowed-pubkeys` | Pubkey allow list. |
 | `amy admin RELAY ban-event ID [--reason R]` / `unban-event ID` / `list-banned-events` | Event ban list. `ban-event` also drops the id from the allow list; `unban-event` does not allow-list it. |
 | `amy admin RELAY allow-event ID [--reason R]` / `unallow-event ID` / `list-allowed-events` / `list-needing-moderation` | Event allow list (approve an event: it also lifts any ban) and the moderation queue. |
-| `amy admin RELAY create-role ID [--label L] [--description D] [--color HUE] [--order N]` / `edit-role ID …` / `delete-role ID` | NIP-43 member roles (kind 33534); `--color` is a hue 0–360. |
-| `amy admin RELAY assign-role HEX ROLE` / `unassign-role HEX ROLE` | Give / take a role. |
+| `amy admin RELAY create-role ID [--label L] [--description D] [--color HUE] [--order N]` / `edit-role ID …` / `delete-role ID` | NIP-43 member roles (kind 33534); `--color` is a hue 0–360. A new role has order 0 unless `--order` says otherwise. **`edit-role` replaces the whole role**: a flag you leave out clears that field, and the result carries a `warning` naming them. |
+| `amy admin RELAY assign-role USER ROLE` / `unassign-role USER ROLE` | Give / take a role. |
 | `amy admin RELAY create-claim CODE` / `delete-claim CODE` / `list-claims` | NIP-43 invite codes for kind 28934 join requests. The role and claim methods only exist on relays that run NIP-43 (geode: `[membership] enabled = true`, which then publishes the 13534 / 33534 events); elsewhere they fail with `method not supported`. |
 | `amy admin RELAY allow-kind N` / `disallow-kind N` / `list-allowed-kinds` / `list-disallowed-kinds` | Kind allow / deny lists. |
-| `amy admin RELAY block-ip IP [--reason R]` / `unblock-ip IP` / `list-blocked-ips` | IP block list. |
+| `amy admin RELAY block-ip IP [--reason R]` / `unblock-ip IP [--reason R]` / `list-blocked-ips` | IP block list. |
 | `amy admin RELAY change-name S` / `change-description S` / `change-icon URL` | Relay metadata. |
+| `amy admin RELAY stats` / `grant-admin USER --methods A,B` / `revoke-admin USER --methods A,B` / `assign-method USER METHOD` / `unassign-method USER METHOD` | khatru's own methods, which are not in NIP-86: other relays answer that they have none of them. |
+| `amy admin RELAY call METHOD [--params JSON-ARRAY]` | Any other method, its parameters sent as given. |
 
 ### Run a relay — serve
 
-| Command | What it does |
+`amy serve` runs a Nostr relay until interrupted, by embedding **geode** (the
+standalone Ktor relay on quartz's relay-server code), on `ws://127.0.0.1:7447/`
+and in memory unless told otherwise. It needs no account and never makes one:
+
+- With an account in use, that account is an admin, so `amy admin ws://127.0.0.1:7447 …`
+  works against it. Its key is not read, so there is no passphrase to type.
+- Without one, only the `--admin` users are; with none, nobody can manage the relay.
+
+| Flag | What it does |
 |---|---|
-| `amy serve [--host H] [--port N] [--path P] [--db FILE] [--admin NPUBS] [--buzz [--members NPUBS]]` | Run a Nostr relay by embedding **geode** (the standalone Ktor relay on quartz's relay-server code). In-memory by default; `--db FILE` for SQLite. (Without a SQLite library, on an Intel Mac, both keep the events as files: `--db` then names a folder.) The active account is always an admin, so `amy admin ws://host:port …` works against it. `--buzz` makes it a **private Buzz workspace relay** (`BuzzMembershipPolicy`): NIP-42 required, and only members (admins + `--members`) or NIP-OA-attested agents may read/write — so a team can self-host the agent channel on one JVM process instead of Block's Rust `buzz-relay` + Postgres/Redis/MinIO. Blocks until interrupted. |
+| `--host H`, `--port N`, `--path P` | Where to listen. `--port 0` takes a free port, reported as `port`. |
+| `--url URL` (repeatable) | Another address clients reach the relay at: a proxy's domain, a .onion. A client signs the address it dialed when it signs in (NIP-42, NIP-98), so an address the relay does not know cannot be signed in at. It knows `127.0.0.1`, `localhost` and `[::1]`, plus this machine's addresses when it listens on all of them. All are in `urls`. |
+| `--db FILE` | Keep events in a SQLite file; default: in memory. (Without a SQLite library, on an Intel Mac, events are kept as files: `--db` names a folder, and without it they go to a temporary one.) |
+| `--admin USERS` | Who may run `amy admin` on it, besides the account in use. |
+| `--auth`, `--no-auth` | By default the relay asks every client to sign in and serves those that don't, which is what lets an author publish a protected (NIP-70) event (`--eager-auth` spells that out). `--auth` serves only those that do, and says so in NIP-11. `--no-auth` never asks. |
+| `--events FILE\|-`, `--no-verify` | Load NDJSON events (gzipped or not) before the port opens. A line that is not an event stops the start. `--no-verify` takes events with bad signatures from the file, for tests; what clients send is always verified. |
+| `--grasp` or `--git-root DIR`, `--any-repo` | Also be a GRASP-01 git server on the same port, for development, with its repositories in a temporary directory or in `DIR`. It takes the repository announcements that list it in both `clone` and `relays`, or any with `--any-repo`; branches move only as the maintainers' signed state says, `refs/nostr/<id>` must match its event, and one whose event never comes is deleted after 20 minutes. |
+| `--log` | Write each request to stderr (NDJSON under `--json`), git requests too, and a status line when the counts change. A line says what was asked, not how it was answered. Of an event it shows the id, kind and author; of a sign-in, only the pubkey. |
+| `--max-message-length N` | Advertise N in NIP-11. |
+| `--buzz [--members USERS]` | A **private Buzz workspace relay** (`BuzzMembershipPolicy`): NIP-42 required, and only members (admins + `--members`) or NIP-OA-attested agents may read or write, so a team can self-host the agent channel on one JVM process instead of Block's Rust `buzz-relay` + Postgres/Redis/MinIO. It is signed in to at its first address only. |
 
 ### Identity
 
@@ -1261,7 +1289,9 @@ the last facet removes R entirely.
 | `amy relay list` | Print every configured relay bucket. |
 | `amy relay publish-lists` | Broadcast every configured relay list to the union of your relays. |
 | `amy relay checkup [--roles outbox,inbox,dm,key-package,private,indexer,search,broadcast,proxy,feeds] [--timeout SECS]` | The app's Relay Checkup (commons `RelayCheckup`) over the account's relay lists as the local store holds them: per relay, the connection, NIP-11, the user's own ephemeral write (roles the user writes to), a stranger's write (inbox: a tagged 20166; DM inbox: an empty, expiring 1059, both from a throwaway key), the role's events compared with the role's other relays, an anonymous read (DM and private relays must refuse it, outbox and key package relays must serve it), and a NIP-50 search. Prints `roles` (count advice), `findability` (0/3/10002/10050/10051 on indexers + outboxes), `relays` (verdict per role, every check, raw `evidence`) and `problem_count`. `--timeout` (default 180 s) stops the run and reports what finished, exiting 124. Exits 1 when the run could not check (`failure`: no relays, offline, signer). |
-| `amy relay probe [--timeout SECS] [--concurrency N]` | The relay census: mass-connect every relay the local store knows (all stored kind:10002 relays + the reachability cache) in parallel waves and record live/dead + measured `rtt-open` into the NIP-66 reachability cache (kind:30166). Reachability-aware commands (`graperank crawl`/`refresh`) read it to skip dead relays and pre-connect live ones. (`amy graperank probe` remains as an alias.) |
+| `amy relay probe URL…\|- [--timeout SECS]` | Are these relays up, and how fast? Dials the relays you name and no other, without an account or a key, and records nothing. `relays` lists each one (`relay, reachable, rtt_open_ms, error`) in the order given; exit 1 when any is down. `-` reads them from stdin, `--only --file PATH` from a file. |
+| `amy relay probe URL… --checks open,read,write,nip11\|all [--timeout SECS]` | Check each relay as a NIP-66 monitor and print the **unsigned** kind:30166 as `event`, with `rtt_open_ms`, `rtt_read_ms`, `rtt_write_ms`, `write_accepted` and, in `error`, the checks that failed. Only `write` publishes: one ephemeral event under a throwaway key. What the relay claims in its NIP-11 document is left out of the event where a check contradicts it. A relay that is down is an `unreachable` error, with no event. Each check waits up to 7 s. |
+| `amy relay probe [--file PATH] [--timeout SECS] [--concurrency N]` | The relay census: mass-connect every relay the local store knows (all stored kind:10002 relays + the reachability cache + the candidates of `--file`) in parallel waves and record live/dead + measured `rtt-open` into the NIP-66 reachability cache (kind:30166). Reachability-aware commands (`graperank crawl`/`refresh`) read it to skip dead relays and pre-connect live ones. (`amy graperank probe` remains as an alias.) |
 
 ### Local store maintenance
 
@@ -1276,6 +1306,8 @@ default, or the `events-store/` file tree when `AMY_STORE=fs` (see
 | `amy store scrub` | fs: rebuild `idx/` from canonical events; sqlite: no-op. |
 | `amy store compact` | fs: drop dangling index entries; sqlite: `VACUUM`. |
 | `amy store reindex-fts` | Rebuild the NIP-50 search index (after a searchable-kinds change). |
+| `amy store import FILE\|-` | Add the events of an NDJSON file (one per line, gzipped or not) or of stdin. A line that is not an event refuses the whole file; an event with a wrong id or signature is counted in `invalid` and left out. Reports `read, imported, rejected, invalid, failed`. |
+| `amy store export FILE\|-` | Write every event as NDJSON, to a file (replaced once complete) or to stdout, where the count goes to stderr. |
 
 ---
 
