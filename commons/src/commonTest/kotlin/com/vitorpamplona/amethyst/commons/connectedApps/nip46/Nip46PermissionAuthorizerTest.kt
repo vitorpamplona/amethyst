@@ -532,4 +532,69 @@ class Nip46PermissionAuthorizerTest {
             assertEquals(null, ledger.store.loadPolicy(coordinate))
             assertEquals(null, store.load(coordinate))
         }
+
+    // ---------------------------------------------------------------------
+    // The run's gate
+    // ---------------------------------------------------------------------
+
+    private fun gatedAuthorizer(
+        ledger: NostrSignerPermissionLedger,
+        gate: Nip46RunGate,
+    ) = Nip46PermissionAuthorizer(
+        ledger,
+        signerPubKey = signer,
+        validateSecret = { _, _ -> true },
+        opConsent = { _, _, _, _ -> error("the gate already answered") },
+        runGate = gate,
+    )
+
+    @Test
+    fun theRunGateRefusesWhatTheLedgerTrusts() =
+        runTest {
+            val ledger = ledger()
+            ledger.setPolicy(coordinate, AppSignerPolicy.FULL_TRUST)
+            ledger.setOpDecision(coordinate, NostrSignerOp.SignKind(TextNoteEvent.KIND), NostrOpDecision.ALLOW)
+            ledger.setOpDecision(coordinate, NostrSignerOp.DecryptFrom(alice), NostrOpDecision.ALLOW)
+            val authorizer = gatedAuthorizer(ledger) { _, _ -> false }
+
+            assertFalse(authorizer.authorize(client, signRequest(TextNoteEvent.KIND)))
+            assertFalse(authorizer.authorize(client, signRequest(22242)))
+            assertFalse(authorizer.authorize(client, BunkerRequestNip44Decrypt("2", alice, "ct")))
+        }
+
+    @Test
+    fun theRunGateAnswersForTheLedgersAskWithoutAskingTwice() =
+        runTest {
+            val ledger = ledger()
+            ledger.setPolicy(coordinate, AppSignerPolicy.PARANOID)
+            var asked = 0
+            val authorizer =
+                gatedAuthorizer(ledger) { _, _ ->
+                    asked++
+                    true
+                }
+
+            assertTrue(authorizer.authorize(client, signRequest(TextNoteEvent.KIND)))
+            assertEquals(1, asked)
+        }
+
+    @Test
+    fun aLedgerDenyIsNotAskedOfTheRunGate() =
+        runTest {
+            val ledger = ledger()
+            ledger.setPolicy(coordinate, AppSignerPolicy.FULL_TRUST)
+            ledger.setOpDecision(coordinate, NostrSignerOp.SignKind(TextNoteEvent.KIND), NostrOpDecision.DENY)
+            val authorizer = gatedAuthorizer(ledger) { _, _ -> error("a DENY is final") }
+
+            assertFalse(authorizer.authorize(client, signRequest(TextNoteEvent.KIND)))
+        }
+
+    @Test
+    fun aRunGateWithNoOpinionLeavesItToTheLedger() =
+        runTest {
+            val ledger = ledger()
+            ledger.setPolicy(coordinate, AppSignerPolicy.FULL_TRUST)
+
+            assertTrue(gatedAuthorizer(ledger) { _, _ -> null }.authorize(client, signRequest(TextNoteEvent.KIND)))
+        }
 }

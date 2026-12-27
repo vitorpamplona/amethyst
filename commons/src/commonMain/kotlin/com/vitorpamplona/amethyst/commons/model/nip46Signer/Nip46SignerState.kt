@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.model.nip46Signer
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46ClientInfo
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46ClientStore
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46PermissionAuthorizer
+import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46RunGate
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppConnectResult
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppSignerPolicy
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrOpDecision
@@ -43,6 +44,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequest
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestSign
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerResponse
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectEvent
@@ -75,6 +77,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.Volatile
 
 /** How many recently-serviced request ids to persist for cross-restart replay dedup. */
 private const val MAX_SEEN_IDS = 128
@@ -218,6 +221,30 @@ class Nip46SignerState(
         frontEndRelays.value = relays
     }
 
+    /**
+     * What this run lets its clients do, for a front end that narrows it (`amy bunker --perms`); null
+     * leaves it to the ledger, as the apps do. Never put null back to end a gated run: [setEnabled]
+     * stops the listener some time after it returns, and a request still in flight would then be
+     * answered by the trust the ledger remembers. End it with [stopAnswering].
+     */
+    @Volatile
+    var runGate: Nip46RunGate? = null
+
+    /** Ends the run: refuses every operation from here on, those already in flight included, then stops the listener. */
+    fun stopAnswering() {
+        runGate = Nip46RunGate.DENY_ALL
+        setEnabled(false)
+    }
+
+    /** [runGate]'s answer, unless the run ended while it was being asked (a prompt left on the terminal). */
+    private suspend fun askRunGate(
+        clientPubKey: HexKey,
+        request: BunkerRequest,
+    ): Boolean? {
+        val answer = runGate?.allows(clientPubKey, request)
+        return if (runGate === Nip46RunGate.DENY_ALL) false else answer
+    }
+
     private val authorizer =
         Nip46PermissionAuthorizer(
             ledger = ledger,
@@ -254,6 +281,7 @@ class Nip46SignerState(
             opConsent = { coordinate, clientPubKey, op, request ->
                 consent.requestOp(coordinate, clientPubKey, op, request, signer)
             },
+            runGate = ::askRunGate,
         )
 
     init {

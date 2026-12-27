@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46RunGate
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46SignerState
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -189,6 +190,8 @@ object BunkerCommand {
 
         val gate = SignerGate.fromArgs(args, "bunker")
         ctx.nip46Consent.gate = gate
+        // Set before the listener starts, and never cleared: see Nip46SignerState.runGate.
+        if (gate.gated) state.runGate = Nip46RunGate { client, request -> gate.allows("${client.take(8)}…", request) }
         try {
             args.flag("secret")?.let { account.settings.changeNip46BunkerSecret(it) }
             state.listenAlsoOn(named)
@@ -214,8 +217,7 @@ object BunkerCommand {
             return 0
         } finally {
             // amy is a bunker only while this verb runs: the next run that loads the account must not answer clients.
-            state.setEnabled(false)
-            ctx.nip46Consent.gate = null
+            state.stopAnswering()
         }
     }
 
@@ -290,6 +292,8 @@ object BunkerCommand {
         val state = ctx.account().nip46Signer
         val gate = SignerGate.fromArgs(args, "bunker")
         ctx.nip46Consent.gate = gate
+        // Set before the listener starts, and never cleared: see Nip46SignerState.runGate.
+        if (gate.gated) state.runGate = Nip46RunGate { client, request -> gate.allows("${client.take(8)}…", request) }
         try {
             when (val result = state.connectViaNostrConnect(uri)) {
                 is Nip46SignerState.ConnectResult.Connected -> {}
@@ -328,8 +332,7 @@ object BunkerCommand {
             serveUntil(timeoutMs)
             return 0
         } finally {
-            state.setEnabled(false)
-            ctx.nip46Consent.gate = null
+            state.stopAnswering()
         }
     }
 

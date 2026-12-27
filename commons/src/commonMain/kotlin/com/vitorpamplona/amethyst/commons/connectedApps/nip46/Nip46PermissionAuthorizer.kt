@@ -107,6 +107,8 @@ class Nip46PermissionAuthorizer(
      * the secrets they were given.
      */
     val coordinatePrefix: String = COORDINATE_PREFIX,
+    /** What this run allows, whatever the ledger remembers ([Nip46RunGate]). `null` leaves it all to the ledger. */
+    val runGate: Nip46RunGate? = null,
 ) : Nip46RequestAuthorizer {
     // Session-only ("allow until the signer restarts") grants: coordinate + op key, held in memory
     // and never persisted — mirrors the napplet broker's sessionAllows. Guarded by [throttleLock].
@@ -206,14 +208,24 @@ class Nip46PermissionAuthorizer(
         // Requests the core routes here always map to an op; if a future method
         // is added that does not, default to allow (the core only gates
         // sign/encrypt/decrypt, so this branch is a safety net).
-        val op = request.toSignerOp() ?: return true
+        val op = request.toSignerOp() ?: return runGate?.allows(clientPubKey, request) ?: true
         val coordinate = coordinateFor(clientPubKey)
+        val standing = ledger.decide(coordinate, op)
+        // The run's gate comes before any ALLOW the ledger kept from another run: a FULL_TRUST policy,
+        // an op or counterparty granted at pairing, a session grant. Asking it here, and not again
+        // through opConsent, also means one prompt per request.
+        val gated = if (standing == NostrOpDecision.DENY) null else runGate?.allows(clientPubKey, request)
+        if (gated != null) {
+            if (gated) touchLastUsed(coordinate)
+            return gated
+        }
+
         // A decrypt request also carries a narrower op ("decrypt messages from THIS counterparty").
         // A standing narrow grant satisfies the request without widening the broad one.
         val narrowOp = request.toNarrowSignerOp()
 
         val allowed =
-            when (ledger.decide(coordinate, op)) {
+            when (standing) {
                 NostrOpDecision.ALLOW -> {
                     true
                 }

@@ -40,7 +40,9 @@ import kotlin.concurrent.Volatile
  * A first connect is granted [AppSignerPolicy.FULL_TRUST] by an ungated run (amy's default:
  * approve everything) and [AppSignerPolicy.PARANOID] by a gated one, so every operation of that
  * client comes back to the gate. Both are kept in the account's Connected Apps ledger, as the app
- * keeps them; each operation the gate answers is allowed or denied once.
+ * keeps them; each operation the gate answers is allowed or denied once. That record is not what
+ * holds a gated run to its gate: a client an earlier open run trusted is held by
+ * [Nip46SignerState.runGate][com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46SignerState.runGate].
  */
 class SignerGateConsent : Nip46ConsentPrompter {
     @Volatile
