@@ -101,7 +101,8 @@ class FavoriteRelayListState(
     suspend fun saveRelayList(relayFeeds: List<NormalizedRelayUrl>): FavoriteRelayListEvent {
         val favoriteRelayList = getFavoriteRelayList()
 
-        return if (favoriteRelayList != null && favoriteRelayList.tags.isNotEmpty()) {
+        // An all-private list has no tags: built from scratch, one the signer could not decrypt would lose its relays.
+        return if (favoriteRelayList != null) {
             FavoriteRelayListEvent.updateRelayList(
                 earlierVersion = favoriteRelayList,
                 relays = relayFeeds,

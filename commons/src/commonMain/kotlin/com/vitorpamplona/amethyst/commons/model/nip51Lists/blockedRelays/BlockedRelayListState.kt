@@ -93,7 +93,8 @@ class BlockedRelayListState(
         if (!signer.isWriteable()) throw SignerExceptions.ReadOnlyException()
         val relayListForBlocked = getBlockedRelayList()
 
-        return if (relayListForBlocked != null && relayListForBlocked.tags.isNotEmpty()) {
+        // An all-private list has no tags: built from scratch, one the signer could not decrypt would lose its relays.
+        return if (relayListForBlocked != null) {
             BlockedRelayListEvent.updateRelayList(
                 earlierVersion = relayListForBlocked,
                 relays = blockedRelays,

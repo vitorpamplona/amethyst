@@ -142,7 +142,8 @@ class SearchRelayListState(
     suspend fun saveRelayList(searchRelays: List<NormalizedRelayUrl>): SearchRelayListEvent {
         val relayListForSearch = getSearchRelayList()
 
-        return if (relayListForSearch != null && relayListForSearch.tags.isNotEmpty()) {
+        // An all-private list has no tags: built from scratch, one the signer could not decrypt would lose its relays.
+        return if (relayListForSearch != null) {
             SearchRelayListEvent.updateRelayList(
                 earlierVersion = relayListForSearch,
                 relays = searchRelays,

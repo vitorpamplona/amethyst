@@ -138,7 +138,8 @@ class IndexerRelayListState(
     suspend fun saveRelayList(indexerRelays: List<NormalizedRelayUrl>): IndexerRelayListEvent {
         val relayListForIndexer = getIndexerRelayList()
 
-        return if (relayListForIndexer != null && relayListForIndexer.tags.isNotEmpty()) {
+        // An all-private list has no tags: built from scratch, one the signer could not decrypt would lose its relays.
+        return if (relayListForIndexer != null) {
             IndexerRelayListEvent.updateRelayList(
                 earlierVersion = relayListForIndexer,
                 relays = indexerRelays,

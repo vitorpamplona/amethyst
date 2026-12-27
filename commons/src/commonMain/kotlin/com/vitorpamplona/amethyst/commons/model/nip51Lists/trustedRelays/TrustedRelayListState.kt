@@ -84,7 +84,8 @@ class TrustedRelayListState(
     suspend fun saveRelayList(trustedRelays: List<NormalizedRelayUrl>): TrustedRelayListEvent {
         val relayListForTrusted = getTrustedRelayList()
 
-        return if (relayListForTrusted != null && relayListForTrusted.tags.isNotEmpty()) {
+        // An all-private list has no tags: built from scratch, one the signer could not decrypt would lose its relays.
+        return if (relayListForTrusted != null) {
             TrustedRelayListEvent.updateRelayList(
                 earlierVersion = relayListForTrusted,
                 relays = trustedRelays,

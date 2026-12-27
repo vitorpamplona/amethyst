@@ -73,7 +73,8 @@ class BroadcastRelayListState(
     suspend fun saveRelayList(broadcastRelays: List<NormalizedRelayUrl>): BroadcastRelayListEvent {
         val relayListForBroadcast = getBroadcastRelayList()
 
-        return if (relayListForBroadcast != null && relayListForBroadcast.tags.isNotEmpty()) {
+        // An all-private list has no tags: built from scratch, one the signer could not decrypt would lose its relays.
+        return if (relayListForBroadcast != null) {
             BroadcastRelayListEvent.updateRelayList(
                 earlierVersion = relayListForBroadcast,
                 relays = broadcastRelays,
