@@ -722,7 +722,7 @@ jobs:
           VER="${{ steps.ver.outputs.version }}"
           SRC="cli/build/install/amy"
           test -x "$SRC/bin/amy"
-          ( cd "$SRC" && tar czf "$OLDPWD/dist/amy-${VER}-jvm.tar.gz" bin lib )
+          ( cd "$SRC" && tar --owner=0 --group=0 --numeric-owner -czf "$OLDPWD/dist/amy-${VER}-jvm.tar.gz" bin lib )
           echo "Collected: dist/amy-${VER}-jvm.tar.gz"
 
       # What users download: the tarball unpacked on another filesystem, which lists the jars in
@@ -758,9 +758,9 @@ jobs:
           set -euo pipefail
           # Measured at 1.22.0 (Linux x64, bundling JDK 25): amy-*-jvm.tar.gz
           # 85 MB, .deb/.rpm 115 MB, the jlink image 123 MB. (At 1.15.2, on JDK 21:
-          # 55 MB, 80 MB.) The Linux AOT cache adds 13 MB: after 1.22.2, a .deb is 134 MB and
-          # the image 148 MB. The budget once sat ~30% above the largest asset so a
-          # Compose / Skiko / Android leak (+25-40 MB compressed) trips it, while
+          # 55 MB, 80 MB.) The Linux AOT cache adds 13 MB: after 1.22.2, without the
+          # other platforms' native libraries, a .deb is 131 MB and the image and
+          # .rpm 141 MB. The budget once sat ~30% above the largest asset so a Compose / Skiko / Android leak (+25-40 MB compressed) trips it, while
           # the per-OS JRE variance of the jlink image does not. The "Assert no
           # Compose UI" step above is the precise check; this is the coarse one.
           fail=0
@@ -1032,7 +1032,7 @@ jobs:
           VER="${{ steps.ver.outputs.version }}"
           SRC="geode/build/install/geode"
           test -x "$SRC/bin/geode"
-          ( cd "$SRC" && tar czf "$OLDPWD/dist/geode-${VER}-jvm.tar.gz" bin lib )
+          ( cd "$SRC" && tar --owner=0 --group=0 --numeric-owner -czf "$OLDPWD/dist/geode-${VER}-jvm.tar.gz" bin lib )
           echo "Collected: dist/geode-${VER}-jvm.tar.gz"
 
       - name: Enforce geode size budget (200 MB per asset)

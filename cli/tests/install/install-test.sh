@@ -85,6 +85,7 @@ new="$(release 1.1.0 false amy-1.1.0-jvm.tar.gz amy-1.1.0-linux-x64.tar.gz amy-1
 rc="$(release 2.0.0-rc1 true amy-2.0.0-rc1-linux-x64.tar.gz)"
 uploading="$(release 1.2.0 false)"
 printf '%s' "$old" > "$work/files/v1.0.0.json"
+printf '%s' "$new" > "$work/files/v1.1.0.json"
 printf '%s' "$rc" > "$work/files/v2.0.0-rc1.json"
 serve() { local IFS=,; printf '[%s]' "$*" > "$work/files/releases.json"; }
 
@@ -108,9 +109,16 @@ check "installs the newest stable release that has its file" '[[ $status -eq 0 &
 check "says that the folder is not on the PATH" 'grep -q "not on your PATH" "$work/out"'
 check "leaves only its two folders behind" '[[ "$(cd "$h" && find . -mindepth 1 -maxdepth 3 | LC_ALL=C sort | tr "\n" " ")" == "./.local ./.local/bin ./.local/bin/amy ./.local/share ./.local/share/amy " && "$(ls -A "$h/.local/share/amy")" == 1.1.0 ]]'
 run "$h"
-check "runs again over itself" '[[ $status -eq 0 && "$("$h/.local/bin/amy")" == "amy 1.1.0" && "$(ls -A "$h/.local/share/amy")" == 1.1.0 ]]'
+check "downloads nothing when that release is there" '[[ $status -eq 0 && ! -s "$work/downloads" && "$("$h/.local/bin/amy")" == "amy 1.1.0" && "$(ls -A "$h/.local/share/amy")" == 1.1.0 ]] && grep -q "already installed" "$work/out"'
+run "$h" AMY_FORCE=1
+check "AMY_FORCE installs over itself" '[[ $status -eq 0 && -s "$work/downloads" && "$("$h/.local/bin/amy")" == "amy 1.1.0" && "$(ls -A "$h/.local/share/amy")" == 1.1.0 ]]'
+printf '#!/bin/sh\nexit 127\n' > "$h/.local/share/amy/1.1.0/bin/amy"
+run "$h"
+check "repairs a release that does not run" '[[ $status -eq 0 && -s "$work/downloads" && "$("$h/.local/bin/amy")" == "amy 1.1.0" ]]'
 run "$h" AMY_VERSION=v1.0.0
 check "AMY_VERSION picks a release" '[[ $status -eq 0 && "$("$h/.local/bin/amy")" == "amy 1.0.0" ]] && grep -q "older version is still in" "$work/out"'
+run "$h" AMY_VERSION=1.1.0
+check "goes back to a release still there without a download" '[[ $status -eq 0 && ! -s "$work/downloads" && "$("$h/.local/bin/amy")" == "amy 1.1.0" ]]'
 run "$h" AMY_VERSION=2.0.0-rc1
 check "AMY_VERSION may be a prerelease" '[[ $status -eq 0 && "$("$h/.local/bin/amy")" == "amy 2.0.0-rc1" ]]'
 run "$h" AMY_VERSION=9.9.9
@@ -142,6 +150,15 @@ mkdir -p "$h/.local/bin"
 echo mine > "$h/.local/bin/amy"
 run "$h"
 check "leaves a command it did not make alone" '[[ $status -eq 1 && "$(cat "$h/.local/bin/amy")" == mine ]]'
+
+# As CI's user made it: whoever has that number here must not own what root installs.
+if [[ "$(id -u)" == 0 ]] && [[ "$(tar --version 2> /dev/null)" == *"GNU tar"* ]]; then
+    tar --owner=12345 --group=12345 -czf "$work/files/amy-1.1.0-linux-x64.tar.gz" -C "$work/tree-1.1.0-linux-x64.tar.gz" amy
+    serve "$(release 1.1.0 false amy-1.1.0-linux-x64.tar.gz)"
+    h="$work/as-root"
+    run "$h"
+    check "root owns what root installs" '[[ $status -eq 0 && -z "$(find "$h" ! -user 0)" ]]'
+fi
 
 h="$work/broken"
 printf '#!/bin/sh\nexit 127\n' > "$work/tree-1.1.0-linux-x64.tar.gz/amy/bin/amy"

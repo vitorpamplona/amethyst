@@ -9,6 +9,7 @@
 #
 #   INSTALL_DIR=DIR    put the `amy` command in DIR instead of ~/.local/bin
 #   AMY_VERSION=X.Y.Z  install that release instead of the newest one
+#   AMY_FORCE=1        download it even when that release is already installed, to repair it
 #
 # It downloads over HTTPS from the GitHub releases and checks each file against the SHA-256 GitHub
 # recorded when the file was uploaded. That catches a damaged download, not a release somebody
@@ -126,6 +127,14 @@ pick_asset() {
 # $1 as one word of a shell script.
 quote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
 
+# Makes $command run $target. A script, not a symlink: the launchers of releases up to 1.22.2 do not work
+# through one.
+make_command() {
+    printf '#!/bin/sh\n%s\nexec %s "$@"\n' "$MARKER" "$(quote "$target/bin/amy")" > "$work/command"
+    chmod 755 "$work/command"
+    mv -f "$work/command" "$command"
+}
+
 main() {
     [ -n "${HOME:-}" ] || die "HOME is not set"
     bin_dir=${INSTALL_DIR:-$HOME/.local/bin}
@@ -163,27 +172,30 @@ main() {
     trap 'rm -rf "${work:?}"' EXIT
     trap 'exit 1' HUP INT TERM
 
+    target=$data_dir/$version
+    if [ -z "${AMY_FORCE:-}" ] && "$target/bin/amy" kind 1 < /dev/null > /dev/null 2>&1; then
+        make_command
+        say "amy $version is already installed: $command (AMY_FORCE=1 downloads it again)"
+        exit 0
+    fi
+
     say "Downloading amy $version ($suffix)"
     fetch "$url" "$work/amy.tar.gz" || die "could not download $url"
     actual=$(sha256 "$work/amy.tar.gz")
     [ "$actual" = "$checksum" ] || die "the download is damaged: its SHA-256 is $actual, not $checksum. Nothing was installed."
 
     mkdir "$work/unpacked"
-    tar -xzf "$work/amy.tar.gz" -C "$work/unpacked"
+    # -o: root would otherwise give the files to whichever user has the number of the one who built them.
+    tar -xzof "$work/amy.tar.gz" -C "$work/unpacked"
     new=$work/unpacked
     [ ! -d "$new/amy" ] || new=$new/amy
     # Before anything is replaced: a system too old for the runtime shows here.
     "$new/bin/amy" kind 1 > /dev/null || die "amy $version does not run on this system. Nothing was installed."
 
-    target=$data_dir/$version
     [ ! -e "$target" ] || mv "$target" "$work/replaced"
     mv "$new" "$target"
 
-    # A script, not a symlink: the launchers of releases up to 1.22.2 do not work through one.
-    printf '#!/bin/sh\n%s\nexec %s "$@"\n' "$MARKER" "$(quote "$target/bin/amy")" > "$work/command"
-    chmod 755 "$work/command"
-    mv -f "$work/command" "$command"
-
+    make_command
     say "Installed amy $version: $command"
     for old in "$data_dir"/*/; do
         old=${old%/}
