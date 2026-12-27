@@ -107,6 +107,7 @@ import com.vitorpamplona.amethyst.cli.commands.ServeCommand
 import com.vitorpamplona.amethyst.cli.commands.SettingsCommand
 import com.vitorpamplona.amethyst.cli.commands.SignerCommand
 import com.vitorpamplona.amethyst.cli.commands.SnoCommands
+import com.vitorpamplona.amethyst.cli.commands.SoftwareCommands
 import com.vitorpamplona.amethyst.cli.commands.StatusCommand
 import com.vitorpamplona.amethyst.cli.commands.StatusCommands
 import com.vitorpamplona.amethyst.cli.commands.StoreCommands
@@ -398,6 +399,10 @@ private suspend fun dispatch(globals: GlobalArgs): Int {
 
         "releases" -> {
             ReleasesCommands.dispatch(dataDir, tail)
+        }
+
+        "software" -> {
+            SoftwareCommands.dispatch(dataDir, tail)
         }
 
         "chess" -> {
@@ -1112,6 +1117,13 @@ private fun usageText(): String =
         |        [--android-flavor F] [--android-abis A]  --any-key; --dry-run signs + prints
         |        [--notes-file F] [--url-base URL]       (`amy releases --help` for details)
         |        [--relay URL[,URL]] [--dry-run] [--any-key]
+        |        [--new-listing] [--min-checked-sdk N]
+        |
+        |Software (NIP-82 apps and their downloads, read-only):
+        |  software apps [USER|wss://RELAY]            apps someone published, or the ones on a relay
+        |        [--author USER] [--limit N] [--relay URL[,URL]]
+        |  software releases NADDR|APP-ID…|-           an app's releases, highest version first, with
+        |        [--limit N] [--relay URL[,URL]]        their files
         |
         |Chess (Jester kind:30, as the app plays it):
         |  chess challenge [--opponent USER]           open (or direct) a game; prints its game_id
