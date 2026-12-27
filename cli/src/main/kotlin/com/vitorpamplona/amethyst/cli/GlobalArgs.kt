@@ -28,7 +28,7 @@ import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
  *
  * What must not happen is a value being taken for an option. A value given as a token of its own never
  * starts with `--` ([Args] has the same rule), so a `--json` is always the option and `--content --json`
- * leaves `--content` without a value, which fails. `-v` and `-h` can be values (`--content -v`): they are
+ * leaves `--content` without a value, which fails. `-v`, `-q` and `-h` can be values (`--content -v`): they are
  * the option only where the flag before them takes none.
  */
 class GlobalArgs private constructor(
@@ -36,6 +36,12 @@ class GlobalArgs private constructor(
     val secretBackend: String?,
     val passphraseFile: String?,
     val verbose: Boolean,
+    val connectTimeout: String?,
+    val traceRelays: Boolean,
+    /** How often `--quiet` was given: once silences the notices, twice everything but the exit code. */
+    val quiet: Int,
+    /** `--field PATH`: the one part of the result to print. */
+    val field: String?,
     val mode: Output.Mode,
     /** `--auth` or `--no-auth` ([RunOptions.auth]); null when neither was given. */
     val auth: RelayAuthPolicy?,
@@ -64,6 +70,8 @@ class GlobalArgs private constructor(
         ACCOUNT("--account", true),
         SECRET_BACKEND("--secret-backend", true),
         PASSPHRASE_FILE("--passphrase-file", true),
+        CONNECT_TIMEOUT("--connect-timeout", true),
+        TRACE_RELAYS("--trace-relays", false),
         JSON("--json", false),
         JSONL("--jsonl", false),
         VERBOSE("--verbose", false),
@@ -78,6 +86,8 @@ class GlobalArgs private constructor(
         CONNECT_AS("--connect-as", true),
         CONNECT_AS_FILE("--connect-as-file", true),
         DATA_DIR("--data-dir", true),
+        QUIET("--quiet", false),
+        FIELD("--field", true),
     }
 
     private class Parser(
@@ -86,6 +96,7 @@ class GlobalArgs private constructor(
         private val values = mutableMapOf<Option, String>()
         private val command = mutableListOf<String>()
         private var help = false
+        private var quiet = 0
         private var error: BadArgs? = null
         private var i = 0
 
@@ -118,6 +129,10 @@ class GlobalArgs private constructor(
                         values[Option.VERBOSE] = "true"
                     }
 
+                    (token == "-q" || token == "-qq") && waiting == null -> {
+                        quiet += token.length - 1
+                    }
+
                     token == "--help" && waiting != null -> {
                         fail("$waiting needs a value (write $waiting=--help for that text)")
                     }
@@ -132,7 +147,7 @@ class GlobalArgs private constructor(
                     }
                 }
             }
-            if (command.firstOrNull() == "serve" && values.remove(Option.AUTH) != null) command.add(1, "--auth")
+            if (command.firstOrNull() == "serve") SERVE_OWN.forEach { if (values.remove(it) != null) command.add(1, it.long) }
             val auth = switch(Option.AUTH)
             val noAuth = switch(Option.NO_AUTH)
             if (auth && noAuth) fail("--auth and --no-auth can't be used together")
@@ -140,11 +155,17 @@ class GlobalArgs private constructor(
             val jsonl = switch(Option.JSONL)
             val account = values[Option.ACCOUNT]
             if (account != null && account.startsWith("-")) fail("--account needs an account name")
+            if (jsonl && Option.FIELD in values) fail("--field picks one part of a result and --jsonl prints whole events: use one")
+            if (switch(Option.VERBOSE) && (quiet > 0 || switch(Option.QUIET))) fail("--verbose and --quiet contradict each other")
             return GlobalArgs(
                 account = account,
                 secretBackend = values[Option.SECRET_BACKEND],
                 passphraseFile = values[Option.PASSPHRASE_FILE],
                 verbose = switch(Option.VERBOSE),
+                connectTimeout = values[Option.CONNECT_TIMEOUT],
+                traceRelays = switch(Option.TRACE_RELAYS),
+                quiet = quiet + if (switch(Option.QUIET)) 1 else 0,
+                field = values[Option.FIELD],
                 mode =
                     when {
                         jsonl -> Output.Mode.JSONL
@@ -172,10 +193,10 @@ class GlobalArgs private constructor(
             )
         }
 
-        /** `serve --auth` is the relay's: whom it serves, not how amy logs in. `login --connect-as` is part of what it saves. */
+        /** `serve --auth` and `--no-auth` are the relay's: whom it serves, not how amy logs in. `login --connect-as` is part of what it saves. */
         private fun isTheVerbsOwn(option: Option): Boolean =
             when (command.firstOrNull()) {
-                "serve" -> option == Option.AUTH
+                "serve" -> option in SERVE_OWN
                 "login" -> option == Option.CONNECT_AS || option == Option.CONNECT_AS_FILE
                 else -> false
             }
@@ -185,6 +206,7 @@ class GlobalArgs private constructor(
             token: String,
         ) {
             val inline = token.indexOf('=')
+            if (option == Option.QUIET && option in values) quiet++
             if (option.takesValue && option in values) fail("${option.long} was given more than once")
             when {
                 inline >= 0 -> values[option] = token.substring(inline + 1)
@@ -225,6 +247,8 @@ class GlobalArgs private constructor(
     }
 
     companion object {
+        private val SERVE_OWN = setOf(Option.AUTH, Option.NO_AUTH)
+
         fun parse(argv: Array<String>): GlobalArgs = Parser(argv.toList()).parse()
     }
 }

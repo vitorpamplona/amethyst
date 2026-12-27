@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
 import com.vitorpamplona.amethyst.commons.relays.checkup.RoleExpectations
 import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
+import com.vitorpamplona.amethyst.commons.relays.supportsNip
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.utils.TimeUtils
 
@@ -273,7 +274,7 @@ private fun FitEvidence.meets(
                 nip66?.requiresAuth == true -> true
 
                 // A relay that does not speak NIP-42 cannot ask anyone to log in: it serves to all.
-                info != null && !info.supports(42) -> false
+                info != null && !info.supportsNip(42) -> false
 
                 info == null && nip66 != null && nip66.supportedNips.isNotEmpty() && 42 !in nip66.supportedNips -> false
 
@@ -297,7 +298,7 @@ private fun FitEvidence.meets(
             when {
                 search != null -> search.supportsNip50
                 roleDefault -> true
-                info != null -> info.supports(50)
+                info != null -> info.supportsNip(50)
                 nip66 != null && 50 in nip66.supportedNips -> true
                 else -> null
             }
@@ -338,8 +339,6 @@ private fun writeFit(
 
         WriteOutcome.RATE_LIMITED, WriteOutcome.NO_ANSWER, WriteOutcome.UNREACHABLE, WriteOutcome.NOT_TESTED -> null
     }
-
-private fun Nip11RelayInformation.supports(nip: Int): Boolean = supported_nips.orEmpty().any { it.trim() == nip.toString() }
 
 private fun Nip11RelayInformation.RelayInformationRetentionData.coversNotes(): Boolean {
     val plain = kinds

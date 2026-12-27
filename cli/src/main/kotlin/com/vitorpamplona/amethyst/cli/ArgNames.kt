@@ -29,6 +29,7 @@ object ArgNames {
     /** Names every verb reads with [Args.bool]: they never take the token after them. */
     val BOOLEANS: Set<String> =
         setOf(
+            "allow-publish",
             "accept-from-channel",
             "accept-policy",
             "address",
@@ -37,9 +38,11 @@ object ArgNames {
             "allow-unverified",
             "anon",
             "any-key",
+            "any-repo",
             "applied",
             "as-self",
             "assigned",
+            "auth",
             "broadcast",
             "buzz",
             "check",
@@ -56,17 +59,21 @@ object ArgNames {
             "draft",
             "drop-v2",
             "dry-run",
+            "eager-auth",
+            "envelope",
             "existing",
             "explicit",
             "follow",
             "following",
             "force",
+            "force-sign",
             "forum",
             "from-link",
             "full",
             "hand",
             "help",
             "ids",
+            "ids-only",
             "include-history",
             "interactive",
             "keep-events",
@@ -77,6 +84,7 @@ object ArgNames {
             "listing",
             "local",
             "locked",
+            "log",
             "log-requests",
             "mine",
             "mirror",
@@ -84,8 +92,10 @@ object ArgNames {
             "muted",
             "ncryptsec",
             "new",
+            "nevent-always",
             "nip04",
             "no-aggregators",
+            "no-auth",
             "no-backdate",
             "no-fetch",
             "no-key",
@@ -93,6 +103,7 @@ object ArgNames {
             "no-probe",
             "no-progress",
             "no-reachability-cache",
+            "no-sign",
             "no-state",
             "no-sync-deletions",
             "no-verify",
@@ -106,6 +117,7 @@ object ArgNames {
             "open",
             "outbox",
             "paginate",
+            "pass",
             "paused",
             "personal-fork",
             "poll-multi",
@@ -120,8 +132,10 @@ object ArgNames {
             "publishing",
             "qrcode",
             "raw",
+            "read",
             "read-only",
             "redownload",
+            "references",
             "refresh",
             "rejoin",
             "replace",
@@ -139,6 +153,7 @@ object ArgNames {
             "update",
             "with-edits",
             "with-inbox",
+            "write",
             "yes",
         )
 
@@ -146,7 +161,7 @@ object ArgNames {
      * Names that are a switch in some verbs and take a value in others. Each `Args(...)` that reads
      * one says which with `booleanFlags` or `valueFlags`.
      */
-    val DUAL_USE: Set<String> = setOf("admin-adds", "confirm", "group", "history", "mentionable", "root", "unlisted")
+    val DUAL_USE: Set<String> = setOf("admin-adds", "confirm", "grasp", "group", "history", "id", "mentionable", "only", "pubkey", "root", "unlisted")
 
     /** Names some verb reads as a list, so a repeat is not an error before that verb has read them. */
     val LISTS: Set<String> =
@@ -165,6 +180,7 @@ object ArgNames {
             "commit",
             "community-relays",
             "emoji",
+            "filter",
             "funding",
             "grasp",
             "hashtag",
@@ -180,6 +196,7 @@ object ArgNames {
             "members",
             "mention",
             "mention-group",
+            "methods",
             "mint",
             "mints",
             "moderators",
@@ -197,6 +214,7 @@ object ArgNames {
             "tag",
             "topic",
             "type",
+            "url",
             "web",
             "website",
             "words",

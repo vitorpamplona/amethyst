@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.cli.Identity
 import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.PendingLogin
+import com.vitorpamplona.amethyst.cli.RelaySockets
 import com.vitorpamplona.amethyst.cli.RemoteSignerException
 import com.vitorpamplona.amethyst.cli.SignerClientKeys
 import com.vitorpamplona.amethyst.cli.secrets.IdentitySecret
@@ -149,8 +150,8 @@ object BunkerLogin {
         clientKey: KeyPair,
         timeoutMs: Long,
     ): HexKey {
-        val http = LocalOnly.httpClientBuilder().socketFactory(TcpNoDelaySocketFactory).build()
-        val client = NostrClient(websocketBuilder = BasicOkHttpWebSocket.Builder { http })
+        val http = RelaySockets.over(LocalOnly.httpClientBuilder().socketFactory(TcpNoDelaySocketFactory).build())
+        val client = RelaySockets.traced(NostrClient(websocketBuilder = BasicOkHttpWebSocket.Builder { http }))
         try {
             client.connect()
             val result =

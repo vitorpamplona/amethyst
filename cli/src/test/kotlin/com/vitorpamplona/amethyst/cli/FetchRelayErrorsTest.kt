@@ -31,13 +31,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.server.policies.PolicyResult
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import kotlinx.coroutines.runBlocking
-import java.net.InetAddress
-import java.net.ServerSocket
-import java.net.Socket
-import java.security.MessageDigest
-import java.util.Base64
-import java.util.Collections
-import kotlin.concurrent.thread
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -207,43 +200,6 @@ class FetchRelayErrorsTest {
         assertTrue(entry != null, "expected ${relayUrl.normalized()} in relay_errors: $relayErrors")
         assertEquals("closed", entry["reason"].asText())
         assertEquals(REASON, entry["message"].asText())
-    }
-
-    /** Completes the WebSocket handshake of every connection, then reads and never answers. */
-    private class SilentRelay : AutoCloseable {
-        private val server = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
-        private val sockets = Collections.synchronizedList(mutableListOf<Socket>())
-        val url = "ws://127.0.0.1:${server.localPort}/"
-
-        init {
-            thread(isDaemon = true) {
-                while (!server.isClosed) {
-                    val socket = runCatching { server.accept() }.getOrNull() ?: break
-                    sockets.add(socket)
-                    thread(isDaemon = true) { serve(socket) }
-                }
-            }
-        }
-
-        private fun serve(socket: Socket) {
-            val _ =
-                runCatching {
-                    val input = socket.getInputStream().bufferedReader()
-                    val key =
-                        generateSequence { input.readLine() }
-                            .takeWhile { it.isNotEmpty() }
-                            .firstNotNullOfOrNull { line -> line.takeIf { it.startsWith("Sec-WebSocket-Key:", ignoreCase = true) }?.substringAfter(':')?.trim() }
-                    val accept = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-1").digest("${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11".toByteArray()))
-                    socket.getOutputStream().write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: $accept\r\n\r\n".toByteArray())
-                    socket.getOutputStream().flush()
-                    input.readText()
-                }
-        }
-
-        override fun close() {
-            server.close()
-            synchronized(sockets) { sockets.forEach { val _ = runCatching { it.close() } } }
-        }
     }
 
     /** relay_errors is keyed by the normalized URL amy queried. */

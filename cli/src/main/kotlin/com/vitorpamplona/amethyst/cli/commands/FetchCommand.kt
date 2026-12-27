@@ -26,29 +26,21 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.PreAuth
-import com.vitorpamplona.amethyst.cli.RunOptions
-import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
+import com.vitorpamplona.amethyst.cli.UnverifiedEvents
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.FetchAllResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PageRetryBackoff
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagedFetchResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
-import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
-import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
-import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
-import com.vitorpamplona.quartz.nip19Bech32.entities.NProfile
-import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import java.io.File
 import java.io.IOException
-import java.util.zip.GZIPOutputStream
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * `amy fetch [--kind …] [--author …] [--id …] [--tag …] [--since/--until TS]
  *            [--limit N] [--search TEXT] [--relay URL[,URL…]] [--timeout SECS]
- *            [--paginate]`
+ *            [--paginate] [--limit-per-relay N] [--filter JSON|-] [--out FILE|-]`
  *
  *   amy fetch <nevent1…|naddr1…|nprofile1…|npub1…|note1…|name@domain>
  *
@@ -78,6 +70,13 @@ import kotlin.coroutines.cancellation.CancellationException
  * `--limit` caps the walk: each page asks for what is still missing, and a relay that
  * refuses that limit (purplepag.es: `limit too high … (max 500)`) is re-asked at its max.
  *
+ * Filters may also come as JSON ([FilterInputs]); each is a query of its own, with its own result.
+ *
+ * `--only-missing` and `--ids-only` compare sets over NIP-77 instead ([FetchDifference]), and
+ * `--references` prints a code for each event ([EventReferences]).
+ *
+ * Under `--jsonl` and `--out` every event is written as it arrives, whatever the limit ([EventSink]).
+ *
  * `--paginate --limit 0` streams: each event is written as it arrives instead of being
  * held for sorting, so the walk runs in O(ids) memory however large it gets — in
  * ARRIVAL order (several relays page at once and interleave), not newest-first. Same
@@ -90,15 +89,15 @@ import kotlin.coroutines.cancellation.CancellationException
  */
 object FetchCommand {
     /** Output/paging cap for a fetch (either path) when `--limit` is omitted. */
-    private const val DEFAULT_LIMIT = 100
+    internal const val DEFAULT_LIMIT = 100
 
     val USAGE: String =
         """
         |amy fetch — one-shot query: collect until EOSE, print, exit
         |
-        |  fetch [--kind K[,K]] [--author U[,U]]       --author/--id accept npub/nevent/note/hex.
-        |        [--id ID[,ID]] [--tag e=ID,p=PK,…]     default --limit 100 (0 = unbounded),
-        |        [--since TS] [--until TS] [--limit N]  --timeout 8s.
+        |  fetch [--kind K[,K]] [--author U[,U]]       default --limit 100 (0 = unbounded),
+        |        [--id ID[,ID]] [--tag e=ID,p=PK,…]     --timeout 8s.
+        |        [--since TS] [--until TS] [--limit N]
         |        [--search TEXT] [--relay URL[,URL…]]
         |        [--pre-auth]                           --pre-auth logs in to the relays (NIP-42)
         |                                                before asking, for the ones that show
@@ -113,16 +112,47 @@ object FetchCommand {
         |                                                what arrived and exits 1 `incomplete`.
         |                                                --paginate --limit 0 streams events in
         |                                                arrival order (not newest-first);
-        |                                                --out FILE writes them there, one JSON
-        |                                                per line (gzipped for .gz), and prints
-        |                                                only the summary.
         |                                                A --search with words gets one page per
         |                                                relay (hits are ranked; listed in
         |                                                unpaged_relays, `amy sync` gets them all);
         |                                                key:value tokens alone (include:spam) page,
         |                                                except trust-ranked observer:<pubkey>.
-        |  fetch <nevent1…|naddr1…|nprofile1…|npub1…|note1…|ID|name@domain>
-        |                                               outbox-model resolution of a shared code.
+        |        [--limit-per-relay N]                 the newest N of each relay, instead of
+        |                                                --limit's N in all.
+        |        [--filter JSON|-]                      a NIP-01 filter, or several (one after the
+        |                                                other), each merged with the flags: lists
+        |                                                are joined, single values replaced. `-` is
+        |                                                stdin, which is also read by itself when no
+        |                                                filter flag is given (--limit is not one).
+        |        [--out FILE|-]                         write the events there as they arrive, one
+        |                                                JSON per line (gzipped for .gz), and print
+        |                                                only the summary; `-` is stdout, with the
+        |                                                summary on stderr, the same as --jsonl.
+        |                                                Both come in arrival order, so with --limit
+        |                                                N they are the first N, not the newest.
+        |        [--only-missing FILE[.gz]]             print only the events that FILE, one event
+        |                                                JSON per line, lacks: `fetch --kind 1
+        |                                                --only-missing a.jsonl RELAY >> a.jsonl`.
+        |                                                Compares over NIP-77, so events you have are
+        |                                                not downloaded; no --limit unless you give it.
+        |        [--ids-only]                           the ids alone, one per line, each once over
+        |                                                all relays (NIP-77; --only-missing combines)
+        |        [--references [--nevent-always]]       a shareable nevent or naddr per event, with
+        |                                                the relays that sent it as hints. --json has
+        |                                                them for each event in `event_relays`.
+        |        [--no-verify]                          print events with a wrong id or signature
+        |                                                too, list them in invalid_ids, and store
+        |                                                nothing.
+        |  fetch CODE… [filter flags] [--relay URL] [--refresh]
+        |                                               each CODE on the relays it names, its author's
+        |        write relays and --relay. CODE is an nevent, naddr, note, nprofile, npub, event id,
+        |        name@domain or bare domain, or - to read them from stdin, one per line. A person's
+        |        code gives their profile, or with --kind what they wrote; the other filter flags
+        |        narrow it. Several codes print one result each, and exit 1 if any failed.
+        |        --refresh asks again where the author writes instead of using the list from the
+        |        last three days.
+        |
+        |${RawEventSupport.VALUES_HELP}
         |
         |  Relays can also be plain arguments: `fetch --kind 1 wss://relay.example`. Short flags:
         |  -k kind, -a author, -i id, -t NAME=VALUE, -e/-p/-d/-h VALUE for those tags, -s since,
@@ -139,82 +169,307 @@ object FetchCommand {
             return Output.help(USAGE)
         }
         val args = RawEventSupport.filterArgs(rest)
-        // `--limit`: omitted → DEFAULT_LIMIT on BOTH the plain and --paginate paths;
-        // `0` → unbounded (drain everything — only useful with --paginate).
-        // `effectiveLimit == null` means "no cap".
+        // `--limit`: omitted → the filter's own, else DEFAULT_LIMIT, on BOTH the plain and --paginate
+        // paths; `0` → unbounded (drain everything — only useful with --paginate).
         val explicitLimit = args.intFlagOrNull("limit", min = 0)
-        val effectiveLimit: Int? = if (explicitLimit == 0) null else (explicitLimit ?: DEFAULT_LIMIT)
+        val perRelay = args.intFlagOrNull("limit-per-relay", min = 1)
+        val unverified = args.bool("no-verify")
         val timeoutMs = args.timeoutMs(8)
         val paginate = args.bool("paginate") || args.bool("all")
         val out = args.flag("out")
-        // Carry the effective limit on the filter so both paths agree: --paginate
-        // pages each relay up to it (or fully drains the filter when unbounded) and a
-        // plain fetch asks the relay for that many.
-        val filter = RawEventSupport.buildFilter(args).copy(limit = effectiveLimit)
+        val show =
+            Show(
+                references = args.bool("references"),
+                neventAlways = args.bool("nevent-always"),
+                idsOnly = args.bool("ids-only"),
+                missingFrom = args.flag("only-missing")?.let(FetchDifference::knownFile),
+            )
+        val refresh = args.bool("refresh")
+        val input = RawEventSupport.filterInput(args)
         val words = sortWords(args)
+        val filters = FilterInputs.of(args, input, stdin = words.codes.isEmpty())
         val preAuth = PreAuth.requested(args)
         args.rejectUnknown()
         if (out != null && Output.mode == Output.Mode.JSONL) return Output.error("bad_args", "--jsonl and --out both say where the events go: use one")
+        show.check(eventsGoTo = if (out != null) "--out" else "--jsonl".takeIf { Output.mode == Output.Mode.JSONL }, paginate, out)
 
-        // Code mode: a nip19/nip05 positional resolves its own relays via the
-        // outbox model rather than using a hand-built filter. It fetches a single
-        // entity, so it just uses the (positive) default cap.
-        words.code?.let { return fetchByCode(dataDir, it, words.relays, effectiveLimit ?: DEFAULT_LIMIT, timeoutMs, preAuth) }
+        if (words.codes.isNotEmpty()) {
+            CODE_EXCLUDES.firstOrNull(args::given)?.let { throw BadArgs("--$it can't be combined with a code") }
+            return FetchCodes(input, words.relays, explicitLimit, timeoutMs, refresh, preAuth).run(dataDir, words.codes)
+        }
+        if (refresh) throw BadArgs("--refresh is about the author of a code: without one, fetch asks the relays you name or your own")
+        if (unverified && (show.idsOnly || show.missingFrom != null)) throw BadArgs("--no-verify has no use here: --ids-only checks no event, and --only-missing keeps only what checks out")
+
+        // The events own stdout, one per line, and the summary goes to stderr: what --jsonl does.
+        if ((out != null && EventSink.isStdout(out)) || (show.streamsEvents && out == null && Output.mode == Output.Mode.TEXT && Output.field == null)) Output.mode = Output.Mode.JSONL
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val relays = RawEventSupport.queryTargets(ctx, words.relays)
             if (relays.isEmpty()) return Output.error("no_relays", "no relays available; pass --relay or run `amy relay add`")
-
-            if (out != null && !(paginate && effectiveLimit == null)) return Output.error("bad_args", "--out streams a whole walk: it needs --paginate --limit 0")
-            val login = PreAuth.run(ctx, preAuth, relays, timeoutMs)
-            val asked = mapOf("queried_relays" to relays.map { it.url }) + login
-
-            val relayErrors = mutableMapOf<NormalizedRelayUrl, RelayError>()
-            val unpaged = mutableSetOf<NormalizedRelayUrl>()
-            val incomplete = mutableMapOf<NormalizedRelayUrl, Int>()
-            val resumes = Resumes()
-            val onWalkEnd = walkEnded(relayErrors, unpaged, incomplete)
-
-            // Unbounded walk: there is no "newest N" to keep, so nothing needs sorting —
-            // write each event out as it arrives instead of holding the whole history.
-            if (paginate && effectiveLimit == null && out != null) return streamAllPagesToFile(ctx, filter, relays, asked, timeoutMs, relayErrors, unpaged, incomplete, onWalkEnd, resumes, File(out))
-            if (paginate && effectiveLimit == null) return streamAllPages(ctx, filter, relays, asked, timeoutMs, relayErrors, unpaged, incomplete, onWalkEnd, resumes)
-
-            val received =
-                if (paginate) {
-                    ctx.drainAllPages(
-                        relays.associateWith { listOf(filter) },
-                        timeoutMs,
-                        onRelayResult = onWalkEnd,
-                        resumeBackoff = PageRetryBackoff.RESUME,
-                        onRelayResume = resumes::heard,
-                    )
-                } else {
-                    val result = ctx.drainResult(relays.associateWith { listOf(filter) }, timeoutMs)
-                    relayErrors.putAll(relayErrorsOf(result))
-                    result.events
+            val sink =
+                when {
+                    Output.mode == Output.Mode.JSONL -> EventSink.stdout()
+                    out != null -> EventSink.file(out)
+                    else -> null
                 }
-            val ordered =
-                received
-                    .asSequence()
-                    .map { it.second }
-                    .distinctBy { it.id }
-                    .sortedByDescending { it.createdAt }
-            // effectiveLimit caps the output on both paths; null (--limit 0) is uncapped.
-            val capped = if (effectiveLimit != null) ordered.take(effectiveLimit) else ordered
-            val events = capped.toList()
 
-            return emitWithRelayErrors(
-                asked + mapOf("count" to events.size),
-                relays,
-                relayErrors,
-                incomplete,
-                events,
-                tail = unpagedField(unpaged) + resumes.field(),
-            )
+            val login = PreAuth.run(ctx, preAuth, relays, timeoutMs)
+            val head = mapOf("queried_relays" to relays.map { it.url }) + login
+
+            suspend fun each(filter: Filter): Int {
+                // null: no cap. Asking for so many per relay is a cap of its own.
+                val limit =
+                    when {
+                        explicitLimit != null -> explicitLimit.takeIf { it > 0 }
+                        perRelay != null -> null
+                        else -> filter.limit ?: DEFAULT_LIMIT
+                    }
+                // Carried on the filter so both paths agree: --paginate pages each relay up to it (or
+                // drains the filter when unbounded) and a plain fetch asks the relay for that many.
+                val asked = filter.copy(limit = listOfNotNull(limit, perRelay).minOrNull())
+                val walk = Walk(ctx, asked, relays, head, timeoutMs, paginate, if (unverified) UnverifiedEvents() else null)
+                return when {
+                    show.idsOnly -> ids(FetchDifference(ctx, relays, show.missingFrom, timeoutMs), filter, relays, head, explicitLimit ?: filter.limit)
+
+                    // Everything that is missing, unless told to stop: a cut-off difference is no difference.
+                    show.missingFrom != null -> missing(FetchDifference(ctx, relays, show.missingFrom, timeoutMs), filter, relays, head, sink, (explicitLimit ?: filter.limit).takeIf { it != 0 }, perRelay)
+
+                    sink != null -> stream(walk, sink, sink.round(limit, perRelay))
+
+                    // Unbounded walk: there is no "newest N" to keep, so nothing needs sorting —
+                    // write each event out as it arrives instead of holding the whole history.
+                    paginate && asked.limit == null && !show.references && Output.field == null -> streamAllPages(walk)
+
+                    else -> collect(walk, limit, perRelay, show)
+                }
+            }
+
+            val code = filters.forEach(ctx::requireUserHex) { each(it) }
+            return try {
+                sink?.close()
+                code
+            } catch (e: IOException) {
+                writeFailed(sink!!, e, count = null)
+            }
         }
     }
+
+    /** One filter's query of its relays, and what each of them answered. */
+    private class Walk(
+        val ctx: Context,
+        filter: Filter,
+        val relays: Set<NormalizedRelayUrl>,
+        /** What every result starts with: the relays asked, and what came of logging in to them. */
+        private val asked: Map<String, Any?>,
+        val timeoutMs: Long,
+        val paginate: Boolean,
+        /** Set under `--no-verify`. */
+        val unverified: UnverifiedEvents?,
+    ) {
+        val byRelay = relays.associateWith { listOf(filter) }
+
+        /** The whole matching history, which is more than the local store should be given. */
+        val unbounded = paginate && filter.limit == null
+
+        val relayErrors = mutableMapOf<NormalizedRelayUrl, RelayError>()
+        val unpaged = mutableSetOf<NormalizedRelayUrl>()
+        val incomplete = mutableMapOf<NormalizedRelayUrl, Int>()
+        val resumes = Resumes()
+        val onEnd = walkEnded(relayErrors, unpaged, incomplete)
+
+        suspend fun into(round: EventSink.Round) {
+            if (!paginate) {
+                relayErrors.putAll(relayErrorsOf(ctx.drainResult(byRelay, timeoutMs, unverified = unverified, onEvent = round::offer)))
+                return
+            }
+            val _ =
+                ctx.streamAllPages(
+                    byRelay,
+                    timeoutMs,
+                    onRelayResult = onEnd,
+                    // An unbounded walk isn't cached: it is the one export too large for the local store.
+                    cache = !unbounded,
+                    resumeBackoff = PageRetryBackoff.RESUME,
+                    onRelayResume = resumes::heard,
+                    unverified = unverified,
+                    onEvent = round::offer,
+                )
+        }
+
+        fun head(count: Int) = asked + mapOf("count" to count)
+
+        /** What the walk has to say beyond its events. Reading it warns about each relay read one page deep. */
+        fun tail(): Map<String, Any?> = unpagedField(unpaged) + resumes.field() + unverified?.field().orEmpty()
+    }
+
+    /** Collects a bounded answer, newest first: `--limit` in all, `--limit-per-relay` from each relay. */
+    private suspend fun collect(
+        walk: Walk,
+        limit: Int?,
+        perRelay: Int?,
+        show: Show,
+    ): Int {
+        val received =
+            if (walk.paginate) {
+                walk.ctx.drainAllPages(
+                    walk.byRelay,
+                    walk.timeoutMs,
+                    onRelayResult = walk.onEnd,
+                    resumeBackoff = PageRetryBackoff.RESUME,
+                    onRelayResume = walk.resumes::heard,
+                    unverified = walk.unverified,
+                )
+            } else {
+                val result = walk.ctx.drainResult(walk.byRelay, walk.timeoutMs, unverified = walk.unverified)
+                walk.relayErrors.putAll(relayErrorsOf(result))
+                result.events
+            }
+        val kept =
+            if (perRelay == null) {
+                received
+            } else {
+                received.groupBy { it.first }.values.flatMap { of -> of.distinctBy { it.second.id }.sortedByDescending { it.second.createdAt }.take(perRelay) }
+            }
+        val ordered = kept.map { it.second }.distinctBy { it.id }.sortedByDescending { it.createdAt }
+        val events = if (limit != null) ordered.take(limit) else ordered
+        // Every copy counts, also the ones deduplicated above. A paged walk drops a repeat before it gets here.
+        val sources = received.groupBy({ it.second.id }, { it.first }).mapValues { it.value.distinct() }
+        val tail = walk.tail()
+        if (show.references) {
+            val codes = events.map { EventReferences.code(it, sources.getValue(it.id), show.neventAlways) }
+            return emitList("references", codes, walk.head(codes.size), walk.relays, walk.relayErrors, walk.incomplete, tail)
+        }
+        return emitWithRelayErrors(
+            walk.head(events.size),
+            walk.relays,
+            walk.relayErrors,
+            walk.incomplete,
+            events,
+            // For scripts; in the text form it would say each event's id a second time.
+            tail = if (Output.mode == Output.Mode.TEXT) tail else tail + ("event_relays" to events.associate { event -> event.id to sources.getValue(event.id).map { it.url } }),
+        )
+    }
+
+    /**
+     * `--jsonl` and `--out`: each verified event goes to [sink] the moment it arrives, so the first
+     * one is out before the slowest relay answered, and nothing is held for sorting. The price is
+     * order: [round] stops at the first `--limit` events, which are not the newest ones.
+     */
+    private suspend fun stream(
+        walk: Walk,
+        sink: EventSink,
+        round: EventSink.Round,
+    ): Int {
+        Output.whileOpen {
+            val _ = round.untilFull { walk.into(round) }
+        } ?: return Output.EXIT_CLOSED
+        sink.failure?.let { return writeFailed(sink, it, round.count) }
+        return emitWithRelayErrors(
+            walk.head(round.count) + (sink.path?.let { mapOf("out" to it) } ?: emptyMap()) + walk.tail(),
+            walk.relays,
+            walk.relayErrors,
+            walk.incomplete,
+            // Written already: under --jsonl this only sends the summary to stderr.
+            events = if (sink.path == null) emptyList() else null,
+        )
+    }
+
+    /** `--only-missing FILE`: a [stream] of the events FILE lacks, or under `--json` one object with them. */
+    private suspend fun missing(
+        difference: FetchDifference,
+        filter: Filter,
+        relays: Set<NormalizedRelayUrl>,
+        head: Map<String, Any?>,
+        sink: EventSink?,
+        limit: Int?,
+        perRelay: Int?,
+    ): Int {
+        val collected = mutableListOf<Event>()
+        val into = sink ?: EventSink.into(collected)
+        val round = into.round(limit, perRelay)
+        val errors = Output.whileOpen { difference.events(FetchDifference.comparable(filter), round) } ?: return Output.EXIT_CLOSED
+        into.failure?.let { return writeFailed(into, it, round.count) }
+        return emitWithRelayErrors(
+            head + mapOf("count" to round.count) + (into.path?.let { mapOf("out" to it) } ?: emptyMap()),
+            relays,
+            errors.failed,
+            errors.incomplete,
+            events = if (into.path == null) collected else null,
+        )
+    }
+
+    /** `--ids-only`: a line per id as the relays name them, or under `--json` one object with them. */
+    private suspend fun ids(
+        difference: FetchDifference,
+        filter: Filter,
+        relays: Set<NormalizedRelayUrl>,
+        head: Map<String, Any?>,
+        limit: Int?,
+    ): Int {
+        val cap = limit?.takeIf { it > 0 } ?: Int.MAX_VALUE
+        val ids = mutableListOf<String>()
+        val live = Output.mode == Output.Mode.TEXT && Output.field == null
+        val errors =
+            Output.whileOpen {
+                difference.ids(FetchDifference.comparable(filter)) { id ->
+                    synchronized(ids) {
+                        if (ids.size < cap) {
+                            ids.add(id)
+                            if (live) Output.bare(id)
+                        }
+                    }
+                }
+            } ?: return Output.EXIT_CLOSED
+        return emitList("ids", if (live) null else ids, head + mapOf("count" to ids.size), relays, errors.failed, errors.incomplete)
+    }
+
+    /**
+     * A result that is a list of words instead of events: one per line, for the next command, or under
+     * `--json` the list [key] of the usual object. [items] is null when they were printed already.
+     */
+    private fun emitList(
+        key: String,
+        items: List<String>?,
+        head: Map<String, Any?>,
+        relays: Set<NormalizedRelayUrl>,
+        relayErrors: Map<NormalizedRelayUrl, RelayError>,
+        incomplete: Map<NormalizedRelayUrl, Int>,
+        tail: Map<String, Any?> = emptyMap(),
+    ): Int =
+        emitWithRelayErrors(head, relays, relayErrors, incomplete, tail = tail) { rest ->
+            if (Output.mode == Output.Mode.TEXT && Output.field == null) items?.forEach(Output::bare) else Output.emit(head + mapOf(key to items) + rest)
+        }
+
+    /** What to print about the events instead of the events, and which of them. */
+    private class Show(
+        val references: Boolean,
+        val neventAlways: Boolean,
+        val idsOnly: Boolean,
+        val missingFrom: File?,
+    ) {
+        /** `--only-missing` alone: events, one per line, as `>> FILE` needs them. */
+        val streamsEvents get() = missingFrom != null && !idsOnly
+
+        fun check(
+            eventsGoTo: String?,
+            paginate: Boolean,
+            out: String?,
+        ) {
+            if (neventAlways && !references) throw BadArgs("--nevent-always goes with --references")
+            if (references && (idsOnly || missingFrom != null)) throw BadArgs("--references needs the events themselves: leave --ids-only and --only-missing out")
+            if (eventsGoTo != null && (references || idsOnly)) throw BadArgs("$eventsGoTo is for events, and --${if (references) "references" else "ids-only"} prints one line for each instead: redirect stdout")
+            if (paginate && (idsOnly || missingFrom != null)) throw BadArgs("--paginate has no use here: --ids-only and --only-missing always cover the whole filter")
+            if (out != null && missingFrom != null && File(out).canonicalFile == missingFrom.canonicalFile) throw BadArgs("--out would empty the file --only-missing reads: append with `>> $out` instead")
+        }
+    }
+
+    /** A full disk mid-export: say how far the file got, so a rerun can pick up with `--until` instead of starting over. */
+    private fun writeFailed(
+        sink: EventSink,
+        cause: IOException,
+        count: Int?,
+    ) = Output.error("runtime", "writing ${sink.path} failed: ${cause.message}", mapOf("out" to sink.path, "count" to count))
 
     /**
      * `--paginate --limit 0`: page every relay to the end and write each verified, deduped
@@ -225,23 +480,15 @@ object FetchCommand {
      * is unchanged — the same keys, one JSON object on one line under `--json`, with `count`
      * and `relay_errors` written after the `events` array.
      */
-    private suspend fun streamAllPages(
-        ctx: Context,
-        filter: Filter,
-        relays: Set<NormalizedRelayUrl>,
-        asked: Map<String, Any?>,
-        timeoutMs: Long,
-        relayErrors: Map<NormalizedRelayUrl, RelayError>,
-        unpaged: Set<NormalizedRelayUrl>,
-        incomplete: Map<NormalizedRelayUrl, Int>,
-        onWalkEnd: (NormalizedRelayUrl, PagedFetchResult) -> Unit,
-        resumes: Resumes,
-    ): Int {
-        val stream = Output.listStream(asked, "events")
+    private suspend fun streamAllPages(walk: Walk): Int {
+        val relays = walk.relays
+        val relayErrors = walk.relayErrors
+        val incomplete = walk.incomplete
+        val stream = Output.listStream(walk.head(0) - "count", "events")
         val count =
             try {
                 Output.whileOpen {
-                    ctx.streamAllPages(relays.associateWith { listOf(filter) }, timeoutMs, onRelayResult = onWalkEnd, resumeBackoff = PageRetryBackoff.RESUME, onRelayResume = resumes::heard) { _, event ->
+                    walk.ctx.streamAllPages(walk.byRelay, walk.timeoutMs, onRelayResult = walk.onEnd, resumeBackoff = PageRetryBackoff.RESUME, onRelayResume = walk.resumes::heard, unverified = walk.unverified) { _, event ->
                         stream.item({ event.toJson() }, { eventAsMap(event) })
                     }
                 } ?: return Output.EXIT_CLOSED
@@ -258,64 +505,13 @@ object FetchCommand {
         // Nothing arrived, so nothing was written: answer exactly as the buffered path would
         // (an empty result, or `no_relay_served` when every relay refused).
         if (!stream.started) {
-            return emitWithRelayErrors(asked + mapOf("count" to 0), relays, relayErrors, events = emptyList(), tail = unpagedField(unpaged))
+            return emitWithRelayErrors(walk.head(0), relays, relayErrors, events = emptyList(), tail = walk.tail())
         }
 
         // The incomplete error names every relay itself; a warning first would say each twice.
         val errors = reportRelayErrors(relayErrors, warn = incomplete.isEmpty())
-        stream.finish(mapOf("count" to count) + unpagedField(unpaged) + resumes.field() + (if (errors.isEmpty()) emptyMap() else mapOf("relay_errors" to errors)))
+        stream.finish(mapOf("count" to count) + walk.tail() + (if (errors.isEmpty()) emptyMap() else mapOf("relay_errors" to errors)))
         return if (incomplete.isEmpty()) 0 else incompleteError(mapOf("count" to count), relayErrors, incomplete)
-    }
-
-    /**
-     * `--paginate --limit 0 --out FILE`: [streamAllPages] into a file, one event per line, the
-     * shape `amy publish --file` reads back, verified but not cached. Stdout carries only the
-     * summary.
-     */
-    private suspend fun streamAllPagesToFile(
-        ctx: Context,
-        filter: Filter,
-        relays: Set<NormalizedRelayUrl>,
-        asked: Map<String, Any?>,
-        timeoutMs: Long,
-        relayErrors: Map<NormalizedRelayUrl, RelayError>,
-        unpaged: Set<NormalizedRelayUrl>,
-        incomplete: Map<NormalizedRelayUrl, Int>,
-        onWalkEnd: (NormalizedRelayUrl, PagedFetchResult) -> Unit,
-        resumes: Resumes,
-        file: File,
-    ): Int {
-        val raw =
-            try {
-                file.outputStream().buffered(1 shl 16)
-            } catch (e: IOException) {
-                return Output.error("bad_args", "cannot write --out ${file.path}: ${e.message}")
-            }
-        val writer = (if (file.name.endsWith(".gz")) GZIPOutputStream(raw, 1 shl 16) else raw).bufferedWriter()
-        var written = 0
-        val count =
-            try {
-                writer.use { w ->
-                    // Not cached: an export is the one walk too large for the local store.
-                    ctx.streamAllPages(relays.associateWith { listOf(filter) }, timeoutMs, onRelayResult = onWalkEnd, cache = false, resumeBackoff = PageRetryBackoff.RESUME, onRelayResume = resumes::heard) { _, event ->
-                        synchronized(w) {
-                            w.write(event.toJson())
-                            w.write('\n'.code)
-                            written++
-                        }
-                    }
-                }
-            } catch (e: IOException) {
-                // A full disk mid-export: say how far the file got, so a rerun can pick up with
-                // `--until` instead of starting over.
-                return Output.error("runtime", "writing ${file.path} failed: ${e.message}", mapOf("out" to file.path, "count" to written))
-            }
-        return emitWithRelayErrors(
-            asked + mapOf("count" to count, "out" to file.path) + unpagedField(unpaged) + resumes.field(),
-            relays,
-            relayErrors,
-            incomplete,
-        )
     }
 
     /**
@@ -329,8 +525,8 @@ object FetchCommand {
         val sorted = synchronized(unpaged) { unpaged.sortedBy { it.url } }
         if (sorted.isEmpty()) return emptyMap()
         sorted.forEach { relay ->
-            System.err.println(
-                "warning: ${relay.url} could only be read one page deep (a search filter, or the relay ignores `until`), " +
+            Output.warn(
+                "${relay.url} could only be read one page deep (a search filter, or the relay ignores `until`), " +
                     "so this may be partial. To download every match, run `amy sync --relay ${relay.url}` with the same filter flags.",
             )
         }
@@ -343,7 +539,7 @@ object FetchCommand {
         warn: Boolean,
     ): Map<String, Map<String, Any?>> {
         val sorted = synchronized(relayErrors) { relayErrors.entries.sortedBy { it.key.url }.map { it.key to it.value } }
-        if (warn) sorted.forEach { (relay, error) -> System.err.println("warning: ${relay.url} ${error.describe()}") }
+        if (warn) sorted.forEach { (relay, error) -> Output.warn("${relay.url} ${error.describe()}") }
         return sorted.associate { (relay, error) -> relay.url to error.toMap() }
     }
 
@@ -375,34 +571,10 @@ object FetchCommand {
             if (last.end == PagedFetchResult.End.DRAINED) return
             synchronized(counts) { counts[relay] = (counts[relay] ?: 0) + 1 }
             val why = "${last.end.name.lowercase()}${last.message?.let { ": $it" }.orEmpty()}"
-            System.err.println("warning: ${relay.url} ended the walk ($why). Asking again from where it got to (attempt $attempt)")
+            Output.warn("${relay.url} ended the walk ($why). Asking again from where it got to (attempt $attempt)")
         }
 
         fun field(): Map<String, Any> = synchronized(counts) { if (counts.isEmpty()) emptyMap() else mapOf("resumes" to counts.entries.associate { it.key.url to it.value }) }
-    }
-
-    /**
-     * Why a relay gave us nothing, in its own words: a CLOSED reason (relay.zapstore.dev
-     * answers a large `limit` with `filters are too vague`), an `auth-required` refusal, or
-     * the connection error. Without it an empty result looks like an empty relay.
-     */
-    private class RelayError(
-        val reason: String,
-        val message: String,
-    ) {
-        fun toMap() = mapOf("reason" to reason, "message" to message)
-
-        /** "closed the request: filters are too vague", for the stderr warning. */
-        fun describe(): String {
-            val what =
-                when (reason) {
-                    CLOSED -> "closed the request"
-                    AUTH_REQUIRED -> if (RunOptions.auth == null) "requires authentication (--auth logs in, with a throwaway key when there is no account)" else "requires authentication"
-                    TIMEOUT -> "stopped answering"
-                    else -> "could not be reached"
-                }
-            return if (message.isEmpty()) what else "$what: $message"
-        }
     }
 
     /**
@@ -424,240 +596,30 @@ object FetchCommand {
             if (result.end == PagedFetchResult.End.UNPAGEABLE) synchronized(unpaged) { unpaged.add(relay) }
         }
 
-    /**
-     * Each relay of a single-`REQ` drain that refused it or never finished it. A relay still
-     * without EOSE when the idle window ran out ([FetchAllResult.stalled]) is a `timeout`: it
-     * came back as an empty success before, indistinguishable from a relay that holds nothing.
-     */
-    private fun relayErrorsOf(result: FetchAllResult): Map<NormalizedRelayUrl, RelayError> =
-        buildMap {
-            result.doneReasons.forEach { (relay, reason) -> refusalOf(reason)?.let { put(relay, it) } }
-            result.stalled.forEach { relay -> put(relay, RelayError(TIMEOUT, "no EOSE within --timeout")) }
-        }
-
-    /** A [FetchAllResult.doneReasons] entry as a [RelayError]; null when the relay answered. */
-    private fun refusalOf(doneReason: String): RelayError? {
-        val kind = doneReason.substringBefore(':')
-        val message = doneReason.substringAfter(':', "").trim()
-        return when (kind) {
-            "closed" -> RelayError(CLOSED, message)
-            "auth-refused" -> RelayError(AUTH_REQUIRED, message)
-            "cannot" -> RelayError(UNREACHABLE, message)
-            else -> null
-        }
-    }
-
-    /**
-     * A paged walk's ending as a [RelayError]; null unless the relay refused it or stopped
-     * answering. Silence is reported too: a walk it ended may be missing everything below its
-     * cursor, and before, a relay silent from the start came back as an empty success.
-     */
-    private fun refusalOf(result: PagedFetchResult): RelayError? =
-        when (result.end) {
-            PagedFetchResult.End.CLOSED -> RelayError(CLOSED, result.message.orEmpty())
-            PagedFetchResult.End.AUTH_REQUIRED -> RelayError(AUTH_REQUIRED, result.message.orEmpty())
-            PagedFetchResult.End.CANNOT_CONNECT -> RelayError(UNREACHABLE, result.message.orEmpty())
-            PagedFetchResult.End.IDLE -> RelayError(TIMEOUT, "no answer within --timeout")
-            else -> null
-        }
-
-    /**
-     * Emits [result], [events] and [tail] plus `relay_errors` (relay URL → `{reason, message}`) and warns on
-     * stderr for each of those relays that refused while another one served. When none of the queried relays served the request
-     * and nothing came back, it is an error (`no_relay_served`, exit 1) rather than an
-     * empty success. When a walk gave up after delivering events ([incomplete]), the result is
-     * still emitted, since what arrived is good, and the fetch then fails `incomplete`.
-     */
-    private fun emitWithRelayErrors(
-        result: Map<String, Any?>,
-        relays: Set<NormalizedRelayUrl>,
-        relayErrors: Map<NormalizedRelayUrl, RelayError>,
-        incomplete: Map<NormalizedRelayUrl, Int> = emptyMap(),
-        /** The events of the result, or null when they went to a file. */
-        events: List<Event>? = null,
-        tail: Map<String, Any?> = emptyMap(),
-    ): Int {
-        val sorted = relayErrors.entries.sortedBy { it.key.url }
-        val errors = sorted.associate { it.key.url to it.value.toMap() }
-
-        // The error carries every reason itself; warning first would print each one twice and leave
-        // `--json` stderr as more than the one error object.
-        if (result["count"] == 0 && relays.isNotEmpty() && relayErrors.keys.containsAll(relays)) {
-            val detail = sorted.joinToString("; ") { (relay, error) -> "${relay.url}: ${error.message.ifEmpty { error.reason }}" }
-            return Output.error("no_relay_served", detail, mapOf("relay_errors" to errors))
-        }
-
-        if (incomplete.isEmpty()) sorted.forEach { (relay, error) -> System.err.println("warning: ${relay.url} ${error.describe()}") }
-
-        val rest = if (errors.isEmpty()) tail else tail + ("relay_errors" to errors)
-        if (events == null) Output.emit(result + rest) else Output.events(result, events, rest)
-        return if (incomplete.isEmpty()) 0 else incompleteError(result, relayErrors, incomplete)
-    }
-
-    /**
-     * `incomplete` (exit 1): a paged walk delivered events and then gave up, refused or silent
-     * past its re-asks, so what was written (stdout, or `--out`) is good but not the whole
-     * answer. It used to exit 0 with only a `relay_errors` entry, and a script reading the exit
-     * code took a partial export for a full one. The payload repeats `count` (and `out`) so the
-     * caller can resume with `--until` without parsing stdout.
-     */
-    private fun incompleteError(
-        result: Map<String, Any?>,
-        relayErrors: Map<NormalizedRelayUrl, RelayError>,
-        incomplete: Map<NormalizedRelayUrl, Int>,
-    ): Int {
-        val partial = synchronized(incomplete) { incomplete.entries.sortedBy { it.key.url }.map { it.key to it.value } }
-        val errors = synchronized(relayErrors) { relayErrors.entries.sortedBy { it.key.url }.associate { it.key.url to it.value.toMap() } }
-        val detail =
-            partial.joinToString("; ") { (relay, delivered) ->
-                "${relay.url} ${relayErrors[relay]?.describe() ?: "ended the walk"} after $delivered events"
-            }
-        return Output.error(
-            "incomplete",
-            detail,
-            mapOf(
-                "count" to result["count"],
-                "out" to result["out"],
-                "incomplete_relays" to partial.associate { (relay, delivered) -> relay.url to delivered },
-                "relay_errors" to errors,
-            ),
-        )
-    }
-
-    private const val CLOSED = "closed"
-    private const val AUTH_REQUIRED = "auth_required"
-    private const val UNREACHABLE = "unreachable"
-    private const val TIMEOUT = "timeout"
-
-    /** What the plain arguments of a fetch are: at most one code, and relays to ask. */
     private class Words(
-        val code: String?,
+        val codes: List<String>,
         val relays: Set<NormalizedRelayUrl>,
     )
 
     /**
      * Sorts the positionals. One that is neither a code nor a relay is `bad_args`: it used to be
-     * dropped, and the fetch then asked for everything. A bare domain can be a name, a page or a
-     * relay; next to a filter or a code it can only be the relay.
+     * dropped, and the fetch then asked for everything. A bare domain is a relay next to a filter
+     * or a code. Alone it is the name that domain stands for: as a relay it would ask for anything
+     * at all.
      */
     private fun sortWords(args: Args): Words {
-        val filterFlags = (RawEventSupport.FILTER_FLAGS - "limit").filter(args::given)
-        val (codes, others) = args.positional.partition(::looksLikeCode)
-        if (codes.size > 1) throw BadArgs("fetch takes one code per run, got ${codes.size}")
-        if (codes.isNotEmpty()) {
-            (filterFlags + listOf("paginate", "all", "out").filter(args::given)).firstOrNull()?.let { throw BadArgs("--$it can't be combined with a code, which is the whole query") }
-        }
+        val filterFlags = (RawEventSupport.FILTER_FLAGS - "limit" + "filter").filter(args::given)
+        val (codes, others) = args.positional.partition(FetchCodes::looksLikeCode)
+        if (codes.isEmpty() && filterFlags.isEmpty() && others.isNotEmpty() && others.all(BARE_DOMAIN::matches)) return Words(others, RawEventSupport.relayFlag(args))
         val relays =
             others.map { word ->
-                val relay = RawEventSupport.relayArgument(word) ?: throw BadArgs("unexpected argument: ${word.take(40)} (not a NIP-19 code, event id, name@domain or relay url)")
-                if (codes.isEmpty() && filterFlags.isEmpty() && BARE_DOMAIN.matches(word)) {
-                    throw BadArgs("$word could be a name, a page or a relay: write wss://$word for the relay, or _@$word for the name")
-                }
-                relay
+                RawEventSupport.relayArgument(word) ?: throw BadArgs("unexpected argument: ${UserInput.shown(word)} (not a NIP-19 code, event id, name@domain or relay url)")
             }
-        return Words(codes.firstOrNull(), RawEventSupport.relayFlag(args) + relays)
+        return Words(codes, RawEventSupport.relayFlag(args) + relays)
     }
+
+    /** A code is asked for as one event or person, where it is: these are about a walk of many. */
+    private val CODE_EXCLUDES = listOf("filter", "paginate", "all", "out", "limit-per-relay", "references", "ids-only", "only-missing", "no-verify")
 
     private val BARE_DOMAIN = Regex("^[\\w-]+(\\.[\\w-]+)+$")
-    private val EVENT_ID = Regex("^[0-9a-fA-F]{64}$")
-
-    private fun looksLikeCode(s: String): Boolean {
-        val t = s.removePrefix("nostr:")
-        return t.startsWith("npub1") || t.startsWith("nprofile1") || t.startsWith("nevent1") ||
-            t.startsWith("naddr1") || t.startsWith("note1") || EVENT_ID.matches(t) || ("://" !in t && '@' in t && '.' in t)
-    }
-
-    /**
-     * Outbox-model fetch from a nip19/nip05 code: decode it into a filter +
-     * relay hints + author, then query the hint relays UNION the author's
-     * NIP-65 write relays — the same resolution the Android app uses to open a
-     * shared `nevent`/`naddr`/profile link — UNION the relays [named] by the user.
-     */
-    private suspend fun fetchByCode(
-        dataDir: DataDir,
-        codeArg: String,
-        named: Set<NormalizedRelayUrl>,
-        limit: Int,
-        timeoutMs: Long,
-        preAuth: Boolean,
-    ): Int {
-        val code = codeArg.removePrefix("nostr:")
-        Context.openOrAnonymous(dataDir).use { ctx ->
-            ctx.prepare()
-
-            var filter: Filter
-            val hintRelays = named.toMutableSet()
-            var author: String? = null
-
-            if ('@' in code) {
-                // nip05 → pubkey, then fetch that author's profile metadata.
-                author = ctx.requireUserHex(code)
-                filter = Filter(authors = listOf(author), kinds = listOf(0), limit = 1)
-            } else if (EVENT_ID.matches(code)) {
-                filter = Filter(ids = listOf(code.lowercase()), limit = 1)
-            } else {
-                val entity = Nip19Parser.uriToRoute(code)?.entity ?: return Output.error("bad_args", "could not decode: $codeArg")
-                filter =
-                    when (entity) {
-                        is NEvent -> {
-                            hintRelays.addAll(entity.relay)
-                            author = entity.author
-                            Filter(ids = listOf(entity.hex), limit = 1)
-                        }
-
-                        is NNote -> {
-                            Filter(ids = listOf(entity.hex), limit = 1)
-                        }
-
-                        is NAddress -> {
-                            hintRelays.addAll(entity.relay)
-                            author = entity.author
-                            Filter(kinds = listOf(entity.kind), authors = listOf(entity.author), tags = mapOf("d" to listOf(entity.dTag)), limit = 1)
-                        }
-
-                        is NProfile -> {
-                            hintRelays.addAll(entity.relay)
-                            author = entity.hex
-                            Filter(authors = listOf(entity.hex), kinds = listOf(0), limit = 1)
-                        }
-
-                        is NPub -> {
-                            author = entity.hex
-                            Filter(authors = listOf(entity.hex), kinds = listOf(0), limit = 1)
-                        }
-
-                        else -> {
-                            return Output.error("bad_args", "unsupported code for fetch: $codeArg")
-                        }
-                    }
-            }
-
-            // Outbox model: hint relays + the author's advertised write relays.
-            val relays = (hintRelays + (author?.let { EventLocator.authorOutboxRelays(NoteSupport.access(ctx), it, timeoutMs) } ?: emptySet())).ifEmpty { ctx.bootstrapRelays() }
-
-            val login = PreAuth.run(ctx, preAuth, relays, timeoutMs)
-            val drained = ctx.drainResult(relays.associateWith { listOf(filter) }, timeoutMs)
-            val relayErrors = relayErrorsOf(drained)
-            val events =
-                drained.events
-                    .asSequence()
-                    .map { it.second }
-                    .distinctBy { it.id }
-                    .sortedByDescending { it.createdAt }
-                    .take(limit)
-                    .toList()
-
-            return emitWithRelayErrors(
-                mapOf(
-                    "code" to codeArg,
-                    "resolved_author" to author,
-                    "queried_relays" to relays.map { it.url },
-                    "count" to events.size,
-                ) + login,
-                relays,
-                relayErrors,
-                events = events,
-            )
-        }
-    }
 }

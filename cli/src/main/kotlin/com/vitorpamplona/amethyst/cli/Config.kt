@@ -321,6 +321,9 @@ class DataDir(
      */
     val dnsCacheFile: File = File(eventsDir.parentFile ?: root, "dns-cache.bin")
 
+    /** Until when each stored relay list may be used without asking for it again ([RelayListChecks]). */
+    val relayListChecksFile: File = File(eventsDir.parentFile ?: root, "relay-list-checks.json")
+
     /**
      * Machine-level operator keys for GrapeRank trusted-assertion publishing,
      * rooted at `~/.amy/operator/` so a single operator master is shared across
@@ -335,7 +338,7 @@ class DataDir(
         // `shared/`, and `~/.amy` above it, exist owner-only from the first run. The account's own directory
         // appears with the first file saved in it (the identity): made here, `--account typo` would leave an
         // empty account behind.
-        storeInMemory = StoreFactory.backend() == StoreBackend.MEMORY || !canWrite(eventsDir.parentFile ?: root)
+        storeInMemory = StoreFactory.backend(eventsDbFile) == StoreBackend.MEMORY || !canWrite(eventsDir.parentFile ?: root)
         SecureFileIO.tighten(root)
         // The accountless dir only ever exposes the shared event store; don't
         // seed per-account marmot dirs / tighten identity files under it.

@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.Identity
 import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.PendingLogin
+import com.vitorpamplona.amethyst.cli.RelaySockets
 import com.vitorpamplona.amethyst.commons.domain.nip46.Nip05SignerLoginUseCase
 import com.vitorpamplona.amethyst.commons.domain.nip46.SignerRelaysUnreachableException
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -54,8 +55,8 @@ object Nip05SignerLogin {
         // Before the signer is asked, so an approval is never spent on a key that can't be saved.
         val storedKey = dataDir.storeClientKey(transport)
         var saved = false
-        val okhttp = LocalOnly.httpClientBuilder().socketFactory(TcpNoDelaySocketFactory).build()
-        val client = NostrClient(websocketBuilder = BasicOkHttpWebSocket.Builder { okhttp })
+        val okhttp = RelaySockets.over(LocalOnly.httpClientBuilder().socketFactory(TcpNoDelaySocketFactory).build())
+        val client = RelaySockets.traced(NostrClient(websocketBuilder = BasicOkHttpWebSocket.Builder { okhttp }))
         System.err.println("[nip46] $address has a remote signer; asking it to log you in (up to ${timeoutMs / 1000}s)")
         try {
             client.connect()

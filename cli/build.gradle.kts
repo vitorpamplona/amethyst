@@ -1,5 +1,8 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.gradle.internal.os.OperatingSystem
+import java.net.URI
+import java.nio.file.FileSystems
+import java.nio.file.Files
 
 plugins {
     alias(libs.plugins.jetbrainsKotlinJvm)
@@ -46,6 +49,11 @@ tasks.named<Test>("test") {
         .dir(rootProject.layout.projectDirectory.dir("tools/buzz-agent"))
         .withPropertyName("buzzAgentWrapperReference")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // LauncherPartsTest runs the launchers' shell parts.
+    inputs
+        .dir(layout.projectDirectory.dir("packaging/launcher"))
+        .withPropertyName("launcherParts")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     // RelayDialSpanBenchmark opts in; off by default (it opens thousands of local sockets).
     System.getProperty("dialSpanBench")?.let {
         systemProperty("dialSpanBench", it)
@@ -62,6 +70,8 @@ dependencies {
     implementation(libs.marmot)
     implementation(libs.cordn)
     implementation(project(":commons"))
+    // The MCP server behind `amy mcp` (McpStdioServer): no Compose, no dependency of its own.
+    implementation(project(":agentCore"))
     // The app graph's stores (AmyPlatformFactories): already on the runtime classpath through
     // :commons (Apache-2.0), named here because amy now builds them.
     implementation(libs.androidx.datastore.preferences)
@@ -114,85 +124,48 @@ application {
     // against transitive deps that touch ImageIO / Toolkit during image
     // upload (see commons/.../service/upload/ImageReencoder.kt). Belt-and-
     // braces with the runtime System.setProperty in Main.kt.
-    applicationDefaultJvmArgs = listOf("-Djava.awt.headless=true")
+    //
+    // secp256k1 and SQLite load native libraries, which JDK 24+ reports in four WARNING lines on
+    // stderr, where --json promises one JSON object. JDK 21 takes this flag too.
+    applicationDefaultJvmArgs = listOf("-Djava.awt.headless=true", "--enable-native-access=ALL-UNNAMED")
 }
 
-// Inject `LANG=C.UTF-8` (and the matching Windows code page) into the
-// launcher scripts when `LANG`/`LC_ALL` aren't already set. Without this,
-// running amy under a POSIX/C locale leaves `sun.jnu.encoding` as
-// `ANSI_X3.4-1968` (i.e. ASCII) — JEP 400 pins `file.encoding` to UTF-8
-// but deliberately leaves `sun.jnu.encoding` tied to the OS locale, and
-// it's read by the JVM *before* any `-D` flag has a chance to apply. So
-// `-Dsun.jnu.encoding=UTF-8` does nothing; the encoding has to be set in
-// the environment that launches Java.
-//
-// The symptom this fixes: `marmot message react "$gid" "$id" "🍕"` —
-// the shell hands the four UTF-8 bytes (F0 9F 8D 95) to the JVM, the
-// JVM decodes each one as ASCII (every byte > 0x7F → U+FFFD), and amy
-// then signs a kind:7 whose `content` is four replacement characters.
-// Whitenoise rejects it with "Invalid reaction content".
-val patchAmyLauncherCharset = tasks.register("patchAmyLauncherCharset") {
-    val appName = application.applicationName
-    val startScriptsTask = tasks.named("startScripts")
-    dependsOn(startScriptsTask)
-    // Patch the scripts at their source location so installDist (and any
-    // downstream packaging like jpackage) copies the patched copies.
+// The shell parts the launchers share: the installDist script, the release image's and /usr/bin/amy of
+// the Linux packages. Each file says what it is for.
+val launcherParts = layout.projectDirectory.dir("packaging/launcher")
+
+fun launcherPart(name: String): String = launcherParts.file("$name.sh").asFile.readText().trimEnd()
+
+// JEP 400 pins `file.encoding` to UTF-8 but leaves `sun.jnu.encoding`, which decodes the command
+// line, to the OS locale. The JVM reads it before any -D flag, so only the environment Java starts in
+// can change it: under a C locale `marmot message react "$gid" "$id" "🍕"` signed four U+FFFD, and
+// Whitenoise answered "Invalid reaction content".
+tasks.named<CreateStartScripts>("startScripts") {
+    inputs.dir(launcherParts).withPropertyName("launcherParts").withPathSensitivity(PathSensitivity.RELATIVE)
     doLast {
-        val unixScript = layout.buildDirectory.file("scripts/$appName").get().asFile
-        if (unixScript.exists()) {
-            val text = unixScript.readText()
-            val marker = "# Default LANG to UTF-8 so the JVM picks UTF-8 for sun.jnu.encoding"
-            if (!text.contains(marker)) {
-                // Build the snippet with explicit literal `$` characters to avoid
-                // regex-replacement-string escapes when we splice it in.
-                val injected = buildString {
-                    append("\n")
-                    append(marker).append("\n")
-                    append("# (POSIX/C locales force ANSI_X3.4-1968, which mangles non-ASCII argv).\n")
-                    append("if [ -z \"")
-                    append("$").append("{LANG-}").append("$").append("{LC_ALL-}")
-                    append("\" ]; then\n")
-                    append("    export LANG=C.UTF-8\n")
-                    append("fi\n")
-                }
-                // Insert right after the shebang. Use indexOf+substring instead
-                // of regex replaceFirst so the `$` chars in `injected` aren't
-                // mistaken for backreferences.
-                val nl = text.indexOf('\n')
-                val patched =
-                    if (nl >= 0 && text.startsWith("#!")) {
-                        text.substring(0, nl + 1) + injected + text.substring(nl + 1)
-                    } else {
-                        injected.trimStart('\n') + text
-                    }
-                unixScript.writeText(patched)
-            }
+        fun String.insertAfterLine(
+            start: String,
+            text: String,
+        ): String {
+            val at = if (startsWith(start)) 0 else indexOf("\n$start") + 1
+            check(at > 0 || startsWith(start)) { "Gradle's start script has no line \"$start\" any more; update cli/build.gradle.kts" }
+            val end = indexOf('\n', at) + 1
+            return substring(0, end) + text + substring(end)
         }
-        val batScript = layout.buildDirectory.file("scripts/$appName.bat").get().asFile
-        if (batScript.exists()) {
-            val text = batScript.readText()
-            val marker = "rem Pin code page to UTF-8 so sun.jnu.encoding picks UTF-8"
-            if (!text.contains(marker)) {
-                val injected =
-                    "$marker\r\n" +
-                        "chcp 65001 > NUL 2>&1\r\n"
-                val anchor = "@if \"%DEBUG%\"==\"\" @echo off"
-                val idx = text.indexOf(anchor)
-                if (idx >= 0) {
-                    val afterAnchor = text.indexOf('\n', idx)
-                    if (afterAnchor >= 0) {
-                        val patched =
-                            text.substring(0, afterAnchor + 1) + injected + text.substring(afterAnchor + 1)
-                        batScript.writeText(patched)
-                    }
-                }
-            }
-        }
+        unixScript.writeText(
+            unixScript
+                .readText()
+                .insertAfterLine("#!", "\n${launcherPart("utf8-locale")}\n")
+                .insertAfterLine("DEFAULT_JVM_OPTS=", "\n${launcherPart("quiet-unsafe")}\n"),
+        )
+        windowsScript.writeText(
+            windowsScript.readText().insertAfterLine(
+                "@if \"%DEBUG%\"==\"\" @echo off",
+                "rem UTF-8 output in the console. The arguments still come in the system's own code page.\r\n" +
+                    "chcp 65001 > NUL 2>&1\r\n",
+            ),
+        )
     }
-}
-
-tasks.named("installDist") {
-    dependsOn(patchAmyLauncherCharset)
 }
 
 // Since Compose Multiplatform 1.12 the JetBrains `runtime-desktop` artifact is a class-less
@@ -225,7 +198,7 @@ distributions.named("main") {
 // build matches the Linux jpackage layout on every OS.
 //
 // Packaging for release is wired in .github/workflows/create-release.yml.
-// See cli/plans/2026-04-21-cli-distribution.md for the overall plan.
+// See cli/plans/archive/2026-04-21-cli-distribution.md for the overall plan.
 // ---------------------------------------------------------------------------
 
 val appVersion: String = project.version.toString()
@@ -279,6 +252,29 @@ fun javaToolBin(name: String): Provider<String> =
         it.metadata.installationPath.file("bin/$exe").asFile.absolutePath
     }
 
+/** The bundled JDK 25's options: headless, and none of its warnings about native code and Unsafe (see `application`). */
+val bundledJvmOptions =
+    listOf(
+        "-Djava.awt.headless=true",
+        "--enable-native-access=ALL-UNNAMED",
+        "--sun-misc-unsafe-memory-access=allow",
+    )
+
+/**
+ * How the image runs with its AOT cache. The cache may hold no machine code, which could be for another
+ * CPU than the user's (#5069; desktopApp/build.gradle.kts, "The trained AOT cache"). The JVM prints
+ * its log on stdout by default, into the JSON: its warnings go to stderr, and those about a cache that
+ * doesn't fit nowhere, since amy then only starts slower.
+ */
+val aotOptions =
+    listOf(
+        "-XX:+UnlockDiagnosticVMOptions",
+        "-XX:-AOTAdapterCaching",
+        "-XX:-AOTStubCaching",
+        "-Xlog:disable",
+        "-Xlog:all=warning,aot*=off,cds*=off:stderr",
+    )
+
 val jlinkRuntimeDir = layout.buildDirectory.dir("jlink-runtime")
 val amyImageRoot = layout.buildDirectory.dir("amy-image")
 val amyImageDir = layout.buildDirectory.dir("amy-image/amy")
@@ -307,8 +303,11 @@ val jlinkRuntime =
                 "--strip-debug",
                 // JDK 21+: --compress <int> is deprecated; use zip-<level>.
                 "--compress", "zip-6",
-                "--output", outDir.get().asFile.absolutePath,
             )
+            // The JDK's own classes, already parsed: a signing command starts ~0.1 s sooner for 15 MB
+            // of download. On Linux the AOT cache holds them too (amyImage), so the image skips this.
+            if (!OperatingSystem.current().isLinux) args("--generate-cds-archive")
+            args("--output", outDir.get().asFile.absolutePath)
         }
     }
 
@@ -380,18 +379,16 @@ val amyImage =
 
         val mainJar = mainJarName
         val mainClass = mainClassName
-        val unixLauncher =
-            """
-            #!/bin/sh
-            # amy launcher — uses the bundled jlink'd JRE so no system Java is required.
-            DIR="${'$'}(cd "${'$'}(dirname "${'$'}0")/.." && pwd)"
-            exec "${'$'}DIR/runtime/bin/java" -Djava.awt.headless=true -cp "${'$'}DIR/lib/*" $mainClass "${'$'}@"
-            """.trimIndent() + "\n"
+        val launcherInputs = launcherParts
+        val trainScript = rootProject.layout.projectDirectory.file("scripts/train-amy-aot-cache.sh")
+        inputs.dir(launcherInputs).withPropertyName("launcherParts").withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.file(trainScript).withPropertyName("trainScript").withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.property("jvmOptions", bundledJvmOptions + aotOptions)
         // Windows launcher. Uses %~dp0 (drive+path of this .bat, always ending in
         // a backslash) so it resolves the app root without depending on CWD, then
         // execs the bundled JRE against lib\*. `chcp 65001` pins the console to
-        // UTF-8 so `sun.jnu.encoding` isn't the OS OEM code page — same rationale
-        // as the installDist launcher patch above. CRLF line endings so cmd.exe
+        // UTF-8 for what amy prints; the arguments still come in the system's ANSI code page, so
+        // characters outside it are lost before amy sees them. CRLF line endings so cmd.exe
         // parses it correctly.
         //
         // The `for %%i in (...) do set DIR=%%~fi` trick canonicalises `\bin\..`
@@ -406,18 +403,88 @@ val amyImage =
                 "setlocal\r\n" +
                 "set \"DIR=%~dp0..\"\r\n" +
                 "for %%i in (\"%DIR%\") do set \"DIR=%%~fi\"\r\n" +
-                "\"%DIR%\\runtime\\bin\\java.exe\" -Djava.awt.headless=true -cp \"%DIR%\\lib\\*\" $mainClass %*\r\n"
+                "\"%DIR%\\runtime\\bin\\java.exe\" ${bundledJvmOptions.joinToString(" ")} -cp \"%DIR%\\lib\\*\" $mainClass %*\r\n"
 
         doLast {
             val binDir = amyImageDir.get().asFile.resolve("bin")
             binDir.mkdirs()
+            val libDir = amyImageDir.get().asFile.resolve("lib")
+            // The main jar first and the rest by name, as jpackage orders them in its .cfg: the
+            // Linux packages then use the same AOT cache.
+            val jars = listOf(mainJar) + libDir.list().orEmpty().filter { it.endsWith(".jar") && it != mainJar }.sorted()
             val unix = binDir.resolve("amy")
-            unix.writeText(unixLauncher)
+            unix.writeText(
+                launcherPart("amy")
+                    .replace("@RESOLVE_LINKS@", launcherPart("resolve-links"))
+                    .replace("@UTF8_LOCALE@", launcherPart("utf8-locale"))
+                    .replace("@JARS@", jars.joinToString(" "))
+                    .replace("@MAIN_CLASS@", mainClass)
+                    .replace("@AOT_OPTIONS@", aotOptions.joinToString(" ") { "'$it'" })
+                    .replace("@JVM_OPTIONS@", bundledJvmOptions.joinToString(" "))
+                    .plus("\n"),
+            )
             unix.setExecutable(true, false)
             val windows = binDir.resolve("amy.bat")
             windows.writeText(windowsLauncher)
+
+            // On Linux only. macOS signs the libraries inside the jars after this task, which changes
+            // the jars and would void the cache; a Windows zip's unpacked times depend on the tool.
+            if (OperatingSystem.current().isLinux) {
+                val training =
+                    ProcessBuilder("bash", trainScript.asFile.absolutePath, amyImageDir.get().asFile.absolutePath)
+                        .redirectErrorStream(true)
+                        .start()
+                val output = training.inputStream.bufferedReader().readText()
+                check(training.waitFor() == 0) { "Could not train amy's AOT cache:\n$output" }
+                logger.lifecycle(output.trim().lines().last())
+            }
         }
     }
+
+/** What /usr/bin/amy of the .deb and .rpm runs, written for the packaging tasks. */
+val linuxWrapper =
+    tasks.register("linuxWrapper") {
+        val template = layout.projectDirectory.file("packaging/linux/amy")
+        val wrapper = layout.buildDirectory.file("linux-wrapper/amy")
+        inputs.file(template)
+        inputs.dir(launcherParts)
+        outputs.file(wrapper)
+        doLast {
+            val file = wrapper.get().asFile
+            file.writeText(template.asFile.readText().replace("@UTF8_LOCALE@", launcherPart("utf8-locale")))
+            check(file.setExecutable(true, false)) { "Could not make $file executable" }
+        }
+    }
+
+/**
+ * jpackage's spec template with what amy's .rpm adds: /usr/bin/amy, and the jar times the AOT cache was
+ * trained with, which jpackage's copy resets. The template also asks for a list of system
+ * directories that the package must not own, and without an rpm database (Ubuntu) echoes them on one
+ * line, which `comm` never matches; desktopApp's rpmSpec has the same repair.
+ */
+fun amyRpmSpec(
+    template: String,
+    wrapper: File,
+): String {
+    fun String.edit(
+        line: String,
+        change: String,
+    ): String {
+        check(lines().count { it == line } == 1) { "jpackage's spec template no longer has one line \"$line\"; update amyRpmSpec()" }
+        return replace("\n$line\n", "\n$change\n")
+    }
+    val copy = "cp -r %{_sourcedir}APPLICATION_DIRECTORY/* %{buildroot}APPLICATION_DIRECTORY"
+    val systemDirs = "{ rpm -ql filesystem || echo %{default_filesystem}; } | sort > %{filesystem_filelist}"
+    return template
+        .edit(
+            copy,
+            """
+            $copy
+            find %{buildroot}APPLICATION_DIRECTORY/lib/app -maxdepth 1 -name '*.jar' -exec touch -d @0 {} +
+            install -D -m 755 "${wrapper.absolutePath}" %{buildroot}/usr/bin/amy
+            """.trimIndent(),
+        ).edit(systemDirs, systemDirs.replace("echo %{default_filesystem};", "echo %{default_filesystem} | tr ' ' '\\n';"))
+}
 
 fun registerJpackage(
     taskName: String,
@@ -427,14 +494,20 @@ fun registerJpackage(
     group = "distribution"
     description = "Run jpackage --type $type for amy."
 
-    dependsOn(tasks.named("installDist"), jlinkRuntime, verifyAmyRuntimeModules)
+    // The image's lib/, not installDist's: it holds the AOT cache trained on those same jars.
+    dependsOn(amyImage, linuxWrapper)
 
-    inputs.dir(installLibDir)
+    inputs.dir(amyImageDir)
     inputs.dir(jlinkRuntimeDir)
     outputs.dir(jpackageOutDir)
 
     val jpackageBin = javaToolBin("jpackage")
-    val inDir = installLibDir
+    val image = amyImageDir
+    val inDir = amyImageDir.map { it.dir("lib") }
+    val wrapper = linuxWrapper.map { it.outputs.files.singleFile }
+    val resourceDir = layout.buildDirectory.dir("jpackage-resources")
+    val finishDeb = rootProject.layout.projectDirectory.file("scripts/finish-amy-deb.sh")
+    inputs.file(finishDeb)
     val runtimeDir = jlinkRuntimeDir
     val outDir = jpackageOutDir
     val versionArg = if (type == "rpm") rpmVersion else appVersion
@@ -442,6 +515,16 @@ fun registerJpackage(
 
     doFirst {
         outDir.get().asFile.mkdirs()
+        val resources = resourceDir.get().asFile
+        check((!resources.exists() || resources.deleteRecursively()) && resources.mkdirs()) { "Could not make an empty $resources" }
+        if (type == "rpm") {
+            val jdk = File(jpackageBin.get()).parentFile.parentFile
+            val template =
+                FileSystems.newFileSystem(URI.create("jrt:/"), mapOf("java.home" to jdk.absolutePath)).use {
+                    Files.readString(it.getPath("/modules/jdk.jpackage/jdk/jpackage/internal/resources/template.spec"))
+                }
+            resources.resolve("amy.spec").writeText(amyRpmSpec(template, wrapper.get()))
+        }
         executable = jpackageBin.get()
         args(
             "--type", type,
@@ -453,14 +536,29 @@ fun registerJpackage(
             "--runtime-image", runtimeDir.get().asFile.absolutePath,
             "--main-jar", mainJarName,
             "--main-class", mainClassName,
+            "--resource-dir", resources.absolutePath,
             "--dest", outDir.get().asFile.absolutePath,
         )
+        (bundledJvmOptions + aotOptions + "-XX:AOTCache=\$APPDIR/amy.aot").forEach { args("--java-options", it) }
         args(extra)
+    }
+
+    if (type == "deb") {
+        doLast {
+            val deb = outDir.get().asFile.listFiles { f -> f.name.startsWith("amy_$appVersion") && f.name.endsWith(".deb") }.orEmpty().single()
+            val finish =
+                ProcessBuilder("bash", finishDeb.asFile.absolutePath, image.get().asFile.absolutePath, deb.absolutePath, wrapper.get().absolutePath)
+                    .redirectErrorStream(true)
+                    .start()
+            val output = finish.inputStream.bufferedReader().readText()
+            check(finish.waitFor() == 0) { "Could not finish $deb:\n$output" }
+            logger.lifecycle(output.trim())
+        }
     }
 }
 
 // .deb for Debian/Ubuntu. Installs under /opt/amy/ with /opt/amy/bin/amy as
-// the launcher. We intentionally do NOT request --linux-shortcut (no .desktop
+// the launcher, and /usr/bin/amy to run it. We intentionally do NOT request --linux-shortcut (no .desktop
 // entry for a CLI).
 registerJpackage(
     "jpackageDeb",

@@ -21,12 +21,19 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.InputReader
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.forEachInput
 import com.vitorpamplona.amethyst.commons.actions.ProfileActions
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.FoundProfile
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.NamedUser
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.ProfileExtras
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.ProfileLookup
 import com.vitorpamplona.quartz.experimental.clink.pointers.ClinkPointerParser
 import com.vitorpamplona.quartz.experimental.clink.pointers.NOffer
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -53,9 +60,13 @@ object ProfileCommands {
     val USAGE: String =
         """
         |Profile (NIP-01 kind:0):
-        |  profile show [USER] [--refresh]             fetch latest kind:0 metadata
-        |               [--timeout SECS]                (USER: npub|nprofile|hex|name@domain;
-        |                                                cache-first, --refresh forces a drain)
+        |  profile show [USER… | -] [--refresh]        latest kind:0 metadata, yours without a USER
+        |               [--full] [--relay URL[,URL…]]   (npub|nprofile|hex|name@domain|'~/petname')
+        |               [--timeout SECS]                Cache-first; otherwise asks the relays of the
+        |                                                code or nostr.json, theirs, and --relay.
+        |                                                --full adds nprofile, write_relays,
+        |                                                nip05_verified and follow_count. Several
+        |                                                USERs, or - for stdin, give one result each.
         |  profile edit [--name NAME]                  patch kind:0; unset flags keep prior values,
         |               [--display-name N]             blank values delete the field
         |               [--about TEXT]
@@ -93,69 +104,64 @@ object ProfileCommands {
     ): Int {
         val args = Args(rest)
         val refresh = args.bool("refresh")
-        val timeoutSecs = args.longFlag("timeout", 8L, min = 0)
-        val user = args.positionalOrNull(0)
+        val full = args.bool("full")
+        val timeoutMs = args.timeoutMs(8)
+        val named = RawEventSupport.relayFlag(args)
+        val users = args.positional
         args.rejectUnknown()
         // Read-only: runs anonymously when there is no account (an explicit
         // USER is then required, since there is no "own" profile to default to).
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val pubKey =
-                user?.let { ctx.requireUserHex(it) }
-                    ?: ctx.identity.pubKeyHex
-            val isSelf = pubKey == ctx.identity.pubKeyHex
+            val access = NoteSupport.access(ctx)
 
-            // Cache-first: serve from the local store unless --refresh is
-            // set. The store is the source of truth (see cli/README.md);
-            // every event drained from a relay has already been persisted
-            // here, so an offline read just works after the first sync.
-            val cached = if (!refresh) ctx.profileOf(pubKey) else null
-            val event: MetadataEvent?
-            val source: String
-            val queried: List<NormalizedRelayUrl>
-            if (cached != null) {
-                event = cached
-                source = "cache"
-                queried = emptyList()
-            } else {
-                val relays = relaysForReadingProfile(ctx, isSelf)
-                event = fetchLatestMetadata(ctx, pubKey, relays, timeoutSecs * 1000)
-                source = "relays"
-                queried = relays.toList()
-            }
-
-            if (event == null) {
-                Output.emit(
-                    mapOf(
-                        "pubkey" to pubKey,
-                        "npub" to NPub.create(pubKey),
-                        "found" to false,
-                        "source" to source,
-                        "queried_relays" to queried.map { it.url },
-                    ),
-                )
+            suspend fun showOne(user: NamedUser): Int {
+                // Cache-first: the store is the source of truth (see cli/README.md), so an offline
+                // read just works after the first sync, unless --refresh or --relay asks for more.
+                val found = ProfileLookup.find(access, user, timeoutMs, named, refresh)
+                val extras = if (full) ProfileLookup.extras(access, user, found.event, ctx.nip05Client, timeoutMs, refresh) else null
+                Output.emit(fields(user.pubKey, found, extras))
                 return 0
             }
-            val metadata =
-                try {
-                    CliJson.parse(event.content)
-                } catch (_: Exception) {
-                    null
-                }
-            Output.emit(
+            if (users.isNotEmpty()) return forEachInput(InputReader.lines(users, "user")) { showOne(ctx.requireUser(it)) }
+            if (ctx.anonymous) throw BadArgs("missing user: without an account there is no profile of your own to show")
+            return showOne(NamedUser(ctx.identity.pubKeyHex))
+        }
+    }
+
+    private fun fields(
+        pubKey: HexKey,
+        found: FoundProfile,
+        extras: ProfileExtras?,
+    ): Map<String, Any?> {
+        val event = found.event
+        val head =
+            mapOf(
+                "pubkey" to pubKey,
+                "npub" to NPub.create(pubKey),
+                "found" to (event != null),
+                "source" to if (found.fromStore) "cache" else "relays",
+            )
+        val profile =
+            if (event == null) {
+                emptyMap()
+            } else {
                 mapOf(
-                    "pubkey" to pubKey,
-                    "npub" to NPub.create(pubKey),
-                    "found" to true,
-                    "source" to source,
                     "event_id" to event.id,
                     "created_at" to event.createdAt,
-                    "metadata" to (metadata ?: emptyMap<String, Any?>()),
-                    "queried_relays" to queried.map { it.url },
-                ),
-            )
-            return 0
-        }
+                    "metadata" to (CliJson.parseOrNull(event.content) ?: emptyMap<String, Any?>()),
+                )
+            }
+        val more =
+            extras?.let {
+                mapOf(
+                    "nprofile" to it.nprofile(pubKey),
+                    "write_relays" to it.writeRelays.map { relay -> relay.url },
+                    "nip05_verified" to it.nip05Verified,
+                    "follow_count" to it.followCount,
+                )
+            }
+        return head + profile + more.orEmpty() + mapOf("queried_relays" to found.asked.map { it.url })
     }
 
     private suspend fun edit(
@@ -283,37 +289,6 @@ object ProfileCommands {
         return ctx
             .drain(relays.associateWith { listOf(filter) }, timeoutMs)
             .mapNotNull { (_, ev) -> ev as? T }
-            .filter { it.pubKey == pubKey }
-            .maxByOrNull { it.createdAt }
-    }
-
-    /**
-     * For our own profile, our outbox relays are authoritative; for someone
-     * else's profile, fall back to the bootstrap union so we still find a
-     * kind:0 even when our relay set and theirs are disjoint.
-     */
-    private suspend fun relaysForReadingProfile(
-        ctx: Context,
-        isSelf: Boolean,
-    ): Set<NormalizedRelayUrl> =
-        if (isSelf) {
-            ctx.outboxRelays().ifEmpty { ctx.bootstrapRelays() }
-        } else {
-            ctx.bootstrapRelays()
-        }
-
-    private suspend fun fetchLatestMetadata(
-        ctx: Context,
-        pubKey: HexKey,
-        relays: Set<NormalizedRelayUrl>,
-        timeoutMs: Long,
-    ): MetadataEvent? {
-        if (relays.isEmpty()) return null
-        val filter = Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(pubKey), limit = 1)
-        val filterMap = relays.associateWith { listOf(filter) }
-        val received = ctx.drain(filterMap, timeoutMs)
-        return received
-            .mapNotNull { (_, ev) -> ev as? MetadataEvent }
             .filter { it.pubKey == pubKey }
             .maxByOrNull { it.createdAt }
     }

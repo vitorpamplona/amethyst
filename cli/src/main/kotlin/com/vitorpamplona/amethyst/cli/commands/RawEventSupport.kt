@@ -23,10 +23,10 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.ArgNames
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.BadArgs
-import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.Stdin
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.FilterInput
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -35,9 +35,8 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip19Bech32.decodeEventIdAsHexOrNull
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
-import kotlinx.serialization.json.JsonObject
+import com.vitorpamplona.quartz.utils.Hex
 
 /**
  * Shared helpers for the nak-style raw-event verbs (`event`, `publish`,
@@ -60,11 +59,14 @@ object RawEventSupport {
             else -> arg
         }.trim()
 
-    /** The event in [json]: itself, or what an `{"event": {…}}` result of amy's holds. */
-    fun eventJsonOf(json: String): String {
-        val envelope = (CliJson.parseOrNull(json) as? JsonObject)?.takeIf { "kind" !in it }
-        return (envelope?.get("event") as? JsonObject)?.toString() ?: json
-    }
+    /** [readArgOrStdin] for a text that must arrive as it was given: see [TextArg]. */
+    fun readTextArgOrStdin(
+        args: Args,
+        what: String,
+    ): String = TextArg.of(args.positionalOrNull(0), path = null, fileFlag = "file").orStdin(what)
+
+    /** Whether [word] is an input of a verb that takes JSON next to relays: an object, or `-` for stdin. */
+    fun isJsonOrStdin(word: String): Boolean = word == "-" || word.trimStart().startsWith("{")
 
     /** Every `--relay` value (`--relay A --relay B`, `--relay A,B`), normalized; one that is no relay url is a `bad_args` failure. */
     fun relayFlag(
@@ -81,6 +83,9 @@ object RawEventSupport {
         args.rejectUnknown()
     }
 
+    /** A `note1…`, `nevent1…` or 64-hex event reference as its raw id, or null when it is none of them. */
+    fun eventIdOrNull(input: String): HexKey? = decodeEventIdAsHexOrNull(input.trim().removePrefix("nostr:"))?.takeIf(Hex::isHex64)
+
     /** [raw] as a relay url, or a `bad_args` failure that names it. */
     fun relayUrl(raw: String): NormalizedRelayUrl = RelayUrlNormalizer.normalizeOrNull(raw.trim()) ?: throw BadArgs("invalid relay url: ${raw.trim()}")
 
@@ -94,9 +99,16 @@ object RawEventSupport {
         args: Args,
         from: Int = 0,
         schemeRequired: Boolean = false,
+    ): Set<NormalizedRelayUrl> = targetRelays(args, args.positional.drop(from), schemeRequired)
+
+    /** The same for a verb that sorted its positionals itself: [words] are those left to be relays. */
+    fun targetRelays(
+        args: Args,
+        words: List<String>,
+        schemeRequired: Boolean = false,
     ): Set<NormalizedRelayUrl> {
         val named =
-            args.positional.drop(from).map { word ->
+            words.map { word ->
                 relayArgument(word, schemeRequired)
                     ?: throw BadArgs("unexpected argument: ${shortened(word)} (not a relay url; quote a value that has spaces)")
             }
@@ -209,58 +221,59 @@ object RawEventSupport {
     /** The [Args] of a verb that builds a filter: nak's short flags included. */
     fun filterArgs(rest: Array<String>): Args = Args(rest, aliases = ArgNames.FILTER_ALIASES)
 
-    /** The flags [buildFilter] reads. */
+    /** The flags [filterInput] reads. */
     val FILTER_FLAGS = listOf("kind", "author", "id", "tag", "since", "until", "limit", "search")
 
+    /** What the filter flags take, for the usage of every verb that has them. */
+    val VALUES_HELP: String =
+        """
+        |  A person (U, and a p tag) is an npub, nprofile, hex key, name@domain, bare domain or alias.
+        |  ID is hex, a note or a nevent, or a single naddr. --author with an address (naddr or
+        |  kind:pubkey:d) finds what refers to it. e, a and q tags take the same codes.
+        """.trimMargin()
+
     /**
-     * Assemble a NIP-01 [Filter] from the common query flags shared by
-     * `fetch` / `subscribe` / `count` / `sync` / `filter`:
+     * The query flags shared by `fetch` / `subscribe` / `count` / `sync` / `filter`, checked:
      *
      *   --kind, -k     event kinds
-     *   --author, -a   npub / nprofile / 64-hex (local decode only)
-     *   --id, -i       note / nevent / naddr / 64-hex
+     *   --author, -a   a person ([Context.requireUser]), or an address: what refers to it
+     *   --id, -i       note / nevent / 64-hex, or one naddr
      *   --tag, -t      NAME=VALUE, see [tagFilters]; -e -p -d -h VALUE for those tags
      *   --since / --until, -s / -u   a time ([Args.timeFlag])
      *   --limit N, -l
      *   --search TEXT  NIP-50
      *
-     * Lists may be comma-separated or repeated. Author/id decoding is local (no NIP-05 round-trip):
-     * pass hex or a bech32 entity. An unparseable entry is a `bad_args` failure: silently
-     * dropping it would run the query with a *weaker* filter than the user
-     * asked for and return silently-wrong results.
+     * Lists may be comma-separated or repeated. An entry that could match nothing is a `bad_args`
+     * failure: silently dropping it would run the query with a *weaker* filter than the user
+     * asked for and return silently-wrong results. Names are looked up later, by [buildFilter].
      */
-    fun buildFilter(args: Args): Filter {
-        val authors =
-            args.listFlag("author").map { raw ->
-                decodePublicKeyAsHexOrNull(raw)
-                    ?: throw BadArgs(
-                        "--author expects npub/nprofile/64-hex, got '$raw' " +
-                            "(NIP-05 names need a network round-trip — resolve first with `amy profile show`)",
-                    )
-            }
-        val ids = args.listFlag("id").map { raw -> decodeEventIdAsHexOrNull(raw) ?: throw BadArgs("--id expects note/nevent/naddr/64-hex, got '$raw'") }
-
-        return Filter(
-            ids = ids.ifEmpty { null },
-            authors = authors.ifEmpty { null },
-            kinds = args.kindListFlag().ifEmpty { null },
-            tags = tagFilters(args).ifEmpty { null },
+    fun filterInput(args: Args): FilterInput =
+        FilterInput(
+            kinds = args.kindListFlag(),
+            authors = args.listFlag("author"),
+            ids = args.listFlag("id"),
+            tags = tagFilters(args),
             since = args.sinceFlag(),
             until = args.untilFlag(),
             limit = args.intFlagOrNull("limit", min = 0),
             search = args.flag("search"),
         )
-    }
+
+    /** [input] as the filter to send, with the people in it that were given by name looked up. */
+    suspend fun buildFilter(
+        ctx: Context,
+        input: FilterInput,
+    ): Filter = input.toFilter(ctx::requireUserHex)
 
     /** One `X=` of a comma list; a longer name isn't split on, so `client=a,b` is one value. */
     private val TAG_START = Regex("^\\s*[a-zA-Z]=")
 
     /**
-     * Every `--tag NAME=VALUE`, by name. The value is taken as typed, commas included, except that one
+     * Every `--tag NAME=VALUE`, in order. The value is taken as typed, commas included, except that one
      * `--tag` whose every piece starts with a single-letter name is a list (`--tag e=ID,p=PK`). A short
      * flag (`-t r=…`, `-p PK`) is always one value.
      */
-    fun tagFilters(args: Args): Map<String, List<String>> =
+    fun tagFilters(args: Args): List<Pair<String, String>> =
         args
             .occurrences("tag")
             .flatMap { use ->
@@ -271,7 +284,7 @@ object RawEventSupport {
                 val name = raw.substringBefore('=', "").trim()
                 if (name.isEmpty()) throw BadArgs("--tag expects NAME=VALUE, got '$raw'")
                 name to raw.substringAfter('=')
-            }.groupBy({ it.first }, { it.second })
+            }
 
     const val NO_RELAYS = "no outbox relays configured; run `amy relay add` or `amy create`"
 
