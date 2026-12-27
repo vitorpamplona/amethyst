@@ -70,7 +70,8 @@ object NipCommand {
         |
         |  nip N                        show a NIP (repo first, then a Nostr wiki/long-form fallback)
         |    [--timeout SECS]            (N: decimal or hex-suffixed, e.g. 46 or 7D; default timeout 8s)
-        |  nip list                     fetch the NIP index (README) from the repo
+        |  nip list                     fetch the NIP index (README) from the repo; `nips` is it
+        |                               as a list ({nip, title, unrecommended})
         """.trimMargin()
 
     suspend fun run(rest: Array<String>): Int {
@@ -78,12 +79,19 @@ object NipCommand {
             System.err.println(USAGE)
             return 0
         }
-        if (rest.firstOrNull() == "list") return list()
+        if (rest.firstOrNull() == "list") {
+            Args(rest).run {
+                rejectUnknown()
+                rejectExtraPositionals(1)
+            }
+            return list()
+        }
         val args = Args(rest)
         val raw = args.positional(0, "nip-number").trim()
         val slug = normalizeSlug(raw)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
 
         // 1. Canonical repo first.
         val url = NipLinks.rawUrl(slug)
@@ -104,9 +112,21 @@ object NipCommand {
     private fun list(): Int {
         val url = NipLinks.INDEX_RAW_URL
         val text = fetchText(url) ?: return Output.error("http_error", "could not fetch the NIP index from $url")
-        Output.emit(mapOf("source" to "repo", "url" to url, "text" to text))
+        Output.emit(mapOf("source" to "repo", "url" to url, "nips" to index(text), "text" to text))
         return 0
     }
+
+    private val INDEX_LINE = Regex("""^[-*] \[NIP-([0-9A-Fa-f]{2,3}): (.+?)]\(([^)]+)\)(.*)$""")
+
+    /** The README's list of NIPs: `- [NIP-04: Encrypted Direct Message](04.md) --- **unrecommended**: …`. */
+    internal fun index(readme: String): List<Map<String, Any?>> =
+        readme
+            .lines()
+            .mapNotNull { INDEX_LINE.find(it.trim()) }
+            .map { match ->
+                val (number, title, _, note) = match.destructured
+                mapOf("nip" to number.uppercase(), "title" to title, "unrecommended" to note.contains("unrecommended"))
+            }
 
     /** `1` -> `01`, `7d` -> `7D`, `46` -> `46` (shared with the app); anything else upper-cased as given. */
     private fun normalizeSlug(input: String): String = NipLinks.normalize(input) ?: input.removePrefix("NIP-").removePrefix("nip-").uppercase()

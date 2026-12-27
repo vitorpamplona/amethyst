@@ -101,6 +101,12 @@ fun isDvmMayBeDown(
     now: Long,
 ): Boolean = latestBeatAt > 0L && !isWithinDvmLivenessWindow(latestBeatAt, now, DvmHeartbeatEvent.MAX_AGE_SECONDS)
 
+/** Whether [appDef] announces a feed anyone can ask for: content discovery ([targetKind]), and not a paid subscription app. */
+fun isOpenDvm(
+    appDef: AppDefinitionEvent,
+    targetKind: Int = DvmContentDiscoveryRequestEvent.KIND,
+): Boolean = appDef.appMetaData()?.subscription != true && appDef.includeKind(targetKind)
+
 /**
  * Every cached content-discovery announcement, WITHOUT the freshness gate — this is the source the
  * heartbeat outbox fetcher must use. Sourcing from the gated feed list would drop a DVM the moment
@@ -111,9 +117,7 @@ fun isDvmMayBeDown(
 fun LocalCache.cachedDvmAnnouncements(limit: Int = 100): List<AppDefinitionEvent> =
     addressables
         .filterIntoSet(AppDefinitionEvent.KIND) { _, note ->
-            (note.event as? AppDefinitionEvent)?.let {
-                it.appMetaData()?.subscription != true && it.includeKind(DvmContentDiscoveryRequestEvent.KIND)
-            } == true
+            (note.event as? AppDefinitionEvent)?.let { isOpenDvm(it) } == true
         }.mapNotNull { it.event as? AppDefinitionEvent }
         .sortedByDescending { it.createdAt }
         .take(limit)

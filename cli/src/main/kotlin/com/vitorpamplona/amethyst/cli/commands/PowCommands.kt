@@ -63,7 +63,8 @@ object PowCommands {
         |  pow mine --target N [--pubkey HEX] [--timeout SECS] [--threads N] TEMPLATE-JSON|-
         |                               mine an UNSIGNED template (delegated PoW:
         |                                ids don't commit to sigs, so amy can mine
-        |                                for any pubkey); exit 124 on timeout
+        |                                for any pubkey); exit 124 on timeout. Sign its
+        |                                template_json with `amy event --template -`
         |  pow bench                    hash rate + expected seconds at 16/20/24/28 bits
         """.trimMargin()
 
@@ -80,7 +81,13 @@ object PowCommands {
                 mapOf(
                     "check" to { rest -> check(rest) },
                     "mine" to { rest -> mine(dataDir, rest) },
-                    "bench" to { rest -> bench() },
+                    "bench" to { rest ->
+                        Args(rest).run {
+                            rejectUnknown()
+                            rejectExtraPositionals(0)
+                        }
+                        bench()
+                    },
                 ),
         )
 
@@ -90,7 +97,10 @@ object PowCommands {
      * target and `valid` covers id+signature (a forged id can claim any PoW).
      */
     private fun check(rest: Array<String>): Int {
-        val json = readPayload(rest) ?: return Output.error("bad_args", "pow check <event-json | -> (- reads stdin)")
+        val args = Args(rest)
+        args.rejectUnknown()
+        args.rejectExtraPositionals(1)
+        val json = readPayload(args.positional.toTypedArray()) ?: return Output.error("bad_args", "pow check <event-json | -> (- reads stdin)")
         val event =
             try {
                 Event.fromJson(json)
@@ -133,21 +143,22 @@ object PowCommands {
         if (threads < 1) {
             return Output.error("bad_args", "--threads must be >= 1")
         }
+        val timeoutSec = args.timeoutMsOrNull()?.let { it / 1000 }
+        val pubKeyFlag = args.flag("pubkey")
+        args.rejectUnknown()
+        args.rejectRepeated()
+        args.rejectExtraPositionals(1)
 
         val json = readPayload(args.positional.toTypedArray()) ?: return Output.error("bad_args", usage)
-        val template =
-            try {
-                EventTemplate.fromJson(json)
-            } catch (e: Exception) {
-                return Output.error("invalid_event", e.message)
-            }
+        val draft = UnsignedEvent.parseJson(json)
+        val template = EventTemplate<Event>(draft.createdAt, draft.kind, draft.tags, draft.content)
 
         // normalized to lowercase: the pubkey is serialized verbatim into the
         // id preimage, and NIP-01 ids/keys are lowercase hex — an uppercase
         // pubkey would mine an id that never matches the signed event.
         val pubKey =
             (
-                args.flag("pubkey")
+                pubKeyFlag ?: draft.pubKey
                     ?: try {
                         Context.open(dataDir).use { it.signer.pubKey }
                     } catch (e: Exception) {
@@ -158,9 +169,7 @@ object PowCommands {
             return Output.error("bad_args", "--pubkey must be 64 hex characters")
         }
 
-        val timeoutSec = args.flag("timeout")?.toLongOrNull()
         val deadlineNanos = timeoutSec?.let { System.nanoTime() + it * 1_000_000_000L }
-        args.rejectUnknown()
 
         System.err.println("mining $target bits for ${pubKey.take(8)}… ($threads threads)")
         val startedAt = System.nanoTime()

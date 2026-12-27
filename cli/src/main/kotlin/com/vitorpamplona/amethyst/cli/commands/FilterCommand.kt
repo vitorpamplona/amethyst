@@ -42,18 +42,23 @@ object FilterCommand {
         |  filter [--kind K[,K]] [--author U[,U]]      same flag grammar as fetch/subscribe;
         |         [--id ID[,ID]] [--tag e=ID,p=PK,…]    --author/--id accept npub/nevent/note/
         |         [--since TS] [--until TS]             naddr or hex (local decode only).
-        |         [--limit N] [--search TEXT]
+        |         [--limit N] [--search TEXT]          `&t=x` in --tag asks for every value, `\,`
+        |         [--filter JSON|-]                    is a comma inside one. An naddr with other
+        |                                              ids prints an array: it is its own filter.
         """.trimMargin()
 
-    fun run(rest: Array<String>): Int {
+    suspend fun run(rest: Array<String>): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
             System.err.println(USAGE)
             return 0
         }
         val args = Args(rest)
-        val filter = RawEventSupport.buildFilter(args)
+        val query = QueryFlags.parse(args)
         args.rejectUnknown()
-        Output.emit(CliJson.parse(filter.toJson()))
+        args.rejectRepeated()
+        args.rejectExtraPositionals(0)
+        val filters = query.localFilters().map { CliJson.parse(it.toJson()) }
+        Output.emit(filters.singleOrNull() ?: filters)
         return 0
     }
 }

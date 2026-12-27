@@ -26,7 +26,9 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.relays.dialableReadRelays
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
+import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 
@@ -46,6 +48,8 @@ object OutboxCommand {
         |  outbox USER [--refresh]       show USER's NIP-65 read/write relays (outbox model)
         |        [--timeout SECS]         (USER: npub|nprofile|hex|name@domain; cache-first,
         |                                  --refresh forces a relay drain; default timeout 8s)
+        |        [--all]                  also USER's DM inbox (kind:10050) and key package (10051)
+        |                                  relays, as `dm` and `key_package`; null when unpublished
         """.trimMargin()
 
     suspend fun run(
@@ -59,28 +63,48 @@ object OutboxCommand {
         val args = Args(rest)
         val user = args.positional(0, "user")
         val refresh = args.bool("refresh")
+        val everyList = args.bool("all")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
+        args.rejectRepeated()
+        args.rejectExtraPositionals(1)
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val pubkey = ctx.requireUserHex(user)
 
-            var event = if (refresh) null else ctx.relaysOf(pubkey)
-            if (event == null) {
-                ctx.drain(
-                    ctx.bootstrapRelays().associateWith {
-                        listOf(
-                            Filter(authors = listOf(pubkey), kinds = listOf(AdvertisedRelayListEvent.KIND), limit = 1),
-                        )
-                    },
-                    timeoutMs,
-                )
-                event = ctx.relaysOf(pubkey)
+            suspend fun missing(): List<Int> =
+                buildList {
+                    if (ctx.relaysOf(pubkey) == null) add(AdvertisedRelayListEvent.KIND)
+                    if (everyList && ctx.dmInboxOf(pubkey) == null) add(DmRelayListEvent.KIND)
+                    if (everyList && ctx.keyPackageRelaysOf(pubkey) == null) add(KeyPackageRelayListEvent.KIND)
+                }
+
+            val wanted = if (refresh) listOf(AdvertisedRelayListEvent.KIND) + (if (everyList) listOf(DmRelayListEvent.KIND, KeyPackageRelayListEvent.KIND) else emptyList()) else missing()
+            if (wanted.isNotEmpty()) {
+                val filters = wanted.map { Filter(authors = listOf(pubkey), kinds = listOf(it), limit = 1) }
+                ctx.drain(ctx.bootstrapRelays().associateWith { filters }, timeoutMs)
+                // The other two lists live on their author's own relays, not on the shared ones.
+                val still = missing().filter { it != AdvertisedRelayListEvent.KIND }
+                val own = ctx.relaysOf(pubkey)?.dialableWriteRelays().orEmpty()
+                if (still.isNotEmpty() && own.isNotEmpty()) {
+                    ctx.drain(own.associateWith { still.map { kind -> Filter(authors = listOf(pubkey), kinds = listOf(kind), limit = 1) } }, timeoutMs)
+                }
             }
+            val event = ctx.relaysOf(pubkey)
+
+            val lists =
+                if (everyList) {
+                    mapOf(
+                        "dm" to ctx.dmInboxOf(pubkey)?.allRelays()?.map { it.url },
+                        "key_package" to ctx.keyPackageRelaysOf(pubkey)?.allRelays()?.map { it.url },
+                    )
+                } else {
+                    emptyMap()
+                }
 
             if (event == null) {
-                Output.emit(mapOf("pubkey" to pubkey, "npub" to NPub.create(pubkey), "found" to false))
+                Output.emit(mapOf("pubkey" to pubkey, "npub" to NPub.create(pubkey), "found" to false) + lists)
                 return 0
             }
 
@@ -94,7 +118,7 @@ object OutboxCommand {
                     "read" to (event.dialableReadRelays()?.map { it.url } ?: emptyList()),
                     "write" to (event.dialableWriteRelays()?.map { it.url } ?: emptyList()),
                     "all" to event.relaysNorm().map { it.url },
-                ),
+                ) + lists,
             )
             return 0
         }

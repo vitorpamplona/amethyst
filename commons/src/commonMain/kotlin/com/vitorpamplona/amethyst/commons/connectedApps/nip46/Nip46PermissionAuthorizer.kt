@@ -107,6 +107,11 @@ class Nip46PermissionAuthorizer(
      * the secrets they were given.
      */
     val coordinatePrefix: String = COORDINATE_PREFIX,
+    /**
+     * When true, a standing or session allow is not enough: [opConsent] is asked for every request
+     * (denied when none is wired). A standing deny stays final. Read per request.
+     */
+    val asksEveryOp: () -> Boolean = { false },
 ) : Nip46RequestAuthorizer {
     // Session-only ("allow until the signer restarts") grants: coordinate + op key, held in memory
     // and never persisted — mirrors the napplet broker's sessionAllows. Guarded by [throttleLock].
@@ -212,8 +217,11 @@ class Nip46PermissionAuthorizer(
         // A standing narrow grant satisfies the request without widening the broad one.
         val narrowOp = request.toNarrowSignerOp()
 
+        val asksEveryOp = asksEveryOp()
+        val standing = ledger.decide(coordinate, op)
+
         val allowed =
-            when (ledger.decide(coordinate, op)) {
+            when (if (asksEveryOp && standing == NostrOpDecision.ALLOW) NostrOpDecision.ASK else standing) {
                 NostrOpDecision.ALLOW -> {
                     true
                 }
@@ -227,7 +235,9 @@ class Nip46PermissionAuthorizer(
                 // otherwise prompt the user (if wired). No prompt → deny, so a headless signer only
                 // ever performs pre-granted operations.
                 NostrOpDecision.ASK -> {
-                    if (isSessionAllowed(coordinate, op)) {
+                    if (asksEveryOp) {
+                        askOpConsent(coordinate, clientPubKey, op, request)
+                    } else if (isSessionAllowed(coordinate, op)) {
                         true
                     } else if (narrowOp != null && isNarrowAllowed(coordinate, narrowOp)) {
                         true

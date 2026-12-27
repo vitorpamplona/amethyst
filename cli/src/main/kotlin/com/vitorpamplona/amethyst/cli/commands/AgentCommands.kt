@@ -27,6 +27,10 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.agents.AgentKeyProbeResult
 import com.vitorpamplona.amethyst.commons.agents.AgentProviderPresets
 import com.vitorpamplona.amethyst.commons.agents.probeAgentKey
+import com.vitorpamplona.amethyst.commons.frontpage.WriterException
+import com.vitorpamplona.amethyst.commons.frontpage.WriterFailure
+import com.vitorpamplona.amethyst.commons.frontpage.listAgentModels
+import com.vitorpamplona.amethyst.commons.frontpage.rankModels
 import com.vitorpamplona.amethyst.commons.model.nipFAAgentKeys.AgentKeyEdits
 import com.vitorpamplona.amethyst.commons.model.nipFAAgentKeys.AgentKeyProblem
 import com.vitorpamplona.amethyst.commons.model.nipFAAgentKeys.AgentKeysNoQuorumException
@@ -61,6 +65,8 @@ object AgentCommands {
         |                                     that takes none, a local runner); a new key goes last
         |                                     unless --default
         |  agent test [URL]                   check the default key (or URL's) with one free GET
+        |  agent models [URL]                 the models the default key (or URL's) can use, best
+        |                                     guess for writing first, with prices when given
         |  agent default URL                  make URL's key the default
         |  agent remove URL                   drop URL's key
         |  agent clear                        drop every key (other tags are kept)
@@ -80,13 +86,14 @@ object AgentCommands {
         route(
             "agent",
             tail,
-            "agent <show|set|test|default|remove|clear>",
+            "agent <show|set|test|models|default|remove|clear>",
             help = USAGE,
             routes =
                 mapOf(
                     "show" to { rest -> show(dataDir, rest) },
                     "set" to { rest -> set(dataDir, rest) },
                     "test" to { rest -> test(dataDir, rest) },
+                    "models" to { rest -> models(dataDir, rest) },
                     "default" to { rest -> edit(dataDir, rest, "default") { keys, url -> AgentKeyEdits.withDefault(keys, url) } },
                     "remove" to { rest -> edit(dataDir, rest, "remove") { keys, url -> AgentKeyEdits.without(keys, url) } },
                     "clear" to { rest -> clear(dataDir, rest) },
@@ -269,6 +276,51 @@ object AgentCommands {
         RawEventSupport.publishGuard(ack, event.id)?.let { return it }
         Output.emit(mapOf("changed" to true, "event_id" to event.id, "keys" to rows(after), "count" to after.size) + RawEventSupport.ackFields(ack))
         return 0
+    }
+
+    private suspend fun models(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val url = args.positionalOrNull(0)?.trim()
+        args.rejectUnknown()
+        if (args.positional.size > 1) return Output.error("bad_args", "agent models [URL]")
+        return withKeys(dataDir, write = false) { ctx, held ->
+            val key =
+                (if (url != null) AgentKeyEdits.forUrl(held.keys, url) else held.keys.firstOrNull { it.isUrlAllowed() })
+                    ?: return@withKeys Output.error("not_found", if (url != null) "no key is saved for that URL" else "no usable agent keys saved")
+            if (!key.isUrlAllowed()) return@withKeys Output.error("bad_args", "NIP-FA never sends that key: its URL is plain http to another machine")
+            val models =
+                try {
+                    SingleRoleBasedHttpClientBuilder(ctx.okhttp).listAgentModels(key)
+                } catch (e: WriterException) {
+                    val code = if (e.failure == WriterFailure.UNREACHABLE) "provider_unreachable" else "http_error"
+                    return@withKeys Output.error(code, "${AgentProviderPresets.displayName(key.url)} did not list its models", mapOf("status" to e.status, "failure" to e.failure.name.lowercase()))
+                }
+            val byId = models.associateBy { it.id }
+            Output.emit(
+                mapOf(
+                    "url" to key.url,
+                    "provider" to AgentProviderPresets.displayName(key.url),
+                    "count" to byId.size,
+                    // The ones rankModels leaves out write no chat answers (images, embeddings, …).
+                    "models" to
+                        rankModels(models.map { it.id }).mapNotNull { byId[it] }.map {
+                            mapOf(
+                                "id" to it.id,
+                                "name" to it.name,
+                                "prompt_per_token" to it.promptPerToken,
+                                "completion_per_token" to it.completionPerToken,
+                                "prompt_sats_per_token" to it.sats?.prompt,
+                                "completion_sats_per_token" to it.sats?.completion,
+                                "max_output_tokens" to it.maxOutputTokens,
+                            )
+                        },
+                ),
+            )
+            0
+        }
     }
 
     private suspend fun test(

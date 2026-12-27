@@ -109,6 +109,7 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
 │                              #   syncIncoming: marmot-kmp's MarmotSyncPolicy
 │                              #   for Welcomes, the account's GroupEventHandler
 │                              #   catch-up for kind:445
+├── SignerRunLock.kt           # one bunker / signer per account, and no edits under a running one
 ├── StoreFactory.kt            # AMY_STORE backend pick: sqlite | fs
 ├── StoreStats.kt              # shared store-size reporting (status, store stat)
 ├── OperatorKeys.kt            # ~/.amy/operator/ GrapeRank operator keys
@@ -353,6 +354,11 @@ contract.
   key: 401/403, or a 400 that blames it), `provider_unreachable` (no answer
   from the key's URL), `no_quorum` (not more than half of the NIP-65 write
   relays answered a NIP-FA or NIP-FB read, or accepted a NIP-FB write).
+- **DVMs (`amy dvm`):** `dvm_error` (the DVM reported a failure), `no_invoice`,
+  `bad_invoice`, `over_limit` (its invoice is over `--pay`; nothing was paid),
+  `payment_failed`.
+- **Bunker pairings:** `signer_running` (another run of this account's bunker or
+  signer holds its pairings: stop it, then edit them).
 - **Misc:** `no_follows` (fof), `invalid_identifier` (namecoin),
   `no_tty` (`bunker`/`signer --interactive` without a terminal),
   `socket_in_use` (`signer`: another NIP-5F signer holds the socket).
@@ -536,6 +542,8 @@ events.
 ├── alice/                               # one dir per account (`amy --account alice init`)
 │   ├── identity.json                    # nsec/npub/hex — the account
 │   ├── state.json                       # sync cursors (giftWrapSince, groupSince)
+│   ├── bunker.lock, local-signer.lock   # held while `amy bunker` / `amy signer` runs (SignerRunLock)
+│   ├── local-signer.json                # programs logged in over the `amy signer` socket
 │   ├── aliases.json                     # local name → npub map (init writes a self-entry)
 │   ├── relay-list-misses.json           # follows no relay held a kind:10002 for, skipped for 24 h
 │   ├── cashu.json                       # NIP-60 NUT-13 counters: {"keyset_counters":{"<id>":<long>}}

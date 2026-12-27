@@ -27,11 +27,8 @@ import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
-import com.vitorpamplona.quartz.nip19Bech32.decodeEventIdAsHexOrNull
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 
 /**
@@ -142,73 +139,6 @@ object RawEventSupport {
         ctx: Context,
         args: Args,
     ): Set<NormalizedRelayUrl> = relayFlag(args).ifEmpty { ctx.outboxRelays().ifEmpty { ctx.bootstrapRelays() } }
-
-    /**
-     * Assemble a NIP-01 [Filter] from the common query flags shared by
-     * `fetch` / `subscribe` / `count`:
-     *
-     *   --kind 1,7        comma-separated kind ints
-     *   --author a,b      comma-separated npub / nprofile / 64-hex (local decode only)
-     *   --id x,y          comma-separated note / nevent / naddr / 64-hex
-     *   --tag e=<id>,p=<pk>,t=nostr   generic single-letter tag filters
-     *   --since / --until unix seconds
-     *   --limit N
-     *   --search TEXT     NIP-50
-     *
-     * Author/id decoding is local (no NIP-05 round-trip) — pass hex or a
-     * bech32 entity. An unparseable entry is a `bad_args` failure: silently
-     * dropping it would run the query with a *weaker* filter than the user
-     * asked for and return silently-wrong results.
-     */
-    fun buildFilter(args: Args): Filter {
-        val kinds =
-            args
-                .flag("kind")
-                ?.split(',')
-                ?.map { raw ->
-                    raw.trim().toIntOrNull()
-                        ?: throw IllegalArgumentException("--kind expects a number, got '${raw.trim()}'")
-                }?.takeIf { it.isNotEmpty() }
-        val authors =
-            args
-                .flag("author")
-                ?.split(',')
-                ?.map { raw ->
-                    decodePublicKeyAsHexOrNull(raw.trim())
-                        ?: throw IllegalArgumentException(
-                            "--author expects npub/nprofile/64-hex, got '${raw.trim()}' " +
-                                "(NIP-05 names need a network round-trip — resolve first with `amy profile show`)",
-                        )
-                }?.takeIf { it.isNotEmpty() }
-        val ids =
-            args
-                .flag("id")
-                ?.split(',')
-                ?.map { raw ->
-                    decodeEventIdAsHexOrNull(raw.trim())
-                        ?: throw IllegalArgumentException("--id expects note/nevent/naddr/64-hex, got '${raw.trim()}'")
-                }?.takeIf { it.isNotEmpty() }
-        val tags =
-            args
-                .flag("tag")
-                ?.split(',')
-                ?.mapNotNull { pair ->
-                    val idx = pair.indexOf('=')
-                    if (idx <= 0) null else pair.take(idx).trim() to pair.substring(idx + 1).trim()
-                }?.groupBy({ it.first }, { it.second })
-                ?.takeIf { it.isNotEmpty() }
-
-        return Filter(
-            ids = ids,
-            authors = authors,
-            kinds = kinds,
-            tags = tags,
-            since = args.flag("since")?.let { it.toLongOrNull() ?: throw IllegalArgumentException("--since expects unix seconds, got '$it'") },
-            until = args.flag("until")?.let { it.toLongOrNull() ?: throw IllegalArgumentException("--until expects unix seconds, got '$it'") },
-            limit = args.flag("limit")?.let { it.toIntOrNull() ?: throw IllegalArgumentException("--limit expects a number, got '$it'") },
-            search = args.flag("search"),
-        )
-    }
 
     const val NO_RELAYS = "no outbox relays configured; run `amy relay add` or `amy create`"
 

@@ -26,18 +26,18 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.FetchAllResult
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PageRetryBackoff
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagedFetchResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
-import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
-import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
-import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip19Bech32.entities.NProfile
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
+import com.vitorpamplona.quartz.nip19Bech32.entities.NSec
 import java.io.File
 import java.io.IOException
 import java.util.zip.GZIPOutputStream
@@ -116,6 +116,7 @@ object FetchCommand {
         |                                                unpaged_relays, `amy sync` gets them all);
         |                                                key:value tokens alone (include:spam) page,
         |                                                except trust-ranked observer:<pubkey>.
+        |        [--seen-on]                            add `seen_on`: which relays sent each event
         |  fetch <nevent1…|naddr1…|nprofile1…|npub1…|note1…|name@domain>
         |                                               outbox-model resolution of a shared code.
         """.trimMargin()
@@ -129,37 +130,40 @@ object FetchCommand {
             return 0
         }
         val args = Args(rest)
-        // `--limit`: omitted → DEFAULT_LIMIT on BOTH the plain and --paginate paths;
-        // `0` → unbounded (drain everything — only useful with --paginate); negative
-        // → error. `effectiveLimit == null` means "no cap".
-        val explicitLimit = args.flag("limit")?.toIntOrNull()
-        if (explicitLimit != null && explicitLimit < 0) return Output.error("bad_args", "--limit must be >= 0 (0 = unbounded)")
-        val effectiveLimit: Int? = if (explicitLimit == 0) null else (explicitLimit ?: DEFAULT_LIMIT)
+        val query = QueryFlags.parse(args)
+        val explicitLimit = query.limit
         val timeoutMs = args.timeoutMs(8)
-        // The filter/relay/paging flags are read later (buildFilter, queryTargets,
-        // the --paginate branch) and code mode skips them entirely, so whitelist
-        // them here where both paths still share the flow.
-        args.rejectUnknown("kind", "author", "id", "tag", "since", "until", "search", "relay", "paginate", "all", "out")
+        val paginate = args.bool("paginate") or args.bool("all")
+        val out = args.flag("out")
+        val seenOn = args.bool("seen-on")
+        RawEventSupport.relayFlag(args)
+        args.rejectUnknown()
+        args.rejectRepeated()
 
-        // Code mode: a nip19/nip05 positional resolves its own relays via the
-        // outbox model rather than using a hand-built filter. It fetches a single
-        // entity, so it just uses the (positive) default cap.
-        args.positionalOrNull(0)?.takeIf { looksLikeCode(it) }?.let {
-            return fetchByCode(dataDir, it, effectiveLimit ?: DEFAULT_LIMIT, timeoutMs)
+        // Code mode: a nip19/nip05 positional names one entity and its own relays.
+        args.positionalOrNull(0)?.let { code ->
+            args.rejectExtraPositionals(1)
+            val narrowing = (args.flags.keys + args.booleans) - CODE_FLAGS
+            require(narrowing.isEmpty()) { "a code names one event: ${narrowing.joinToString(", ") { "--$it" }} does not apply to it" }
+            return fetchByCode(dataDir, args, FetchCode.parse(code), timeoutMs)
         }
-
-        // Carry the effective limit on the filter so both paths agree: --paginate
-        // pages each relay up to it (or fully drains the filter when unbounded) and a
-        // plain fetch asks the relay for that many.
-        val filter = RawEventSupport.buildFilter(args).copy(limit = effectiveLimit)
-        val paginate = args.bool("paginate") || args.bool("all")
+        require(out == null || (paginate && explicitLimit == 0)) { "--out streams a whole walk: it needs --paginate --limit 0" }
+        // A walk keeps the first copy of an event and forgets the rest.
+        require(!seenOn || !paginate) { "--seen-on needs every relay's copy, which --paginate drops" }
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val relays = RawEventSupport.queryTargets(ctx, args)
-            if (relays.isEmpty()) return Output.error("no_relays", "no relays available; pass --relay or run `amy relay add`")
+            // `--limit`: 0 is unbounded; omitted, a filter keeps the limit it was written with
+            // (`--filter`) or gets DEFAULT_LIMIT. The filter carries it, so a plain fetch asks the
+            // relay for that many and --paginate stops there.
+            val filters = query.filters(ctx).map { it.copy(limit = if (explicitLimit == 0) null else (explicitLimit ?: it.limit ?: DEFAULT_LIMIT)) }
+            val effectiveLimit = if (explicitLimit == 0) null else (explicitLimit ?: filters.sumOf { it.limit!! })
+            val targets = QueryTargets.of(ctx, args)
+            val relays = targets.relays
+            if (targets.all.isEmpty()) return Output.error("no_relays", "no relays available; pass --relay or run `amy relay add`")
+            if (relays.isEmpty()) return RelayError.noneServed(targets.refused)
 
-            val relayErrors = mutableMapOf<NormalizedRelayUrl, RelayError>()
+            val relayErrors = targets.refused.toMutableMap()
             val unpaged = mutableSetOf<NormalizedRelayUrl>()
             val incomplete = mutableMapOf<NormalizedRelayUrl, Int>()
             val resumes = Resumes()
@@ -167,23 +171,21 @@ object FetchCommand {
 
             // Unbounded walk: there is no "newest N" to keep, so nothing needs sorting —
             // write each event out as it arrives instead of holding the whole history.
-            val out = args.flag("out")
-            if (paginate && effectiveLimit == null && out != null) return streamAllPagesToFile(ctx, filter, relays, timeoutMs, relayErrors, unpaged, incomplete, onWalkEnd, resumes, File(out))
-            if (out != null) return Output.error("bad_args", "--out streams a whole walk: it needs --paginate --limit 0")
-            if (paginate && effectiveLimit == null) return streamAllPages(ctx, filter, relays, timeoutMs, relayErrors, unpaged, incomplete, onWalkEnd, resumes)
+            if (paginate && effectiveLimit == null && out != null) return streamAllPagesToFile(ctx, filters, relays, timeoutMs, relayErrors, unpaged, incomplete, onWalkEnd, resumes, File(out))
+            if (paginate && effectiveLimit == null) return streamAllPages(ctx, filters, relays, timeoutMs, relayErrors, unpaged, incomplete, onWalkEnd, resumes)
 
             val received =
                 if (paginate) {
                     ctx.drainAllPages(
-                        relays.associateWith { listOf(filter) },
+                        relays.associateWith { filters },
                         timeoutMs,
                         onRelayResult = onWalkEnd,
                         resumeBackoff = PageRetryBackoff.RESUME,
                         onRelayResume = resumes::heard,
                     )
                 } else {
-                    val result = ctx.drainResult(relays.associateWith { listOf(filter) }, timeoutMs)
-                    relayErrors.putAll(relayErrorsOf(result))
+                    val result = ctx.drainResult(relays.associateWith { filters }, timeoutMs)
+                    relayErrors.putAll(RelayError.ofDrain(result))
                     result.events
                 }
             val ordered =
@@ -193,23 +195,31 @@ object FetchCommand {
                     .distinctBy { it.id }
                     .sortedByDescending { it.createdAt }
             // effectiveLimit caps the output on both paths; null (--limit 0) is uncapped.
-            val capped = if (effectiveLimit != null) ordered.take(effectiveLimit) else ordered
+            val capped = (if (effectiveLimit != null) ordered.take(effectiveLimit) else ordered).toList()
             val events =
                 capped
                     .map { CliJson.parse(it.toJson()) }
-                    .toList()
 
             return emitWithRelayErrors(
                 mapOf(
                     "queried_relays" to relays.map { it.url },
                     "count" to events.size,
                     "events" to events,
-                ) + unpagedField(unpaged) + resumes.field(),
-                relays,
+                ) + (if (seenOn) mapOf("seen_on" to seenOn(received, capped)) else emptyMap()) + unpagedField(unpaged) + resumes.field(),
+                targets.all,
                 relayErrors,
                 incomplete,
             )
         }
+    }
+
+    /** `--seen-on`: the relays that sent each of [shown], by event id. */
+    private fun seenOn(
+        received: List<Pair<NormalizedRelayUrl, Event>>,
+        shown: List<Event>,
+    ): Map<HexKey, List<String>> {
+        val relays = received.groupBy({ it.second.id }, { it.first.url })
+        return shown.associate { it.id to relays[it.id].orEmpty().distinct().sorted() }
     }
 
     /**
@@ -223,7 +233,7 @@ object FetchCommand {
      */
     private suspend fun streamAllPages(
         ctx: Context,
-        filter: Filter,
+        filters: List<Filter>,
         relays: Set<NormalizedRelayUrl>,
         timeoutMs: Long,
         relayErrors: Map<NormalizedRelayUrl, RelayError>,
@@ -235,7 +245,7 @@ object FetchCommand {
         val stream = Output.listStream(mapOf("queried_relays" to relays.map { it.url }), "events")
         val count =
             try {
-                ctx.streamAllPages(relays.associateWith { listOf(filter) }, timeoutMs, onRelayResult = onWalkEnd, resumeBackoff = PageRetryBackoff.RESUME, onRelayResume = resumes::heard) { _, event ->
+                ctx.streamAllPages(relays.associateWith { filters }, timeoutMs, onRelayResult = onWalkEnd, resumeBackoff = PageRetryBackoff.RESUME, onRelayResume = resumes::heard) { _, event ->
                     stream.item({ event.toJson() }, { eventAsMap(event) })
                 }
             } catch (e: Throwable) {
@@ -267,7 +277,7 @@ object FetchCommand {
      */
     private suspend fun streamAllPagesToFile(
         ctx: Context,
-        filter: Filter,
+        filters: List<Filter>,
         relays: Set<NormalizedRelayUrl>,
         timeoutMs: Long,
         relayErrors: Map<NormalizedRelayUrl, RelayError>,
@@ -289,7 +299,7 @@ object FetchCommand {
             try {
                 writer.use { w ->
                     // Not cached: an export is the one walk too large for the local store.
-                    ctx.streamAllPages(relays.associateWith { listOf(filter) }, timeoutMs, onRelayResult = onWalkEnd, cache = false, resumeBackoff = PageRetryBackoff.RESUME, onRelayResume = resumes::heard) { _, event ->
+                    ctx.streamAllPages(relays.associateWith { filters }, timeoutMs, onRelayResult = onWalkEnd, cache = false, resumeBackoff = PageRetryBackoff.RESUME, onRelayResume = resumes::heard) { _, event ->
                         synchronized(w) {
                             w.write(event.toJson())
                             w.write('\n'.code)
@@ -374,30 +384,6 @@ object FetchCommand {
     }
 
     /**
-     * Why a relay gave us nothing, in its own words: a CLOSED reason (relay.zapstore.dev
-     * answers a large `limit` with `filters are too vague`), an `auth-required` refusal, or
-     * the connection error. Without it an empty result looks like an empty relay.
-     */
-    private class RelayError(
-        val reason: String,
-        val message: String,
-    ) {
-        fun toMap() = mapOf("reason" to reason, "message" to message)
-
-        /** "closed the request: filters are too vague", for the stderr warning. */
-        fun describe(): String {
-            val what =
-                when (reason) {
-                    CLOSED -> "closed the request"
-                    AUTH_REQUIRED -> "requires authentication"
-                    TIMEOUT -> "stopped answering"
-                    else -> "could not be reached"
-                }
-            return if (message.isEmpty()) what else "$what: $message"
-        }
-    }
-
-    /**
      * The `onRelayResult` hook every paged path shares: a refusal or silence goes to
      * [relayErrors], a walk read one page deep to [unpaged], and a walk that delivered events
      * before it gave up to [incomplete] with how many it delivered.
@@ -408,49 +394,12 @@ object FetchCommand {
         incomplete: MutableMap<NormalizedRelayUrl, Int>,
     ): (NormalizedRelayUrl, PagedFetchResult) -> Unit =
         { relay, result ->
-            val refusal = refusalOf(result)
+            val refusal = RelayError.ofWalk(result)
             if (refusal != null) {
                 synchronized(relayErrors) { relayErrors[relay] = refusal }
                 if (result.downloaded > 0) synchronized(incomplete) { incomplete[relay] = result.downloaded }
             }
             if (result.end == PagedFetchResult.End.UNPAGEABLE) synchronized(unpaged) { unpaged.add(relay) }
-        }
-
-    /**
-     * Each relay of a single-`REQ` drain that refused it or never finished it. A relay still
-     * without EOSE when the idle window ran out ([FetchAllResult.stalled]) is a `timeout`: it
-     * came back as an empty success before, indistinguishable from a relay that holds nothing.
-     */
-    private fun relayErrorsOf(result: FetchAllResult): Map<NormalizedRelayUrl, RelayError> =
-        buildMap {
-            result.doneReasons.forEach { (relay, reason) -> refusalOf(reason)?.let { put(relay, it) } }
-            result.stalled.forEach { relay -> put(relay, RelayError(TIMEOUT, "no EOSE within --timeout")) }
-        }
-
-    /** A [FetchAllResult.doneReasons] entry as a [RelayError]; null when the relay answered. */
-    private fun refusalOf(doneReason: String): RelayError? {
-        val kind = doneReason.substringBefore(':')
-        val message = doneReason.substringAfter(':', "").trim()
-        return when (kind) {
-            "closed" -> RelayError(CLOSED, message)
-            "auth-refused" -> RelayError(AUTH_REQUIRED, message)
-            "cannot" -> RelayError(UNREACHABLE, message)
-            else -> null
-        }
-    }
-
-    /**
-     * A paged walk's ending as a [RelayError]; null unless the relay refused it or stopped
-     * answering. Silence is reported too: a walk it ended may be missing everything below its
-     * cursor, and before, a relay silent from the start came back as an empty success.
-     */
-    private fun refusalOf(result: PagedFetchResult): RelayError? =
-        when (result.end) {
-            PagedFetchResult.End.CLOSED -> RelayError(CLOSED, result.message.orEmpty())
-            PagedFetchResult.End.AUTH_REQUIRED -> RelayError(AUTH_REQUIRED, result.message.orEmpty())
-            PagedFetchResult.End.CANNOT_CONNECT -> RelayError(UNREACHABLE, result.message.orEmpty())
-            PagedFetchResult.End.IDLE -> RelayError(TIMEOUT, "no answer within --timeout")
-            else -> null
         }
 
     /**
@@ -466,19 +415,13 @@ object FetchCommand {
         relayErrors: Map<NormalizedRelayUrl, RelayError>,
         incomplete: Map<NormalizedRelayUrl, Int> = emptyMap(),
     ): Int {
-        val sorted = relayErrors.entries.sortedBy { it.key.url }
-        val errors = sorted.associate { it.key.url to it.value.toMap() }
-
         // The error carries every reason itself; warning first would print each one twice and leave
         // `--json` stderr as more than the one error object.
-        if (result["count"] == 0 && relays.isNotEmpty() && relayErrors.keys.containsAll(relays)) {
-            val detail = sorted.joinToString("; ") { (relay, error) -> "${relay.url}: ${error.message.ifEmpty { error.reason }}" }
-            return Output.error("no_relay_served", detail, mapOf("relay_errors" to errors))
-        }
+        if (result["count"] == 0 && relays.isNotEmpty() && relayErrors.keys.containsAll(relays)) return RelayError.noneServed(relayErrors)
 
-        if (incomplete.isEmpty()) sorted.forEach { (relay, error) -> System.err.println("warning: ${relay.url} ${error.describe()}") }
+        if (incomplete.isEmpty()) RelayError.warn(relayErrors)
 
-        Output.emit(if (errors.isEmpty()) result else result + ("relay_errors" to errors))
+        Output.emit(if (relayErrors.isEmpty()) result else result + ("relay_errors" to RelayError.toMap(relayErrors)))
         return if (incomplete.isEmpty()) 0 else incompleteError(result, relayErrors, incomplete)
     }
 
@@ -512,102 +455,83 @@ object FetchCommand {
         )
     }
 
-    private const val CLOSED = "closed"
-    private const val AUTH_REQUIRED = "auth_required"
-    private const val UNREACHABLE = "unreachable"
-    private const val TIMEOUT = "timeout"
+    /** The flags code mode takes; the rest describe a filter, which the code already is. */
+    private val CODE_FLAGS = setOf("relay", "timeout", "limit", "help")
 
-    private fun looksLikeCode(s: String): Boolean {
-        val t = s.removePrefix("nostr:")
-        return t.startsWith("npub1") || t.startsWith("nprofile1") || t.startsWith("nevent1") ||
-            t.startsWith("naddr1") || t.startsWith("note1") || ('@' in t && '.' in t)
+    /** What a nip19/nip05 positional names: read before anything is opened. */
+    private class FetchCode(
+        val raw: String,
+        /** Null for a `name@domain`, whose key a NIP-05 server has to give. */
+        val filter: Filter?,
+        val hints: Set<NormalizedRelayUrl>,
+        val author: String?,
+    ) {
+        companion object {
+            private fun profile(hex: String) = Filter(authors = listOf(hex), kinds = listOf(MetadataEvent.KIND), limit = 1)
+
+            fun parse(raw: String): FetchCode {
+                val code = raw.trim().removePrefix("nostr:")
+                if (looksLikeNip05(code)) return FetchCode(raw, null, emptySet(), null)
+                return when (val entity = Nip19Parser.uriToRoute(code)?.entity) {
+                    is NSec -> throw IllegalArgumentException("that is a private key (nsec); fetch takes an npub")
+
+                    is NPub -> FetchCode(raw, profile(entity.hex), emptySet(), entity.hex)
+
+                    is NProfile -> FetchCode(raw, profile(entity.hex), entity.relay.toSet(), entity.hex)
+
+                    // A 64-hex string is an event id here; a pubkey's profile is `--author HEX --kind 0`.
+                    else -> EventRef.parse(raw).let { FetchCode(raw, it.filter, it.hints, it.author) }
+                }
+            }
+
+            private fun looksLikeNip05(code: String) = '@' in code && '.' in code.substringAfter('@') && code.none { it.isWhitespace() }
+        }
     }
 
     /**
-     * Outbox-model fetch from a nip19/nip05 code: decode it into a filter +
-     * relay hints + author, then query the hint relays UNION the author's
+     * Outbox-model fetch from a nip19/nip05 code: query its hint relays UNION the author's
      * NIP-65 write relays — the same resolution the Android app uses to open a
-     * shared `nevent`/`naddr`/profile link.
+     * shared `nevent`/`naddr`/profile link. `--relay` replaces that set.
      */
     private suspend fun fetchByCode(
         dataDir: DataDir,
-        codeArg: String,
-        limit: Int,
+        args: Args,
+        code: FetchCode,
         timeoutMs: Long,
     ): Int {
-        val code = codeArg.removePrefix("nostr:")
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-
-            var filter: Filter
-            val hintRelays = mutableSetOf<NormalizedRelayUrl>()
-            var author: String? = null
-
-            if ('@' in code) {
-                // nip05 → pubkey, then fetch that author's profile metadata.
-                author = ctx.requireUserHex(code)
-                filter = Filter(authors = listOf(author), kinds = listOf(0), limit = 1)
-            } else {
-                val entity = Nip19Parser.uriToRoute(code)?.entity ?: return Output.error("bad_args", "could not decode: $codeArg")
-                filter =
-                    when (entity) {
-                        is NEvent -> {
-                            hintRelays.addAll(entity.relay)
-                            author = entity.author
-                            Filter(ids = listOf(entity.hex), limit = 1)
-                        }
-
-                        is NNote -> {
-                            Filter(ids = listOf(entity.hex), limit = 1)
-                        }
-
-                        is NAddress -> {
-                            hintRelays.addAll(entity.relay)
-                            author = entity.author
-                            Filter(kinds = listOf(entity.kind), authors = listOf(entity.author), tags = mapOf("d" to listOf(entity.dTag)), limit = 1)
-                        }
-
-                        is NProfile -> {
-                            hintRelays.addAll(entity.relay)
-                            author = entity.hex
-                            Filter(authors = listOf(entity.hex), kinds = listOf(0), limit = 1)
-                        }
-
-                        is NPub -> {
-                            author = entity.hex
-                            Filter(authors = listOf(entity.hex), kinds = listOf(0), limit = 1)
-                        }
-
-                        else -> {
-                            return Output.error("bad_args", "unsupported code for fetch: $codeArg")
-                        }
-                    }
-            }
+            val author = code.author ?: if (code.filter == null) ctx.requireUserHex(code.raw.trim()) else null
+            val filter = code.filter ?: Filter(authors = listOf(author!!), kinds = listOf(MetadataEvent.KIND), limit = 1)
 
             // Outbox model: hint relays + the author's advertised write relays.
-            val relays = (hintRelays + (author?.let { EventLocator.authorOutboxRelays(NoteSupport.access(ctx), it, timeoutMs) } ?: emptySet())).ifEmpty { ctx.bootstrapRelays() }
+            val targets =
+                QueryTargets.of(ctx, args) {
+                    (code.hints + (author?.let { EventLocator.authorOutboxRelays(NoteSupport.access(ctx), it, timeoutMs) } ?: emptySet())).ifEmpty { ctx.bootstrapRelays() }
+                }
+            if (targets.all.isEmpty()) return Output.error("no_relays", "no relays available; pass --relay or run `amy relay add`")
+            if (targets.relays.isEmpty()) return RelayError.noneServed(targets.refused)
 
-            val drained = ctx.drainResult(relays.associateWith { listOf(filter) }, timeoutMs)
-            val relayErrors = relayErrorsOf(drained)
+            val drained = ctx.drainResult(targets.relays.associateWith { listOf(filter) }, timeoutMs)
+            val relayErrors = targets.refused + RelayError.ofDrain(drained)
+            // One event: relays may each hold another version of a replaceable one, the newest is the answer.
             val events =
                 drained.events
-                    .asSequence()
                     .map { it.second }
-                    .distinctBy { it.id }
-                    .sortedByDescending { it.createdAt }
-                    .take(limit)
-                    .map { CliJson.parse(it.toJson()) }
-                    .toList()
+                    .filter { filter.match(it) }
+                    .maxByOrNull { it.createdAt }
+                    ?.let { listOf(CliJson.parse(it.toJson())) }
+                    .orEmpty()
 
             return emitWithRelayErrors(
                 mapOf(
-                    "code" to codeArg,
+                    "code" to code.raw,
                     "resolved_author" to author,
-                    "queried_relays" to relays.map { it.url },
+                    "queried_relays" to targets.relays.map { it.url },
                     "count" to events.size,
                     "events" to events,
                 ),
-                relays,
+                targets.all,
                 relayErrors,
             )
         }

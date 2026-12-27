@@ -245,6 +245,10 @@ class DataDir(
 
     /** Clients logged in to `amy signer` (NIP-5F): their ids, which are hashes of their secrets. */
     val localSignerFile = File(root, "local-signer.json")
+
+    /** Held while `amy signer` / `amy bunker` serves ([SignerRunLock]). */
+    val localSignerLockFile = File(root, "local-signer.lock")
+    val bunkerLockFile = File(root, "bunker.lock")
     val cashuFile = File(root, "cashu.json")
 
     /**
