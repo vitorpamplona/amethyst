@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.model
 
 import com.vitorpamplona.amethyst.commons.actions.DeletionActions
 import com.vitorpamplona.amethyst.commons.actions.ReplyActions
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
@@ -32,6 +33,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
+import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
@@ -484,6 +486,52 @@ class BroadcastRelayPlannerTest {
             val (cache, groupNote) = cacheWithGroupMessage()
             val repost = me.sign(RepostEvent.build(EventHintBundle<Event>(groupNote.event!!)))
             assertEquals(setOf(groupHost), planner(cache).computeMyReactionToNote(groupNote, repost))
+        }
+
+    @Test
+    fun aGroupMessageCanBeRepostedOnAHostThatTakesReposts() =
+        runTest {
+            BuzzRelayDialect.clearForTesting()
+            val (cache, groupNote) = cacheWithGroupMessage()
+            val planner = planner(cache)
+            assertTrue(planner.canRepost(groupNote), "a plain NIP-29 host (geode, relay29) takes kind 16")
+            val repost = me.sign(GenericRepostEvent.build(EventHintBundle<Event>(groupNote.event!!)) { hTag(groupIdHex) })
+            assertFalse(planner.isRefusedByGroupHost(setOf(groupHost), repost))
+            val (_, publicNote) = cacheWithBob()
+            assertTrue(planner(cache).canRepost(publicNote), "a note outside any group")
+        }
+
+    @Test
+    fun aBuzzChannelsMessageCanNotBeReposted() =
+        runTest {
+            BuzzRelayDialect.clearForTesting()
+            try {
+                val (cache, groupNote) = cacheWithGroupMessage()
+                BuzzRelayDialect.mark(groupHost)
+                val planner = planner(cache)
+                assertFalse(planner.canRepost(groupNote), "Buzz refuses kinds 6 and 16")
+                val repost = me.sign(GenericRepostEvent.build(EventHintBundle<Event>(groupNote.event!!)) { hTag(groupIdHex) })
+                val relays = planner.computeMyReactionToNote(groupNote, repost)
+                assertEquals(setOf(groupHost), relays)
+                assertTrue(planner.isRefusedByGroupHost(relays, repost), "the broadcaster refuses it with a notice")
+                val like = me.sign(ReactionEvent.build("+", EventHintBundle<Event>(groupNote.event!!)) { hTag(groupIdHex) })
+                assertFalse(planner.isRefusedByGroupHost(relays, like), "Buzz takes reactions")
+                // A stray copy of the channel on a plain relay (a member's outbox) changes nothing.
+                assertTrue(planner.isRefusedByGroupHost(relays + relay("other-host"), repost))
+                cache.getOrCreateRelayGroupChannel(GroupId(groupIdHex, relay("stray-copy")))
+                assertFalse(planner.canRepost(groupNote), "the stray host doesn't make it repostable")
+            } finally {
+                BuzzRelayDialect.clearForTesting()
+            }
+        }
+
+    @Test
+    fun aGroupMessageWithNoKnownHostCanNotBeReposted() =
+        runTest {
+            val cache = EventCache()
+            val message = bob.sign(ChatEvent.build("where?") { add(arrayOf("h", "nowhere")) })
+            cache.justConsume(message, null, true)
+            assertFalse(planner(cache).canRepost(cache.getNoteIfExists(message.id)!!))
         }
 
     @Test

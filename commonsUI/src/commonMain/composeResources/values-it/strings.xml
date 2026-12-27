@@ -4809,7 +4809,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">Amethyst chiederà a tutti in questo canale di eliminare questo messaggio. Le loro app dovrebbero rimuoverlo, ma non c'è garanzia che ogni membro elimini la propria copia.</string>
     <string name="quick_action_request_deletion_alert_body_private">Amethyst invierà una richiesta di eliminazione cifrata alle persone in questa conversazione. Le loro app dovrebbero rimuovere il messaggio, ma non c'è garanzia che ogni copia venga eliminata.</string>
     <string name="muted_chat_content_description">Le notifiche di questa chat sono silenziate</string>
-    <string name="report_dialog_reminder_group">Tutti in questo gruppo vedranno la segnalazione e che l'hai inviata tu. Gli amministratori possono esaminarla.</string>
+    <string name="report_dialog_reminder_group">La tua segnalazione arriva a tutti in questo gruppo, con il tuo nome. I membri vedono il messaggio segnalato e gli amministratori possono esaminarla.</string>
     <string name="app_definition_categories">Categorie</string>
     <string name="app_definition_related">Correlate</string>
     <string name="app_definition_implements">Implementa</string>
@@ -8737,7 +8737,7 @@
     <string name="cordn_info_coordinator_nprofile">Link del coordinatore</string>
     <string name="cordn_info_copy_nprofile">Copia l'nprofile del coordinatore</string>
     <string name="cordn_info_edit_details">Modifica dettagli</string>
-    <string name="cordn_info_egalitarian">Questo gruppo non ha amministratori: tutti possono aggiungere, rimuovere e rinominare, per sempre.</string>
+    <string name="cordn_info_egalitarian">Questo gruppo non ha amministratori: chiunque ne faccia parte può aggiungere, rimuovere e modificarne i dettagli, compreso nominare amministratori.</string>
     <string name="cordn_info_epoch">Epoca</string>
     <string name="cordn_info_gid">Id del gruppo</string>
     <string name="cordn_info_has_key_package">Può essere aggiunto su questo coordinatore</string>
@@ -12767,6 +12767,8 @@
     <string name="buzz_invite_join_failed">Impossibile unirsi: %1$s</string>
     <string name="relay_group_host_unknown_title">Relè del gruppo sconosciuto</string>
     <string name="relay_group_host_unknown_description">Non inviato: questa nota appartiene a un gruppo di cui questo dispositivo non conosce ancora il relè. Apri il gruppo, poi riprova.</string>
+    <string name="relay_group_host_refuses_kind_title">Non accettato dal relè del gruppo</string>
+    <string name="relay_group_host_refuses_kind_description">Non inviato: il relè di questo gruppo non accetta eventi di tipo %1$s, come i repost.</string>
     <string name="buzz_channel_field_topic">Argomento</string>
     <string name="concord_members_timeout_failed">Impossibile sospendere temporaneamente questo membro o revocare la sospensione.</string>
     <string name="concord_nickname_failed">Impossibile impostare il soprannome.</string>

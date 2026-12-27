@@ -4909,7 +4909,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">இந்தச் சேனலில் உள்ள அனைவரிடமும் இந்தச் செய்தியை நீக்குமாறு Amethyst கேட்கும். அவர்களது செயலிகள் அதை அகற்ற வேண்டும், ஆனால் ஒவ்வொரு உறுப்பினரும் தங்கள் நகலை நீக்குவார்கள் என்பதற்கு உத்தரவாதம் இல்லை.</string>
     <string name="quick_action_request_deletion_alert_body_private">இந்த உரையாடலில் உள்ளவர்களுக்கு Amethyst குறியாக்கப்பட்ட நீக்கல் கோரிக்கையை அனுப்பும். அவர்களது செயலிகள் செய்தியை அகற்ற வேண்டும், ஆனால் ஒவ்வொரு நகலும் நீக்கப்படும் என்பதற்கு உத்தரவாதம் இல்லை.</string>
     <string name="muted_chat_content_description">இந்த அரட்டைக்கான அறிவிப்புகள் முடக்கப்பட்டுள்ளன</string>
-    <string name="report_dialog_reminder_group">இந்தப் புகாரையும், அதை நீங்கள் அனுப்பியதையும் இந்தக் குழுவில் உள்ள அனைவரும் காண்பார்கள். நிர்வாகிகள் அதைப் பரிசீலிக்கலாம்.</string>
+    <string name="report_dialog_reminder_group">உங்கள் புகார் உங்கள் பெயருடன் இந்தக் குழுவில் உள்ள அனைவருக்கும் செல்லும். உறுப்பினர்கள் அந்தச் செய்தியைக் குறிக்கப்பட்டதாகக் காண்பார்கள், நிர்வாகிகள் அதைப் பரிசீலிக்கலாம்.</string>
     <string name="app_definition_categories">வகைகள்</string>
     <string name="app_definition_related">தொடர்புடையவை</string>
     <string name="app_definition_implements">செயல்படுத்துபவை</string>
@@ -8728,7 +8728,7 @@
     <string name="cordn_info_coordinator_nprofile">ஒருங்கிணைப்பி இணைப்பு</string>
     <string name="cordn_info_copy_nprofile">ஒருங்கிணைப்பியின் nprofile-ஐ நகலெடு</string>
     <string name="cordn_info_edit_details">விவரங்களைத் திருத்து</string>
-    <string name="cordn_info_egalitarian">இந்தக் குழுவில் நிர்வாகிகள் இல்லை: அனைவரும் எப்போதும் சேர்க்கவும், அகற்றவும், பெயரை மாற்றவும் முடியும்.</string>
+    <string name="cordn_info_egalitarian">இந்தக் குழுவில் நிர்வாகிகள் இல்லை: இதில் உள்ள எவரும் சேர்க்கவும், அகற்றவும், நிர்வாகிகளை நியமிப்பது உட்பட இதன் விவரங்களை மாற்றவும் முடியும்.</string>
     <string name="cordn_info_epoch">Epoch</string>
     <string name="cordn_info_gid">குழு id</string>
     <string name="cordn_info_has_key_package">இந்த ஒருங்கிணைப்பியில் சேர்க்கலாம்</string>
@@ -12756,6 +12756,8 @@
     <string name="buzz_invite_join_failed">சேர முடியவில்லை: %1$s</string>
     <string name="relay_group_host_unknown_title">குழுவின் ரிலே தெரியவில்லை</string>
     <string name="relay_group_host_unknown_description">அனுப்பப்படவில்லை: இந்தக் குறிப்பு, இந்தச் சாதனத்துக்கு இன்னும் ரிலே தெரியாத ஒரு குழுவைச் சேர்ந்தது. குழுவைத் திறந்து மீண்டும் முயலவும்.</string>
+    <string name="relay_group_host_refuses_kind_title">குழுவின் ரிலே ஏற்கவில்லை</string>
+    <string name="relay_group_host_refuses_kind_description">அனுப்பப்படவில்லை: இந்தக் குழுவின் ரிலே வகை %1$s நிகழ்வுகளை, எ.கா. மறுபகிர்வுகளை, ஏற்பதில்லை.</string>
     <string name="buzz_channel_field_topic">தலைப்பு</string>
     <string name="concord_members_timeout_failed">இந்த உறுப்பினரை நேர இடைநீக்கம் செய்யவோ இடைநீக்கத்தை நீக்கவோ முடியவில்லை.</string>
     <string name="concord_nickname_failed">புனைப்பெயரை அமைக்க முடியவில்லை.</string>
@@ -12811,16 +12813,16 @@
     <string name="cordn_pending_held">குழு புதுப்பிக்கப்படும் வரை காத்திருக்கிறது. இது தானாகவே அனுப்பப்படும்.</string>
     <string name="cordn_pending_offline">இணைப்புக்காகக் காத்திருக்கிறது. இது தானாகவே அனுப்பப்படும்.</string>
     <string name="cordn_pending_checking">மீண்டும் அனுப்பும் முன் அது சென்றடைந்ததா எனச் சரிபார்க்கிறது</string>
-    <string name="cordn_pending_rejected">அனுப்பப்படவில்லை: ஒருங்கிணைப்பாளர் அதை மறுத்தார்</string>
+    <string name="cordn_pending_rejected">அனுப்பப்படவில்லை: ஒருங்கிணைப்பி அதை மறுத்தது</string>
     <string name="cordn_pending_failed">அனுப்பப்படவில்லை</string>
-    <string name="cordn_pending_attachment_expired">அனுப்பப்படவில்லை: கோப்பு காத்திருக்கும்போது குழு மாறியது. மீண்டும் இணைக்கவும்.</string>
+    <string name="cordn_pending_attachment_expired">அனுப்பப்படவில்லை: கோப்பு காத்திருக்கும்போது குழு மாறியது. கோப்பை மீண்டும் இணைக்கவும்.</string>
     <string name="cordn_pending_attachment">இணைப்பு</string>
     <string name="cordn_pending_voice">குரல் குறிப்பு</string>
     <string name="cordn_pending_reaction">எதிர்வினை %1$s</string>
     <string name="cordn_pending_poll">வாக்கெடுப்பு: %1$s</string>
     <string name="cordn_hub_section_privacy">தனியுரிமை</string>
-    <string name="cordn_show_online">நான் ஆன்லைனில் இருக்கும்போது காட்டு</string>
-    <string name="cordn_show_online_desc">நீங்கள் திறந்துள்ள அரட்டைக்கு நீங்கள் இங்கே இருப்பதைத் தெரிவிக்கிறது. அணைத்தால், மற்றவர்கள் ஆன்லைனில் இருப்பதும் உங்களுக்குத் தெரியாது.</string>
+    <string name="cordn_show_online">நான் இணைப்பில் இருக்கும்போது காட்டு</string>
+    <string name="cordn_show_online_desc">நீங்கள் திறந்துள்ள அரட்டைக்கு நீங்கள் இங்கே இருப்பதைத் தெரிவிக்கிறது. அணைத்தால், மற்றவர்கள் இணைப்பில் இருப்பதும் உங்களுக்குத் தெரியாது.</string>
     <string name="cordn_show_typing">நான் தட்டச்சு செய்யும்போது காட்டு</string>
     <string name="cordn_show_typing_desc">நீங்கள் ஓர் அரட்டையில் எழுதும்போது அதைத் தெரிவிக்கிறது. அணைத்தால், மற்றவர்கள் தட்டச்சு செய்வதும் உங்களுக்குத் தெரியாது.</string>
     <string name="cordn_typing_one">%1$s தட்டச்சு செய்கிறார்…</string>

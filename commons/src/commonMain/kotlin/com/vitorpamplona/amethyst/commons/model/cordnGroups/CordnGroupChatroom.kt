@@ -278,6 +278,27 @@ class CordnGroupChatroom(
     /** Text typed here and not sent. Restored from the store when the room opens. */
     val draft = MutableStateFlow("")
 
+    /**
+     * Whether [restoreState] has run. The stored draft is read once per run: after that the
+     * in-memory [draft] is newer than the file (it is only written when a room is left), so a
+     * second read could only bring back text that was since sent or deleted.
+     */
+    private var draftRestored = false
+
+    private val _historyLoaded = MutableStateFlow(false)
+
+    /**
+     * Whether the stored conversation has been read into this room
+     * (`CordnRuntime.restoreRoomState`). Until it has, an empty room is a room still loading,
+     * not one where nothing was said, and the screen must not say "No messages yet".
+     */
+    val historyLoaded: StateFlow<Boolean> = _historyLoaded.asStateFlow()
+
+    /** Called once the stored history is in (or could not be read). See [historyLoaded]. */
+    fun markHistoryLoaded() {
+        _historyLoaded.value = true
+    }
+
     private val _lastReadCursor = MutableStateFlow(0L)
 
     /** The newest cursor this account has seen. See [unreadCount]. */
@@ -323,12 +344,21 @@ class CordnGroupChatroom(
             if (byId.isEmpty() && !CordnStreamRows.isNeverARow(newest.envelope)) setNewest(newest)
         }
 
-    /** Restores what the store remembered for this room. */
+    /**
+     * Restores what the store remembered for this room.
+     *
+     * The stored draft is taken only the first time, and never over text already typed: the
+     * room can be opened, and typed into, before the restore that opening starts has finished,
+     * and writing the stored (usually empty) draft then wiped what the user had just typed.
+     */
     fun restoreState(
         draft: String,
         lastReadCursor: Long,
     ) = lock.withLock {
-        this.draft.value = draft
+        if (!draftRestored) {
+            draftRestored = true
+            if (this.draft.value.isEmpty()) this.draft.value = draft
+        }
         _lastReadCursor.value = lastReadCursor
         recountUnread()
     }

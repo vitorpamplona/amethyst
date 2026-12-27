@@ -13835,6 +13835,8 @@
     <string name="relay_group_archived_no_posts">Ten kanał jest zarchiwizowany, więc nie przyjmuje nowych wiadomości.</string>
     <string name="relay_group_host_unknown_title">Nieznany transmiter grupy</string>
     <string name="relay_group_host_unknown_description">Nie wysłano: ta notatka należy do grupy, której transmitera to urządzenie jeszcze nie zna. Otwórz grupę, a potem spróbuj ponownie.</string>
+    <string name="relay_group_host_refuses_kind_title">Transmiter grupy tego nie przyjmuje</string>
+    <string name="relay_group_host_refuses_kind_description">Nie wysłano: transmiter tej grupy nie przyjmuje zdarzeń rodzaju %1$s, takich jak udostępnienia.</string>
     <string name="buzz_channel_field_topic">Temat</string>
     <string name="concord_members_timeout_failed">Nie udało się wyciszyć tego członka ani zdjąć wyciszenia.</string>
     <string name="concord_nickname_failed">Nie udało się ustawić pseudonimu.</string>

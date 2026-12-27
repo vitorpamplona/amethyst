@@ -151,6 +151,8 @@ internal object CordnCoordinatorCommands {
                     "version" to info?.version,
                     "protocol_version" to info?.protocolVersion,
                     "capabilities" to info?.capabilities?.keys?.sorted(),
+                    // `tools/list` names `msg_post_live`: cordn's draft live signals (online, typing).
+                    "live_signals" to (info != null && scope.manager.liveSignalsSupported()),
                     // The one field worth branching on, and the reason the rest
                     // are not: a coordinator answering a protocol this client
                     // does not implement is one whose later answers may not
