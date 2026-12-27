@@ -36,6 +36,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip19Bech32.decodeEventIdAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
+import com.vitorpamplona.quartz.utils.Hex
 
 /**
  * Shared helpers for the nak-style raw-event verbs (`event`, `publish`,
@@ -72,6 +73,9 @@ object RawEventSupport {
         relayFlag(args)
         args.rejectUnknown()
     }
+
+    /** A `note1…`, `nevent1…` or 64-hex event reference as its raw id, or null when it is none of them. */
+    fun eventIdOrNull(input: String): HexKey? = decodeEventIdAsHexOrNull(input.trim().removePrefix("nostr:"))?.takeIf(Hex::isHex64)
 
     /** [raw] as a relay url, or a `bad_args` failure that names it. */
     fun relayUrl(raw: String): NormalizedRelayUrl = RelayUrlNormalizer.normalizeOrNull(raw.trim()) ?: throw BadArgs("invalid relay url: ${raw.trim()}")

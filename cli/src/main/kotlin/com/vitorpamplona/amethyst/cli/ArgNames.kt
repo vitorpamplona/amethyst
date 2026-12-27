@@ -165,6 +165,7 @@ object ArgNames {
             "members",
             "mention",
             "mention-group",
+            "methods",
             "mint",
             "mints",
             "moderators",
