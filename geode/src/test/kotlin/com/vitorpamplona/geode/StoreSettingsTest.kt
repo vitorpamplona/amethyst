@@ -122,6 +122,8 @@ class StoreSettingsTest {
                             frames.add(json)
                         }
                     },
+                    // A session with no address is the relay's own, and not limited.
+                    clientAddress = "127.0.0.1",
                 )
             runBlocking {
                 relay.store.batchInsert((1..5).map { event(it) })

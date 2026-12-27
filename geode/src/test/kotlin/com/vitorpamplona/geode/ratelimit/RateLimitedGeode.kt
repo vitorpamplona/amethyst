@@ -62,6 +62,7 @@ class RateLimitedGeode(
         RelayEngine(
             url = "ws://127.0.0.1:7777/".normalizeRelayUrl(),
             policyBuilder = { rateLimits?.policy() ?: EmptyPolicy },
+            limits = config.limits.toRelayLimits(),
         )
 
     val server =
@@ -69,6 +70,7 @@ class RateLimitedGeode(
             engine,
             host = "127.0.0.1",
             port = 0,
+            maxFrameSize = config.limits.maxFrameSize(),
             httpCommands = config.http.toSettings(),
             clientAddresses = ClientAddresses(config.http.trusted_proxies.toSet(), config.http.client_address_header),
         ).start()
