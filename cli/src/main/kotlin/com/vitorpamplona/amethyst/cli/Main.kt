@@ -39,6 +39,7 @@ import com.vitorpamplona.amethyst.cli.commands.ConcordCommands
 import com.vitorpamplona.amethyst.cli.commands.CordnCommands
 import com.vitorpamplona.amethyst.cli.commands.CountCommand
 import com.vitorpamplona.amethyst.cli.commands.CreateCommand
+import com.vitorpamplona.amethyst.cli.commands.CurlCommand
 import com.vitorpamplona.amethyst.cli.commands.CyberspaceCommands
 import com.vitorpamplona.amethyst.cli.commands.DebitCommands
 import com.vitorpamplona.amethyst.cli.commands.DecodeCommand
@@ -187,6 +188,7 @@ fun runCli(argv: Array<String>): Int {
     val code =
         try {
             globals.error?.let { throw it }
+            Proxies.flag = globals.proxy
             runBlocking { dispatch(globals) }
         } catch (e: BadArgs) {
             Output.error("bad_args", e.message, mapOf("did_you_mean" to e.didYouMean))
@@ -241,7 +243,8 @@ private suspend fun dispatch(globals: GlobalArgs): Int {
             head == "marmot" && command.getOrNull(1) in MARMOT_GROUPS -> arrayOf(command[1], HELP_FLAG)
             else -> arrayOf(HELP_FLAG)
         }
-    if (globals.mode == Output.Mode.JSONL && !asksHelp && head !in JSONL_COMMANDS) {
+    val isBlobList = head == "blossom" && command.getOrNull(1) == "list"
+    if (globals.mode == Output.Mode.JSONL && !asksHelp && head !in JSONL_COMMANDS && !isBlobList) {
         throw BadArgs("--jsonl prints bare events, which `$head` has none of (${JSONL_COMMANDS.joinToString(", ")}); use --json")
     }
 
@@ -488,6 +491,14 @@ private suspend fun dispatch(globals: GlobalArgs): Int {
             OutboxCommand.run(dataDir, tail)
         }
 
+        "curl" -> {
+            CurlCommand.run(dataDir, tail)
+        }
+
+        "http-auth" -> {
+            CurlCommand.httpAuth(dataDir, tail)
+        }
+
         "blossom" -> {
             BlossomCommands.dispatch(dataDir, tail)
         }
@@ -695,6 +706,7 @@ private val VERB_LIST =
         |  relays:      relay admin serve store
         |  trust:       trust graperank fof
         |  media/sites: blossom emoji nsite napplet podcast podcast20 git
+        |  http:        curl http-auth
         |  content:     nest calendar geocache relay-member badge community article highlight wiki
         |               goal workout classified music webbookmark report label user-status edit poll
         |               dvm app bookmark pin list pack
@@ -748,8 +760,16 @@ private fun usageText(): String =
         |      [--secret-backend auto|keychain|ncryptsec|plaintext]
         |      [--passphrase-file PATH]
         |      [--json|--jsonl]
+        |      [--proxy URL|none]
         |      [--verbose|-v]
         |      <cmd> [args...]
+        |
+        |Network:
+        |  HTTP and relay connections follow HTTP_PROXY, HTTPS_PROXY, ALL_PROXY and NO_PROXY;
+        |  --proxy http://HOST:PORT|socks5://HOST:PORT overrides them, --proxy none ignores them.
+        |  A proxy that is down is an error, never a direct connection. SSL_CERT_FILE and
+        |  SSL_CERT_DIR replace the certificate authorities; without them the system's are
+        |  trusted beside Java's. Neither covers audio rooms (QUIC) or Namecoin's servers.
         |
         |Account selection:
         |  All state lives under ~/.amy/. Per-account directories
@@ -969,15 +989,9 @@ private fun usageText(): String =
         |  gift unwrap [GIFTWRAP-JSON]                  decrypt + unseal a kind:1059 wrap addressed
         |                                                to the active account.
         |
-        |Blossom blobs (NIP-B7 / BUD-01/02/04):
-        |  blossom upload --server URL FILE             upload a file (authed); prints the blob URL.
-        |          [--mime-type M]
-        |  blossom download URL [--out FILE]            download a blob (public). Accepts a full URL,
-        |  blossom download HASH --server URL            or a HASH plus --server.
-        |  blossom list --server URL [USER]             list a user's blobs (defaults to self)
-        |  blossom delete HASH --server URL             delete a blob you own
-        |  blossom check --server URL HASH[,HASH]       HEAD-check blobs exist (fails if any missing)
-        |  blossom mirror --server URL SOURCE-URL       ask the server to mirror a blob (BUD-04)
+        |${BlossomCommands.USAGE}
+        |
+        |${CurlCommand.USAGE}
         |
         |Custom emoji packs (NIP-30, kind:30030 / 10030):
         |  emoji pack list [USER]                       a user's emoji packs (default self)
@@ -1085,12 +1099,7 @@ private fun usageText(): String =
         |  list create|add|remove                       NIP-51 people lists
         |  pack create|add|remove                       follow packs (kind 39089)
         |
-        |Static websites (NIP-5A kind:15128/35128):
-        |  nsite fetch AUTHOR [--d ID] [--path P]      resolve one path over Nostr + Blossom and
-        |        [--server URL[,URL]] [--relay URL[,URL]]  VERIFY it against the manifest's sha256 pin
-        |        [--out FILE] [--timeout SECS]          (AUTHOR: npub|nprofile|hex|name@domain;
-        |        [--max-inline-bytes N]                 --d selects a kind:35128 named site, else the
-        |                                                kind:15128 root site; --path defaults to /)
+        |${NsiteCommands.USAGE}
         |
         |Napplets (NIP-5D kind:5129/15129/35129):
         |  napplet fetch AUTHOR [--d ID] [--path P]    like `nsite fetch`, plus NIP-5D verification:
