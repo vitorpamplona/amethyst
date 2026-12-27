@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.buzz
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.amethyst.commons.actions.AgentPersonas
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
@@ -56,9 +57,7 @@ class AgentPersonaEditViewModel : ViewModel() {
     @Volatile private var account: Account? = null
 
     /** Set on edit; preserves fields the form doesn't surface. Null for a new persona. */
-    private var existing: PersonaContent? = null
-    private var existingCreatedAt: Long? = null
-    private var editingSlug: String? = null
+    private var existing: PersonaEvent? = null
 
     private val _state = MutableStateFlow(FormState())
     val state: StateFlow<FormState> = _state.asStateFlow()
@@ -74,23 +73,21 @@ class AgentPersonaEditViewModel : ViewModel() {
         if (slug.isNullOrBlank()) return
         val note = LocalCache.getAddressableNoteIfExists(Address(PersonaEvent.KIND, account.userProfile().pubkeyHex, slug))
         val event = note?.event as? PersonaEvent ?: return
-        val content = event.personaOrNull() ?: return
-        existing = content
-        existingCreatedAt = event.createdAt
-        editingSlug = slug
+        val fields = AgentPersonas.fieldsOf(event) ?: return
+        existing = event
         _state.value =
             FormState(
                 slug = slug,
                 slugLocked = true,
-                displayName = content.displayName,
-                systemPrompt = content.systemPrompt.orEmpty(),
-                model = content.model.orEmpty(),
-                runtime = content.runtime.orEmpty(),
-                provider = content.provider.orEmpty(),
-                avatarUrl = content.avatarUrl.orEmpty(),
-                description = content.description.orEmpty(),
-                shared = event.isShared(),
-                threadSessions = content.isThreadSessionPolicy(),
+                displayName = fields.displayName,
+                systemPrompt = fields.systemPrompt,
+                model = fields.model,
+                runtime = fields.runtime,
+                provider = fields.provider,
+                avatarUrl = fields.avatarUrl,
+                description = fields.description,
+                shared = fields.shared,
+                threadSessions = fields.threadSessions,
             )
     }
 
@@ -123,7 +120,7 @@ class AgentPersonaEditViewModel : ViewModel() {
         val current = _state.value
 
         val slug = current.slug.trim()
-        if (!isValidSlug(slug)) {
+        if (!AgentPersonas.isValidSlug(slug)) {
             _state.update { it.copy(error = "Slug must match a-z, 0-9, '-' or '_' (max 64 chars).") }
             return
         }
@@ -135,23 +132,7 @@ class AgentPersonaEditViewModel : ViewModel() {
         _state.update { it.copy(isSaving = true, error = null) }
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val base = existing ?: PersonaContent(displayName = current.displayName)
-                val content =
-                    base.copy(
-                        displayName = current.displayName.trim(),
-                        // Buzz writes an empty prompt as "" (not absent) to keep the content hash
-                        // stable, so a blank field keeps whichever form the persona already had.
-                        systemPrompt = current.systemPrompt.blankToNull() ?: base.systemPrompt?.takeIf { it.isBlank() },
-                        model = current.model.blankToNull(),
-                        runtime = current.runtime.blankToNull(),
-                        provider = current.provider.blankToNull(),
-                        avatarUrl = current.avatarUrl.blankToNull(),
-                        description = current.description.blankToNull(),
-                        // Absent is the default `channel` policy; only `thread` is written.
-                        sessionPolicy = if (current.threadSessions) PersonaContent.SESSION_POLICY_THREAD else null,
-                    )
-
-                val template = PersonaEvent.build(content, slug, shared = current.shared, priorHeadCreatedAt = existingCreatedAt)
+                val template = AgentPersonas.template(slug, current.fields(), existing)
                 account.signAndSendPrivatelyOrBroadcast(template) {
                     BuzzRelayDialect.flow.value
                         .toList()
@@ -165,8 +146,6 @@ class AgentPersonaEditViewModel : ViewModel() {
             }
         }
     }
-
-    private fun String.blankToNull(): String? = trim().takeIf { it.isNotBlank() }
 
     data class FormState(
         val slug: String = "",
@@ -188,12 +167,18 @@ class AgentPersonaEditViewModel : ViewModel() {
         val error: String? = null,
     ) {
         val canSave: Boolean get() = slug.isNotBlank() && displayName.isNotBlank() && !isSaving
-    }
 
-    companion object {
-        private val SLUG_REGEX = Regex("^[a-z0-9][a-z0-9_-]{0,63}$")
-
-        /** The persona slug grammar enforced by the relay (`validate_persona_envelope`). */
-        fun isValidSlug(slug: String): Boolean = SLUG_REGEX.matches(slug)
+        internal fun fields() =
+            AgentPersonas.Fields(
+                displayName = displayName,
+                systemPrompt = systemPrompt,
+                model = model,
+                runtime = runtime,
+                provider = provider,
+                avatarUrl = avatarUrl,
+                description = description,
+                shared = shared,
+                threadSessions = threadSessions,
+            )
     }
 }

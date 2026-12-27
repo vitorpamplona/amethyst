@@ -75,6 +75,14 @@ data class WorkflowDefOption(
     val label: String get() = name ?: "Workflow ${id.take(8)}"
 }
 
+/** The newest version of each workflow definition in [events], by name (then id). */
+fun latestWorkflowDefs(events: List<Event>): List<WorkflowDefEvent> =
+    events
+        .filterIsInstance<WorkflowDefEvent>()
+        .sortedByDescending { it.createdAt }
+        .distinctBy { it.workflowId() }
+        .sortedBy { (it.name()?.ifBlank { null } ?: it.workflowId()).lowercase() }
+
 /**
  * Backing ViewModel for the [WorkflowRunBoardScreen] — the shared workflow runs of one Buzz channel.
  *
@@ -198,11 +206,7 @@ class WorkflowRunBoardViewModel : ViewModel() {
     /** Fold the merged event list into the definitions picker + the prioritized run board. */
     private fun derive(events: List<Event>) {
         _definitions.value =
-            events
-                .filterIsInstance<WorkflowDefEvent>()
-                .map { WorkflowDefOption(it.workflowId(), it.name()?.takeIf { n -> n.isNotBlank() }, it.yaml()) }
-                .distinctBy { it.id }
-                .sortedBy { (it.name ?: it.id).lowercase() }
+            latestWorkflowDefs(events).map { WorkflowDefOption(it.workflowId(), it.name()?.takeIf { n -> n.isNotBlank() }, it.yaml()) }
         _runs.value = WorkflowRunAggregator.byPriority(WorkflowRunAggregator.aggregate(events))
     }
 
