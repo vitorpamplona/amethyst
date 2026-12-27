@@ -163,5 +163,54 @@ object JsonEventFormatter {
             is RenderedDetails.LongForm -> {
                 mapOf("type" to "long_form", "identifier" to details.identifier, "image" to details.image, "published_at" to details.publishedAt)
             }
+
+            is RenderedDetails.Poll -> {
+                mapOf(
+                    "type" to if (details.zaps) "zap_poll" else "poll",
+                    "multiple_choice" to details.multipleChoice,
+                    "ends_at" to details.endsAt,
+                    "options" to details.options.map { (code, label) -> mapOf("code" to code, "label" to label) },
+                ) + if (details.zaps) mapOf("min_sats" to details.minSats, "max_sats" to details.maxSats) else emptyMap()
+            }
+
+            is RenderedDetails.Appointment -> {
+                mapOf(
+                    "type" to "calendar_event",
+                    "all_day" to details.allDay,
+                    "start" to details.start,
+                    "end" to details.end,
+                    "time_zone" to details.timeZone,
+                    "locations" to details.locations,
+                    "participants" to details.participants,
+                )
+            }
+
+            is RenderedDetails.Calendar -> {
+                mapOf("type" to "calendar", "appointments" to details.appointments)
+            }
+
+            is RenderedDetails.Geocache -> {
+                mapOf(
+                    "type" to "geocache",
+                    "geohash" to details.geohash,
+                    "difficulty" to details.difficulty,
+                    "terrain" to details.terrain,
+                    "size" to details.size,
+                    "cache_type" to details.type,
+                    "archived" to details.archived,
+                    "hint" to details.hint,
+                )
+            }
+
+            is RenderedDetails.LiveActivity -> {
+                mapOf(
+                    "type" to "live_activity",
+                    "status" to details.status,
+                    "starts" to details.starts,
+                    "url" to details.url,
+                    "image" to details.image,
+                    "participants" to details.participants.map { (pubKey, role) -> mapOf("pubkey" to pubKey, "role" to role) },
+                )
+            }
         }
 }

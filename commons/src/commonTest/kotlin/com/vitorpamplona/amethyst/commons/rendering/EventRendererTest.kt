@@ -314,4 +314,23 @@ class EventRendererTest {
             assertNull(details.sender)
             assertNull(details.comment)
         }
+
+    @Test
+    fun pollsCalendarsGeocachesAndRoomsHaveDetails() =
+        runTest {
+            val poll = EventRendererRegistry.render(raw(1068, "Tea?", arrayOf("option", "a", "Yes"), arrayOf("option", "b", "No"), arrayOf("endsAt", "1800000000")))
+            assertEquals(RenderedDetails.Poll(listOf("a" to "Yes", "b" to "No"), false, 1_800_000_000), poll.details)
+
+            val day = EventRendererRegistry.render(raw(31922, "", arrayOf("d", "x"), arrayOf("title", "Trip"), arrayOf("start", "2026-05-01")))
+            assertEquals("Trip", day.title)
+            assertEquals("2026-05-01", assertIs<RenderedDetails.Appointment>(day.details).start)
+
+            val cache = EventRendererRegistry.render(raw(37516, "", arrayOf("d", "x"), arrayOf("name", "Oak"), arrayOf("D", "2"), arrayOf("hint", "ebpx")))
+            assertEquals("Oak", cache.title)
+            assertEquals("ebpx", assertIs<RenderedDetails.Geocache>(cache.details).hint)
+
+            val room = EventRendererRegistry.render(raw(30312, "", arrayOf("d", "x"), arrayOf("room", "Talk"), arrayOf("status", "ended")))
+            assertEquals("Talk", room.title)
+            assertNotNull(JsonEventFormatter.toMap(room)["details"])
+        }
 }
