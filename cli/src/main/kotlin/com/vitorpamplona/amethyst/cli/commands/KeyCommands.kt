@@ -247,8 +247,9 @@ object KeyCommands {
                         return Output.error("bad_args", "expected an nsec or a 64-char hex private key")
                     }
                 }
-            } catch (e: Exception) {
-                return Output.error("bad_args", "could not parse secret key: ${e.message}")
+            } catch (_: Exception) {
+                // Not echoed: a key with a typo is still nearly the whole key.
+                return Output.error("bad_args", "the key given is not a valid nsec or hex private key")
             }
         Output.emit(mapOf("npub" to id.npub, "pubkey" to id.pubKeyHex))
         return 0

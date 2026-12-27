@@ -198,7 +198,7 @@ object LoginCommand {
         }
         dataDir.saveIdentity(account)
         // The key left behind in a backend this account no longer uses (the keychain).
-        old?.secret?.let { if (it != dataDir.loadIdentityFileOrNull()?.secret) dataDir.secrets.delete(it) }
+        old?.secret?.let { if (it != dataDir.loadIdentityFileOrNull()?.secret) dataDir.deleteSecret(it) }
         Aliases.setSelf(dataDir, account.npub)
     }
 

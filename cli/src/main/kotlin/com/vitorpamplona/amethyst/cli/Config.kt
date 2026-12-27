@@ -73,7 +73,14 @@ data class Identity(
     companion object {
         fun create(): Identity = fromPrivateKey(KeyPair().privKey!!)
 
-        fun fromNsec(nsec: String): Identity = fromPrivateKey(nsec.bechToBytes())
+        /** Throws without echoing [nsec]: one with a typo is still nearly the whole key. */
+        fun fromNsec(nsec: String): Identity {
+            val bytes = runCatching { nsec.bechToBytes() }.getOrNull()
+            require(bytes != null && bytes.size == PRIVATE_KEY_BYTES) { "the key given is not a valid nsec" }
+            return fromPrivateKey(bytes)
+        }
+
+        private const val PRIVATE_KEY_BYTES = 32
 
         /**
          * Parse a `bunker://<remote-pubkey>?relay=…&secret=…` URI into a
@@ -330,7 +337,9 @@ class DataDir(
     fun operatorKeys(): OperatorKeys = OperatorKeys(root.parentFile ?: root, secrets)
 
     init {
-        SecureFileIO.secureMkdirs(root)
+        // An account's directory comes with its first file (every writer makes it): made here, a mistyped
+        // --account, even with --help, would leave one behind that counts as an account from then on.
+        if (hasAccount && !root.exists()) root.parentFile?.let { SecureFileIO.secureMkdirs(it) } else SecureFileIO.secureMkdirs(root)
         // The accountless dir only ever exposes the shared event store; don't
         // seed per-account marmot dirs / tighten identity files under it.
         if (hasAccount) {
@@ -432,7 +441,7 @@ class DataDir(
             val _ =
                 runCatching {
                     val file = CliJson.sparseFiles.decodeFromString<IdentityFile>(identityFile.readText())
-                    file.secret?.let { secrets.delete(it) }
+                    file.secret?.let { deleteSecret(it) }
                 }
             if (!identityFile.delete() && identityFile.exists()) {
                 Log.w(TAG) { "Failed to delete identity file ${identityFile.absolutePath}" }
@@ -440,6 +449,31 @@ class DataDir(
         }
         AmyPqSeedStore(this).deleteAll()
     }
+
+    /**
+     * Deletes [secret] from its backend, unless another account on this machine refers to the same
+     * keychain entry: entries are named by key, so two accounts of one user share theirs.
+     */
+    fun deleteSecret(secret: IdentitySecret) {
+        if (secret is IdentitySecret.Keychain && siblings().any { it.refersTo(secret) }) {
+            System.err.println("[cli] kept the keychain entry: another account on this machine uses it")
+        } else {
+            secrets.delete(secret)
+        }
+    }
+
+    /** The other accounts on this machine. */
+    fun siblings(): List<DataDir> {
+        val base = root.parentFile ?: return emptyList()
+        return listAccounts(base).filter { it != accountName }.map { DataDir(File(base, it), eventsDir, it, secrets) }
+    }
+
+    /** Whether this account's key or post-quantum seed is [secret]. One that can't be read might be. */
+    private fun refersTo(secret: IdentitySecret): Boolean =
+        runCatching {
+            loadIdentityFileOrNull()?.secret == secret ||
+                (pqSeedFile.exists() && CliJson.sparseFiles.decodeFromString<IdentitySecret>(pqSeedFile.readText()) == secret)
+        }.getOrDefault(true)
 
     fun loadRunState(): RunState = if (stateFile.exists()) CliJson.files.decodeFromString<RunState>(stateFile.readText()) else RunState()
 
@@ -573,7 +607,7 @@ class DataDir(
                     return OptionalPick(pinned, null)
                 }
             }
-            val accounts = listAccounts(rootBase)
+            val accounts = selectableAccounts(rootBase)
             return when (accounts.size) {
                 0 -> {
                     OptionalPick(null, "no account configured (create one with `amy --account <name> init`)")
@@ -613,7 +647,7 @@ class DataDir(
                 }
                 return pinned
             }
-            val accounts = listAccounts(rootBase)
+            val accounts = selectableAccounts(rootBase)
             return when (accounts.size) {
                 0 -> {
                     throw IllegalArgumentException(
@@ -644,6 +678,12 @@ class DataDir(
         fun sharedEventsDir(rootBase: File): File = File(rootBase, "$SHARED_DIR_NAME/events-store").absoluteFile
 
         fun sharedEventsDbFile(rootBase: File): File = File(rootBase, "$SHARED_DIR_NAME/events.db").absoluteFile
+
+        /** The accounts to pick from without `--account`: a directory with no identity counts only when none has one. */
+        private fun selectableAccounts(rootBase: File): List<String> {
+            val all = listAccounts(rootBase)
+            return all.filter { File(rootBase, "$it/identity.json").isFile }.ifEmpty { all }
+        }
 
         /** Subdirectories of `<root>/` that look like accounts (excludes `shared/`). */
         fun listAccounts(rootBase: File): List<String> =
