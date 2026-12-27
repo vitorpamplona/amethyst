@@ -88,4 +88,25 @@ object AuthorNameRewrite {
             }
         return text.substring(0, token.start) + "${token.field.token}:$npub" + text.substring(token.end)
     }
+
+    /** What [resolveAll] made of a text: the rewritten one, and the names it could not put a key to. */
+    class Resolved(
+        val text: String,
+        val unresolved: List<UnresolvedAuthorName>,
+    )
+
+    /** [text] with every author name [resolve] knows rewritten to its key. */
+    suspend fun resolveAll(
+        text: String,
+        resolve: suspend (String) -> HexKey?,
+    ): Resolved {
+        val missing = ArrayList<UnresolvedAuthorName>()
+        var rewritten = text
+        // Right to left, so a rewrite never moves the spans still to be rewritten.
+        unresolvedAuthorNames(text).asReversed().forEach { token ->
+            val next = resolve(token.name)?.let { rewrite(rewritten, token, it) }
+            if (next == null) missing.add(token) else rewritten = next
+        }
+        return Resolved(rewritten, missing.asReversed())
+    }
 }
