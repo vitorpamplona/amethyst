@@ -10,7 +10,7 @@ escaping) is in AGENTS.md "Strings" — not repeated here. This skill covers tra
 keys a change adds, and the audit that diffs locales against their default, fills the gaps and
 passes the gates.
 
-## Two catalogs — scan both, report separately
+## Four catalogs — scan all, report separately
 
 Each catalog's counts are its own; report them separately.
 
@@ -18,6 +18,12 @@ Each catalog's counts are its own; report them separately.
 |--|--|--|
 | **commonsUI** (Compose resources, Android + Desktop) | `commonsUI/src/commonMain/composeResources/values/strings.xml` | Every feature string: the large catalog, where nearly all gaps are |
 | **amethyst** (Android `res/`) | `amethyst/src/main/res/values/strings.xml` | The synchronous-platform tier only: small, and shrinking as keys move out |
+| **commons** (Android `res/`) | `commons/src/androidMain/res/values/strings.xml` | The Android in-app browser |
+| **nappletHost** (Android `res/`) | `nappletHost/src/main/res/values/strings.xml` | The napplet sandbox process, which can't read Compose resources |
+
+`tools/agent-hooks/missing_translations_check.py` lists every gap in all four, and fails a push and CI on one.
+The three Android trees need `\'` and `\"`, which `batch.py` neither accepts nor writes: check an
+Android insert for bare apostrophes.
 
 - New keys always go in commonsUI. A feature key found in the amethyst tree belongs in commonsUI: move it with `tools/strings-migrate/migrate.py <keys…>` (moves every locale byte-for-byte), don't translate it in place.
 - The two trees' locale dirs need not match: enumerate `values-*` under each base, don't assume.
@@ -283,7 +289,8 @@ repo:
    ```
 
 2. **`tools/agent-hooks/orphan_strings_check.py`** — sub-second; fails on any locale key the default no longer has (both catalogs). Renaming or removing a source key means deleting it from every locale in the same commit; nothing cleans up later. Details: `amethyst/src/main/res/AGENTS.md` "Renaming or removing a string key".
-3. **`tools/agent-hooks/locale_layout_check.py`** — a regional value identical to its base folder's (`--fix` removes them).
+3. **`tools/agent-hooks/missing_translations_check.py`** — a string any language still lacks, in any catalog.
+   **`tools/agent-hooks/locale_layout_check.py`** — a regional value identical to its base folder's (`--fix` removes them).
 4. **`tools/agent-hooks/compose_escaping_check.py`** — Android-only escaping or `tools:` attributes in the commonsUI catalog.
 5. **commonsUI edits: `./gradlew :commonsUI:convertXmlValueResourcesForCommonMain`** — the build step
    that parses the catalog, the one that fails on a duplicate key. Android lint never reads

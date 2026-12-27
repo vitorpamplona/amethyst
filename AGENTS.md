@@ -273,7 +273,8 @@ later.
   anti-patterns: `amethyst/src/main/res/AGENTS.md` "Plural rules".
 - **MANDATORY: translate every new or reworded English string into every existing
   locale** in the same change (each `values-*` of the catalog, each CLDR plural category):
-  `find-missing-translations`, "New keys". Crowdin is retired; no one fills gaps later.
+  `find-missing-translations`, "New keys". Crowdin is retired; no one fills gaps later, and
+  `tools/agent-hooks/missing_translations_check.py` fails a push or CI run that leaves one.
 - Format arguments must be positional (`%1$s`, `%2$d`) — compose-resources does
   not format bare `%s`/`%d`.
 - Escaping is not Android's: write `'` and `"` bare (no `\'`), and never wrap a
