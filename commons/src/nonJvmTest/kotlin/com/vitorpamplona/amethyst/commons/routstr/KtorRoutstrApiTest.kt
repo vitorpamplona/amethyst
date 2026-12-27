@@ -86,6 +86,7 @@ class KtorRoutstrApiTest {
         runTest {
             val refused = assertFailsWith<RoutstrException> { api(HttpStatusCode.Unauthorized, """{"detail":"Not authenticated"}""").balance("https://node.example", "sk-1") }
             assertEquals(401, refused.error.status)
+            assertEquals("Bearer sk-1", seen.last().auth)
         }
 
     @Test

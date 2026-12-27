@@ -57,7 +57,8 @@ class KtorRoutstrApi(
     private suspend fun <T> call(
         method: HttpMethod,
         url: String,
-        build: HttpRequestBuilder.() -> Unit,
+        // Not named `build`: inside the request block that is Ktor's own HttpRequestBuilder.build().
+        configure: HttpRequestBuilder.() -> Unit,
         read: (String) -> T?,
     ): T {
         val (status, body) =
@@ -67,7 +68,7 @@ class KtorRoutstrApi(
                         this.method = method
                         header(HttpHeaders.Accept, "application/json")
                         timeout { requestTimeoutMillis = TIMEOUT_MS }
-                        build()
+                        configure()
                     }
                 response.status to response.bodyAsText()
             } catch (e: CancellationException) {
