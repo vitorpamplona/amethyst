@@ -1010,11 +1010,19 @@ class Context(
         // `duplicate:`. [publishAwaitingOkThroughAuth] keeps one OK listener open across the AUTH and
         // warms it up with a `pendingOnAuthRequired` read, the same code the app runs. A relay that
         // refuses our AUTH `blocked:` (a banned key) answers with that at once.
-        return client.publishAwaitingOkThroughAuth(event, allowed, timeoutSecs) { needAuth ->
+        return publishThroughAuth(event, allowed, timeoutSecs) + refusedResults
+    }
+
+    /** The sending half of [publish], for relays already checked against [dialable] and an event that isn't stored. */
+    suspend fun publishThroughAuth(
+        event: Event,
+        relays: Set<NormalizedRelayUrl>,
+        timeoutSecs: Long = 15,
+    ): Map<NormalizedRelayUrl, PublishResult> =
+        client.publishAwaitingOkThroughAuth(event, relays, timeoutSecs) { needAuth ->
             val warmFilter = listOf(Filter(kinds = listOf(event.kind), limit = 1))
             drain(needAuth.associateWith { warmFilter }, idleTimeoutMs = if (bunkerAuth != null) REMOTE_AUTH_TIMEOUT_MS else 8_000, pendingOnAuthRequired = true)
-        } + refusedResults
-    }
+        }
 
     /**
      * Subscribe to the given filters across the given relays, drain all events
@@ -1057,17 +1065,20 @@ class Context(
      * each of the rest stopped ([FetchAllResult.doneReasons]). The previous
      * `diagnoseSlow` flag printed exactly that to stderr but no caller ever set it, so
      * it only ever ran as dead code.
+     *
+     * [onEvent] hears each valid event as it arrives, one at a time and once per relay that sent it.
      */
     suspend fun drainResult(
         filters: Map<NormalizedRelayUrl, List<Filter>>,
         idleTimeoutMs: Long = 8_000,
         pendingOnAuthRequired: Boolean = true,
+        onEvent: ((relay: NormalizedRelayUrl, event: Event) -> Unit)? = null,
     ): FetchAllResult =
         client.fetchAllWithHooks(
             filters = dialable(filters),
             idleTimeoutMs = idleTimeoutMs,
             pendingOnAuthRequired = pendingOnAuthRequired,
-        ) { _, event -> verifyAndStore(event) }
+        ) { relay, event -> verifyAndStore(event).also { if (it) onEvent?.invoke(relay, event) } }
 
     /**
      * Like [drain], but paginates every relay to completion via

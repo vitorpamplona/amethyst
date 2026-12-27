@@ -24,6 +24,8 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.count
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 /**
  * `amy count [<same filter flags as fetch>] [--relay URL[,URL…]] [--timeout SECS]`
@@ -46,6 +48,9 @@ object CountCommand {
         |         [--since TS] [--until TS] [--limit N]  --author/--id accept npub/nevent/note/hex.
         |         [--search TEXT] [--relay URL[,URL…]]   `total` is the per-relay max (counts can't
         |         [--timeout SECS] [RELAY…]              be deduplicated across relays).
+        |         [--filter JSON|-]                      NIP-01 filters as JSON, as in fetch: one
+        |                                                result each. Without a filter flag they are
+        |                                                read from stdin.
         """.trimMargin()
 
     suspend fun run(
@@ -57,7 +62,7 @@ object CountCommand {
         }
         val args = RawEventSupport.filterArgs(rest)
         val timeoutMs = args.timeoutMs(15)
-        val filter = RawEventSupport.buildFilter(args)
+        val filters = FilterInputs.of(args, RawEventSupport.buildFilter(args))
         val named = RawEventSupport.targetRelays(args)
         args.rejectUnknown()
 
@@ -66,24 +71,33 @@ object CountCommand {
             val relays = RawEventSupport.queryTargets(ctx, named)
             if (relays.isEmpty()) return Output.error("no_relays", "no relays available; pass --relay or run `amy relay add`")
 
-            val results = ctx.client.count(relays.associateWith { listOf(filter) }, timeoutMs)
-
-            Output.emit(
-                mapOf(
-                    "queried_relays" to relays.map { it.url },
-                    "responded" to results.size,
-                    "total" to (results.values.maxOfOrNull { it.count } ?: 0),
-                    "per_relay" to
-                        results.map { (relay, res) ->
-                            mapOf(
-                                "relay" to relay.url,
-                                "count" to res.count,
-                                "approximate" to res.approximate,
-                            )
-                        },
-                ),
-            )
-            return 0
+            return filters.forEach { count(ctx, it, relays, timeoutMs) }
         }
+    }
+
+    private suspend fun count(
+        ctx: Context,
+        filter: Filter,
+        relays: Set<NormalizedRelayUrl>,
+        timeoutMs: Long,
+    ): Int {
+        val results = ctx.client.count(relays.associateWith { listOf(filter) }, timeoutMs)
+
+        Output.emit(
+            mapOf(
+                "queried_relays" to relays.map { it.url },
+                "responded" to results.size,
+                "total" to (results.values.maxOfOrNull { it.count } ?: 0),
+                "per_relay" to
+                    results.map { (relay, res) ->
+                        mapOf(
+                            "relay" to relay.url,
+                            "count" to res.count,
+                            "approximate" to res.approximate,
+                        )
+                    },
+            ),
+        )
+        return 0
     }
 }

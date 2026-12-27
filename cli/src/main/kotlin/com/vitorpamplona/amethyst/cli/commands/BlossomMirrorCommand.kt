@@ -184,7 +184,7 @@ internal object BlossomMirrorCommand {
         val text = line.trim()
         return when {
             text.isEmpty() -> emptyList()
-            json.isIdle && !text.startsWith("{") && !text.startsWith("[") -> listOf(blob(text, null, null))
+            json.idle && !text.startsWith("{") && !text.startsWith("[") -> listOf(blob(text, null, null))
             else -> json.line(line).flatMap(::sourcesOf)
         }
     }

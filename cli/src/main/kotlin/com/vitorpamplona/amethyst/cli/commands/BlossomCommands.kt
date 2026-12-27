@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.InputReader
@@ -154,7 +155,7 @@ object BlossomCommands {
                     return blossomError(e, server)
                 }
             if (Output.mode == Output.Mode.JSONL) {
-                blobs.forEach { Output.item(descriptor(it)) }
+                blobs.forEach { Output.bare(CliJson.encode(descriptor(it))) }
             } else {
                 Output.emit(mapOf("server" to server, "pubkey" to pubkey, "count" to blobs.size, "blobs" to blobs.map(::descriptor)))
             }

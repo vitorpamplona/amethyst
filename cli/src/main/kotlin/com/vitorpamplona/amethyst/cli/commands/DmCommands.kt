@@ -162,19 +162,20 @@ object DmCommands {
         val pow = (powFlag(args) as? PowFlag.Ok ?: return 2).bits
         val replyTo = args.flag("reply-to")
         val timeoutSecs = args.longFlag("timeout", 8, min = 0)
-        val usage = "dm send <recipient>[,<recipient>…] <text> [--subject S] [--cw REASON] [--expiration TS] [--pow BITS] [--reply-to EVENT_ID [--timeout SECS]] [--strict]"
+        val usage = "dm send <recipient>[,<recipient>…] <text|-|--file PATH> [--subject S] [--cw REASON] [--expiration TS] [--pow BITS] [--reply-to EVENT_ID [--timeout SECS]] [--strict]"
         // A reply's room is the replied message's, so its recipients may be left out: `dm send --reply-to ID TEXT`.
         val recipientInput: String?
-        val text: String
+        val textArg: TextArg
+        val words = args.positionalCount + if (args.given("file")) 1 else 0
         when {
-            args.positionalCount >= 2 -> {
+            words >= 2 -> {
                 recipientInput = args.positional(0, "recipient")
-                text = args.positional(1, "text")
+                textArg = TextArg.at(args, 1)
             }
 
-            replyTo != null && args.positionalCount == 1 -> {
+            replyTo != null && words == 1 -> {
                 recipientInput = null
-                text = args.positional(0, "text")
+                textArg = TextArg.at(args, 0)
             }
 
             else -> {
@@ -182,6 +183,7 @@ object DmCommands {
             }
         }
         args.rejectUnknown()
+        val text = textArg.orNull() ?: return Output.error("bad_args", usage)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

@@ -26,7 +26,7 @@ What every caller — user, script, agent, CI — can rely on:
   before a `--`. A verb that takes several inputs prints one object per
   input (see [Reading arguments](#reading-arguments)).
 - **`--jsonl` prints bare events**, one per line on stdout, for the verbs
-  whose result is events (`event`, `fetch`, `subscribe`), so they can be
+  whose result is events (`JSONL_COMMANDS` in `Main.kt`), so they can be
   piped into `amy publish` or `nak`. The rest of the result goes to stderr
   as one JSON object. Other verbs refuse it.
 - **stderr is for humans.** Progress, warnings, per-relay ACK traces.
@@ -126,6 +126,8 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
 │                              #   for Welcomes, the account's GroupEventHandler
 │                              #   catch-up for kind:445
 ├── StoreFactory.kt            # AMY_STORE backend pick: sqlite | fs
+├── NativeLibrary.kt           # which platforms secp256k1 and SQLite have a build for
+├── AotTraining.kt             # not a command: records the release image's AOT cache
 ├── StoreStats.kt              # shared store-size reporting (status, store stat)
 ├── OperatorKeys.kt            # ~/.amy/operator/ GrapeRank operator keys
 ├── RelayDiagnostics.kt        # per-relay OK/REJECT stderr traces
@@ -143,8 +145,16 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
 
 **Dependencies:** quartz (`libs.quartz`) + `:commons` (+ `:geode` for `amy serve`) +
 kotlinx-coroutines + kotlinx-serialization + OkHttp + SnakeYAML. **No Android, no Compose.** Amy
-compiles on any JDK 21 host. Never add a Gradle dependency on `:amethyst`
+builds with JDK 25, to Java 21 bytecode: the jvm tarball and Homebrew's amy run on 21 or newer. Never add a Gradle dependency on `:amethyst`
 or `:desktopApp`.
+
+**The release builds** are `:cli:amyImage` (the tree in the tarballs and zips) and `:cli:jpackageDeb` /
+`:cli:jpackageRpm`, made from that tree. The launchers' shell parts are files in `packaging/launcher/`,
+shared by the image, the `installDist` script and the packages' `/usr/bin/amy`. On Linux the image holds
+an AOT cache (`scripts/train-amy-aot-cache.sh`, which runs `AotTraining.kt`): the JVM skips it, without a
+word, when a jar's size, time or place in the classpath changes, so anything that touches `lib/` runs
+before the training. `scripts/amy-smoke-test.sh <launcher>` and `scripts/check-amy-aot-cache.sh
+<launcher>` test a finished build; the release runs both on what it publishes.
 
 **`Context.kt` is the backbone.** Most commands follow this template:
 
@@ -321,13 +331,24 @@ suspend fun run(rest: Array<String>): Int {
 - **The batch rule:** each input prints its own result; one that fails prints
   its error with `input_index` (from 0) and the rest still run; the exit code
   is 1 when any failed. A single input keeps its own exit code.
-- For one blob of text or JSON, `RawEventSupport.readArgOrStdin(args, "patch")`
-  or `ActionSupport.text(args, index)`. Every other read of stdin goes through
+- For one JSON value or ciphertext, `RawEventSupport.readArgOrStdin(args, "patch")`
+  (trimmed). For a text people write, `TextArg.at(args, index)` (argument, `--file`
+  or `-`, kept exactly), read after `rejectUnknown`: `orStdin("note text")` when
+  the verb can't work without it, `orNull()` when it is optional. Every other read of stdin goes through
   `Stdin`.
 - **Events as the result:** `Output.event(event, rest)`,
   `Output.events(head, events, tail)` and, in a live stream,
   `Output.streamed(event)` print the `--json` envelope or, under `--jsonl`, the
   bare events. A verb that uses them joins `JSONL_COMMANDS` in `Main.kt`.
+- **Bare results:** `Output.bare(text)` prints a line as it is in every mode,
+  for a result that is no object: an event passed on unchanged, a websocket
+  message, a list of ids. `--field` and `-q` work on every verb through
+  `Output`; a warning goes through `Output.warn(…)`, never `System.err`, or
+  `-q` can't silence it.
+- **Costly per-input work** goes in the `prepare` of `forEachPrepared`: it runs
+  on every core while the results still come one by one, in order.
+- **Filters:** `FilterInputs.of(args, …)` gives `--filter`, piped filters and
+  the merge with the flags. Don't call `buildFilter` alone in a new relay verb.
 - **A loop that streams** runs inside `Output.whileOpen { … }`: null means
   stdout was closed, so return `Output.EXIT_CLOSED`.
 
@@ -380,6 +401,8 @@ contract.
   `rejected` (every targeted relay refused a publish AND at least one
   actually answered `OK false`; payload carries `event_id` + `rejected_by` —
   when every failure is transport-level the code is `timeout`/124 instead), `runtime` (uncaught exception),
+  `unsupported_platform` (no build of a native library for this OS and CPU),
+  `native_load_failed` (there is one, but it did not load; both come from `NativeLibrary`),
   `invalid_event` (event/template fails id or signature checks),
   `http_error`, `bad_response`, `not_found`, `exists`, `read_only`,
   `no_identity`, `no_account` (no account of that name; `did_you_mean` names the closest),
@@ -452,11 +475,23 @@ Old spellings are gone — `bad_event`/`bad_template` collapsed into
   include `no_wallet`, `no_mint`, `insufficient_funds`, `mint_unreachable`,
   `mint_http_<status>`, `mint_proofs_spent`, `mint_quote_gone`.
 - **Admin** (`amy admin …`, NIP-86): `{relay, method, result}` where `result`
-  is the relay's raw JSON-RPC result (list/boolean/null). Relay-side failures
-  surface as `error: relay_error`.
+  is the relay's raw JSON-RPC result (list/boolean/null), plus `warning` when
+  `edit-role` clears fields. Relay-side failures surface as `error: relay_error`,
+  with the relay's `result` when it sent one too. Several relays follow the batch
+  rule above, and their errors carry `relay`. `--dry-run`: `{relay, method,
+  dry_run, request}`.
 - **Serve** (`amy serve`): a single startup object `{listening, host, port,
-  path, persistent, admin_pubkeys[]}`, then the process blocks (it embeds
-  geode; teardown is on SIGINT).
+  path, urls[], persistent, auth, git_root, max_message_length, events,
+  admin_pubkeys[], buzz, members}`, then the process blocks (it embeds geode;
+  teardown is on SIGINT). `auth` is `optional`, `required` or `off`; `events`
+  is `{read, imported, rejected, invalid, failed}` with `--events`, and events
+  that could not be stored fail the start with `store_error`. `admin_pubkeys`
+  may be empty. Everything `--log` writes goes to stderr.
+- **Relay probe** (`amy relay probe URL…`): the census numbers plus `relays[]`
+  of `{relay, reachable, rtt_open_ms, error}`. With `--checks`: `{relay,
+  reachable, rtt_open_ms, rtt_read_ms, rtt_write_ms, write_accepted, error,
+  event}` per relay, a key left out when it was not measured; `unreachable` is
+  the error of a relay that is down.
 
 ---
 
@@ -561,6 +596,11 @@ the `AMY_STORE` environment variable; both implement quartz's
   deliberate "I never saw this"; dangling indexes are skipped at query
   time and cleaned up with `amy store scrub` / `amy store compact`
   (on sqlite those verbs are a no-op / `VACUUM` respectively).
+
+Where sqlite-bundled has no build (`NativeLibrary.SQLITE.isBundled`: macOS on Intel, Windows arm64), an
+unset `AMY_STORE` means `fs`, unless an `events.db` is already there: then amy stops with
+`unsupported_platform` rather than show an empty store. A library that has a build and fails to load is
+always an error, never a reason to switch.
 
 Both backends implement the full feature set — NIP-01 replaceable /
 addressable uniqueness, NIP-09 deletion tombstones, NIP-40 expiration,

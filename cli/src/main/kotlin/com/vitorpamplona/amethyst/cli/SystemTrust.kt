@@ -98,7 +98,7 @@ internal object SystemTrust {
         val found = mutableListOf<X509Certificate>()
         if (file != null) {
             val certificates = readPem(File(file))
-            if (certificates.isEmpty()) System.err.println("[amy] SSL_CERT_FILE: no certificate could be read from $file")
+            if (certificates.isEmpty()) Output.warn("SSL_CERT_FILE: no certificate could be read from $file")
             found += certificates
         }
         if (directories != null) {
@@ -110,10 +110,10 @@ internal object SystemTrust {
                         .filter { it.isFile }
                         .flatMap(::readPem)
                 }
-            if (certificates.isEmpty()) System.err.println("[amy] SSL_CERT_DIR: no certificate could be read from $directories")
+            if (certificates.isEmpty()) Output.warn("SSL_CERT_DIR: no certificate could be read from $directories")
             found += certificates
         }
-        if (found.isEmpty()) System.err.println("[amy] using the default certificate authorities")
+        if (found.isEmpty()) Output.warn("using the default certificate authorities")
         return found.ifEmpty { null }
     }
 

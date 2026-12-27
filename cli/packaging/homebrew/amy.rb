@@ -1,7 +1,8 @@
 # Reference Homebrew formula for `amy`, the Amethyst CLI.
 #
-# Submit this to Homebrew/homebrew-core (new-formula PR) or drop it into a
-# personal tap (`Formula/amy.rb`) for an instant `brew install <tap>/amy`.
+# The formula is live in Homebrew/homebrew-core (`brew install amy`), whose BrewTestBot bumps it on
+# every stable release. This copy is where a change to it starts, and works in a personal tap
+# (`Formula/amy.rb`) as it is.
 #
 # The url + sha256 below are kept in sync automatically on every stable release
 # by .github/workflows/bump-homebrew-formula.yml (it downloads the published
@@ -17,16 +18,6 @@
 #   to download a pre-built, no-JRE jar bundle and depend on the system openjdk.
 #   We publish exactly that as `amy-<version>-jvm.tar.gz` (bin/amy + lib/*.jar,
 #   no bundled runtime) from .github/workflows/create-release.yml.
-#
-# Submission status (2026-08-24): NOT yet submitted. The `amethyst-nostr` cask
-# is live in Homebrew/homebrew-cask, and Homebrew allows a non-maintainer only
-# ONE open AI-assisted pull request at a time, so that had to merge first — it
-# has. Two things to settle before opening this one:
-#   * The bundle is ~70 MB because `:commons` drags Compose/Skiko onto the CLI
-#     classpath. homebrew-core reviewers do question payload size; a
-#     commons core/ui split would shrink it and smooth review.
-#   * `brew audit --new --formula` has not been run end to end (it needs the
-#     published tarball). `brew style` is clean as of this commit.
 #
 # Do NOT "simplify" this formula to match `desktopApp/packaging/homebrew/
 # amethyst-nostr.rb`. That cask had its `livecheck` block and inline comments

@@ -24,7 +24,6 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -44,9 +43,9 @@ object GitCommentCommand {
     ): Int {
         val args = Args(rest)
         val targetRef = args.positional(0, "target-event-or-repo")
-        val bodyArg = args.positionalOrNull(1)
+        val text = TextArg.at(args, 1)
         RawEventSupport.rejectUnknown(args)
-        val body = (bodyArg?.takeIf { it != "-" } ?: Stdin.readTextInsteadOf("comment body")).trim()
+        val body = text.orStdin("comment body").trim()
         if (body.isBlank()) return Output.error("bad_args", "empty comment (pass BODY as an argument or on stdin)")
 
         Context.open(dataDir).use { ctx ->

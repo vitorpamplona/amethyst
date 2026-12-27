@@ -1,0 +1,7 @@
+#!/bin/sh
+# /usr/bin/amy of the .deb and .rpm. The launcher jpackage makes is a native program that starts
+# Java in the locale it is given, so a plain symlink to it would damage non-ASCII arguments in a C
+# locale. :cli:jpackageDeb and :cli:jpackageRpm fill in the locale rule.
+@UTF8_LOCALE@
+
+exec /opt/amy/bin/amy "$@"

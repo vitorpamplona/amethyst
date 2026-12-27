@@ -92,12 +92,14 @@ object MessageCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val given = args.firstPositionals(2, "message send <gid> <text>")
+        val usage = "message send <gid> <text|-|--file PATH>"
+        val group = args.firstPositionals(1, usage).first()
+        val textArg = TextArg.at(args, 1)
         args.rejectUnknown()
-        val text = given[1]
+        val text = textArg.orNull() ?: return Output.error("bad_args", usage)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(given[0])
+            val gid = ctx.resolveGroupId(group)
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 

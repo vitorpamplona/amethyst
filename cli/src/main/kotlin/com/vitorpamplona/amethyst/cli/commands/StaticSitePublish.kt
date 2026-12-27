@@ -142,9 +142,9 @@ object StaticSitePublish {
         }
 
         val what = if (napplet) "napplet" else "site"
-        if (!root && identifier == null) System.err.println("[amy] neither --d nor --root: this replaces your root $what (--root says you mean it)")
+        if (!root && identifier == null) Output.warn("neither --d nor --root: this replaces your root $what (--root says you mean it)")
         if (!napplet && identifier != null && !GATEWAY_IDENTIFIER.matches(identifier)) {
-            System.err.println("[amy] gateways can't serve a site named '$identifier': they need 1 to 13 of a-z, 0-9 and '-', not ending in '-'")
+            Output.warn("gateways can't serve a site named '$identifier': they need 1 to 13 of a-z, 0-9 and '-', not ending in '-'")
         }
 
         val plan =
@@ -206,7 +206,7 @@ object StaticSitePublish {
                     return Output.error("upload_failed", e.message ?: "upload failed")
                 }
             result.servers.filter { it.failed > 0 }.forEach {
-                System.err.println("[amy] ${it.server} took ${it.stored} of ${it.stored + it.failed} files: ${it.error}")
+                Output.warn("${it.server} took ${it.stored} of ${it.stored + it.failed} files: ${it.error}")
             }
 
             val signed = ctx.signer.sign(manifestOf(result.pathTags, result.holding))
