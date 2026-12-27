@@ -119,6 +119,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonIconSize
 import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonSize
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
+import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
 import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
@@ -232,6 +233,7 @@ private fun CordnGroupChat(
     nav: INav,
 ) {
     val messages by room.messages.collectAsStateWithLifecycle()
+    val historyLoaded by room.historyLoaded.collectAsStateWithLifecycle()
     val annotations by room.annotations.collectAsStateWithLifecycle()
     val name by room.name.collectAsStateWithLifecycle()
     val members by room.members.collectAsStateWithLifecycle()
@@ -523,17 +525,27 @@ private fun CordnGroupChat(
             val newest = rows.firstOrNull()?.envelope
             AutoScrollToNewest(listState, newest?.id, mine = newest?.pubKey == me)
 
-            // A room with nothing in it said nothing at all, where every other chat
-            // crossfades a real empty state. There is no error or loading branch to
-            // match: the session opens behind `restoreRoomState` and a room that cannot
-            // reach its coordinator says so through the send banner below, on the
-            // action that actually needed it.
-            if (rows.isEmpty()) {
-                EmptyState(
-                    title = stringRes(Res.string.cordn_chat_empty_title),
-                    description = stringRes(Res.string.cordn_chat_empty_description),
-                    modifier = Modifier.weight(1f),
-                )
+            // An empty room says so, the way every other chat crossfades a real empty
+            // state, but only once `restoreRoomState` has read the stored history: before
+            // that an empty list is a room still loading, and saying "No messages yet"
+            // there flashed the wrong thing for the second or two the read takes. A room
+            // that cannot reach its coordinator says so through the send banner below, on
+            // the action that actually needed it.
+            when (cordnChatBody(rows.isEmpty(), historyLoaded)) {
+                CordnChatBody.LOADING -> {
+                    Box(Modifier.weight(1f)) { LoadingFeed() }
+                }
+
+                CordnChatBody.EMPTY -> {
+                    EmptyState(
+                        title = stringRes(Res.string.cordn_chat_empty_title),
+                        description = stringRes(Res.string.cordn_chat_empty_description),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                // The list below draws them.
+                CordnChatBody.MESSAGES -> {}
             }
 
             // The day of what is at the top, pinned the way the shared chat feed pins it:
@@ -1665,3 +1677,20 @@ private val CordnPollRules =
         isValidQuestion = CordnPolls::isValidQuestion,
         isValidOption = CordnPolls::isValidOption,
     )
+
+/** What the conversation area shows above the composer. */
+internal enum class CordnChatBody { LOADING, EMPTY, MESSAGES }
+
+/**
+ * [CordnChatBody.EMPTY] only once the stored history has been read: until then a room with no
+ * rows is still loading, not one where nothing was said.
+ */
+internal fun cordnChatBody(
+    noRows: Boolean,
+    historyLoaded: Boolean,
+): CordnChatBody =
+    when {
+        !noRows -> CordnChatBody.MESSAGES
+        historyLoaded -> CordnChatBody.EMPTY
+        else -> CordnChatBody.LOADING
+    }
