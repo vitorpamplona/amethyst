@@ -28,8 +28,10 @@ import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The exit code is what a script decides a retry from: 124 must win over 1, and never be 0. */
 class PayOutcomeTest {
@@ -50,6 +52,30 @@ class PayOutcomeTest {
         assertEquals(124, PayOutcome.exit(listOf(paid, unknown)))
         assertEquals(124, PayOutcome.exit(listOf(failed, unknown)), "a retry of the whole command could pay twice")
         assertEquals(1, PayOutcome.exit(listOf(mapOf("invoice_error" to "404"))))
+    }
+
+    @Test
+    fun aShareThatThrowsDoesNotHideTheOthers() =
+        runBlocking {
+            val beforePaying = PayOutcome.share(paying = true) { error("the bunker did not sign") }.orEmpty()
+            assertEquals("the bunker did not sign", beforePaying["pay_error"])
+            assertEquals(1, PayOutcome.exit(listOf(paid, beforePaying)))
+
+            val whilePaying = PayOutcome.share(paying = true) { PayOutcome.orUnknown { error("socket closed") } }.orEmpty()
+            assertTrue(PayOutcome.isUnknown(whilePaying))
+            assertEquals(124, PayOutcome.exit(listOf(paid, whilePaying)))
+
+            assertEquals("no key", PayOutcome.share(paying = false) { error("no key") }?.get("invoice_error"))
+        }
+
+    @Test
+    fun aRelayNutzapsAreSentToMustAnswerBeforeTheKeyGoes() {
+        val (a, b, c) = listOf("a", "b", "c").map { RelayUrlNormalizer.normalizeOrNull("wss://$it.example.com")!! }
+        val synced = CashuContext.Synced(0, setOf(a, b, c), setOf(b))
+        assertEquals(setOf(b), synced.missing(listOf(a, b)))
+        assertEquals(emptySet(), synced.missing(listOf(a)))
+        assertEquals(emptySet(), synced.missing(emptyList()))
+        assertEquals(setOf(a, b), CashuContext.Synced(0, setOf(a, b), setOf(a, b)).missing(emptyList()))
     }
 
     @Test

@@ -169,6 +169,8 @@ object DvmCommand {
             if (sats.signum() <= 0) return@use Output.error("bad_invoice", "the DVM's invoice names no amount; nothing was paid", fields(job, first) + asked)
             if (sats > payer.maxSats.toBigDecimal()) return@use Output.error("over_limit", "the DVM wants ${sats.toPlainString()} sats, more than --pay ${payer.maxSats}; nothing was paid", fields(job, first) + asked)
             val payment = NwcCommands.settleFields(NwcWalletService(CliNwcTransport(ctx, waitMs)), payer.usable.entry, invoice)
+            // Asking again gets a new invoice, so only a payment known to have failed may exit 1.
+            if (PayOutcome.isUnknown(payment)) return@use PayOutcome.unconfirmed(payment["pay_error"].toString(), fields(job, first) + asked + payment)
             if (payment["paid"] != true) return@use Output.error("payment_failed", payment["pay_error"]?.toString(), fields(job, first) + asked + payment)
             val paid = ctx.awaitReply(job, waitMs) { it.result != null || it.failed }
             report(job, paid, asked + payment)
