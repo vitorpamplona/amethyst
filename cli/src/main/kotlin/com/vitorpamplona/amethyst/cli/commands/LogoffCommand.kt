@@ -27,12 +27,15 @@ import com.vitorpamplona.amethyst.cli.FlagAlias
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.StoreFactory
 import com.vitorpamplona.amethyst.commons.domain.nip46.RemoteSignerLogoutUseCase
+import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.store.IEventStore
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -172,7 +175,7 @@ object LogoffCommand {
         // 3. Wipe the rest of the per-account directory (run-state, aliases,
         //    cashu counters, Marmot/MLS state). The shared stores live
         //    outside this directory, so they are not affected.
-        val dirFullyRemoved = dataDir.root.deleteRecursively()
+        val dirFullyRemoved = FileSystem.SYSTEM.deleteRecursivelyQuietly(dataDir.root.toOkioPath())
 
         // 4. Drop the active-account pin if it pointed at this account.
         val clearedPin = isPinned && marker.delete()

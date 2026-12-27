@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.cli.SecureFileIO
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzJobAggregator
 import com.vitorpamplona.amethyst.commons.model.buzz.JobState
 import com.vitorpamplona.amethyst.commons.model.buzz.JobView
+import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
 import com.vitorpamplona.quartz.buzz.jobs.JobAcceptedEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobErrorEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobProgressEvent
@@ -53,6 +54,8 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.util.Collections
 import java.util.concurrent.TimeUnit
@@ -581,7 +584,7 @@ object BuzzAgentCommands {
                         // (reset-or-create) makes the branch idempotent so a leftover branch from a
                         // hard-killed run doesn't make the job permanently un-runnable.
                         git(opts.worktreeBase, "worktree", "prune")
-                        wt.deleteRecursively()
+                        FileSystem.SYSTEM.deleteRecursivelyQuietly(wt.toOkioPath())
                         git(opts.worktreeBase, "worktree", "add", "-B", branch, worktreePath, opts.baseRef)
                     }
                 if (add.exit != 0) {

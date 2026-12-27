@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRun
 import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRunAggregator
 import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRunPayload
 import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRunState
+import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
 import com.vitorpamplona.quartz.buzz.workflow.ApprovalDenyEvent
 import com.vitorpamplona.quartz.buzz.workflow.ApprovalGrantEvent
 import com.vitorpamplona.quartz.buzz.workflow.BuzzApprovalToken
@@ -56,6 +57,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -515,7 +518,7 @@ object BuzzWorkflowCommands {
             val wt = worktreeDirFor(runId)
             wt.parentFile?.mkdirs()
             git(worktreeBase, "worktree", "prune")
-            wt.deleteRecursively()
+            FileSystem.SYSTEM.deleteRecursivelyQuietly(wt.toOkioPath())
             val add = git(worktreeBase, "worktree", "add", "-B", branch, wt.absolutePath, baseRef)
             if (add.exit != 0) {
                 emit(ctx, relay, WorkflowFailedEvent.build(channel, payload(WorkflowRunPayload(run = runId, error = "worktree: ${add.err.take(500)}"))))
