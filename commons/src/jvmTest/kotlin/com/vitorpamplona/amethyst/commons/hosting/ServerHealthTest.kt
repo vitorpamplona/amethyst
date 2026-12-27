@@ -20,7 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.hosting
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -79,6 +84,7 @@ class ServerHealthTest {
     private suspend fun watch(
         vault: InMemoryVault,
         createdAt: Long = 1,
+        firstDelayMs: Long = PersonalServerWatch.FIRST_DELAY_MS,
     ): PersonalServerWatch {
         val secrets = HostingSecrets(vault)
         if (secrets.record(owner) == null) {
@@ -96,9 +102,38 @@ class ServerHealthTest {
             },
             canCheck = { true },
             deviceOnline = { online },
+            firstDelayMs = firstDelayMs,
             now = { clock },
         )
     }
+
+    @Test
+    fun aDomainKeepsTheSavedAlertsAndWhatWasDismissed() =
+        runTest {
+            val vault = InMemoryVault()
+            val watch = watch(vault)
+            val crunch = clock - 3000
+            health = ServerHealth(run(crunch, 4) { sample(it, availableGb = 0.1) }, emptyList())
+            watch.check()
+            watch.dismiss(watch.alerts.value.single())
+
+            // The server goes on its domain: what the owner dismissed stays dismissed.
+            val secrets = HostingSecrets(vault)
+            secrets.saveRecord(owner, DeploymentRecord(secrets.deployment(owner)!!.copy(domain = "relay.example.com"), 2))
+            clock += 1800
+            watch.check()
+            assertTrue(watch.alerts.value.isEmpty(), "a dismissed incident stays dismissed")
+
+            // A new incident on the domain, then the app starts again: it shows before the first look.
+            health = ServerHealth(health.samples, listOf(ServerHealth.Event(clock - 600, "started"), ServerHealth.Event(clock - 500, "died")))
+            watch.check()
+            assertEquals(listOf(ServerAlert.Kind.CRASHED), watch.alerts.value.map { it.kind })
+            val restarted = watch(vault, firstDelayMs = 3_600_000)
+            backgroundScope.launch { restarted.run() }
+            // Storage is read on the IO dispatcher: wait in real time.
+            val shown = withContext(Dispatchers.Default) { withTimeout(10_000) { restarted.alerts.first { it.isNotEmpty() } } }
+            assertEquals(listOf(ServerAlert.Kind.CRASHED), shown.map { it.kind })
+        }
 
     @Test
     fun anIncidentShowsUntilDismissedAndOnlyANewOneComesBack() =

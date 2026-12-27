@@ -111,9 +111,11 @@ class PersonalServerWatch(
                 return@withLock
             }
             val at = now()
-            val saved = secrets.watchState(owner)?.takeIf { it.host == addresses.host }
+            val key = watchKey(deployment) ?: return@withLock
+            // A state saved under the domain, before the key was the IP, still counts.
+            val saved = secrets.watchState(owner)?.takeIf { it.host == key || it.host == addresses.host }?.copy(host = key)
             val since = maxOf(saved?.lastCheckAt?.minus(OVERLAP_SECONDS) ?: (at - FIRST_LOOK_SECONDS), at - MAX_LOOK_SECONDS)
-            var state = saved ?: WatchState(addresses.host, at - FIRST_LOOK_SECONDS)
+            var state = saved ?: WatchState(key, at - FIRST_LOOK_SECONDS)
 
             val status = fetchStatus(addresses)
             val found = ArrayList<ServerAlert>()
@@ -198,9 +200,16 @@ class PersonalServerWatch(
         lock.withLock {
             if (loaded) return@withLock
             loaded = true
-            val host = deployment()?.host ?: return@withLock
-            secrets.watchState(owner)?.takeIf { it.host == host }?.let { show(it.alerts) }
+            val deployment = deployment() ?: return@withLock
+            val keys = setOfNotNull(watchKey(deployment), deployment.addresses?.host)
+            secrets.watchState(owner)?.takeIf { it.host in keys }?.let { show(it.alerts) }
         }
+
+    /**
+     * Which server a saved state is about: the machine's IP, which a domain added or removed
+     * doesn't change, so its alerts and dismissals carry over. A move is a new machine and a new state.
+     */
+    private fun watchKey(deployment: Deployment): String? = deployment.host
 
     private fun show(alerts: List<ServerAlert>) {
         _alerts.value = alerts.sortedBy { ORDER.indexOf(it.kind) }
