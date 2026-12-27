@@ -1,0 +1,369 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.nip34Git.local
+
+import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
+import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
+import java.io.File
+import java.nio.file.Files
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** The working-copy helpers against the machine's own git, in throwaway repositories. */
+class LocalGitRepositoryTest {
+    private val scratch: File = Files.createTempDirectory("amethyst-local-git").toFile()
+    private val git = LocalGit()
+    private val owner = "3bf0c63fcb93463407af97a5e5ee64fa883d107ef9e558472c4eb9aaaefa459d"
+
+    @AfterTest
+    fun cleanUp() {
+        assertTrue(scratch.deleteRecursively())
+    }
+
+    private fun repository(name: String = "app"): LocalGitRepository {
+        val dir = File(scratch, name)
+        assertTrue(dir.mkdirs())
+        val repository = LocalGitRepository.init(git, dir, "main")
+        run(dir, "config", "user.name", "Test")
+        run(dir, "config", "user.email", "test@example.com")
+        run(dir, "config", "commit.gpgsign", "false")
+        return repository
+    }
+
+    private fun run(
+        dir: File,
+        vararg args: String,
+    ): String =
+        git
+            .run(dir, *args)
+            .orThrow(args.first())
+            .stdout
+            .trim()
+
+    private fun commit(
+        repository: LocalGitRepository,
+        file: String,
+        text: String,
+        message: String = "change $file",
+    ): String {
+        File(repository.dir, file).writeText(text)
+        run(repository.dir, "add", "--", file)
+        run(repository.dir, "commit", "-q", "-m", message)
+        return assertNotNull(repository.commitOf("HEAD"))
+    }
+
+    private fun state(vararg refs: Pair<String, String>) = GitRepositoryStateEvent("0".repeat(64), owner, 1, arrayOf(arrayOf("d", "app")) + refs.map { arrayOf(it.first, it.second) }, "", "")
+
+    private fun announcement(
+        identifier: String = "app",
+        name: String = "App",
+    ) = GitRepositoryEvent("0".repeat(64), owner, 1, arrayOf(arrayOf("d", identifier), arrayOf("name", name), arrayOf("relays", "wss://grasp.one")), "", "")
+
+    private fun patchOf(
+        repository: LocalGitRepository,
+        commit: String,
+    ) = git.run(repository.dir, "format-patch", "-1", "--stdout", commit).orThrow("format-patch").stdout
+
+    // --- the runner
+
+    /** A git hook that calls amy hands down GIT_DIR, which would send every command to the hook's repository. */
+    @Test
+    fun anInheritedRepositoryIsForgotten() {
+        val environment = mutableMapOf("GIT_DIR" to "/x", "GIT_WORK_TREE" to "/x", "GIT_INDEX_FILE" to "/x", "GIT_AUTHOR_NAME" to "Me", "PATH" to "/bin")
+        environment.forgetInheritedGitRepository()
+        assertEquals(setOf("GIT_AUTHOR_NAME", "PATH"), environment.keys)
+    }
+
+    @Test
+    fun aMissingGitSaysSo() {
+        val thrown = runCatching { LocalGit("no-such-git-here").run(scratch, "status") }.exceptionOrNull()
+        assertTrue(thrown is GitMissingException, thrown.toString())
+    }
+
+    @Test
+    fun aServerThatMayNotBeReachedStartsNoGit() {
+        val held = LocalGit("no-such-git-here", mayReach = { false })
+        listOf("https://evil.example/app.git", "ext::sh -c id", "file:///etc").forEach { url ->
+            val output = held.run(scratch, listOf("fetch", "--", url), GitNetwork(url), null)
+            assertFalse(output.ok)
+            assertTrue(output.reason().startsWith("refusing"), output.reason())
+        }
+    }
+
+    @Test
+    fun warningsStayOutOfTheOutput() {
+        val repository = repository()
+        val output = git.run(repository.dir, "rev-parse", "--verify", "nope")
+        assertFalse(output.ok)
+        assertEquals("", output.stdout)
+        assertTrue(output.stderr.isNotBlank())
+    }
+
+    // --- refs
+
+    @Test
+    fun naksBookkeepingIsNotPublished() {
+        val repository = repository()
+        val tip = commit(repository, "a", "1")
+        run(repository.dir, "update-ref", "refs/heads/nip34/state/main", tip)
+        run(repository.dir, "tag", "-a", "v1", "-m", "one")
+        assertEquals(listOf("refs/heads/main", "refs/tags/v1"), repository.publishableRefs().map { it.name })
+    }
+
+    @Test
+    fun aSignedTipIsRecordedOnlyWhenItsCommitIsHere() {
+        val repository = repository()
+        val tip = commit(repository, "a", "1")
+        val missing = "9".repeat(40)
+        val signed = repository.recordSigned(state("refs/heads/main" to tip, "refs/heads/next" to missing, "refs/heads/--evil" to tip, "refs/heads/../../x" to tip))
+        assertEquals(listOf("main" to true, "next" to false), signed.branches.take(2).map { it.name to it.present })
+        assertEquals(tip, repository.commitOf("nostr-state/main"))
+        assertNull(repository.commitOf("nostr-state/next"))
+        assertFalse(File(repository.dir, ".git/x").exists())
+
+        // A branch the maintainers dropped goes.
+        repository.recordSigned(state("refs/heads/other" to tip))
+        assertNull(repository.commitOf("nostr-state/main"))
+        assertEquals(tip, repository.commitOf("nostr-state/other"))
+    }
+
+    @Test
+    fun onlySignedTagsReachTheTags() {
+        val repository = repository()
+        val one = commit(repository, "a", "1")
+        val two = commit(repository, "a", "2")
+        val server = GitManagedRemote("nip34/grasp/one", "https://one/app.git")
+        repository.addRemote(server)
+        // What a fetch leaves: the server's tags in their own place.
+        run(repository.dir, "update-ref", "refs/nostr-server-tags/${server.name}/v1", one)
+        run(repository.dir, "update-ref", "refs/nostr-server-tags/${server.name}/evil", two)
+        run(repository.dir, "tag", "mine", one)
+
+        val signed = repository.recordSigned(state("refs/tags/v1" to one, "refs/tags/mine" to two, "refs/tags/gone" to "9".repeat(40)))
+        assertEquals(mapOf("v1" to "CREATED", "mine" to "KEPT_LOCAL", "gone" to "MISSING"), signed.tags.associate { it.name to it.outcome.name })
+        assertEquals(listOf("evil"), signed.unsignedTags)
+        assertEquals(listOf("mine", "v1"), run(repository.dir, "tag").lines())
+        assertEquals(one, repository.commitOf("refs/tags/mine"))
+
+        assertEquals(
+            "REPLACED",
+            repository
+                .recordSigned(state("refs/tags/mine" to two), force = true)
+                .tags
+                .single()
+                .outcome.name,
+        )
+        assertEquals(two, repository.commitOf("refs/tags/mine"))
+    }
+
+    // --- branches
+
+    @Test
+    fun theUsersPullSettingsChooseTheStrategy() {
+        val repository = repository()
+        assertNull(repository.configuredStrategy("main"))
+        run(repository.dir, "config", "pull.ff", "only")
+        assertEquals(LocalGitRepository.Strategy.FF_ONLY, repository.configuredStrategy("main"))
+        run(repository.dir, "config", "pull.rebase", "true")
+        assertEquals(LocalGitRepository.Strategy.REBASE, repository.configuredStrategy("main"))
+        run(repository.dir, "config", "branch.main.rebase", "false")
+        run(repository.dir, "config", "--unset", "pull.ff")
+        assertEquals(LocalGitRepository.Strategy.MERGE, repository.configuredStrategy("main"))
+    }
+
+    @Test
+    fun aConflictIsLeftInTheFiles() {
+        val repository = repository()
+        commit(repository, "a", "base\n")
+        run(repository.dir, "checkout", "-q", "-b", "theirs")
+        val theirs = commit(repository, "a", "theirs\n")
+        run(repository.dir, "checkout", "-q", "main")
+        val mine = commit(repository, "a", "mine\n")
+        assertEquals(1 to 1, repository.aheadBehind("HEAD", theirs))
+        assertFalse(repository.integrate(theirs, LocalGitRepository.Strategy.FF_ONLY).ok)
+        assertFalse(repository.integrate(theirs, LocalGitRepository.Strategy.MERGE).ok)
+        assertEquals(listOf("a"), repository.conflictedFiles())
+        assertEquals(mine, repository.commitOf("HEAD"))
+    }
+
+    // --- the checkout's name
+
+    @Test
+    fun aCheckoutRemembersItsRepository() {
+        val repository = repository()
+        val checkout = LocalGitCheckout(git)
+        assertNull(checkout.find(repository.dir))
+        assertNull(checkout.write(repository.dir, announcement()))
+        val found = assertNotNull(checkout.find(repository.dir))
+        assertEquals(GitCheckoutName.Source.CONFIG, found.source)
+        assertEquals("30617:$owner:app", found.name.address?.toValue())
+        // nak's file is there and git doesn't see it.
+        assertTrue(File(repository.dir, "nip34.json").isFile)
+        assertEquals("", run(repository.dir, "status", "--porcelain"))
+        assertEquals(emptySet(), checkout.nakDifferences(repository.dir, announcement())?.keys)
+        assertEquals(setOf("name"), checkout.nakDifferences(repository.dir, announcement(name = "Other"))?.keys)
+
+        // Another repository's announcement leaves it alone.
+        assertEquals("30617:$owner:app", checkout.write(repository.dir, announcement("fork"))?.toValue())
+        assertEquals(
+            "30617:$owner:app",
+            checkout
+                .find(repository.dir)
+                ?.name
+                ?.address
+                ?.toValue(),
+        )
+    }
+
+    @Test
+    fun naksFileNamesTheRepositoryUnlessTheRepositoryCarriesIt() {
+        val repository = repository()
+        File(repository.dir, "nip34.json").writeText("""{"identifier":"app","owner":"$owner","grasp-servers":["grasp.one"],"extra":1}""")
+        val checkout = LocalGitCheckout(git)
+        val found = assertNotNull(checkout.find(repository.dir))
+        assertEquals(GitCheckoutName.Source.NAK_FILE, found.source)
+        assertEquals(listOf("wss://grasp.one/"), found.name.relays.map { it.url })
+
+        // Tracked, it is the project's word, and could send the user's issues anywhere.
+        run(repository.dir, "add", "nip34.json")
+        assertNull(checkout.find(repository.dir))
+    }
+
+    @Test
+    fun aNostrRemoteNamesTheRepository() {
+        val repository = repository()
+        run(repository.dir, "remote", "add", "origin", "nostr://$owner/grasp.one/app")
+        val found = assertNotNull(LocalGitCheckout(git).find(repository.dir))
+        assertEquals(GitCheckoutName.Source.REMOTE, found.source)
+        assertEquals("30617:$owner:app", found.name.address?.toValue())
+    }
+
+    @Test
+    fun aLinkedWorktreeHidesNaksFileToo() {
+        val repository = repository()
+        commit(repository, "a", "1")
+        val worktree = File(scratch, "linked")
+        run(repository.dir, "worktree", "add", "-q", worktree.path, "-b", "other")
+        assertNull(LocalGitCheckout(git).write(worktree, announcement()))
+        assertEquals("", run(worktree, "status", "--porcelain"))
+    }
+
+    // --- patches
+
+    @Test
+    fun aPatchAppliesAfterItsContextMoved() {
+        val source = repository("source")
+        val lines = (1..20).map { "line $it" }
+        commit(source, "a", lines.joinToString("\n", postfix = "\n"))
+        val patch = patchOf(source, commit(source, "a", (lines.take(10) + "new" + lines.drop(10)).joinToString("\n", postfix = "\n")))
+        run(source.dir, "reset", "-q", "--hard", "HEAD~1")
+        // The lines around it changed since, which `git apply` alone refuses.
+        commit(source, "a", lines.joinToString("\n", postfix = "\n") { if (it == "line 8") "changed" else it })
+
+        val patches = LocalGitPatches(git, source.dir)
+        val trial = patches.tryOut(listOf(patch))
+        assertTrue(trial.applies)
+        assertTrue(trial.threeWay)
+        assertFalse(trial.clean)
+        assertFalse(source.isDirty())
+
+        val applied = patches.apply(listOf(patch))
+        assertTrue(applied.ok, applied.output)
+        assertEquals(listOf(source.commitOf("HEAD")), applied.commits)
+    }
+
+    @Test
+    fun aConflictIsUndoneUnlessKept() {
+        val repository = repository()
+        commit(repository, "a", "base\n")
+        val patch = patchOf(repository, commit(repository, "a", "theirs\n"))
+        run(repository.dir, "reset", "-q", "--hard", "HEAD~1")
+        val mine = commit(repository, "a", "mine\n")
+        File(repository.dir, "notes").writeText("untracked")
+        val patches = LocalGitPatches(git, repository.dir)
+
+        val trial = patches.tryOut(listOf(patch))
+        assertFalse(trial.applies)
+        assertEquals(listOf("a"), trial.conflicts)
+
+        val undone = patches.apply(listOf(patch))
+        assertFalse(undone.ok)
+        assertEquals(listOf("a"), undone.conflicts)
+        assertFalse(undone.sessionOpen)
+        assertFalse(patches.isSessionOpen())
+        assertEquals(mine, repository.commitOf("HEAD"))
+        assertEquals("mine\n", File(repository.dir, "a").readText())
+        assertEquals("untracked", File(repository.dir, "notes").readText())
+
+        val kept = patches.apply(listOf(patch), keepSession = true)
+        assertTrue(kept.sessionOpen)
+        assertTrue(patches.isSessionOpen())
+        File(repository.dir, "a").writeText("both\n")
+        run(repository.dir, "add", "a")
+        run(repository.dir, "am", "--continue")
+        assertFalse(patches.isSessionOpen())
+    }
+
+    @Test
+    fun aPatchReachesARepositoryWithoutCommits() {
+        val source = repository("source")
+        val patch = patchOf(source, commit(source, "a", "1\n"))
+        val empty = repository("empty")
+        val patches = LocalGitPatches(git, empty.dir)
+        assertTrue(patches.tryOut(listOf(patch)).clean)
+        assertEquals(1, patches.apply(listOf(patch)).commits.size)
+    }
+
+    /** Patches are anyone's to publish: one that writes outside the checkout or into .git must not. */
+    @Test
+    fun aPatchCannotLeaveTheCheckout() {
+        val repository = repository()
+        commit(repository, "a", "1\n")
+        listOf("../escaped", ".git/hooks/post-commit").forEach { path ->
+            val patch =
+                """
+                From ${"1".repeat(40)} Mon Sep 17 00:00:00 2001
+                From: X <x@example.com>
+                Date: Mon, 1 Jan 2024 00:00:00 +0000
+                Subject: [PATCH] x
+
+                ---
+                diff --git a/$path b/$path
+                new file mode 100755
+                index 0000000..e69de29
+                --- /dev/null
+                +++ b/$path
+                @@ -0,0 +1 @@
+                +evil
+                """.trimIndent() + "\n"
+            val patches = LocalGitPatches(git, repository.dir)
+            assertFalse(patches.tryOut(listOf(patch)).applies, path)
+            assertFalse(patches.apply(listOf(patch)).ok, path)
+            assertFalse(File(repository.dir, path).exists(), path)
+            assertFalse(patches.isSessionOpen())
+        }
+    }
+}

@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.nip34Git
 
+import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
 import com.vitorpamplona.amethyst.commons.nip34Git.pr.GitPullRequestRevision
 import com.vitorpamplona.amethyst.commons.nip34Git.pr.GitPullRequestRevisions
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
@@ -103,5 +104,30 @@ class GitPullRequestRevisionsTest {
 
         assertFalse(noBase.rebasedFrom(GitPullRequestRevision("70d31ba", "7195a21")))
         assertFalse(GitPullRequestRevision("4246e71", "bca8dc9").rebasedFrom(noBase))
+    }
+
+    @Test
+    fun theTipIsTheLastUpdateThatCounts() {
+        fun push(
+            id: String,
+            by: String,
+            at: Long,
+            vararg tags: Array<String>,
+        ) = GitPullRequestUpdateEvent(id.repeat(64), by, at, arrayOf(arrayOf("E", prId), *tags), "", sig)
+        val opened = GitPullRequestEvent(prId, author, 100, arrayOf(arrayOf("c", "70d31ba"), arrayOf("clone", "https://one/app.git"), arrayOf("merge-base", "7195a21")), "", sig)
+        val first = push("1", author, 200, arrayOf("c", "1111111"), arrayOf("clone", "https://two/app.git"))
+        val second = push("2", author, 300, arrayOf("c", "2222222"))
+        val stranger = push("3", "9".repeat(64), 400, arrayOf("c", "6666666"))
+        val empty = push("4", author, 500)
+
+        val tip = GitPullRequestRevisions.tipOf(opened, listOf(empty, stranger, second, first), GitAuthority.EMPTY)
+        assertEquals("2222222", tip.commit)
+        assertEquals(second.id, tip.eventId)
+        // It names no clone URL, so the update before it still says where to fetch.
+        assertEquals(listOf("https://two/app.git"), tip.cloneUrls)
+        assertEquals(listOf(first.id, second.id), tip.updates.map { it.id })
+
+        val untouched = GitPullRequestRevisions.tipOf(opened, listOf(stranger), GitAuthority.EMPTY)
+        assertEquals(listOf(prId, "70d31ba", "7195a21"), listOf(untouched.eventId, untouched.commit, untouched.mergeBase))
     }
 }

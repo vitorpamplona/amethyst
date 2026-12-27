@@ -48,6 +48,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlin.coroutines.cancellation.CancellationException
 
+/** What ngit appends to an annotated tag's name for the commit it points at, as git lists it: `refs/tags/v1^{}`. */
+const val PEELED_SUFFIX = "^{}"
+
 /**
  * The branches and tags of a NIP-34 repository as its maintainers signed them (kind 30618), and
  * changing them: a new state, signed on top of the newest one, then each ref moved on the
@@ -211,7 +214,9 @@ class GitRepositoryRefs(
 
         /**
          * [previous] with [changes] made to its refs (a null commit removes one) and HEAD on [head]
-         * when given; everything else is kept as signed. Dated after [previous] so it replaces it.
+         * when given; everything else is kept as signed. Dated after [previous] so it replaces it, and
+         * after [notBefore], a state that lists nothing to keep but would still win over an older one.
+         * A tag that moves or goes takes along the peeled entry ngit writes for it.
          */
         fun edit(
             previous: GitRepositoryStateEvent?,
@@ -219,14 +224,15 @@ class GitRepositoryRefs(
             changes: Map<String, String?>,
             head: String? = null,
             now: Long = TimeUtils.now(),
+            notBefore: Long = 0,
         ): EventTemplate<GitRepositoryStateEvent> {
-            val kept = previous?.refs().orEmpty().filter { it.name !in changes }
+            val kept = previous?.refs().orEmpty().filter { it.name !in changes && it.name.removeSuffix(PEELED_SUFFIX) !in changes }
             val changed = changes.mapNotNull { (name, commit) -> commit?.let { RefTag(name, it, emptyList()) } }
             return GitRepositoryStateEvent.build(
                 dTag = dTag,
                 refs = kept + changed,
                 head = head ?: previous?.head(),
-                createdAt = maxOf(now, (previous?.createdAt ?: 0) + 1),
+                createdAt = maxOf(now, (previous?.createdAt ?: 0) + 1, notBefore + 1),
             ) {
                 previous?.tags?.forEach { tag ->
                     if (tag.isNotEmpty() && tag[0] != "d" && tag[0] != HeadTag.TAG_NAME && !RefTag.isRefTag(tag)) add(tag)

@@ -52,4 +52,25 @@ class GitRepositoryRefsTest {
         val first = GitRepositoryRefs.edit(null, "app", mapOf("refs/heads/main" to a), head = "main", now = 5)
         assertEquals(setOf("d app", "refs/heads/main $a", "HEAD ref: refs/heads/main"), lines(first.tags))
     }
+
+    @Test
+    fun aTagThatMovesOrGoesTakesItsPeeledEntryAlong() {
+        val previous =
+            GitRepositoryStateEvent(
+                id = "",
+                pubKey = "",
+                createdAt = 5,
+                tags = arrayOf("v1", "v2", "v3").flatMap { listOf(arrayOf("refs/tags/$it", a), arrayOf("refs/tags/$it^{}", b)) }.toTypedArray(),
+                content = "",
+                sig = "",
+            )
+        val edited = GitRepositoryRefs.edit(previous, "app", mapOf("refs/tags/v1" to b, "refs/tags/v2" to null), now = 6)
+        assertEquals(setOf("d app", "refs/tags/v1 $b", "refs/tags/v3 $a", "refs/tags/v3^{} $b"), lines(edited.tags))
+    }
+
+    /** A discontinued state (no refs) is no base to build on, but a relay would keep it over an older event. */
+    @Test
+    fun anEditIsDatedAfterEveryStateKnown() {
+        assertEquals(901, GitRepositoryRefs.edit(null, "app", mapOf("refs/heads/main" to a), now = 5, notBefore = 900).createdAt)
+    }
 }
