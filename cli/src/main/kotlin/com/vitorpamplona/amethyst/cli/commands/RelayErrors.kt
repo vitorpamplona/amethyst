@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.RunOptions
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.FetchAllResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagedFetchResult
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 /*
@@ -85,6 +86,24 @@ internal fun relayErrorsOf(result: FetchAllResult): Map<NormalizedRelayUrl, Rela
         result.doneReasons.forEach { (relay, reason) -> refusalOf(reason)?.let { put(relay, it) } }
         result.stalled.forEach { relay -> put(relay, RelayError(TIMEOUT, "no EOSE within --timeout")) }
     }
+
+/**
+ * The relays of a single-`REQ` drain that sent events and then failed ([relayErrorsOf]) before they had
+ * answered in full: how many events each. One that sent all that was [asked] for owes nothing more.
+ */
+internal fun incompleteOf(
+    result: FetchAllResult,
+    asked: Filter,
+): Map<NormalizedRelayUrl, Int> {
+    val failed = relayErrorsOf(result).keys
+    if (failed.isEmpty()) return emptyMap()
+    val most = minOf(asked.limit ?: Int.MAX_VALUE, asked.ids?.size ?: Int.MAX_VALUE)
+    return result.events
+        .filter { it.first in failed }
+        .groupingBy { it.first }
+        .eachCount()
+        .filterValues { it < most }
+}
 
 /** A [FetchAllResult.doneReasons] entry as a [RelayError]; null when the relay answered. */
 internal fun refusalOf(doneReason: String): RelayError? {
@@ -154,8 +173,8 @@ internal fun emitWithRelayErrors(
 }
 
 /**
- * `incomplete` (exit 1): a paged walk delivered events and then gave up, refused or silent
- * past its re-asks, so what was written (stdout, or `--out`) is good but not the whole
+ * `incomplete` (exit 1): a relay delivered events and then gave up, refused or silent (for a
+ * paged walk: past its re-asks), so what was written (stdout, or `--out`) is good but not the whole
  * answer. It used to exit 0 with only a `relay_errors` entry, and a script reading the exit
  * code took a partial export for a full one. The payload repeats `count` (and `out`) so the
  * caller can resume with `--until` without parsing stdout.

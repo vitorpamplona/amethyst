@@ -68,6 +68,7 @@ internal class FetchCodes(
                     ) + found.login,
                     found.asked,
                     found.errors,
+                    found.incomplete,
                     events = found.events,
                 )
             }
@@ -78,6 +79,7 @@ internal class FetchCodes(
         val author: HexKey?,
         val asked: Set<NormalizedRelayUrl>,
         val errors: Map<NormalizedRelayUrl, RelayError>,
+        val incomplete: Map<NormalizedRelayUrl, Int>,
         val events: List<Event>,
         val login: Map<String, Any?>,
     )
@@ -96,6 +98,7 @@ internal class FetchCodes(
         val login = PreAuth.run(ctx, preAuth, relays, timeoutMs)
         val first = ctx.drainResult(relays.associateWith { listOf(query.filter) }, timeoutMs)
         val errors = relayErrorsOf(first).toMutableMap()
+        var incomplete = incompleteOf(first, query.filter)
         var received = first.events
         if (received.isEmpty() && query.author != null && outbox?.checkedNow == false) {
             // The author may have moved since their relay list was stored: ask where they write now.
@@ -103,6 +106,7 @@ internal class FetchCodes(
             if (moved.isNotEmpty()) {
                 val second = ctx.drainResult(moved.associateWith { listOf(query.filter) }, timeoutMs)
                 errors += relayErrorsOf(second)
+                incomplete = incompleteOf(second, query.filter)
                 received = second.events
                 relays = relays + moved
             }
@@ -116,7 +120,7 @@ internal class FetchCodes(
                 .sortedByDescending { it.createdAt }
                 .take(query.filter.limit ?: Int.MAX_VALUE)
                 .toList()
-        return Found(query.author, relays, errors, events, login)
+        return Found(query.author, relays, errors, incomplete, events, login)
     }
 
     /** 64 hex is an event here, as everywhere a note is named; anything that is no event is a person. */

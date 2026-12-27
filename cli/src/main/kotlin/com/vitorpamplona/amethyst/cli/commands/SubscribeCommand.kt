@@ -129,7 +129,7 @@ object SubscribeCommand {
     ): Int =
         coroutineScope {
             val subId = newSubId()
-            val stream = LiveStream(ctx.client, relays, this, unverified, print)
+            val stream = LiveStream(ctx.client, relays, filters, this, unverified, print)
             ctx.client.subscribe(subId, relays.associateWith { filters }, stream)
             try {
                 Output.whileOpen { follow(stream, timeoutMs) }

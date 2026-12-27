@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.UnaskedEvents
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
@@ -43,12 +44,14 @@ import kotlinx.coroutines.launch
 internal class LiveStream(
     private val client: INostrClient,
     private val relays: Set<NormalizedRelayUrl>,
+    filters: List<Filter>,
     private val scope: CoroutineScope,
     /** `--no-verify`: print an event whose id or signature is wrong too, and say so. */
     private val unverified: Boolean = false,
     private val print: (NormalizedRelayUrl, Event) -> Unit = { _, event -> Output.streamed(event) },
 ) : SubscriptionListener {
     private val lock = Any()
+    private val unasked = UnaskedEvents(filters, live = true)
     private val printed = RecentIds(REMEMBERED)
     private val served = mutableSetOf<NormalizedRelayUrl>()
     private val refused = mutableSetOf<NormalizedRelayUrl>()
@@ -74,6 +77,7 @@ internal class LiveStream(
         forFilters: List<Filter>?,
     ) {
         answered(relay)
+        if (!unasked.asked(relay, event)) return
         if (synchronized(lock) { event.id in printed }) return
         // Remembered only once verified: a forged copy must not hide the real event.
         val valid = event.verify()
