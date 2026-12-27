@@ -152,6 +152,9 @@ object Output {
         if (mode == Mode.JSONL) line(event.toJson()) else emit(CliJson.parse(event.toJson()))
     }
 
+    /** A bare event on a line of its own in every mode, text too: for an export, whose reader wants the events. */
+    fun bare(event: Event) = line(event.toJson())
+
     /** The part of a `--jsonl` result that is not an event. */
     private fun note(rest: Map<String, Any?>) {
         if (rest.isNotEmpty()) System.err.println(CliJson.encode(rest))

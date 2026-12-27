@@ -20,7 +20,10 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.EventsFile
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.StoreBackend
 import com.vitorpamplona.amethyst.cli.StoreFactory
@@ -34,7 +37,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * `amy store <stat|sweep-expired|scrub|compact>` — direct introspection
+ * `amy store <stat|sweep-expired|scrub|compact|reindex-fts|import|export>` — direct introspection
  * and maintenance of the shared event store under `<data-dir>/shared/`.
  *
  * The store backend is selected by `AMY_STORE` (SQLite by default, or the
@@ -56,6 +59,7 @@ import java.nio.file.Path
  * - `reindex-fts`    wipe and rebuild only the NIP-50 full-text search
  *                    index from the stored events. Run after a quartz
  *                    upgrade that changes which kinds are searchable.
+ * - `import`/`export` events as NDJSON, through a file or a pipe ([EventsFile]).
  */
 object StoreCommands {
     val USAGE: String =
@@ -66,6 +70,8 @@ object StoreCommands {
         |  store scrub                                fs: rebuild idx/ from canonical events; sqlite: no-op
         |  store compact                              fs: drop dangling idx entries; sqlite: VACUUM
         |  store reindex-fts                          rebuild the NIP-50 search index (after a searchable-kinds change)
+        |  store import FILE|-                        add the events of an NDJSON file (.gz too) or stdin; bad signatures are left out
+        |  store export FILE|-                        write every event as NDJSON to a file or stdout, newest first
         """.trimMargin()
 
     suspend fun dispatch(
@@ -75,7 +81,7 @@ object StoreCommands {
         route(
             "store",
             tail,
-            "store <stat|sweep-expired|scrub|compact|reindex-fts>",
+            "store <stat|sweep-expired|scrub|compact|reindex-fts|import|export>",
             help = USAGE,
             routes =
                 mapOf(
@@ -84,6 +90,8 @@ object StoreCommands {
                     "scrub" to { _ -> scrub(dataDir) },
                     "compact" to { _ -> compact(dataDir) },
                     "reindex-fts" to { _ -> reindexFts(dataDir) },
+                    "import" to { rest -> import(dataDir, rest) },
+                    "export" to { rest -> export(dataDir, rest) },
                 ),
         )
 
@@ -253,6 +261,41 @@ object StoreCommands {
             Output.emit(out)
             0
         }
+
+    private suspend fun import(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val source = args.positional(0, "file (- for stdin)")
+        args.rejectUnknown()
+        return EventsFile.open(source).use { events ->
+            withStore(dataDir) { store ->
+                val stats = events.importInto(store, verify = true)
+                Output.emit(EventsFile.asResult(stats))
+                if (stats.failed > 0) 1 else 0
+            }
+        }
+    }
+
+    private suspend fun export(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val target = args.positional(0, "file (- for stdout)")
+        args.rejectUnknown()
+        return withStore(dataDir) { store ->
+            if (target == "-") {
+                // Stdout holds the events and nothing else.
+                val count = EventsFile.exportToStdout(store)
+                System.err.println(if (Output.mode == Output.Mode.TEXT) "[store] exported $count events" else CliJson.encode(mapOf("exported" to count)))
+            } else {
+                Output.emit(mapOf("exported" to EventsFile.export(store, File(target)), "file" to File(target).absolutePath))
+            }
+            0
+        }
+    }
 
     /**
      * Maintenance verbs only need the store — not identity, not relays,
