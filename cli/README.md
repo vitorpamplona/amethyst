@@ -34,6 +34,10 @@ ln -s "$PWD/cli/build/install/amy/bin/amy" ~/.local/bin/amy
 
 Requires **JDK 21**. All state lives under `~/.amy/` — delete to reset.
 
+The first run also makes a class archive (AppCDS, about 50 MB) in the background, so later ones start
+faster: in `cds/` beside `bin/`, or in `${XDG_CACHE_HOME:-~/.cache}/amy/cds` when that isn't writable. A
+new JDK or a rebuilt amy makes its own. `AMY_CDS=off` turns it off; `amy.bat` has none.
+
 ---
 
 ## Quick start
@@ -1518,7 +1522,8 @@ noun-first shape as `marmot group …` / `cashu mint …`:
 
 Local relays (a device-only preference, no Nostr event) and named relay sets
 (kind 30002) are out of scope. Edits are local-first: they build, sign, and
-store the new list event but do not broadcast — run `relay publish-lists`.
+store the new list event but do not broadcast — run `relay publish-lists`. An edit of a list your
+signer can't decrypt right now fails instead of saving it without its private relays.
 
 **NIP-65 markers.** `outbox`/`inbox` edit the one kind:10002 event and merge per
 the spec: `outbox add R` on a read-only R promotes it to **both**; `outbox
@@ -1539,13 +1544,13 @@ the last facet removes R entirely.
 | `amy relay list` | Print every configured relay bucket, and which hold an unpublished edit (`unpublished`). |
 | `amy relay defaults [NOUN]` | The relays the apps start a list with. |
 | `amy relay refresh [NOUN…] [--theirs]` | Read the published lists back; per list `status` is `published`, `unpublished`, `conflict`, `not_on_relays` or `missing`. `--theirs` drops an edit that conflicts with the published list. |
-| `amy relay publish-lists [NOUN…] [--relay URL[,URL]] [--force]` | Broadcast the relay lists to the union of your relays (or `--relay`). Refuses with `unmerged_list` when the relays hold a list yours was not made on, and with `newer_list` when a newer one replaced your edit (printed under `replaced`, to make again); `--force` overwrites either. Exits non-zero when a list reached no relay. A relay new to your outbox also gets your profile, follows and settings lists. |
+| `amy relay publish-lists [NOUN…] [--relay URL[,URL]] [--force]` | Broadcast the relay lists, all at once, to the union of your relays (or `--relay`); the NIP-65, DM and KeyPackage lists also go to the relays the published version named and to where such lists are looked up, so nobody keeps reading an old copy. Refuses with `unmerged_list` when the relays hold a list yours was not made on, and with `newer_list` when a newer one replaced your edit (printed under `replaced`, to make again); `--force` overwrites either. Exits non-zero when a list reached no relay. A relay new to your outbox also gets your profile, follows and settings lists. |
 | `amy relay auth [list]` / `allow URL` / `deny URL` / `forget URL` | This account's per-relay NIP-42 login exceptions, which outrank `relay-auth-policy`. |
 | `amy relay local [list\|add\|remove\|set\|clear]` / `amy relay local sync` | Relays on this machine or network that keep a copy of your data (a local setting, never published), and the copy itself. |
 | `amy relay gather [--from URL[,URL]] [--since TS] [--until TS] [--kind K,…] [--negentropy] [--resume]` | The app's Relay Sync: copies your events to your outbox, mentions of you to your inbox and DMs to your DM relays, from the relays you list or `--from`. A copy that was cut short goes on with `--resume`. |
-| `amy relay move --to URL [--from URL] [--roles R,…] [--keep-old]` | The app's Move: tests URL, copies what `--from`'s lists hold there, verifies, then puts it in `--from`'s place. Lists stay as they are when the copy is incomplete, or without `--from`. |
+| `amy relay move --to URL [--from URL] [--roles R,…] [--keep-old]` | The app's Move: tests URL, copies what `--from`'s lists hold there, verifies, then puts it in `--from`'s place in the list as published now; the relays that left hear of the new list too. Lists stay as they are when the copy is incomplete, or without `--from`. |
 | `amy relay checkup URL [--roles R,…]` | Tests one relay for a job, listed or not. |
-| `amy relay checkup --send-lists` / `--remove-dead --yes` / `--dry-run` | The report's two fixes: republish your lists where they are old or missing, and drop relays that never answered from your lists. |
+| `amy relay checkup --send-lists` / `--remove-dead --yes` / `--dry-run` | The report's two fixes: republish your lists where they are old or missing, and drop relays that never answered from your lists, as published now (a relay added elsewhere stays). |
 | `amy relay checkup [--roles outbox,inbox,dm,key-package,private,indexer,search,broadcast,proxy,feeds,trusted] [--timeout SECS]` | The app's Relay Checkup (commons `RelayCheckup`) over the account's relay lists as the local store holds them: per relay, the connection, NIP-11, the user's own ephemeral write (roles the user writes to), a stranger's write (inbox: a tagged 20166; DM inbox: an empty, expiring 1059, both from a throwaway key), the role's events compared with the role's other relays, an anonymous read (DM and private relays must refuse it, outbox and key package relays must serve it), and a NIP-50 search. Prints `roles` (count advice), `findability` (0/3/10002/10050/10051 on indexers + outboxes), `relays` (verdict per role, every check, raw `evidence`) and `problem_count`. `--timeout` (default 180 s) stops the run and reports what finished, exiting 124. Exits 1 when the run could not check (`failure`: no relays, offline, signer). |
 | `amy relay probe [--timeout SECS] [--concurrency N] [--file PATH]` | The relay census: mass-connect every relay the local store knows (all stored kind:10002 relays + the reachability cache) in parallel waves and record live/dead + measured `rtt-open` into the NIP-66 reachability cache (kind:30166). Reachability-aware commands (`graperank crawl`/`refresh`) read it to skip dead relays and pre-connect live ones. (`amy graperank probe` remains as an alias.) |
 
@@ -1779,7 +1784,10 @@ Inside the amy process there's no test mode — it just sees a fresh
 - **`not_member`** — the group GID is unknown to this account. Run
   `amy marmot group list` to see what you're in, or `await group --name X`
   to wait for an invite.
-- **A network verb hangs** — every network verb has a relay timeout.
+- **A network verb hangs** — every network verb has a relay timeout. A relay
+  that let one wait it out, or could not be connected to, gets only 2 s (3 s
+  for a publish) in the rest of that run, for up to a minute at a time; it is
+  still asked, and still reported as not answering.
   Inspect what amy is connecting to with `amy relay list`. Wrap any
   command in `timeout(1)` if you're scripting and want a hard ceiling.
 - **Nothing seems to publish** — stderr carries `[cli] …` traces with
