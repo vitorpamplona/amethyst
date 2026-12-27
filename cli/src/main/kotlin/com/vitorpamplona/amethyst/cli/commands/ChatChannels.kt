@@ -45,6 +45,7 @@ import com.vitorpamplona.quartz.nip28PublicChat.admin.ChannelCreateEvent
 import com.vitorpamplona.quartz.nip28PublicChat.admin.ChannelMetadataEvent
 import com.vitorpamplona.quartz.nip28PublicChat.message.ChannelMessageEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.chat.LiveActivitiesChatMessageEvent
+import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEvent
 
 /** The channels `amy chat` works on: naming one on the command line, loading it, and its JSON. */
@@ -66,7 +67,10 @@ internal object ChatChannels {
         ) : Ref
     }
 
-    const val EXPECTED = "nevent1…/note1…/hex, ROOM@wss://relay, or naddr1…/30311:pk:d"
+    const val EXPECTED = "nevent1…/note1…/hex, ROOM@wss://relay, or naddr1…/30311:pk:d/30312:pk:d"
+
+    /** A live stream and an audio room share one chat (kind 1311). */
+    private val LIVE_KINDS = setOf(LiveActivitiesEvent.KIND, MeetingSpaceEvent.KIND)
 
     fun parse(input: String): Ref? {
         val trimmed = input.trim().removePrefix("nostr:")
@@ -75,11 +79,11 @@ internal object ChatChannels {
             val relay = RelayUrlNormalizer.normalizeOrNull(trimmed.substring(at + 1)) ?: return null
             return Ref.Ephemeral(RoomId(trimmed.substring(0, at), relay))
         }
-        if (trimmed.startsWith("${LiveActivitiesEvent.KIND}:")) {
+        if (LIVE_KINDS.any { trimmed.startsWith("$it:") }) {
             return Address.parse(trimmed)?.let { Ref.Live(it, emptySet()) }
         }
         return when (val entity = Nip19Parser.uriToRoute(trimmed)?.entity) {
-            is NAddress -> if (entity.kind == LiveActivitiesEvent.KIND) Ref.Live(entity.address(), entity.relay.toSet()) else null
+            is NAddress -> if (entity.kind in LIVE_KINDS) Ref.Live(entity.address(), entity.relay.toSet()) else null
             is NEvent -> Ref.PublicChat(entity.hex, entity.relay.toSet())
             else -> ChatSupport.eventId(trimmed)?.let { Ref.PublicChat(it, emptySet()) }
         }
@@ -110,7 +114,7 @@ internal object ChatChannels {
 
     /**
      * Loads the channel [ref] names into [notes] the way the app learns it: a NIP-28 channel's
-     * kind 40 (and its 41 updates) and a live activity's kind 30311, from the relays the reference
+     * kind 40 (and its 41 updates) and a live activity's kind 30311 or an audio room's 30312, from the relays the reference
      * names, `--relay`, our outbox and the bootstrap set. An ephemeral room has nothing to load but
      * what this account heard in it lately.
      */
@@ -178,10 +182,10 @@ internal object ChatChannels {
                 is LiveActivitiesChannel -> {
                     mapOf(
                         "address" to channel.address.toValue(),
-                        "kind" to LiveActivitiesEvent.KIND,
-                        "name" to channel.info?.title(),
-                        "about" to channel.info?.summary(),
-                        "picture" to channel.info?.image(),
+                        "kind" to channel.address.kind,
+                        "name" to (channel.info?.title() ?: channel.meetingSpace?.room()),
+                        "about" to (channel.info?.summary() ?: channel.meetingSpace?.summary()),
+                        "picture" to (channel.info?.image() ?: channel.meetingSpace?.image()),
                         "creator" to channel.address.pubKeyHex,
                     )
                 }
