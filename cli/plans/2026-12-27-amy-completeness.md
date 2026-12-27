@@ -8,6 +8,38 @@ Proof labels: **[ran]** reproduced by the coordinator. **[code]** the coordinato
 
 The slices overlap (`mute` appears in five), so their row counts add up to more than the number of distinct gaps. No proposed command was prototyped: "exists" means the function is there, not that it is known to work headless.
 
+## Status
+
+Everything in section 1 is fixed, and the P1 verbs of section 2 and most of section 3 exist. `cli/README.md` lists every verb; `cli/ROADMAP.md` tracks parity. The sections below are the audit as it was written.
+
+**Still missing**
+
+| Area | Not built |
+|---|---|
+| Identity | `login --local-signer`, seed phrases, settings export and import, local backups and re-keying |
+| Relays | relay sets, relay reviews, finding relays, `serve --config` |
+| Notes | newest edit text in `show`, `feed` and `thread` (`edit list` has it), sharing a note, protected notes, unread notifications, feed algorithms and custom feeds, zapping or reporting a DM, `delete` of a bare `kind:pubkey:d` |
+| Long form | public article drafts (30024), wiki relay lists (10102), answering a wiki merge request, highlights of an external id |
+| Media | paying a Blossom server that answers 402, extra music fields, classified reviews |
+| Live | listening to a room, hosting a stream |
+| Money | finding, adopting and recovering a Cashu wallet, Fedimint, zap amount settings, decoding invoices and offers |
+| Tools | routstr agents, drss, starting a CI run, code snippets, kanban boards, shell completion |
+
+**Not proven against the real thing**: public OpenTimestamps calendars, a public NIP-29 or Buzz relay, the reference cordn coordinator, BOLT12 over NWC, silent payments, Namecoin lookups, paid DVM jobs.
+
+**No confirmation asked**: `relaygroup delete`, `emoji pack delete` and `muteset delete` have no `--yes`, because requiring one breaks scripts that call them today.
+
+**To fix in quartz**
+
+- An event published while a connection replays its queue goes out twice (`NostrClient.publish` with `BasicRelayClient`). amy works around it for payment requests; the apps don't.
+- `NostrSignerWithClientTag.sign` tags kind 13 seals. commons wraps with the bare signer instead (`PrivateWraps`).
+- `ConsensusThresholdTag` writes `50.0` and reads only whole numbers.
+- `SimpleGroupListEvent.remove` compares relay URLs as text.
+- `KindRuleTag.toTagArray` drops an empty size field.
+- `Event.threadRootIdOrSelf()` ignores kind 1111.
+- `decodePublicKeyAsHexOrNull` accepts hex of any length.
+- `OnchainBackendException` carries no HTTP status.
+
 ## Size of the gap
 
 | | |
