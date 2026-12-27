@@ -303,8 +303,10 @@ fun CreatePollSheet(
         }
     DisposableEffect(Unit) { onDispose { suggestions.reset() } }
     var sending by remember { mutableStateOf(false) }
-    // Reads every field: derived, so the sheet does not recompose on each keystroke for it.
-    val ready by remember(draft) { derivedStateOf { draft.isReady } }
+    // Reads every field: derived, so the sheet does not recompose on each keystroke for it. Keyed
+    // on the clock too, so a picked closing time that goes by turns Create off.
+    val now by rememberPollClock()
+    val ready by remember(draft, now) { derivedStateOf { draft.isReady } }
     var refused by remember { mutableStateOf(false) }
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -356,6 +358,7 @@ fun CreatePollSheet(
                 // One poll per tap: a second tap while the first is being sent would post it twice.
                 enabled = ready && !sending,
                 onClick = {
+                    if (!draft.isReady) return@Button
                     if (accountViewModel.refusesSecretKey(draft.questionText, *draft.labels.toTypedArray())) return@Button
                     sending = true
                     refused = false

@@ -2088,10 +2088,16 @@ open class ShortNotePostViewModel :
      */
     private fun pollClosesAt(): Long? = pollDeadline.closesAt(scheduledForSec ?: TimeUtils.now())
 
+    /**
+     * Now, as the poll card's clock last ticked. [isPollDeadlinePassed] reads it so that [canPost],
+     * and the Post button with it, turns off once a picked closing time goes by.
+     */
+    var pollClockSec by mutableLongStateOf(TimeUtils.now())
+
     /** A deadline the poll would reach before or as it goes out: voting would be closed from the start. */
     fun isPollDeadlinePassed(): Boolean {
         val closesAt = pollClosesAt() ?: return false
-        return closesAt < (scheduledForSec ?: TimeUtils.now()) + TimeUtils.ONE_MINUTE
+        return closesAt < (scheduledForSec ?: maxOf(pollClockSec, TimeUtils.now())) + TimeUtils.ONE_MINUTE
     }
 
     /** The options as they are sent: in order, trimmed, without the empty ones. */

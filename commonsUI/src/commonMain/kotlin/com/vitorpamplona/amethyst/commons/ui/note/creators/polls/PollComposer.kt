@@ -167,6 +167,7 @@ fun PollComposer(
     val scheduledFor = postViewModel.scheduledForSec
     // A length counts from when the poll goes out, so a scheduled post moves its closing time.
     val now by rememberPollClock()
+    LaunchedEffect(now) { postViewModel.pollClockSec = now }
     val closesAt = remember(deadline, scheduledFor, now) { deadline.closesAt(scheduledFor ?: now) }
     val passed = remember(deadline, scheduledFor, now) { postViewModel.isPollDeadlinePassed() }
     val filled by remember(postViewModel.pollOptions) { derivedStateOf { postViewModel.pollOptions.count { !it.isEmpty } } }

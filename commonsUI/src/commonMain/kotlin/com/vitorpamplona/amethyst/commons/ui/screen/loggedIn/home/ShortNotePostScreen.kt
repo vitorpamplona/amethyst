@@ -260,7 +260,8 @@ internal fun NewPostScreenInner(
     HoldOpenWhile(postViewModel) { postViewModel.isPosting }
 
     val onPost: () -> Unit = {
-        if (postViewModel.tryStartPosting()) {
+        // Checked again here: a poll's closing time can pass while Post still shows enabled.
+        if (postViewModel.canPost() && postViewModel.tryStartPosting()) {
             val generation = postViewModel.postingGeneration
             // Read-only while posting, keyboard included: what is shown is what is being sent.
             focusManager.clearFocus()
