@@ -288,7 +288,7 @@ class Context(
                 // Bunker requires web authorization: surface the URL; the request keeps waiting.
                 onAuthUrl = { url ->
                     signerAskedForBrowser = true
-                    System.err.println("[nip46] authorize this request in a browser, then it will continue:\n  $url")
+                    System.err.println("[nip46] authorize this request in a browser, then it will continue:\n  ${printableUrl(url)}")
                 },
             ).also {
                 // signer.pubKey must be the USER identity, not the ephemeral transport key, so

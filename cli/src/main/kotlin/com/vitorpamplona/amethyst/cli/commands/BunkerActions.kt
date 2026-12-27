@@ -21,6 +21,8 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Context
+import com.vitorpamplona.amethyst.cli.printable
+import com.vitorpamplona.amethyst.cli.printableUrl
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppSignerPolicy
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46PairedClient
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46SignerState
@@ -64,8 +66,8 @@ class BunkerActions(
     fun toJson(client: Nip46PairedClient): Map<String, Any?> =
         mapOf(
             "pubkey" to client.pubKey,
-            "name" to client.info.name,
-            "url" to client.info.url,
+            "name" to client.info.name?.let { printable(it) },
+            "url" to client.info.url?.let(::printableUrl),
             "relays" to client.info.relays.toList(),
             "policy" to policyName(client.policy),
             "last_used" to client.lastUsedAt,
@@ -155,7 +157,7 @@ class BunkerActions(
             }
 
             is Nip46SignerState.ConnectResult.Failed -> {
-                BunkerSocket.Reply.failed("signer_error", "the pairing failed: ${result.reason}")
+                BunkerSocket.Reply.failed("signer_error", "the pairing failed: ${printable(result.reason, 300)}")
             }
         }
     }

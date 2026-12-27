@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.closingOnInterrupt
+import com.vitorpamplona.amethyst.cli.printable
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46RunGate
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.DerivedTransportKey
@@ -195,7 +196,7 @@ object BunkerCommand {
     ): Int {
         val args = Args(rest, aliases = ArgNames.BUNKER_ALIASES)
         val timeoutMs = args.timeoutMsOrNull()
-        SignerGate.interactiveTtyError(args)?.let { return it }
+        SignerGate.check(args, "bunker")?.let { return it }
         val devSelf = args.bool(DEV_TRANSPORT_SELF)
         val options = BunkerRunOptions.from(args)
         val withInbox = args.bool("with-inbox")
@@ -461,7 +462,7 @@ object BunkerCommand {
     ): Int {
         val args = Args(rest)
         val timeoutMs = args.timeoutMsOrNull()
-        SignerGate.interactiveTtyError(args)?.let { return it }
+        SignerGate.check(args, "bunker")?.let { return it }
         val devSelf = args.bool(DEV_TRANSPORT_SELF)
         val uri = args.positional(0, "nostrconnect-uri")
         val ownPolicy = args.given("perms") || args.given("interactive")
@@ -643,8 +644,8 @@ object BunkerCommand {
                 processor = processor,
                 relays = relays,
                 onServiced = { request, client, error ->
-                    val outcome = if (error != null) "error: $error" else "ok"
-                    System.err.println("[bunker] ${request.method} from ${client.take(8)}… → $outcome")
+                    val outcome = if (error != null) "error: ${printable(error)}" else "ok"
+                    System.err.println("[bunker] ${printable(request.method)} from ${client.take(8)}… → $outcome")
                 },
             )
 

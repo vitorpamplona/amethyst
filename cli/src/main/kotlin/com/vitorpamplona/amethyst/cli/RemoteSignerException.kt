@@ -24,4 +24,4 @@ package com.vitorpamplona.amethyst.cli
 class RemoteSignerException(
     message: String,
     val clientPubkey: String,
-) : RuntimeException(message)
+) : RuntimeException(printable(message, 1_000))

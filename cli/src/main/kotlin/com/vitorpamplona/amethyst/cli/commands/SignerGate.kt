@@ -21,12 +21,17 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
+import com.vitorpamplona.amethyst.cli.KindInput
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.Stdin
-import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46PermissionAuthorizer
+import com.vitorpamplona.amethyst.cli.printable
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46PermissionAuthorizer.Companion.toSignerOp
-import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerOp
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequest
+import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestNip04Decrypt
+import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestNip04Encrypt
+import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestNip44Decrypt
+import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestNip44Encrypt
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestSign
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -37,13 +42,15 @@ import kotlinx.coroutines.withContext
  * The request gate `amy bunker` and `amy signer` share, from `--perms` and `--interactive`.
  *
  * Ungated (neither flag) every op is approved: the signer hosts the operator's own key. Gated, an
- * op is allowed if [allowAllSignKinds] covers it or it is in [allowedOps]; otherwise it is denied,
- * unless [interactive] is set, and then the operator is asked on the terminal. Prompts are
- * serialized because both signers answer requests concurrently.
+ * op is allowed if [signKinds] or [methods] has it; otherwise it is denied, unless [interactive] is
+ * set, and then the operator is asked on the terminal. Prompts are serialized because both signers
+ * answer requests concurrently, and what they quote of a request is made fit to print ([printable]).
  */
-class SignerGate(
-    val allowedOps: List<NostrSignerOp>,
-    val allowAllSignKinds: Boolean,
+class SignerGate private constructor(
+    /** Null allows signing every kind. */
+    private val signKinds: Set<Int>?,
+    /** The other methods allowed, each by its own name: NIP-04 is not what someone who listed NIP-44 agreed to. */
+    private val methods: Set<String>,
     val interactive: Boolean,
     /** False with neither flag: approve everything. */
     val gated: Boolean,
@@ -58,8 +65,8 @@ class SignerGate(
         request: BunkerRequest,
     ): Boolean {
         if (!gated) return true
-        val op = request.toSignerOp() ?: return true
-        val statically = (op is NostrSignerOp.SignKind && allowAllSignKinds) || op in allowedOps
+        if (request.toSignerOp() == null) return true
+        val statically = if (request is BunkerRequestSign) signKinds == null || request.event.kind in signKinds else request.method in methods
         if (statically) return true
         return if (interactive) ask("$who requests ${request.method}${kindOf(request)}", contentOf(request)) else false
     }
@@ -73,10 +80,9 @@ class SignerGate(
         (request as? BunkerRequestSign)
             ?.event
             ?.content
-            ?.take(160)
-            ?.trim()
-            ?.ifEmpty { null }
             ?.replace('\n', ' ')
+            ?.let { printable(it, 160) }
+            ?.ifEmpty { null }
 
     private suspend fun ask(
         question: String,
@@ -84,7 +90,7 @@ class SignerGate(
     ): Boolean =
         promptLock.withLock {
             withContext(Dispatchers.IO) {
-                System.err.println("[$tag] $question")
+                System.err.println("[$tag] ${printable(question, 400)}")
                 content?.let { System.err.println("         content: $it") }
                 System.err.print("[$tag] approve? [y/N] ")
                 System.err.flush()
@@ -112,27 +118,61 @@ class SignerGate(
             tag: String,
         ): SignerGate {
             val perms = permsOf(args)
-            // parsePerms drops a bare `sign_event` (Amethyst grants per kind), so detect it here for "any kind".
-            val allowAllSignKinds =
-                perms
-                    ?.split(',')
-                    ?.any { it.trim().lowercase() == "sign_event" || it.trim().lowercase() == "sign" } ?: false
-            return SignerGate(
-                allowedOps = Nip46PermissionAuthorizer.parsePerms(perms),
-                allowAllSignKinds = allowAllSignKinds,
-                interactive = args.bool("interactive"),
-                gated = perms != null || args.bool("interactive"),
-                tag = tag,
-            )
+            val interactive = args.bool("interactive")
+            val kinds = HashSet<Int>()
+            var everyKind = false
+            val methods = HashSet<String>()
+            tokensOf(perms).forEach { token ->
+                when (token) {
+                    "sign_event", "sign" -> everyKind = true
+                    "encrypt" -> methods += ENCRYPT
+                    "decrypt" -> methods += DECRYPT
+                    in ENCRYPT, in DECRYPT -> methods += token
+                    in ALWAYS_ALLOWED -> Unit
+                    else -> kinds += kindOf(token)
+                }
+            }
+            return SignerGate(if (everyKind) null else kinds, methods, interactive, gated = perms != null || interactive, tag = tag)
         }
 
-        fun permsOf(args: Args): String? = args.flag("perms")?.ifBlank { null }
+        private val ENCRYPT = setOf(BunkerRequestNip04Encrypt.METHOD_NAME, BunkerRequestNip44Encrypt.METHOD_NAME)
+        private val DECRYPT = setOf(BunkerRequestNip04Decrypt.METHOD_NAME, BunkerRequestNip44Decrypt.METHOD_NAME)
+
+        /** Methods that need no grant, which clients list in their `perms` all the same. */
+        private val ALWAYS_ALLOWED = setOf("connect", "get_public_key", "get_relays", "ping", "switch_relays", "logout")
+
+        private fun tokensOf(perms: String?) =
+            perms
+                .orEmpty()
+                .split(',')
+                .map { it.trim().lowercase() }
+                .filter { it.isNotEmpty() }
+
+        private fun kindOf(token: String): Int =
+            token.takeIf { it.startsWith("sign_event:") }?.let { KindInput.numberOrNull(it.removePrefix("sign_event:")) }
+                ?: throw BadArgs("--perms does not know '${printable(token)}': it takes sign_event, sign_event:KIND, nip04_encrypt, nip04_decrypt, nip44_encrypt, nip44_decrypt, encrypt and decrypt")
+
+        /** `--perms`, or null without it. One that lists nothing is refused: it would read as no gate at all. */
+        fun permsOf(args: Args): String? {
+            val perms = args.flag("perms") ?: return null
+            if (tokensOf(perms).isEmpty()) throw BadArgs("--perms lists nothing: name what to allow, or leave it out to approve everything")
+            return perms
+        }
+
+        /** Refuses gate flags that can't work before anything is opened or bound. */
+        fun check(
+            args: Args,
+            tag: String,
+        ): Int? {
+            fromArgs(args, tag)
+            return interactiveTtyError(args)
+        }
 
         /**
          * `--interactive` asks on the terminal, so it needs a real TTY; a piped stdin would make
          * [readlnOrNull] return null and silently deny everything. Fail fast instead.
          */
-        fun interactiveTtyError(args: Args): Int? =
+        private fun interactiveTtyError(args: Args): Int? =
             if (args.bool("interactive") && !Stdin.isTerminal()) {
                 Output.error("no_tty", "--interactive needs a terminal (stdin/stdout is not a TTY); use --perms for headless gating")
             } else {

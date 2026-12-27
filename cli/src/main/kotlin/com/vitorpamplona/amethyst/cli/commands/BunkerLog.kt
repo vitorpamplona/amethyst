@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.printable
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46RequestListener
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46SignerState
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -59,7 +60,7 @@ class BunkerLog(
         queue.trySend(Serviced(request, clientPubKey, error))
     }
 
-    /** Names the apps already paired. */
+    /** Names the apps already paired. Before the listener is on: an app that pairs from then on is a new one. */
     suspend fun start() {
         val paired = state.pairedClients()
         paired.forEach { names[it.pubKey] = it.info.name }
@@ -101,7 +102,7 @@ class BunkerLog(
                 "error" to serviced.error,
                 "params" to paramsOf(serviced.request),
             )
-        if (Output.mode == Output.Mode.TEXT) System.err.println("[bunker]   ${CliJson.encode(request["params"])}") else Output.emit(request)
+        if (Output.mode == Output.Mode.TEXT) System.err.println("[bunker]   ${printable(CliJson.encode(request["params"]), Int.MAX_VALUE)}") else Output.emit(request)
     }
 
     private fun who(client: HexKey) = nameOf(client, names[client])
@@ -122,16 +123,5 @@ class BunkerLog(
             clientPubKey: HexKey,
             name: String?,
         ): String = "${clientPubKey.take(8)}…" + printable(name).ifEmpty { null }?.let { " ($it)" }.orEmpty()
-
-        /** Text a client or relay chose, as one short line: its control characters would drive the terminal. */
-        fun printable(
-            text: String?,
-            maxLength: Int = 80,
-        ): String =
-            text
-                .orEmpty()
-                .filterNot { it.isISOControl() || it.category == CharCategory.FORMAT }
-                .trim()
-                .take(maxLength)
     }
 }

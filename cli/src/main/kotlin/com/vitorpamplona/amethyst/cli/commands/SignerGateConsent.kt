@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.printable
+import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46PermissionAuthorizer
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppConnectResult
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppSignerPolicy
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerOp
@@ -56,8 +58,7 @@ class SignerGateConsent : Nip46ConsentPrompter {
         request: BunkerRequestConnect,
     ): AppConnectResult {
         val gate = gate ?: return AppConnectResult.Cancelled
-        val name = request.clientMetadata?.name?.let { " ($it)" } ?: ""
-        return if (gate.confirm("${clientPubKey.take(8)}…$name wants to connect")) AppConnectResult.Connected(policy(gate)) else AppConnectResult.Cancelled
+        return if (gate.confirm("${BunkerLog.nameOf(clientPubKey, request.clientMetadata?.name)} wants to connect")) AppConnectResult.Connected(policy(gate)) else AppConnectResult.Cancelled
     }
 
     override suspend fun requestNostrConnectConsent(
@@ -68,7 +69,9 @@ class SignerGateConsent : Nip46ConsentPrompter {
         requestedOps: List<NostrSignerOp>,
     ): AppConnectResult {
         val gate = gate ?: return AppConnectResult.Cancelled
-        return if (gate.confirm("${name ?: "a client"} wants to connect")) AppConnectResult.Connected(policy(gate)) else AppConnectResult.Cancelled
+        val clientPubKey = Nip46PermissionAuthorizer.clientPubKeyOf(coordinate)
+        val who = if (clientPubKey == null) printable(name).ifEmpty { "a client" } else BunkerLog.nameOf(clientPubKey, name)
+        return if (gate.confirm("$who wants to connect")) AppConnectResult.Connected(policy(gate)) else AppConnectResult.Cancelled
     }
 
     override suspend fun requestOp(

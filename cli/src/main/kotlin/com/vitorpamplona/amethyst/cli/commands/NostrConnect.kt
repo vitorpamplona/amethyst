@@ -28,6 +28,8 @@ import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.PendingLogin
 import com.vitorpamplona.amethyst.cli.RelaySockets
+import com.vitorpamplona.amethyst.cli.printable
+import com.vitorpamplona.amethyst.cli.printableUrl
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.domain.nip46.NostrConnectLoginUseCase
 import com.vitorpamplona.amethyst.commons.domain.nip46.SignerRelaysUnreachableException
@@ -59,10 +61,10 @@ object NostrConnect {
         val perms: String? = null,
     )
 
-    /** Parse `nostrconnect://<client-pubkey>?relay=…&secret=…&perms=…&name=…` (percent-decoded). */
+    /** Parse `nostrconnect://<client-pubkey>?relay=…&secret=…&perms=…&name=…` (percent-decoded), its [Offer.name] and [Offer.perms] fit to print. */
     fun parseOffer(uri: String): Offer? {
         val parsed = NostrConnectURI.parseNostrConnect(uri) ?: return null
-        return Offer(parsed.clientPubKey, parsed.relays, parsed.secret, parsed.name, parsed.perms)
+        return Offer(parsed.clientPubKey, parsed.relays, parsed.secret, printable(parsed.name).ifEmpty { null }, printable(parsed.perms, 1_000).ifEmpty { null })
     }
 
     /**
@@ -120,7 +122,7 @@ object NostrConnect {
                         uriData = code,
                         client = client,
                         connectTimeoutMs = timeoutMs,
-                        onAuthUrl = { url -> System.err.println("[nip46] authorize this request in a browser, then it will continue:\n  $url") },
+                        onAuthUrl = { url -> System.err.println("[nip46] authorize this request in a browser, then it will continue:\n  ${printableUrl(url)}") },
                         // Shown once a relay listens for the answer: a signer that answers at once is heard.
                         onListening = {
                             System.err.println("[nostrconnect] paste this into your signer within ${timeoutMs / 1000}s:")
@@ -133,7 +135,7 @@ object NostrConnect {
                 } catch (e: SignerRelaysUnreachableException) {
                     return Output.error("relays_unreachable", "could not reach any relay of the offer, so it was not shown: ${relays.joinToString { it.url }}")
                 } catch (e: SignerExceptions) {
-                    return Output.error("signer_error", "the signer connected but did not say which account it signs for: ${e.message}")
+                    return Output.error("signer_error", "the signer connected but did not say which account it signs for: ${printable(e.message, 300)}")
                 } catch (e: Exception) {
                     return Output.error("timeout", "no signer connected within ${timeoutMs / 1000}s")
                 }

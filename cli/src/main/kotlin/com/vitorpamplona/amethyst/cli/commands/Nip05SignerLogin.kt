@@ -26,6 +26,8 @@ import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.PendingLogin
 import com.vitorpamplona.amethyst.cli.RelaySockets
+import com.vitorpamplona.amethyst.cli.printable
+import com.vitorpamplona.amethyst.cli.printableUrl
 import com.vitorpamplona.amethyst.commons.domain.nip46.Nip05SignerLoginUseCase
 import com.vitorpamplona.amethyst.commons.domain.nip46.SignerRelaysUnreachableException
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -66,7 +68,7 @@ object Nip05SignerLogin {
                         signer = signer,
                         transport = transport,
                         client = client,
-                        onAuthUrl = { url -> System.err.println("[nip46] approve in your signer, then the login continues:\n  $url") },
+                        onAuthUrl = { url -> System.err.println("[nip46] approve in your signer, then the login continues:\n  ${printableUrl(url)}") },
                         connectTimeoutMs = timeoutMs,
                     )
                 } catch (e: CancellationException) {
@@ -76,9 +78,9 @@ object Nip05SignerLogin {
                 } catch (e: SignerRelaysUnreachableException) {
                     return Output.error("relays_unreachable", "could not reach any relay of the signer for $address: ${e.relays.joinToString { it.url }}")
                 } catch (e: SignerExceptions) {
-                    return Output.error("signer_error", "the signer for $address did not complete the login: ${e.message}")
+                    return Output.error("signer_error", "the signer for $address did not complete the login: ${printable(e.message, 300)}")
                 } catch (e: Exception) {
-                    return Output.error("timeout", "the signer for $address did not answer: ${e.message}")
+                    return Output.error("timeout", "the signer for $address did not answer: ${printable(e.message, 300)}")
                 }
             login.result.signer.closeSubscription()
 
