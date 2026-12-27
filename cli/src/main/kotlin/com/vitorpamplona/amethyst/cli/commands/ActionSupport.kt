@@ -131,6 +131,21 @@ object ActionSupport {
     }
 
     /**
+     * [collect] for one author's events: asked of `--relay`, else of [author]'s own write relays and
+     * ours ([Context.readRelaysOf]). A deleted or replaced event is gone from the store it reads.
+     */
+    suspend fun <T : Event> collectFrom(
+        ctx: Context,
+        args: Args,
+        author: HexKey,
+        filter: Filter,
+    ): List<T> {
+        val relays = RawEventSupport.relayFlag(args).ifEmpty { if (author == ctx.identity.pubKeyHex) ctx.outboxRelays() else StaticSiteManifests.relaysFor(ctx, author) }
+        ctx.drain(relays.associateWith { listOf(filter) })
+        return ctx.store.query(filter)
+    }
+
+    /**
      * The NIP-65 read relays of [users]: where a note that tags them goes. Read from the store,
      * and drained from the query relays only for the users it has no list of. Someone else's
      * local relays are kept only when they are ours too ([dialableReadRelays] with our relays),
@@ -188,6 +203,17 @@ object ActionSupport {
         val targets = NoteSupport.route(ctx, notes) { it.computeRelayListToBroadcast(mine) } + extra
         if (targets.isEmpty()) return RawEventSupport.noRelays()
         return RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind) + fields(signed))
+    }
+
+    /** Where the app's broadcast planner sends [signed], for a verb that publishes several events at once. */
+    suspend fun relaysLikeTheApp(
+        ctx: Context,
+        signed: Event,
+    ): Set<NormalizedRelayUrl> {
+        val notes = OneShotNoteCache(NoteSupport.access(ctx))
+        notes.addUsers(signed.taggedUserIds(), fetchMissing = true)
+        val mine = notes.addMine(signed) ?: return emptySet()
+        return NoteSupport.route(ctx, notes) { it.computeRelayListToBroadcast(mine) }
     }
 
     /** Signs [template] and sends it to the user's outbox, or to `--relay` when given, as the app's list and status edits go. */

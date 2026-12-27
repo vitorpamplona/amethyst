@@ -37,22 +37,16 @@ import com.vitorpamplona.quartz.nipB7Blossom.BlossomPaymentProof
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomPaymentRequired
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomReport
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServerUrl
-import com.vitorpamplona.quartz.nipB7Blossom.BlossomUploadResult
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -191,89 +185,20 @@ class BlossomBlobManagerViewModel : ViewModel() {
     }
 
     private suspend fun loadMatrix() {
-        val pubkey = account.signer.pubKey
         val servers = servers()
         if (servers.isEmpty()) {
             _blobs.value = emptyList()
             return
         }
 
-        // Phase 1 — /list every server in parallel. A null result means the server
-        // doesn't implement /list (or errored) and needs HEAD backfill in phase 2.
-        val listed: List<Pair<String, List<BlossomUploadResult>?>> =
-            coroutineScope {
-                servers
-                    .map { server ->
-                        async {
-                            server to
-                                try {
-                                    val auth = account.createBlossomListAuth("List blobs").toAuthorizationHeader()
-                                    clientFor(server).list(server, pubkey, auth)
-                                } catch (e: Exception) {
-                                    currentCoroutineContext().ensureActive()
-                                    Log.w("BlossomBlobManager", "list failed on $server", e)
-                                    null
-                                }
-                        }
-                    }.awaitAll()
+        val scan = BlossomBlobScan(account.signer.pubKey, { account.createBlossomListAuth("List blobs").toAuthorizationHeader() }, ::clientFor)
+        _blobs.value =
+            scan.matrix(servers) { listed ->
+                // Show the /list result right away; the non-list servers appear as spinning
+                // pills until their HEAD probe lands.
+                _blobs.value = listed
+                _isLoading.value = false
             }
-
-        val meta = HashMap<HexKey, BlobMeta>()
-        val hashesByServer = HashMap<String, Set<HexKey>>()
-        val listCapable = HashSet<String>()
-        listed.forEach { (server, blobs) ->
-            if (blobs != null) {
-                listCapable.add(server)
-                hashesByServer[server] = blobs.mapNotNull { it.sha256 }.toSet()
-                blobs.forEach { d -> d.sha256?.let { val _ = meta.getOrPut(it) { BlobMeta(d.url, d.size, d.type) } } }
-            }
-        }
-        val allHashes = meta.keys.toList()
-
-        fun rows(head: Map<Pair<String, HexKey>, Boolean> = emptyMap()): List<BlobRow> =
-            allHashes
-                .map { hash ->
-                    val presences =
-                        servers.map { server ->
-                            val state =
-                                when {
-                                    server in listCapable -> {
-                                        if (hash in hashesByServer[server].orEmpty()) PresenceState.PRESENT else PresenceState.MISSING
-                                    }
-
-                                    else -> {
-                                        head[server to hash]?.let { if (it) PresenceState.PRESENT else PresenceState.MISSING }
-                                            ?: PresenceState.PENDING
-                                    }
-                                }
-                            ServerPresence(server, hostOf(server), state)
-                        }
-                    val m = meta[hash]
-                    BlobRow(hash, m?.url, m?.size, m?.type, presences)
-                }.sortedByDescending { it.presentCount }
-
-        // Show the /list result right away; the non-list servers appear as spinning
-        // pills until their HEAD probe lands.
-        _blobs.value = rows()
-        _isLoading.value = false
-
-        // Phase 2 — HEAD-probe ONLY the non-list servers, for the known hashes. Bounded so a
-        // user with hundreds of blobs on a non-/list server doesn't spawn hundreds of probes
-        // at once; OkHttp still caps per-host, this caps the coroutine/allocation breadth.
-        val nonListServers = servers.filter { it !in listCapable }
-        if (nonListServers.isNotEmpty() && allHashes.isNotEmpty()) {
-            val limiter = Semaphore(MAX_HEAD_PROBES)
-            val head =
-                coroutineScope {
-                    nonListServers
-                        .flatMap { server ->
-                            allHashes.map { hash ->
-                                async { limiter.withPermit { (server to hash) to clientFor(server).has(hash, server) } }
-                            }
-                        }.awaitAll()
-                }.toMap()
-            _blobs.value = rows(head)
-        }
     }
 
     private fun currentRow(hash: HexKey) = _blobs.value.firstOrNull { it.hash == hash }
@@ -481,16 +406,7 @@ class BlossomBlobManagerViewModel : ViewModel() {
 
     fun hostOf(serverBaseUrl: String): String = BlossomServerUrl.domain(serverBaseUrl)
 
-    private data class BlobMeta(
-        val url: String?,
-        val size: Long?,
-        val type: String?,
-    )
-
     companion object {
-        /** Cap on concurrent HEAD probes during the /list backfill. */
-        private const val MAX_HEAD_PROBES = 8
-
         /** Fallback MIME for a `/upload` when a target lacks `/mirror` and the row has no type. */
         private const val DEFAULT_MIME_TYPE = "application/octet-stream"
     }
