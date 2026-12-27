@@ -96,6 +96,20 @@ object RelayGroupCommands {
         |    [--limit N] [--until TS] [--timeout S]   (deleted ones left out; default --limit 50)
         |    [--follow] [--no-profiles]               --follow: one per line, then new ones as
         |                                             they come, until --timeout or Ctrl-C
+        |  relaygroup topics ADDR [--limit N]         the forum's topics (kind 11), newest first
+        |    [--until TS] [--no-profiles] [--timeout S]
+        |  relaygroup topic ADDR ID|PREFIX            one topic with its comments, as a tree; PREFIX
+        |    [--limit N] [--timeout S]                is the start of an id, 4 characters or more
+        |  relaygroup topic-post ADDR --title T       start a topic; BODY may be `-` or --file PATH.
+        |    [BODY|-] [--file PATH] [--edit]          --edit writes it in ${'$'}VISUAL or ${'$'}EDITOR, the
+        |    [composer flags]                         first line as the title when there's no --title
+        |  relaygroup topic-comment ADDR ID|PREFIX    comment on a topic (kind 1111), or on one of
+        |    [TEXT…|-] [--file PATH] [--edit]         its comments with --reply-to; no TEXT: stdin.
+        |    [--reply-to ID|PREFIX] [composer flags]  --edit: write under the comment you answer
+        |  relaygroup talk ADDR [--timeout S]         the group's audio/video room (LiveKit): server,
+        |                                             your token and a join link. The token admits
+        |                                             whoever holds it, and the link hands it to
+        |                                             meet.livekit.io, a third party
         |  relaygroup delete-event ADDR ID[,ID…]      remove messages (kind 9005, moderator/author)
         |  relaygroup delete ADDR                     delete the group (kind 9008, owner/admin)
         |  relaygroup edit ADDR [--name N]            edit metadata (kind 9002, admin);
@@ -132,7 +146,7 @@ object RelayGroupCommands {
         route(
             "relaygroup",
             tail,
-            "relaygroup <list|browse|info|members|admins|roles|create|join|leave|message|messages|delete-event|delete|edit|invite|put-user|remove-user|pin|unpin|pins> …",
+            "relaygroup <list|browse|info|members|admins|roles|create|join|leave|message|messages|topics|topic|topic-post|topic-comment|talk|delete-event|delete|edit|invite|put-user|remove-user|pin|unpin|pins> …",
             help = USAGE,
             routes =
                 mapOf(
@@ -147,6 +161,11 @@ object RelayGroupCommands {
                     "leave" to { rest -> leave(dataDir, rest) },
                     "message" to { rest -> message(dataDir, rest) },
                     "messages" to { rest -> RelayGroupReadCommands.messages(dataDir, rest) },
+                    "topics" to { rest -> RelayGroupForumCommands.topics(dataDir, rest) },
+                    "topic" to { rest -> RelayGroupForumCommands.topic(dataDir, rest) },
+                    "topic-post" to { rest -> RelayGroupForumCommands.post(dataDir, rest) },
+                    "topic-comment" to { rest -> RelayGroupForumCommands.comment(dataDir, rest) },
+                    "talk" to { rest -> RelayGroupReadCommands.talk(dataDir, rest) },
                     "delete-event" to { rest -> RelayGroupModerationCommands.deleteEvents(dataDir, rest) },
                     "delete" to { rest -> deleteGroup(dataDir, rest) },
                     "edit" to { rest -> RelayGroupModerationCommands.edit(dataDir, rest) },

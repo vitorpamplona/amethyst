@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.actions.RelayGroupLivekit
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupDirectory
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupRead
@@ -53,6 +54,7 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 
 /**
  * Read verbs for relay groups: the user's joined list (kind 10009), a relay's
@@ -393,6 +395,44 @@ object RelayGroupReadCommands {
             Output.emit(target.fields() + mapOf("verified" to state.verified) + roster(ctx, state, names, timeoutMs, keys))
             0
         }
+
+    /**
+     * `relaygroup talk ADDRESS`: the group's LiveKit room, for whoever the relay lets in. The token
+     * is only ever the result, never part of an error.
+     */
+    suspend fun talk(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val group = GroupArg.read(args, "relaygroup talk ${GroupArg.USAGE} [--timeout S]")
+        val timeoutMs = args.timeoutMs(8)
+        args.rejectUnknown()
+
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            return group.on(ctx) { target ->
+                val state =
+                    when (val read = readGroup(ctx, target, timeoutMs, metadataOnly = true)) {
+                        is RelayGroupRead.Found -> read.state
+                        is RelayGroupRead.Missing -> return@on Output.error("not_found", "no group ${target.id} found on ${target.relay.url}")
+                        is RelayGroupRead.Unverified -> return@on unverified(target, read)
+                        is RelayGroupRead.Failed -> return@on read.failure.report(target.relay, "the group ${target.id}")
+                    }
+                if (state.metadata?.hasLivekit() != true) return@on Output.error("no_livekit", "the group ${target.id} has no audio/video room (its admins turn one on with `relaygroup edit --livekit`)")
+                val access =
+                    try {
+                        RelayGroupLivekit(ctx.okhttp).access(target.relay, target.id, ctx.signer)
+                    } catch (e: RelayGroupLivekit.Refused) {
+                        return@on Output.error("livekit_refused", e.message.orEmpty())
+                    } catch (e: IOException) {
+                        return@on Output.error("fetch_failed", "could not reach ${target.relay.url}: ${e.message}")
+                    }
+                Output.emit(target.fields() + mapOf("server_url" to access.serverUrl, "token" to access.token, "join_url" to access.joinUrl))
+                0
+            }
+        }
+    }
 
     /** Reads the group the arguments name and runs [show] on it, or reports why there is nothing to show. */
     private suspend fun withGroup(
