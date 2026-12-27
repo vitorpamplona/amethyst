@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.geocaches.create
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
+import com.vitorpamplona.amethyst.commons.geocaches.actions.GeocacheTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
@@ -42,8 +43,6 @@ import com.vitorpamplona.quartz.nipCCGeocaching.listing.tags.CacheSize
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.tags.CacheType
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.tags.TypeModifier
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 
 /**
  * The cache composer's state.
@@ -202,40 +201,37 @@ class NewGeocacheViewModel : ViewModel() {
         }
     }
 
-    @OptIn(ExperimentalUuidApi::class)
     suspend fun publish(): Boolean {
         if (!isValid()) return false
 
         isPublishing.value = true
         try {
+            // The newest version we hold: an edit keeps what the form doesn't show, such as the
+            // archived mark, the locked-in first finder and the relays finders already log on.
+            val original = editAddress?.let { LocalCache.addressables.get(it)?.event as? GeocacheListingEvent }
             val template =
-                GeocacheListingEvent.build(
-                    name = name.value.trim(),
-                    description = description.value.trim(),
-                    geohash = geohash.value.trim(),
-                    difficulty = difficulty.value,
-                    terrain = terrain.value,
-                    size = size.value,
-                    type = type.value,
-                    modifiers = modifiers.toList(),
-                    // The builder scrambles on the way out. Passing the plaintext when the author
-                    // asked for no scrambling would double-apply it, so the already-previewed
-                    // form is un-rotated once here to cancel that out.
-                    hint =
-                        hint.value
-                            .trim()
-                            .ifBlank { null }
-                            ?.let { if (scrambleHint.value) it else rot13(it) },
-                    mission = mission.value.trim().ifBlank { null },
-                    verificationPubKey = generatedPublicKey,
-                    images = images.toList().ifEmpty { null },
-                    // Where finders should log. The owner's own outbox is the honest default: it is
-                    // where they will be reading the thread from.
-                    relays =
-                        account.outboxRelays.flow.value
-                            .toList()
-                            .ifEmpty { null },
-                    dTag = editAddress?.dTag ?: Uuid.random().toString(),
+                GeocacheTemplates.listing(
+                    GeocacheTemplates.Listing(
+                        name = name.value,
+                        description = description.value,
+                        geohash = geohash.value,
+                        difficulty = difficulty.value,
+                        terrain = terrain.value,
+                        size = size.value,
+                        type = type.value,
+                        modifiers = modifiers.toList(),
+                        hint = hint.value,
+                        scrambleHint = scrambleHint.value,
+                        mission = mission.value,
+                        verificationKey = generatedPublicKey,
+                        images = images.toList(),
+                        // Where finders should log. The owner's own outbox is the honest default: it is
+                        // where they will be reading the thread from.
+                        logRelays =
+                            account.outboxRelays.flow.value
+                                .toList(),
+                    ),
+                    original,
                 )
 
             return runCatchingCancellable { account.signAndComputeBroadcast(template) }.isSuccess

@@ -23,6 +23,9 @@ package com.vitorpamplona.amethyst.commons.geocaches.log
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
+import com.vitorpamplona.amethyst.commons.geocaches.actions.GeocacheFindProof
+import com.vitorpamplona.amethyst.commons.geocaches.actions.GeocacheProof
+import com.vitorpamplona.amethyst.commons.geocaches.actions.GeocacheTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
@@ -31,18 +34,10 @@ import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
 import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
-import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
-import com.vitorpamplona.quartz.nip19Bech32.decodePrivateKeyAsHexOrNull
-import com.vitorpamplona.quartz.nipCCGeocaching.foundLog.GeocacheFoundLogEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.verification.GeocacheVerificationEvent
-import com.vitorpamplona.quartz.nipCCGeocaching.verification.GeocacheVerificationValidator
-import com.vitorpamplona.quartz.utils.Hex
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** What the scanned code turned out to be. Each state is a different sentence to the user. */
 enum class ScanOutcome {
@@ -53,8 +48,8 @@ enum class ScanOutcome {
 }
 
 /**
- * The found-log composer's state, and the one place in Amethyst that handles a geocache
- * verification secret.
+ * The found-log composer's state. The verification secret it is handed goes straight to
+ * [GeocacheFindProof], which is the one place in Amethyst that handles it.
  *
  * The threat model is worth stating because it is unusual: the key arrives by pointing a camera
  * at an object in the physical world, which means it is attacker-controlled input that the user
@@ -62,7 +57,7 @@ enum class ScanOutcome {
  *
  * - it is parsed defensively (hex or nsec, exactly 32 bytes, non-zero) before it touches crypto;
  * - it is used for exactly one signature, on [Dispatchers.Default], through a throwaway
- *   [NostrSignerInternal] that is not retained anywhere;
+ *   signer that is not retained anywhere;
  * - it is never written to state, never logged, never persisted, and the local reference is
  *   dropped as soon as the 7517 exists;
  * - the resulting 7517 is validated against the listing before it is shown as proof, so a code
@@ -112,74 +107,27 @@ class LogGeocacheFindViewModel : ViewModel() {
      */
     suspend fun consumeScannedCode(scanned: String?) {
         val listing = listing()
-        val address = cacheAddress
-        if (listing == null || address == null) {
+        if (listing == null) {
             scanOutcome.value = ScanOutcome.NOT_A_KEY
             return
         }
 
-        val privKeyHex = parsePrivateKey(scanned)
-        if (privKeyHex == null) {
-            scanOutcome.value = ScanOutcome.NOT_A_KEY
-            return
-        }
-
-        val me = account.userProfile().pubkeyHex
-
-        val signed =
-            withContext(Dispatchers.Default) {
-                runCatchingCancellable {
-                    // Scoped to this block so the signer — and the key inside it — becomes
-                    // garbage the moment the signature exists.
-                    val ephemeral = NostrSignerInternal(KeyPair(Hex.decode(privKeyHex)))
-                    ephemeral.sign(
-                        GeocacheVerificationEvent.build(
-                            finderPubKey = me,
-                            cache = address,
-                            relayHint = listing.logRelays().firstOrNull(),
-                        ),
-                    )
-                }.getOrNull()
+        when (val proof = GeocacheFindProof.prove(scanned, listing, account.userProfile().pubkeyHex)) {
+            is GeocacheProof.Verified -> {
+                verification = proof.event
+                scanOutcome.value = ScanOutcome.VERIFIED
             }
 
-        if (signed == null) {
-            scanOutcome.value = ScanOutcome.NOT_A_KEY
-            return
+            // The signature is only proof if it holds up against *this* listing.
+            GeocacheProof.WrongCache -> {
+                verification = null
+                scanOutcome.value = ScanOutcome.WRONG_CACHE
+            }
+
+            GeocacheProof.NotAKey -> {
+                scanOutcome.value = ScanOutcome.NOT_A_KEY
+            }
         }
-
-        // The signature is only proof if it holds up against *this* listing. A code from
-        // another cache signs perfectly well and is still worthless here.
-        if (!GeocacheVerificationValidator.isValid(signed, listing, me)) {
-            verification = null
-            scanOutcome.value = ScanOutcome.WRONG_CACHE
-            return
-        }
-
-        verification = signed
-        scanOutcome.value = ScanOutcome.VERIFIED
-    }
-
-    /**
-     * Accepts the two forms a cache owner might print: raw 64-character hex, or an `nsec`.
-     *
-     * The length check is explicit because [Hex.isHex64] only validates the alphabet, and the
-     * all-zero scalar is rejected because it is not a valid secp256k1 private key — the curve
-     * library's behaviour on it is not something to find out at signing time.
-     */
-    private fun parsePrivateKey(scanned: String?): HexKey? {
-        val trimmed = scanned?.trim()?.ifBlank { null } ?: return null
-
-        val hex =
-            when {
-                trimmed.startsWith("nsec") -> runCatching { decodePrivateKeyAsHexOrNull(trimmed) }.getOrNull()
-                trimmed.length == 64 && Hex.isHex64(trimmed) -> trimmed
-                else -> null
-            } ?: return null
-
-        if (hex.length != 64 || !Hex.isHex64(hex)) return null
-        if (hex.all { it == '0' }) return null
-
-        return hex
     }
 
     suspend fun uploadImage(
@@ -219,29 +167,11 @@ class LogGeocacheFindViewModel : ViewModel() {
      */
     suspend fun publish(): Boolean {
         val listing = listing() ?: return false
-        val address = cacheAddress ?: return false
         if (!isValid()) return false
 
         isPublishing.value = true
         try {
-            val body =
-                buildString {
-                    append(message.value.trim())
-                    val answer = missionAnswer.value.trim()
-                    if (answer.isNotEmpty()) {
-                        if (isNotEmpty()) append("\n\n")
-                        append(answer)
-                    }
-                }
-
-            val template =
-                GeocacheFoundLogEvent.build(
-                    message = body,
-                    cache = address,
-                    relayHint = listing.logRelays().firstOrNull(),
-                    verification = verification,
-                    images = images.toList().ifEmpty { null },
-                )
+            val template = GeocacheTemplates.found(listing, message.value, missionAnswer.value, verification, images.toList())
 
             // The cache names where finders should log. Honouring that is what keeps the
             // thread together for someone reading the cache on a different relay set.

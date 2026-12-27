@@ -108,3 +108,59 @@ private fun filterChessByFollows(
         val authors = filter.authors
         if (authors.isNullOrEmpty()) null else chessFilter(relay, since?.get(relay)?.time ?: defaultSince, authors.sorted())
     }
+
+/** The games [me] is in: the messages they wrote, on [outbox], and the games and challenges sent to them, on [inbox]. */
+fun filterMyChessGames(
+    me: HexKey,
+    outbox: Set<NormalizedRelayUrl>,
+    inbox: Set<NormalizedRelayUrl>,
+    since: SincePerRelayMap?,
+): List<RelayBasedFilter> {
+    val authored =
+        outbox.map {
+            RelayBasedFilter(
+                relay = it,
+                filter =
+                    ExplainedFilter(
+                        purpose = SubPurpose.GAMES,
+                        purposeDetail = "My chess games",
+                        authors = listOf(me),
+                        kinds = listOf(JesterEvent.KIND),
+                        limit = 500,
+                        since = since?.get(it)?.time,
+                    ),
+            )
+        }
+
+    val challenged =
+        inbox.map {
+            RelayBasedFilter(
+                relay = it,
+                filter =
+                    ExplainedFilter(
+                        purpose = SubPurpose.GAMES,
+                        purposeDetail = "Chess games with me",
+                        kinds = listOf(JesterEvent.KIND),
+                        tags = mapOf("p" to listOf(me)),
+                        limit = 500,
+                        since = since?.get(it)?.time,
+                    ),
+            )
+        } +
+            inbox.map {
+                RelayBasedFilter(
+                    relay = it,
+                    filter =
+                        ExplainedFilter(
+                            purpose = SubPurpose.GAMES,
+                            purposeDetail = "Chess challenges to me",
+                            kinds = listOf(JesterEvent.KIND),
+                            tags = mapOf("e" to listOf(JesterProtocol.privateStartRef(me))),
+                            limit = 100,
+                            since = since?.get(it)?.time,
+                        ),
+                )
+            }
+
+    return authored + challenged
+}

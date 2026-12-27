@@ -208,6 +208,52 @@ sealed interface RenderedDetails {
         val image: String?,
         val publishedAt: Long?,
     ) : RenderedDetails
+
+    /** A NIP-88 poll, or a zap poll (kind 6969) when [zaps]. */
+    data class Poll(
+        /** Code to label, in the poll's order. */
+        val options: List<Pair<String, String>>,
+        val multipleChoice: Boolean,
+        val endsAt: Long?,
+        val zaps: Boolean = false,
+        val minSats: Long? = null,
+        val maxSats: Long? = null,
+    ) : RenderedDetails
+
+    /** A NIP-52 calendar event. Its times are `YYYY-MM-DD` dates when [allDay], else unix seconds. */
+    data class Appointment(
+        val allDay: Boolean,
+        val start: String?,
+        val end: String?,
+        val timeZone: String?,
+        val locations: List<String>,
+        val participants: List<HexKey>,
+    ) : RenderedDetails
+
+    data class Calendar(
+        val appointments: List<String>,
+    ) : RenderedDetails
+
+    /** The [hint] is as its owner wrote it, usually ROT13, so reading a cache never spoils it. */
+    data class Geocache(
+        val geohash: String?,
+        val difficulty: Int?,
+        val terrain: Int?,
+        val size: String?,
+        val type: String?,
+        val archived: Boolean,
+        val hint: String?,
+    ) : RenderedDetails
+
+    /** A NIP-53 live stream or audio room. */
+    data class LiveActivity(
+        val status: String?,
+        val starts: Long?,
+        val url: String?,
+        val image: String?,
+        /** Key to role. */
+        val participants: List<Pair<HexKey, String?>>,
+    ) : RenderedDetails
 }
 
 data class RelayEntry(

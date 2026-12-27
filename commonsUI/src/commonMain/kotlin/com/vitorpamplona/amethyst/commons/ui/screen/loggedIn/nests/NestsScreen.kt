@@ -36,6 +36,7 @@ import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.nests.actions.DEFAULT_NEST_SERVER
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.nest_create_fab
 import com.vitorpamplona.amethyst.commons.resources.nest_no_server_body
@@ -54,7 +55,6 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.FabBottomBarP
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.create.CreateNestSheet
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.create.CreateNestViewModel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.datasource.NestsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -144,7 +144,7 @@ fun NestsScreen(
 
     if (showSetupDialog) {
         SetUpAudioServerDialog(
-            defaultUrl = CreateNestViewModel.DEFAULT_ENDPOINT_URL,
+            defaultUrl = DEFAULT_NEST_SERVER.relay,
             onDismiss = { showSetupDialog = false },
             onConfirm = {
                 showSetupDialog = false
@@ -160,8 +160,8 @@ fun NestsScreen(
                             listOf(
                                 com.vitorpamplona.quartz.nip53LiveActivities.nestsServers
                                     .NestsServer(
-                                        relay = CreateNestViewModel.DEFAULT_ENDPOINT_URL,
-                                        auth = CreateNestViewModel.DEFAULT_SERVICE_URL,
+                                        relay = DEFAULT_NEST_SERVER.relay,
+                                        auth = DEFAULT_NEST_SERVER.auth,
                                     ),
                             ),
                         )

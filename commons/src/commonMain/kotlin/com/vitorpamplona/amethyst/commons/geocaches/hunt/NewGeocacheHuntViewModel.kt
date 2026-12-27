@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.geocaches.hunt
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
+import com.vitorpamplona.amethyst.commons.geocaches.actions.GeocacheHuntTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -30,8 +31,6 @@ import com.vitorpamplona.quartz.nipCCGeocaching.curation.GeocacheCurationListEve
 import com.vitorpamplona.quartz.nipCCGeocaching.curation.tags.ListTheme
 import com.vitorpamplona.quartz.nipCCGeocaching.curation.tags.MapStyle
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 
 /**
  * The hunt composer's state.
@@ -98,21 +97,24 @@ class NewGeocacheHuntViewModel : ViewModel() {
 
     fun isValid() = title.value.isNotBlank() && caches.isNotEmpty()
 
-    @OptIn(ExperimentalUuidApi::class)
     suspend fun publish(): Boolean {
         if (!isValid()) return false
 
         isPublishing.value = true
         try {
+            // The newest version we hold, so an edit keeps what the form doesn't show.
+            val original = editAddress?.let { LocalCache.addressables.get(it)?.event as? GeocacheCurationListEvent }
             val template =
-                GeocacheCurationListEvent.build(
-                    title = title.value.trim(),
-                    geocaches = caches.toList(),
-                    description = description.value.trim().ifBlank { null },
-                    image = bannerUrl.value.trim().ifBlank { null },
-                    theme = theme.value,
-                    mapStyle = mapStyle.value,
-                    dTag = editAddress?.dTag ?: Uuid.random().toString(),
+                GeocacheHuntTemplates.hunt(
+                    GeocacheHuntTemplates.Hunt(
+                        title = title.value,
+                        caches = caches.toList(),
+                        description = description.value,
+                        imageUrl = bannerUrl.value,
+                        theme = theme.value,
+                        mapStyle = mapStyle.value,
+                    ),
+                    original,
                 )
 
             return runCatchingCancellable { account.signAndComputeBroadcast(template) }.isSuccess

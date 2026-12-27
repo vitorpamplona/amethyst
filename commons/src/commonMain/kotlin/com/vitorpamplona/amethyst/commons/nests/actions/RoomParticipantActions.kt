@@ -20,13 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.nests.actions
 
+import com.vitorpamplona.quartz.experimental.nests.admin.AdminCommandEvent
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip01Core.signers.update
+import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
-import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.endpoint
-import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.image
-import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.participants
-import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.relays
-import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.summary
+import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.status
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.tags.StatusTag
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.tags.ParticipantTag
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.tags.ROLE
@@ -43,7 +42,7 @@ import com.vitorpamplona.quartz.utils.TimeUtils
  * [NestTemplates.edit]).
  *
  * Risk-mitigation: each builder reads ALL participants from
- * [original] and rebuilds the list with one row mutated; never
+ * [original] and writes the list back with one row changed; never
  * passes a smaller list. A future "remove ghost participants"
  * refactor needs to live elsewhere — these builders never
  * silently drop anyone.
@@ -71,15 +70,13 @@ object RoomParticipantActions {
             return null
         }
 
-        val mutated =
+        return republish(original) { rows ->
             if (targetExisting != null) {
-                all.map {
-                    if (it.pubKey == targetPubkey) it.copy(role = newRole.code) else it
-                }
+                rows.map { if (it.getOrNull(1) == targetPubkey) withRole(targetExisting, newRole) else it }
             } else {
-                all + ParticipantTag(targetPubkey, null, newRole.code, null)
+                rows.plusElement(ParticipantTag.assemble(targetPubkey, null, newRole.code, null))
             }
-        return rebuild(original, mutated, original.status() ?: StatusTag.STATUS.LIVE)
+        }
     }
 
     /**
@@ -119,20 +116,23 @@ object RoomParticipantActions {
         val all = original.participants()
         val target = all.firstOrNull { it.pubKey == targetPubkey } ?: return null
         if (target.role.equals(ROLE.HOST.code, ignoreCase = true)) return null
-        val remaining = all.filterNot { it.pubKey == targetPubkey }
-        return rebuild(original, remaining, original.status() ?: StatusTag.STATUS.LIVE)
+        return republish(original) { rows -> rows.filterNot { it.getOrNull(1) == targetPubkey } }
     }
 
-    private fun rebuild(
-        original: MeetingSpaceEvent,
-        participants: List<ParticipantTag>,
-        status: StatusTag.STATUS,
-    ): EventTemplate<MeetingSpaceEvent> {
-        val host =
-            participants.firstOrNull { it.role.equals(ROLE.HOST.code, ignoreCase = true) }
-                ?: ParticipantTag(original.pubKey, null, ROLE.HOST.code, null)
-        val others = participants.filterNot { it.pubKey == host.pubKey }
+    private fun withRole(
+        row: ParticipantTag,
+        role: ROLE,
+    ) = ParticipantTag.assemble(row.pubKey, row.relayHint?.url, role.code, row.proof)
 
+    /**
+     * [original] with its `p` rows changed by [mutate] and every other tag as it was. That includes
+     * its `relays`: without them the new version goes only to the host's outbox, and a listener on
+     * the room's own relays never sees their role grant.
+     */
+    private fun republish(
+        original: MeetingSpaceEvent,
+        mutate: (List<Array<String>>) -> List<Array<String>>,
+    ): EventTemplate<MeetingSpaceEvent> {
         // Creating a room then immediately promoting in the same wall-clock
         // second produced the dreaded silent-no-op: both versions carried the
         // same createdAt and the tie-break picked one at random.
@@ -142,27 +142,29 @@ object RoomParticipantActions {
         // derived from the one event being acted on, so it runs at most a second
         // ahead of the clock and cannot drift the way a repeated republish does.
         val nextCreatedAt = TimeUtils.nextCreatedAt(original.createdAt, TimeUtils.now())
+        val rows = mutate(original.tags.filter { it.isNotEmpty() && it[0] == ParticipantTag.TAG_NAME })
+        val hasHost = original.participants().any { it.role.equals(ROLE.HOST.code, ignoreCase = true) }
 
-        return MeetingSpaceEvent.build(
-            room = original.room().orEmpty(),
-            status = status,
-            service = original.service().orEmpty(),
-            host = host,
-            dTag = original.dTag(),
-            createdAt = nextCreatedAt,
-        ) {
-            original.endpoint()?.let { endpoint(it) }
-            original.summary()?.takeIf { it.isNotBlank() }?.let { summary(it) }
-            original.image()?.takeIf { it.isNotBlank() }?.let { image(it) }
-            // Preserve the room's `relays` tag — without it, the
-            // republished kind-30312 fans out only to the host's
-            // outbox, never reaching the room's own relay set
-            // (e.g. nostrnests's fixed five reads). The audience
-            // member would then never see their role grant and
-            // wouldn't appear on stage for any other participant
-            // listening on those relays.
-            original.relays().takeIf { it.isNotEmpty() }?.let { relays(it) }
-            if (others.isNotEmpty()) participants(others)
+        return original.update(nextCreatedAt) {
+            status(original.status() ?: StatusTag.STATUS.LIVE)
+            remove(ParticipantTag.TAG_NAME)
+            if (!hasHost) add(ParticipantTag.assemble(original.pubKey, null, ROLE.HOST.code, null))
+            addAll(if (hasHost) rows else rows.filterNot { it.getOrNull(1) == original.pubKey })
         }
     }
+
+    /**
+     * The host's order that [targetPubkey] leave the audio (kind 4312). A participant also has to
+     * come off the room event: [removeParticipant].
+     */
+    fun kick(
+        room: MeetingSpaceEvent,
+        targetPubkey: String,
+    ): EventTemplate<AdminCommandEvent> = AdminCommandEvent.kick(ATag(room.address()), targetPubkey)
+
+    /** The host's order that [targetPubkey]'s client mute itself (kind 4312). */
+    fun forceMute(
+        room: MeetingSpaceEvent,
+        targetPubkey: String,
+    ): EventTemplate<AdminCommandEvent> = AdminCommandEvent.forceMute(ATag(room.address()), targetPubkey)
 }

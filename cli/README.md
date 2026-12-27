@@ -254,6 +254,8 @@ Army-knife verbs that operate purely on their arguments. They never touch
 | `amy nip05 resolve ID` | The pubkey and relays `name@domain` points at. |
 | `amy cyberspace coord\|region COORD_HEX` / `hint\|open\|sweep [EVENT\|-]` | Cyberspace places: decode a coordinate, derive a region key, read a bag's hint, open or sweep it. |
 | `amy --version` / `amy help [CMD…]` / `amy CMD --help` | amy's version; one command's full usage. None of them needs an account. |
+| `amy namecoin test [--server …] [--name d/NAME]` | Connect to each server and report the time, TLS version and certificate; exit 1 when none answers. |
+| `amy namecoin settings` / `amy namecoin settings set enabled\|backend\|servers\|core\|fallback-custom\|fallback-default VALUE` / `amy namecoin settings reset` | The apps' Namecoin settings, used by `resolve` and by every USER given as `name@domain.bit`. |
 | `amy relay info URL` | Fetch and print a relay's NIP-11 information document. |
 
 ### Remote signing (NIP-46 bunker)
@@ -453,11 +455,26 @@ event from `amy` and one from the app match tag for tag. Each accepts `[--relay 
 | `amy badge accept AWARD` / `amy badge unaccept AWARD` | Add an award to (or take it off) your profile badges list. |
 | `amy community define --d ID --name N [--description D] [--image URL] [--rules R] [--moderators USER,USER] [--community-relays URL,URL]` | Define or edit a NIP-72 kind:34550 community. |
 | `amy community approve COMMUNITY EVENT` | A moderator approves a post (kind:4550), sent to the community's relays and the author's inbox. |
+| `amy calendar list [SCOPE] [--upcoming\|--calendars] [--limit N]` | The Calendars screen: events (kinds 31922/31923), or calendars (31924) with `--calendars`. `SCOPE` is `--mine`, `--following` (default), `--global`, `--author USER`, `--hashtag T` or `--geohash G`. |
+| `amy calendar show APPOINTMENT\|CALENDAR` / `amy calendar rsvps APPOINTMENT` / `amy calendar going [--mine] [--within MIN]` | One event with who answered, or a calendar with its events; the answers alone; the upcoming events your follows (or you, with `--mine`) are going to, optionally only those starting within MIN minutes. |
+| `amy calendar export APPOINTMENT\|CALENDAR [--out FILE]` | The same `.ics` the app exports. |
+| `amy calendar event create --title T --start WHEN […]` / `amy calendar event edit APPOINTMENT […]` | Publish an event, or change only the flags given. `WHEN` is `YYYY-MM-DD` (all day), unix seconds, or a date and time in `--tz`. |
+| `amy calendar create --title T [--description D] [--events A,…]` / `amy calendar edit CALENDAR […]` | Your calendars. |
 | `amy calendar rsvp APPOINTMENT accepted\|declined\|tentative [--note TEXT]` | RSVP (kind:31925) to a NIP-52 appointment. |
 | `amy calendar add\|remove CALENDAR APPOINTMENT` | Add an appointment to (or remove it from) one of your calendars. |
+| `amy geocache list [SCOPE] [--archived]` / `amy geocache show CACHE [--reveal]` | Caches (kind:37516), or one with its finds and logs. `--reveal` prints the hint in plain words. |
+| `amy geocache create --name N --geohash G […]` / `amy geocache edit CACHE […]` | Publish a cache, or change only the flags given. `--verification-key new` makes the key to print in the box and shows it once. |
+| `amy geocache found CACHE [MESSAGE] [--key NSEC] [--answer TEXT]` | Log a find (kind:7516); `--key` is the code printed in the box, which proves it. |
 | `amy geocache log CACHE dnf\|note\|maintenance MESSAGE` | A log comment on a geocache. |
-| `amy geocache archive CACHE` / `amy geocache lock-ftf CACHE` | Owner revisions: archive the cache, or lock in its first finder. |
-| `amy nest create\|edit\|close\|presence\|hand\|react\|role\|remove …` | NIP-53 audio rooms (kind:30312): the room, presence and hand raises (kind:10312), reactions, and the host's stage roles. `amy nest --help` lists the flags. |
+| `amy geocache archive\|unarchive CACHE` / `amy geocache lock-ftf CACHE` | Owner revisions: archive the cache or bring it back, or lock in its first finder. |
+| `amy geocache hunt list\|show\|create\|edit\|add\|remove\|move …` | Routes through caches (kind:37517). `amy geocache hunt --help` lists the flags. |
+| `amy nest watch ROOM [--timeout SECS]` | What happens in a room as it happens, one JSON object per line: chat, presence and hands, reactions, zaps, the host's commands. |
+| `amy nest list [SCOPE] [--status live\|planned\|ended]` / `amy nest show ROOM` | The Nests screen: rooms (kind:30312) with someone on stage first; or one room, who is in it and whose hand is up. |
+| `amy nest create\|edit\|close\|presence\|hand\|leave\|react …` | Host a room, or take part: presence and hand raises (kind:10312) and reactions. Only the host can edit or close it (`not_yours` otherwise). `amy nest --help` lists the flags. |
+| `amy nest role\|remove\|mute\|kick ROOM USER …` | The host sets a stage role or drops someone; the host or a moderator mutes or kicks (kind:4312). |
+| `amy nest chat send\|list ROOM …` | The room's chat, as `amy chat`. |
+| `amy nest servers [USER]` / `amy nest servers add RELAY_URL [AUTH_URL]` / `amy nest servers remove RELAY_URL` | The audio servers you saved (kind:10112); the first is where `nest create` opens rooms. |
+| `amy live list [SCOPE] [--status live\|planned\|ended]` / `amy live show STREAM [--top N]` / `amy live chat send\|list STREAM …` | Live streams (kind:30311): the app's list, one stream with its top zappers, and its chat. |
 | `amy relay-member list RELAY` | A NIP-43 relay's members and role definitions, only as signed by the relay's own NIP-11 `self` key, and whether you are one (`member`). |
 | `amy relay-member join RELAY CLAIM` / `amy relay-member leave RELAY` | NIP-43 membership requests to a relay. |
 | `amy wiki publish SLUG --title T [BODY\|-\|--file PATH] [--summary S] [--fork ARTICLE]` | A NIP-54 kind:30818 wiki article; the slug is normalized as the app does. |
@@ -468,11 +485,12 @@ event from `amy` and one from the app match tag for tag. Each accepts `[--relay 
 | `amy webbookmark save URL [--title T] [--topic A,B] [DESCRIPTION]` | A NIP-B0 kind:39701 web bookmark; saving a URL again edits it and keeps its first date. |
 | `amy report EVENT\|USER TYPE [REASON]` | A NIP-56 kind:1984 report of a note or of a user (USER as npub, nprofile or NIP-05; a hex id names an event). TYPE: `illegal`, `spam`, `impersonation`, `nudity`, `profanity`, `malware`, `harassment`, `violence`, `other`. |
 | `amy label EVENT HASHTAG` | A NIP-32 kind:1985 hashtag label on an event. |
-| `amy user-status show [USER] [--type T]` | A user's NIP-38 statuses. |
-| `amy user-status set TEXT [--type general\|music] [--url URL] [--emoji :code:=URL] [--expiration UNIX]` / `amy user-status clear [--type T]` | Your NIP-38 kind:30315 status. |
+| `amy user-status show [USER] [--type T]` | The current NIP-38 statuses of USER (yours by default), one per type; blank and expired ones are left out. |
+| `amy user-status set [TEXT] [--emoji :code:=URL] [--type general\|music] [--url URL] [--expiration UNIX\|30m\|12h\|7d]` / `amy user-status clear [--type T]` | Your NIP-38 kind:30315 status. `clear` publishes a blank one, then a deletion request for it, as the app does. |
 | `amy edit EVENT TEXT\|- [--summary WHY]` | A NIP-41 kind:1010 edit of a note; on someone else's note it is a proposal that notifies the author. |
-| `amy poll vote POLL OPTION[,OPTION]` | A NIP-88 kind:1018 vote; codes that are not the poll's options are dropped. Sent to the poll's relays and your outbox. |
-| `amy poll results POLL` | The count the app's poll card shows: votes per option (share of voters), who voted, the leader, and the votes NIP-88 does not count (late, backdated, ignored). Read from the poll's relays, its author's inbox and your outbox. |
+| `amy poll list [SCOPE] [--open\|--closed]` | Polls (kind:1068) and zap polls (kind:6969), newest first. |
+| `amy poll vote POLL OPTION[,OPTION]` | A NIP-88 kind:1018 vote. `OPTION` is an option's code, its text or its place from 1. Refused before publishing when it would not count: `poll_closed`, `own_poll`, an unknown option, or two options on a single-choice poll. Sent to the poll's relays and your outbox. A zap poll is voted on with `amy zap event POLL SATS --poll-option N`. |
+| `amy poll results POLL` | The count the app's poll card shows (works without an account): votes per option (share of voters), who voted, the leader, and the votes NIP-88 does not count (late, backdated, ignored). Read from the poll's relays, its author's inbox and your outbox. For a zap poll: sats, share and consensus per option, from receipts the Lightning provider signed. |
 | `amy dvm request DVM` | A NIP-90 kind:5300 content-discovery request, sent to the DVM's inbox (else where it was seen). |
 | `amy app recommend\|unrecommend APP` | Add or drop an app in your NIP-89 kind:31989 recommendations for each kind it handles. |
 | `amy bookmark add\|remove EVENT [--private]` | Your NIP-51 kind:10003 bookmarks (an addressable event is bookmarked by address). |
@@ -493,11 +511,15 @@ alias of `--d`; `--d` selects a named site/napplet, else the root one.
 | `amy nsite serve AUTHOR [--d ID] [--port N] [--server URL[,URL]] [--relay URL[,URL]] [--timeout SECS]` | Fetch the manifest and serve it over a local HTTP server (sha256-verified per request) so you can open it in a browser. |
 | `amy nsite list AUTHOR [--relay URL[,URL]] [--timeout SECS]` | Enumerate an author's sites: the root and every named one, latest per identifier. |
 | `amy napplet fetch AUTHOR [--d ID] [--path P] …` | Verify the single `/index.html` artifact against the signed `x` hash and report required `R` and optional `O` domains. `--snapshot EVENT-ID` pins a kind:5129 immutable snapshot by event id. |
+| `amy releases apps [SCOPE]` / `amy releases list APP` / `amy releases latest APP [--version V]` | Apps published on Nostr (NIP-82), an app's releases, and one release with its notes and files. Only releases signed by the publisher or someone the app credits count. |
+| `amy releases download APP [--version V] [--asset ID\|FILENAME\|PLATFORM] [--out FILE\|DIR] [--force]` | The file for this machine, or the one named. Kept only when its SHA-256 is the signed one (`hash_mismatch` otherwise). |
 | `amy releases publish DIR --version X.Y.Z [--only desktop\|android\|flatpak] [--listing] [--zapstore-yaml F] [--blossom URL] [--android-flavor googleplay\|fdroid] [--android-abis A[,A]\|all] [--notes-file F] [--url-base URL] [--relay URL[,URL]] [--dry-run] [--any-key]` | Publish a release on Nostr (NIP-82) for every app with files in DIR: the `amethyst-desktop-<version>-*` files for the desktop app's updater, and the APKs for Zapstore, tag for tag as `zsp` did (checked with apksig; `version_code`, SDK range, ABIs, `apk_certificate_hash`, `variant`, `supported_nip` from `zapstore.yaml`), and the `linux-*.flatpak` bundles for Orchard (0.2+), each checked by the ref in its header and named by URL and sha256. One signed kind:3063 asset per file and the kind:30063 release naming them; `--listing` adds the kind:32267 app; `--blossom` mirrors the APKs and the listing's images. Publishes to the signer's NIP-65 write relays (read fresh) plus the relay each store reads; `--relay` replaces both. Refuses any key but Amethyst's unless `--any-key`; `--dry-run` signs and prints, uploading nothing. |
-| `amy chess challenge [--opponent USER] [--color white\|black] [--relay URL …]` | Open a Jester (kind:30) chess game, or challenge USER directly (filed under jesterui's private reference and `p`-tagged); prints `game_id`. |
-| `amy chess show GAME_ID` | The game as the app sees it: `white`, `black`, `my_color`, `status` (`open`/`in_progress`/`finished`), `result`, `termination`, `to_move`, `your_turn`, `plies`, `moves`, `fen`, `draw_offered_by` (the colour whose draw offer stands), `claimable_at` (when you may claim a game your opponent stopped playing). |
+| `amy chess list [--mine\|--following\|--global\|--author USER] [--open] [--my-turn]` | Games, latest move first (yours by default): who plays, whose turn, result. |
+| `amy chess challenge [--opponent USER] [--color white\|black\|random] [--relay URL …]` | Open a Jester (kind:30) chess game, or challenge USER directly (filed under jesterui's private reference and `p`-tagged); prints `game_id`. |
+| `amy chess show GAME_ID` | The game as the app sees it: `white`, `black`, `my_color`, `status` (`open`/`in_progress`/`finished`), `result`, `termination`, `to_move`, `your_turn`, `plies`, `moves`, `legal_moves`, `fen`, `last_activity`, `draw_offered_by` (the colour whose draw offer stands), `claimable_at` (when you may claim a game your opponent stopped playing). GAME_ID is a hex id, `note1…` or `nevent1…`. Works without an account. |
 | `amy chess move GAME_ID FROM TO [--offer-draw]` / `amy chess resign GAME_ID` | Play a move (`e2 e4`; promote with `e7 e8q`), optionally offering a draw with it, or resign, built by the same commons code as the app's board. A move on an open seat takes it. |
 | `amy chess accept-draw GAME_ID` / `amy chess claim GAME_ID` | Accept the opponent's standing draw offer (a move declines it), or claim the game once your opponent has been silent on their move for three days. |
+| `amy chess await GAME_ID [--timeout SECS] [--poll-ms MS]` | Wait until it is your turn or the game is over, then print the game; exit 124 when neither comes in time (default 600 s). |
 | `amy chess play GAME_ID [--engine random\|minimax] [--depth N] [--seed N] [--max-plies N] [--think-ms MS] [--timeout SECS]` | A bot plays your side to the end (or `--max-plies`), waiting for each of its moves to come back from the relays. For testing the app against: see `cli/tests/chess/`. |
 | `amy napplet publish FILE-OR-DIR --server URL[,URL] --description D [--requires identity,relay,…] [--optional theme,…] [--d ID] [--relay URL[,URL]] [--title T] [--source URL] [--icon HASH --icon-mime MIME]` | Upload one self-contained `index.html` and publish its artifact hash, plain-text description and `R`/`O` domains (kind:15129 root / 35129 named). A directory must contain only that root file. |
 | `amy napplet serve AUTHOR [--d ID] [--port N] …` | Fetch the manifest and serve its hash-verified HTML artifact over local HTTP. |
@@ -1018,13 +1040,13 @@ The app's other public chats, on its own code: the chat composer's template
 (`tagChannelMessage` + `channelMessageTemplate`), its channel filters
 (`filterMessagesToPublicChat`, `…EphemeralChat`, `…LiveActivities`) and its
 channel model. CHANNEL is a NIP-28 channel (its kind-40 `nevent1…`/`note1…`/hex
-id), an ephemeral room `ROOM@wss://relay`, or a live activity (`naddr1…` or
-`30311:<pubkey>:<d>`).
+id), an ephemeral room `ROOM@wss://relay`, or a live stream or audio room
+(`naddr1…`, `30311:<pubkey>:<d>` or `30312:<pubkey>:<d>`).
 
 | Command | What it does |
 |---|---|
 | `amy chat send CHANNEL TEXT [--reply-to ID] [--cw REASON] [--expiration TS] [--pow BITS [--pow-timeout SECS]] [--relay URL[,URL…]] [--timeout S]` | Post a kind 42 / 23333 / 1311 as the composer does (mentions, `q`, custom emoji, the kind's reply shape) to the channel's relays, else the app's routing for it, mined at the account's PoW difficulty when `public_chat` is on (`--pow` overrides, `0` for none; exit 124 on `--pow-timeout`). `--relay` adds where to look for the channel. |
-| `amy chat list CHANNEL [--limit N] [--relay URL[,URL…]] [--timeout S]` | The newest messages, oldest first (default `--limit 50`), paged past a relay's per-REQ cap. Works without an account. |
+| `amy chat list CHANNEL [--limit N] [--activity] [--relay URL[,URL…]] [--timeout S]` | The newest messages, oldest first (default `--limit 50`), paged past a relay's per-REQ cap. `--activity` adds a live chat's zaps, raids and clips. Works without an account. |
 
 ### Which chat system?
 

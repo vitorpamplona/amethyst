@@ -25,11 +25,10 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.amethyst.commons.calendars.actions.CalendarTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
-import com.vitorpamplona.quartz.nip01Core.tags.aTag.aTags
 import com.vitorpamplona.quartz.nip52Calendar.appt.day.CalendarDateSlotEvent
 import com.vitorpamplona.quartz.nip52Calendar.appt.time.CalendarTimeSlotEvent
 import com.vitorpamplona.quartz.nip52Calendar.calendar.CalendarCollectionEvent
@@ -133,29 +132,10 @@ class NewCalendarCollectionViewModel : ViewModel() {
         if (!isValid()) return false
         isPublishing.value = true
         try {
-            val effectiveDTag = dTag
-            val selected = selectedAddresses.toList()
-            val parsedTitle = title.value.trim()
-            val parsedDescription = description.value.trim()
+            // The newest version we hold, so an edit keeps what the form doesn't show.
+            val original = loadedEvent?.let { LocalCache.addressables.get(it.address())?.event as? CalendarCollectionEvent ?: it }
 
-            account.signAndComputeBroadcast(
-                if (effectiveDTag != null) {
-                    CalendarCollectionEvent.build(
-                        title = parsedTitle,
-                        content = parsedDescription,
-                        dTag = effectiveDTag,
-                    ) {
-                        if (selected.isNotEmpty()) aTags(selected.map { ATag(it) })
-                    }
-                } else {
-                    CalendarCollectionEvent.build(
-                        title = parsedTitle,
-                        content = parsedDescription,
-                    ) {
-                        if (selected.isNotEmpty()) aTags(selected.map { ATag(it) })
-                    }
-                },
-            )
+            account.signAndComputeBroadcast(CalendarTemplates.calendar(title.value, description.value, selectedAddresses.toList(), original))
             return true
         } finally {
             isPublishing.value = false

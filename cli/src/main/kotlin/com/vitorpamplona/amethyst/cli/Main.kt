@@ -69,6 +69,7 @@ import com.vitorpamplona.amethyst.cli.commands.KeyCommands
 import com.vitorpamplona.amethyst.cli.commands.KeyPackageCommands
 import com.vitorpamplona.amethyst.cli.commands.KindCommand
 import com.vitorpamplona.amethyst.cli.commands.ListCommands
+import com.vitorpamplona.amethyst.cli.commands.LiveCommands
 import com.vitorpamplona.amethyst.cli.commands.LoginCommand
 import com.vitorpamplona.amethyst.cli.commands.LogoffCommand
 import com.vitorpamplona.amethyst.cli.commands.MarmotDevicesCommands
@@ -394,7 +395,6 @@ private suspend fun dispatch(argv: Array<String>): Int {
         "kind" -> return KindCommand.run(tail)
         "sno" -> return SnoCommands.dispatch(tail)
         "cyberspace" -> return CyberspaceCommands.dispatch(tail)
-        "namecoin" -> return NamecoinCommand.dispatch(tail)
         "account" -> return AccountCommands.dispatch(tail)
     }
 
@@ -662,6 +662,14 @@ private suspend fun dispatch(argv: Array<String>): Int {
             NestCommands.dispatch(dataDir, tail)
         }
 
+        "namecoin" -> {
+            NamecoinCommand.dispatch(dataDir, tail)
+        }
+
+        "live" -> {
+            LiveCommands.dispatch(dataDir, tail)
+        }
+
         "calendar" -> {
             CalendarCommands.dispatch(dataDir, tail)
         }
@@ -824,8 +832,8 @@ private fun printVerbList() {
         |  relays:      relay admin serve store
         |  trust:       trust graperank fof
         |  media/sites: blossom emoji nsite napplet podcast podcast20 git
-        |  content:     nest calendar geocache relay-member badge community article highlight wiki
-        |               goal workout classified music webbookmark report label user-status edit poll
+        |  content:     nest live calendar geocache relay-member badge community article highlight
+        |               wiki goal workout classified music webbookmark report label user-status edit poll
         |               dvm app bookmark pin list pack
         |  releases:    releases
         |  games:       chess
@@ -1011,8 +1019,10 @@ private fun printUsage() {
         |    <hint|open|sweep>          (§7.7), and opening or sweeping for a bag (§7.6)
         |  namecoin resolve IDENT       resolve a Namecoin identifier (.bit, d/, id/, alice@x.bit)
         |    [--server URL[,URL]]         to a Nostr pubkey + relays via the Namecoin blockchain
-        |    [--timeout SECS]             (no account, talks to ElectrumX over TLS)
+        |    [--timeout SECS]             (no account needed, talks to ElectrumX over TLS)
         |  namecoin servers             print the default ElectrumX server list
+        |  namecoin test [--server …]   connect to each server and say how it answered
+        |  namecoin settings [set …]    your servers or Namecoin Core, and whether lookups are on
         |
         |Identity:
         |  init [--nsec NSEC]           create or import a bare identity (no defaults published)
@@ -1258,9 +1268,15 @@ private fun printUsage() {
         |  podcast20 list [USER] [--limit N]            list a creator's metadata + episodes + trailers
         |
         |Content (built by the app's shared commons templates; `amy <cmd> --help` for each):
-        |  nest create|edit|close|presence|hand|react|role|remove   NIP-53 audio rooms
-        |  calendar rsvp|add|remove                     NIP-52 RSVPs and calendar membership
-        |  geocache log|archive|lock-ftf                geocache logs and owner revisions
+        |  nest list|show|watch|chat|create|edit|close        NIP-53 audio rooms: find, host and run them
+        |  nest presence|hand|leave|react               … take part in one
+        |  nest role|remove|mute|kick|servers           … its people, and your audio servers
+        |  live list|show|chat                          NIP-53 live streams
+        |  calendar list|show|rsvps|going|export        NIP-52 events and calendars
+        |  calendar event create|edit                   … publish or change an event
+        |  calendar create|edit|add|remove|rsvp         … your calendars and answers
+        |  geocache list|show|create|edit|found|log     geocaches: find, hide and log them
+        |  geocache archive|unarchive|lock-ftf|hunt     … the owner's changes, and routes
         |  badge define|award|accept|unaccept           NIP-58 badges
         |  community define|approve                     NIP-72 moderated communities
         |  article publish|edit|draft                   NIP-23 articles and NIP-37 drafts
@@ -1275,7 +1291,7 @@ private fun printUsage() {
         |  label EVENT HASHTAG                          a NIP-32 hashtag label
         |  user-status show|set|clear                   a NIP-38 user status
         |  edit EVENT TEXT                              a NIP-41 note edit (or proposal)
-        |  poll vote POLL OPTION[,OPTION]               a NIP-88 poll response
+        |  poll list|vote|results                       NIP-88 polls and zap polls
         |  dvm request DVM                              a NIP-90 content-discovery request
         |  app recommend|unrecommend APP                NIP-89 app recommendations
         |  bookmark add|remove EVENT [--private]        the NIP-51 bookmark list
@@ -1299,6 +1315,9 @@ private fun printUsage() {
         |        [--path P] …                            immutable snapshot by event id)
         |
         |Releases (NIP-82: the desktop app's updater, Zapstore and Orchard):
+        |  releases apps [SCOPE]                         apps published on Nostr
+        |  releases list|latest APP                      an app's releases, or the current one's files
+        |  releases download APP [--out FILE]            the file for this machine, hash-checked
         |  releases publish DIR --version X.Y.Z          sign + publish the release of every app with
         |        [--only desktop|android|flatpak]        files in DIR (desktop files; APKs as zsp
         |        [--listing] [--zapstore-yaml F]         does, apksig-checked; Flatpak bundles for
@@ -1308,11 +1327,15 @@ private fun printUsage() {
         |        [--relay URL[,URL]] [--dry-run] [--any-key]
         |
         |Chess (Jester kind:30, as the app plays it):
+        |  chess list [--open] [--my-turn]             your games, or --following, --global, --author
         |  chess challenge [--opponent USER]           open (or direct) a game; prints its game_id
-        |        [--color white|black]
+        |        [--color white|black|random]
         |  chess show GAME_ID                         players, moves, whose turn, result
         |  chess move GAME_ID FROM TO                 play a move (e2 e4; promote with e7 e8q)
+        |        [--offer-draw]
         |  chess resign GAME_ID                       resign a game you play
+        |  chess accept-draw|claim GAME_ID            take a draw offer; claim an abandoned game
+        |  chess await GAME_ID [--timeout SECS]       wait until it is your turn or the game ends
         |  chess play GAME_ID [--engine random|minimax] [--depth N] [--seed N]
         |        [--max-plies N] [--think-ms MS]      a bot plays your side until the game ends;
         |        [--timeout SECS]
@@ -1501,7 +1524,7 @@ private fun printUsage() {
         |
         |Public chats (NIP-28 channels, ephemeral rooms, live-activity chat, geohash cells):
         |  chat send CHANNEL TEXT [--reply-to ID]     post as the app's chat composer does
-        |  chat list CHANNEL [--limit N]              the newest messages
+        |  chat list CHANNEL [--limit N] [--activity] the newest messages
         |  geochat send GEOHASH TEXT [--as-self]      your per-cell identity, 8-bit PoW
         |  geochat listen|keys|nick …                 see `amy geochat --help`
         |

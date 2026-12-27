@@ -20,7 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.geocaches
 
+import com.vitorpamplona.amethyst.commons.geocaches.actions.GeocacheHuntTemplates
 import com.vitorpamplona.amethyst.commons.geocaches.actions.GeocacheTemplates
+import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nipCCGeocaching.curation.GeocacheCurationListEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -53,5 +56,74 @@ class GeocacheTemplatesTest {
     @Test
     fun noFirstToFindLockWithoutAFinder() {
         assertNull(GeocacheTemplates.lockFirstToFind(listing(), emptyList()))
+    }
+
+    private fun full(vararg extra: Array<String>) = listing(arrayOf("g", "ezs42e44y"), arrayOf("D", "2"), arrayOf("T", "3"), arrayOf("S", "small"), arrayOf("t", "traditional"), arrayOf("x-other", "kept"), *extra)
+
+    @Test
+    fun anEditKeepsTheArchiveMarkAndForeignTags() {
+        val cache = full(arrayOf("t", "archived"))
+        val template = GeocacheTemplates.listing(GeocacheTemplates.detailsOf(cache).copy(name = "Elm", difficulty = 5), cache, now = 1)
+        assertEquals(101, template.createdAt)
+        assertEquals("Elm", template.tags.single { it[0] == "name" }[1])
+        assertEquals("5", template.tags.single { it[0] == "D" }[1])
+        assertEquals("3", template.tags.single { it[0] == "T" }[1])
+        assertEquals(
+            setOf("traditional", "archived"),
+            template.tags
+                .filter { it[0] == "t" }
+                .map { it[1] }
+                .toSet(),
+        )
+        assertTrue(template.tags.any { it[0] == "x-other" })
+        assertEquals("Under the oak", template.content)
+    }
+
+    @Test
+    fun unarchivingTakesOnlyTheMarkOut() {
+        assertNull(GeocacheTemplates.unarchive(full()))
+        val back = assertNotNull(GeocacheTemplates.unarchive(full(arrayOf("t", "archived"))))
+        assertEquals(listOf("traditional"), back.tags.filter { it[0] == "t" }.map { it[1] })
+    }
+
+    @Test
+    fun aHintIsScrambledOnTheWireAndReadBackPlain() {
+        val new = GeocacheTemplates.listing(GeocacheTemplates.Listing(name = "Oak", description = "", geohash = "ezs42e44y", hint = "under the rock"))
+        val hint = new.tags.single { it[0] == "hint" }[1]
+        assertEquals("haqre gur ebpx", hint)
+        assertEquals("under the rock", GeocacheTemplates.detailsOf(full(arrayOf("hint", hint))).hint)
+    }
+
+    @Test
+    fun aCacheNeedsANameAndAPreciseSpot() {
+        val good = GeocacheTemplates.Listing(name = "Oak", description = "", geohash = "ezs42e44y")
+        assertNull(GeocacheTemplates.problem(good))
+        assertEquals(GeocacheTemplates.Problem.NO_NAME, GeocacheTemplates.problem(good.copy(name = " ")))
+        assertEquals(GeocacheTemplates.Problem.LOCATION_TOO_COARSE, GeocacheTemplates.problem(good.copy(geohash = "ez")))
+        assertEquals(GeocacheTemplates.Problem.NOT_A_GEOHASH, GeocacheTemplates.problem(good.copy(geohash = "aaaaaaaaa")))
+        assertEquals(GeocacheTemplates.Problem.RATING_OUT_OF_RANGE, GeocacheTemplates.problem(good.copy(terrain = 6)))
+    }
+
+    @Test
+    fun aHuntKeepsItsOrderHintsAndOtherReferences() {
+        fun cache(id: String) = Address(37516, owner, id)
+        val hunt =
+            GeocacheCurationListEvent(
+                "b".repeat(64),
+                owner,
+                100,
+                arrayOf(arrayOf("d", "h"), arrayOf("title", "Walk"), arrayOf("a", cache("a").toValue(), "wss://hint.example.com"), arrayOf("a", cache("b").toValue()), arrayOf("a", "30023:$owner:guide")),
+                "",
+                "0".repeat(128),
+            )
+        assertNull(GeocacheHuntTemplates.withCache(hunt, cache("a")))
+        assertNull(GeocacheHuntTemplates.withoutCache(hunt, cache("z")))
+        assertNull(GeocacheHuntTemplates.withCacheAt(hunt, cache("a"), 0))
+        val moved = assertNotNull(GeocacheHuntTemplates.withCacheAt(hunt, cache("a"), 5))
+        assertEquals(
+            listOf(listOf("a", cache("b").toValue()), listOf("a", cache("a").toValue(), "wss://hint.example.com"), listOf("a", "30023:$owner:guide")),
+            moved.tags.filter { it[0] == "a" }.map { it.toList() },
+        )
+        assertEquals(listOf(cache("b").toValue()), assertNotNull(GeocacheHuntTemplates.withoutCache(hunt, cache("a"))).tags.filter { it[0] == "a" && it[1].startsWith("37516") }.map { it[1] })
     }
 }

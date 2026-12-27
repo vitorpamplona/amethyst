@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.calendars.create
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
+import com.vitorpamplona.amethyst.commons.calendars.actions.CalendarTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip52Calendar.parseIsoDateToUnixSeconds
@@ -33,18 +34,8 @@ import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
 import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
-import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip52Calendar.appt.day.CalendarDateSlotEvent
 import com.vitorpamplona.quartz.nip52Calendar.appt.time.CalendarTimeSlotEvent
-import com.vitorpamplona.quartz.nip52Calendar.appt.day.image as dayImage
-import com.vitorpamplona.quartz.nip52Calendar.appt.day.locations as dayLocations
-import com.vitorpamplona.quartz.nip52Calendar.appt.day.participants as dayParticipants
-import com.vitorpamplona.quartz.nip52Calendar.appt.day.summary as daySummary
-import com.vitorpamplona.quartz.nip52Calendar.appt.time.image as timeImage
-import com.vitorpamplona.quartz.nip52Calendar.appt.time.locations as timeLocations
-import com.vitorpamplona.quartz.nip52Calendar.appt.time.participants as timeParticipants
-import com.vitorpamplona.quartz.nip52Calendar.appt.time.summary as timeSummary
 
 class NewCalendarEventViewModel : ViewModel() {
     private lateinit var account: Account
@@ -188,80 +179,37 @@ class NewCalendarEventViewModel : ViewModel() {
                     .split(',', '\n', ' ')
                     .map { it.trim().trimStart('#') }
                     .filter { it.isNotBlank() }
-            val parsedSummary = summary.value.trim().takeIf { it.isNotBlank() }
-            val parsedImage = imageUrl.value.trim().takeIf { it.isNotBlank() }
-            val parsedLocation = location.value.trim().takeIf { it.isNotBlank() }
-            val parsedParticipants = participants.map { PTag(it) }
-            val tzId = LocalClock.zoneId()
-            val targetDTag = editAddress?.dTag
+            // The newest version we hold, so an edit keeps what the form doesn't show.
+            val original = editAddress?.let { LocalCache.addressables.get(it)?.event }
+            val end = endSeconds.value.takeIf { it > 0L }
 
-            if (isAllDay.value) {
-                account.signAndComputeBroadcast(
-                    if (targetDTag != null) {
-                        CalendarDateSlotEvent.build(
-                            title = title.value.trim(),
-                            start = toIsoDate(startSeconds.value),
-                            end = endSeconds.value.takeIf { it > 0L }?.let { toIsoDate(it) },
-                            content = parsedSummary.orEmpty(),
-                            dTag = targetDTag,
-                        ) {
-                            parsedSummary?.let { daySummary(it) }
-                            parsedImage?.let { dayImage(it) }
-                            parsedLocation?.let { dayLocations(listOf(it)) }
-                            if (parsedHashtags.isNotEmpty()) hashtags(parsedHashtags)
-                            if (parsedParticipants.isNotEmpty()) dayParticipants(parsedParticipants)
-                        }
-                    } else {
-                        CalendarDateSlotEvent.build(
-                            title = title.value.trim(),
-                            start = toIsoDate(startSeconds.value),
-                            end = endSeconds.value.takeIf { it > 0L }?.let { toIsoDate(it) },
-                            content = parsedSummary.orEmpty(),
-                        ) {
-                            parsedSummary?.let { daySummary(it) }
-                            parsedImage?.let { dayImage(it) }
-                            parsedLocation?.let { dayLocations(listOf(it)) }
-                            if (parsedHashtags.isNotEmpty()) hashtags(parsedHashtags)
-                            if (parsedParticipants.isNotEmpty()) dayParticipants(parsedParticipants)
-                        }
-                    },
-                )
-            } else {
-                account.signAndComputeBroadcast(
-                    if (targetDTag != null) {
-                        CalendarTimeSlotEvent.build(
-                            title = title.value.trim(),
-                            start = startSeconds.value,
-                            end = endSeconds.value.takeIf { it > 0L },
-                            startTzId = tzId,
-                            endTzId = tzId,
-                            content = parsedSummary.orEmpty(),
-                            dTag = targetDTag,
-                        ) {
-                            parsedSummary?.let { timeSummary(it) }
-                            parsedImage?.let { timeImage(it) }
-                            parsedLocation?.let { timeLocations(listOf(it)) }
-                            if (parsedHashtags.isNotEmpty()) hashtags(parsedHashtags)
-                            if (parsedParticipants.isNotEmpty()) timeParticipants(parsedParticipants)
-                        }
-                    } else {
-                        CalendarTimeSlotEvent.build(
-                            title = title.value.trim(),
-                            start = startSeconds.value,
-                            end = endSeconds.value.takeIf { it > 0L },
-                            startTzId = tzId,
-                            endTzId = tzId,
-                            content = parsedSummary.orEmpty(),
-                        ) {
-                            parsedSummary?.let { timeSummary(it) }
-                            parsedImage?.let { timeImage(it) }
-                            parsedLocation?.let { timeLocations(listOf(it)) }
-                            if (parsedHashtags.isNotEmpty()) hashtags(parsedHashtags)
-                            if (parsedParticipants.isNotEmpty()) timeParticipants(parsedParticipants)
-                        }
-                    },
-                )
-            }
+            account.signAndComputeBroadcast(
+                CalendarTemplates.appointment(
+                    details =
+                        CalendarTemplates.Appointment(
+                            title = title.value,
+                            summary = summary.value,
+                            imageUrl = imageUrl.value,
+                            // The form edits the first location; an event may list more.
+                            locations =
+                                listOf(location.value) +
+                                    original
+                                        ?.let { CalendarTemplates.detailsOf(it) }
+                                        ?.locations
+                                        .orEmpty()
+                                        .drop(1),
+                            hashtags = parsedHashtags,
+                            participants = participants.toList(),
+                        ),
+                    schedule =
+                        if (isAllDay.value) {
+                            CalendarTemplates.Schedule.AllDay(toIsoDate(startSeconds.value), end?.let { toIsoDate(it) })
+                        } else {
+                            CalendarTemplates.Schedule.Timed(startSeconds.value, end, LocalClock.zoneId())
+                        },
+                    original = original,
+                ),
+            )
             return true
         } finally {
             isPublishing.value = false

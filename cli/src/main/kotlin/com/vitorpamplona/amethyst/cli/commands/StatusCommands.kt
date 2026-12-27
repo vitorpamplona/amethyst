@@ -25,17 +25,28 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.nip38UserStatuses.UserStatusAction
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip38UserStatus.UserStatusEvent
 import com.vitorpamplona.quartz.nip40Expiration.expiration
 import com.vitorpamplona.quartz.nip40Expiration.isExpired
+import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
- * `amy user-status set TEXT [--type general|music] [--url URL] [--expiration UNIX]` and
- * `amy user-status clear [--type T]` and `amy user-status show [USER]` — NIP-38 statuses through commons' [UserStatusAction] (the app's
+ * `amy user-status show [USER]`, `amy user-status set [TEXT] [--emoji E] [--type general|music] [--url URL] [--expiration UNIX]` and
+ * `amy user-status clear [--type T]` — NIP-38 statuses through commons' [UserStatusAction] (the app's
  * status editor), sent to your outbox.
  */
 object StatusCommands {
-    const val USAGE = "user-status set [TEXT] [--emoji E] [--type general|music] [--url URL] [--expiration UNIX] [--relay URL] | user-status clear [--type T] [--relay URL] | user-status show [USER] [--type T] [--relay URL]"
+    val USAGE: String =
+        """
+        |amy user-status — NIP-38 statuses (kind 30315)
+        |
+        |  user-status show [USER] [--type T]      someone's current statuses (yours without USER)
+        |  user-status set [TEXT] [--emoji E] [--type general|music] [--url URL] [--expiration UNIX|30m|12h|7d]
+        |  user-status clear [--type T]            blank it, and ask relays to delete the blank one
+        |
+        |--relay URL[,URL] overrides the relays.
+        """.trimMargin()
 
     suspend fun dispatch(
         dataDir: DataDir,
@@ -44,14 +55,73 @@ object StatusCommands {
         route(
             "user-status",
             tail,
-            "user-status <set|clear|show>",
+            "user-status <show|set|clear>",
             mapOf(
+                "show" to { rest -> show(dataDir, rest) },
                 "set" to { rest -> set(dataDir, rest) },
                 "clear" to { rest -> clear(dataDir, rest) },
-                "show" to { rest -> show(dataDir, rest) },
             ),
             help = USAGE,
         )
+
+    private suspend fun show(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val user = args.positionalOrNull(0)
+        val type = args.flag("type")
+        RawEventSupport.relayFlag(args)
+        args.rejectUnknown()
+        args.rejectExtraPositionals(1)
+        return Context.openOrAnonymous(dataDir).use { ctx ->
+            ctx.prepare()
+            if (user == null && ctx.anonymous) return@use Output.error("no_account", "user-status show USER")
+            val pubKey = user?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
+            val filter = Filter(kinds = listOf(UserStatusEvent.KIND), authors = listOf(pubKey))
+            val writeRelays =
+                ctx
+                    .relaysOf(pubKey)
+                    ?.allWriteRelaysNorm()
+                    .orEmpty()
+                    .toSet()
+            val asked = ctx.drainResult((RawEventSupport.queryTargets(ctx, args) + writeRelays).associateWith { listOf(filter) })
+            // A cleared status is deleted, blank version and all, so an old one may linger in the
+            // store: once a relay has answered, only what the relays still hold counts.
+            val held = asked.events.mapTo(HashSet()) { (_, event) -> event.id }
+            // One per type: the newest version, unless it is blank or has run out.
+            val statuses =
+                ctx.store
+                    .query<UserStatusEvent>(filter)
+                    .filter { !asked.anyRelayServed || it.id in held }
+                    .groupBy { it.dTag() }
+                    .map { (_, versions) -> versions.maxBy { it.createdAt } }
+                    .filterNot { it.isCleared() || it.isExpired() || (type != null && it.dTag() != type) }
+                    .sortedBy { it.dTag() }
+            Output.emit(
+                mapOf(
+                    "pubkey" to pubKey,
+                    "count" to statuses.size,
+                    "statuses" to
+                        statuses.map {
+                            mapOf(
+                                "type" to it.dTag(),
+                                "status" to it.content,
+                                "emoji" to it.statusEmoji(),
+                                "url" to it.firstTaggedUrl(),
+                                "user" to it.referencedProfile(),
+                                "event" to it.referencedEventId(),
+                                "address" to it.referencedAddressId(),
+                                "expiration" to it.expiration(),
+                                "created_at" to it.createdAt,
+                                "event_id" to it.id,
+                            )
+                        },
+                ),
+            )
+            0
+        }
+    }
 
     private suspend fun set(
         dataDir: DataDir,
@@ -62,9 +132,8 @@ object StatusCommands {
         val text = args.positionalOrNull(0)?.trim()?.ifBlank { null } ?: if (emoji != null) "" else return Output.error("bad_args", USAGE)
         val type = args.flag("type") ?: UserStatusEvent.GENERAL
         val url = args.flag("url")
-        val expirationRaw = args.flag("expiration")
-        val expiration = expirationRaw?.toLongOrNull()
-        if (expirationRaw != null && expiration == null) return Output.error("bad_args", "--expiration is unix seconds")
+        val expiration = args.flag("expiration")?.let { NotePostFlags.parseWhen(it, "--expiration") }
+        require(expiration == null || expiration > TimeUtils.now()) { "--expiration is in the past" }
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
         args.rejectExtraPositionals(1)
@@ -91,27 +160,12 @@ object StatusCommands {
                     ?: return@use Output.error("no_change", "no $type status to clear")
             if (current.isCleared()) return@use Output.error("no_change", "the $type status is already clear")
             val cleared = UserStatusAction.clear(current, ctx.signer)
-            ActionSupport.sendSigned(ctx, cleared, relays) { mapOf("type" to type, "status" to "") }
-        }
-    }
-
-    private suspend fun show(
-        dataDir: DataDir,
-        rest: Array<String>,
-    ): Int {
-        val args = Args(rest)
-        val type = args.flag("type") ?: UserStatusEvent.GENERAL
-        RawEventSupport.relayFlag(args)
-        args.rejectUnknown()
-        args.rejectExtraPositionals(1)
-        return Context.openOrAnonymous(dataDir).use { ctx ->
-            ctx.prepare()
-            val user = args.positionalOrNull(0)
-            if (user == null && ctx.anonymous) return@use Output.error("bad_args", "user-status show USER (there is no account to default to)")
-            val pubKey = user?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
-            val status = ActionSupport.latestAddressable(ctx, args, UserStatusEvent.KIND, pubKey, type) as? UserStatusEvent
-            Output.emit(mapOf("pubkey" to pubKey, "type" to type) + fields(status))
-            0
+            val targets = relays.ifEmpty { ctx.outboxRelays() }
+            // As the app does: the blank version goes first, then the request to delete that version.
+            RawEventSupport.publishAndEmit(ctx, cleared, targets, mapOf("type" to type, "status" to "")) {
+                val deletion = UserStatusAction.deletionOf(cleared, ctx.signer)
+                mapOf("deletion_id" to deletion.id, "deletion_accepted" to ctx.publish(deletion, targets).values.any { it.accepted })
+            }
         }
     }
 
