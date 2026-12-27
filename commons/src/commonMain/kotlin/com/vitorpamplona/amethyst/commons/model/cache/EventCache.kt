@@ -2877,6 +2877,20 @@ open class EventCache :
         return new
     }
 
+    /** NIP-29 relay-signed LiveKit participants (kind 39004) → who is in the group's room now. */
+    fun consume(
+        event: GroupParticipantsEvent,
+        relay: NormalizedRelayUrl?,
+        wasVerified: Boolean,
+    ): Boolean {
+        val new = consumeBaseReplaceable(event, relay, wasVerified)
+        if (relay != null && isRelaySignedGroupEvent(event, relay)) {
+            val latest = getOrCreateAddressableNote(event.address()).event as? GroupParticipantsEvent
+            latest?.let { getOrCreateRelayGroupChannel(GroupId(it.groupId(), relay)).updateLiveParticipants(it) }
+        }
+        return new
+    }
+
     /**
      * Buzz/NIP-43 community (relay-wide) membership snapshot (kind 13534) → the relay's community roster.
      * Buzz grants participation across ALL its channels off this list, not the per-channel 39002, so
@@ -4344,6 +4358,11 @@ open class EventCache :
                     consume(event, relay, wasVerified)
                 }
 
+                // 39004 (who is in the group's LiveKit room) decides the group's LIVE badge.
+                is GroupParticipantsEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
                 is GenericRepostEvent -> {
                     consume(event, relay, wasVerified)
                 }
@@ -4787,8 +4806,6 @@ open class EventCache :
                 // link refresh. Public and addressable at (33301, link signer, ""); the note card
                 // renders it. Unlisted, every one that arrived was dropped as "Event Not Supported".
                 is ConcordInviteBundleEvent,
-                // The relay-signed NIP-29 39004 AV-participants addressable is durable group state.
-                is GroupParticipantsEvent,
                 is ExternalIdentitiesEvent,
                 // OpenAgents capability heads (30180) and package listings (30184): discovery records,
                 // newest per address; nothing derives state from them yet.

@@ -40,6 +40,7 @@ import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupAdminsEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMembersEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupParticipantsEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupPinnedEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupRolesEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.AddressPin
@@ -152,6 +153,16 @@ class RelayGroupChannel(
     var groupRoles: List<RoleTag> = emptyList()
         private set
     private var groupRolesUpdatedAt: Long = 0
+
+    /**
+     * Relay-signed list of who is connected to the group's LiveKit room now (kind 39004). The relay
+     * replaces it only when somebody joins or leaves, so it holds until a newer one arrives, however
+     * old it is: an unchanged list means a quiet room, not a stale one. An empty list means nobody.
+     */
+    @Volatile
+    var liveParticipants: Set<HexKey> = emptySet()
+        private set
+    private var liveParticipantsUpdatedAt: Long = 0
 
     /**
      * Members ∪ admins, recomputed only when a roster event lands. [memberCount] and the discovery
@@ -346,7 +357,11 @@ class RelayGroupChannel(
 
     fun isHidden(): Boolean = event?.isHidden() ?: false
 
+    /** Whether the group supports a LiveKit room. Says nothing about anyone being in it: see [isLive]. */
     fun hasLivekit(): Boolean = event?.hasLivekit() ?: false
+
+    /** Whether somebody is in the group's LiveKit room now, by the relay's latest [liveParticipants]. */
+    fun isLive(): Boolean = hasLivekit() && liveParticipants.isNotEmpty()
 
     /** Subgroups: the id of this group's parent on the same host relay, or null when it's a root. */
     fun parentGroupId(): String? = event?.parent()
@@ -434,6 +449,13 @@ class RelayGroupChannel(
         if (event.createdAt <= groupRolesUpdatedAt) return
         groupRoles = event.roles()
         groupRolesUpdatedAt = event.createdAt
+        updateChannelInfo()
+    }
+
+    fun updateLiveParticipants(event: GroupParticipantsEvent) {
+        if (event.createdAt <= liveParticipantsUpdatedAt) return
+        liveParticipants = event.participants().toSet()
+        liveParticipantsUpdatedAt = event.createdAt
         updateChannelInfo()
     }
 
