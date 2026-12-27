@@ -5268,8 +5268,6 @@
     <string name="napplet_connected_app_empty">Još se nije povezala nijedna aplikacija.\n\nKada se veb aplikacija poveže sa vašim Nostr ključem, pojaviće se ovde.</string>
     <string name="relay_auth_global_policy">Kada relay pita ko ste</string>
     <string name="relay_auth_auto_login_when">Prijavi se bez pitanja kada…</string>
-    <string name="relay_auth_login_as">Prijaviti se kao %1$s?</string>
-    <string name="relay_auth_relay_asks">pita ko ste</string>
     <string name="relay_auth_why_send_dm">Neće prihvatiti vašu poruku za %1$s ako se ne prijavite.</string>
     <string name="relay_auth_why_notify_inbox">%1$s neće saznati za vaš odgovor ako se ne prijavite.</string>
     <string name="relay_auth_why_read_outbox">Neće isporučivati objave autora %1$s ako se ne prijavite.</string>
@@ -5281,8 +5279,6 @@
     <string name="relay_auth_why_my_own_relay">Ovo je jedan od vaših relay-a i traži prijavu od svih.</string>
     <string name="relay_auth_why_other">Traži prijavu od svih. Amethyst ne može da utvrdi šta zadržava.</string>
     <string name="relay_auth_someone_unloaded">neko koga još niste učitali</string>
-    <string name="relay_auth_remember_relay">Zapamti za ovaj relay</string>
-    <string name="relay_auth_log_in">Prijavi se</string>
     <string name="relay_auth_not_now">Ne sada</string>
     <string name="relay_auth_exceptions">Izuzeci</string>
     <string name="relay_auth_no_exceptions">Još nema izuzetaka. Svi relay-i slede pravila iznad.</string>
@@ -7944,15 +7940,6 @@
     <string name="reaction_choices_remove">Ukloni reakciju</string>
     <string name="reaction_choices_add">Dodaj reakcije</string>
     <string name="reaction_choices_manage_packs">Paketi emojija</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Zadržava i još %1$d stvar.</item>
-        <item quantity="few">Zadržava i još %1$d stvari.</item>
-        <item quantity="other">Zadržava i još %1$d stvari.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Uvek, svi relay-i</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst će se prijaviti kao %1$s na svaki relay koji to zatraži i prestaće da pita. Relay-i koje ste blokirali i oni za koje ste podesili da se nikad ne prijavljujete ostaju takvi. Ovo možete promeniti u odeljku Prijava na relay.</string>
-    <string name="relay_auth_always_everywhere_title">Prijaviti se na svaki relay?</string>
-    <string name="relay_auth_always_log_in">Uvek se prijavi</string>
     <string name="relay_auth_auto_message_follows">…pišem nekome koga pratim</string>
     <string name="relay_auth_auto_message_strangers">…pišem bilo kome drugom</string>
     <string name="relay_auth_auto_my_relays_and_venues">…to je moj relay ili soba kojoj sam se pridružio/la ili koju pratim</string>
@@ -7964,10 +7951,6 @@
         <item quantity="few">%1$s i još %2$d</item>
         <item quantity="other">%1$s i još %2$d</item>
     </plurals>
-    <string name="relay_auth_never">Nikad</string>
-    <string name="relay_auth_never_allow_everywhere">Nikad, svi relay-i</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst će prestati da govori relay-ima da ste %1$s i prestaće da pita. Neki relay-i će odbiti da vas usluže: poruke, odgovori i obaveštenja možda neće proći. Relay-i za koje ste podesili da se uvek prijavljujete ostaju takvi. Ovo možete promeniti u odeljku Prijava na relay.</string>
-    <string name="relay_auth_never_everywhere_title">Nikad se ne prijavljivati ni na jedan relay?</string>
     <string name="relay_auth_policy_always">Uvek se prijavljuj</string>
     <string name="relay_auth_policy_always_desc">Na svaki relay koji to zatraži.</string>
     <string name="relay_auth_policy_custom">Odluči za svaki relay</string>
@@ -13450,4 +13433,8 @@
         <item quantity="other">%1$d dana</item>
     </plurals>
     <string name="group_poll_invalid">Proverite pitanje i opcije: od 2 do 10 opcija, bez praznog teksta.</string>
+    <string name="relay_auth_prompt_title">%1$s želi da zna ko ste</string>
+    <string name="relay_auth_prompt_always">Prijavi se na sve relay-e</string>
+    <string name="relay_auth_prompt_only_this">Samo ovaj relay</string>
+    <string name="relay_auth_prompt_all_accounts">Svi nalozi</string>
 </resources>

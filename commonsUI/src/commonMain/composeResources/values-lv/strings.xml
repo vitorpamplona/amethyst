@@ -5281,8 +5281,6 @@
     <string name="napplet_connected_app_empty">Vēl nav savienota neviena lietotne.\n\nKad tīmekļa lietotne izveidos savienojumu ar jūsu Nostr atslēgu, tā parādīsies šeit.</string>
     <string name="relay_auth_global_policy">Kad relay jautā, kas jūs esat</string>
     <string name="relay_auth_auto_login_when">Pieteikties bez jautāšanas, kad\u2026</string>
-    <string name="relay_auth_login_as">Vai pieteikties kā %1$s?</string>
-    <string name="relay_auth_relay_asks">jautā, kas jūs esat</string>
     <string name="relay_auth_why_send_dm">Bez pieteikšanās tas nepieņems jūsu ziņojumu %1$s.</string>
     <string name="relay_auth_why_notify_inbox">Bez pieteikšanās %1$s neuzzinās par jūsu atbildi.</string>
     <string name="relay_auth_why_read_outbox">Bez pieteikšanās tas neizsniegs %1$s ierakstus.</string>
@@ -5294,8 +5292,6 @@
     <string name="relay_auth_why_my_own_relay">Šis ir viens no jūsu relay, un tas visiem prasa pieteikties.</string>
     <string name="relay_auth_why_other">Tas visiem prasa pieteikties. Amethyst nevar noteikt, ko tas aiztur.</string>
     <string name="relay_auth_someone_unloaded">kāds, kura dati vēl nav ielādēti</string>
-    <string name="relay_auth_remember_relay">Atcerēties šim relay</string>
-    <string name="relay_auth_log_in">Pieteikties</string>
     <string name="relay_auth_not_now">Ne tagad</string>
     <string name="relay_auth_exceptions">Izņēmumi</string>
     <string name="relay_auth_no_exceptions">Izņēmumu vēl nav. Visiem relay tiek piemēroti iepriekš norādītie noteikumi.</string>
@@ -7943,15 +7939,6 @@
     <string name="reaction_choices_remove">Noņemt reakciju</string>
     <string name="reaction_choices_add">Pievienot reakcijas</string>
     <string name="reaction_choices_manage_packs">Emocijzīmju pakotnes</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="zero">Tas aiztur arī vēl %1$d lietas.</item>
-        <item quantity="one">Tas aiztur arī vēl %1$d lietu.</item>
-        <item quantity="other">Tas aiztur arī vēl %1$d lietas.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Vienmēr, visi relay</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst pieteiksies kā %1$s visos relay, kas to lūdz, un vairs nejautās. Relay, ko esat bloķējis vai kuros iestatījāt nekad nepieteikties, paliek nemainīti. To var mainīt sadaļā “Pieteikšanās relay”.</string>
-    <string name="relay_auth_always_everywhere_title">Vai pieteikties visos relay?</string>
-    <string name="relay_auth_always_log_in">Vienmēr pieteikties</string>
     <string name="relay_auth_auto_message_follows">\u2026rakstu kādam, kam sekoju</string>
     <string name="relay_auth_auto_message_strangers">\u2026rakstu kādam citam</string>
     <string name="relay_auth_auto_my_relays_and_venues">\u2026tas ir mans relay vai istaba, kurai pievienojos vai sekoju</string>
@@ -7963,10 +7950,6 @@
         <item quantity="one">%1$s un vēl %2$d</item>
         <item quantity="other">%1$s un vēl %2$d</item>
     </plurals>
-    <string name="relay_auth_never">Nekad</string>
-    <string name="relay_auth_never_allow_everywhere">Nekad, visi relay</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst vairs neteiks relay, ka jūs esat %1$s, un vairs nejautās. Daži relay atteiksies jūs apkalpot: ziņojumi, atbildes un paziņojumi var nenonākt galā. Relay, kuros iestatījāt vienmēr pieteikties, paliek nemainīti. To var mainīt sadaļā “Pieteikšanās relay”.</string>
-    <string name="relay_auth_never_everywhere_title">Vai nekad nepieteikties nevienā relay?</string>
     <string name="relay_auth_policy_always">Vienmēr pieteikties</string>
     <string name="relay_auth_policy_always_desc">Visos relay, kas to lūdz.</string>
     <string name="relay_auth_policy_custom">Izlemt katram relay atsevišķi</string>
@@ -13447,4 +13430,8 @@
         <item quantity="other">%1$d dienām</item>
     </plurals>
     <string name="group_poll_invalid">Pārbaudiet jautājumu un iespējas: 2 līdz 10 iespējas, bez tukša teksta.</string>
+    <string name="relay_auth_prompt_title">%1$s vēlas zināt, kas jūs esat</string>
+    <string name="relay_auth_prompt_always">Pieteikties visos relay</string>
+    <string name="relay_auth_prompt_only_this">Tikai šis relay</string>
+    <string name="relay_auth_prompt_all_accounts">Visi konti</string>
 </resources>

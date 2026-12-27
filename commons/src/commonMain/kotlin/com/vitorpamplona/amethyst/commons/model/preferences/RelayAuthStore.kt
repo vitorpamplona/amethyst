@@ -26,6 +26,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import okio.IOException
@@ -102,6 +103,16 @@ class RelayAuthStore(
             prefs[trustReadFollows] = value.trustReadFollows
             prefs[trustMessageFollows] = value.trustMessageFollows
             prefs[trustMessageStrangers] = value.trustMessageStrangers
+        }
+    }
+
+    /**
+     * Moves an account that still asks (CUSTOM, or no policy stored, which reads as CUSTOM) to
+     * [RelayAuthPolicy.ALWAYS]. One that chose [RelayAuthPolicy.NEVER] keeps it.
+     */
+    suspend fun stopAsking() {
+        store.edit { prefs ->
+            if (prefs[policyName] != RelayAuthPolicy.NEVER.name) prefs[policyName] = RelayAuthPolicy.ALWAYS.name
         }
     }
 }

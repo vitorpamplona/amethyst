@@ -5018,8 +5018,6 @@
     <string name="napplet_connected_app_empty">ยังไม่มีแอปเชื่อมต่อ\n\nเมื่อเว็บแอปเชื่อมต่อกับคีย์ Nostr ของคุณ แอปนั้นจะแสดงที่นี่</string>
     <string name="relay_auth_global_policy">เมื่อรีเลย์ถามว่าคุณเป็นใคร</string>
     <string name="relay_auth_auto_login_when">เข้าสู่ระบบโดยไม่ต้องถามเมื่อ\u2026</string>
-    <string name="relay_auth_login_as">เข้าสู่ระบบเป็น %1$s หรือไม่?</string>
-    <string name="relay_auth_relay_asks">ถามว่าคุณเป็นใคร</string>
     <string name="relay_auth_why_send_dm">รีเลย์จะไม่รับข้อความของคุณถึง %1$s หากคุณไม่เข้าสู่ระบบ</string>
     <string name="relay_auth_why_notify_inbox">%1$s จะไม่ทราบเรื่องการตอบกลับของคุณ หากคุณไม่เข้าสู่ระบบ</string>
     <string name="relay_auth_why_read_outbox">รีเลย์จะไม่ให้โพสต์จาก %1$s หากคุณไม่เข้าสู่ระบบ</string>
@@ -5031,8 +5029,6 @@
     <string name="relay_auth_why_my_own_relay">นี่คือหนึ่งในรีเลย์ของคุณเอง และขอให้ทุกคนเข้าสู่ระบบ</string>
     <string name="relay_auth_why_other">รีเลย์นี้ขอให้ทุกคนเข้าสู่ระบบ Amethyst บอกไม่ได้ว่ารีเลย์กันข้อมูลใดไว้</string>
     <string name="relay_auth_someone_unloaded">คนที่คุณยังไม่ได้โหลดข้อมูล</string>
-    <string name="relay_auth_remember_relay">จดจำสำหรับรีเลย์นี้</string>
-    <string name="relay_auth_log_in">เข้าสู่ระบบ</string>
     <string name="relay_auth_not_now">ไว้ทีหลัง</string>
     <string name="relay_auth_exceptions">ข้อยกเว้น</string>
     <string name="relay_auth_no_exceptions">ยังไม่มีข้อยกเว้น รีเลย์ทุกตัวใช้กฎข้างต้น</string>
@@ -7388,13 +7384,6 @@
     <string name="reaction_choices_remove">ลบปฏิกิริยา</string>
     <string name="reaction_choices_add">เพิ่มปฏิกิริยา</string>
     <string name="reaction_choices_manage_packs">แพ็กอีโมจิ</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="other">รีเลย์ยังกันอีก %1$d อย่างไว้ด้วย</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">เสมอ ทุกรีเลย์</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst จะเข้าสู่ระบบเป็น %1$s กับทุกรีเลย์ที่ขอ และจะไม่ถามอีก รีเลย์ที่คุณบล็อกและที่ตั้งไว้ว่าไม่เข้าสู่ระบบจะยังเป็นเช่นเดิม คุณเปลี่ยนได้ที่หัวข้อการเข้าสู่ระบบรีเลย์</string>
-    <string name="relay_auth_always_everywhere_title">เข้าสู่ระบบทุกรีเลย์หรือไม่?</string>
-    <string name="relay_auth_always_log_in">เข้าสู่ระบบเสมอ</string>
     <string name="relay_auth_auto_message_follows">\u2026ฉันส่งข้อความถึงคนที่ฉันติดตาม</string>
     <string name="relay_auth_auto_message_strangers">\u2026ฉันส่งข้อความถึงคนอื่น</string>
     <string name="relay_auth_auto_my_relays_and_venues">\u2026เป็นรีเลย์ของฉัน หรือห้องที่ฉันเข้าร่วมหรือติดตาม</string>
@@ -7404,10 +7393,6 @@
     <plurals name="relay_auth_name_and_n_others">
         <item quantity="other">%1$s และอีก %2$d คน</item>
     </plurals>
-    <string name="relay_auth_never">ไม่เลย</string>
-    <string name="relay_auth_never_allow_everywhere">ไม่เลย ทุกรีเลย์</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst จะไม่บอกรีเลย์ว่าคุณคือ %1$s และจะไม่ถามอีก รีเลย์บางตัวจะปฏิเสธการให้บริการ: ข้อความ การตอบกลับ และการแจ้งเตือนอาจส่งไม่ถึง รีเลย์ที่คุณตั้งให้เข้าสู่ระบบเสมอจะยังเป็นเช่นเดิม คุณเปลี่ยนได้ที่หัวข้อการเข้าสู่ระบบรีเลย์</string>
-    <string name="relay_auth_never_everywhere_title">ไม่เข้าสู่ระบบรีเลย์ใดเลยหรือไม่?</string>
     <string name="relay_auth_policy_always">เข้าสู่ระบบเสมอ</string>
     <string name="relay_auth_policy_always_desc">ทุกรีเลย์ที่ขอ</string>
     <string name="relay_auth_policy_custom">ตัดสินใจแยกแต่ละรีเลย์</string>
@@ -12394,4 +12379,8 @@
         <item quantity="other">%1$d วัน</item>
     </plurals>
     <string name="group_poll_invalid">ตรวจคำถามและตัวเลือก: ต้องมี 2 ถึง 10 ตัวเลือก และห้ามเว้นว่าง</string>
+    <string name="relay_auth_prompt_title">%1$s ต้องการทราบว่าคุณเป็นใคร</string>
+    <string name="relay_auth_prompt_always">เข้าสู่ระบบทุกรีเลย์</string>
+    <string name="relay_auth_prompt_only_this">เฉพาะรีเลย์นี้</string>
+    <string name="relay_auth_prompt_all_accounts">ทุกบัญชี</string>
 </resources>

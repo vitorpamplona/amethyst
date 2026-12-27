@@ -5187,8 +5187,6 @@
     <string name="napplet_connected_app_empty">هنوز هیچ برنامه\u200Cای وصل نشده است.\n\nوقتی یک برنامهٔ وب به کلید Nostr شما وصل شود، اینجا نمایش داده می\u200Cشود.</string>
     <string name="relay_auth_global_policy">وقتی رله\u200Cای می\u200Cپرسد شما که هستید</string>
     <string name="relay_auth_auto_login_when">ورود بدون پرسیدن وقتی که…</string>
-    <string name="relay_auth_login_as">به نام %1$s وارد می\u200Cشوید؟</string>
-    <string name="relay_auth_relay_asks">می\u200Cپرسد شما که هستید</string>
     <string name="relay_auth_why_send_dm">تا وارد نشوید پیام شما برای %1$s را نمی\u200Cپذیرد.</string>
     <string name="relay_auth_why_notify_inbox">تا وارد نشوید %1$s از پاسخ شما باخبر نمی\u200Cشود.</string>
     <string name="relay_auth_why_read_outbox">تا وارد نشوید پست\u200Cهای %1$s را ارائه نمی\u200Cکند.</string>
@@ -5200,8 +5198,6 @@
     <string name="relay_auth_why_my_own_relay">این یکی از رله\u200Cهای خود شماست و از همه می\u200Cخواهد وارد شوند.</string>
     <string name="relay_auth_why_other">از همه می\u200Cخواهد وارد شوند. Amethyst نمی\u200Cداند چه چیزی را نگه داشته است.</string>
     <string name="relay_auth_someone_unloaded">کسی که هنوز بارگیری نکرده\u200Cاید</string>
-    <string name="relay_auth_remember_relay">برای این رله به خاطر بسپار</string>
-    <string name="relay_auth_log_in">ورود</string>
     <string name="relay_auth_not_now">حالا نه</string>
     <string name="relay_auth_exceptions">استثناها</string>
     <string name="relay_auth_no_exceptions">هنوز استثنایی نیست. همهٔ رله\u200Cها از قواعد بالا پیروی می\u200Cکنند.</string>
@@ -7670,14 +7666,6 @@
     <string name="reaction_choices_remove">حذف واکنش</string>
     <string name="reaction_choices_add">افزودن واکنش</string>
     <string name="reaction_choices_manage_packs">بسته\u200Cهای ایموجی</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">%1$d چیز دیگر را هم نگه داشته است.</item>
-        <item quantity="other">%1$d چیز دیگر را هم نگه داشته است.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">همیشه، همهٔ رله\u200Cها</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst به نام %1$s وارد هر رله\u200Cای که بخواهد می\u200Cشود و دیگر نمی\u200Cپرسد. رله\u200Cهایی که مسدود کرده\u200Cاید یا روی «هرگز وارد نشو» گذاشته\u200Cاید همان\u200Cطور می\u200Cمانند. می\u200Cتوانید این را در «ورود به رله» تغییر دهید.</string>
-    <string name="relay_auth_always_everywhere_title">به همهٔ رله\u200Cها وارد می\u200Cشوید؟</string>
-    <string name="relay_auth_always_log_in">همیشه وارد شو</string>
     <string name="relay_auth_auto_message_follows">…به کسی که دنبال می\u200Cکنم پیام می\u200Cدهم</string>
     <string name="relay_auth_auto_message_strangers">…به هر کس دیگری پیام می\u200Cدهم</string>
     <string name="relay_auth_auto_my_relays_and_venues">…رلهٔ من یا اتاقی است که به آن پیوسته\u200Cام یا دنبالش می\u200Cکنم</string>
@@ -7688,10 +7676,6 @@
         <item quantity="one">%1$s و %2$d نفر دیگر</item>
         <item quantity="other">%1$s و %2$d نفر دیگر</item>
     </plurals>
-    <string name="relay_auth_never">هرگز</string>
-    <string name="relay_auth_never_allow_everywhere">هرگز، همهٔ رله\u200Cها</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst دیگر به رله\u200Cها نمی\u200Cگوید که شما %1$s هستید و دیگر نمی\u200Cپرسد. برخی رله\u200Cها به شما خدمات نمی\u200Cدهند: شاید پیام\u200Cها، پاسخ\u200Cها و اعلان\u200Cها نرسند. رله\u200Cهایی که روی «همیشه وارد شو» گذاشته\u200Cاید همان\u200Cطور می\u200Cمانند. می\u200Cتوانید این را در «ورود به رله» تغییر دهید.</string>
-    <string name="relay_auth_never_everywhere_title">هرگز وارد هیچ رله\u200Cای نشود؟</string>
     <string name="relay_auth_policy_always">همیشه وارد شو</string>
     <string name="relay_auth_policy_always_desc">هر رله\u200Cای که بخواهد.</string>
     <string name="relay_auth_policy_custom">تصمیم برای هر رله</string>
@@ -12922,4 +12906,8 @@
         <item quantity="other">%1$d روز</item>
     </plurals>
     <string name="group_poll_invalid">پرسش و گزینه\u200Cها را بررسی کنید: 2 تا 10 گزینه، بدون متن خالی.</string>
+    <string name="relay_auth_prompt_title">%1$s می‌خواهد بداند شما که هستید</string>
+    <string name="relay_auth_prompt_always">ورود به همه رله‌ها</string>
+    <string name="relay_auth_prompt_only_this">فقط این رله</string>
+    <string name="relay_auth_prompt_all_accounts">همه حساب‌ها</string>
 </resources>

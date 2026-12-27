@@ -5093,8 +5093,6 @@
     <string name="napplet_connected_app_empty">Nessuna app si è ancora collegata.\n\nQuando un'app web si collega alla tua chiave Nostr, apparirà qui.</string>
     <string name="relay_auth_global_policy">Quando un relay chiede chi sei</string>
     <string name="relay_auth_auto_login_when">Accedi senza chiedere quando…</string>
-    <string name="relay_auth_login_as">Accedere come %1$s?</string>
-    <string name="relay_auth_relay_asks">chiede chi sei</string>
     <string name="relay_auth_why_send_dm">Non accetterà il tuo messaggio per %1$s se non accedi.</string>
     <string name="relay_auth_why_notify_inbox">%1$s non saprà della tua risposta se non accedi.</string>
     <string name="relay_auth_why_read_outbox">Non fornirà i post di %1$s se non accedi.</string>
@@ -5106,8 +5104,6 @@
     <string name="relay_auth_why_my_own_relay">Questo è uno dei tuoi relay e chiede a tutti di accedere.</string>
     <string name="relay_auth_why_other">Chiede a tutti di accedere. Amethyst non può sapere cosa non sta mostrando.</string>
     <string name="relay_auth_someone_unloaded">qualcuno non ancora caricato</string>
-    <string name="relay_auth_remember_relay">Ricorda per questo relay</string>
-    <string name="relay_auth_log_in">Accedi</string>
     <string name="relay_auth_not_now">Non ora</string>
     <string name="relay_auth_exceptions">Eccezioni</string>
     <string name="relay_auth_no_exceptions">Ancora nessuna eccezione. Ogni relay segue le regole qui sopra.</string>
@@ -7672,14 +7668,6 @@
     <string name="reaction_choices_remove">Rimuovi reazione</string>
     <string name="reaction_choices_add">Aggiungi reazioni</string>
     <string name="reaction_choices_manage_packs">Pacchetti di emoji</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Sta trattenendo anche %1$d altra cosa.</item>
-        <item quantity="other">Sta trattenendo anche altre %1$d cose.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Sempre, su tutti i relay</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst accederà come %1$s a ogni relay che lo chiede e smetterà di domandare. I relay che hai bloccato e quelli impostati per non accedere mai restano così. Puoi cambiarlo in Accesso ai relay.</string>
-    <string name="relay_auth_always_everywhere_title">Accedere a tutti i relay?</string>
-    <string name="relay_auth_always_log_in">Accedi sempre</string>
     <string name="relay_auth_auto_message_follows">…scrivo a qualcuno che seguo</string>
     <string name="relay_auth_auto_message_strangers">…scrivo a chiunque altro</string>
     <string name="relay_auth_auto_my_relays_and_venues">…è un mio relay o una stanza a cui partecipo o che seguo</string>
@@ -7690,10 +7678,6 @@
         <item quantity="one">%1$s e %2$d altra persona</item>
         <item quantity="other">%1$s e altre %2$d persone</item>
     </plurals>
-    <string name="relay_auth_never">Mai</string>
-    <string name="relay_auth_never_allow_everywhere">Mai, su nessun relay</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst smetterà di dire ai relay che sei %1$s e smetterà di domandare. Alcuni relay si rifiuteranno di servirti: messaggi, risposte e notifiche potrebbero non arrivare. I relay impostati per accedere sempre restano così. Puoi cambiarlo in Accesso ai relay.</string>
-    <string name="relay_auth_never_everywhere_title">Non accedere mai a nessun relay?</string>
     <string name="relay_auth_policy_always">Accedi sempre</string>
     <string name="relay_auth_policy_always_desc">Ogni relay che lo chiede.</string>
     <string name="relay_auth_policy_custom">Decidi per ogni relay</string>
@@ -12933,4 +12917,8 @@
         <item quantity="other">%1$d giorni</item>
     </plurals>
     <string name="group_poll_invalid">Controlla la domanda e le opzioni: da 2 a 10 opzioni, nessun testo vuoto.</string>
+    <string name="relay_auth_prompt_title">%1$s vuole sapere chi sei</string>
+    <string name="relay_auth_prompt_always">Accedi a tutti i relay</string>
+    <string name="relay_auth_prompt_only_this">Solo questo relay</string>
+    <string name="relay_auth_prompt_all_accounts">Tutti gli account</string>
 </resources>

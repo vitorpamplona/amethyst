@@ -5122,8 +5122,6 @@
     <string name="napplet_connected_app_empty">এখনও কোনো অ্যাপ সংযুক্ত হয়নি।\n\nকোনো ওয়েব অ্যাপ আপনার Nostr কী-তে সংযুক্ত হলে তা এখানে দেখা যাবে।</string>
     <string name="relay_auth_global_policy">কোনো relay আপনার পরিচয় জানতে চাইলে</string>
     <string name="relay_auth_auto_login_when">জিজ্ঞাসা না করেই লগ ইন করুন যখন…</string>
-    <string name="relay_auth_login_as">%1$s হিসেবে লগ ইন করবেন?</string>
-    <string name="relay_auth_relay_asks">আপনার পরিচয় জানতে চাইছে</string>
     <string name="relay_auth_why_send_dm">আপনি লগ ইন না করলে এটি %1$s-এর জন্য আপনার বার্তা গ্রহণ করবে না।</string>
     <string name="relay_auth_why_notify_inbox">আপনি লগ ইন না করলে %1$s আপনার উত্তরের কথা জানতে পারবেন না।</string>
     <string name="relay_auth_why_read_outbox">আপনি লগ ইন না করলে এটি %1$s-এর পোস্ট দেবে না।</string>
@@ -5135,8 +5133,6 @@
     <string name="relay_auth_why_my_own_relay">এটি আপনার নিজের relay-গুলোর একটি, এবং এটি সবাইকে লগ ইন করতে বলে।</string>
     <string name="relay_auth_why_other">এটি সবাইকে লগ ইন করতে বলে। এটি কী আটকে রাখছে তা Amethyst বুঝতে পারছে না।</string>
     <string name="relay_auth_someone_unloaded">আপনি এখনও লোড করেননি এমন কেউ</string>
-    <string name="relay_auth_remember_relay">এই relay-এর জন্য মনে রাখুন</string>
-    <string name="relay_auth_log_in">লগ ইন করুন</string>
     <string name="relay_auth_not_now">এখন নয়</string>
     <string name="relay_auth_exceptions">ব্যতিক্রম</string>
     <string name="relay_auth_no_exceptions">এখনও কোনো ব্যতিক্রম নেই। প্রতিটি relay উপরের নিয়ম মেনে চলে।</string>
@@ -7663,14 +7659,6 @@
     <string name="reaction_choices_remove">প্রতিক্রিয়া সরান</string>
     <string name="reaction_choices_add">প্রতিক্রিয়া যোগ করুন</string>
     <string name="reaction_choices_manage_packs">ইমোজি প্যাক</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">এটি আরও %1$dটি জিনিস আটকে রাখছে।</item>
-        <item quantity="other">এটি আরও %1$dটি জিনিস আটকে রাখছে।</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">সবসময়, সব relay</string>
-    <string name="relay_auth_always_everywhere_body">যে relay চাইবে তার প্রতিটিতে Amethyst %1$s হিসেবে লগ ইন করবে, এবং আর জিজ্ঞাসা করবে না। আপনার ব্লক করা এবং কখনো লগ ইন না করার জন্য ঠিক করা relay তেমনই থাকবে। ‘Relay লগইন’ থেকে এটি বদলাতে পারেন।</string>
-    <string name="relay_auth_always_everywhere_title">প্রতিটি relay-তে লগ ইন করবেন?</string>
-    <string name="relay_auth_always_log_in">সবসময় লগ ইন করুন</string>
     <string name="relay_auth_auto_message_follows">…আমি ফলো করি এমন কাউকে বার্তা পাঠাচ্ছি</string>
     <string name="relay_auth_auto_message_strangers">…আমি অন্য কাউকে বার্তা পাঠাচ্ছি</string>
     <string name="relay_auth_auto_my_relays_and_venues">…এটি আমার relay, অথবা আমি যোগ দিয়েছি বা ফলো করি এমন রুম</string>
@@ -7681,10 +7669,6 @@
         <item quantity="one">%1$s এবং আরও %2$d জন</item>
         <item quantity="other">%1$s এবং আরও %2$d জন</item>
     </plurals>
-    <string name="relay_auth_never">কখনো না</string>
-    <string name="relay_auth_never_allow_everywhere">কখনো না, সব relay</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst আর relay-কে জানাবে না যে আপনি %1$s, এবং আর জিজ্ঞাসাও করবে না। কিছু relay আপনাকে পরিষেবা দিতে অস্বীকার করবে: বার্তা, উত্তর ও নোটিফিকেশন নাও পৌঁছাতে পারে। আপনি সবসময় লগ ইন করার জন্য ঠিক করা relay তেমনই থাকবে। ‘Relay লগইন’ থেকে এটি বদলাতে পারেন।</string>
-    <string name="relay_auth_never_everywhere_title">কোনো relay-তে কখনো লগ ইন করবেন না?</string>
     <string name="relay_auth_policy_always">সবসময় লগ ইন করুন</string>
     <string name="relay_auth_policy_always_desc">যে relay-ই চাইবে।</string>
     <string name="relay_auth_policy_custom">প্রতি relay আলাদাভাবে ঠিক করুন</string>
@@ -12922,4 +12906,8 @@
         <item quantity="other">%1$d দিন</item>
     </plurals>
     <string name="group_poll_invalid">প্রশ্ন ও বিকল্পগুলো দেখে নিন: 2 থেকে 10টি বিকল্প, কোনো খালি লেখা নয়।</string>
+    <string name="relay_auth_prompt_title">%1$s জানতে চায় আপনি কে</string>
+    <string name="relay_auth_prompt_always">সব রিলেতে লগ ইন করুন</string>
+    <string name="relay_auth_prompt_only_this">শুধু এই রিলে</string>
+    <string name="relay_auth_prompt_all_accounts">সব অ্যাকাউন্ট</string>
 </resources>

@@ -2352,6 +2352,11 @@ class AccountSettings(
         }
     }
 
+    /** Always log in from now on, unless this account chose never to. */
+    fun stopAskingRelayAuth() {
+        if (defaultRelayAuthPolicy.value == RelayAuthPolicy.CUSTOM) changeDefaultRelayAuthPolicy(RelayAuthPolicy.ALWAYS)
+    }
+
     private fun changeToggle(
         flow: MutableStateFlow<Boolean>,
         enabled: Boolean,

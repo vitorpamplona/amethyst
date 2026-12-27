@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerSession
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import com.vitorpamplona.amethyst.commons.tor.SignerRelayRouting
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -51,6 +52,7 @@ import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05RemoteSigner
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.resolveUserHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.Bech32Transcription
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
+import com.vitorpamplona.quartz.nip19Bech32.bech32.bechToBytes
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.entities.NProfile
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
@@ -643,6 +645,41 @@ class AccountSessionManager(
         localPreferences.switchToAccount(accountInfo)
         loginWithDefaultAccount(routeBuilder)
     }
+
+    /**
+     * [pubkey] logs in to every relay that asks, and stops prompting: the relay login prompt's main
+     * answer. The prompt calls it on the tap instead of relying on its answer reaching the waiting
+     * challenge, which gives up 60s after the dialog appears: a slow reader would lose the setting.
+     *
+     * Any loaded account, not only the ones AuthCoordinator is watching: the prompt can outlive the
+     * notification window or the screen that asked. One logged out meanwhile is a no-op.
+     */
+    fun alwaysLogInToRelays(pubkey: HexKey) {
+        accountsCache.loadedAccount(pubkey)?.changeDefaultRelayAuthPolicy(RelayAuthPolicy.ALWAYS)
+    }
+
+    /**
+     * Every saved login that can sign logs in to every relay that asks, and stops prompting: the
+     * relay login prompt's "All accounts". One set to never log in keeps that. On the app's
+     * scope, so closing the prompt does not cut it short.
+     */
+    fun stopAskingRelayAuthOnAllAccounts() =
+        scope.launch {
+            localPreferences.allSavedAccounts().forEach { info ->
+                if (!info.canSign()) return@forEach
+                try {
+                    val loaded = accountsCache.loadedAccount(info.npub.bechToBytes().toHexKey())
+                    if (loaded != null) {
+                        loaded.settings.stopAskingRelayAuth()
+                    } else if (!info.isTransient) {
+                        localPreferences.stopAskingRelayAuth(info.npub)
+                    }
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.w("AccountSessionManager", "Could not change the relay login of a saved account", e)
+                }
+            }
+        }
 
     fun currentAccountNPub() =
         when (val state = _accountContent.value) {

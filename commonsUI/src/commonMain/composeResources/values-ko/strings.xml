@@ -4942,8 +4942,6 @@
     <string name="napplet_connected_app_empty">아직 연결된 앱이 없습니다.\n\n웹 앱이 Nostr 키에 연결되면 여기에 표시됩니다.</string>
     <string name="relay_auth_global_policy">relay가 신원을 물을 때</string>
     <string name="relay_auth_auto_login_when">다음의 경우 묻지 않고 로그인\u2026</string>
-    <string name="relay_auth_login_as">%1$s(으)로 로그인하시겠습니까?</string>
-    <string name="relay_auth_relay_asks">신원 확인을 요청합니다</string>
     <string name="relay_auth_why_send_dm">로그인하지 않으면 %1$s에게 보내는 메시지를 받아주지 않습니다.</string>
     <string name="relay_auth_why_notify_inbox">로그인하지 않으면 %1$s에게 답글 알림이 가지 않습니다.</string>
     <string name="relay_auth_why_read_outbox">로그인하지 않으면 %1$s의 게시물을 제공하지 않습니다.</string>
@@ -4955,8 +4953,6 @@
     <string name="relay_auth_why_my_own_relay">내 relay 중 하나이며 모든 사람에게 로그인을 요구합니다.</string>
     <string name="relay_auth_why_other">모든 사람에게 로그인을 요구합니다. 무엇을 제공하지 않는지는 Amethyst가 알 수 없습니다.</string>
     <string name="relay_auth_someone_unloaded">아직 불러오지 않은 사용자</string>
-    <string name="relay_auth_remember_relay">이 relay에 대해 기억</string>
-    <string name="relay_auth_log_in">로그인</string>
     <string name="relay_auth_not_now">나중에</string>
     <string name="relay_auth_exceptions">예외</string>
     <string name="relay_auth_no_exceptions">아직 예외가 없습니다. 모든 relay가 위의 규칙을 따릅니다.</string>
@@ -7381,13 +7377,6 @@
     <string name="reaction_choices_remove">반응 제거</string>
     <string name="reaction_choices_add">반응 추가</string>
     <string name="reaction_choices_manage_packs">이모지 팩</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="other">그 외 %1$d개 항목도 제공하지 않고 있습니다.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">항상, 모든 relay</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst가 로그인을 요청하는 모든 relay에 %1$s(으)로 로그인하고 더 이상 묻지 않습니다. 차단한 relay와 로그인 안 함으로 설정한 relay는 그대로 유지됩니다. Relay 로그인에서 변경할 수 있습니다.</string>
-    <string name="relay_auth_always_everywhere_title">모든 relay에 로그인하시겠습니까?</string>
-    <string name="relay_auth_always_log_in">항상 로그인</string>
     <string name="relay_auth_auto_message_follows">\u2026팔로우하는 사람에게 메시지를 보낼 때</string>
     <string name="relay_auth_auto_message_strangers">\u2026그 외 사람에게 메시지를 보낼 때</string>
     <string name="relay_auth_auto_my_relays_and_venues">\u2026내 relay이거나 참여 또는 팔로우하는 방일 때</string>
@@ -7397,10 +7386,6 @@
     <plurals name="relay_auth_name_and_n_others">
         <item quantity="other">%1$s 외 %2$d명</item>
     </plurals>
-    <string name="relay_auth_never">안 함</string>
-    <string name="relay_auth_never_allow_everywhere">안 함, 모든 relay</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst가 relay에 내가 %1$s임을 더 이상 알리지 않고 묻지도 않습니다. 일부 relay는 서비스를 거부하여 메시지, 답글, 알림이 전달되지 않을 수 있습니다. 항상 로그인으로 설정한 relay는 그대로 유지됩니다. Relay 로그인에서 변경할 수 있습니다.</string>
-    <string name="relay_auth_never_everywhere_title">어떤 relay에도 로그인하지 않으시겠습니까?</string>
     <string name="relay_auth_policy_always">항상 로그인</string>
     <string name="relay_auth_policy_always_desc">요청하는 모든 relay에 로그인합니다.</string>
     <string name="relay_auth_policy_custom">relay별로 결정</string>
@@ -12394,4 +12379,8 @@
         <item quantity="other">%1$d일</item>
     </plurals>
     <string name="group_poll_invalid">질문과 선택지를 확인하세요. 선택지는 2~10개여야 하며 비어 있으면 안 됩니다.</string>
+    <string name="relay_auth_prompt_title">%1$s에서 당신이 누구인지 알고 싶어 합니다</string>
+    <string name="relay_auth_prompt_always">모든 relay에 로그인</string>
+    <string name="relay_auth_prompt_only_this">이 relay만</string>
+    <string name="relay_auth_prompt_all_accounts">모든 계정</string>
 </resources>

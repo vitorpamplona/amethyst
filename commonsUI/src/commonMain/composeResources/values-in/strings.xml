@@ -5018,8 +5018,6 @@
     <string name="napplet_connected_app_empty">Belum ada aplikasi yang terhubung.\n\nSaat aplikasi web terhubung ke kunci Nostr Anda, aplikasi itu akan muncul di sini.</string>
     <string name="relay_auth_global_policy">Saat relay menanyakan siapa Anda</string>
     <string name="relay_auth_auto_login_when">Masuk tanpa bertanya saat\u2026</string>
-    <string name="relay_auth_login_as">Masuk sebagai %1$s?</string>
-    <string name="relay_auth_relay_asks">menanyakan siapa Anda</string>
     <string name="relay_auth_why_send_dm">Relay ini tidak akan menerima pesan Anda untuk %1$s kecuali Anda masuk.</string>
     <string name="relay_auth_why_notify_inbox">%1$s tidak akan mengetahui balasan Anda kecuali Anda masuk.</string>
     <string name="relay_auth_why_read_outbox">Relay ini tidak akan menyajikan postingan dari %1$s kecuali Anda masuk.</string>
@@ -5031,8 +5029,6 @@
     <string name="relay_auth_why_my_own_relay">Ini salah satu relay Anda sendiri, dan relay ini meminta semua orang masuk.</string>
     <string name="relay_auth_why_other">Relay ini meminta semua orang masuk. Amethyst tidak tahu apa yang ditahannya.</string>
     <string name="relay_auth_someone_unloaded">seseorang yang belum Anda muat</string>
-    <string name="relay_auth_remember_relay">Ingat untuk relay ini</string>
-    <string name="relay_auth_log_in">Masuk</string>
     <string name="relay_auth_not_now">Jangan sekarang</string>
     <string name="relay_auth_exceptions">Pengecualian</string>
     <string name="relay_auth_no_exceptions">Belum ada pengecualian. Setiap relay mengikuti aturan di atas.</string>
@@ -7388,13 +7384,6 @@
     <string name="reaction_choices_remove">Hapus reaksi</string>
     <string name="reaction_choices_add">Tambahkan reaksi</string>
     <string name="reaction_choices_manage_packs">Paket emoji</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="other">Relay ini juga menahan %1$d hal lain.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Selalu, semua relay</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst akan masuk sebagai %1$s ke setiap relay yang meminta, dan berhenti bertanya. Relay yang Anda blokir, dan yang Anda atur untuk tidak pernah masuk, tetap seperti itu. Anda dapat mengubahnya di Login relay.</string>
-    <string name="relay_auth_always_everywhere_title">Masuk ke setiap relay?</string>
-    <string name="relay_auth_always_log_in">Selalu masuk</string>
     <string name="relay_auth_auto_message_follows">\u2026saya mengirim pesan ke orang yang saya ikuti</string>
     <string name="relay_auth_auto_message_strangers">\u2026saya mengirim pesan ke orang lain</string>
     <string name="relay_auth_auto_my_relays_and_venues">\u2026itu relay saya, atau ruang yang saya masuki atau ikuti</string>
@@ -7404,10 +7393,6 @@
     <plurals name="relay_auth_name_and_n_others">
         <item quantity="other">%1$s dan %2$d lainnya</item>
     </plurals>
-    <string name="relay_auth_never">Tidak pernah</string>
-    <string name="relay_auth_never_allow_everywhere">Tidak pernah, semua relay</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst akan berhenti memberi tahu relay bahwa Anda adalah %1$s, dan berhenti bertanya. Beberapa relay akan menolak melayani Anda: pesan, balasan, dan notifikasi mungkin tidak sampai. Relay yang Anda atur untuk selalu masuk tetap seperti itu. Anda dapat mengubahnya di Login relay.</string>
-    <string name="relay_auth_never_everywhere_title">Jangan pernah masuk ke relay mana pun?</string>
     <string name="relay_auth_policy_always">Selalu masuk</string>
     <string name="relay_auth_policy_always_desc">Setiap relay yang meminta.</string>
     <string name="relay_auth_policy_custom">Tentukan per relay</string>
@@ -12394,4 +12379,8 @@
         <item quantity="other">%1$d hari</item>
     </plurals>
     <string name="group_poll_invalid">Periksa pertanyaan dan opsinya: 2 hingga 10 opsi, tanpa teks kosong.</string>
+    <string name="relay_auth_prompt_title">%1$s ingin tahu siapa Anda</string>
+    <string name="relay_auth_prompt_always">Masuk ke semua relay</string>
+    <string name="relay_auth_prompt_only_this">Hanya relay ini</string>
+    <string name="relay_auth_prompt_all_accounts">Semua akun</string>
 </resources>

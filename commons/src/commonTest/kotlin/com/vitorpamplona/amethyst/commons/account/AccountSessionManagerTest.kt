@@ -72,6 +72,10 @@ class AccountSessionManagerTest {
                 events += "switch"
             }
 
+            override suspend fun stopAskingRelayAuth(npub: String) {
+                events += "stopAsking $npub"
+            }
+
             override suspend fun deleteAccount(accountInfo: AccountInfo) {
                 events += "store.delete"
             }
@@ -238,6 +242,32 @@ class AccountSessionManagerTest {
             assertEquals(4, saved.size)
             saved.forEach { assertSame(counters, it.cashuCounters) }
             assertSame(counters, withCounters.createNewAccount().cashuCounters)
+        }
+
+    @Test
+    fun stoppingTheRelayPromptsReachesEverySavedLoginThatSigns() =
+        runTest {
+            val npubs = List(3) { KeyPair().pubKey.toNpub() }
+            val roster =
+                object : AccountSessionStore by store {
+                    override suspend fun allSavedAccounts() =
+                        listOf(
+                            AccountInfo(npubs[0], hasPrivKey = true),
+                            AccountInfo(npubs[1], loggedInWithRemoteSigner = true),
+                            // Read-only: a relay is never logged in to for it.
+                            AccountInfo(npubs[2]),
+                        )
+                }
+            AccountSessionManager(
+                accountsCache = cache,
+                nip05ClientBuilder = { error("unused") },
+                clientBuilder = { error("unused") },
+                localPreferences = roster,
+                scope = scope,
+                hooks = hooks,
+            ).stopAskingRelayAuthOnAllAccounts().join()
+
+            assertEquals(listOf("stopAsking ${npubs[0]}", "stopAsking ${npubs[1]}"), events)
         }
 
     @Test

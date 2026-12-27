@@ -1106,8 +1106,6 @@
     <string name="napplet_connected_app_empty">Nie ma jeszcze żadnych połączonych aplikacji.\n\nGdy aplikacja internetowa połączy się z Twoim kluczem Nostr, pojawi się tutaj.</string>
     <string name="relay_auth_global_policy">Polityka globalna</string>
     <string name="relay_auth_auto_login_when">Zaloguj się bez pytania, kiedy\u2026</string>
-    <string name="relay_auth_login_as">Zaloguj się jako %1$s?</string>
-    <string name="relay_auth_relay_asks">pyta kim jesteś</string>
     <string name="relay_auth_why_send_dm">Nie zaakceptuje Twojej wiadomości dla %1$s , chyba że się zalogujesz.</string>
     <string name="relay_auth_why_notify_inbox">%1$s nie otrzyma Twojej odpowiedzi, dopóki się nie zalogujesz.</string>
     <string name="relay_auth_why_read_outbox">Nie będzie obsługiwać postów z %1$s dopóki się nie zalogujesz.</string>
@@ -1119,8 +1117,6 @@
     <string name="relay_auth_why_my_own_relay">To jest jeden z twoich własnych transmiterów i prosi wszystkich o zalogowanie.</string>
     <string name="relay_auth_why_other">Prosi wszystkich o zalogowanie się. Amethyst nie potrafi stwierdzić, co go powstrzymuje.</string>
     <string name="relay_auth_someone_unloaded">ktoś, kto  jeszcze się nie załadował</string>
-    <string name="relay_auth_remember_relay">Zapamiętaj ten transmiter</string>
-    <string name="relay_auth_log_in">Zaloguj się</string>
     <string name="relay_auth_not_now">Nie teraz</string>
     <string name="relay_auth_exceptions">Wyjątki</string>
     <string name="relay_auth_no_exceptions">Brak wyjątków. Każdy transmiter przestrzega powyższych zasad.</string>
@@ -5604,16 +5600,6 @@
     <string name="read_from_relay_description">Ilość w bajtach, która została otrzymana z tego transmitera, w tym filtry i wydarzenia</string>
     <string name="read_only_user">Tylko do odczytu</string>
     <string name="record_a_message_description">Kliknij i przytrzymaj aby nagrać wiadomość</string>
-    <plurals name="relay_auth_also_holding_back">
-        <item quantity="one">Trzyma również %1$d inną rzecz.</item>
-        <item quantity="few">Trzyma również %1$d innych rzeczy.</item>
-        <item quantity="many">Trzyma także %1$d innych rzeczy.</item>
-        <item quantity="other">Trzyma również %1$d inne rzeczy.</item>
-    </plurals>
-    <string name="relay_auth_always_allow_everywhere">Zawsze, na wszystkie transmitery</string>
-    <string name="relay_auth_always_everywhere_body">Amethyst będzie logować się jako %1$s na każdy transmiter, który o to poprosi, i przestanie wysyłać takie zapytania. Transmitery, które zablokowałeś, oraz te, dla których ustawiłeś opcję „nigdy nie loguj się”, pozostaną bez zmian. Możesz to zmienić w sekcji „Logowanie do transmiterów”.</string>
-    <string name="relay_auth_always_everywhere_title">Zalogować się do każdego transmitera?</string>
-    <string name="relay_auth_always_log_in">Zawsze się loguj</string>
     <string name="relay_auth_auto_message_follows">\u2026wysyłam wiadomość do osoby, którą obserwuję</string>
     <string name="relay_auth_auto_message_strangers">\u2026piszę do wszystkich pozostałych</string>
     <string name="relay_auth_auto_my_relays_and_venues">\u2026to mój transmiter lub pokój, do którego dołączyłem lub który obserwuję</string>
@@ -5626,10 +5612,6 @@
         <item quantity="many">%1$s i %2$d innych</item>
         <item quantity="other">%1$s i %2$d inne</item>
     </plurals>
-    <string name="relay_auth_never">Nigdy</string>
-    <string name="relay_auth_never_allow_everywhere">Nigdy nie loguj się do żadnych transmiterów</string>
-    <string name="relay_auth_never_everywhere_body">Amethyst przestanie informować transmitery, że jesteś %1$s, i przestanie o to pytać. Niektóre transmitery odmówią obsługi: wiadomości, odpowiedzi i powiadomienia mogą nie zostać dostarczone. Transmitery, dla których ustawiono opcję „Zawsze loguj się”, pozostaną w tym trybie. Możesz to zmienić w sekcji „Logowanie do transmiterów”.</string>
-    <string name="relay_auth_never_everywhere_title">Nigdy nie logować się do żadnego transmitera?</string>
     <string name="relay_auth_policy_always">Zawsze uwierzytelniaj</string>
     <string name="relay_auth_policy_always_desc">Poświadcz autoryzację dla każdego transmitera, który o to poprosi</string>
     <string name="relay_auth_policy_custom">Niestandardowa</string>
@@ -13978,4 +13960,8 @@
         <item quantity="many">%1$d online</item>
         <item quantity="other">%1$d online</item>
     </plurals>
+    <string name="relay_auth_prompt_title">%1$s chce wiedzieć, kim jesteś</string>
+    <string name="relay_auth_prompt_always">Zaloguj się do wszystkich transmiterów</string>
+    <string name="relay_auth_prompt_only_this">Tylko ten transmiter</string>
+    <string name="relay_auth_prompt_all_accounts">Wszystkie konta</string>
 </resources>
