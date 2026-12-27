@@ -28,6 +28,7 @@ import com.vitorpamplona.geode.server.HttpCommandSettings
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.RateLimiter
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.RelayLimits
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import java.io.File
 import kotlin.time.Duration.Companion.seconds
@@ -53,6 +54,7 @@ data class StaticConfig(
     val negentropy: NegentropySection = NegentropySection(),
     val http: HttpSection = HttpSection(),
     val rate_limits: RateLimitsSection = RateLimitsSection(),
+    val limits: LimitsSection = LimitsSection(),
     /** `[[mirror]]` entries — upstream relays this relay streams from. */
     val mirror: List<MirrorSection> = emptyList(),
 ) {
@@ -167,7 +169,24 @@ data class StaticConfig(
          * wrong index as the corpus grows/changes shape. `null` = never.
          */
         val optimize_interval_seconds: Long? = null,
-    )
+        /**
+         * `PRAGMA synchronous`: `"OFF"` (default), `"NORMAL"` or `"FULL"`. A crash or a kill of the
+         * relay never damages the database. A power cut or a crash of the system can with `OFF`, up
+         * to a file that doesn't open; `NORMAL` loses at most the last events, and `FULL` none that
+         * was answered `OK`. In-process inserts took about 1.7 times as long with `NORMAL`.
+         */
+        val synchronous: String = "OFF",
+        /** How often expired events (NIP-40) are deleted. Until then they are still served. 0 = never. */
+        val expiration_sweep_seconds: Long = 60,
+    ) {
+        /** The settings above that are SQLite pragmas. */
+        fun pragmas(): List<String> =
+            buildList {
+                add("PRAGMA synchronous = ${synchronous.trim().uppercase()};")
+                mmap_size?.let { add("PRAGMA mmap_size = $it;") }
+                if (temp_store_memory) add("PRAGMA temp_store = MEMORY;")
+            }
+    }
 
     data class OptionsSection(
         val reject_future_seconds: Int? = null,
@@ -320,6 +339,36 @@ data class StaticConfig(
         ): RateLimiter? = if (perMinute <= 0) null else RateLimiter(perMinute, if (burst > 0) burst else perMinute)
     }
 
+    /**
+     * What one connection may ask for; enforced, and advertised in NIP-11's `limitation`. 0 turns a
+     * limit off.
+     *
+     *  - [max_limit]: events a filter gets at most, and [default_limit] what it gets when it names no
+     *    `limit`. Every stored answer holds one of `[database].readers` until its client has read it,
+     *    so without these a few slow downloads of everything leave the other clients waiting. A client
+     *    that wants more pages with `until`, or syncs with NIP-77, which these don't touch. COUNTs
+     *    without a `limit` count everything.
+     *  - [max_filters]: filters in one REQ or COUNT.
+     *  - [max_subscriptions]: REQs open at once on one connection.
+     */
+    data class LimitsSection(
+        val max_limit: Int = 5_000,
+        val default_limit: Int = 5_000,
+        val max_filters: Int = 200,
+        val max_subscriptions: Int = 1_000,
+    ) {
+        fun toRelayLimits(): RelayLimits =
+            RelayLimits(
+                maxLimit = max_limit.orNone(),
+                // A filter without a `limit` must not get past the maximum either.
+                defaultLimit = (default_limit.orNone() ?: max_limit.orNone())?.let { minOf(it, max_limit.orNone() ?: it) },
+                maxFilters = max_filters.orNone(),
+                maxSubscriptions = max_subscriptions.orNone(),
+            )
+
+        private fun Int.orNone(): Int? = takeIf { it > 0 }
+    }
+
     data class AuthorizationSection(
         val pubkey_whitelist: List<String> = emptyList(),
         val pubkey_blacklist: List<String> = emptyList(),
@@ -440,6 +489,15 @@ data class StaticConfig(
         require(rate_limits.reqs_per_minute >= 0) { "[rate_limits].reqs_per_minute must be >= 0 (0 = no limit), got ${rate_limits.reqs_per_minute}" }
         require(rate_limits.req_burst >= 0) { "[rate_limits].req_burst must be >= 0 (0 = reqs_per_minute), got ${rate_limits.req_burst}" }
         require(http.retry_after_seconds >= 0) { "[http].retry_after_seconds must be >= 0, got ${http.retry_after_seconds}" }
+        require(limits.max_limit >= 0) { "[limits].max_limit must be >= 0 (0 = no limit), got ${limits.max_limit}" }
+        require(limits.default_limit >= 0) { "[limits].default_limit must be >= 0 (0 = max_limit), got ${limits.default_limit}" }
+        require(limits.max_filters >= 0) { "[limits].max_filters must be >= 0 (0 = no limit), got ${limits.max_filters}" }
+        require(limits.max_subscriptions >= 0) { "[limits].max_subscriptions must be >= 0 (0 = no limit), got ${limits.max_subscriptions}" }
+        // SQLite ignores a value it doesn't know, and would run with another than the operator asked for.
+        require(database.synchronous.trim().uppercase() in SYNCHRONOUS_MODES) {
+            "[database].synchronous must be one of $SYNCHRONOUS_MODES, got \"${database.synchronous}\""
+        }
+        require(database.expiration_sweep_seconds >= 0) { "[database].expiration_sweep_seconds must be >= 0 (0 = never), got ${database.expiration_sweep_seconds}" }
         database.readers?.let {
             require(it >= 1) { "[database].readers must be >= 1 (got $it); a 0/negative pool can never answer a query" }
         }
@@ -454,6 +512,8 @@ data class StaticConfig(
     }
 
     companion object {
+        private val SYNCHRONOUS_MODES = listOf("OFF", "NORMAL", "FULL")
+
         private val mapper =
             tomlMapper {
                 // `supported_nips = [1, 11, "FE"]`: numbered NIPs are integers, hex-named ones strings.

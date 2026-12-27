@@ -596,8 +596,8 @@ class LoadBenchmark {
 
                         // Events round-robin over the N pubkeys. Per
                         // the plan we'd like 10k everywhere, but
-                        // [WebSocketSessionPump.MAX_OUTGOING_BUFFER]
-                        // (8192 frames) on the relay's per-session
+                        // [WebSocketSessionPump.MAX_BACKLOG]
+                        // on the relay's per-session
                         // outbound queue trips when the subClient's
                         // single-WS read pipeline can't drain
                         // (subs + events) frames fast enough. That's
