@@ -21,7 +21,6 @@
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/GiftCommands.kt
 1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/GitGraspCommands.kt
 1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/GitInitCommand.kt
-3 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/ListCommands.kt
 1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/MuteSetEditCommands.kt
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/NappletCommands.kt
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/NsiteCommands.kt

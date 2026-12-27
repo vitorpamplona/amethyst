@@ -211,6 +211,7 @@ class Args(
             setOf(
                 "accept-from-channel",
                 "accept-policy",
+                "again",
                 "all",
                 "allow-fallback",
                 "anon",
@@ -218,6 +219,7 @@ class Args(
                 "applied",
                 "as-self",
                 "assigned",
+                "block",
                 "broadcast",
                 "buzz",
                 "check",
@@ -236,6 +238,7 @@ class Args(
                 "explicit",
                 "follow",
                 "following",
+                "follows",
                 "force",
                 "forum",
                 "from-link",
@@ -305,6 +308,7 @@ class Args(
                 "up",
                 "update",
                 "with-edits",
+                "worn",
                 "yes",
             )
     }
