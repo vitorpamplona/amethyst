@@ -85,10 +85,10 @@ object TagInput {
     fun coordinateOrNull(input: String): String? {
         (UserInput.codeOrNull(input) as? NAddress)?.let { return it.aTag() }
         val trimmed = input.trim()
-        return trimmed.takeIf { text -> COORDINATE.matches(text) && Address.parse(text)?.let { Hex.isHexKey(it.pubKeyHex) } == true }
+        return trimmed.takeIf { text -> COORDINATE_START.containsMatchIn(text) && Address.parse(text)?.let { Hex.isHexKey(it.pubKeyHex) } == true }
     }
 
-    private val COORDINATE = Regex("^[0-9]{1,5}:[0-9a-fA-F]{64}:.*$", RegexOption.DOT_MATCHES_ALL)
+    private val COORDINATE_START = Regex("^[0-9]{1,5}:[0-9a-fA-F]{64}:")
 
     private fun wrong(
         name: String,
