@@ -51,6 +51,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -321,6 +322,39 @@ class CordnRuntimeCatchUpTest {
             val room2 = awaitValue("Bob's room after the restart") { b2.groups.get(config.pubKey, gid) }
             b2.restoreRoomState(config.pubKey, gid)
             awaitValue("everything, in order") { contents(room2).takeIf { it == live + away } }
+            b2.stop()
+            a.stop()
+        }
+
+    /**
+     * Round 11: opening a room after a restart showed "No messages yet" until the stored history
+     * was read, and text typed in that window was wiped when the read put the stored draft back.
+     */
+    @Test
+    fun `a room opened after a restart loads its history without losing what was typed meanwhile`() =
+        runBlocking {
+            val a = runtime(alice, aliceDir)
+            val b = runtime(bob, bobDir)
+            val gid = groupWithBob(a, b)
+            val aliceManager = requireNotNull(a.sessionOrNull(config.pubKey)).manager
+            val room = awaitValue("Bob's room") { b.groups.get(config.pubKey, gid) }
+            aliceManager.send(gid, "said before the restart")
+            awaitValue("the message") { contents(room).takeIf { it.isNotEmpty() } }
+            b.saveRoomState(config.pubKey, gid)
+            b.stop()
+
+            val b2 = runtime(bob, bobDir)
+            b2.restore()
+            val room2 = awaitValue("Bob's room after the restart") { b2.groups.get(config.pubKey, gid) }
+            assertFalse("the stored history is not read until the room opens", room2.historyLoaded.value)
+
+            // Typed the moment the room opened, before the history read below finished.
+            room2.draft.value = "typed while loading"
+            b2.restoreRoomState(config.pubKey, gid)
+
+            assertTrue(room2.historyLoaded.value)
+            assertEquals("typed while loading", room2.draft.value)
+            assertEquals(listOf("said before the restart"), contents(room2))
             b2.stop()
             a.stop()
         }

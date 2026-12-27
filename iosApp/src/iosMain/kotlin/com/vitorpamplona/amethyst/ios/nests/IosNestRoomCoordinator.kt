@@ -60,7 +60,7 @@ import platform.darwin.NSObjectProtocol
  *   Android's audio-focus losses do: the room goes silent and mutes the mic, then comes back. The
  *   AVAudioEngine players restart themselves once iOS lets them.
  */
-class IosNestRoomCoordinator(
+internal class IosNestRoomCoordinator(
     private val httpClients: RoleBasedKtorClients,
     private val userAgent: String,
     cleanupScope: CoroutineScope,

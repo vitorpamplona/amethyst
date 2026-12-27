@@ -49,7 +49,7 @@ import platform.UIKit.UIImage
  * progress, and the play/pause, scrub and ±10s commands, which act on that player.
  */
 @OptIn(ExperimentalForeignApi::class)
-object NowPlaying {
+internal object NowPlaying {
     /** Fetches a cover image's bytes; set by the app (it owns the HTTP client). */
     var artworkLoader: (suspend (String) -> ByteArray?)? = null
 

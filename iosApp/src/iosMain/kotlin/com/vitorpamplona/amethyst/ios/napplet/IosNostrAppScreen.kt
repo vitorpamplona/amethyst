@@ -187,7 +187,7 @@ internal class IosNostrAppViewModel(
  * leaves, as Android's host does.
  */
 @Composable
-fun IosNostrAppScreen(
+internal fun IosNostrAppScreen(
     route: Route.NostrApp,
     nav: INav,
     host: IosNappletHost,

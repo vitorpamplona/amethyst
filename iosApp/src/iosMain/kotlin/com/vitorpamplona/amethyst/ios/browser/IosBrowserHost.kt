@@ -64,7 +64,7 @@ import platform.WebKit.WKWebsiteDataStore
  * Tor choices) from [napplets]. The iOS counterpart of Android's browser broker side and the desktop's
  * `DesktopNappletHost.openBrowser`. Main thread, as WebKit is.
  */
-class IosBrowserHost(
+internal class IosBrowserHost(
     private val modules: IosAppModules,
     private val napplets: IosNappletHost,
 ) {

@@ -59,7 +59,7 @@ import kotlin.math.sqrt
  * writes pixels only, so location and camera metadata never leave the phone.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-object IosImageTranscoder : StillImageTranscoder {
+internal object IosImageTranscoder : StillImageTranscoder {
     /** Types UIKit decodes and this re-encodes without losing what they are (not GIF, WebP, SVG, AVIF). */
     override fun reencodes(mimeType: String?): Boolean =
         when (mimeType?.lowercase()) {

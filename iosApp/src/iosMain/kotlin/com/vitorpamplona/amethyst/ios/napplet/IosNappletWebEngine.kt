@@ -114,7 +114,7 @@ import kotlin.native.Platform
  * What the page may ask of the user through `alert`, `confirm` and `prompt`. Each answer must be
  * given exactly once; the engine answers for a page that isn't on screen without asking.
  */
-interface NappletJsDialogs {
+internal interface NappletJsDialogs {
     fun alert(
         message: String,
         done: () -> Unit,
@@ -160,7 +160,7 @@ interface NappletJsDialogs {
  * [close] hop there); the server's bytes are read off it.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class, ExperimentalNativeApi::class)
-class IosNappletWebEngine(
+internal class IosNappletWebEngine(
     private val plan: NappletLaunchPlan,
     /** The launch's data store, asked for once, on the main thread, as the web view is made. */
     private val dataStore: () -> WKWebsiteDataStore,

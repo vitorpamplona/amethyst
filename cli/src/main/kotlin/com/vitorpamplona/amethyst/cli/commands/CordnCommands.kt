@@ -98,6 +98,9 @@ object CordnCommands {
         |             [--emoji-media NAME]               the one attachment as :NAME:'s picture
         |  cordn fetch                                    drain the stream and print it
         |  cordn watch [--timeout MS]                     hold a live subscription
+        |  cordn live [--gid GID] [--online] [--typing]   say online / typing for --hold MS
+        |             [--hold MS]                         (then offline / stop), print who
+        |                                                 else was online or typing
         |
         |  moving to another device:
         |  cordn migrate export --relay URL[,URL…]        hand this home's groups over;
@@ -118,7 +121,7 @@ object CordnCommands {
         route(
             "cordn",
             tail,
-            "cordn <coordinator|keypackage|migrate|group|invite|request|requests|welcomes|join|decline|send|fetch|watch|ref|exposure>",
+            "cordn <coordinator|keypackage|migrate|group|invite|request|requests|welcomes|join|decline|send|fetch|watch|live|ref|exposure>",
             help = USAGE,
             routes =
                 mapOf(
@@ -137,6 +140,7 @@ object CordnCommands {
                     "send" to { rest -> CordnGroupCommands.send(dataDir, rest) },
                     "fetch" to { rest -> CordnGroupCommands.fetch(dataDir, rest) },
                     "watch" to { rest -> CordnGroupCommands.watch(dataDir, rest) },
+                    "live" to { rest -> CordnLiveCommands.live(dataDir, rest) },
                 ),
         )
 

@@ -60,6 +60,11 @@ start_hosts() {
   { printf '%s %s\n127.0.0.1 localhost\n' "$ip" "$RELAY_NAME"
     for n in ${LAB_HOST_NAMES:-}; do printf '%s %s\n' "$ip" "$n"; done; } >"$LAB/hosts"
   say "hosts: $RELAY_NAME ${LAB_HOST_NAMES:-} -> $ip ($LAB/hosts)"
+  # The iOS simulator resolves through the Mac, not this file: it reaches the lab name only when
+  # /etc/hosts maps it too (README, "Phones"). lab.sh never edits /etc/hosts; it only says so.
+  if ! grep -Eq "^[[:space:]]*$ip[[:space:]].*\b$RELAY_NAME\b" /etc/hosts 2>/dev/null; then
+    say "note: /etc/hosts doesn't map $RELAY_NAME to $ip, so the iOS simulator can't dial it (README, \"Phones\")"
+  fi
 }
 
 start_relay() {

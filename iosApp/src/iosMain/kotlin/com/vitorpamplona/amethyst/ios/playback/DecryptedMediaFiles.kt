@@ -41,7 +41,7 @@ import platform.Foundation.writeToFile
  * AVPlayer reads a file by its extension, so the copy gets one from the event's MIME type.
  */
 @OptIn(ExperimentalForeignApi::class)
-class DecryptedMediaFiles(
+internal class DecryptedMediaFiles(
     private val download: suspend (String) -> ByteArray?,
 ) {
     private val lock = Mutex()

@@ -67,6 +67,7 @@ import com.vitorpamplona.amethyst.commons.napplet.permissions.DataStoreNappletPe
 import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionLedger
 import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.privacylock.hidesPrivateMessages
+import com.vitorpamplona.amethyst.commons.relayClient.RelayDialParking
 import com.vitorpamplona.amethyst.commons.relayClient.RelayProxyClientConnector
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
 import com.vitorpamplona.amethyst.commons.relays.eventsync.FileCopyCheckpoints
@@ -225,10 +226,15 @@ class WebAppModules private constructor(
 
     val roleBasedHttpClientBuilder = RoleBasedKtorClients(httpClients, torSettings)
 
+    // Relays that keep failing wait out a parking that outlives their relay client (see RelayDialParking).
+    val relayDialParking = RelayDialParking()
+
     val websocketBuilder =
         KtorWebSocket.Builder(
             httpClient = { httpClients.direct },
             scope = applicationIOScope,
+            // A relay that keeps failing is parked until its wait runs out.
+            canDial = relayDialParking::canDial,
         )
 
     val keyCache = EncryptionKeyCache()
@@ -321,6 +327,7 @@ class WebAppModules private constructor(
 
             override fun baseRelayClient(): INostrClient =
                 NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder())
+                    .also { relayDialParking.attach(it) }
                     .also { it.expectsAuthChallenge = { relay -> nip11Cache.promisesAuthChallenge(relay) } }
 
             override val sideClientBuilder: () -> INostrClient = { NostrClient(websocketBuilder) }
@@ -408,6 +415,7 @@ class WebAppModules private constructor(
             torBootstrapped = flowOf(false),
             client = graph.client,
             scope = applicationIOScope,
+            dialParking = relayDialParking,
         )
 
     val signerPermissionStore by lazy { DataStoreNostrSignerPermissionStore(appStores) }

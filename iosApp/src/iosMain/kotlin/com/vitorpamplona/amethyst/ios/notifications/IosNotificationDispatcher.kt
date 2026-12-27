@@ -49,7 +49,7 @@ import platform.UserNotifications.UNUserNotificationCenter
 import kotlin.coroutines.resume
 
 /** Posts [NotificationSpec]s as iOS local notifications, shown at once. Taps go to [IosNotificationClicks]. */
-class IosNotificationDispatcher : NotificationDispatcher {
+internal class IosNotificationDispatcher : NotificationDispatcher {
     private val center get() = UNUserNotificationCenter.currentNotificationCenter()
 
     private val mutablePermission = MutableStateFlow<PermissionState>(PermissionState.NotRequested)

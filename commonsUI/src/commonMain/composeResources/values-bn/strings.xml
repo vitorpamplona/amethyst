@@ -4887,7 +4887,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">Amethyst এই চ্যানেলের সবাইকে এই বার্তা মুছতে বলবে। তাদের অ্যাপের এটি সরিয়ে ফেলার কথা, তবে প্রতিটি সদস্য নিজের কপি মুছবেন এমন নিশ্চয়তা নেই।</string>
     <string name="quick_action_request_deletion_alert_body_private">Amethyst এই কথোপকথনের সবাইকে একটি এনক্রিপ্টেড মুছে ফেলার অনুরোধ পাঠাবে। তাদের অ্যাপের বার্তাটি সরিয়ে ফেলার কথা, তবে প্রতিটি কপি মোছা হবে এমন নিশ্চয়তা নেই।</string>
     <string name="muted_chat_content_description">এই চ্যাটের নোটিফিকেশন মিউট করা আছে</string>
-    <string name="report_dialog_reminder_group">এই গ্রুপের সবাই এই রিপোর্ট এবং এটি যে আপনি পাঠিয়েছেন তা দেখতে পাবেন। অ্যাডমিনরা এটি পর্যালোচনা করতে পারেন।</string>
+    <string name="report_dialog_reminder_group">আপনার রিপোর্ট আপনার নামসহ এই গ্রুপের সবার কাছে যাবে। সদস্যরা বার্তাটি চিহ্নিত অবস্থায় দেখবেন, এবং অ্যাডমিনরা এটি পর্যালোচনা করতে পারেন।</string>
     <string name="app_definition_categories">বিভাগ</string>
     <string name="app_definition_related">সম্পর্কিত</string>
     <string name="app_definition_implements">বাস্তবায়ন করে</string>
@@ -8771,7 +8771,7 @@
     <string name="cordn_info_coordinator_nprofile">কোঅর্ডিনেটরের লিংক</string>
     <string name="cordn_info_copy_nprofile">কোঅর্ডিনেটরের nprofile কপি করুন</string>
     <string name="cordn_info_edit_details">বিবরণ সম্পাদনা করুন</string>
-    <string name="cordn_info_egalitarian">এই গ্রুপে কোনো অ্যাডমিন নেই: সবাই যোগ করতে, সরাতে ও নাম বদলাতে পারেন, স্থায়ীভাবে।</string>
+    <string name="cordn_info_egalitarian">এই গ্রুপে কোনো অ্যাডমিন নেই: এর যে কেউ যোগ করতে, সরাতে এবং এর বিবরণ বদলাতে পারেন, অ্যাডমিন নিয়োগ করাসহ।</string>
     <string name="cordn_info_epoch">ইপক</string>
     <string name="cordn_info_gid">গ্রুপ আইডি</string>
     <string name="cordn_info_has_key_package">এই কোঅর্ডিনেটরে যোগ করা যাবে</string>
@@ -12801,6 +12801,8 @@
     <string name="buzz_invite_join_failed">যোগ দেওয়া যায়নি: %1$s</string>
     <string name="relay_group_host_unknown_title">গ্রুপের রিলে অজানা</string>
     <string name="relay_group_host_unknown_description">পাঠানো হয়নি: এই নোটটি এমন একটি গ্রুপের, যার রিলে এই ডিভাইস এখনও জানে না। গ্রুপটি খুলুন, তারপর আবার চেষ্টা করুন।</string>
+    <string name="relay_group_host_refuses_kind_title">গ্রুপের রিলে এটি গ্রহণ করে না</string>
+    <string name="relay_group_host_refuses_kind_description">পাঠানো হয়নি: এই গ্রুপের রিলে %1$s ধরনের ইভেন্ট, যেমন রিপোস্ট, গ্রহণ করে না।</string>
     <string name="buzz_channel_field_topic">বিষয়</string>
     <string name="concord_members_timeout_failed">এই সদস্যকে টাইমআউট করা বা টাইমআউট তোলা যায়নি।</string>
     <string name="concord_nickname_failed">ডাকনাম সেট করা যায়নি।</string>

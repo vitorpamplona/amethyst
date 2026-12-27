@@ -4689,7 +4689,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">Amethyst 會要求此頻道中的所有人刪除此訊息。他們的應用程式應會將其移除，但不能保證每位成員都會刪除其副本。</string>
     <string name="quick_action_request_deletion_alert_body_private">Amethyst 將向此對話中的人傳送加密的刪除請求。他們的應用程式應會移除該訊息，但不能保證每份副本都會被刪除。</string>
     <string name="muted_chat_content_description">此聊天的通知已設為靜音</string>
-    <string name="report_dialog_reminder_group">此群組中的所有人都會看到此舉報，並知道是由你傳送。管理員可以審核它。</string>
+    <string name="report_dialog_reminder_group">你的舉報會連同你的名字傳送給此群組中的所有人。成員會看到該訊息被標記，管理員可以審核。</string>
     <string name="app_definition_categories">分類</string>
     <string name="app_definition_related">相關</string>
     <string name="app_definition_implements">實作</string>
@@ -8386,7 +8386,7 @@
     <string name="cordn_info_coordinator_nprofile">協調器連結</string>
     <string name="cordn_info_copy_nprofile">複製協調器的 nprofile</string>
     <string name="cordn_info_edit_details">編輯詳情</string>
-    <string name="cordn_info_egalitarian">此群組沒有管理員：每個人都可以加入、移除成員和重新命名，而且永久如此。</string>
+    <string name="cordn_info_egalitarian">此群組沒有管理員：群組中的任何人都可以新增、移除成員及變更詳細資料，包括指定管理員。</string>
     <string name="cordn_info_epoch">Epoch</string>
     <string name="cordn_info_gid">群組 ID</string>
     <string name="cordn_info_has_key_package">可在此協調器上加入</string>
@@ -12239,6 +12239,8 @@
     <string name="buzz_invite_join_failed">無法加入：%1$s</string>
     <string name="relay_group_host_unknown_title">群組中繼未知</string>
     <string name="relay_group_host_unknown_description">未傳送：此筆記屬於一個本裝置尚未知道其中繼的群組。請開啟該群組後再試一次。</string>
+    <string name="relay_group_host_refuses_kind_title">群組中繼不接受</string>
+    <string name="relay_group_host_refuses_kind_description">未傳送：此群組的中繼不接受種類 %1$s 的事件，例如轉發。</string>
     <string name="buzz_channel_field_topic">主題</string>
     <string name="concord_members_timeout_failed">無法將此成員禁言或解除禁言。</string>
     <string name="concord_nickname_failed">無法設定暱稱。</string>

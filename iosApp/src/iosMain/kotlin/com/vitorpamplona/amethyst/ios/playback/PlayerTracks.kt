@@ -32,7 +32,7 @@ import platform.AVFoundation.presentationSize
 import platform.AVFoundation.variants
 
 /** Caption files published beside a video, fetched and parsed, and the one the user picked. */
-class SideLoadedCaptions(
+internal class SideLoadedCaptions(
     private val files: List<File>,
 ) {
     class File(

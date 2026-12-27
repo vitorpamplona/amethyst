@@ -83,6 +83,7 @@ import com.vitorpamplona.amethyst.commons.napplet.permissions.DataStoreNappletPe
 import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionLedger
 import com.vitorpamplona.amethyst.commons.nests.room.activity.NestBridge
 import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
+import com.vitorpamplona.amethyst.commons.relayClient.RelayDialParking
 import com.vitorpamplona.amethyst.commons.relayClient.RelayProxyClientConnector
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.BootRelayDiagnostics
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
@@ -778,6 +779,9 @@ class AppModules(
         }
     }
 
+    // Relays that keep failing wait out a parking that outlives their relay client (see RelayDialParking).
+    val relayDialParking = RelayDialParking()
+
     // Connects the INostrClient class with okHttp
     val websocketBuilder =
         BasicOkHttpWebSocket.Builder(
@@ -791,8 +795,13 @@ class AppModules(
             // ignoreRetryDelays=true) the instant Tor flips to Active.
             // A session bypass ("continue without Tor") drops the SOCKS port, so the Tor client
             // above falls back to a direct one: let those relays dial, or they never connect.
-            // A local-only test run (DebugStartup) dials only its local relays.
-            canDial = { url -> LocalOnlyNetwork.allowsRelay(url) && torManager.canDialRelay(viaTor = torEvaluatorFlow.shouldUseTorForRelay(url)) },
+            // A local-only test run (DebugStartup) dials only its local relays, and a relay that
+            // keeps failing is parked until its wait runs out.
+            canDial = { url ->
+                LocalOnlyNetwork.allowsRelay(url) &&
+                    relayDialParking.canDial(url) &&
+                    torManager.canDialRelay(viaTor = torEvaluatorFlow.shouldUseTorForRelay(url))
+            },
         )
 
     // Caches all events in Memory
@@ -824,6 +833,7 @@ class AppModules(
             override fun baseRelayClient(): INostrClient =
                 NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder())
                     .also { it.expectsAuthChallenge = { relay -> nip11Cache.promisesAuthChallenge(relay) } }
+                    .also { relayDialParking.attach(it) }
                     .let {
                         if (BuildConfig.DEBUG) UntaggedFilterWarningClient(it) else it
                     }
@@ -951,7 +961,7 @@ class AppModules(
             torManager.circuitRotations.drop(1).collect {
                 okHttpClients.factory.evictPooledConnections()
                 okHttpClientForRelays.factory.evictPooledConnections()
-                client.redialTorRelays(torEvaluatorFlow.flow.value)
+                client.redialTorRelays(torEvaluatorFlow.flow.value, relayDialParking)
             }
         }
     }
@@ -967,6 +977,7 @@ class AppModules(
             client,
             applicationIOScope,
             onTrigger = { cause -> resourceUsage.add(UsageKeys.relayTrigger(cause), 1) },
+            dialParking = relayDialParking,
         )
 
     // Verifies and inserts in the cache from all relays, all subscriptions

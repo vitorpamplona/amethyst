@@ -46,6 +46,7 @@ import com.vitorpamplona.quartz.utils.Log
 import io.ktor.client.HttpClient
 import okio.IOException
 import okio.Path
+import platform.Foundation.NSProcessInfo
 
 /**
  * iOS's image loader: Coil over the app's Ktor clients (the Darwin engine), with Skia's decoders and
@@ -54,7 +55,7 @@ import okio.Path
  * [setup]'s `httpClient` picks for its URL (the image role), so the Tor settings decide per image.
  * `blossom:` URIs come with Blossom on iOS (A2).
  */
-object IosImageLoaderSetup {
+internal object IosImageLoaderSetup {
     @OptIn(DelicateCoilApi::class, ExperimentalCoilApi::class)
     fun setup(
         httpClient: (url: String) -> HttpClient,
@@ -66,8 +67,12 @@ object IosImageLoaderSetup {
         val loader =
             ImageLoader
                 .Builder(context)
-                .memoryCache { MemoryCache.Builder().maxSizePercent(context, MEMORY_CACHE_PERCENT).build() }
-                .diskCache {
+                .memoryCache {
+                    MemoryCache
+                        .Builder()
+                        .maxSizeBytes(memoryCacheBytes(NSProcessInfo.processInfo.physicalMemory.toLong()))
+                        .build()
+                }.diskCache {
                     DiskCache
                         .Builder()
                         .directory(cacheDir)
@@ -93,6 +98,18 @@ object IosImageLoaderSetup {
                     add(NetworkFetcher.Factory(networkClient = { PerUrlNetworkClient(httpClient) }))
                 }.build()
         SingletonImageLoader.setUnsafe(loader)
+    }
+
+    /**
+     * What Coil does by itself on Android from `onTrimMemory`, which iOS has no counterpart of:
+     * [underPressure] (a memory warning, or near the limit) empties the decoded images, and going to
+     * the background halves them. Each costs only a decode (from the disk cache) on its next draw, and
+     * a smaller footprint makes iOS less likely to end the app while it is suspended.
+     */
+    @OptIn(DelicateCoilApi::class)
+    fun trimMemory(underPressure: Boolean) {
+        val cache = SingletonImageLoader.get(PlatformContext.INSTANCE).memoryCache ?: return
+        if (underPressure) cache.clear() else cache.trimToSize(cache.maxSize / 2)
     }
 
     /**
@@ -124,7 +141,16 @@ object IosImageLoaderSetup {
         ): T = clientFor(request.url).asNetworkClient().executeRequest(request, block)
     }
 
+    /**
+     * The decoded images kept in memory: 15% of the phone's RAM, at most [MAX_MEMORY_CACHE_BYTES].
+     * Coil's own `maxSizePercent` takes the share of the whole RAM on iOS (`physicalMemory`), not of
+     * an app heap as on Android, so uncapped it would keep about 900 MB of pictures on a 6 GB iPhone,
+     * a third of what iOS lets the app use. The cap is the desktop's (DesktopImageLoaderSetup).
+     */
+    internal fun memoryCacheBytes(physicalMemory: Long): Long = (physicalMemory * MEMORY_CACHE_PERCENT).toLong().coerceAtMost(MAX_MEMORY_CACHE_BYTES)
+
     private const val MEMORY_CACHE_PERCENT = 0.15
+    private const val MAX_MEMORY_CACHE_BYTES = 256L * 1024 * 1024
 
     // Android's ceiling (ImageCacheFactory). iOS may purge the Caches folder when space runs low.
     private const val MAX_DISK_CACHE_BYTES = 1024L * 1024 * 1024

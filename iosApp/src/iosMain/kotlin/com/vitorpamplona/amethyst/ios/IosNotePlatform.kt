@@ -32,7 +32,7 @@ import com.vitorpamplona.amethyst.ios.playback.cache.IosVideoCache
 import kotlinx.coroutines.launch
 
 /** iOS's note media: the shared [SkikoNotePlatform], with voice messages, video prefetching, Photos and place names. */
-object IosNotePlatform : SkikoNotePlatform() {
+internal object IosNotePlatform : SkikoNotePlatform() {
     // Core Location's geocoder names a note's place.
     @Composable
     override fun LoadCityName(

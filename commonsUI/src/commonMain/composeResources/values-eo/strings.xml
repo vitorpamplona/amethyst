@@ -4955,7 +4955,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">Amethyst petos ĉiujn en ĉi tiu kanalo forigi ĉi tiun mesaĝon. Iliaj aplikaĵoj devus forigi ĝin, sed ne estas garantio, ke ĉiu ano forigos sian kopion.</string>
     <string name="quick_action_request_deletion_alert_body_private">Amethyst sendos ĉifritan forigpeton al la homoj en ĉi tiu konversacio. Iliaj aplikaĵoj devus forigi la mesaĝon, sed ne estas garantio, ke ĉiu kopio estos forigita.</string>
     <string name="muted_chat_content_description">Sciigoj estas silentigitaj por ĉi tiu babilejo</string>
-    <string name="report_dialog_reminder_group">Ĉiuj en ĉi tiu grupo vidos ĉi tiun raporton kaj tion, ke vi sendis ĝin. Administrantoj povas kontroli ĝin.</string>
+    <string name="report_dialog_reminder_group">Via raporto iras al ĉiuj en ĉi tiu grupo, kun via nomo. Membroj vidas la mesaĝon markita, kaj administrantoj povas kontroli ĝin.</string>
     <string name="app_definition_categories">Kategorioj</string>
     <string name="app_definition_related">Rilataj</string>
     <string name="app_definition_implements">Realigas</string>
@@ -8773,7 +8773,7 @@
     <string name="cordn_info_coordinator_nprofile">Ligilo de la koordinanto</string>
     <string name="cordn_info_copy_nprofile">Kopii la nprofile de la koordinanto</string>
     <string name="cordn_info_edit_details">Redakti detalojn</string>
-    <string name="cordn_info_egalitarian">Ĉi tiu grupo ne havas administrantojn: ĉiuj povas aldoni, forigi kaj renomi, por ĉiam.</string>
+    <string name="cordn_info_egalitarian">Ĉi tiu grupo ne havas administrantojn: iu ajn en ĝi povas aldoni, forigi kaj ŝanĝi ĝiajn detalojn, inkluzive de nomumi administrantojn.</string>
     <string name="cordn_info_epoch">Epoko</string>
     <string name="cordn_info_gid">Identigilo de grupo</string>
     <string name="cordn_info_has_key_package">Aldonebla ĉe ĉi tiu koordinanto</string>
@@ -12801,6 +12801,8 @@
     <string name="buzz_invite_join_failed">Ne eblis aliĝi: %1$s</string>
     <string name="relay_group_host_unknown_title">Plusendilo de la grupo nekonata</string>
     <string name="relay_group_host_unknown_description">Ne sendita: ĉi tiu noto apartenas al grupo, kies plusendilon ĉi tiu aparato ankoraŭ ne konas. Malfermu la grupon, poste reprovu.</string>
+    <string name="relay_group_host_refuses_kind_title">La plusendilo de la grupo ne akceptas</string>
+    <string name="relay_group_host_refuses_kind_description">Ne sendita: la plusendilo de ĉi tiu grupo ne akceptas eventojn de speco %1$s, ekzemple redisonigojn.</string>
     <string name="buzz_channel_field_topic">Temo</string>
     <string name="concord_members_timeout_failed">Ne eblis silentigi ĉi tiun membron aŭ nuligi la silentigon.</string>
     <string name="concord_nickname_failed">Ne eblis agordi la kromnomon.</string>

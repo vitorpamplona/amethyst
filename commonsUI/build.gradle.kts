@@ -348,6 +348,13 @@ compose.resources {
     )
 }
 
+// Rewrites Compose's per-accessor `lazy` blocks for strings and plurals into shared tables: they were
+// 119 MB of the iOS binary. Shape check, safety and the equivalence test: the script's header.
+// `-PcompactResourceAccessors=false` keeps Compose's own output, to compare sizes or rule it out.
+if (providers.gradleProperty("compactResourceAccessors").orNull != "false") {
+    apply(from = rootProject.file("gradle/compact-resource-accessors.gradle.kts"))
+}
+
 // iOS purity gate — shared task, see gradle/kmp-purity.gradle.kts.
 apply(from = rootProject.file("gradle/kmp-purity.gradle.kts"))
 

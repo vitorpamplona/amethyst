@@ -43,7 +43,7 @@ import okio.IOException
  * picture, as Android's `EncryptedBlobInterceptor` does inside OkHttp. Any other URL goes on to
  * the network fetcher.
  */
-class EncryptedBlobFetcher(
+internal class EncryptedBlobFetcher(
     private val url: String,
     private val info: DecryptInformation,
     private val download: suspend (String) -> ByteArray?,

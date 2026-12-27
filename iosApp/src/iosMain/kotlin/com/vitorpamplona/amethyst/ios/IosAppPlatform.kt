@@ -89,7 +89,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.AppBottomBar 
  * ([IosAppLauncher]). Pickers, sharing and the rest of the platform pieces keep the empty defaults
  * until B4, B5 and B7.
  */
-class IosAppPlatform(
+internal class IosAppPlatform(
     private val modules: IosAppModules,
 ) : AppPlatform {
     /** Android's version name (the catalog's `app`, plus the branch off main), from the build. */

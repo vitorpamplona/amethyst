@@ -58,7 +58,7 @@ import kotlinx.coroutines.flow.filterNotNull
  * iOS's answers to the shared app root. The window size picks the shell, as everywhere: the bottom
  * bar on a phone, the rail or the drawer on an iPad.
  */
-class IosAppRoot(
+internal class IosAppRoot(
     private val modules: IosAppModules,
 ) : AppRoot {
     private val host by lazy { IosAccountViewModelHost(modules) }

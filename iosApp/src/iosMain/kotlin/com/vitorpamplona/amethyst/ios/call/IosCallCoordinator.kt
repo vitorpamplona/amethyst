@@ -48,7 +48,7 @@ private const val TAG = "IosCallCoordinator"
 private const val VIBRATE_INTERVAL_MS = 2_000L
 
 /** The call on screen: what the call layer draws. */
-class ActiveIosCall(
+internal class ActiveIosCall(
     val accountViewModel: AccountViewModel,
     val callManager: CallManager,
     val controls: CallControls,
@@ -71,7 +71,7 @@ class ActiveIosCall(
  *
  * Main thread only.
  */
-class IosCallCoordinator(
+internal class IosCallCoordinator(
     private val media: IosCallMediaFactory,
 ) : CallKitActions {
     private val scope = MainScope()

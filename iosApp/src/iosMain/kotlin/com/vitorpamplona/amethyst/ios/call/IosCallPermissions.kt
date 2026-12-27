@@ -50,7 +50,7 @@ import platform.darwin.dispatch_get_main_queue
  * Asks for the microphone, and the camera for a video call, then calls [onGranted] on the main
  * thread; otherwise [onDenied]. iOS asks once per permission and answers at once after that.
  */
-fun requestCallPermissions(
+internal fun requestCallPermissions(
     isVideo: Boolean,
     onGranted: () -> Unit,
     onDenied: () -> Unit,
@@ -74,7 +74,7 @@ fun requestCallPermissions(
  * the same "Permission needed" dialog, with a way to the app's Settings page.
  */
 @Composable
-fun rememberIosCallWithPermission(
+internal fun rememberIosCallWithPermission(
     isVideo: Boolean,
     action: () -> Unit,
 ): () -> Unit {

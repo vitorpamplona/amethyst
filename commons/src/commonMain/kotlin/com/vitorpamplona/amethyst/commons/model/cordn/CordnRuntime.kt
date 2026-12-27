@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.cordn.FileCordnKeyPackageStore
 import com.vitorpamplona.amethyst.commons.cordn.FileCordnLivePrivacyStore
 import com.vitorpamplona.amethyst.commons.cordn.FileCordnOutboxStore
 import com.vitorpamplona.amethyst.commons.cordn.coordinatorRelayPool
+import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnGroupChatroom
 import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnGroupList
 import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnSystemEvent
 import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnSystemEventCodec
@@ -1425,8 +1426,22 @@ class CordnRuntime(
         coordinatorPubKey: HexKey,
         gid: String,
     ) {
-        val session = registry.sessionOrNull(coordinatorPubKey) ?: return
         val room = groups.get(coordinatorPubKey, gid) ?: return
+        // Whatever happens below, the room stops reading as loading: a history that could not
+        // be read leaves what live delivery brings, and the screen's empty state is then true.
+        try {
+            restoreRoomState(coordinatorPubKey, gid, room)
+        } finally {
+            room.markHistoryLoaded()
+        }
+    }
+
+    private suspend fun restoreRoomState(
+        coordinatorPubKey: HexKey,
+        gid: String,
+        room: CordnGroupChatroom,
+    ) {
+        val session = registry.sessionOrNull(coordinatorPubKey) ?: return
         val saved = session.manager.roomState(gid)
         room.restoreState(saved.draft, saved.lastReadCursor)
         // The system rows of earlier runs, which MLS state cannot rebuild.

@@ -30,7 +30,7 @@ import platform.UserNotifications.UNUserNotificationCenter
  * it is about under [KEY] of its `userInfo`, so those delivered while the app was closed go too.
  * Only delivered ones: a reminder still to come stays booked.
  */
-object IosNotificationSubjects {
+internal object IosNotificationSubjects {
     /** The `userInfo` key of an encoded [NotificationSubject]. */
     const val KEY = "subject"
 

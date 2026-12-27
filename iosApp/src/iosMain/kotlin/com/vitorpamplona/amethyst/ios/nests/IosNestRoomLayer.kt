@@ -29,7 +29,7 @@ import platform.UIKit.UIApplication
 
 /** The shared audio-room layer over the app, with iOS's idle timer held off while the room is connected. */
 @Composable
-fun IosNestRoomLayer(
+internal fun IosNestRoomLayer(
     coordinator: IosNestRoomCoordinator,
     accountViewModel: AccountViewModel,
     nav: INav,

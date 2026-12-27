@@ -38,7 +38,9 @@ fi
 # formatting; any delta means the committed tree wasn't spotless.
 before="$(git diff HEAD -- '*.kt' '*.kts' 2>/dev/null | sha1sum)"
 
-log="$(mktemp /tmp/spotless-gate.XXXXXX.log)"
+# No suffix after the X's: macOS mktemp fills them in only at the end of the name, so a
+# ".log" template made one fixed file, and a leftover copy blocked every later push.
+log="$(mktemp "${TMPDIR:-/tmp}/spotless-gate.XXXXXX")"
 if ! ./gradlew spotlessApply >"$log" 2>&1; then
   # Any failure blocks. The web sandbox pre-seeds the Gradle distribution (see
   # .claude/hooks/session-start.sh) and Gradle resolves deps through the proxy,
