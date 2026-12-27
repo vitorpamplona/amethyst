@@ -25,11 +25,11 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.FlagAlias
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.StoreFactory
 import com.vitorpamplona.amethyst.commons.domain.nip46.RemoteSignerLogoutUseCase
-import com.vitorpamplona.quartz.nip01Core.kite.KiteWriter
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
-import com.vitorpamplona.quartz.nip01Core.store.fs.FsEventStore
+import com.vitorpamplona.quartz.nip01Core.store.IEventStore
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
@@ -47,8 +47,8 @@ import kotlin.coroutines.cancellation.CancellationException
  *  - the rest of the per-account directory `~/.amy/<account>/` (run-state
  *    cursors, aliases, cashu counters, all MLS/Marmot state),
  *  - the active-account pin at `~/.amy/current`, if it points here,
- *  - and the account's events in the SHARED store at
- *    `~/.amy/shared/events-store/`.
+ *  - and the account's events in the SHARED stores, `~/.amy/shared/events.db`
+ *    and the file store `~/.amy/shared/events-store/`, whichever exist.
  *
  * The event store is shared across every account on the machine, so this
  * does NOT wipe it wholesale — it deletes only the events that involve this
@@ -129,7 +129,7 @@ object LogoffCommand {
             )
 
         if (!confirmed) {
-            val eventCount = if (keepEvents) 0 else withStore(dataDir) { it.count(involvedFilters) }
+            val eventCount = if (keepEvents) 0 else sumOverStores(dataDir) { it.count(involvedFilters) }
             Output.emit(
                 mapOf(
                     "dry_run" to true,
@@ -155,21 +155,23 @@ object LogoffCommand {
         val signerNotified = if (notifySigner) tellSigner(dataDir) else null
 
         // 1. Purge the account's events from the shared store.
-        var purged = 0
-        if (!keepEvents) {
-            withStore(dataDir) { store ->
-                val before = store.count(involvedFilters)
-                store.delete(involvedFilters)
-                purged = (before - store.count(involvedFilters)).coerceAtLeast(0)
+        val purged =
+            if (keepEvents) {
+                0
+            } else {
+                sumOverStores(dataDir) { store ->
+                    val before = store.count(involvedFilters)
+                    store.delete(involvedFilters)
+                    (before - store.count(involvedFilters)).coerceAtLeast(0)
+                }
             }
-        }
 
         // 2. Remove the identity file and any backend-held secret.
         dataDir.deleteIdentity()
 
         // 3. Wipe the rest of the per-account directory (run-state, aliases,
-        //    cashu counters, Marmot/MLS state). The shared events-store lives
-        //    outside this directory, so it is not affected.
+        //    cashu counters, Marmot/MLS state). The shared stores live
+        //    outside this directory, so they are not affected.
         val dirFullyRemoved = dataDir.root.deleteRecursively()
 
         // 4. Drop the active-account pin if it pointed at this account.
@@ -203,7 +205,7 @@ object LogoffCommand {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                System.err.println("warning: could not unlock the key; this device was not signed out of the device group: ${e.message}")
+                Output.warn("could not unlock the key; this device was not signed out of the device group: ${e.message}")
                 return false
             }
         return ctx.use {
@@ -212,9 +214,9 @@ object LogoffCommand {
             if (!devices.state.value.linked) return@use null
             try {
                 withTimeout(DEVICE_GROUP_SIGN_OUT_TIMEOUT_MS) { devices.signOutThroughSiblings() }
-                    .also { ok -> if (!ok) System.err.println("warning: no relay confirmed the device-group sign-out") }
+                    .also { ok -> if (!ok) Output.warn("no relay confirmed the device-group sign-out") }
             } catch (e: TimeoutCancellationException) {
-                System.err.println("warning: the device-group sign-out timed out")
+                Output.warn("the device-group sign-out timed out")
                 false
             }
         }
@@ -233,7 +235,7 @@ object LogoffCommand {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                System.err.println("warning: could not unlock the bunker transport key; the remote signer was not told: ${e.message}")
+                Output.warn("could not unlock the bunker transport key; the remote signer was not told: ${e.message}")
                 return false
             }
         return ctx.use {
@@ -242,28 +244,24 @@ object LogoffCommand {
             val relays = bunker.relays.mapNotNull { url -> RelayUrlNormalizer.normalizeOrNull(url) }.toSet()
             RemoteSignerLogoutUseCase
                 .execute(NostrConnectURI.buildBunker(bunker.remotePubkey, relays, secret = null), bunker.clientPrivKeyHex, it.client)
-                .also { acked -> if (!acked) System.err.println("warning: the remote signer did not acknowledge the logout") }
+                .also { acked -> if (!acked) Output.warn("the remote signer did not acknowledge the logout") }
         }
     }
 
     /**
-     * Open the shared [FsEventStore] directly — logoff needs the store but no
-     * identity, signer, or relays, so it skips [com.vitorpamplona.amethyst.cli.Context.open]
-     * (which requires a bootstrapped identity). Mirrors `StoreCommands.withStore`.
+     * Runs [body] on every event store on this machine and adds up its results. Both kinds, whatever
+     * AMY_STORE says now: one that was in use before still holds the account's events. Logoff needs no
+     * identity, signer or relays, so it skips [Context.open].
      */
-    private inline fun <T> withStore(
+    private suspend fun sumOverStores(
         dataDir: DataDir,
-        body: (FsEventStore) -> T,
-    ): T {
-        val store =
-            FsEventStore(
-                root = dataDir.eventsDir.toPath(),
-                eventToJson = { KiteWriter.toPrettyJson(it) },
-            )
+        body: suspend (IEventStore) -> Int,
+    ): Int {
+        val stores = StoreFactory.openAllExisting(dataDir)
         try {
-            return body(store)
+            return stores.sumOf { body(it) }
         } finally {
-            store.close()
+            stores.forEach { it.close() }
         }
     }
 }

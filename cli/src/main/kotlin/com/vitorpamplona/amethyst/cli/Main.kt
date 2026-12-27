@@ -101,6 +101,7 @@ import com.vitorpamplona.amethyst.cli.commands.PublishCommand
 import com.vitorpamplona.amethyst.cli.commands.RelayCommands
 import com.vitorpamplona.amethyst.cli.commands.RelayGroupCommands
 import com.vitorpamplona.amethyst.cli.commands.RelayMembershipCommands
+import com.vitorpamplona.amethyst.cli.commands.RelayProbeCommand
 import com.vitorpamplona.amethyst.cli.commands.ReleasesCommands
 import com.vitorpamplona.amethyst.cli.commands.ReportCommand
 import com.vitorpamplona.amethyst.cli.commands.ScheduleCommands
@@ -131,6 +132,8 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagingDiagnos
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.LogLevel
 import kotlinx.coroutines.runBlocking
+import java.io.OutputStream
+import java.io.PrintStream
 import kotlin.system.exitProcess
 
 /**
@@ -179,7 +182,12 @@ fun runCli(argv: Array<String>): Int {
     // own output; --verbose / -v restores full DEBUG. Set before dispatch so
     // even startup logging is gated.
     val globals = GlobalArgs.parse(argv)
-    Log.minLevel = if (globals.verbose) LogLevel.DEBUG else LogLevel.WARN
+    Log.minLevel =
+        when {
+            globals.verbose -> LogLevel.DEBUG
+            globals.quiet > 0 -> LogLevel.ERROR
+            else -> LogLevel.WARN
+        }
     QuicLogBridge.install()
     // --verbose also reports how each relay ordered and repeated a paged walk's events.
     PagingDiagnostics.enabled = globals.verbose
@@ -187,9 +195,33 @@ fun runCli(argv: Array<String>): Int {
     // Set before dispatch so even argument-parsing errors honour --json.
     Output.reset(globals.mode)
     RunOptions.reset(globals)
+    Output.quiet = globals.quiet > 0
+    Output.field = globals.field
+    return if (globals.quiet > 1) withoutOutput { run(argv, globals) } else run(argv, globals)
+}
+
+/** `-qq`: the exit code is all there is. */
+private fun withoutOutput(work: () -> Int): Int {
+    val (out, err) = System.out to System.err
+    val nowhere = PrintStream(OutputStream.nullOutputStream())
+    System.setOut(nowhere)
+    System.setErr(nowhere)
+    try {
+        return work()
+    } finally {
+        System.setOut(out)
+        System.setErr(err)
+    }
+}
+
+private fun run(
+    argv: Array<String>,
+    globals: GlobalArgs,
+): Int {
     val code =
         try {
             globals.error?.let { throw it }
+            rejectDamagedArguments(argv)
             RelaySockets.configure(globals.connectTimeout, globals.traceRelays)
             runBlocking { dispatch(globals) }
         } catch (e: BadArgs) {
@@ -200,10 +232,40 @@ fun runCli(argv: Array<String>): Int {
             Output.error("bad_args", e.message)
         } catch (e: AwaitTimeout) {
             Output.error("timeout", e.message)
+        } catch (e: UnsupportedPlatform) {
+            Output.error("unsupported_platform", e.message)
         } catch (e: Exception) {
             if (Output.isClosed) Output.EXIT_CLOSED else Output.error("runtime", "${e::class.simpleName}: ${e.message}")
+        } catch (e: LinkageError) {
+            // An Error, not an Exception: a native library that isn't there or didn't load.
+            Log.d("Main", "a class or a native library did not load", e)
+            val (error, detail) = NativeLibrary.describe(e)
+            Output.error(error, detail)
         }
-    return if (Output.isClosed) Output.EXIT_CLOSED else code
+    return when {
+        Output.isClosed -> Output.EXIT_CLOSED
+        code == 0 && Output.fieldMissing -> 1
+        else -> code
+    }
+}
+
+/**
+ * Refuses an argument the JVM could not decode, rather than sign it with U+FFFD where the user typed a
+ * letter. The launchers start Java in a UTF-8 locale; this is for a machine that has none, or for amy's
+ * jars run without a launcher. With a UTF-8 command line a U+FFFD is what the user passed.
+ */
+internal fun rejectDamagedArguments(
+    argv: Array<String>,
+    encoding: String? = System.getProperty("sun.jnu.encoding"),
+) {
+    if (encoding.equals("UTF-8", ignoreCase = true)) return
+    val damaged = argv.indexOfFirst { '\uFFFD' in it }
+    if (damaged >= 0) {
+        throw BadArgs(
+            "argument ${damaged + 1} has characters Java cannot read in this locale ($encoding); " +
+                "set LC_ALL to an installed UTF-8 locale, such as C.UTF-8, or pass the text on stdin or in a file",
+        )
+    }
 }
 
 class AwaitTimeout(
@@ -222,8 +284,8 @@ private val STRICT_ACCOUNT_VERBS = setOf("init", "create", "login", "logoff", "w
 
 private const val HELP_FLAG = "--help"
 
-/** The commands with a `--jsonl` form: their result is events, and each has an [Output.event] or a stream. */
-private val JSONL_COMMANDS = setOf("event", "fetch", "subscribe")
+/** The commands, or command and verb, with a `--jsonl` form: their result is events, and each has an [Output.event] or a stream. */
+private val JSONL_COMMANDS = setOf("event", "fetch", "subscribe", "filter", "gift wrap", "gift unwrap", "pow mine", "verify")
 
 /** The commands that never answer a relay's NIP-42 challenge, so `--auth` / `--no-auth` would say nothing there. */
 private val NO_AUTH_VERBS = setOf("use", "status", "whoami", "init", "store", "verify", "key", "kind", "sno", "cyberspace", "namecoin")
@@ -263,7 +325,7 @@ private suspend fun dispatch(globals: GlobalArgs): Int {
             head == "marmot" && command.getOrNull(1) in MARMOT_GROUPS -> arrayOf(command[1], HELP_FLAG)
             else -> arrayOf(HELP_FLAG)
         }
-    if (globals.mode == Output.Mode.JSONL && !asksHelp && head !in JSONL_COMMANDS) {
+    if (globals.mode == Output.Mode.JSONL && !asksHelp && head !in JSONL_COMMANDS && "$head ${command.getOrNull(1)}" !in JSONL_COMMANDS) {
         throw BadArgs("--jsonl prints bare events, which `$head` has none of (${JSONL_COMMANDS.joinToString(", ")}); use --json")
     }
 
@@ -349,7 +411,7 @@ private suspend fun dispatch(
     // errors). Everything else resolves optionally: read-only verbs then run
     // anonymously when there is no account, while signing verbs re-assert the
     // requirement through `Context.open`.
-    val dataDir =
+    val resolveDataDir = {
         when {
             // Usage needs no account, and several accounts must not make it an error.
             asksHelp -> DataDir.resolveOptional(accountFlag = null, secrets = secrets())
@@ -360,6 +422,13 @@ private suspend fun dispatch(
 
             else -> optionalDataDir()
         }
+    }
+
+    // Probing named relays needs no account either, but the census does need the shared store.
+    if (head == "relay" && tail.firstOrNull() == "probe" && !asksHelp) {
+        return RelayProbeCommand.run(tail.drop(1).toTypedArray(), resolveDataDir)
+    }
+    val dataDir = resolveDataDir()
 
     return when (head) {
         "init" -> {
@@ -804,8 +873,8 @@ private fun usageText(): String =
         |      [--secret-backend auto|keychain|ncryptsec|plaintext]
         |      [--passphrase-file PATH]
         |      [--connect-timeout SECS] [--trace-relays]
-        |      [--json|--jsonl]
-        |      [--verbose|-v]
+        |      [--json|--jsonl|--field NAME]
+        |      [--verbose|-v|--quiet|-q|-qq]
         |      <cmd> [args...]
         |
         |Account selection:
@@ -847,8 +916,17 @@ private fun usageText(): String =
         |           (the stable machine-readable contract — exit codes
         |           0 success / 1 error / 2 bad args / 124 timeout /
         |           141 stdout closed).
-        |  --jsonl: event, fetch and subscribe print bare events, one per
-        |           line; the rest of the result is one object on stderr.
+        |  --jsonl: event, fetch, subscribe, filter, verify --pass, pow mine and
+        |           gift wrap/unwrap print bare events, one per line; the rest
+        |           of the result is one object on stderr.
+        |  --field NAME: only that field of the result, bare: `amy key public
+        |           --field npub`. A dotted path goes deeper (event.id), a list
+        |           prints one element per line; a missing field is an error.
+        |  --quiet: no warnings or notices, only errors; twice (-qq): nothing at
+        |           all but the exit code.
+        |  Verbs that take several inputs (decode, encode, verify, event,
+        |  publish, filter, pow) take them as arguments or, with `-`, from
+        |  stdin, give one result each and exit 1 when any failed.
         |
         |Arguments:
         |  Nothing is ignored: an unknown flag, an extra argument, a repeated
@@ -894,14 +972,16 @@ private fun usageText(): String =
         |  decode ENTITY…               decode a NIP-19/21 entity (npub|nsec|note|nevent|
         |    [--pubkey | --id]           nprofile|naddr|nrelay|nembed) to JSON, or look up a
         |                                name@domain; --pubkey/--id print that field alone
-        |  encode npub USER             encode raw parts into a NIP-19 entity:
-        |  encode nsec HEX                 nevent/nprofile/naddr accept --relay URL[,URL…] and
-        |  encode note ID                  --outbox[=N], the author's own write relays;
-        |  encode nevent ID [...]          nevent accepts --author USER --kind K;
-        |  encode nprofile USER [...]      naddr needs --kind K --pubkey USER --identifier D
+        |  encode npub USER…            encode raw parts into a NIP-19 entity:
+        |  encode nsec HEX…                nevent/nprofile/naddr accept --relay URL[,URL…] and
+        |  encode note ID…                 --outbox[=N], the author's own write relays;
+        |  encode nevent ID… [...]         nevent accepts --author USER --kind K;
+        |  encode nprofile USER… [...]     naddr needs --kind K --pubkey USER --identifier D
         |  encode naddr --kind K --pubkey USER --identifier D [--relay URL[,URL…]]
-        |  verify [EVENT-JSON]          check an event's id hash + signature
-        |                                (reads stdin when the arg is omitted or `-`)
+        |  encode [JSON…]               an event or pointer as its nevent, naddr or nprofile
+        |  verify [EVENT-JSON…]         check events' id hash + signature (reads stdin when
+        |         [--strict] [--pass]    the arg is omitted or `-`); --strict exits 1 when any
+        |                                is invalid, --pass prints the valid events
         |  pow check EVENT-JSON|-       NIP-13: leading-zero bits, committed target,
         |                                effective PoW (capped at the commitment)
         |  pow mine --target N [--pubkey HEX] [--timeout SECS] TEMPLATE-JSON|-
@@ -917,7 +997,9 @@ private fun usageText(): String =
         |  key expand HEX               left-pad a short hex key to 64 digits
         |  key export [--ncryptsec]     the active account's own private key (needs an account)
         |  filter [--kind …] [--author …]   assemble + print a NIP-01 filter JSON from the
-        |         [--id …] [--tag …] …        same flags fetch/subscribe use (no query sent)
+        |         [--id …] [--tag …] …        same flags fetch/subscribe use (no query sent);
+        |         [--as req|count]             --as prints the websocket message
+        |  filter EVENT|- [filter flags]    print the events that match, one per line
         |  nip N                        show a NIP (repo first, then a Nostr wiki/long-form fallback)
         |  nip [list]                   list the NIPs of the repo's index, with their titles
         |  nip open N                   open a NIP's page in the browser
@@ -979,14 +1061,22 @@ private fun usageText(): String =
         |  relay remove URL              fan-out remove from those three
         |  relay list                    print every configured relay bucket
         |  relay publish-lists           broadcast every configured relay list
-        |  relay info URL                fetch + print a relay's NIP-11 info document
+        |  relay info URL…|-             print each relay's NIP-11 document as it is served
         |  relay checkup [--roles R,…]   the app's Relay Checkup: every relay tested for its role
-        |  relay probe [--timeout SECS]  relay census: mass-connect every relay the store
-        |    [--concurrency N]            knows and record live/dead + measured rtt-open
-        |                                 into the reachability cache (NIP-66 kind:30166),
-        |                                 so reachability-aware commands (graperank crawl/
+        |  relay probe URL…|-            are these relays up, and how fast? Only the ones named,
+        |    [--checks open,read,write,    with no account and nothing recorded; --checks prints
+        |              nip11|all]          what a NIP-66 monitor would publish, unsigned
+        |  relay probe [--file PATH]     relay census: mass-connect every relay the store
+        |    [--timeout SECS]             knows and record live/dead + measured rtt-open
+        |    [--concurrency N]            into the reachability cache (NIP-66 kind:30166),
+        |    [--only]                     so reachability-aware commands (graperank crawl/
         |                                 refresh) skip dead relays and wait once
-        |                                 (--timeout: per wave, default 15s)
+        |                                 (--timeout: per wave, default 15s; --only: just --file)
+        |  admin RELAY[,RELAY…] METHOD   NIP-86 relay management (`amy admin --help` lists the
+        |        [args] [--dry-run]       methods); --dry-run prints the request and stops
+        |  serve [--port N] [--db FILE]  run a relay on this machine, in memory unless --db;
+        |        [--auth|--no-auth]       needs no account (`amy serve --help` for the rest:
+        |        [--events FILE|-]        --url, --admin, --grasp, --log, --buzz, …)
         |  outbox USER… [--refresh]      show each USER's NIP-65 read/write relays (outbox model)
         |        [--read] [--write]       --read/--write print that list alone; - reads USERs
         |        [--timeout SECS]         from stdin
@@ -1008,7 +1098,8 @@ private fun usageText(): String =
         |               [--timeout SECS]
         |
         |Notes (NIP-10 kind:1) and interactions (EVENT = hex | note1 | nevent1 | naddr1):
-        |  notes post TEXT [--relay URL]               publish a kind:1 short text note
+        |  notes post [TEXT] [--relay URL]             publish a kind:1 short text note
+        |                                              (no TEXT: stdin; `-` too, or --file PATH)
         |             [--pow BITS [--pow-timeout SECS]] mine a NIP-13 proof of work first
         |                                              (exit 124 on timeout, nothing published)
         |                                              (--relay accepts comma-separated extras)
@@ -1019,7 +1110,7 @@ private fun usageText(): String =
         |             [--timeout SECS]
         |  notes show EVENT [--raw] [--refresh]        render one event of any kind
         |  notes thread EVENT [--limit N]              the conversation EVENT is in, depth-first
-        |  notes reply EVENT TEXT                      NIP-10 reply (kind:1) / NIP-22 comment (others)
+        |  notes reply EVENT [TEXT]                    NIP-10 reply (kind:1) / NIP-22 comment (others)
         |  notes quote EVENT [TEXT]                    NIP-18 quote post
         |  notes react EVENT [--content +|-|EMOJI]     NIP-25 reaction (default +)
         |  notes repost EVENT                          NIP-18 repost (kind:6 / kind:16)
@@ -1036,10 +1127,15 @@ private fun usageText(): String =
         |                                                array-of-arrays, e.g. '[["t","nostr"]]'.
         |        [--pow BITS] [--client-tag]             mine it first | add amy's client tag
         |        [--dry-run|--confirm] [--timeout SECS]  show, or ask, before sending (publish too)
-        |  publish [EVENT-JSON] [--relay URL[,URL…]]   broadcast a pre-made signed event (verified
+        |  event EVENT-JSON|- [any of the above]       complete, change and sign events given as JSON
+        |                                                (`amy event --help`)
+        |  publish [EVENT-JSON…] [--relay URL[,URL…]]  broadcast pre-made signed events (verified
         |                                                first; reads stdin when the arg is omitted/`-`)
+        |  publish --file PATH|- [--relay URL…]        stream many events to every relay at once,
+        |          [--outbox]                            as they arrive (`amy publish --help`)
         |
-        |Queries (filter flags shared by fetch/subscribe):
+        |Queries (filter flags shared by fetch/subscribe; all four also take filters as JSON with
+        |--filter JSON|-, or from stdin when no filter flag is given):
         |  fetch  [--kind K[,K]] [--author U[,U]]      one-shot query: collect until EOSE, print, exit.
         |         [--id ID[,ID]] [--tag e=ID,p=PK,…]    --author/--id accept npub/nevent/note/hex.
         |         [--since TS] [--until TS] [--limit N]  default --limit 100, --timeout 8s.
@@ -1070,15 +1166,7 @@ private fun usageText(): String =
         |  gift unwrap [GIFTWRAP-JSON]                  decrypt + unseal a kind:1059 wrap addressed
         |         [--allow-unverified]                  to the active account; a forged seal exits 1.
         |
-        |Blossom blobs (NIP-B7 / BUD-01/02/04):
-        |  blossom upload --server URL FILE             upload a file (authed); prints the blob URL.
-        |          [--mime-type M]
-        |  blossom download URL [--out FILE]            download a blob (public). Accepts a full URL,
-        |  blossom download HASH --server URL            or a HASH plus --server.
-        |  blossom list --server URL [USER]             list a user's blobs (defaults to self)
-        |  blossom delete HASH --server URL             delete a blob you own
-        |  blossom check --server URL HASH[,HASH]       HEAD-check blobs exist (fails if any missing)
-        |  blossom mirror --server URL SOURCE-URL       ask the server to mirror a blob (BUD-04)
+        |${BlossomCommands.USAGE}
         |
         |Custom emoji packs (NIP-30, kind:30030 / 10030):
         |  emoji pack list [USER]                       a user's emoji packs (default self)
@@ -1121,10 +1209,10 @@ private fun usageText(): String =
         |  git browse REPO [PATH] | cat REPO PATH       read repo tree/file over git smart-HTTP
         |  git log REPO [--depth N]                     recent commit history (read-only)
         |  git issue REPO --subject S [BODY]            publish a kind:1621 issue against a repo
-        |      [--hashtag T[,T]]                          (BODY from arg or stdin)
+        |      [--hashtag T[,T]]                          (BODY arg, --file PATH or stdin; "" for none)
         |  git patch REPO [--file P] [--root]           publish a kind:1617 patch (format-patch/stdin)
         |      [--commit C] [--parent-commit P] [--in-reply-to ID]
-        |  git pr REPO --commit TIP --clone URL[,URL]   publish a kind:1618 pull request [DESC]
+        |  git pr REPO --commit TIP --clone URL[,URL]   publish a kind:1618 pull request [DESC|-]
         |      [--subject S] [--branch-name N] [--merge-base C] [--label L[,L]]
         |  git pr-update PR --commit TIP --clone URL    publish a kind:1619 pull-request update
         |  git comment TARGET [BODY]                    NIP-22 kind:1111 comment on issue/patch/PR/repo
@@ -1368,7 +1456,7 @@ private fun usageText(): String =
         |                                              list, falls back to Amethyst defaults
         |
         |Direct messages (NIP-17):
-        |  dm send RECIPIENT[,RECIPIENT…] TEXT        send a gift-wrapped DM; several recipients
+        |  dm send RECIPIENT[,RECIPIENT…] TEXT|-      send a gift-wrapped DM; several recipients
         |    [--subject S] [--reply-to EVENT_ID]      make a group room (--subject names it)
         |    [--allow-fallback]                       (default: only deliver to recipient's kind:10050)
         |  dm send-file RECIPIENT --file PATH         encrypt + upload to Blossom + publish kind:15
@@ -1403,7 +1491,7 @@ private fun usageText(): String =
         |  relaygroup remove-user RELAY GID PUBKEY    kick a user (kind 9001)
         |
         |Public chats (NIP-28 channels, ephemeral rooms, live-activity chat, geohash cells):
-        |  chat send CHANNEL TEXT [--reply-to ID]     post as the app's chat composer does
+        |  chat send CHANNEL TEXT|- [--reply-to ID]   post as the app's chat composer does
         |  chat list CHANNEL [--limit N]              the newest messages
         |  geochat send GEOHASH TEXT [--as-self]      your per-cell identity, 8-bit PoW
         |  geochat listen|keys|nick …                 see `amy geochat --help`
@@ -1448,7 +1536,7 @@ private fun usageText(): String =
         |  marmot group leave GID                     self-remove
         |  marmot group disband GID --yes             end the group for everyone (irreversible)
         |
-        |  marmot message send GID TEXT               publish kind:9 inner event into the group
+        |  marmot message send GID TEXT|-             publish kind:9 inner event into the group
         |  marmot message list GID [--limit N]        dump decrypted inner events
         |  marmot message react GID EVENT_ID EMOJI    publish kind:7 reaction targeting an inner event
         |  marmot message delete GID EVENT_ID…        publish kind:5 deletion targeting inner events
@@ -1515,4 +1603,6 @@ private fun usageText(): String =
         |  store scrub                                fs: rebuild idx/ from canonical events; sqlite: no-op
         |  store compact                              fs: drop dangling idx entries; sqlite: VACUUM
         |  store reindex-fts                          rebuild the NIP-50 search index (after a searchable-kinds change)
+        |  store import FILE|-                        add the events of an NDJSON file (.gz too) or stdin
+        |  store export FILE|-                        write every event as NDJSON to a file or stdout
     """.trimMargin()

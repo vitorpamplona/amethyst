@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.cli
 
 import com.vitorpamplona.amethyst.cli.secrets.TerminalPrompt
 import com.vitorpamplona.quartz.nip49PrivKeyEnc.Nip49
-import java.io.ByteArrayInputStream
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -40,19 +39,6 @@ class KeyVerbsTest {
         TerminalPrompt.answers = null
     }
 
-    private fun <T> typing(
-        text: String,
-        body: () -> T,
-    ): T {
-        val before = System.`in`
-        System.setIn(ByteArrayInputStream(text.encodeToByteArray()))
-        return try {
-            body()
-        } finally {
-            System.setIn(before)
-        }
-    }
-
     @Test
     fun aKeyThatIsNoPointOnTheCurveIsInvalid() {
         assertTrue(amyJson("key", "validate", key.pubKeyHex)["valid"].asBoolean())
@@ -64,7 +50,7 @@ class KeyVerbsTest {
 
     @Test
     fun aBatchPrintsOneResultEachAndFailsWhenOneDoes() {
-        val r = typing("${key.npub}\nnope\n${key.pubKeyHex}\n") { amy("--json", "key", "validate", "-") }
+        val r = amyPiped("${key.npub}\nnope\n${key.pubKeyHex}\n", "--json", "key", "validate", "-")
         assertEquals(1, r.exit)
         assertEquals(listOf(true, false, true), r.stdoutLines.map { JsonNode.parse(it)["valid"].asBoolean() })
         assertEquals(2, amy("--json", "key", "public", nsec, secretHex).stdoutLines.size)
@@ -132,7 +118,8 @@ class KeyVerbsTest {
                     vararg how: String,
                 ) = amyJson("--secret-backend", "plaintext", "--account", name, "login", *how)["hex"].asText()
                 assertEquals(key.pubKeyHex, login("a", "--key-file", file.path))
-                assertEquals(key.pubKeyHex, typing(nsec + "\n") { login("b", "--key-stdin") })
+                val piped = amyPiped(nsec + "\n", "--json", "--secret-backend", "plaintext", "--account", "b", "login", "--key-stdin")
+                assertEquals(key.pubKeyHex, JsonNode.parse(piped.stdoutLines.single())["hex"].asText(), piped.stderr)
                 TerminalPrompt.answers = { _, hidden -> nsec.takeIf { hidden } }
                 assertEquals(key.pubKeyHex, login("c", "--prompt"))
                 assertEquals(2, amy("--account", "d", "login", key.npub, "--key-file", file.path).exit)

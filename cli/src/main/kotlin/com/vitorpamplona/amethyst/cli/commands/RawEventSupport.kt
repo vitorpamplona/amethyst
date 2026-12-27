@@ -23,7 +23,6 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.ArgNames
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.BadArgs
-import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.Stdin
@@ -35,8 +34,9 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip19Bech32.decodeEventIdAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
-import kotlinx.serialization.json.JsonObject
+import com.vitorpamplona.quartz.utils.Hex
 
 /**
  * Shared helpers for the nak-style raw-event verbs (`event`, `publish`,
@@ -59,11 +59,14 @@ object RawEventSupport {
             else -> arg
         }.trim()
 
-    /** The event in [json]: itself, or what an `{"event": {…}}` result of amy's holds. */
-    fun eventJsonOf(json: String): String {
-        val envelope = (CliJson.parseOrNull(json) as? JsonObject)?.takeIf { "kind" !in it }
-        return (envelope?.get("event") as? JsonObject)?.toString() ?: json
-    }
+    /** [readArgOrStdin] for a text that must arrive as it was given: see [TextArg]. */
+    fun readTextArgOrStdin(
+        args: Args,
+        what: String,
+    ): String = TextArg.of(args.positionalOrNull(0), path = null, fileFlag = "file").orStdin(what)
+
+    /** Whether [word] is an input of a verb that takes JSON next to relays: an object, or `-` for stdin. */
+    fun isJsonOrStdin(word: String): Boolean = word == "-" || word.trimStart().startsWith("{")
 
     /** Every `--relay` value (`--relay A --relay B`, `--relay A,B`), normalized; one that is no relay url is a `bad_args` failure. */
     fun relayFlag(
@@ -80,6 +83,9 @@ object RawEventSupport {
         args.rejectUnknown()
     }
 
+    /** A `note1…`, `nevent1…` or 64-hex event reference as its raw id, or null when it is none of them. */
+    fun eventIdOrNull(input: String): HexKey? = decodeEventIdAsHexOrNull(input.trim().removePrefix("nostr:"))?.takeIf(Hex::isHex64)
+
     /** [raw] as a relay url, or a `bad_args` failure that names it. */
     fun relayUrl(raw: String): NormalizedRelayUrl = RelayUrlNormalizer.normalizeOrNull(raw.trim()) ?: throw BadArgs("invalid relay url: ${raw.trim()}")
 
@@ -93,9 +99,16 @@ object RawEventSupport {
         args: Args,
         from: Int = 0,
         schemeRequired: Boolean = false,
+    ): Set<NormalizedRelayUrl> = targetRelays(args, args.positional.drop(from), schemeRequired)
+
+    /** The same for a verb that sorted its positionals itself: [words] are those left to be relays. */
+    fun targetRelays(
+        args: Args,
+        words: List<String>,
+        schemeRequired: Boolean = false,
     ): Set<NormalizedRelayUrl> {
         val named =
-            args.positional.drop(from).map { word ->
+            words.map { word ->
                 relayArgument(word, schemeRequired)
                     ?: throw BadArgs("unexpected argument: ${shortened(word)} (not a relay url; quote a value that has spaces)")
             }

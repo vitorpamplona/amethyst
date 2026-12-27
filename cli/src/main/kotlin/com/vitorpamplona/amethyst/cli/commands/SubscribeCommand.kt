@@ -20,11 +20,15 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.PreAuth
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.client.single.newSubId
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
@@ -50,6 +54,11 @@ object SubscribeCommand {
         |         [--since TS] [--until TS] [--limit N]  elapse or the process is interrupted.
         |         [--search TEXT] [--relay URL[,URL…]]  or until nobody reads its output.
         |         [--timeout SECS] [--no-verify] [RELAY…]
+        |         [--filter JSON|-]                     NIP-01 filters as JSON, as in fetch; several
+        |                                                go into one subscription. Without a filter
+        |                                                flag they are read from stdin until it ends.
+        |         [--references [--nevent-always]]      a nevent or naddr per event instead of the
+        |                                                event, with the relay it came from as hint
         |
         |  Under --json the output is an NDJSON stream: one raw signed-event
         |  JSON object per line on stdout, in arrival order (not a single
@@ -77,35 +86,60 @@ object SubscribeCommand {
         val args = RawEventSupport.filterArgs(rest)
         val timeoutMs = args.timeoutMsOrNull()
         val unverified = args.bool("no-verify")
-        val input = RawEventSupport.filterInput(args)
+        val references = args.bool("references")
+        val neventAlways = args.bool("nevent-always")
+        val filters = FilterInputs.of(args, RawEventSupport.filterInput(args))
         val named = RawEventSupport.targetRelays(args)
         val preAuth = PreAuth.requested(args)
         args.rejectUnknown()
+        if (neventAlways && !references) throw BadArgs("--nevent-always goes with --references")
+        if (references && Output.mode == Output.Mode.JSONL) throw BadArgs("--jsonl prints the events, --references a code for each: use one")
 
         Context.openOrAnonymous(dataDir).use { ctx ->
-            val filter = RawEventSupport.buildFilter(ctx, input)
             ctx.prepare()
             val relays = RawEventSupport.queryTargets(ctx, named)
             if (relays.isEmpty()) return Output.error("no_relays", "no relays available; pass --relay or run `amy relay add`")
 
-            // One event per line is all of stdout here, so what came of each login is on stderr alone.
-            val _ = PreAuth.run(ctx, preAuth, relays, PRE_AUTH_TIMEOUT_MS)
-
-            return coroutineScope {
-                val subId = newSubId()
-                val stream = LiveStream(ctx.client, relays, this, unverified)
-                ctx.client.subscribe(subId, relays.associateWith { listOf(filter) }, stream)
-                try {
-                    Output.whileOpen { follow(stream, timeoutMs) }
-                } finally {
-                    ctx.client.unsubscribe(subId)
-                    coroutineContext.cancelChildren()
-                }
-                // A stream that some relay served has done its job, however it ended.
-                if (stream.anyServed || Output.isClosed) 0 else emitWithRelayErrors(mapOf("count" to 0), relays, stream.failures())
+            return filters.all(ctx::requireUserHex) { all ->
+                // One event per line is all of stdout here, so what came of each login is on stderr alone.
+                val _ = PreAuth.run(ctx, preAuth, relays, PRE_AUTH_TIMEOUT_MS)
+                stream(ctx, all, relays, timeoutMs, unverified) { relay, event -> if (references) reference(relay, event, neventAlways) else Output.streamed(event) }
             }
         }
     }
+
+    /** A code per line, as `fetch --references`; an object with it under `--json`. */
+    private fun reference(
+        relay: NormalizedRelayUrl,
+        event: Event,
+        neventAlways: Boolean,
+    ) {
+        val code = EventReferences.code(event, listOf(relay), neventAlways)
+        if (Output.mode == Output.Mode.TEXT) Output.bare(code) else Output.emit(mapOf("reference" to code, "id" to event.id, "relay" to relay.url))
+    }
+
+    /** Prints what matches any of [filters], all in one subscription, until [timeoutMs], no relay is left or nobody reads any more. */
+    private suspend fun stream(
+        ctx: Context,
+        filters: List<Filter>,
+        relays: Set<NormalizedRelayUrl>,
+        timeoutMs: Long?,
+        unverified: Boolean,
+        print: (NormalizedRelayUrl, Event) -> Unit,
+    ): Int =
+        coroutineScope {
+            val subId = newSubId()
+            val stream = LiveStream(ctx.client, relays, this, unverified, print)
+            ctx.client.subscribe(subId, relays.associateWith { filters }, stream)
+            try {
+                Output.whileOpen { follow(stream, timeoutMs) }
+            } finally {
+                ctx.client.unsubscribe(subId)
+                coroutineContext.cancelChildren()
+            }
+            // A stream that some relay served has done its job, however it ended.
+            if (stream.anyServed || Output.isClosed) 0 else emitWithRelayErrors(mapOf("count" to 0), relays, stream.failures())
+        }
 
     /**
      * Streams until [timeoutMs] is over or no relay is left. Relays that can't be reached are retried

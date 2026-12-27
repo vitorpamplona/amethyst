@@ -127,8 +127,8 @@ object RelayGroupModerationCommands {
                     .filterIsInstance<GroupMetadataEvent>()
                     .maxByOrNull { it.createdAt }
             if (meta == null) {
-                System.err.println(
-                    "warning: could not read current metadata for $groupId on ${relay.url}; " +
+                Output.warn(
+                    "could not read current metadata for $groupId on ${relay.url}; " +
                         "visibility will be set from the flags given only",
                 )
             }

@@ -139,7 +139,7 @@ class RawEventTest {
             ServerSocket(0).use { silent ->
                 val startedAt = System.nanoTime()
                 val r = amy("--json", "event", "--kind", "1", "--content", "x", "--relay", "ws://127.0.0.1:${silent.localPort}", "--timeout", "2")
-                assertEquals(1, r.exit, r.stdout)
+                assertEquals(124, r.exit, r.stdout)
                 assertTrue((System.nanoTime() - startedAt) / 1_000_000_000 < 10, "gave up on time")
             }
         }
@@ -167,6 +167,32 @@ class RawEventTest {
 
             val wrap = runBlocking { author.sign<Event>(2000, 1059, arrayOf(arrayOf("p", tagged.pubKey)), "hi") }.toJson()
             assertEquals("bad_args", amy("--json", "publish", wrap, "--outbox", "--dry-run").error()["error"].asText())
+        }
+
+    @Test
+    fun aGivenEventIsMinedOrTaggedOnlyWhenAsked() =
+        withSharedAmyHome {
+            initAccount()
+            val who = Identity.create()
+            val given = runBlocking { NostrSignerInternal(KeyPair()).sign<Event>(2000, 7, arrayOf(arrayOf("p", who.pubKeyHex)), "+") }
+            assertEquals(given.id, event(amyJson("event", given.toJson(), "-p", who.npub)).id, "it names them already: nothing changed")
+
+            val mined = event(amyJson("event", given.toJson(), "--pow", "8"))
+            assertTrue(mined.verify() && mined.pow() >= 8)
+            assertEquals(2000L, mined.createdAt, "its own time stays")
+            assertFalse(given.pubKey == mined.pubKey)
+            assertEquals(listOf("p", "client"), event(amyJson("event", given.toJson(), "--client-tag")).tagNames())
+            assertEquals(2, amy("event", mined.toJson(), "--pow", "8").exit, "it has a nonce tag")
+            assertEquals(2, amy("event", given.toJson(), "--no-sign", "--pow", "8").exit)
+        }
+
+    @Test
+    fun publishTakesRelaysAsArguments() =
+        withSharedAmyHome {
+            initAccount()
+            val given = runBlocking { NostrSignerInternal(KeyPair()).sign<Event>(2000, 1, emptyArray(), "x") }
+            assertEquals(listOf(relay.url.normalized()), amyJson("publish", given.toJson(), relay.url)["published_to"].map { it.asText() })
+            assertEquals(1, held())
         }
 
     @Test

@@ -64,15 +64,7 @@ class McpCommandTest {
     private fun serve(
         vararg messages: String,
         flags: List<String> = emptyList(),
-    ): CliResult {
-        val stdin = System.`in`
-        System.setIn(messages.joinToString("\n").byteInputStream())
-        return try {
-            amy("mcp", *flags.toTypedArray())
-        } finally {
-            System.setIn(stdin)
-        }
-    }
+    ): CliResult = amyPiped(messages.joinToString("\n"), "mcp", *flags.toTypedArray())
 
     private fun call(
         tool: String,

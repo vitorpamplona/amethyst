@@ -37,6 +37,8 @@ cli/tests/
 │   └── tests-dm.sh
 ├── git/                   # NIP-34 git collaboration vs embedded `amy serve`
 │   └── git-nip34-headless.sh
+├── install/               # packaging/install.sh against a stand-in for GitHub — no build, runs in CI
+│   └── install-test.sh
 ├── marmot/                # Marmot / MLS group-messaging interop
 │   ├── marmot-interop.sh           # interactive — prompts Amethyst Android UI
 │   ├── marmot-interop-headless.sh  # zero-prompt

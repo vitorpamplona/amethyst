@@ -36,6 +36,8 @@ internal const val CLOSED = "closed"
 internal const val AUTH_REQUIRED = "auth_required"
 internal const val UNREACHABLE = "unreachable"
 internal const val TIMEOUT = "timeout"
+internal const val UNSUPPORTED = "unsupported"
+internal const val INCOMPLETE = "incomplete"
 
 /** A COUNT nobody answered: quartz does not say why yet. */
 internal const val NO_COUNT = "no_count"
@@ -51,13 +53,21 @@ internal class RelayError(
 ) {
     fun toMap() = mapOf("reason" to reason, "message" to message)
 
+    /** What logs in to a relay that wanted it, unless this run said already whether to. */
+    private val loginHint get() = if (reason == AUTH_REQUIRED && RunOptions.auth == null) " (--auth logs in, with a throwaway key when there is no account)" else ""
+
+    /** The relay's own words, or [reason] without any, for `no_relay_served`. */
+    fun detail(): String = message.ifEmpty { reason } + loginHint
+
     /** "closed the request: filters are too vague", for the stderr warning. */
     fun describe(): String {
         val what =
             when (reason) {
                 CLOSED -> "closed the request"
-                AUTH_REQUIRED -> if (RunOptions.auth == null) "requires authentication (--auth logs in, with a throwaway key when there is no account)" else "requires authentication"
+                AUTH_REQUIRED -> "requires authentication$loginHint"
                 TIMEOUT -> "stopped answering"
+                UNSUPPORTED -> "can't compare sets"
+                INCOMPLETE -> "stopped partway"
                 NO_COUNT -> return message
                 else -> "could not be reached"
             }
@@ -119,6 +129,8 @@ internal fun emitWithRelayErrors(
     tail: Map<String, Any?> = emptyMap(),
     /** Whether the answer is worth giving although relays failed: by default, when it holds events. */
     served: Boolean = result["count"] != 0,
+    /** Prints the result given what follows it, when it is neither events nor just a summary. */
+    print: ((rest: Map<String, Any?>) -> Unit)? = null,
 ): Int {
     val sorted = relayErrors.entries.sortedBy { it.key.url }
     val errors = sorted.associate { it.key.url to it.value.toMap() }
@@ -126,14 +138,18 @@ internal fun emitWithRelayErrors(
     // The error carries every reason itself; warning first would print each one twice and leave
     // `--json` stderr as more than the one error object.
     if (!served && relays.isNotEmpty() && relayErrors.keys.containsAll(relays)) {
-        val detail = sorted.joinToString("; ") { (relay, error) -> "${relay.url}: ${error.message.ifEmpty { error.reason }}" }
+        val detail = sorted.joinToString("; ") { (relay, error) -> "${relay.url}: ${error.detail()}" }
         return Output.error("no_relay_served", detail, mapOf("relay_errors" to errors))
     }
 
-    if (incomplete.isEmpty()) sorted.forEach { (relay, error) -> System.err.println("warning: ${relay.url} ${error.describe()}") }
+    if (incomplete.isEmpty()) sorted.forEach { (relay, error) -> Output.warn("${relay.url} ${error.describe()}") }
 
     val rest = if (errors.isEmpty()) tail else tail + ("relay_errors" to errors)
-    if (events == null) Output.emit(result + rest) else Output.events(result, events, rest)
+    when {
+        print != null -> print(rest)
+        events == null -> Output.emit(result + rest)
+        else -> Output.events(result, events, rest)
+    }
     return if (incomplete.isEmpty()) 0 else incompleteError(result, relayErrors, incomplete)
 }
 

@@ -30,6 +30,8 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DeletionSettl
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.NegentropySyncException
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.negentropySettleDeletions
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.negentropySync
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.store.IdAndTime
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -118,6 +120,9 @@ object SyncCommand {
         |                                               disables). --pre-auth logs in to the
         |                                               relay (NIP-42) first: one that requires
         |                                               a login refuses the reconcile without it.
+        |       [--filter JSON|-]                       NIP-01 filters as JSON, as in fetch, synced
+        |                                               one after the other. Without a filter flag
+        |                                               they are read from stdin.
         """.trimMargin()
 
     suspend fun run(
@@ -137,99 +142,112 @@ object SyncCommand {
         val down = args.bool("down") || !up
         val syncDeletions = !args.bool("no-sync-deletions")
         val preAuth = PreAuth.requested(args)
-        val input = RawEventSupport.filterInput(args)
+        val filters = FilterInputs.of(args, RawEventSupport.filterInput(args))
         args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
-            val filter = RawEventSupport.buildFilter(ctx, input)
             ctx.prepare()
             val login = PreAuth.run(ctx, preAuth, setOf(relay), timeoutMs)
-            val localEvents = ctx.store.query<Event>(filter)
-            val localById = localEvents.associateBy { it.id }
-            val localEntries = localEvents.map { IdAndTime(it.createdAt, it.id) }
+            return filters.forEach(ctx::requireUserHex) { sync(ctx, relay, it, up, down, syncDeletions, timeoutMs, login.takeIf { preAuth }) }
+        }
+    }
 
-            val downloaded = AtomicInteger(0)
-            val uploaded = AtomicInteger(0)
+    private suspend fun sync(
+        ctx: Context,
+        relay: NormalizedRelayUrl,
+        filter: Filter,
+        up: Boolean,
+        down: Boolean,
+        syncDeletions: Boolean,
+        timeoutMs: Long,
+        /** The `pre_auth` field, or null without `--pre-auth`. */
+        login: Map<String, Any?>?,
+    ): Int {
+        val localEvents = ctx.store.query<Event>(filter)
+        val localById = localEvents.associateBy { it.id }
+        val localEntries = localEvents.map { IdAndTime(it.createdAt, it.id) }
 
-            // ── Pass 1: content settle — download needs, upload haves, through quartz's
-            // sync (which also walks back past a relay that reconciles only part of its
-            // set). No deletion logic, so a plain sync costs exactly what it always did.
-            // Anything we deleted is rejected by our own tombstone and stays a "need".
-            val result =
-                try {
-                    coroutineScope {
-                        val haveBatches = Channel<List<HexKey>>(Channel.UNLIMITED)
-                        val uploader =
-                            launch {
-                                for (batch in haveBatches) {
-                                    for (id in batch) {
-                                        val ev = localById[id] ?: continue
-                                        if (ctx.publish(ev, setOf(relay)).values.any { it.accepted }) uploaded.incrementAndGet()
-                                    }
+        val downloaded = AtomicInteger(0)
+        val uploaded = AtomicInteger(0)
+
+        // ── Pass 1: content settle — download needs, upload haves, through quartz's
+        // sync (which also walks back past a relay that reconciles only part of its
+        // set). No deletion logic, so a plain sync costs exactly what it always did.
+        // Anything we deleted is rejected by our own tombstone and stays a "need".
+        val result =
+            try {
+                coroutineScope {
+                    val haveBatches = Channel<List<HexKey>>(Channel.UNLIMITED)
+                    val uploader =
+                        launch {
+                            for (batch in haveBatches) {
+                                for (id in batch) {
+                                    val ev = localById[id] ?: continue
+                                    if (ctx.publish(ev, setOf(relay)).values.any { it.accepted }) uploaded.incrementAndGet()
                                 }
                             }
-                        try {
-                            ctx.client.negentropySync(
-                                relay = relay,
-                                filter = filter,
-                                maxConcurrentReqs = DOWNLOAD_WORKERS,
-                                fetchBatch = ID_CHUNK,
-                                idleTimeoutMs = timeoutMs,
-                                reconcileConcurrency = RECONCILE_CONCURRENCY,
-                                localEntries = localEntries,
-                                // --up alone uploads and downloads nothing.
-                                wantId = if (down) null else NO_DOWNLOADS,
-                                onHaveIds = { batch -> if (up) haveBatches.send(batch) },
-                            ) { if (ctx.verifyAndStore(it)) downloaded.incrementAndGet() }
-                        } finally {
-                            haveBatches.close()
-                            uploader.join()
                         }
+                    try {
+                        ctx.client.negentropySync(
+                            relay = relay,
+                            filter = filter,
+                            maxConcurrentReqs = DOWNLOAD_WORKERS,
+                            fetchBatch = ID_CHUNK,
+                            idleTimeoutMs = timeoutMs,
+                            reconcileConcurrency = RECONCILE_CONCURRENCY,
+                            localEntries = localEntries,
+                            // --up alone uploads and downloads nothing.
+                            wantId = if (down) null else NO_DOWNLOADS,
+                            onHaveIds = { batch -> if (up) haveBatches.send(batch) },
+                        ) { if (ctx.verifyAndStore(it)) downloaded.incrementAndGet() }
+                    } finally {
+                        haveBatches.close()
+                        uploader.join()
                     }
-                } catch (e: NegentropySyncException) {
-                    val said = e.message ?: "negentropy sync failed"
-                    // A reconcile a relay refuses is not asked again after a login, so say how to log in first.
-                    val hint = if (!preAuth && "auth-required" in said) " (--pre-auth logs in to the relay first)" else ""
-                    return Output.error("sync_error", said + hint, login)
                 }
+            } catch (e: NegentropySyncException) {
+                val said = e.message ?: "negentropy sync failed"
+                // A reconcile a relay refuses is not asked again after a login, so say how to log in first.
+                val hint = if (login == null && "auth-required" in said) " (--pre-auth logs in to the relay first)" else ""
+                return Output.error("sync_error", said + hint, login.orEmpty())
+            }
 
-            // ── Pass 2+: deletion settle. The reusable quartz accessory re-reconciles
-            // and resolves only the residual — send our deletions up for what we deleted
-            // (bounded by --down), apply the relay's kind-5 down for what it deleted
-            // (bounded by --up) — looping until stable. Cheap regardless of database size
-            // (see negentropySettleDeletions), and best-effort so it can't fail the sync.
-            val deletions =
-                if (syncDeletions) {
-                    ctx.client.negentropySettleDeletions(
-                        relay = relay,
-                        filter = filter,
-                        store = ctx.store,
-                        sendUp = down,
-                        applyDown = up,
-                        batchSize = ID_CHUNK,
-                        idleTimeoutMs = timeoutMs,
-                        maxRounds = MAX_DELETION_ROUNDS,
-                        reconcileConcurrency = RECONCILE_CONCURRENCY,
-                    )
-                } else {
-                    DeletionSettleResult(0, 0, 0)
-                }
+        // ── Pass 2+: deletion settle. The reusable quartz accessory re-reconciles
+        // and resolves only the residual — send our deletions up for what we deleted
+        // (bounded by --down), apply the relay's kind-5 down for what it deleted
+        // (bounded by --up) — looping until stable. Cheap regardless of database size
+        // (see negentropySettleDeletions), and best-effort so it can't fail the sync.
+        val deletions =
+            if (syncDeletions) {
+                ctx.client.negentropySettleDeletions(
+                    relay = relay,
+                    filter = filter,
+                    store = ctx.store,
+                    sendUp = down,
+                    applyDown = up,
+                    batchSize = ID_CHUNK,
+                    idleTimeoutMs = timeoutMs,
+                    maxRounds = MAX_DELETION_ROUNDS,
+                    reconcileConcurrency = RECONCILE_CONCURRENCY,
+                )
+            } else {
+                DeletionSettleResult(0, 0, 0)
+            }
 
-            Output.emit(
-                mapOf(
-                    "relay" to relay.url,
-                    "local_events" to localEvents.size,
-                    "windows" to result.windows,
-                    "need" to result.needCount,
-                    "have" to result.haveCount,
-                    "downloaded" to downloaded.get(),
-                    "uploaded" to uploaded.get(),
-                    "deletions_sent_up" to deletions.sentUp,
-                    "deletions_applied_down" to deletions.appliedDown,
-                    "deletion_rounds" to deletions.rounds,
-                ) + login,
-            )
-            return 0
-        }
+        Output.emit(
+            mapOf(
+                "relay" to relay.url,
+                "local_events" to localEvents.size,
+                "windows" to result.windows,
+                "need" to result.needCount,
+                "have" to result.haveCount,
+                "downloaded" to downloaded.get(),
+                "uploaded" to uploaded.get(),
+                "deletions_sent_up" to deletions.sentUp,
+                "deletions_applied_down" to deletions.appliedDown,
+                "deletion_rounds" to deletions.rounds,
+            ) + login.orEmpty(),
+        )
+        return 0
     }
 }

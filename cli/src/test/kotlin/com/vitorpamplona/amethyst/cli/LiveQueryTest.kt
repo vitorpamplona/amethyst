@@ -30,6 +30,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.server.policies.PassThroughPolic
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.PolicyResult
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import kotlinx.coroutines.runBlocking
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -141,7 +142,16 @@ class LiveQueryTest {
         val all = amy("--json", "fetch", "--kind", "1", "--limit", "2", "--relay", "$first,$second")
         assertEquals(listOf(notes[3], notes[2]).map { it.id }, ids(all))
 
-        assertEquals(2, amy("fetch", "--kind", "1", "--limit", "2", "--limit-per-relay", "2", "--relay", first).exit)
+        val both = amy("--json", "fetch", "--kind", "1", "--limit", "1", "--limit-per-relay", "2", "--relay", "$first,$second")
+        assertEquals(listOf(notes[3].id), ids(both), "--limit still caps what they send together")
+    }
+
+    @Test
+    fun namesInFlagsAreMergedIntoEachPipedFilter() {
+        val code = NPub.create(notes[0].pubKey)
+        val r = amyPiped("""{"ids":["${notes[0].id}"]}""" + "\n" + """{"ids":["${notes[1].id}"]}""", "--json", "fetch", "--filter", "-", "--author", code, "--relay", first)
+        assertEquals(0, r.exit, r.stderr)
+        assertEquals(listOf(listOf(notes[0].id), listOf(notes[1].id)), r.stdoutLines.map { line -> JsonNode.parse(line)["events"].map { it["id"].asText() } })
     }
 
     @Test

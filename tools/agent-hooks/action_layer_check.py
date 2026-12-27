@@ -39,14 +39,15 @@ ROOTS = (
     "desktopApp/src/jvmMain/**/*.kt",
     "cli/src/main/**/*.kt",
 )
+# NEvent is a NIP-19 code, not an event.
 ACTION = re.compile(
-    r"\b[A-Z]\w*Event\.(?:build|create\w*)\("
+    r"\b(?!NEvent\b)[A-Z]\w*Event\.(?:build|create\w*)\("
     r"|\bsigner\.sign\("
     r"|\bsignAndSend\w*\("
     r"|\bsignAndComputeBroadcast\("
 )
 # In cli a verb signs and sends what a commons action built, so only building an event in place counts.
-BUILD = re.compile(r"\b[A-Z]\w*Event\.(?:build|create\w*)\(")
+BUILD = re.compile(r"\b(?!NEvent\b)[A-Z]\w*Event\.(?:build|create\w*)\(")
 MIRRORS = re.compile(r"//.*\b[Mm]irrors\b|^\s*\*.*\b[Mm]irrors\b", re.M)
 ALLOWLIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "action_layer_allowlist.txt")
 

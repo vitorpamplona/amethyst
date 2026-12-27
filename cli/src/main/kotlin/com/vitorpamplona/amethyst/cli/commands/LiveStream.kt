@@ -46,6 +46,7 @@ internal class LiveStream(
     private val scope: CoroutineScope,
     /** `--no-verify`: print an event whose id or signature is wrong too, and say so. */
     private val unverified: Boolean = false,
+    private val print: (NormalizedRelayUrl, Event) -> Unit = { _, event -> Output.streamed(event) },
 ) : SubscriptionListener {
     private val lock = Any()
     private val printed = RecentIds(REMEMBERED)
@@ -78,8 +79,8 @@ internal class LiveStream(
         val valid = event.verify()
         if (!valid && !unverified) return
         if (!synchronized(lock) { printed.add(event.id) }) return
-        if (!valid) System.err.println("warning: ${event.id} from ${relay.url} has a wrong id or signature")
-        Output.streamed(event)
+        if (!valid) Output.warn("${event.id} from ${relay.url} has a wrong id or signature")
+        print(relay, event)
     }
 
     override fun onEose(
@@ -140,7 +141,7 @@ internal class LiveStream(
                 if (forGood) refused += relay
                 (errors.put(relay, error)?.reason != error.reason) to refused.containsAll(relays)
             }
-        if (news) System.err.println("warning: ${relay.url} ${error.describe()}")
+        if (news) Output.warn("${relay.url} ${error.describe()}")
         if (over) allRefused.complete(Unit)
     }
 

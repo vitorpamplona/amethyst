@@ -31,19 +31,20 @@ object EventTags {
     private val REFERENCES = setOf("a", "e", "p", "q")
 
     /**
-     * [json] followed by [typed], minus a typed tag that is only a name and a value (`-p USER`, `-e ID`)
-     * when the event names the same already, as nak does. That one may hold a relay hint or a marker.
+     * What [typed] adds to an event that has the tags [present]: all of it, minus a tag that is only a name
+     * and a value (`-p USER`, `-e ID`) when the event names the same already, as nak does. The one it has
+     * may hold a relay hint or a marker.
      */
-    fun merge(
-        json: Array<Array<String>>,
+    fun additions(
+        present: Array<Array<String>>,
         typed: List<Array<String>>,
     ): Array<Array<String>> {
-        val tags = json.toMutableList()
+        val tags = present.toMutableList()
         typed.forEach { tag ->
             val repeats = tag.size == 2 && tag[0] in NAMING && tags.any { it.size > 1 && it[0] == tag[0] && it[1] == tag[1] }
             if (!repeats) tags += tag
         }
-        return tags.toTypedArray()
+        return tags.drop(present.size).toTypedArray()
     }
 
     /** One warning for each `--tags` entry that holds a code where relays look for hex: nobody will find the event by it. */
