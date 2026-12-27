@@ -34,7 +34,7 @@ import platform.AVFAudio.AVAudioSession
  * framework's headers need the Apple SDK. `:iosApp` still compiles, and offers no calls.
  * The real one is `src/iosWebRtcMain/.../IosWebRtc.kt`.
  */
-object IosWebRtc : IosCallMediaFactory {
+internal object IosWebRtc : IosCallMediaFactory {
     override val available: Boolean get() = false
 
     override fun createSession(

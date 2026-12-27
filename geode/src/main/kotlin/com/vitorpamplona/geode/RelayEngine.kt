@@ -31,10 +31,12 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.server.NostrServer
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.EmptyPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.IRelayPolicy
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.RelayLimits
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.nip01Core.store.IEventStore
 import com.vitorpamplona.quartz.nip01Core.store.sqlite.EventStore
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
+import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation.RelayInformationLimitation
 import com.vitorpamplona.quartz.nip43RelayMembers.server.RelayMembershipServer
 import com.vitorpamplona.quartz.nip77Negentropy.NegentropySettings
 import com.vitorpamplona.quartz.nip86RelayManagement.server.BanListPolicy
@@ -43,6 +45,7 @@ import com.vitorpamplona.quartz.nip86RelayManagement.server.Nip86Server
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -87,7 +90,11 @@ class RelayEngine(
             seed = RuntimeConfigData(info = RelayInfo.default(url).document),
         ),
     policyBuilder: () -> IRelayPolicy = { EmptyPolicy },
-    parentContext: CoroutineContext = SupervisorJob(),
+    /**
+     * On [Dispatchers.IO] by default: a stored answer blocks its thread while its client reads, and a
+     * few of those took every thread of [Dispatchers.Default], where the rest of the relay runs.
+     */
+    parentContext: CoroutineContext = SupervisorJob() + Dispatchers.IO,
     /**
      * Run Schnorr signature verification in parallel inside the
      * [com.vitorpamplona.quartz.nip01Core.relay.server.backend.IngestQueue]
@@ -133,6 +140,11 @@ class RelayEngine(
     val membership: Boolean = false,
     /** How far a join / leave request's `created_at` may be from now. */
     membershipRequestWindowSeconds: Long = RelayMembershipServer.DEFAULT_REQUEST_WINDOW_SECONDS,
+    /**
+     * What one client connection may ask for, enforced ([ClientLimitsPolicy]) and advertised in
+     * NIP-11. The relay's own sessions are not limited. Null (the default): anything.
+     */
+    private val limits: RelayLimits? = null,
 ) : AutoCloseable {
     init {
         require(!membership || relayKey != null) { "NIP-43 membership needs the relay's own key (relayKey) to sign its events" }
@@ -160,7 +172,7 @@ class RelayEngine(
      * `self` = [relaySigner]'s pubkey, and NIP-43 in `supported_nips` iff
      * [membership] is on — a persisted or operator-written doc may say
      * otherwise, and clients only send join requests to relays that
-     * advertise 43.
+     * advertise 43. The [limits] replace the document's own, field by field.
      */
     private fun Nip11RelayInformation.advertisingIdentity(): Nip11RelayInformation {
         val nips = supported_nips
@@ -178,7 +190,8 @@ class RelayEngine(
                     this
                 }
             }
-        return relaySigner?.let { doc.copy(self = it.pubKey) } ?: doc
+        val limited = limits?.let { doc.copy(limitation = it.over(doc.limitation)) } ?: doc
+        return relaySigner?.let { limited.copy(self = it.pubKey) } ?: limited
     }
 
     /** Mutates the live NIP-11 doc and persists the snapshot. */
@@ -250,7 +263,9 @@ class RelayEngine(
             policyBuilder = {
                 val user = policyBuilder()
                 val banList = BanListPolicy(banStore, membersOnly = membership)
-                if (user === EmptyPolicy) banList else user + banList
+                val policy = if (user === EmptyPolicy) banList else user + banList
+                // Not NostrServer's own `limits`: those hold for the relay's [[mirror]] sessions too.
+                if (limits == null) policy else ClientLimitsPolicy(limits) + policy
             },
             parentContext = parentContext,
             parallelVerify = parallelVerify,
@@ -317,5 +332,17 @@ class RelayEngine(
 
     companion object {
         private const val NIP_43 = "43"
+
+        private fun RelayLimits.over(document: RelayInformationLimitation?): RelayInformationLimitation =
+            (document ?: RelayInformationLimitation()).copy(
+                max_subscriptions = maxSubscriptions,
+                max_filters = maxFilters,
+                max_limit = maxLimit,
+                default_limit = defaultLimit,
+                max_message_length = maxMessageLength,
+                max_subid_length = maxSubidLength,
+                max_event_tags = maxEventTags,
+                max_content_length = maxContentLength,
+            )
     }
 }

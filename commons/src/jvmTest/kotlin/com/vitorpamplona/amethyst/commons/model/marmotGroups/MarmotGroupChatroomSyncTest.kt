@@ -71,6 +71,25 @@ class MarmotGroupChatroomSyncTest {
         }
 
     @Test
+    fun `a removed name and description clear the chatroom's`() =
+        runBlocking {
+            // An unnamed two-member group is a direct chat, read off the chatroom's name: a name
+            // the group no longer has kept it classified as a group.
+            val manager = MarmotManager(NostrSignerInternal(KeyPair()), InMemoryMlsGroupStateStore(), publisher = acceptingRelay)
+            manager.createGroup()
+            manager.setGroupProfile(nostrGroupId, name = "ours", description = "about")
+            val chatroom = MarmotGroupChatroom(nostrGroupId)
+            manager.syncMetadataTo(nostrGroupId, chatroom)
+            assertEquals("ours", chatroom.displayName.value)
+            assertEquals("about", chatroom.description.value)
+
+            manager.setGroupProfile(nostrGroupId, name = "", description = "")
+            manager.syncMetadataTo(nostrGroupId, chatroom)
+            assertNull(chatroom.displayName.value)
+            assertNull(chatroom.description.value)
+        }
+
+    @Test
     fun `a group we created is Known after a restart`() =
         runBlocking {
             // "Known" at creation was an in-memory flag, so after a restart a creator who

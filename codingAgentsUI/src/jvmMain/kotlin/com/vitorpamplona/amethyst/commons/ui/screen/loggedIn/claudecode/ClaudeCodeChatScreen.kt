@@ -431,7 +431,12 @@ fun ClaudeCodeChatScreen(
     LaunchedEffect(composerText) {
         snapshotFlow { composerText.text.toString() }.collect { viewModel.unsent = it }
     }
-    val attachments = remember { ComposerAttachments() }
+    // The same for the images attached and not sent: kept as files, read again here.
+    val attachments = remember { ComposerAttachments(viewModel.unsentImages) }
+    LaunchedEffect(attachments) {
+        attachments.restore()
+        snapshotFlow { attachments.files }.collect { viewModel.unsentImages = it }
+    }
     var dropHover by remember { mutableStateOf(false) }
     val dropTarget = rememberImageDropTarget(attachments) { dropHover = it }
     val composerFocus = remember { FocusRequester() }

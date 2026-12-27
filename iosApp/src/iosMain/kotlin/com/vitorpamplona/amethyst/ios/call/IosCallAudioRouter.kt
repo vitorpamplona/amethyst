@@ -54,7 +54,7 @@ private val BLUETOOTH_PORTS = setOf(AVAudioSessionPortBluetoothHFP, AVAudioSessi
  * Center, plugging a headset in) shows up through the route-change notification.
  */
 @OptIn(ExperimentalForeignApi::class)
-class IosCallAudioRouter : CallAudioRouter {
+internal class IosCallAudioRouter : CallAudioRouter {
     private val _audioRoute = MutableStateFlow(AudioRoute.EARPIECE)
     override val audioRoute: StateFlow<AudioRoute> = _audioRoute.asStateFlow()
 

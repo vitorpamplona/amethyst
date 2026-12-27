@@ -55,17 +55,23 @@ import com.vitorpamplona.amethyst.commons.ui.theme.AmethystMaterialTheme
 import com.vitorpamplona.amethyst.commons.ui.theme.collectAccentColor
 import com.vitorpamplona.amethyst.commons.ui.theme.isDarkTheme
 import com.vitorpamplona.amethyst.ios.browser.IosUriHandler
-import com.vitorpamplona.amethyst.ios.calendar.IosNotificationClicks
 import com.vitorpamplona.amethyst.ios.glass.IosGlassBottomBar
+import com.vitorpamplona.amethyst.ios.notifications.IosNotificationClicks
+import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.LogLevel
 import platform.UIKit.UIApplication
 import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIViewController
+import kotlin.native.runtime.GC
+import kotlin.native.runtime.NativeRuntimeApi
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Built once per process: the graph outlives every view controller the system asks for. The crash
  * reporter goes in first, so a crash while building the graph is kept too.
  */
 private val modules by lazy {
+    configureRuntime()
     IosCrashReports.install(IosBuildInfo.VERSION_NAME)
     IosAppModules(appVersion = IosBuildInfo.VERSION_NAME)
 }
@@ -73,11 +79,31 @@ private val modules by lazy {
 /**
  * Called by the Swift app delegate from `application(_:didFinishLaunchingWithOptions:)`, before any
  * window exists. A notification tap that launched the app is delivered only to a delegate set by
- * then, so a reminder tapped while the app was closed still opens its appointment.
+ * then, so a reminder tapped while the app was closed still opens its appointment, and a mention its note.
  */
 fun installLaunchHandlers() {
+    configureRuntime()
     IosNotificationClicks.install()
 }
+
+/**
+ * Process-wide settings, before anything logs or allocates much:
+ * - Logging at Android's levels (Amethyst.DEFAULT_LOG_LEVEL): INFO in a Debug build, WARN in
+ *   Release, where relay refusals and failures stay visible. Quartz's default is DEBUG, and every
+ *   line that passes goes through NSLog, a synchronous write to the unified log on the calling thread.
+ * - Kotlin/Native's timed collection every [REGULAR_GC_INTERVAL] instead of its default 10 s. The
+ *   collector is not generational, so each timed run marks the whole heap, LocalCache included:
+ *   measured on the simulator, 165 ms of CPU every 10 s with the feed sitting still. Collections
+ *   that allocation triggers are unchanged, and a memory warning still runs one at once
+ *   (IosAppModules.reclaimMemory).
+ */
+@OptIn(NativeRuntimeApi::class)
+private fun configureRuntime() {
+    Log.minLevel = if (IosBuildInfo.DEBUG) LogLevel.INFO else LogLevel.WARN
+    GC.regularGCInterval = REGULAR_GC_INTERVAL
+}
+
+private val REGULAR_GC_INTERVAL = 1.minutes
 
 /**
  * The whole app as a view controller: what the Swift `@main` in `iosApp/xcode` hosts. It renders the
@@ -88,7 +114,7 @@ fun MainViewController(): UIViewController {
     val root = IosAppRoot(modules)
     val services = IosAppServices(modules)
     val platform = IosAppPlatform(modules)
-    modules.sessionManager.loginWithDefaultAccountIfLoggedOff()
+    modules.startSession()
     return ComposeUIViewController(
         configure = {
             // The shared screens move out of the keyboard's way themselves (imePaddingSafe), as on

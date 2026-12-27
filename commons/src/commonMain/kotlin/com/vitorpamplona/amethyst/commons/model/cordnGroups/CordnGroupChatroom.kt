@@ -39,6 +39,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlin.concurrent.Volatile
 
 /**
@@ -149,12 +150,35 @@ class CordnGroupChatroom(
     val name: StateFlow<String?> = _name.asStateFlow()
     val description: StateFlow<String?> = _description.asStateFlow()
 
-    /** Admins, or empty for egalitarian — `spec/01.md` §5.3 makes that permanent. */
+    private val _icon = MutableStateFlow<String?>(null)
+
+    /** The group's emoji or short glyph (`spec/01.md` metadata `icon`), null when it has none. */
+    val icon: StateFlow<String?> = _icon.asStateFlow()
+
+    private val _imageUrl = MutableStateFlow<String?>(null)
+
+    /**
+     * The group's advisory image URL (metadata `image_url`), null when it has none. Shown only
+     * through the app's ordinary image loading, so it obeys the same picture setting and network
+     * rules as any profile picture.
+     */
+    val imageUrl: StateFlow<String?> = _imageUrl.asStateFlow()
+
+    /** Admins, or empty for egalitarian (`spec/01.md` §5.3): then any member administers, and may name admins. */
     val adminPubkeys: StateFlow<List<HexKey>> = _adminPubkeys.asStateFlow()
 
     /** Member account pubkeys, from each leaf's cordn credential (`spec/01.md`). */
     val members: StateFlow<List<HexKey>> = _members.asStateFlow()
     val epoch: StateFlow<Long> = _epoch.asStateFlow()
+
+    private val _systemEvents = MutableStateFlow<List<CordnSystemEvent>>(emptyList())
+
+    /**
+     * Membership and name changes seen while the app runs, oldest first, for the timeline's
+     * system rows. Each is the difference between two [refreshFrom] reads; the first read of a
+     * room records nothing, since there is nothing to compare it with.
+     */
+    val systemEvents: StateFlow<List<CordnSystemEvent>> = _systemEvents.asStateFlow()
 
     /**
      * Re-reads the room's group state off [group].
@@ -170,20 +194,65 @@ class CordnGroupChatroom(
      * credential bytes, and a cordn credential already IS hex, so it would
      * report 128 characters of hex-of-hex. [CordnCredential.memberIdentities]
      * is the cordn-aware reader.
+     *
+     * [committer] is who made the change being read (see [CordnSystemEvent.by]). Returns the
+     * system events this read recorded, for the runtime to keep on disk.
      */
-    fun refreshFrom(group: MlsGroup) {
-        refreshed = true
+    fun refreshFrom(
+        group: MlsGroup,
+        atCursor: Long? = null,
+        committer: HexKey? = null,
+    ): List<CordnSystemEvent> {
         val metadata = CordnGroupMetadata.fromExtensions(group.extensions)
-        _name.value = metadata?.name
-        _description.value = metadata?.description
-        _adminPubkeys.value = metadata?.adminPubkeys.orEmpty()
         // Leaf order, which is stable across reads, so a member list does not
         // reshuffle itself under the user on an unrelated delivery.
-        _members.value = CordnCredential.memberIdentities(group).toList()
-        _epoch.value = group.epoch
+        val members = CordnCredential.memberIdentities(group).toList()
+
+        // Compared and published under the lock: the sync loop and a call of ours (invite, remove,
+        // rename) refresh concurrently, and two reads of one change both diffing against the old
+        // members recorded "X is now in the group" twice.
+        return lock.withLock {
+            var recorded = emptyList<CordnSystemEvent>()
+            if (refreshed) {
+                // A change with no cursor of its own (our own invite, removal or rename, made
+                // through a call rather than read off the stream) is the newest thing in the room.
+                val cursor = atCursor ?: ((byId.values.maxOfOrNull { it.cursor } ?: 0L) + 1)
+                val events =
+                    CordnSystemEvent.between(
+                        before = CordnSystemEvent.Snapshot(_name.value, _members.value, _adminPubkeys.value),
+                        after = CordnSystemEvent.Snapshot(metadata?.name, members, metadata?.adminPubkeys.orEmpty()),
+                        cursor = cursor,
+                        by = committer,
+                    )
+                if (events.isNotEmpty()) {
+                    _systemEvents.update { it + events }
+                    recorded = events
+                }
+            }
+
+            refreshed = true
+            _name.value = metadata?.name
+            _description.value = metadata?.description
+            _icon.value = metadata?.icon?.trim()?.ifEmpty { null }
+            _imageUrl.value = metadata?.imageUrl?.trim()?.ifEmpty { null }
+            _adminPubkeys.value = metadata?.adminPubkeys.orEmpty()
+            _members.value = members
+            _epoch.value = group.epoch
+            recorded
+        }
     }
 
+    @Volatile
     private var refreshed = false
+
+    /**
+     * Puts back the system rows kept on disk from earlier runs. Merged with the rows this run
+     * already recorded, once each, in cursor order (stable, so rows of one Commit keep theirs).
+     */
+    fun restoreSystemEvents(saved: List<CordnSystemEvent>) {
+        if (saved.isEmpty()) return
+        _systemEvents.update { (saved + it).distinct().sortedBy { e -> e.cursor } }
+    }
 
     /**
      * Whether [refreshFrom] would read anything new off [group]: it never ran, or [group] moved
@@ -192,6 +261,9 @@ class CordnGroupChatroom(
      * needs no re-read.
      */
     fun isStale(group: MlsGroup): Boolean = !refreshed || group.epoch != _epoch.value
+
+    /** Whether [refreshFrom] has read a group into this room yet. Until then it records no rows. */
+    val hasRead: Boolean get() = refreshed
 
     /**
      * The newest message, for an inbox row.
@@ -205,6 +277,27 @@ class CordnGroupChatroom(
 
     /** Text typed here and not sent. Restored from the store when the room opens. */
     val draft = MutableStateFlow("")
+
+    /**
+     * Whether [restoreState] has run. The stored draft is read once per run: after that the
+     * in-memory [draft] is newer than the file (it is only written when a room is left), so a
+     * second read could only bring back text that was since sent or deleted.
+     */
+    private var draftRestored = false
+
+    private val _historyLoaded = MutableStateFlow(false)
+
+    /**
+     * Whether the stored conversation has been read into this room
+     * (`CordnRuntime.restoreRoomState`). Until it has, an empty room is a room still loading,
+     * not one where nothing was said, and the screen must not say "No messages yet".
+     */
+    val historyLoaded: StateFlow<Boolean> = _historyLoaded.asStateFlow()
+
+    /** Called once the stored history is in (or could not be read). See [historyLoaded]. */
+    fun markHistoryLoaded() {
+        _historyLoaded.value = true
+    }
 
     private val _lastReadCursor = MutableStateFlow(0L)
 
@@ -251,12 +344,21 @@ class CordnGroupChatroom(
             if (byId.isEmpty() && !CordnStreamRows.isNeverARow(newest.envelope)) setNewest(newest)
         }
 
-    /** Restores what the store remembered for this room. */
+    /**
+     * Restores what the store remembered for this room.
+     *
+     * The stored draft is taken only the first time, and never over text already typed: the
+     * room can be opened, and typed into, before the restore that opening starts has finished,
+     * and writing the stored (usually empty) draft then wiped what the user had just typed.
+     */
     fun restoreState(
         draft: String,
         lastReadCursor: Long,
     ) = lock.withLock {
-        this.draft.value = draft
+        if (!draftRestored) {
+            draftRestored = true
+            if (this.draft.value.isEmpty()) this.draft.value = draft
+        }
         _lastReadCursor.value = lastReadCursor
         recountUnread()
     }

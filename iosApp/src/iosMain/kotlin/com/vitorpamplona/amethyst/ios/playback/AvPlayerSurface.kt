@@ -39,7 +39,7 @@ import platform.UIKit.UIView
 
 /** A view whose [playerLayer] always covers it. */
 @OptIn(ExperimentalForeignApi::class)
-class AvPlayerView : UIView(frame = CGRectZero.readValue()) {
+internal class AvPlayerView : UIView(frame = CGRectZero.readValue()) {
     val playerLayer: AVPlayerLayer = AVPlayerLayer()
 
     init {
@@ -73,7 +73,7 @@ internal fun ContentScale.videoGravity() =
  */
 @OptIn(ExperimentalForeignApi::class)
 @Composable
-fun AvPlayerSurface(
+internal fun AvPlayerSurface(
     player: AVPlayer,
     contentScale: ContentScale,
     modifier: Modifier = Modifier,

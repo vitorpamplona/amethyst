@@ -30,9 +30,11 @@ import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
 import com.vitorpamplona.amethyst.commons.actions.notes.signTemplate
 import com.vitorpamplona.amethyst.commons.model.BroadcastRelayPlanner
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.composer.quoteMessage
 import com.vitorpamplona.amethyst.commons.model.nip18Reposts.RepostAction
 import com.vitorpamplona.amethyst.commons.model.nip25Reactions.ReactionAction
+import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.GroupHostKinds
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
@@ -47,6 +49,7 @@ import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.groupId
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -173,6 +176,18 @@ object NoteActionCommands {
             args,
             ref,
             preflight = { ctx, notes, target, hint, seenOn ->
+                // The app neither offers nor sends a repost a group's host refuses (Buzz takes no
+                // kind 6/16): the same rule, after reading the hosts' NIP-11, which is all amy knows
+                // of their dialect.
+                if (hint.event.isGroupScoped()) {
+                    notes.cache.relayGroupHostsFor(hint.event).ifEmpty { target.relays.toSet() }.forEach { host ->
+                        if (!BuzzRelayDialect.isBuzz(host)) BuzzRelayDialect.looksLikeBuzzRelay(host, ctx.relayInfo(host))
+                    }
+                    if (!NoteSupport.planner(ctx, notes, everywhere = false).canRepost(target)) {
+                        val kind = GroupHostKinds.repostKindFor(hint.event.kind)
+                        return@interact Output.error("unsupported", "event ${hint.event.id} is in NIP-29 group '${hint.event.groupId()}', whose relay does not accept reposts (kind $kind); nothing was published")
+                    }
+                }
                 val kinds = listOf(RepostEvent.KIND, GenericRepostEvent.KIND)
                 notes.loadInteractionsOf(ctx.identity.pubKeyHex, target, kinds, seenOn + NoteSupport.route(ctx, notes) { it.computeMyReactionToNote(target, hint.event) })
                 if (target.hasBoostedInTheLast5Minutes(ctx.identity.pubKeyHex)) {
@@ -187,9 +202,9 @@ object NoteActionCommands {
                 RepostAction.repost(target, NotePostFlags.powSigner(ctx.signer, pow, RepostEvent.KIND, kinds))
                     ?: throw IllegalArgumentException("event ${target.idHex} can't be reposted (a private note, or reposted in the last 5 minutes)")
             },
+            // A repost of a NIP-29 group's message stays in the group: [RepostAction] copies its `h`
+            // tag and the planner routes it to the group's host alone, as the app does.
             route = { planner, target, signed, _ -> planner.computeMyReactionToNote(target, signed) },
-            // A repost embeds the whole event: of group content, that is the group's message in public.
-            scopesToGroup = false,
         )
     }
 
@@ -225,7 +240,7 @@ object NoteActionCommands {
         refInput: String,
         build: suspend (Context, OneShotNoteCache, target: Note, hint: EventHintBundle<Event>, seenOn: Set<NormalizedRelayUrl>) -> Event,
         route: (BroadcastRelayPlanner, target: Note, signed: Event, mine: Note) -> Set<NormalizedRelayUrl>,
-        /** Whether the event built stays in the target's NIP-29 group (it copies the `h` tag). A repost or quote does not. */
+        /** Whether the event built stays in the target's NIP-29 group (it copies the `h` tag). A quote does not. */
         scopesToGroup: Boolean = true,
         /** Runs before [build]; a non-null exit code ends the verb there (it already reported). */
         preflight: (suspend (Context, OneShotNoteCache, Note, EventHintBundle<Event>, Set<NormalizedRelayUrl>) -> Int?)? = null,

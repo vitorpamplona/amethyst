@@ -40,7 +40,6 @@ import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.ShowEmojiSuggesti
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.chat_composer_hint
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
-import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
 import com.vitorpamplona.amethyst.commons.ui.components.EditFieldLeadingIcons
@@ -57,7 +56,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightCh
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.unicodeEmoji.ui.EmojiPickerButton
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.FlowPreview
 
 /**
@@ -130,9 +128,7 @@ fun NestEditFieldRow(
         ThinPaddingTextField(
             state = nestScreenModel.message,
             onTextChanged = { nestScreenModel.onMessageChanged() },
-            onContentReceived = { uri, mimeType ->
-                nestScreenModel.pickedMedia(persistentListOf(SelectedMedia(uri, mimeType)))
-            },
+            onContentReceived = { nestScreenModel.pickedMedia(it) },
             inputTransformation = MentionPreservingInputTransformation,
             keyboardOptions =
                 KeyboardOptions.Default.copy(

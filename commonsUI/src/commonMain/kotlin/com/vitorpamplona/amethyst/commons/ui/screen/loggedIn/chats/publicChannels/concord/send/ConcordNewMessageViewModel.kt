@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.ReplyMode
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelId
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordForum
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import kotlinx.collections.immutable.ImmutableList
 
@@ -72,6 +73,10 @@ open class ConcordNewMessageViewModel : ViewModel() {
     // How the pending reply is delivered: INLINE stays in the timeline (kind-9 quote),
     // MINICHAT pulls it into a thread (kind-1111). Only meaningful while replyTo is set.
     val replyMode = mutableStateOf(ReplyMode.INLINE)
+
+    // A forum Channel (CORD-03 §3) titles each new post: a kind-9 with `["subject", title]`.
+    var isForum by mutableStateOf(false)
+    val postTitle = mutableStateOf("")
 
     var userSuggestions: UserSuggestionState? = null
     var emojiSuggestions: EmojiSuggestionState? = null
@@ -179,13 +184,27 @@ open class ConcordNewMessageViewModel : ViewModel() {
         message.setTextAndPlaceCursorAtEnd(draftMessage)
     }
 
-    fun canPost() = message.text.isNotBlank()
+    fun canPost() = message.text.isNotBlank() && pendingTitleIsValid()
+
+    /**
+     * The title a send would carry right now: only a fresh forum post has one (a reply or an edit
+     * keeps the post's), and a blank one is none.
+     */
+    fun pendingTitle(): String? = postTitle.value.trim().takeIf { isForum && editingMessage.value == null && replyTo.value == null && it.isNotEmpty() }
+
+    /** False while the title is past the 256 UTF-8 bytes readers keep (CORD-03 §3): send stays off. */
+    fun pendingTitleIsValid(): Boolean = pendingTitle()?.let(ConcordForum::isValidTitle) ?: true
+
+    /** Empties the title after [pendingTitle] went out with an image post. */
+    suspend fun clearPostTitle() {
+        onUiThread { postTitle.value = "" }
+    }
 
     fun onMessageChanged() {
         if (message.selection.collapsed) {
             val lastWord = message.currentWord()
-            if (lastWord.startsWith("@")) {
-                userSuggestions?.processCurrentWord(lastWord)
+            // A query may span words ("@Lab Owner") while a suggested name still holds them.
+            if (userSuggestions?.processMentionIn(message) == true) {
                 emojiSuggestions?.reset()
             } else if (lastWord.startsWith(":")) {
                 emojiSuggestions?.processCurrentWord(lastWord)
@@ -199,7 +218,7 @@ open class ConcordNewMessageViewModel : ViewModel() {
 
     fun autocompleteWithUser(item: User) {
         userSuggestions?.let {
-            it.replaceCurrentWord(message, message.currentWord(), item)
+            it.replaceCurrentWord(message, it.mentionQueryIn(message) ?: message.currentWord(), item)
             it.reset()
         }
     }
@@ -218,10 +237,17 @@ open class ConcordNewMessageViewModel : ViewModel() {
         val editing = editingMessage.value
         val parent = replyTo.value
         val mode = replyMode.value
+        // Only a fresh forum post carries a title; a reply or an edit keeps the post's.
+        val title = pendingTitle()
+        // An over-long title would be dropped by every reader: refuse and keep the draft as typed.
+        if (title != null && !ConcordForum.isValidTitle(title)) throw ConcordMessageNotSentException()
 
         // Optimistic: the composer empties on the tap, not after the rumor is signed (a remote
         // signer takes seconds). If the send does not go out, the text, reply and edit come back.
-        onUiThread { message.clearText() }
+        onUiThread {
+            message.clearText()
+            if (title != null) postTitle.value = ""
+        }
         editingMessage.value = null
         clearReply()
         userSuggestions?.reset()
@@ -231,15 +257,15 @@ open class ConcordNewMessageViewModel : ViewModel() {
                 if (editing != null) {
                     account.concord.editConcordChannelMessage(editing, text)
                 } else {
-                    account.concord.sendConcordChannelMessage(community, channel, text, parent, mode)
+                    account.concord.sendConcordChannelMessage(community, channel, text, parent, mode, title = title)
                 }
             } catch (e: Exception) {
-                restoreAfterFailedSend(text, editing, parent, mode)
+                restoreAfterFailedSend(text, editing, parent, mode, title)
                 throw e
             }
 
         if (!sent) {
-            restoreAfterFailedSend(text, editing, parent, mode)
+            restoreAfterFailedSend(text, editing, parent, mode, title)
             throw ConcordMessageNotSentException()
         }
     }
@@ -250,10 +276,12 @@ open class ConcordNewMessageViewModel : ViewModel() {
         editing: Note?,
         parent: Note?,
         mode: ReplyMode,
+        title: String? = null,
     ) {
         onUiThread {
             if (message.text.isBlank()) {
                 message.setTextAndPlaceCursorAtEnd(text)
+                if (title != null && postTitle.value.isBlank()) postTitle.value = title
                 editingMessage.value = editing
                 replyTo.value = parent
                 replyMode.value = mode

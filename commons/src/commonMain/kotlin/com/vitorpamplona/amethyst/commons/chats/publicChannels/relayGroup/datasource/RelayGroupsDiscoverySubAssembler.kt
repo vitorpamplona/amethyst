@@ -22,8 +22,10 @@ package com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.datas
 
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.allFollows.AllFollowsTopNavPerRelayFilterSet
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.noteBased.author.AuthorsTopNavPerRelayFilterSet
+import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.filterRelayGroupParticipants
 import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.filterRelayGroupsByAuthors
 import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.filterRelayGroupsDiscovery
 import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.relayGroupChannelsByRelay
@@ -39,11 +41,13 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupAdminsEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMembersEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 
@@ -52,6 +56,25 @@ class RelayGroupsDiscoverySubAssembler(
     allKeys: () -> Set<RelayGroupsDiscoveryQueryState>,
 ) : PerUserAndFollowListEoseManager<RelayGroupsDiscoveryQueryState>(client, allKeys) {
     override fun updateFilter(
+        key: RelayGroupsDiscoveryQueryState,
+        since: SincePerRelayMap?,
+    ): List<RelayBasedFilter> {
+        val groups = groupFilters(key, since)
+
+        // "My Groups" lists groups on their own hosts, whose state the always-on joined-groups
+        // subscription loads: those relays may not be among the ones asked here.
+        val relays =
+            buildSet {
+                groups.forEach { add(it.relay) }
+                if (key.listName() is TopFilter.Mine) addAll(key.groupHostRelays())
+            }
+        val participants = filterRelayGroupParticipants(relays, relayGroupChannelsByRelay(LocalCache))
+
+        return groups + participants.scopedTo(key.followsPerRelay())
+    }
+
+    /** The groups themselves: their metadata and, for the people filters, their rosters. */
+    private fun groupFilters(
         key: RelayGroupsDiscoveryQueryState,
         since: SincePerRelayMap?,
     ): List<RelayBasedFilter> {
@@ -158,6 +181,15 @@ class RelayGroupsDiscoverySubAssembler(
                             invalidateFilters()
                         }
                     }
+                },
+                // Who is in a group's LiveKit room is asked by group id once its 39000 says it has one,
+                // so re-run the assembly when such a 39000 lands. Filtered before sampling, so a later
+                // bundle without one can't replace it.
+                key.account.scope.launch(Dispatchers.IO) {
+                    LocalCache.live.newEventBundles
+                        .filter { bundle -> bundle.any { (it.event as? GroupMetadataEvent)?.hasLivekit() == true } }
+                        .sample(2000)
+                        .collectLatest { invalidateFilters() }
                 },
                 // Joining/leaving a group or favoriting a relay changes the host-relay set we probe
                 // for follow rosters above, so re-assemble when either list moves.

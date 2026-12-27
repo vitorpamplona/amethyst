@@ -33,7 +33,7 @@ import platform.StoreKit.SKPaymentQueue
  * The storefront is read when a call starts or rings, so it follows the Apple ID in use. With no
  * storefront at all (no App Store account, some simulators) CallKit stays on.
  */
-object CallKitAvailability {
+internal object CallKitAvailability {
     /** The ISO 3166-1 alpha-3 code StoreKit gives the China storefront. */
     const val CHINA_STOREFRONT = "CHN"
 

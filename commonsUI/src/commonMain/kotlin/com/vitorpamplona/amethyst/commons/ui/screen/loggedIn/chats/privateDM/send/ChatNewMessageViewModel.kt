@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.amethyst.commons.relays.dialableRelays
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.failed_to_upload_encrypted_media_message
@@ -446,6 +447,9 @@ class ChatNewMessageViewModel :
     }
 
     suspend fun sendPostSync() {
+        // The send runs after the composer is cleared: check first, so a refused text stays in it.
+        account.signer.refuseSecretKey(message.text, subject.text)
+
         // With PoW on, the gift wraps are mined in the background and leave the phone
         // minutes later; until then the draft is the only copy the user can see. The
         // auto-save is debounced and cancel() drops the pending save, so flush it now
@@ -805,14 +809,14 @@ class ChatNewMessageViewModel :
 
         if (message.selection.collapsed) {
             val lastWord = message.currentWord()
-            if (lastWord.startsWith("@")) {
+            // A query may span words ("@Lab Owner") while a suggested name still holds them.
+            if (userSuggestions?.processMentionIn(message) == true) {
                 userSuggestionsMainMessage = UserSuggestionAnchor.MAIN_MESSAGE
-                userSuggestions?.processCurrentWord(lastWord)
+                emojiSuggestions?.reset()
             } else {
                 userSuggestionsMainMessage = null
-                userSuggestions?.reset()
+                emojiSuggestions?.processCurrentWord(lastWord)
             }
-            emojiSuggestions?.processCurrentWord(lastWord)
         }
 
         draftTag.newVersion()
@@ -863,7 +867,7 @@ class ChatNewMessageViewModel :
         userSuggestions?.let { userSuggestions ->
             when (userSuggestionsMainMessage) {
                 UserSuggestionAnchor.MAIN_MESSAGE -> {
-                    val lastWord = message.currentWord()
+                    val lastWord = userSuggestions.mentionQueryIn(message) ?: message.currentWord()
                     userSuggestions.replaceCurrentWord(message, lastWord, item)
                     urlPreviews.update(message.text.toString())
                 }

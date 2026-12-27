@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.vitorpamplona.amethyst.commons.account.startup.LocalOnlyNetwork
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.icons.symbols.rememberMaterialSymbolPainter
@@ -51,8 +52,7 @@ fun FavoriteAppIcon(
     colorFilter: ColorFilter? = null,
 ) {
     val symbol = if (app is FavoriteApp.NostrApp) MaterialSymbols.Apps else MaterialSymbols.Public
-    val isNapplet = app is FavoriteApp.NostrApp && app.coordinate.substringBefore(':').toIntOrNull() in NAPPLET_KINDS
-    val model = iconModel ?: app.iconUrl?.takeIf { !isNapplet && it.isNotBlank() }
+    val model = favoriteAppIconModel(app, iconModel)
 
     if (model == null) {
         Icon(symbol, contentDescription = null, modifier = modifier, tint = tint)
@@ -68,6 +68,20 @@ fun FavoriteAppIcon(
             colorFilter = colorFilter,
         )
     }
+}
+
+/**
+ * What [FavoriteAppIcon] loads: [iconModel] when given, else the app's own [FavoriteApp.iconUrl], or null
+ * for the glyph. A napplet's icon is never fetched, and neither is a remote icon a local-only run
+ * ([LocalOnlyNetwork]) can't reach: the request would only be refused, so it is not made at all.
+ */
+internal fun favoriteAppIconModel(
+    app: FavoriteApp,
+    iconModel: Any? = null,
+): Any? {
+    if (iconModel != null) return iconModel
+    val isNapplet = app is FavoriteApp.NostrApp && app.coordinate.substringBefore(':').toIntOrNull() in NAPPLET_KINDS
+    return app.iconUrl?.takeIf { !isNapplet && it.isNotBlank() && LocalOnlyNetwork.allowsUrl(it) }
 }
 
 private val NAPPLET_KINDS = setOf(NappletSnapshotEvent.KIND, RootNappletEvent.KIND, NamedNappletEvent.KIND)

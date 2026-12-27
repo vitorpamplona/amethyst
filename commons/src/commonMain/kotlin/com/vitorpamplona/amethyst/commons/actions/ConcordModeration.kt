@@ -325,7 +325,8 @@ object ConcordModeration {
      * Defines (or updates) a channel (CORD-03/04, `vsk=2`). [channelId] is the channel's stable
      * 32-byte entity id — generate one for a new channel and reuse it to rename, flip its
      * private/voice flags, or [ChannelEntity.deleted] it (terminal; the id is never reused).
-     * Honored at fold only when [actor] holds MANAGE_CHANNELS (or is the owner).
+     * Honored at fold only when [actor] holds MANAGE_CHANNELS (or is the owner). [fields] lays
+     * CORD-03 §2 fields this entity doesn't model (`view`, `topic`) onto the plain content.
      */
     suspend fun defineChannel(
         actor: NostrSigner,
@@ -338,6 +339,7 @@ object ConcordModeration {
         citation: AuthorityCitation? = null,
         owner: HexKey,
         history: List<ConcordHistoryPlane> = emptyList(),
+        fields: (String) -> String = { it },
     ): Event {
         // Every reader drops an edition naming an empty or over-cap Channel (CORD-03 §2), so
         // refuse to mint one rather than publish an edition nobody will honor.
@@ -350,7 +352,7 @@ object ConcordModeration {
             } else {
                 { content -> (ConcordJson.instance.parseToJsonElement(content) as? JsonObject)?.let { ConcordChannelHistory.withHistory(it, history)?.toString() } ?: content }
             }
-        return edit(actor, controlPlane, communityId, ControlEntityKind.CHANNEL, channelId, ChannelEntity.serializer(), channel, current, createdAt, citation, owner, transform = publish)
+        return edit(actor, controlPlane, communityId, ControlEntityKind.CHANNEL, channelId, ChannelEntity.serializer(), channel, current, createdAt, citation, owner, transform = { fields(publish(it)) })
     }
 
     /**

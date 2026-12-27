@@ -117,6 +117,8 @@ class AccountSessionManagerNip05LoginTest {
 
         override suspend fun switchToAccount(accountInfo: AccountInfo) {}
 
+        override suspend fun stopAskingRelayAuth(npub: String) {}
+
         override suspend fun deleteAccount(accountInfo: AccountInfo) {}
     }
 

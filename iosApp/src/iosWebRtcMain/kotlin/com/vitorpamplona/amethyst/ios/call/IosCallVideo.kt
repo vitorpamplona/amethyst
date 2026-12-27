@@ -45,7 +45,7 @@ import platform.UIKit.UIViewContentMode
  * track for as long as it is on screen.
  */
 @OptIn(ExperimentalForeignApi::class)
-class IosCallVideo(
+internal class IosCallVideo(
     private val session: MediaCallSession<RTCVideoTrack>,
 ) : CallVideoSlots {
     @Composable

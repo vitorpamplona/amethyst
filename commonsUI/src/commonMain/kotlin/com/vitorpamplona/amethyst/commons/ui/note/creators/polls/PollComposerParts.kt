@@ -32,9 +32,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_deadline_days
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_deadline_hours
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_no_deadline
+import com.vitorpamplona.amethyst.commons.resources.group_poll_deadline_days
+import com.vitorpamplona.amethyst.commons.resources.group_poll_deadline_hours
+import com.vitorpamplona.amethyst.commons.resources.group_poll_no_deadline
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -57,7 +57,7 @@ fun PollChoiceGlyph(
 @Composable
 fun pollDeadlineLabel(seconds: Long?): String =
     when {
-        seconds == null -> stringRes(Res.string.marmot_poll_no_deadline)
-        seconds < TimeUtils.ONE_DAY -> (seconds / TimeUtils.ONE_HOUR).toInt().let { pluralStringRes(Res.plurals.marmot_poll_deadline_hours, it, it) }
-        else -> (seconds / TimeUtils.ONE_DAY).toInt().let { pluralStringRes(Res.plurals.marmot_poll_deadline_days, it, it) }
+        seconds == null -> stringRes(Res.string.group_poll_no_deadline)
+        seconds < TimeUtils.ONE_DAY -> (seconds / TimeUtils.ONE_HOUR).toInt().let { pluralStringRes(Res.plurals.group_poll_deadline_hours, it, it) }
+        else -> (seconds / TimeUtils.ONE_DAY).toInt().let { pluralStringRes(Res.plurals.group_poll_deadline_days, it, it) }
     }

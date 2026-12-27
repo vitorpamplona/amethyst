@@ -59,7 +59,9 @@ class AppLocalCacheHost(
 
     override val nip11Cache: Nip11CachedRetriever get() = nip11Of()
 
-    override fun relaySelfPubKey(relay: NormalizedRelayUrl): HexKey? = nip11Of().getFromCache(relay).self
+    // peek, not getFromCache: this runs for every relay a relay-signed note was seen on, and a miss
+    // must not push an Empty placeholder into the LRU in place of a relay's fetched document.
+    override fun relaySelfPubKey(relay: NormalizedRelayUrl): HexKey? = nip11Of().peek(relay)?.self
 
     override fun relayInfo(relay: NormalizedRelayUrl): Nip11RelayInformation = nip11Of().getFromCache(relay)
 

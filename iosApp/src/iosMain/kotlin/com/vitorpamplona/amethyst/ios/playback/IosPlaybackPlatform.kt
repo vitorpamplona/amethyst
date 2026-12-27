@@ -98,7 +98,7 @@ import platform.UIKit.popoverPresentationController
  *
  * [download] fetches a file's bytes (captions, saved videos) over the app's HTTP client.
  */
-class IosPlaybackPlatform(
+internal class IosPlaybackPlatform(
     private val download: suspend (String) -> ByteArray?,
     private val keyCache: EncryptionKeyCache,
 ) : PlaybackPlatform {

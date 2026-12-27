@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.model
 
 import com.vitorpamplona.amethyst.commons.actions.DeletionActions
 import com.vitorpamplona.amethyst.commons.actions.ReplyActions
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
@@ -32,6 +33,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
+import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
@@ -46,6 +48,7 @@ import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayType
+import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.nipCDSlashCommands.definition.SlashCommandEvent
 import com.vitorpamplona.quartz.nipCDSlashCommands.definition.tags.ScopeTag
 import kotlinx.coroutines.test.runTest
@@ -76,6 +79,7 @@ class BroadcastRelayPlannerTest {
     private fun planner(
         cache: EventCache,
         installed: List<SlashCommandEvent> = emptyList(),
+        joinedGroups: Map<String, Set<NormalizedRelayUrl>> = emptyMap(),
     ): BroadcastRelayPlanner {
         // Held, as the Account holds its own User: the cache keeps users weakly on the JVM, so a GC
         // between the test's lookup and the planner's dropped it, and "our own event" became a
@@ -97,6 +101,8 @@ class BroadcastRelayPlannerTest {
                 override fun everywhereRelays() = everywhere
 
                 override fun invokedSlashCommands(event: Event) = installed.filter { it.isInvokedBy(event) }
+
+                override fun joinedGroupHosts(groupId: String) = joinedGroups[groupId] ?: emptySet()
             },
         )
     }
@@ -442,5 +448,164 @@ class BroadcastRelayPlannerTest {
             val relays = planner(cache, listOf(ban)).computeRelayListToBroadcast(inGroup)
 
             assertFalse(relay("bot-host") in relays || bobInbox in relays, "sent to $relays")
+        }
+
+    private val groupHost = relay("group-host")
+    private val groupIdHex = "99adeb10-8c2f-449e-bdfd-71c4db5bf1c5"
+
+    /** A cache that knows Bob, his group message in [groupIdHex] hosted on [groupHost], and that group's channel. */
+    private suspend fun cacheWithGroupMessage(): Pair<EventCache, Note> {
+        val (cache, _) = cacheWithBob()
+        cache.getOrCreateRelayGroupChannel(GroupId(groupIdHex, groupHost))
+        val message = bob.sign(ChatEvent.build("in the room") { add(arrayOf("h", groupIdHex)) })
+        cache.justConsume(message, groupHost, true)
+        return cache to cache.getNoteIfExists(message.id)!!
+    }
+
+    @Test
+    fun aGroupMessageGoesOnlyToTheGroupsHost() =
+        runTest {
+            val (cache, _) = cacheWithGroupMessage()
+            val mine = me.sign(ChatEvent.build("hi") { add(arrayOf("h", groupIdHex)) })
+            cache.justConsumeMyOwnEvent(mine)
+            assertEquals(setOf(groupHost), planner(cache).computeRelayListToBroadcast(mine))
+        }
+
+    @Test
+    fun aReactionToAGroupMessageGoesOnlyToTheGroupsHost() =
+        runTest {
+            val (cache, groupNote) = cacheWithGroupMessage()
+            val like = me.sign(ReactionEvent.build("+", EventHintBundle<Event>(groupNote.event!!)) { add(arrayOf("h", groupIdHex)) })
+            cache.justConsumeMyOwnEvent(like)
+            assertEquals(setOf(groupHost), planner(cache).computeRelayListToBroadcast(like))
+        }
+
+    @Test
+    fun aRepostOfAGroupMessageGoesOnlyToTheGroupsHost() =
+        runTest {
+            val (cache, groupNote) = cacheWithGroupMessage()
+            val repost = me.sign(RepostEvent.build(EventHintBundle<Event>(groupNote.event!!)))
+            assertEquals(setOf(groupHost), planner(cache).computeMyReactionToNote(groupNote, repost))
+        }
+
+    @Test
+    fun aGroupMessageCanBeRepostedOnAHostThatTakesReposts() =
+        runTest {
+            BuzzRelayDialect.clearForTesting()
+            val (cache, groupNote) = cacheWithGroupMessage()
+            val planner = planner(cache)
+            assertTrue(planner.canRepost(groupNote), "a plain NIP-29 host (geode, relay29) takes kind 16")
+            val repost = me.sign(GenericRepostEvent.build(EventHintBundle<Event>(groupNote.event!!)) { hTag(groupIdHex) })
+            assertFalse(planner.isRefusedByGroupHost(setOf(groupHost), repost))
+            val (_, publicNote) = cacheWithBob()
+            assertTrue(planner(cache).canRepost(publicNote), "a note outside any group")
+        }
+
+    @Test
+    fun aBuzzChannelsMessageCanNotBeReposted() =
+        runTest {
+            BuzzRelayDialect.clearForTesting()
+            try {
+                val (cache, groupNote) = cacheWithGroupMessage()
+                BuzzRelayDialect.mark(groupHost)
+                val planner = planner(cache)
+                assertFalse(planner.canRepost(groupNote), "Buzz refuses kinds 6 and 16")
+                val repost = me.sign(GenericRepostEvent.build(EventHintBundle<Event>(groupNote.event!!)) { hTag(groupIdHex) })
+                val relays = planner.computeMyReactionToNote(groupNote, repost)
+                assertEquals(setOf(groupHost), relays)
+                assertTrue(planner.isRefusedByGroupHost(relays, repost), "the broadcaster refuses it with a notice")
+                val like = me.sign(ReactionEvent.build("+", EventHintBundle<Event>(groupNote.event!!)) { hTag(groupIdHex) })
+                assertFalse(planner.isRefusedByGroupHost(relays, like), "Buzz takes reactions")
+                // A stray copy of the channel on a plain relay (a member's outbox) changes nothing.
+                assertTrue(planner.isRefusedByGroupHost(relays + relay("other-host"), repost))
+                cache.getOrCreateRelayGroupChannel(GroupId(groupIdHex, relay("stray-copy")))
+                assertFalse(planner.canRepost(groupNote), "the stray host doesn't make it repostable")
+            } finally {
+                BuzzRelayDialect.clearForTesting()
+            }
+        }
+
+    @Test
+    fun aGroupMessageWithNoKnownHostCanNotBeReposted() =
+        runTest {
+            val cache = EventCache()
+            val message = bob.sign(ChatEvent.build("where?") { add(arrayOf("h", "nowhere")) })
+            cache.justConsume(message, null, true)
+            assertFalse(planner(cache).canRepost(cache.getNoteIfExists(message.id)!!))
+        }
+
+    @Test
+    fun deletingAGroupMessageGoesOnlyToTheGroupsHost() =
+        runTest {
+            val (cache, _) = cacheWithGroupMessage()
+            val mine = me.sign(ChatEvent.build("oops") { add(arrayOf("h", groupIdHex)) })
+            cache.justConsume(mine, groupHost, true)
+            val note = cache.getNoteIfExists(mine.id)!!
+            // A copy seen elsewhere (a leaked one, say) does not widen where the deletion goes.
+            note.addRelay(seenOn)
+            assertEquals(setOf(groupHost), planner(cache).computeDeletionRelays(listOf(note)))
+        }
+
+    /** Bob's message in [groupIdHex], loaded with no relay and no channel: a store hit, say. */
+    private suspend fun cacheWithUnhostedGroupMessage(): Pair<EventCache, Note> {
+        val (cache, _) = cacheWithBob()
+        val message = bob.sign(ChatEvent.build("in the room") { add(arrayOf("h", groupIdHex)) })
+        cache.justConsume(message, null, true)
+        return cache to cache.getNoteIfExists(message.id)!!
+    }
+
+    @Test
+    fun aRepostOfAGroupMessageWithNoCachedRoomGoesToTheJoinedListsHost() =
+        runTest {
+            val (cache, groupNote) = cacheWithUnhostedGroupMessage()
+            val repost = me.sign(RepostEvent.build(EventHintBundle<Event>(groupNote.event!!)))
+            val planner = planner(cache, joinedGroups = mapOf(groupIdHex to setOf(groupHost)))
+            assertEquals(setOf(groupHost), planner.computeMyReactionToNote(groupNote, repost))
+        }
+
+    @Test
+    fun deletingAGroupMessageWithNoCachedRoomGoesToTheJoinedListsHost() =
+        runTest {
+            val (cache, _) = cacheWithBob()
+            val mine = me.sign(ChatEvent.build("oops") { add(arrayOf("h", groupIdHex)) })
+            cache.justConsume(mine, null, true)
+            val note = cache.getNoteIfExists(mine.id)!!
+            val planner = planner(cache, joinedGroups = mapOf(groupIdHex to setOf(groupHost)))
+            assertEquals(setOf(groupHost), planner.computeDeletionRelays(listOf(note)))
+        }
+
+    @Test
+    fun aGroupDeletionWithNoKnownHostIsUnroutable() =
+        runTest {
+            val (cache, _) = cacheWithBob()
+            val mine = me.sign(ChatEvent.build("oops") { add(arrayOf("h", groupIdHex)) })
+            cache.justConsume(mine, null, true)
+            val note = cache.getNoteIfExists(mine.id)!!
+            val planner = planner(cache)
+            val relays = planner.computeDeletionRelays(listOf(note))
+            assertEquals(emptySet(), relays)
+            assertTrue(planner.isUnroutableGroupEvent(relays, null, listOf(note)))
+        }
+
+    @Test
+    fun aReactionToAGroupMessageWithNoCachedRoomGoesWhereTheMessageWasSeen() =
+        runTest {
+            val (cache, groupNote) = cacheWithUnhostedGroupMessage()
+            groupNote.addRelay(groupHost)
+            val like = me.sign(ReactionEvent.build("+", EventHintBundle<Event>(groupNote.event!!)) { add(arrayOf("h", groupIdHex)) })
+            cache.justConsumeMyOwnEvent(like)
+            assertEquals(setOf(groupHost), planner(cache).computeRelayListToBroadcast(like))
+        }
+
+    @Test
+    fun aReactionToAGroupMessageWithNoKnownHostNeverGoesToTheOutbox() =
+        runTest {
+            val (cache, groupNote) = cacheWithUnhostedGroupMessage()
+            val like = me.sign(ReactionEvent.build("+", EventHintBundle<Event>(groupNote.event!!)) { add(arrayOf("h", groupIdHex)) })
+            cache.justConsumeMyOwnEvent(like)
+            val planner = planner(cache)
+            val relays = planner.computeRelayListToBroadcast(like)
+            assertEquals(emptySet(), relays)
+            assertTrue(planner.isUnroutableGroupEvent(relays, like))
         }
 }

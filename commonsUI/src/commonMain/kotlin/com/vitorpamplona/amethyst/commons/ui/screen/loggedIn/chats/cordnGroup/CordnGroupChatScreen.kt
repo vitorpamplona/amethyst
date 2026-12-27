@@ -35,6 +35,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -54,11 +55,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.takeOrElse
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.audio.RecordingResult
 import com.vitorpamplona.amethyst.commons.audio.WaveformData
@@ -69,6 +73,8 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.ChatLayoutType
 import com.vitorpamplona.amethyst.commons.model.cordn.CordnReactionOutbound
 import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnGroupChatroom
+import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnStickers
+import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnSystemPlacement
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
@@ -79,19 +85,22 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_chat_empty_description
 import com.vitorpamplona.amethyst.commons.resources.cordn_chat_empty_title
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_info
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable
-import com.vitorpamplona.amethyst.commons.resources.cordn_group_untitled
+import com.vitorpamplona.amethyst.commons.resources.cordn_header_with_online
 import com.vitorpamplona.amethyst.commons.resources.cordn_media_download_failed
 import com.vitorpamplona.amethyst.commons.resources.cordn_media_no_server
 import com.vitorpamplona.amethyst.commons.resources.cordn_media_unreadable
 import com.vitorpamplona.amethyst.commons.resources.cordn_media_upload_failed
 import com.vitorpamplona.amethyst.commons.resources.cordn_member_count
 import com.vitorpamplona.amethyst.commons.resources.cordn_message_deleted
+import com.vitorpamplona.amethyst.commons.resources.cordn_online_count
 import com.vitorpamplona.amethyst.commons.resources.cordn_pinned_by
 import com.vitorpamplona.amethyst.commons.resources.cordn_pinned_count
 import com.vitorpamplona.amethyst.commons.resources.cordn_pinned_next
 import com.vitorpamplona.amethyst.commons.resources.cordn_pinned_previous
 import com.vitorpamplona.amethyst.commons.resources.cordn_pinned_show_all
 import com.vitorpamplona.amethyst.commons.resources.cordn_pinned_title
+import com.vitorpamplona.amethyst.commons.resources.cordn_send_behind
+import com.vitorpamplona.amethyst.commons.resources.cordn_send_catch_up_failed
 import com.vitorpamplona.amethyst.commons.resources.cordn_send_failed
 import com.vitorpamplona.amethyst.commons.resources.cordn_send_no_session
 import com.vitorpamplona.amethyst.commons.resources.cordn_voice_record
@@ -110,12 +119,15 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonIconSize
 import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonSize
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
+import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
 import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.NonClickableUserPictures
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
+import com.vitorpamplona.amethyst.commons.ui.note.creators.polls.CreatePollSheet
+import com.vitorpamplona.amethyst.commons.ui.note.creators.polls.PollRules
 import com.vitorpamplona.amethyst.commons.ui.note.platform.RenderAudioPlayer
 import com.vitorpamplona.amethyst.commons.ui.note.platform.ZoomableContentView
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
@@ -145,7 +157,9 @@ import com.vitorpamplona.cordn.appEncryptedMedia.CordnBlobUpload
 import com.vitorpamplona.cordn.appEncryptedMedia.CordnMediaAttachment
 import com.vitorpamplona.cordn.appEncryptedMedia.CordnMediaCipher
 import com.vitorpamplona.cordn.appEncryptedMedia.CordnMediaTag
+import com.vitorpamplona.cordn.client.CordnGroupException
 import com.vitorpamplona.cordn.client.CordnGroupManager
+import com.vitorpamplona.cordn.client.CordnSession
 import com.vitorpamplona.cordn.spec02Envelopes.CordnAnnotationIndex
 import com.vitorpamplona.cordn.spec02Envelopes.CordnCalendar
 import com.vitorpamplona.cordn.spec02Envelopes.CordnCallAnnouncement
@@ -154,10 +168,11 @@ import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageKinds
 import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageReferences
 import com.vitorpamplona.cordn.spec02Envelopes.CordnPolls
 import com.vitorpamplona.cordn.spec02Envelopes.CordnStreamRows
+import com.vitorpamplona.mls.group.MlsGroup
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
 import com.vitorpamplona.quartz.utils.Log
-import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -197,6 +212,11 @@ fun CordnGroupChatScreen(
         // No room means no session for this coordinator, which is a real state
         // (it was forgotten, or never opened) and not an error to throw at the
         // user as a blank screen.
+        // In a list/detail pane nothing is on the back stack, so a pop closes the pane: a
+        // group just deleted from this device must not stay open there as an empty chat.
+        if (!nav.canPop()) {
+            LaunchedEffect(coordinatorPubKey, gid) { nav.popBack() }
+        }
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
             Text(stringRes(Res.string.cordn_group_unavailable), style = MaterialTheme.typography.bodyLarge)
         }
@@ -213,9 +233,13 @@ private fun CordnGroupChat(
     nav: INav,
 ) {
     val messages by room.messages.collectAsStateWithLifecycle()
+    val historyLoaded by room.historyLoaded.collectAsStateWithLifecycle()
     val annotations by room.annotations.collectAsStateWithLifecycle()
     val name by room.name.collectAsStateWithLifecycle()
     val members by room.members.collectAsStateWithLifecycle()
+    val icon by room.icon.collectAsStateWithLifecycle()
+    val imageUrl by room.imageUrl.collectAsStateWithLifecycle()
+    val systemEvents by room.systemEvents.collectAsStateWithLifecycle()
 
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -259,6 +283,17 @@ private fun CordnGroupChat(
     val uploadFailed = stringRes(Res.string.cordn_media_upload_failed)
     val sendFailed = stringRes(Res.string.cordn_send_failed)
     val noSession = stringRes(Res.string.cordn_send_no_session)
+    val catchUpFailed = stringRes(Res.string.cordn_send_catch_up_failed)
+    val sendBehind = stringRes(Res.string.cordn_send_behind)
+
+    // A send that could not read the group to its end, or that found it behind, sent nothing
+    // (CordnGroupManager.send): say so in words, and keep the draft for another try.
+    fun sendErrorOf(e: Exception): String =
+        when ((e as? CordnGroupException)?.reason) {
+            CordnGroupException.Reason.CATCH_UP_FAILED -> catchUpFailed
+            CordnGroupException.Reason.BEHIND -> sendBehind
+            else -> e.message ?: sendFailed
+        }
 
     fun manager() =
         accountViewModel.account.cordnRuntime
@@ -289,12 +324,45 @@ private fun CordnGroupChat(
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             Log.w("CordnGroupChat", "send failed in ${room.gid}: ${e.message}", e)
-            sendError = e.message ?: sendFailed
+            sendError = sendErrorOf(e)
             false
         }
     }
 
     val runtime = accountViewModel.account.cordnRuntime
+
+    // Typing and presence (live signals). Showing this chat moves it to the front of the twenty
+    // recent chats, which hold presence while the app is in front (CordnRuntime.openChat, the
+    // foreground rule); leaving it stops typing only. Where the coordinator has no live signals
+    // these send nothing and nobody shows as online or typing.
+    // Looked up on every use rather than remembered: a relay change replaces the coordinator's
+    // manager, and with it the leases (CordnRuntime.liveLeases).
+    fun liveLeases() = runtime?.liveLeases(room.coordinatorPubKey)
+    LifecycleResumeEffect(room) {
+        runtime?.openChat(room.coordinatorPubKey, room.gid)
+        onPauseOrDispose {
+            liveLeases()?.stopTyping(room.gid)
+        }
+    }
+
+    // Everything this chat sends goes through its coordinator's queue (CordnOutbox), like a
+    // typed message: one the group is not ready for waits in the chat as pending and goes by
+    // itself. False with no session, which is the one case the caller keeps its draft for.
+    suspend fun queue(
+        kind: Int,
+        content: String,
+        tags: Array<Array<String>>,
+    ): Boolean {
+        val outbox = runtime?.outbox(room.coordinatorPubKey)
+        if (outbox == null) {
+            sendError = noSession
+            return false
+        }
+        outbox.enqueue(room.gid, kind, content, tags)
+        sendError = null
+        return true
+    }
+    val live = rememberCordnLiveRoom(room, accountViewModel)
 
     // Opening a room is what marks it read, and the read position and draft
     // are written when leaving it. Saving on every keystroke would rewrite an
@@ -327,6 +395,54 @@ private fun CordnGroupChat(
     // bubble clears this itself once the flash is done.
     var highlighted by remember(room.gid) { mutableStateOf<HexKey?>(null) }
 
+    var showPollSheet by remember(room.gid) { mutableStateOf(false) }
+    var showEventDialog by remember(room.gid) { mutableStateOf(false) }
+    var forwarding by remember(room.gid) { mutableStateOf<String?>(null) }
+
+    forwarding?.let { text ->
+        CordnForwardDialog(
+            from = room,
+            accountViewModel = accountViewModel,
+            onPick = { target ->
+                forwarding = null
+                // Staircase's forward: the same text, sent as a new plain message in the other group.
+                // Queued like a typed message: one the other group is not ready for waits there.
+                scope.launch {
+                    val outbox = runtime?.outbox(target.coordinatorPubKey)
+                    if (outbox == null) {
+                        sendError = noSession
+                        return@launch
+                    }
+                    outbox.enqueue(target.gid, CordnGroupManager.CHAT_KIND, text)
+                    sendError = null
+                }
+            },
+            onDismiss = { forwarding = null },
+        )
+    }
+
+    // The question is the poll's content, as cordn-web sends it; its options and type are tags.
+    if (showPollSheet) {
+        CreatePollSheet(
+            rules = CordnPollRules,
+            accountViewModel = accountViewModel,
+            priorityPubkeys = { room.members.value.toSet() },
+            onCreate = { question, labels, multiple, endsAt ->
+                val type = if (multiple) CordnPolls.Type.MULTIPLE else CordnPolls.Type.SINGLE
+                queue(CordnMessageKinds.POLL, question, CordnPolls.pollTags(question, labels, type, endsAt))
+            },
+            onDismiss = { showPollSheet = false },
+        )
+    }
+
+    if (showEventDialog) {
+        CordnCalendarEventDialog(
+            accountViewModel = accountViewModel,
+            onCreate = { event -> queue(event.kind, event.content, event.tags) },
+            onDismiss = { showEventDialog = false },
+        )
+    }
+
     // The same scaffold every other chat screen uses. A bare Scaffold gave this room
     // neither of the two things it provides: the bars' scroll behaviour, and the IME
     // inset — without which the composer sat *under* the soft keyboard.
@@ -334,8 +450,12 @@ private fun CordnGroupChat(
         isInvertedLayout = true,
         topBar = {
             CordnChatTopBar(
-                title = name?.takeIf { it.isNotBlank() } ?: stringRes(Res.string.cordn_group_untitled, room.gid.take(8)),
+                title = cordnGroupTitle(name, room.gid, members, accountViewModel),
+                gid = room.gid,
+                icon = icon,
+                imageUrl = imageUrl,
                 members = members,
+                online = live.online.size,
                 accountViewModel = accountViewModel,
                 // Hidden in a list/detail screen's detail pane, where there is nothing to go back to.
                 onBack = if (nav.canPop()) ({ nav.popBack() }) else null,
@@ -354,6 +474,10 @@ private fun CordnGroupChat(
             // quadratic. Hoisted out of the LazyColumn because the jump below needs to
             // find a message's row by id.
             val rows = remember(messages) { messages.asReversed() }
+
+            // Membership and name changes, each above the message it came before. Placed once
+            // per change rather than searched per row.
+            val systemPlacement = remember(messages, systemEvents) { CordnSystemPlacement.of(messages, systemEvents) }
 
             // The oldest message this visit had not seen. Own traffic is excluded for
             // the same reason unreadCount excludes it: a message of yours coming back
@@ -401,17 +525,27 @@ private fun CordnGroupChat(
             val newest = rows.firstOrNull()?.envelope
             AutoScrollToNewest(listState, newest?.id, mine = newest?.pubKey == me)
 
-            // A room with nothing in it said nothing at all, where every other chat
-            // crossfades a real empty state. There is no error or loading branch to
-            // match: the session opens behind `restoreRoomState` and a room that cannot
-            // reach its coordinator says so through the send banner below, on the
-            // action that actually needed it.
-            if (rows.isEmpty()) {
-                EmptyState(
-                    title = stringRes(Res.string.cordn_chat_empty_title),
-                    description = stringRes(Res.string.cordn_chat_empty_description),
-                    modifier = Modifier.weight(1f),
-                )
+            // An empty room says so, the way every other chat crossfades a real empty
+            // state, but only once `restoreRoomState` has read the stored history: before
+            // that an empty list is a room still loading, and saying "No messages yet"
+            // there flashed the wrong thing for the second or two the read takes. A room
+            // that cannot reach its coordinator says so through the send banner below, on
+            // the action that actually needed it.
+            when (cordnChatBody(rows.isEmpty(), historyLoaded)) {
+                CordnChatBody.LOADING -> {
+                    Box(Modifier.weight(1f)) { LoadingFeed() }
+                }
+
+                CordnChatBody.EMPTY -> {
+                    EmptyState(
+                        title = stringRes(Res.string.cordn_chat_empty_title),
+                        description = stringRes(Res.string.cordn_chat_empty_description),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                // The list below draws them.
+                CordnChatBody.MESSAGES -> {}
             }
 
             // The day of what is at the top, pinned the way the shared chat feed pins it:
@@ -474,6 +608,8 @@ private fun CordnGroupChat(
                                 if (!message.sameDayAs(older)) {
                                     DaySeparator(message.envelope.createdAt, today)
                                 }
+
+                                systemPlacement.above[message.envelope.id]?.forEach { CordnSystemRow(it, accountViewModel) }
 
                                 if (message.envelope.id == firstUnreadId) {
                                     UnreadDivider()
@@ -549,39 +685,55 @@ private fun CordnGroupChat(
                                         onReact = { emoji ->
                                             // A custom emoji goes as `:name:` plus its `emoji` tag, as cordn-web reads it.
                                             val reaction = CordnReactionOutbound.of(emoji, message.target())
-                                            scope.launch { trySend { it.send(room.gid, reaction.content, reaction.kind, reaction.tags) } }
+                                            scope.launch { queue(reaction.kind, reaction.content, reaction.tags) }
                                         },
                                         onVote = { optionIds ->
                                             // A vote is the whole selection, built by CordnPolls as cordn-web
                                             // builds it, with the "Voted: …" text a client without polls shows.
                                             val definition = CordnPolls.definition(message.envelope.kind, message.envelope.content, message.envelope.tags)
                                             scope.launch {
-                                                trySend {
-                                                    it.send(
-                                                        gid = room.gid,
-                                                        content = CordnPolls.describe(definition, optionIds),
-                                                        kind = CordnMessageKinds.POLL_RESPONSE,
-                                                        tags = CordnPolls.voteTags(message.target(), optionIds),
-                                                    )
-                                                }
+                                                queue(
+                                                    kind = CordnMessageKinds.POLL_RESPONSE,
+                                                    content = CordnPolls.describe(definition, optionIds),
+                                                    tags = CordnPolls.voteTags(message.target(), optionIds),
+                                                )
                                             }
                                         },
                                         // Any member answers; the newest RSVP per account counts (calendar-events.md §7).
                                         // A cancelled event offers no answer (CordnCalendarCard).
                                         onRsvp = { status ->
                                             scope.launch {
-                                                trySend {
-                                                    it.send(
-                                                        gid = room.gid,
-                                                        content = CordnCalendar.rsvpLabel(status),
-                                                        kind = CordnMessageKinds.CALENDAR_RSVP,
-                                                        tags = CordnCalendar.rsvpTags(message.envelope, status),
-                                                    )
-                                                }
+                                                queue(
+                                                    kind = CordnMessageKinds.CALENDAR_RSVP,
+                                                    content = CordnCalendar.rsvpLabel(status),
+                                                    tags = CordnCalendar.rsvpTags(message.envelope, status),
+                                                )
+                                            }
+                                        },
+                                        // A cancellation is a kind 5 with the event's `a` and `e`, as
+                                        // cordn-web sends it; the card stays, struck through (§6).
+                                        // Only a plain text forwards: a poll, an event or a sticker
+                                        // carries tags the text alone would not reproduce.
+                                        onForward =
+                                            if (message.envelope.kind == CordnMessageKinds.TEXT && CordnStickers.of(message, annotations.contentOf(message.envelope.id)) == null) {
+                                                { forwarding = annotations.contentOf(message.envelope.id) }
+                                            } else {
+                                                null
+                                            },
+                                        onCancelEvent = {
+                                            scope.launch {
+                                                queue(
+                                                    kind = CordnMessageKinds.DELETION,
+                                                    content = CordnCalendar.CANCEL_CONTENT,
+                                                    tags = CordnCalendar.cancelTags(message.envelope),
+                                                )
                                             }
                                         },
                                     )
                                 }
+
+                                // A change newer than every message sits under the newest one.
+                                if (index == 0) systemPlacement.trailing.forEach { CordnSystemRow(it, accountViewModel) }
                             }
                         }
                     }
@@ -612,7 +764,7 @@ private fun CordnGroupChat(
             if (uploadState.multiOrchestrator != null) {
                 ChatFileUploadDialog(
                     state = uploadState,
-                    title = { Text(name?.takeIf { it.isNotBlank() } ?: stringRes(Res.string.cordn_group_untitled, room.gid.take(8))) },
+                    title = { Text(cordnGroupTitle(name, room.gid, members, accountViewModel)) },
                     upload = {
                         scope.launch {
                             attaching = true
@@ -642,6 +794,17 @@ private fun CordnGroupChat(
                     // its imeta tag has no field for a warning, so the switch would be
                     // a control with nowhere to put the answer.
                     showContentWarning = false,
+                )
+            }
+
+            // What is queued and not yet in the room: sending, held until the group catches up,
+            // being checked after a lost answer, or refused. Above the box, newest last.
+            runtime?.outbox(room.coordinatorPubKey)?.let { outbox ->
+                val queued by outbox.entries.collectAsStateWithLifecycle()
+                CordnPendingSends(
+                    entries = queued.filter { it.gid == room.gid },
+                    onCancel = { id -> scope.launch { outbox.cancel(id) } },
+                    onRetry = { id -> scope.launch { outbox.retry(id) } },
                 )
             }
 
@@ -678,15 +841,18 @@ private fun CordnGroupChat(
                 )
             }
 
+            CordnTypingStrip(live.typing, accountViewModel)
+
             CordnComposer(
                 room = room,
                 accountViewModel = accountViewModel,
+                onUserEdit = { text -> liveLeases()?.typed(room.gid, text.isNotBlank()) },
                 // Picking a file no longer sends it. A cordn attachment is encrypted,
                 // uploaded and announced to the room in one irreversible action, so it
                 // gets the same confirm-first treatment as anything else that cannot be
                 // taken back.
-                onAttach = { uri, mimeType ->
-                    uploadState.load(persistentListOf(SelectedMedia(uri, mimeType ?: uploader.mimeType(uri))))
+                onAttach = { picked ->
+                    uploadState.load(picked.map { SelectedMedia(it.uri, it.mimeType ?: uploader.mimeType(it.uri)) }.toImmutableList())
                 },
                 // Recording no longer sends. It goes to the preview above the field,
                 // where it can be played back, re-recorded or dropped first.
@@ -701,12 +867,18 @@ private fun CordnGroupChat(
                     pendingVoice?.file?.let(::discardRecording)
                     pendingVoice = null
                 },
+                onCreatePoll = { showPollSheet = true },
+                onCreateEvent = { showEventDialog = true },
                 attaching = attaching,
                 // The field hands its own text over rather than the screen reading
                 // `room.draft`: the two are kept in step by a snapshot collector, which
                 // settles a frame later, and a send must use what is on screen now.
                 onSend = { typed ->
                     val text = typed.trim()
+                    // cordn encrypts what it sends in its own library, past every shared check. Asked
+                    // before anything is cleared, so the text and the recording stay.
+                    if (accountViewModel.refusesSecretKey(text)) return@CordnComposer
+                    liveLeases()?.stopTyping(room.gid)
 
                     val voice = pendingVoice
                     if (voice != null) {
@@ -737,14 +909,19 @@ private fun CordnGroupChat(
                     editing = null
 
                     scope.launch {
+                        // Queued (CordnOutbox): a message the group is not ready for waits in the
+                        // chat as pending and goes by itself once the group catches up, instead of
+                        // coming back to the box with an error.
+                        val outbox = runtime?.outbox(room.coordinatorPubKey)
                         val sent =
-                            trySend {
-                                it.post(
-                                    gid = room.gid,
-                                    content = text,
-                                    replyTo = reply?.target(),
-                                    editTo = edit?.target(),
-                                )
+                            if (outbox == null) {
+                                sendError = noSession
+                                false
+                            } else {
+                                val outbound = CordnMessageReferences.outbound(content = text, replyTo = reply?.target(), editTo = edit?.target())
+                                outbox.enqueue(room.gid, outbound.kind, outbound.content, outbound.tags)
+                                sendError = null
+                                true
                             }
                         if (!sent) {
                             // Hand the message back rather than lose it, and put
@@ -898,12 +1075,14 @@ private fun PinnedLine(
         Text(
             // A deleted message that is still pinned shows as deleted, not as
             // its old text: a pin must not outlive the withdrawal of what it
-            // points at.
+            // points at. A calendar event, a call or an alt-only kind says what
+            // its row says (cordnRowLabel): an event's content is its description,
+            // often empty, which left the ribbon blank under a pinned event.
             text =
                 if (annotations.isDeleted(message.envelope.id)) {
                     stringRes(Res.string.cordn_message_deleted)
                 } else {
-                    annotations.contentOf(message.envelope.id).orEmpty()
+                    cordnRowLabel(message.envelope, annotations) ?: annotations.contentOf(message.envelope.id).orEmpty()
                 },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1034,7 +1213,11 @@ private fun ComposerBanner(
 @Composable
 private fun CordnChatTopBar(
     title: String,
+    gid: String,
+    icon: String?,
+    imageUrl: String?,
     members: List<HexKey>,
+    online: Int,
     accountViewModel: AccountViewModel,
     onBack: (() -> Unit)?,
     onInfo: () -> Unit,
@@ -1048,19 +1231,35 @@ private fun CordnChatTopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (members.isNotEmpty()) {
-                    NonClickableUserPictures(
-                        userHexList = members,
-                        size = 36.dp,
-                        accountViewModel = accountViewModel,
-                    )
+                // The group's own picture or emoji when it has one, as cordn-web's header shows
+                // it; else the faces of who is in it.
+                CordnGroupAvatar(
+                    gid = gid,
+                    icon = icon,
+                    imageUrl = imageUrl,
+                    accountViewModel = accountViewModel,
+                    modifier = Modifier.size(36.dp).clip(CircleShape),
+                    iconSize = 20.sp,
+                ) {
+                    if (members.isNotEmpty()) {
+                        NonClickableUserPictures(
+                            userHexList = members,
+                            size = 36.dp,
+                            accountViewModel = accountViewModel,
+                        )
+                    }
                 }
                 Column {
                     Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (members.isNotEmpty()) {
+                        // "3 members · 1 online", and just the member count with nobody online: the
+                        // absence of a dot never means offline (Staircase's header does the same).
+                        val count = pluralStringRes(Res.plurals.cordn_member_count, members.size, members.size)
                         Text(
-                            text = pluralStringRes(Res.plurals.cordn_member_count, members.size, members.size),
+                            text = if (online > 0) stringRes(Res.string.cordn_header_with_online, count, pluralStringRes(Res.plurals.cordn_online_count, online, online)) else count,
                             style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -1114,9 +1313,9 @@ private suspend fun sendAttachment(
     val session =
         accountViewModel.account.cordnRuntime?.sessionOrNull(room.coordinatorPubKey)
             ?: throw CordnAttachmentException(loadStringRes(Res.string.cordn_send_no_session))
-    val group =
-        session.manager.group(room.gid)
-            ?: throw CordnAttachmentException(loadStringRes(Res.string.cordn_send_no_session))
+    val group = groupAtItsEnd(session, room)
+    // The file's key is this epoch's (encrypted-media.md §7): the queued message goes only at it.
+    val sealedForEpoch = group.epoch
 
     // The gallery inside the dialog can delete what was picked, which leaves an empty
     // orchestrator rather than a null one. canPost() now refuses that, but indexing it
@@ -1192,7 +1391,7 @@ private suspend fun sendAttachment(
                 // send, not post, carries the `imeta`, so the caption's mentions get their `p` tags here:
                 // a mention notifies through its `p`, never through the text alone (cordn-web).
                 val caption = (item.options.altOrNull ?: state.caption).trim()
-                room.add(session.manager.send(room.gid, content = caption, tags = CordnMessageReferences.withMentions(arrayOf(tag), caption)))
+                queueAttachment(accountViewModel, room, caption, tag, sealedForEpoch)
             } finally {
                 // Compressing and stripping each write a new file, and both hold the
                 // attachment in the clear. Leaving them in the cache would keep plaintext
@@ -1390,9 +1589,9 @@ private suspend fun sendVoiceNote(
     val session =
         accountViewModel.account.cordnRuntime?.sessionOrNull(room.coordinatorPubKey)
             ?: throw CordnAttachmentException(loadStringRes(Res.string.cordn_send_no_session))
-    val group =
-        session.manager.group(room.gid)
-            ?: throw CordnAttachmentException(loadStringRes(Res.string.cordn_send_no_session))
+    val group = groupAtItsEnd(session, room)
+    // The file's key is this epoch's (encrypted-media.md §7): the queued message goes only at it.
+    val sealedForEpoch = group.epoch
 
     try {
         val bytes = withContext(Dispatchers.IO) { platformFileSystem.read(recording.file) { readByteArray() } }
@@ -1415,10 +1614,49 @@ private suspend fun sendVoiceNote(
         // attachment of your own echoes back as an Echo and would otherwise be
         // invisible to the person who sent it.
         val text = caption.trim()
-        room.add(session.manager.send(room.gid, content = text, tags = CordnMessageReferences.withMentions(arrayOf(tag), text)))
+        queueAttachment(accountViewModel, room, text, tag, sealedForEpoch)
     } finally {
         withContext(Dispatchers.IO) { discardRecording(recording.file) }
     }
+}
+
+/**
+ * [room]'s group, read to its end first when the coordinator answers, so the file is sealed under
+ * the epoch the queued message is about to go at. A read that fails is not an error here: the
+ * queue reads again before it sends, and holds the message if it still cannot.
+ */
+private suspend fun groupAtItsEnd(
+    session: CordnSession,
+    room: CordnGroupChatroom,
+): MlsGroup {
+    try {
+        session.manager.readToEnd(room.gid)
+    } catch (e: Exception) {
+        currentCoroutineContext().ensureActive()
+        Log.d("CordnGroupChat") { "attachment in ${room.gid.take(8)}: no read before the upload (${e.message})" }
+    }
+    return session.manager.group(room.gid)
+        ?: throw CordnAttachmentException(loadStringRes(Res.string.cordn_send_no_session))
+}
+
+/**
+ * Queues an uploaded attachment's message (CordnOutbox): the file went up once, and the message
+ * waits like a typed one, pending in the chat, without uploading again. It goes only at
+ * [sealedForEpoch]; if the group moves past it first, the pending bubble says to attach it again.
+ */
+private suspend fun queueAttachment(
+    accountViewModel: AccountViewModel,
+    room: CordnGroupChatroom,
+    caption: String,
+    tag: Array<String>,
+    sealedForEpoch: Long,
+) {
+    // send, not post, carries the `imeta`, so the caption's mentions get their `p` tags here:
+    // a mention notifies through its `p`, never through the text alone (cordn-web).
+    val outbox =
+        accountViewModel.account.cordnRuntime?.outbox(room.coordinatorPubKey)
+            ?: throw CordnAttachmentException(loadStringRes(Res.string.cordn_send_no_session))
+    outbox.enqueue(room.gid, CordnGroupManager.CHAT_KIND, caption, CordnMessageReferences.withMentions(arrayOf(tag), caption), sealedForEpoch = sealedForEpoch)
 }
 
 /**
@@ -1428,3 +1666,31 @@ private suspend fun sendVoiceNote(
 private fun discardRecording(file: Path) {
     if (!platformFileSystem.deleteQuietly(file)) Log.w("CordnGroupChatScreen") { "could not delete the recording $file" }
 }
+
+/** cordn's poll rules for the shared poll sheet: NIP-88's option counts, cordn-kmp's text checks. */
+private val CordnPollRules =
+    PollRules(
+        minOptions = CordnPolls.MIN_OPTIONS,
+        maxOptions = CordnPolls.MAX_OPTIONS,
+        // cordn sets no cap; 30 days is what the sheet offered before it was shared.
+        longestDeadline = 30 * 24 * 3_600L,
+        isValidQuestion = CordnPolls::isValidQuestion,
+        isValidOption = CordnPolls::isValidOption,
+    )
+
+/** What the conversation area shows above the composer. */
+internal enum class CordnChatBody { LOADING, EMPTY, MESSAGES }
+
+/**
+ * [CordnChatBody.EMPTY] only once the stored history has been read: until then a room with no
+ * rows is still loading, not one where nothing was said.
+ */
+internal fun cordnChatBody(
+    noRows: Boolean,
+    historyLoaded: Boolean,
+): CordnChatBody =
+    when {
+        !noRows -> CordnChatBody.MESSAGES
+        historyLoaded -> CordnChatBody.EMPTY
+        else -> CordnChatBody.LOADING
+    }

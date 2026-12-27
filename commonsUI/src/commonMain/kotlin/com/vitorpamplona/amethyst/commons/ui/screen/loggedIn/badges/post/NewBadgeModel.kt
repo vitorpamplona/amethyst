@@ -30,6 +30,9 @@ import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.mediaServers.DEFAULT_MEDIA_SERVERS
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
+import com.vitorpamplona.amethyst.commons.notices.report
+import com.vitorpamplona.amethyst.commons.notices.ui.ResUserNoticeResolver
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.failed_to_upload_media_no_details
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
@@ -197,6 +200,10 @@ class NewBadgeModel : ViewModel() {
             } catch (_: SignerExceptions) {
                 // The user rejected it in their signer, or the signer was unavailable: nothing was
                 // published, so keep the form open instead of reporting success.
+                isUploading = false
+                return@launch
+            } catch (e: UserNoticeException) {
+                onError.report(ResUserNoticeResolver, e.notice)
                 isUploading = false
                 return@launch
             }

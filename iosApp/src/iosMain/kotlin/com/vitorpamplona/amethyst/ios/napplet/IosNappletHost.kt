@@ -100,7 +100,7 @@ import kotlin.concurrent.Volatile
  * system's document picker ([IosNappletFilePort]). Not offered yet, so a napplet's `window.napplet`
  * leaves them out: notifications and NAP-INTENT (a handler would open as a screen of its own).
  */
-class IosNappletHost(
+internal class IosNappletHost(
     private val modules: IosAppModules,
 ) {
     /** The questions every broker here asks, for the screen to show and answer. */

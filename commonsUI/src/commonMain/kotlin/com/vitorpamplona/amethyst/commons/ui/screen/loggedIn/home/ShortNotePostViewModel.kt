@@ -60,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState.EmojiMedia
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
 import com.vitorpamplona.amethyst.commons.model.nipCDSlashCommands.SlashCommandTarget
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.PostNotSent
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
@@ -1274,6 +1275,8 @@ open class ShortNotePostViewModel :
         }
 
         val built = createTemplate() ?: return false
+        // Before it is saved as a draft or queued for mining.
+        account.signer.refuseSecretKey(built)
         val template = if (wantsPrivateNote) onlyToAudience(built) else built
 
         // captured before cancel() resets the composer
@@ -1740,15 +1743,14 @@ open class ShortNotePostViewModel :
 
         if (message.selection.collapsed) {
             val lastWord = message.currentWord()
-            if (lastWord.startsWith("@")) {
+            // A query may span words ("@Lab Owner") while a suggested name still holds them.
+            if (userSuggestions?.processMentionIn(message) == true) {
                 userSuggestionsMainMessage = UserSuggestionAnchor.MAIN_MESSAGE
-                userSuggestions?.processCurrentWord(lastWord)
+                emojiSuggestions?.reset()
             } else {
                 userSuggestionsMainMessage = null
-                userSuggestions?.reset()
+                emojiSuggestions?.processCurrentWord(lastWord)
             }
-
-            emojiSuggestions?.processCurrentWord(lastWord)
         }
 
         precomputeAiResults()
@@ -1776,11 +1778,11 @@ open class ShortNotePostViewModel :
     open fun autocompleteWithUser(item: User) {
         userSuggestions?.let { userSuggestions ->
             if (userSuggestionsMainMessage == UserSuggestionAnchor.MAIN_MESSAGE) {
-                val lastWord = message.currentWord()
+                val lastWord = userSuggestions.mentionQueryIn(message) ?: message.currentWord()
                 userSuggestions.replaceCurrentWord(message, lastWord, item)
                 urlPreviews.update(MediaMarkers.strip(message.text.toString()))
             } else if (userSuggestionsMainMessage == UserSuggestionAnchor.POLL_OPTION) {
-                activePollOption?.let { userSuggestions.replaceCurrentWord(it.state, it.state.currentWord(), item) }
+                activePollOption?.let { userSuggestions.replaceCurrentWord(it.state, userSuggestions.mentionQueryIn(it.state) ?: it.state.currentWord(), item) }
             } else if (userSuggestionsMainMessage == UserSuggestionAnchor.FORWARD_ZAPS) {
                 forwardZapTo.value.addItem(item)
                 forwardZapToEditting.clearText()
@@ -2026,14 +2028,14 @@ open class ShortNotePostViewModel :
 
         if (option.state.selection.collapsed) {
             val lastWord = option.state.currentWord()
-            if (lastWord.startsWith("@")) {
+            // A query may span words ("@Lab Owner") while a suggested name still holds them.
+            if (userSuggestions?.processMentionIn(option.state) == true) {
                 userSuggestionsMainMessage = UserSuggestionAnchor.POLL_OPTION
-                userSuggestions?.processCurrentWord(lastWord)
+                emojiSuggestions?.reset()
             } else {
                 userSuggestionsMainMessage = null
-                userSuggestions?.reset()
+                emojiSuggestions?.processCurrentWord(lastWord)
             }
-            emojiSuggestions?.processCurrentWord(lastWord)
         }
 
         if (textChanged) draftTag.newVersion()

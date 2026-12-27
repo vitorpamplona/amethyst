@@ -32,7 +32,7 @@ import platform.UIKit.popoverPresentationController
 import platform.darwin.NSObject
 
 /** What the browser's menu hands to iOS: the share sheet, the pasteboard, Safari, and Save to Files. */
-object IosBrowserFiles {
+internal object IosBrowserFiles {
     /** The share sheet for a page: its address (and title, for the apps that take a subject). */
     fun share(
         url: String,

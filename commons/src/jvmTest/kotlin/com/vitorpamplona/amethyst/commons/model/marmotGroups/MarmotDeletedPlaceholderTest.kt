@@ -85,4 +85,21 @@ class MarmotDeletedPlaceholderTest {
         assertEquals(listOf(message.id), rows.map { it.idHex })
         assertTrue(rows.none { it is MarmotDeletedMessageNote })
     }
+
+    @Test
+    fun aDeletionReplayedLeavesOnePlaceholder() {
+        val cache = EventCache()
+        val list = MarmotGroupList("a".repeat(64))
+        val message = author.sign<ChatEvent>(1_000, ChatEvent.KIND, emptyArray(), "twice")
+        val deletion = author.sign<DeletionRequestEvent>(1_001, DeletionRequestEvent.KIND, arrayOf(arrayOf("e", message.id)), "")
+
+        ingest(cache, list, message)
+        val deleted = list.messagesDeletedBy(groupId, deletion)
+        ingest(cache, list, deletion)
+        // A removal replayed after a restart hands the same note over again.
+        list.leaveDeletedPlaceholders(groupId, deleted)
+
+        val rows = list.getOrCreateGroup(groupId).messages
+        assertEquals(listOf(MarmotDeletedMessageNote.idFor(message.id)), rows.map { it.idHex })
+    }
 }

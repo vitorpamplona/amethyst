@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.cordn.appGroupRef.CordnGroupRef
 import com.vitorpamplona.cordn.client.CoordinatorConfig
+import com.vitorpamplona.cordn.client.CordnLinkInspection
 import com.vitorpamplona.cordn.client.ExposureNote
 import com.vitorpamplona.cordn.client.GroupExposure
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -79,7 +80,9 @@ object CordnCommands {
         |                     [--gid GID] [--admin PK[,PK…]]
         |                     [--icon I] [--image URL]
         |  cordn group list                               groups on this coordinator
-        |  cordn group info [--gid GID]                   metadata, members, exposure
+        |  cordn group info [--gid GID]                   metadata, members, exposure,
+        |                                                 share_code (?m=), confirmed proofs
+        |  cordn group forget --gid GID [--goodbye T]     delete it here; stay a member
         |  cordn invite --pubkey PK [--gid GID] [--kp-ref REF]
         |  cordn request --gid GID | --ref cordn1…        ask to join (§8.1)
         |  cordn requests list                            who is asking
@@ -95,6 +98,9 @@ object CordnCommands {
         |             [--emoji-media NAME]               the one attachment as :NAME:'s picture
         |  cordn fetch                                    drain the stream and print it
         |  cordn watch [--timeout MS]                     hold a live subscription
+        |  cordn live [--gid GID] [--online] [--typing]   say online / typing for --hold MS
+        |             [--hold MS]                         (then offline / stop), print who
+        |                                                 else was online or typing
         |
         |  moving to another device:
         |  cordn migrate export --relay URL[,URL…]        hand this home's groups over;
@@ -115,7 +121,7 @@ object CordnCommands {
         route(
             "cordn",
             tail,
-            "cordn <coordinator|keypackage|migrate|group|invite|request|requests|welcomes|join|decline|send|fetch|watch|ref|exposure>",
+            "cordn <coordinator|keypackage|migrate|group|invite|request|requests|welcomes|join|decline|send|fetch|watch|live|ref|exposure>",
             help = USAGE,
             routes =
                 mapOf(
@@ -134,6 +140,7 @@ object CordnCommands {
                     "send" to { rest -> CordnGroupCommands.send(dataDir, rest) },
                     "fetch" to { rest -> CordnGroupCommands.fetch(dataDir, rest) },
                     "watch" to { rest -> CordnGroupCommands.watch(dataDir, rest) },
+                    "live" to { rest -> CordnLiveCommands.live(dataDir, rest) },
                 ),
         )
 
@@ -193,15 +200,19 @@ object CordnCommands {
         val encoded = args.positional.firstOrNull() ?: return Output.error("bad_args", "cordn ref decode needs a cordn1… reference")
         args.rejectUnknown()
 
-        val ref =
-            try {
-                CordnGroupRef.decode(encoded)
-            } catch (e: IllegalArgumentException) {
-                return Output.error("bad_ref", e.message ?: "not a cordn group reference")
+        // A bare ref, a share code with `?m=`, or a Staircase link: the metadata rides along.
+        val inspection = CordnLinkInspection.of(encoded)
+        val valid =
+            when (inspection) {
+                is CordnLinkInspection.Invalid -> return Output.error("bad_ref", inspection.reason)
+                is CordnLinkInspection.Valid -> inspection
             }
+        val ref = valid.ref
 
         Output.emit(
             mapOf(
+                "name" to valid.metadata?.name,
+                "icon" to valid.metadata?.icon,
                 "gid" to ref.gid,
                 "coordinator" to ref.coordinatorPubKey,
                 "relays" to ref.relays,

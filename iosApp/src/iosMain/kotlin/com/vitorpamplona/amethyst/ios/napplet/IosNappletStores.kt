@@ -69,7 +69,7 @@ import kotlin.native.runtime.NativeRuntimeApi
  * Main thread only: WebKit's stores are.
  */
 @OptIn(ExperimentalForeignApi::class, NativeRuntimeApi::class)
-class IosNappletStores(
+internal class IosNappletStores(
     /** Tor's SOCKS port now, or null when it has none. */
     private val torPort: () -> Int?,
 ) {
@@ -287,7 +287,7 @@ class IosNappletStores(
  * launch waits for a port ([awaitTorPort]) before failing closed, so no web view is made meanwhile. A
  * napplet or webxdc app claims nothing and only waits for Tor when its files go through it.
  */
-class IosNappletStoreRoute(
+internal class IosNappletStoreRoute(
     private val stores: IosNappletStores,
     private val pubKey: HexKey,
     /** Whether the launch has a network of its own (an nSite). */

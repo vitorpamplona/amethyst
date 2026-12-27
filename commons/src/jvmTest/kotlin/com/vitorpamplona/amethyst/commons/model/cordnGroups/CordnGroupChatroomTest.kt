@@ -29,6 +29,8 @@ import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageKinds
 import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageReferences
 import com.vitorpamplona.mls.group.MlsGroup
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -289,6 +291,19 @@ class CordnGroupChatroomTest {
     }
 
     @Test
+    fun `refreshFrom reads the icon and the image, and treats blank as none`() {
+        val room = room()
+
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B", icon = "\uD83C\uDFB8", imageUrl = "https://example.test/g.png")))
+        assertEquals("\uD83C\uDFB8", room.icon.value)
+        assertEquals("https://example.test/g.png", room.imageUrl.value)
+
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B", icon = " ", imageUrl = "")))
+        assertEquals(null, room.icon.value)
+        assertEquals(null, room.imageUrl.value)
+    }
+
+    @Test
     fun `refreshFrom reports the creator as a member by account pubkey, not by hex-of-hex`() {
         val room = room()
 
@@ -402,6 +417,33 @@ class CordnGroupChatroomTest {
     }
 
     @Test
+    fun `the stored draft never replaces text already typed`() {
+        val room = room()
+        room.draft.value = "typed before the restore"
+        room.restoreState(draft = "", lastReadCursor = 0)
+        assertEquals("typed before the restore", room.draft.value)
+    }
+
+    @Test
+    fun `the stored draft is read once, so a later open cannot bring back sent text`() {
+        val room = room()
+        room.restoreState(draft = "old draft", lastReadCursor = 0)
+        assertEquals("old draft", room.draft.value)
+        // Sent: the screen clears the draft. The file still holds the old one until the room is left.
+        room.draft.value = ""
+        room.restoreState(draft = "old draft", lastReadCursor = 0)
+        assertEquals("", room.draft.value)
+    }
+
+    @Test
+    fun `a room is not loaded until its history is read`() {
+        val room = room()
+        assertFalse(room.historyLoaded.value)
+        room.markHistoryLoaded()
+        assertTrue(room.historyLoaded.value)
+    }
+
+    @Test
     fun `a room reads its group once per epoch`() {
         // An application message changes no group state, so the sync path skips the ratchet-tree
         // read for it unless the room is behind; a room that never read its group always is.
@@ -455,6 +497,103 @@ class CordnGroupChatroomTest {
     }
 
     /** A real cordn group, created the way [CordnGroupManager.createGroup] does. */
+    @Test
+    fun `the first read of a group records no system event`() {
+        val room = room()
+
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B")), atCursor = 3)
+
+        assertEquals(emptyList(), room.systemEvents.value)
+    }
+
+    @Test
+    fun `a later read records who came, who went and a new name, at the cursor that surfaced it`() {
+        val room = room()
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B")))
+
+        room.refreshFrom(groupOf(bob, CordnGroupMetadata(name = "Stage C")), atCursor = 7)
+
+        assertEquals(
+            listOf(
+                CordnSystemEvent.MemberAdded(7, bob),
+                CordnSystemEvent.MemberRemoved(7, alice),
+                CordnSystemEvent.Renamed(7, "Stage C"),
+            ),
+            room.systemEvents.value,
+        )
+    }
+
+    @Test
+    fun `a change made through a call, with no cursor, lands after the newest message`() {
+        val room = room()
+        room.add(message("m1", at = 100, cursor = 5))
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B")))
+
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Renamed")))
+
+        assertEquals(listOf<CordnSystemEvent>(CordnSystemEvent.Renamed(6, "Renamed")), room.systemEvents.value)
+    }
+
+    @Test
+    fun `a read names the committer and returns what it recorded`() {
+        val room = room()
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B")))
+
+        val recorded = room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage C")), atCursor = 7, committer = bob)
+
+        assertEquals(listOf<CordnSystemEvent>(CordnSystemEvent.Renamed(7, "Stage C", by = bob)), recorded)
+        assertEquals(recorded, room.systemEvents.value)
+    }
+
+    @Test
+    fun `rows restored from disk merge with live ones in cursor order, once each`() {
+        val room = room()
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B")))
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage C")), atCursor = 9, committer = bob)
+        val live = room.systemEvents.value.single()
+        val older = CordnSystemEvent.MemberAdded(3, bob, by = alice)
+
+        room.restoreSystemEvents(listOf(live, older))
+
+        assertEquals(listOf(older, live), room.systemEvents.value)
+    }
+
+    @Test
+    fun `a read that changes nothing records nothing`() {
+        val room = room()
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B")))
+
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = " Stage B ")), atCursor = 9)
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "")), atCursor = 10)
+
+        assertEquals(emptyList(), room.systemEvents.value)
+    }
+
+    @Test
+    fun `two reads of the same change racing record it once`() {
+        val before = groupOf(alice, CordnGroupMetadata(name = "Stage B"))
+        val after = groupOf(bob, CordnGroupMetadata(name = "Stage B"))
+        repeat(200) {
+            val room = room()
+            room.refreshFrom(before)
+            val start = CountDownLatch(1)
+            val threads =
+                List(4) {
+                    thread {
+                        start.await()
+                        room.refreshFrom(after, atCursor = 7)
+                    }
+                }
+            start.countDown()
+            threads.forEach { it.join() }
+
+            assertEquals(
+                listOf(CordnSystemEvent.MemberAdded(7, bob), CordnSystemEvent.MemberRemoved(7, alice)),
+                room.systemEvents.value,
+            )
+        }
+    }
+
     private fun groupOf(
         creator: HexKey,
         metadata: CordnGroupMetadata,

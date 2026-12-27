@@ -64,7 +64,6 @@ import com.vitorpamplona.amethyst.commons.resources.geo_post_posting_to
 import com.vitorpamplona.amethyst.commons.resources.post_anonymously
 import com.vitorpamplona.amethyst.commons.resources.what_s_on_your_mind
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
-import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.OnIncomingShare
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.rememberSharedMediaResolver
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
@@ -382,13 +381,7 @@ private fun GenericCommentPostBody(
                     MessageField(
                         Res.string.what_s_on_your_mind,
                         postViewModel,
-                        onContentReceived = { uri, mimeType ->
-                            postViewModel.selectImage(
-                                persistentListOf(
-                                    SelectedMedia(uri, mimeType),
-                                ),
-                            )
-                        },
+                        onContentReceived = { postViewModel.selectImage(it) },
                         mediaBlocks = rememberAttachedMediaBlocks(postViewModel.media, accountViewModel.mediaUploader) { postViewModel.mediaUploadTracker.isUploading },
                         refocusKey = postViewModel.media.attachCount.takeIf { it > 0 },
                     )

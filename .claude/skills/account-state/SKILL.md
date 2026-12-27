@@ -106,6 +106,26 @@ Recipe, real code and traps: `references/feeds.md`.
   and `AccountFeedContentStates` trims every feed to 200 items on `memoryPressure`. Never assume a
   previously seen note is still resident.
 
+## Publish routing: NIP-29 groups and local-only
+
+`model/BroadcastRelayPlanner.kt` decides where `Account`'s sends go. The group rules:
+
+- **Group content stays in the group.** An event with an `h` tag, and a reaction, repost or kind 5
+  about group content, goes only to the group's host relay (`groupRelaysOf`), never the outbox or
+  the author's inbox. So the builders must carry the `h`: `ReactionAction` and `RepostAction` copy
+  the target's, and `DeletionActions.template` adds the shared group's `h` (one kind 5 per group;
+  never mix groups, or group and public events, in one deletion).
+- **Kind 10009 names the host other devices reach.** `RelayGroupListState.follow` writes
+  `listedHostFor(...)`: a device-local host (loopback, private IP, `.local`; quartz `isLocalHost`)
+  gives way to the reachable host the user's list already names for that group id, or the single
+  non-local host this device knows. With none, the seen-on address stays.
+- **Local-only bootstrap.** On a local-only run (`account/startup/LocalOnlyNetwork.kt`) the public
+  defaults are filtered out; the bootstrap sets (inbox/outbox assumed until the account's lists load,
+  and the indexers that find them) fall back to the relays the run may reach
+  (`LocalOnlyNetwork.bootstrap`: local + reachable relays). Other defaults (search, trust observers,
+  DM indexers) stay empty. Tests: `BroadcastRelayPlannerTest`, `RelayGroupListedHostTest`,
+  `DefaultRelaysLocalOnlyTest`; live: `cli/tests/relaygroup/relaygroup-headless.sh`.
+
 ## References
 
 - `references/account-state-flow.md` — catalog of `Account` state objects, kinds and packages.

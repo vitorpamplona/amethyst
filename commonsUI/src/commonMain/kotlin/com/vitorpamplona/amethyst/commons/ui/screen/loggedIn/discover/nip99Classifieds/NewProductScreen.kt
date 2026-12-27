@@ -43,7 +43,6 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.description
 import com.vitorpamplona.amethyst.commons.resources.new_product
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
-import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.rememberSharedMediaResolver
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
@@ -205,13 +204,7 @@ private fun NewProductBody(
                 MessageField(
                     Res.string.description,
                     postViewModel,
-                    onContentReceived = { uri, mimeType ->
-                        postViewModel.selectImage(
-                            persistentListOf(
-                                SelectedMedia(uri, mimeType),
-                            ),
-                        )
-                    },
+                    onContentReceived = { postViewModel.selectImage(it) },
                 )
             }
 

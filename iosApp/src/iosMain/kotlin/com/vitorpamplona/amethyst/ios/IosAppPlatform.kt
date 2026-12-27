@@ -68,6 +68,7 @@ import com.vitorpamplona.amethyst.ios.napplet.IosHeldNappletPane
 import com.vitorpamplona.amethyst.ios.napplet.IosHeldPaperSession
 import com.vitorpamplona.amethyst.ios.napplet.IosInlineNappletPane
 import com.vitorpamplona.amethyst.ios.napplet.IosNappletHost
+import com.vitorpamplona.amethyst.ios.notifications.IosNotificationDeliverySettings
 import com.vitorpamplona.amethyst.ios.tor.IosArti
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -88,7 +89,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.AppBottomBar 
  * ([IosAppLauncher]). Pickers, sharing and the rest of the platform pieces keep the empty defaults
  * until B4, B5 and B7.
  */
-class IosAppPlatform(
+internal class IosAppPlatform(
     private val modules: IosAppModules,
 ) : AppPlatform {
     /** Android's version name (the catalog's `app`, plus the branch off main), from the build. */
@@ -202,6 +203,10 @@ class IosAppPlatform(
         onConfirm: (String) -> Unit,
         modifier: Modifier,
     ) = TileGeohashLocationPickerContent(initialGeohash, confirmLabel, onConfirm, modifier)
+
+    // The switch for the local notifications posted while the app runs; there is no push yet (B6).
+    @Composable
+    override fun NotificationDeliverySettings(accountViewModel: AccountViewModel) = IosNotificationDeliverySettings(modules.notifications)
 
     /**
      * The chat's call buttons: shown where this build has WebRTC (a Mac build), and the account's

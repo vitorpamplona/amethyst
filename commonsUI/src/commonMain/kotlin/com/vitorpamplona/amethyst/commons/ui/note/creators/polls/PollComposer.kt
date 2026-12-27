@@ -92,14 +92,14 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.closing_time
 import com.vitorpamplona.amethyst.commons.resources.confirm
+import com.vitorpamplona.amethyst.commons.resources.group_poll_add_option
+import com.vitorpamplona.amethyst.commons.resources.group_poll_closes_at
+import com.vitorpamplona.amethyst.commons.resources.group_poll_duplicate_option
+import com.vitorpamplona.amethyst.commons.resources.group_poll_option
+import com.vitorpamplona.amethyst.commons.resources.group_poll_remove_option
+import com.vitorpamplona.amethyst.commons.resources.group_poll_stays_open
 import com.vitorpamplona.amethyst.commons.resources.kind_poll
 import com.vitorpamplona.amethyst.commons.resources.kind_zap_poll
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_add_option
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_closes_at
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_duplicate_option
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_option
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_remove_option
-import com.vitorpamplona.amethyst.commons.resources.marmot_poll_stays_open
 import com.vitorpamplona.amethyst.commons.resources.next
 import com.vitorpamplona.amethyst.commons.resources.poll_composer_info
 import com.vitorpamplona.amethyst.commons.resources.poll_composer_option_count
@@ -193,8 +193,8 @@ internal fun pollDeadlineText(
 ): String =
     when {
         passed -> stringRes(Res.string.poll_deadline_passed)
-        closesAt != null -> stringRes(Res.string.marmot_poll_closes_at, formatDateTime(closesAt * 1000, DateTimeStyle.MEDIUM, DateTimeStyle.SHORT))
-        else -> stringRes(Res.string.marmot_poll_stays_open)
+        closesAt != null -> stringRes(Res.string.group_poll_closes_at, formatDateTime(closesAt * 1000, DateTimeStyle.MEDIUM, DateTimeStyle.SHORT))
+        else -> stringRes(Res.string.group_poll_stays_open)
     }
 
 @Composable
@@ -222,9 +222,9 @@ private fun PollOptionsSection(
                         state = option.state,
                         placeholder =
                             if (trailing) {
-                                stringRes(Res.string.marmot_poll_add_option)
+                                stringRes(Res.string.group_poll_add_option)
                             } else {
-                                stringRes(Res.string.marmot_poll_option, index + 1)
+                                stringRes(Res.string.group_poll_option, index + 1)
                             },
                         trailing = trailing,
                         error = option in duplicates,
@@ -250,7 +250,7 @@ private fun PollOptionsSection(
         }
 
         AnimatedVisibility(visible = duplicates.isNotEmpty(), enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-            PollErrorText(stringRes(Res.string.marmot_poll_duplicate_option))
+            PollErrorText(stringRes(Res.string.group_poll_duplicate_option))
         }
     }
 }
@@ -361,7 +361,7 @@ internal fun PollOptionTile(
                 IconButton(onClick = onRemove, modifier = Modifier.size(40.dp)) {
                     Icon(
                         MaterialSymbols.Close,
-                        contentDescription = stringRes(Res.string.marmot_poll_remove_option),
+                        contentDescription = stringRes(Res.string.group_poll_remove_option),
                         modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -395,8 +395,8 @@ private fun OptionImagePreview(url: String) {
 
 private val OptionInputTransformation = MentionPreservingInputTransformation.then(NoLineBreaks)
 
-/** A pasted line break becomes a space: an option is one line of text. */
-private object NoLineBreaks : InputTransformation {
+/** A pasted line break becomes a space: a question or option is one line of text. */
+internal object NoLineBreaks : InputTransformation {
     override fun TextFieldBuffer.transformInput() {
         val text = asCharSequence()
         for (i in text.length - 1 downTo 0) {

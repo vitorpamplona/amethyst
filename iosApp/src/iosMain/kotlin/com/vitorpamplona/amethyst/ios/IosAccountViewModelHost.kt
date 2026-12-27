@@ -50,7 +50,7 @@ import platform.Foundation.NSURL
 import platform.UIKit.UIApplication
 
 /** What the shared account ViewModel asks of the platform, from [IosAppModules]. */
-class IosAccountViewModelHost(
+internal class IosAccountViewModelHost(
     private val modules: IosAppModules,
 ) : AccountViewModelHost {
     // UIApplicationDidReceiveMemoryWarningNotification, what Android reads from onTrimMemory; the
@@ -101,7 +101,7 @@ class IosAccountViewModelHost(
         value: Boolean,
     ) = modules.sessionStore.setHasBackedUpKeys(value, npub)
 
-    // Notifications come with B6.
+    // Not wired: a local notification stays in Notification Center until the user clears it.
     override fun dismissNotificationFor(eventId: HexKey) = Unit
 
     override fun openLightningWallet(invoice: String): Boolean {

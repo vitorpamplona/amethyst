@@ -44,11 +44,15 @@ import com.vitorpamplona.quartz.concord.cord03Channels.ConcordHeldDelete
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordModerationHides
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordWebxdc
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordWritersLedger
+import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityResolver
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEdition
 import com.vitorpamplona.quartz.concord.cord04Roles.EditionFold
 import com.vitorpamplona.quartz.concord.cord04Roles.EntityFloor
+import com.vitorpamplona.quartz.concord.cord04Roles.nicknames.ConcordNicknames
 import com.vitorpamplona.quartz.concord.cord04Roles.pins.ConcordPinLists
 import com.vitorpamplona.quartz.concord.cord04Roles.pins.ConcordPins
+import com.vitorpamplona.quartz.concord.cord04Roles.timeouts.ConcordTimeout
+import com.vitorpamplona.quartz.concord.cord04Roles.timeouts.ConcordTimeouts
 import com.vitorpamplona.quartz.concord.cord06Rekey.ConcordRefounding
 import com.vitorpamplona.quartz.concord.crypto.ControlPlaneKeys
 import com.vitorpamplona.quartz.concord.crypto.GroupKey
@@ -58,6 +62,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
+import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip40Expiration.isExpirationBefore
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
@@ -94,6 +99,18 @@ class PendingAccessDelivery(
     val channelIdHex: HexKey,
     val wrapId: HexKey,
     val delivery: ChannelDelivery,
+)
+
+/**
+ * An access-plane wrap (CORD-03 §5) a session buffered, with the plane that opens it, for the session
+ * a Refounding rebuilds it into: the access planes derive from the root, so the new session's own
+ * fold never names [address].
+ */
+class HeldAccessWrap(
+    val address: HexKey,
+    val channelIdHex: HexKey,
+    val plane: GroupKey,
+    val wrap: Event,
 )
 
 /**
@@ -286,7 +303,7 @@ class ConcordCommunitySession(
      * Safe to key on wrap id alone: [guestbookKey] is derived once at construction from the
      * session's epoch and never rotates in place (a rekey builds a new session).
      */
-    private val guestbookEntryByWrapId = HashMap<HexKey, List<GuestbookEntry>>()
+    private val guestbookEntryByWrapId = HashMap<HexKey, ConcordActions.OpenedGuestbookWrap>()
 
     /**
      * Envelope opens [refoldGuestbook] actually performed (cache misses). Exposed so a test can
@@ -294,6 +311,10 @@ class ConcordCommunitySession(
      * as O(n^2) long before it shows up as a slow boot.
      */
     internal var guestbookOpens = 0
+        private set
+
+    /** Times [refoldGuestbook] re-ran the Timeout and Nickname folds; a test asserts joins skip them. */
+    internal var moderationFolds = 0
         private set
 
     // Prior-epoch Control Plane address -> (wrapId -> wrap). Kept apart from [controlWraps]: these
@@ -364,6 +385,18 @@ class ConcordCommunitySession(
 
     // Access-plane wraps waiting for the drain, oldest first and bounded ([MAX_ACCESS_WRAPS]).
     private val accessWraps = LinkedHashMap<HexKey, Event>()
+
+    // The prior session's access planes, for the wraps [carryAccessWraps] brought over: a Refounding
+    // moves every access plane, so the new fold's [accessKeys] can't open them. Read only, never
+    // subscribed or AUTHed: the old planes deliver nothing new after the rebuild.
+    @Volatile
+    private var carriedAccessKeys: Map<HexKey, Pair<HexKey, GroupKey>> = emptyMap()
+
+    /** The planes that open a buffered access wrap: the fold's own, plus the carried ones. */
+    private fun accessLookup(): Map<HexKey, Pair<HexKey, GroupKey>> {
+        val carried = carriedAccessKeys
+        return if (carried.isEmpty()) accessKeys else carried + accessKeys
+    }
 
     // Each buffered access wrap opened and parsed once (null: it did not open or parse), so a drain
     // that runs on every structural tick does not NIP-44-open the whole buffer again.
@@ -446,6 +479,35 @@ class ConcordCommunitySession(
      * control fold as well as on every Guestbook arrival.
      */
     val guestbook: StateFlow<Map<HexKey, GuestbookEntry>> = _guestbook
+
+    private val _timeouts = MutableStateFlow<Map<HexKey, ConcordTimeout>>(emptyMap())
+
+    /**
+     * Each member's newest honored Timeout (CORD-04 §8), by lowercase pubkey, running or not: a
+     * reader collapses what they posted inside its window, so an expired one still matters. Check
+     * [ConcordTimeout.isRunning] for whether they may post now.
+     */
+    val timeouts: StateFlow<Map<HexKey, ConcordTimeout>> = _timeouts
+
+    private val _nicknames = MutableStateFlow(ConcordNicknameFold.EMPTY)
+
+    /**
+     * Community nicknames (CORD-04 §10), read with [ConcordNicknameFold.at] so a timed-out member's
+     * own name comes back the moment their Timeout ends, without waiting for another fold.
+     */
+    val nicknames: StateFlow<ConcordNicknameFold> = _nicknames
+
+    // The Timeout (3314) and Nickname (3315) rumors among [guestbookWraps], appended as each wrap is
+    // first opened, so a Guestbook join does not re-run the moderation folds over the whole buffer.
+    private val moderationRumors = ArrayList<Event>()
+    private var moderationDirty = false
+    private var moderationAuthority: AuthorityResolver? = null
+
+    /** The running Timeout of [member], or null when they may post. */
+    fun runningTimeout(
+        member: HexKey,
+        nowSecs: Long = TimeUtils.now(),
+    ): ConcordTimeout? = _timeouts.value[member.lowercase()]?.takeIf { it.isRunning(nowSecs) }
 
     // Author (lowercase) -> the newest CORD-02 §4 ms of a message of theirs we decrypted: observation
     // only counts *forward* of their latest Leave or Kick (CORD-02 §5).
@@ -604,6 +666,30 @@ class ConcordCommunitySession(
     /** The buffered kind-3303 wraps seen at [siblingBaseRekeyAddress], for the account's heal drain. */
     fun pendingSiblingRekeyWraps(): List<Event> = lock.withLock { siblingRekeyWraps.values.toList() }
 
+    /** Every buffered base-rotation and sibling-heal wrap, for the session a Refounding rebuilds this one into. */
+    fun heldRekeyWraps(): List<Event> = lock.withLock { baseRekeyWraps.values + siblingRekeyWraps.values }
+
+    /**
+     * Adopts the base-rotation [wraps] the session this one replaces had buffered (CORD-06 §2, §3).
+     * The old session's next base-rekey address is this one's sibling address, so a rotation that
+     * raced the adopted one waits here for the down-only heal; the live subscription's `since` is
+     * already past it. Each wrap goes to the buffer of the address it was sent to; one at an
+     * address this session doesn't watch (the old epoch's own siblings) is dropped.
+     */
+    fun carryRekeyWraps(wraps: Collection<Event>) {
+        if (wraps.isEmpty()) return
+        val next = nextBaseRekeyAddress
+        val sibling = siblingBaseRekeyAddress
+        lock.withLock {
+            wraps.forEach { wrap ->
+                when (wrap.pubKey) {
+                    next -> if (wrap.id !in baseRekeyWraps) baseRekeyWraps[wrap.id] = wrap
+                    sibling -> if (wrap.id !in siblingRekeyWraps) siblingRekeyWraps[wrap.id] = wrap
+                }
+            }
+        }
+    }
+
     /**
      * Every stream key whose kind-1059 wraps this session reads: the Control Plane plus
      * one per folded channel. These are the identities a NIP-42 relay must see the
@@ -643,7 +729,7 @@ class ConcordCommunitySession(
     /** The buffered access-plane wraps (CORD-03 §5), with the channel each plane serves, for the account's key drain. */
     fun pendingAccessWraps(): List<Pair<HexKey, Event>> =
         lock.withLock {
-            val keys = accessKeys
+            val keys = accessLookup()
             accessWraps.values.mapNotNull { w -> keys[w.pubKey]?.let { it.first to w } }
         }
 
@@ -655,7 +741,7 @@ class ConcordCommunitySession(
     fun pendingAccessDeliveries(): List<PendingAccessDelivery> {
         val (keys, toOpen) =
             lock.withLock {
-                accessKeys to accessWraps.values.filter { it.id !in accessDeliveryByWrapId }
+                accessLookup() to accessWraps.values.filter { it.id !in accessDeliveryByWrapId }
             }
         val opened =
             toOpen.associate { wrap ->
@@ -687,13 +773,59 @@ class ConcordCommunitySession(
     }
 
     /** The access plane key at [address], or null. */
-    fun accessPlaneKey(address: HexKey): GroupKey? = accessKeys[address]?.second
+    fun accessPlaneKey(address: HexKey): GroupKey? = accessLookup()[address]?.second
+
+    /** The access wraps the drain has not settled yet, with their planes, for the session a Refounding rebuilds this one into. */
+    fun heldAccessWraps(): List<HeldAccessWrap> =
+        lock.withLock {
+            val keys = accessLookup()
+            accessWraps.values.mapNotNull { wrap -> keys[wrap.pubKey]?.let { (channelIdHex, plane) -> HeldAccessWrap(wrap.pubKey, channelIdHex, plane, wrap) } }
+        }
+
+    /**
+     * Adopts the access wraps the session this one replaces had buffered (CORD-03 §5), with the
+     * planes that open them. A Refounding re-derives every access plane from the new root, and the
+     * live subscription's `since` is past the old deliveries: dropping them leaves a member without
+     * a Private Channel key a deliverer already sent. The drain judges them against this session's
+     * fold, as it does its own.
+     */
+    fun carryAccessWraps(held: Collection<HeldAccessWrap>) {
+        if (held.isEmpty()) return
+        lock.withLock {
+            val carried = carriedAccessKeys.toMutableMap()
+            held.forEach { h ->
+                if (h.wrap.id in retiredAccessWrapIds || h.wrap.id in accessWraps) return@forEach
+                carried[h.address] = h.channelIdHex to h.plane
+                accessWraps[h.wrap.id] = h.wrap
+            }
+            carriedAccessKeys = carried
+            while (accessWraps.size > MAX_ACCESS_WRAPS) {
+                val oldest = accessWraps.keys.first()
+                accessWraps.remove(oldest)
+                accessDeliveryByWrapId.remove(oldest)
+            }
+        }
+    }
 
     /** The channel-rekey addresses this session watches (CORD-06 §2), for the auxiliary subscription. */
     fun channelRekeyAddresses(): Set<HexKey> = channelRekeyKeys.keys
 
     /** The buffered kind-3303 wraps seen at [channelRekeyAddresses], for the account's channel-rekey drain. */
     fun pendingChannelRekeyWraps(): List<Event> = lock.withLock { channelRekeyWraps.values.toList() }
+
+    /**
+     * Adopts the channel-rekey [wraps] the session this one replaces had buffered (a Refounding
+     * rebuilds the session). A Refounding seals its channel rekeys under the prior root and ships
+     * them with the base rekey (CORD-06 §3), so they usually land in the old session, and the base
+     * drain rebuilds it before the channel drain runs. The live subscription's `since` is already
+     * past them, so the new session never sees them again: dropping them strands the member on the
+     * old channel key until a restart. Wraps at an address the new session doesn't watch are
+     * ignored by the drain.
+     */
+    fun carryChannelRekeyWraps(wraps: Collection<Event>) {
+        if (wraps.isEmpty()) return
+        lock.withLock { wraps.forEach { if (it.id !in channelRekeyWraps) channelRekeyWraps[it.id] = it } }
+    }
 
     /** The community's current Control Plane editions — the input a moderation edition chains onto. */
     fun controlEditions(): List<ControlEdition> = lock.withLock { editionsLocked(controlWraps.values.toList(), controlKeys) }
@@ -953,6 +1085,24 @@ class ConcordCommunitySession(
         }
     }
 
+    /** Drops [author]'s typing heartbeat in [channelIdHex] when it is no newer than [postedAt] (secs). */
+    private fun clearTyping(
+        channelIdHex: HexKey,
+        author: HexKey,
+        postedAt: Long,
+    ) {
+        val who = author.lowercase()
+        lock.withLock {
+            val perChannel = typingByChannel[channelIdHex] ?: return
+            val stamp = perChannel[who] ?: return
+            // A heartbeat newer than the post means they started composing the next one.
+            if (stamp > postedAt) return
+            perChannel.remove(who)
+            if (perChannel.isEmpty()) typingByChannel.remove(channelIdHex)
+            _typing.value = typingByChannel.mapValues { it.value.toMap() }
+        }
+    }
+
     private fun refold() {
         // Read the buffer, fold, re-derive channel keys, and publish state atomically under the
         // lock so a concurrent control wrap can't publish a smaller fold last. Control editions
@@ -1055,22 +1205,47 @@ class ConcordCommunitySession(
     fun guestbookStandingIgnoringBans(member: HexKey): GuestbookEntry? =
         lock.withLock {
             val authority = _state.value?.authority
-            val entries = guestbookWraps.values.flatMap { guestbookEntryByWrapId[it.id].orEmpty() }
+            val entries = guestbookWraps.values.flatMap { guestbookEntryByWrapId[it.id]?.entries.orEmpty() }
             Guestbook.coalesce(entries, TimeUtils.nowMillis(), canKick = { authority != null && Guestbook.canKick(authority, it) })[member.lowercase()]
         }
 
     private fun refoldGuestbook() {
         lock.withLock {
-            val entries =
-                guestbookWraps.values.flatMap { wrap ->
+            val opened =
+                guestbookWraps.values.map { wrap ->
                     guestbookEntryByWrapId[wrap.id] ?: run {
                         guestbookOpens++
-                        ConcordActions.guestbookEntries(wrap, guestbookKey).also { guestbookEntryByWrapId[wrap.id] = it }
+                        ConcordActions.openGuestbookWrap(wrap, guestbookKey).also {
+                            guestbookEntryByWrapId[wrap.id] = it
+                            it.moderation?.let { rumor ->
+                                moderationRumors.add(rumor)
+                                moderationDirty = true
+                            }
+                        }
                     }
                 }
-            val coalesced = Guestbook.coalesce(entries, TimeUtils.nowMillis(), _state.value?.authority)
+            val nowMs = TimeUtils.nowMillis()
+            val authority = _state.value?.authority
+            val coalesced = Guestbook.coalesce(opened.flatMap { it.entries }, nowMs, authority)
             _guestbook.value = coalesced
             _members.value = ConcordActions.joinedMembers(coalesced)
+            // Timeouts and Nicknames ride the same plane and are judged against the same roster, so
+            // they refold only when one of them arrives or the roster changes.
+            if (moderationDirty || authority !== moderationAuthority) {
+                moderationDirty = false
+                moderationFolds++
+                moderationAuthority = authority
+                val timeouts = ConcordTimeouts.fold(moderationRumors, nowMs, authority)
+                _timeouts.value = timeouts
+                val silenced = ConcordNicknames.displayNames(ConcordNicknames.fold(moderationRumors, nowMs, authority, timeouts))
+                val open =
+                    if (timeouts.values.none { it.isRunning(nowMs / 1000) }) {
+                        silenced
+                    } else {
+                        ConcordNicknames.displayNames(ConcordNicknames.fold(moderationRumors, nowMs, authority))
+                    }
+                _nicknames.value = ConcordNicknameFold(silenced, open, timeouts)
+            }
         }
     }
 
@@ -1209,6 +1384,9 @@ class ConcordCommunitySession(
                 continue
             }
             onRumor(entry.id, channelIdHex, rumor, seenOnRelays)
+            // Posting ends composing: the heartbeat sent just before the message would otherwise keep
+            // "X is typing…" up under the message that just landed, until the freshness window ran out.
+            if (rumor.kind == ChatEvent.KIND || rumor.kind == CommentEvent.KIND) clearTyping(channelIdHex, rumor.pubKey, rumor.createdAt)
         }
         // Every author we just decrypted is observably present (CORD-02 §5), so fold them into the
         // roster even if they never posted a Guestbook Join. Atomic so a concurrent add isn't lost.

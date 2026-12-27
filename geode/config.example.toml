@@ -81,6 +81,18 @@ file = "/var/lib/geode/events.db"
 # onto the wrong index as the corpus grows. Off by default.
 # optimize_interval_seconds = 3600
 
+# PRAGMA synchronous: "OFF" (default), "NORMAL" or "FULL". A crash or a
+# kill of the relay never damages the database. A power cut or a crash of
+# the machine can with OFF: in a simulation, 130 of 200 left a file that
+# didn't open. NORMAL (0 of 400) loses at most the last events, and FULL
+# none that was answered OK. Inserts took about 1.7 times as long with
+# NORMAL, measured on the store alone.
+# synchronous = "NORMAL"
+
+# How often expired events (NIP-40) are deleted; until then they are still
+# served. 0 = never.
+# expiration_sweep_seconds = 60
+
 [options]
 # Drop events whose Schnorr signature does not verify. Strongly
 # recommended for any relay accepting traffic from real clients.
@@ -222,6 +234,32 @@ event_burst = 0
 # REQs, COUNTs and NEG-OPENs. CLOSE is never limited.
 reqs_per_minute = 0
 req_burst = 0
+
+[limits]
+# What one connection may ask for. Enforced, and advertised in the NIP-11
+# `limitation`. 0 = no limit. Every stored answer holds one of the
+# [database].readers until its client has read it, so without these a few
+# slow downloads of everything leave the other clients waiting.
+#
+# Events a filter gets at most, and what it gets when it names no limit.
+# A client that wants more pages with `until`, or syncs with NIP-77, which
+# these don't touch.
+# max_limit = 5000
+# default_limit = 500
+# Filters in one REQ or COUNT.
+# max_filters = 200
+# REQs open at once on one connection.
+# max_subscriptions = 1000
+# An incoming message, in characters; a longer one is refused (OK false,
+# or CLOSED for a REQ). Over HTTP [http].max_body_bytes applies too.
+# max_message_length = 524288
+# max_subid_length = 256
+# A published event's tags, and its content in characters. Off: a long
+# follow list is a legitimate event, and max_message_length bounds both.
+# max_event_tags = 0
+# max_content_length = 0
+#
+# The relay's own [[mirror]] sessions are not limited.
 
 [admin]
 # NIP-86 relay management API. When `pubkeys` is non-empty, the relay

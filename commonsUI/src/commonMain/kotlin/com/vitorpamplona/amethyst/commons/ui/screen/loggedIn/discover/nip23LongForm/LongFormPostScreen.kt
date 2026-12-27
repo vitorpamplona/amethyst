@@ -141,7 +141,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import kotlinx.collections.immutable.persistentListOf
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -350,9 +349,7 @@ private fun MarkdownPostScreenBody(
                     ThinPaddingTextField(
                         state = postViewModel.message,
                         onTextChanged = postViewModel::onMessageChanged,
-                        onContentReceived = { uri, mimeType ->
-                            postViewModel.selectImage(persistentListOf(SelectedMedia(uri, mimeType)))
-                        },
+                        onContentReceived = { postViewModel.selectImage(it) },
                         inputTransformation = MentionPreservingInputTransformation,
                         modifier =
                             Modifier

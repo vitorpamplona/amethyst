@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Channel
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.rooms.MessageRoom
+import com.vitorpamplona.amethyst.commons.notices.ConcordNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeSink
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
@@ -61,7 +62,15 @@ class ConcordChannel(
         target: Note,
         reaction: String,
         notices: UserNoticeSink,
-    ): Boolean = account.concord.reactToConcordMessage(target, reaction)
+    ): Boolean {
+        // A running Timeout takes reactions away (CORD-04 §8): say so instead of letting the heart
+        // light up and quietly go out again.
+        if (account.concordSessions.sessionFor(channelId.communityId)?.runningTimeout(account.signer.pubKey) != null) {
+            notices.notify(ConcordNotice.TimedOutCannotReact)
+            return false
+        }
+        return account.concord.reactToConcordMessage(target, reaction)
+    }
 
     override suspend fun delete(
         account: Account,
