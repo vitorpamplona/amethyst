@@ -39,10 +39,14 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse.BodyHandlers
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.attribute.PosixFilePermissions
 import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** `--nip07` against a stand-in for the browser: it polls the page's own endpoints as the page's script does. */
@@ -56,8 +60,9 @@ class BrowserSignerTest {
         answer: (method: String, params: JsonNode) -> JsonElement,
     ) = thread(isDaemon = true) {
         val http = HttpClient.newHttpClient()
+        val session = claim(url).body()
         while (true) {
-            val next = runCatching { http.send(HttpRequest.newBuilder(URI("${url}next")).build(), BodyHandlers.ofString()) }.getOrNull() ?: return@thread
+            val next = runCatching { http.send(HttpRequest.newBuilder(URI("${url}next")).header(SESSION, session).build(), BodyHandlers.ofString()) }.getOrNull() ?: return@thread
             if (next.statusCode() == 204) continue
             if (next.statusCode() != 200) return@thread
             val request = JsonNode.parse(next.body())
@@ -66,7 +71,14 @@ class BrowserSignerTest {
                     put("id", request["id"].asText())
                     runCatching { answer(request["method"].asText(), request["params"]) }.onSuccess { put("result", it) }.onFailure { put("error", it.message) }
                 }
-            http.send(HttpRequest.newBuilder(URI("${url}result")).POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(), BodyHandlers.discarding())
+            http.send(
+                HttpRequest
+                    .newBuilder(URI("${url}result"))
+                    .header(SESSION, session)
+                    .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
+                    .build(),
+                BodyHandlers.discarding(),
+            )
         }
     }
 
@@ -128,11 +140,67 @@ class BrowserSignerTest {
         BrowserSigner.start(open = false).use { page ->
             assertEquals(200, status(page.url))
             assertEquals(404, status(page.url.substringBeforeLast('/', "").substringBeforeLast('/') + "/guess/next"))
-            assertEquals(404, status(page.url + "elsewhere"))
+            assertEquals(403, status(page.url + "elsewhere"))
             assertEquals(404, rawStatus(page.url, "Host: evil.example"))
             assertEquals(404, rawStatus(page.url, "Host: ${URI(page.url).authority}\r\nOrigin: https://evil.example"))
         }
     }
+
+    /** Every user of the machine can read a command line, and whoever has the address can sign for the user. */
+    @Test
+    fun theBrowserIsToldToOpenAPrivateFileAndNotTheAddress() {
+        var opened: Path? = null
+        BrowserSigner.start(open = true, browse = { opened = it }).use { page ->
+            val file = checkNotNull(opened)
+            assertFalse(page.url.substringAfter("127.0.0.1:") in file.toString())
+            assertTrue(page.url in Files.readString(file))
+            assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file)))
+            assertEquals(200, status(page.url))
+            waitUntilGone(file)
+        }
+        BrowserSigner.start(open = true, browse = { opened = it }).close()
+        assertFalse(Files.exists(checkNotNull(opened)), "a run that ends before the page loads leaves nothing")
+    }
+
+    @Test
+    fun onlyThePageThatClaimedTheSessionGetsRequests() {
+        BrowserSigner.start(open = false).use { page ->
+            assertEquals(403, status(page.url + "next"), "nobody signs yet")
+            assertEquals(200, claim(page.url).statusCode())
+            assertEquals(403, status(page.url + "next"), "it takes the session")
+            assertEquals(200, status(page.url), "a reload still shows the page")
+        }
+    }
+
+    /** One of the two is not the user's, and its extension would sign as someone else. */
+    @Test
+    fun aSecondPageEndsTheRun() {
+        BrowserSigner.start(open = false, timeoutMs = 5_000).use { page ->
+            browsing(page.url) { method, params -> extension(method, params) }
+            runBlocking {
+                val nip07 = page.signer()
+                assertEquals(409, claim(page.url).statusCode())
+                val e = assertFailsWith<SignerExceptions> { nip07.sign<Event>(1_700_000_000, 1, emptyArray(), "x") }
+                assertTrue("second window" in e.message.orEmpty(), e.message)
+            }
+        }
+        BrowserSigner.start(open = false, timeoutMs = 60_000).use { page ->
+            assertEquals(200, claim(page.url).statusCode())
+            thread(isDaemon = true) {
+                Thread.sleep(300)
+                claim(page.url)
+            }
+            assertFailsWith<SignerExceptions>("also a request that already waits") { runBlocking { page.signer() } }
+        }
+    }
+
+    private fun waitUntilGone(file: Path) {
+        val until = System.nanoTime() + 5_000_000_000
+        while (Files.exists(file) && System.nanoTime() < until) Thread.sleep(20)
+        assertFalse(Files.exists(file), "$file is left")
+    }
+
+    private fun claim(url: String) = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI("${url}claim")).POST(HttpRequest.BodyPublishers.noBody()).build(), BodyHandlers.ofString())
 
     private fun status(url: String) = (URI(url).toURL().openConnection() as HttpURLConnection).responseCode
 
@@ -150,5 +218,9 @@ class BrowserSignerTest {
                 .split(' ')[1]
                 .toInt()
         }
+    }
+
+    private companion object {
+        const val SESSION = "X-Amy-Session"
     }
 }
