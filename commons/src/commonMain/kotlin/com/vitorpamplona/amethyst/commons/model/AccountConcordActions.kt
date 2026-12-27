@@ -713,7 +713,7 @@ class AccountConcordActions(
      */
     suspend fun mintConcordInvite(
         communityId: String,
-        base: String = "https://amethyst.social",
+        base: String = ConcordActions.DEFAULT_INVITE_BASE,
     ): String? {
         if (!account.isWriteable()) return null
         val entry =

@@ -132,6 +132,9 @@ typealias HistoricalChannelPlane = ChannelPlane
  * persistence of the community's secrets.
  */
 object ConcordActions {
+    /** The site an invite link points at when the caller names none. The apps open its `/invite/…` links. */
+    const val DEFAULT_INVITE_BASE = "https://amethyst.social"
+
     // ---- plane key derivation -------------------------------------------------
 
     /**

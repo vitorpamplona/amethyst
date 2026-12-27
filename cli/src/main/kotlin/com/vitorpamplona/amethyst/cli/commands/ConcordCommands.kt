@@ -645,7 +645,7 @@ object ConcordCommands {
     ): Int {
         val args = Args(rest)
         val handle = args.positional(0, "community")
-        val base = args.flag("base", "https://vector.chat")!!
+        val base = args.flag("base", ConcordActions.DEFAULT_INVITE_BASE)!!
         val to = args.flag("to")
         val expiresInSecs = args.flag("expires-in")?.let { it.toLongOrNull()?.takeIf { secs -> secs > 0 } ?: throw IllegalArgumentException("--expires-in expects a positive number of seconds, got '$it'") }
         val deliverTo = RawEventSupport.relayFlag(args)
