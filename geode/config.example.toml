@@ -245,11 +245,21 @@ req_burst = 0
 # A client that wants more pages with `until`, or syncs with NIP-77, which
 # these don't touch.
 # max_limit = 5000
-# default_limit = 5000
+# default_limit = 500
 # Filters in one REQ or COUNT.
 # max_filters = 200
 # REQs open at once on one connection.
 # max_subscriptions = 1000
+# An incoming message, in characters; a longer one is refused (OK false,
+# or CLOSED for a REQ). Over HTTP [http].max_body_bytes applies too.
+# max_message_length = 524288
+# max_subid_length = 256
+# A published event's tags, and its content in characters. Off: a long
+# follow list is a legitimate event, and max_message_length bounds both.
+# max_event_tags = 0
+# max_content_length = 0
+#
+# The relay's own [[mirror]] sessions are not limited.
 
 [admin]
 # NIP-86 relay management API. When `pubkeys` is non-empty, the relay
