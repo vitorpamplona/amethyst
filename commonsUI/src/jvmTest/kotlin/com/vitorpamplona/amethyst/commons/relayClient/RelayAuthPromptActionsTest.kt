@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient
 
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -42,6 +43,7 @@ class RelayAuthPromptActionsTest {
     ) = compose.setContent {
         RelayAuthPromptActions(
             hasOtherAccounts = hasOtherAccounts,
+            askingAccountName = "Alice",
             onAlways = { answers += "always all=$it" },
             onOnlyThisRelay = { answers += "this relay" },
             onNotNow = { answers += "not now" },
@@ -77,6 +79,19 @@ class RelayAuthPromptActionsTest {
         assertEquals(listOf("always all=false", "always all=true"), answers)
     }
 
+    /** "Only this relay" answers for one account, so it can't be offered while all of them are chosen. */
+    @Test
+    fun onlyThisRelayIsOffWhileAllAccountsAreIncluded() {
+        show(hasOtherAccounts = true)
+        tap(ALL_ACCOUNTS)
+
+        compose.onNodeWithText("Only this relay").assertIsNotEnabled()
+        tap(ALL_ACCOUNTS)
+        tap("Only this relay")
+
+        assertEquals(listOf("this relay"), answers)
+    }
+
     @Test
     fun aPromptAboutAnotherAccountHasNoSettingsLink() {
         show(hasSettings = false)
@@ -84,7 +99,7 @@ class RelayAuthPromptActionsTest {
     }
 
     private companion object {
-        const val ALWAYS = "Always, all relays"
-        const val ALL_ACCOUNTS = "Include all my accounts"
+        const val ALWAYS = "Log in to all relays"
+        const val ALL_ACCOUNTS = "All accounts"
     }
 }

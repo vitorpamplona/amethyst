@@ -38,7 +38,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The two account-wide answers — the prompt's "Always, all relays"
+ * The two account-wide answers — the prompt's "Log in to all relays"
  * ([UserAuthChoice.ALWAYS_ALLOW_EVERYWHERE]) and [UserAuthChoice.NEVER_ALLOW_EVERYWHERE], which the
  * settings screen's "Never log in" stands for now — each do exactly one thing: flip the account's policy.
  * These tests pin what a flip has to buy — the prompt never comes back for *any* relay, in either

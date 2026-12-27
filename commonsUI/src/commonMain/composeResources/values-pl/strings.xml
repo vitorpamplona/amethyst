@@ -12505,7 +12505,7 @@
     <string name="hide_sensitive_content">Ukryj</string>
     <string name="assistant_watching_relays">Asystent obserwuje %1$s</string>
     <string name="relay_auth_prompt_title">%1$s chce wiedzieć, kim jesteś</string>
-    <string name="relay_auth_prompt_always">Zawsze, na wszystkie transmitery</string>
+    <string name="relay_auth_prompt_always">Zaloguj się do wszystkich transmiterów</string>
     <string name="relay_auth_prompt_only_this">Tylko ten transmiter</string>
-    <string name="relay_auth_prompt_all_accounts">Uwzględnij wszystkie moje konta</string>
+    <string name="relay_auth_prompt_all_accounts">Wszystkie konta</string>
 </resources>

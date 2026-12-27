@@ -12505,7 +12505,7 @@
     <string name="hide_sensitive_content">Skrij</string>
     <string name="assistant_watching_relays">Pomočnik spremlja %1$s</string>
     <string name="relay_auth_prompt_title">%1$s želi vedeti, kdo si</string>
-    <string name="relay_auth_prompt_always">Vedno, vsi releji</string>
+    <string name="relay_auth_prompt_always">Vpiši se v vse releje</string>
     <string name="relay_auth_prompt_only_this">Samo ta rele</string>
-    <string name="relay_auth_prompt_all_accounts">Vključi vse moje račune</string>
+    <string name="relay_auth_prompt_all_accounts">Vsi računi</string>
 </resources>

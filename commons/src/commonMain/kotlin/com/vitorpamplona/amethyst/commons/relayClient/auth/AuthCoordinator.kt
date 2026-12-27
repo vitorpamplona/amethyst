@@ -239,7 +239,7 @@ class AuthCoordinator(
         }
 
     /**
-     * Sets [askingAccount]'s top-level NIP-42 policy — the prompt's "Always, all relays" answer.
+     * Sets [askingAccount]'s top-level NIP-42 policy — the prompt's "Log in to all relays" answer.
      * Public because the *prompt* calls it the moment the user taps, instead of relying
      * on the answer reaching the suspended challenge above: that answer window is 60s from the dialog
      * appearing (see [RelayAuthPromptBus]), and a user who spends it reading would

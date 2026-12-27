@@ -12807,7 +12807,7 @@
     <string name="new_tor_circuits_failed">Couldn't get new circuits.</string>
     <string name="assistant_watching_relays">Assistant is watching %1$s</string>
     <string name="relay_auth_prompt_title">%1$s wants to know who you are</string>
-    <string name="relay_auth_prompt_always">Always, all relays</string>
+    <string name="relay_auth_prompt_always">Log in to all relays</string>
     <string name="relay_auth_prompt_only_this">Only this relay</string>
-    <string name="relay_auth_prompt_all_accounts">Include all my accounts</string>
+    <string name="relay_auth_prompt_all_accounts">All accounts</string>
 </resources>

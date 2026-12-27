@@ -4245,7 +4245,7 @@
     <string name="hide_sensitive_content">Απόκρυψη</string>
     <string name="assistant_watching_relays">Ο βοηθός παρακολουθεί το %1$s</string>
     <string name="relay_auth_prompt_title">Το %1$s θέλει να μάθει ποιος είστε</string>
-    <string name="relay_auth_prompt_always">Πάντα, όλα τα relays</string>
+    <string name="relay_auth_prompt_always">Σύνδεση σε όλα τα relays</string>
     <string name="relay_auth_prompt_only_this">Μόνο αυτό το relay</string>
-    <string name="relay_auth_prompt_all_accounts">Να ισχύει για όλους τους λογαριασμούς μου</string>
+    <string name="relay_auth_prompt_all_accounts">Όλοι οι λογαριασμοί</string>
 </resources>

@@ -4156,7 +4156,7 @@
     <string name="hide_sensitive_content">隱藏</string>
     <string name="assistant_watching_relays">助理正在監看 %1$s</string>
     <string name="relay_auth_prompt_title">%1$s 想知道您是誰</string>
-    <string name="relay_auth_prompt_always">一律，所有中繼</string>
+    <string name="relay_auth_prompt_always">登入所有中繼</string>
     <string name="relay_auth_prompt_only_this">僅此中繼</string>
-    <string name="relay_auth_prompt_all_accounts">包含我的所有帳號</string>
+    <string name="relay_auth_prompt_all_accounts">所有帳號</string>
 </resources>

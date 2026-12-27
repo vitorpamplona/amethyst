@@ -127,7 +127,7 @@ class StoreAccountSessionStoreTest {
             assertEquals(listOf(AccountInfo(npub, hasPrivKey = true)), store.allSavedAccounts())
         }
 
-    /** The relay login prompt's "Include all my accounts" reaches logins that are not loaded, and those that are. */
+    /** The relay login prompt's "All accounts" reaches logins that are not loaded, and those that are. */
     @Test
     fun stoppingTheRelayPromptsSurvivesARestartAndSparesNever() =
         runTest {

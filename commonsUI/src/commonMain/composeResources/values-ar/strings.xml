@@ -4896,7 +4896,7 @@
     <string name="hide_sensitive_content">إخفاء</string>
     <string name="assistant_watching_relays">المساعد يراقب %1$s</string>
     <string name="relay_auth_prompt_title">%1$s يريد معرفة من أنت</string>
-    <string name="relay_auth_prompt_always">دائمًا، كل المرحّلات</string>
+    <string name="relay_auth_prompt_always">تسجيل الدخول إلى كل المرحّلات</string>
     <string name="relay_auth_prompt_only_this">هذا المرحّل فقط</string>
-    <string name="relay_auth_prompt_all_accounts">تضمين كل حساباتي</string>
+    <string name="relay_auth_prompt_all_accounts">كل الحسابات</string>
 </resources>

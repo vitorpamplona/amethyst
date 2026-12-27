@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.InlineTextContent
@@ -280,9 +281,9 @@ private fun RelayAuthPromptDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // One socket serves every logged-in account, so with several the one being asked
-                // about is not necessarily the one on screen.
-                if (hasOtherAccounts || prompt.askingAccount != accountViewModel.account.pubKey) {
+                // One socket serves every logged-in account, so the one being asked about is not
+                // necessarily the one on screen. With several to choose from, the switch names it.
+                if (!hasOtherAccounts && prompt.askingAccount != accountViewModel.account.pubKey) {
                     AskingAccount(prompt.askingAccount, accountViewModel)
                 }
                 ReasonSentence(
@@ -296,6 +297,7 @@ private fun RelayAuthPromptDialog(
         confirmButton = {
             RelayAuthPromptActions(
                 hasOtherAccounts = hasOtherAccounts,
+                askingAccountName = rememberDisplayName(prompt.askingAccount, accountViewModel),
                 onAlways = onAlways,
                 onOnlyThisRelay = onOnlyThisRelay,
                 onNotNow = onNotNow,
@@ -309,6 +311,7 @@ private fun RelayAuthPromptDialog(
 @Composable
 internal fun RelayAuthPromptActions(
     hasOtherAccounts: Boolean,
+    askingAccountName: String,
     onAlways: (allAccounts: Boolean) -> Unit,
     onOnlyThisRelay: () -> Unit,
     onNotNow: () -> Unit,
@@ -321,25 +324,11 @@ internal fun RelayAuthPromptActions(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (hasOtherAccounts) {
-            Row(
-                modifier =
-                    Modifier
-                        .padding(bottom = 4.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        .toggleable(value = allAccounts, role = Role.Switch, onValueChange = { allAccounts = it })
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    text = stringRes(Res.string.relay_auth_prompt_all_accounts),
-                    modifier = Modifier.weight(1f, fill = false),
-                    style = MaterialTheme.typography.bodyMedium,
-                    // Without it the dialog's button colour applies, and the label reads as a link.
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Switch(checked = allAccounts, onCheckedChange = null)
-            }
+            AccountScope(
+                allAccounts = allAccounts,
+                onAllAccounts = { allAccounts = it },
+                askingAccountName = askingAccountName,
+            )
         }
         Button(
             onClick = { onAlways(allAccounts) },
@@ -348,6 +337,8 @@ internal fun RelayAuthPromptActions(
         OutlinedButton(
             onClick = onOnlyThisRelay,
             modifier = Modifier.fillMaxWidth(),
+            // It answers for the asking account alone, so it would quietly ignore the switch.
+            enabled = !allAccounts,
         ) { Text(stringRes(Res.string.relay_auth_prompt_only_this), textAlign = TextAlign.Center) }
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -357,6 +348,50 @@ internal fun RelayAuthPromptActions(
             if (onSettings != null) {
                 TextButton(onClick = onSettings) { Text(stringRes(Res.string.settings)) }
             }
+        }
+    }
+}
+
+/** Whose login the main button gives: the asking account's, or with the switch on, all of them. */
+@Composable
+private fun AccountScope(
+    allAccounts: Boolean,
+    onAllAccounts: (Boolean) -> Unit,
+    askingAccountName: String,
+) {
+    val chosen = MaterialTheme.colorScheme.onSurface
+    val other = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+
+    Row(
+        modifier = Modifier.padding(bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // No picture: the name needs the room, and is the part that tells accounts apart.
+        Text(
+            text = askingAccountName,
+            modifier = Modifier.weight(1f, fill = false),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (allAccounts) other else chosen,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Row(
+            modifier =
+                Modifier
+                    // Leaves the name its share when a translation runs long; the label wraps.
+                    .widthIn(max = 180.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .toggleable(value = allAccounts, role = Role.Switch, onValueChange = onAllAccounts)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Switch(checked = allAccounts, onCheckedChange = null)
+            Text(
+                text = stringRes(Res.string.relay_auth_prompt_all_accounts),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (allAccounts) chosen else other,
+            )
         }
     }
 }
@@ -414,7 +449,7 @@ private fun AskingAccount(
         }
         Text(
             text = rememberDisplayName(pubkey, accountViewModel),
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

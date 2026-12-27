@@ -11555,7 +11555,7 @@
     <string name="hide_sensitive_content">Masquer</string>
     <string name="assistant_watching_relays">L'assistant surveille %1$s</string>
     <string name="relay_auth_prompt_title">%1$s veut savoir qui vous êtes</string>
-    <string name="relay_auth_prompt_always">Toujours, tous les relais</string>
+    <string name="relay_auth_prompt_always">Se connecter à tous les relais</string>
     <string name="relay_auth_prompt_only_this">Seulement ce relais</string>
-    <string name="relay_auth_prompt_all_accounts">Inclure tous mes comptes</string>
+    <string name="relay_auth_prompt_all_accounts">Tous les comptes</string>
 </resources>

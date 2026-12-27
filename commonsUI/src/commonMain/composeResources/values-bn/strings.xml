@@ -4302,7 +4302,7 @@
     <string name="hide_sensitive_content">লুকান</string>
     <string name="assistant_watching_relays">সহকারী %1$s পর্যবেক্ষণ করছে</string>
     <string name="relay_auth_prompt_title">%1$s জানতে চায় আপনি কে</string>
-    <string name="relay_auth_prompt_always">সবসময়, সব রিলে</string>
+    <string name="relay_auth_prompt_always">সব রিলেতে লগ ইন করুন</string>
     <string name="relay_auth_prompt_only_this">শুধু এই রিলে</string>
-    <string name="relay_auth_prompt_all_accounts">আমার সব অ্যাকাউন্ট অন্তর্ভুক্ত করুন</string>
+    <string name="relay_auth_prompt_all_accounts">সব অ্যাকাউন্ট</string>
 </resources>

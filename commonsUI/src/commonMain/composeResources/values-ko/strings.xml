@@ -4137,7 +4137,7 @@
     <string name="hide_sensitive_content">숨기기</string>
     <string name="assistant_watching_relays">어시스턴트가 %1$s 관찰 중</string>
     <string name="relay_auth_prompt_title">%1$s에서 당신이 누구인지 알고 싶어 합니다</string>
-    <string name="relay_auth_prompt_always">항상, 모든 relay</string>
+    <string name="relay_auth_prompt_always">모든 relay에 로그인</string>
     <string name="relay_auth_prompt_only_this">이 relay만</string>
-    <string name="relay_auth_prompt_all_accounts">내 모든 계정에 적용</string>
+    <string name="relay_auth_prompt_all_accounts">모든 계정</string>
 </resources>

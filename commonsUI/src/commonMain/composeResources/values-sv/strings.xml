@@ -12670,7 +12670,7 @@
     <string name="hide_sensitive_content">Dölj</string>
     <string name="assistant_watching_relays">Assistenten bevakar %1$s</string>
     <string name="relay_auth_prompt_title">%1$s vill veta vem du är</string>
-    <string name="relay_auth_prompt_always">Alltid, alla reläer</string>
+    <string name="relay_auth_prompt_always">Logga in på alla reläer</string>
     <string name="relay_auth_prompt_only_this">Bara det här reläet</string>
-    <string name="relay_auth_prompt_all_accounts">Inkludera alla mina konton</string>
+    <string name="relay_auth_prompt_all_accounts">Alla konton</string>
 </resources>

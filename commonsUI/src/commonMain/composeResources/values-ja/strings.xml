@@ -11072,7 +11072,7 @@
     <string name="hide_sensitive_content">非表示にする</string>
     <string name="assistant_watching_relays">アシスタントが %1$s を監視中</string>
     <string name="relay_auth_prompt_title">%1$s があなたの身元を求めています</string>
-    <string name="relay_auth_prompt_always">常に、すべての relay</string>
+    <string name="relay_auth_prompt_always">すべての relay にログイン</string>
     <string name="relay_auth_prompt_only_this">この relay のみ</string>
-    <string name="relay_auth_prompt_all_accounts">すべてのアカウントに適用</string>
+    <string name="relay_auth_prompt_all_accounts">すべてのアカウント</string>
 </resources>

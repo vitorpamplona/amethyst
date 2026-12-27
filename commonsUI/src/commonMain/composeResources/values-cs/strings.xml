@@ -13712,7 +13712,7 @@
     <string name="hide_sensitive_content">Skrýt</string>
     <string name="assistant_watching_relays">Asistent sleduje %1$s</string>
     <string name="relay_auth_prompt_title">%1$s chce vědět, kdo jste</string>
-    <string name="relay_auth_prompt_always">Vždy, všechny relaye</string>
+    <string name="relay_auth_prompt_always">Přihlásit se ke všem relayům</string>
     <string name="relay_auth_prompt_only_this">Jen toto relé</string>
-    <string name="relay_auth_prompt_all_accounts">Zahrnout všechny mé účty</string>
+    <string name="relay_auth_prompt_all_accounts">Všechny účty</string>
 </resources>

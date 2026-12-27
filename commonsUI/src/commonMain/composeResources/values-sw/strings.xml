@@ -4284,7 +4284,7 @@
     <string name="hide_sensitive_content">Ficha</string>
     <string name="assistant_watching_relays">Msaidizi anafuatilia %1$s</string>
     <string name="relay_auth_prompt_title">%1$s inataka kujua wewe ni nani</string>
-    <string name="relay_auth_prompt_always">Daima, relay zote</string>
+    <string name="relay_auth_prompt_always">Ingia kwenye relay zote</string>
     <string name="relay_auth_prompt_only_this">Relay hii tu</string>
-    <string name="relay_auth_prompt_all_accounts">Jumuisha akaunti zangu zote</string>
+    <string name="relay_auth_prompt_all_accounts">Akaunti zote</string>
 </resources>

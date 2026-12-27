@@ -4680,7 +4680,7 @@
     <string name="hide_sensitive_content">Приховати</string>
     <string name="assistant_watching_relays">Асистент стежить за %1$s</string>
     <string name="relay_auth_prompt_title">%1$s хоче знати, хто ви</string>
-    <string name="relay_auth_prompt_always">Завжди, усі relay</string>
+    <string name="relay_auth_prompt_always">Увійти на всі relay</string>
     <string name="relay_auth_prompt_only_this">Лише цей relay</string>
-    <string name="relay_auth_prompt_all_accounts">Для всіх моїх облікових записів</string>
+    <string name="relay_auth_prompt_all_accounts">Усі облікові записи</string>
 </resources>

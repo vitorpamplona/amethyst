@@ -11772,7 +11772,7 @@
     <string name="hide_sensitive_content">Ocultar</string>
     <string name="assistant_watching_relays">El asistente está observando %1$s</string>
     <string name="relay_auth_prompt_title">%1$s quiere saber quién eres</string>
-    <string name="relay_auth_prompt_always">Siempre, en todos los relés</string>
+    <string name="relay_auth_prompt_always">Iniciar sesión en todos los relés</string>
     <string name="relay_auth_prompt_only_this">Solo este relé</string>
-    <string name="relay_auth_prompt_all_accounts">Incluir todas mis cuentas</string>
+    <string name="relay_auth_prompt_all_accounts">Todas las cuentas</string>
 </resources>

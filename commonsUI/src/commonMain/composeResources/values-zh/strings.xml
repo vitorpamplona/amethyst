@@ -11109,7 +11109,7 @@
     <string name="hide_sensitive_content">隐藏</string>
     <string name="assistant_watching_relays">助手正在监视 %1$s</string>
     <string name="relay_auth_prompt_title">%1$s 想知道您是谁</string>
-    <string name="relay_auth_prompt_always">始终，所有中继</string>
+    <string name="relay_auth_prompt_always">登录所有中继</string>
     <string name="relay_auth_prompt_only_this">仅此中继</string>
-    <string name="relay_auth_prompt_all_accounts">包括我的所有账户</string>
+    <string name="relay_auth_prompt_all_accounts">所有账户</string>
 </resources>

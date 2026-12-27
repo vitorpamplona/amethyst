@@ -12505,7 +12505,7 @@
     <string name="hide_sensitive_content">Скрыть</string>
     <string name="assistant_watching_relays">Ассистент наблюдает за %1$s</string>
     <string name="relay_auth_prompt_title">%1$s хочет знать, кто вы</string>
-    <string name="relay_auth_prompt_always">Всегда, на всех relay</string>
+    <string name="relay_auth_prompt_always">Войти на все relay</string>
     <string name="relay_auth_prompt_only_this">Только этот relay</string>
-    <string name="relay_auth_prompt_all_accounts">Для всех моих аккаунтов</string>
+    <string name="relay_auth_prompt_all_accounts">Все аккаунты</string>
 </resources>

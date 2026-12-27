@@ -11549,7 +11549,7 @@
     <string name="hide_sensitive_content">Verbergen</string>
     <string name="assistant_watching_relays">Assistent volgt %1$s</string>
     <string name="relay_auth_prompt_title">%1$s wil weten wie je bent</string>
-    <string name="relay_auth_prompt_always">Altijd, alle relays</string>
+    <string name="relay_auth_prompt_always">Aanmelden bij alle relays</string>
     <string name="relay_auth_prompt_only_this">Alleen deze relay</string>
-    <string name="relay_auth_prompt_all_accounts">Al mijn accounts meenemen</string>
+    <string name="relay_auth_prompt_all_accounts">Alle accounts</string>
 </resources>

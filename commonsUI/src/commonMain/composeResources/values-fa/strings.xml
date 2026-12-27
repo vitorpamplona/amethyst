@@ -4378,7 +4378,7 @@
     <string name="hide_sensitive_content">پنهان کردن</string>
     <string name="assistant_watching_relays">دستیار در حال پایش %1$s است</string>
     <string name="relay_auth_prompt_title">%1$s می‌خواهد بداند شما که هستید</string>
-    <string name="relay_auth_prompt_always">همیشه، همه رله‌ها</string>
+    <string name="relay_auth_prompt_always">ورود به همه رله‌ها</string>
     <string name="relay_auth_prompt_only_this">فقط این رله</string>
-    <string name="relay_auth_prompt_all_accounts">شامل همه حساب‌هایم</string>
+    <string name="relay_auth_prompt_all_accounts">همه حساب‌ها</string>
 </resources>

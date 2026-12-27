@@ -11549,7 +11549,7 @@
     <string name="hide_sensitive_content">छिपाएँ</string>
     <string name="assistant_watching_relays">सहायक %1$s पर नज़र रख रहा है</string>
     <string name="relay_auth_prompt_title">%1$s जानना चाहता है कि आप कौन हैं</string>
-    <string name="relay_auth_prompt_always">सर्वदा तथा सभी पुनःप्रसारक</string>
+    <string name="relay_auth_prompt_always">सभी पुनःप्रसारकों में प्रवेशांकन करें</string>
     <string name="relay_auth_prompt_only_this">केवल यह पुनःप्रसारक</string>
-    <string name="relay_auth_prompt_all_accounts">मेरे सभी खातों को सम्मिलित करें</string>
+    <string name="relay_auth_prompt_all_accounts">सभी खाते</string>
 </resources>

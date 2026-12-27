@@ -4426,7 +4426,7 @@
     <string name="hide_sensitive_content">Сакриј</string>
     <string name="assistant_watching_relays">Asistent prati %1$s</string>
     <string name="relay_auth_prompt_title">%1$s želi da zna ko ste</string>
-    <string name="relay_auth_prompt_always">Uvek, svi relay-i</string>
+    <string name="relay_auth_prompt_always">Prijavi se na sve relay-e</string>
     <string name="relay_auth_prompt_only_this">Samo ovaj relay</string>
-    <string name="relay_auth_prompt_all_accounts">Uključi sve moje naloge</string>
+    <string name="relay_auth_prompt_all_accounts">Svi nalozi</string>
 </resources>

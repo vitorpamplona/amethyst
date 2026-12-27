@@ -647,7 +647,7 @@ class AccountSessionManager(
 
     /**
      * Every saved login that can sign logs in to every relay that asks, and stops prompting: the
-     * relay login prompt's "Include all my accounts". One set to never log in keeps that. On the app's
+     * relay login prompt's "All accounts". One set to never log in keeps that. On the app's
      * scope, so closing the prompt does not cut it short.
      */
     fun stopAskingRelayAuthOnAllAccounts() =

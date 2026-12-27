@@ -4227,7 +4227,7 @@
     <string name="hide_sensitive_content">ซ่อน</string>
     <string name="assistant_watching_relays">ผู้ช่วยกำลังเฝ้าดู %1$s</string>
     <string name="relay_auth_prompt_title">%1$s ต้องการทราบว่าคุณเป็นใคร</string>
-    <string name="relay_auth_prompt_always">ทุกครั้ง ทุกรีเลย์</string>
+    <string name="relay_auth_prompt_always">เข้าสู่ระบบทุกรีเลย์</string>
     <string name="relay_auth_prompt_only_this">เฉพาะรีเลย์นี้</string>
-    <string name="relay_auth_prompt_all_accounts">รวมทุกบัญชีของฉัน</string>
+    <string name="relay_auth_prompt_all_accounts">ทุกบัญชี</string>
 </resources>

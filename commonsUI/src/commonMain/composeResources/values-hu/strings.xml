@@ -11549,7 +11549,7 @@
     <string name="hide_sensitive_content">Elrejtés</string>
     <string name="assistant_watching_relays">Az asszisztens figyeli: %1$s</string>
     <string name="relay_auth_prompt_title">%1$s tudni szeretné, hogy Ön kicsoda</string>
-    <string name="relay_auth_prompt_always">Mindig, összes átjátszó</string>
+    <string name="relay_auth_prompt_always">Bejelentkezés az összes átjátszóra</string>
     <string name="relay_auth_prompt_only_this">Csak ez az átjátszó</string>
-    <string name="relay_auth_prompt_all_accounts">Az összes fiókomra érvényes</string>
+    <string name="relay_auth_prompt_all_accounts">Összes fiók</string>
 </resources>

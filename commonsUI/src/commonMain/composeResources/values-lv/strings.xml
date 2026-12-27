@@ -4446,7 +4446,7 @@
     <string name="hide_sensitive_content">Paslēpt</string>
     <string name="assistant_watching_relays">Asistents vēro %1$s</string>
     <string name="relay_auth_prompt_title">%1$s vēlas zināt, kas jūs esat</string>
-    <string name="relay_auth_prompt_always">Vienmēr, visi relay</string>
+    <string name="relay_auth_prompt_always">Pieteikties visos relay</string>
     <string name="relay_auth_prompt_only_this">Tikai šis relay</string>
-    <string name="relay_auth_prompt_all_accounts">Iekļaut visus manus kontus</string>
+    <string name="relay_auth_prompt_all_accounts">Visi konti</string>
 </resources>

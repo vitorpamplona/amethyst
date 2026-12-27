@@ -12674,7 +12674,7 @@
     <string name="hide_sensitive_content">Ocultar</string>
     <string name="assistant_watching_relays">Assistente observando %1$s</string>
     <string name="relay_auth_prompt_title">%1$s quer saber quem é você</string>
-    <string name="relay_auth_prompt_always">Sempre, todos os relays</string>
+    <string name="relay_auth_prompt_always">Entrar em todos os relays</string>
     <string name="relay_auth_prompt_only_this">Só este relay</string>
-    <string name="relay_auth_prompt_all_accounts">Incluir todas as minhas contas</string>
+    <string name="relay_auth_prompt_all_accounts">Todas as contas</string>
 </resources>
