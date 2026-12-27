@@ -13279,6 +13279,8 @@
     <string name="buzz_invite_join_failed">Придруживање није успело: %1$s</string>
     <string name="relay_group_host_unknown_title">Relay grupe nije poznat</string>
     <string name="relay_group_host_unknown_description">Nije poslato: ova beleška pripada grupi čiji relay ovaj uređaj još ne zna. Otvorite grupu, pa pokušajte ponovo.</string>
+    <string name="relay_group_host_refuses_kind_title">Relay grupe ovo ne prihvata</string>
+    <string name="relay_group_host_refuses_kind_description">Nije poslato: relay ove grupe ne prihvata događaje vrste %1$s, poput ponovnih objava.</string>
     <string name="buzz_channel_field_topic">Тема</string>
     <string name="concord_members_timeout_failed">Није могуће привремено утишати овог члана нити укинути утишавање.</string>
     <string name="concord_nickname_failed">Није могуће поставити надимак.</string>

@@ -12931,6 +12931,8 @@
     <string name="relay_group_archived_no_posts">This channel is archived, so it takes no new messages.</string>
     <string name="relay_group_host_unknown_title">Group relay unknown</string>
     <string name="relay_group_host_unknown_description">Not sent: this note belongs to a group whose relay this device does not know yet. Open the group, then try again.</string>
+    <string name="relay_group_host_refuses_kind_title">Not accepted by the group relay</string>
+    <string name="relay_group_host_refuses_kind_description">Not sent: this group's relay does not accept events of kind %1$s, such as reposts.</string>
     <string name="buzz_channel_field_topic">Topic</string>
     <string name="concord_members_timeout_failed">Could not time out this member or lift their timeout.</string>
     <string name="concord_nickname_failed">Could not set the nickname.</string>

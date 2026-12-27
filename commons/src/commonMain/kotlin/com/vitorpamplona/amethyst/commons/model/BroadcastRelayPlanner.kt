@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelaySet
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelaySource
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelays
+import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.GroupHostKinds
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -577,6 +578,28 @@ class BroadcastRelayPlanner(
         event: Event?,
         targets: List<Note> = emptyList(),
     ): Boolean = relays.isEmpty() && (event?.isGroupScoped() == true || targets.any { it.event?.isGroupScoped() == true })
+
+    /**
+     * True when [event] is NIP-29 group content and every relay in [relays] (what this planner chose
+     * for it) is a host known to refuse its kind ([GroupHostKinds]): sent, it would be refused
+     * everywhere. Callers refuse such an action instead of applying it locally.
+     */
+    fun isRefusedByGroupHost(
+        relays: Set<NormalizedRelayUrl>,
+        event: Event?,
+    ): Boolean = event != null && event.isGroupScoped() && GroupHostKinds.allRefuse(relays, event.kind)
+
+    /**
+     * Whether a repost of [note] can be sent: always for a note outside any NIP-29 group; for a
+     * group's note, only when a host of the group is known (the relays [computeMyReactionToNote]
+     * would pick) and not every such host refuses the repost's kind.
+     */
+    fun canRepost(note: Note): Boolean {
+        val target = note.event ?: return true
+        if (target.groupId() == null) return true
+        val hosts = groupHostsOf(target).ifEmpty { note.relays.toSet() }
+        return hosts.isNotEmpty() && !GroupHostKinds.allRefuse(hosts, GroupHostKinds.repostKindFor(target.kind))
+    }
 
     fun computeRelayListToBroadcast(note: Note): Set<NormalizedRelayUrl> {
         val noteEvent = note.event

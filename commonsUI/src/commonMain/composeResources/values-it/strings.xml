@@ -12767,6 +12767,8 @@
     <string name="buzz_invite_join_failed">Impossibile unirsi: %1$s</string>
     <string name="relay_group_host_unknown_title">Relè del gruppo sconosciuto</string>
     <string name="relay_group_host_unknown_description">Non inviato: questa nota appartiene a un gruppo di cui questo dispositivo non conosce ancora il relè. Apri il gruppo, poi riprova.</string>
+    <string name="relay_group_host_refuses_kind_title">Non accettato dal relè del gruppo</string>
+    <string name="relay_group_host_refuses_kind_description">Non inviato: il relè di questo gruppo non accetta eventi di tipo %1$s, come i repost.</string>
     <string name="buzz_channel_field_topic">Argomento</string>
     <string name="concord_members_timeout_failed">Impossibile sospendere temporaneamente questo membro o revocare la sospensione.</string>
     <string name="concord_nickname_failed">Impossibile impostare il soprannome.</string>

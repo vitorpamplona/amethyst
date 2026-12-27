@@ -1615,6 +1615,9 @@ open class BaseAccountViewModel(
         }
     }
 
+    /** Whether a repost of [note] can be sent ([Account.canRepost]); a group's note on a host that refuses reposts can't. */
+    fun canRepost(note: Note): Boolean = account.canRepost(note)
+
     fun boost(note: Note) {
         // A mined repost exists only once mining ends: the button waits for it, not for the queue.
         var minedBefore: Set<String>? = null

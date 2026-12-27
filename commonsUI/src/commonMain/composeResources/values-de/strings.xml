@@ -12824,6 +12824,8 @@
     <string name="relay_group_archived_no_posts">Dieser Kanal ist archiviert und nimmt keine neuen Nachrichten an.</string>
     <string name="relay_group_host_unknown_title">Relay der Gruppe unbekannt</string>
     <string name="relay_group_host_unknown_description">Nicht gesendet: Diese Notiz gehört zu einer Gruppe, deren Relay dieses Gerät noch nicht kennt. Öffne die Gruppe und versuche es dann erneut.</string>
+    <string name="relay_group_host_refuses_kind_title">Vom Relay der Gruppe nicht angenommen</string>
+    <string name="relay_group_host_refuses_kind_description">Nicht gesendet: Das Relay dieser Gruppe nimmt keine Events der Art %1$s an, etwa Reposts.</string>
     <string name="buzz_channel_field_topic">Thema</string>
     <string name="concord_members_timeout_failed">Dieses Mitglied konnte nicht stummgeschaltet oder die Stummschaltung nicht aufgehoben werden.</string>
     <string name="concord_nickname_failed">Der Spitzname konnte nicht gesetzt werden.</string>

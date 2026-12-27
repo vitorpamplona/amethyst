@@ -2796,6 +2796,12 @@ class Account(
         servers: List<String> = emptyList(),
     ) = blossomServers.createBlossomListAuth(alt, servers)
 
+    /**
+     * Whether a repost of [note] has a relay to land on: false for a NIP-29 group's note whose host
+     * is unknown or refuses reposts (Buzz), where [boost] would be refused.
+     */
+    fun canRepost(note: Note): Boolean = broadcaster.planner.canRepost(note)
+
     suspend fun boost(note: Note) {
         val powDifficulty = powDifficultyFor(RepostEvent.KIND)
         if (powDifficulty != null &&

@@ -12756,6 +12756,8 @@
     <string name="buzz_invite_join_failed">சேர முடியவில்லை: %1$s</string>
     <string name="relay_group_host_unknown_title">குழுவின் ரிலே தெரியவில்லை</string>
     <string name="relay_group_host_unknown_description">அனுப்பப்படவில்லை: இந்தக் குறிப்பு, இந்தச் சாதனத்துக்கு இன்னும் ரிலே தெரியாத ஒரு குழுவைச் சேர்ந்தது. குழுவைத் திறந்து மீண்டும் முயலவும்.</string>
+    <string name="relay_group_host_refuses_kind_title">குழுவின் ரிலே ஏற்கவில்லை</string>
+    <string name="relay_group_host_refuses_kind_description">அனுப்பப்படவில்லை: இந்தக் குழுவின் ரிலே வகை %1$s நிகழ்வுகளை, எ.கா. மறுபகிர்வுகளை, ஏற்பதில்லை.</string>
     <string name="buzz_channel_field_topic">தலைப்பு</string>
     <string name="concord_members_timeout_failed">இந்த உறுப்பினரை நேர இடைநீக்கம் செய்யவோ இடைநீக்கத்தை நீக்கவோ முடியவில்லை.</string>
     <string name="concord_nickname_failed">புனைப்பெயரை அமைக்க முடியவில்லை.</string>

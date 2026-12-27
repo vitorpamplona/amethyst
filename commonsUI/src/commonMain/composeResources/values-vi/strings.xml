@@ -12678,6 +12678,8 @@
     <string name="buzz_invite_join_failed">Không thể tham gia: %1$s</string>
     <string name="relay_group_host_unknown_title">Không rõ relay của nhóm</string>
     <string name="relay_group_host_unknown_description">Chưa gửi: ghi chú này thuộc một nhóm mà thiết bị này chưa biết relay. Hãy mở nhóm rồi thử lại.</string>
+    <string name="relay_group_host_refuses_kind_title">Relay của nhóm không chấp nhận</string>
+    <string name="relay_group_host_refuses_kind_description">Chưa gửi: relay của nhóm này không chấp nhận sự kiện loại %1$s, chẳng hạn như đăng lại.</string>
     <string name="buzz_channel_field_topic">Chủ đề</string>
     <string name="concord_members_timeout_failed">Không thể tạm khóa thành viên này hoặc gỡ tạm khóa.</string>
     <string name="concord_nickname_failed">Không thể đặt biệt danh.</string>

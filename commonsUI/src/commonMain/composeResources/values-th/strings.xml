@@ -12233,6 +12233,8 @@
     <string name="buzz_invite_join_failed">เข้าร่วมไม่สำเร็จ: %1$s</string>
     <string name="relay_group_host_unknown_title">ไม่ทราบรีเลย์ของกลุ่ม</string>
     <string name="relay_group_host_unknown_description">ไม่ได้ส่ง: โน้ตนี้อยู่ในกลุ่มที่อุปกรณ์นี้ยังไม่รู้จักรีเลย์ เปิดกลุ่มแล้วลองอีกครั้ง</string>
+    <string name="relay_group_host_refuses_kind_title">รีเลย์ของกลุ่มไม่รับ</string>
+    <string name="relay_group_host_refuses_kind_description">ไม่ได้ส่ง: รีเลย์ของกลุ่มนี้ไม่รับอีเวนต์ประเภท %1$s เช่น การรีโพสต์</string>
     <string name="buzz_channel_field_topic">หัวข้อ</string>
     <string name="concord_members_timeout_failed">ไม่สามารถพักการใช้งานสมาชิกนี้หรือยกเลิกการพักได้</string>
     <string name="concord_nickname_failed">ไม่สามารถตั้งชื่อเล่นได้</string>
