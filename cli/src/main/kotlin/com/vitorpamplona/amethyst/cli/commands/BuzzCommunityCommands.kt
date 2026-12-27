@@ -25,11 +25,16 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzCommunityGrants
+import com.vitorpamplona.quartz.buzz.moderation.ModerationBanEvent
+import com.vitorpamplona.quartz.buzz.moderation.ModerationTimeoutEvent
+import com.vitorpamplona.quartz.buzz.moderation.ModerationUnbanEvent
+import com.vitorpamplona.quartz.buzz.moderation.ModerationUntimeoutEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminAddMemberEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminChangeRoleEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminRemoveMemberEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminSetGrantEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.tags.CommunityGrant
+import com.vitorpamplona.quartz.buzz.wpWorkspaceProfile.SetWorkspaceProfileEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.isValid
@@ -37,6 +42,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip43RelayMembers.list.RelayMembershipListEvent
+import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
  * `amy buzz community …` — a Buzz community (the whole relay tenant, not one channel): its
@@ -52,6 +58,9 @@ object BuzzCommunityCommands {
         |amy buzz community remove RELAY PUBKEY       remove a member (kind 9031)
         |amy buzz community role RELAY PUBKEY admin|member  change a member's role (kind 9032, owner)
         |amy buzz community grant RELAY PUBKEY GRANT [--revoke]  appoint or revoke a grant, e.g. maintainer (kind 9034)
+        |amy buzz community icon RELAY (URL | --clear)  the community's icon (kind 9033)
+        |amy buzz community ban|unban RELAY PUBKEY [--for SECS] [--reason TEXT]  keep a person out (kinds 9040/9041)
+        |amy buzz community timeout|untimeout RELAY PUBKEY --for SECS [--reason TEXT]  stop them posting (9042/9043)
         """.trimMargin()
 
     suspend fun dispatch(
@@ -68,6 +77,11 @@ object BuzzCommunityCommands {
                 "remove" to { rest -> remove(dataDir, rest) },
                 "role" to { rest -> role(dataDir, rest) },
                 "grant" to { rest -> grant(dataDir, rest) },
+                "icon" to { rest -> icon(dataDir, rest) },
+                "ban" to { rest -> ban(dataDir, rest) },
+                "unban" to { rest -> command(dataDir, rest, "buzz community unban RELAY PUBKEY") { pubkey, _ -> ModerationUnbanEvent.build(pubkey) } },
+                "timeout" to { rest -> timeout(dataDir, rest) },
+                "untimeout" to { rest -> command(dataDir, rest, "buzz community untimeout RELAY PUBKEY") { pubkey, _ -> ModerationUntimeoutEvent.build(pubkey) } },
             ),
         )
 
@@ -83,7 +97,7 @@ object BuzzCommunityCommands {
     ): Int {
         val usage = "buzz community members RELAY [--timeout SECS]"
         val args = Args(rest)
-        val relay = args.positionalOrNull(0)?.let { normalizeGroupRelay(it) } ?: return Output.error("bad_args", usage)
+        val relay = args.positionalOrNull(0)?.let { buzzRelay(it) } ?: return Output.error("bad_args", usage)
         val timeoutMs = args.intFlag("timeout", 8) * 1000L
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
@@ -140,6 +154,46 @@ object BuzzCommunityCommands {
             RelayAdminSetGrantEvent.build(pubkey, grant, enabled = !args.bool("revoke"))
         }
 
+    private suspend fun ban(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int =
+        command(dataDir, rest, "buzz community ban RELAY PUBKEY [--for SECS] [--reason TEXT]") { pubkey, args ->
+            ModerationBanEvent.build(pubkey, expiresAt = until(args), reason = args.flag("reason"))
+        }
+
+    private suspend fun timeout(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int =
+        command(dataDir, rest, "buzz community timeout RELAY PUBKEY --for SECS [--reason TEXT]") { pubkey, args ->
+            ModerationTimeoutEvent.build(pubkey, expiresAt = requireNotNull(until(args)) { "a timeout needs --for SECS" }, reason = args.flag("reason"))
+        }
+
+    /** When `--for SECS` ends, or null without one. */
+    private fun until(args: Args): Long? {
+        val secs = args.longFlag("for", 0)
+        require(secs > 0 || args.flag("for") == null) { "--for takes a number of seconds above 0" }
+        return if (secs > 0) TimeUtils.now() + secs else null
+    }
+
+    private suspend fun icon(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val usage = "buzz community icon RELAY (URL | --clear)"
+        val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
+        val url = args.positionalOrNull(1)
+        if (args.bool("clear") == (url != null)) return Output.error("bad_args", usage)
+        args.rejectExtraPositionals(2)
+        args.rejectUnknown()
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            return BuzzMessageCommands.publishOne(ctx, relay, ctx.signer.sign(SetWorkspaceProfileEvent.build(url)), mapOf("icon" to url))
+        }
+    }
+
     /** Parse RELAY + PUBKEY, build the command, sign, publish to RELAY alone and print the relay's answer. */
     private suspend fun command(
         dataDir: DataDir,
@@ -148,7 +202,7 @@ object BuzzCommunityCommands {
         build: (HexKey, Args) -> EventTemplate<out Event>,
     ): Int {
         val args = Args(rest)
-        val relay = args.positionalOrNull(0)?.let { normalizeGroupRelay(it) } ?: return Output.error("bad_args", usage)
+        val relay = args.positionalOrNull(0)?.let { buzzRelay(it) } ?: return Output.error("bad_args", usage)
         val pubkey = pubkeyArg(args.positionalOrNull(1)) ?: return Output.error("bad_args", usage)
         val template =
             try {

@@ -7,13 +7,12 @@
 1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BunkerCommand.kt
 6 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzAgentCommands.kt
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzCommands.kt
-4 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzCommunityCommands.kt
+9 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzCommunityCommands.kt
 4 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzForumCommands.kt
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzJobCommands.kt
-2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzMessageCommands.kt
-2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzReportCommands.kt
-1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzSendLaterCommands.kt
-12 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzWorkflowCommands.kt
+1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzMessageCommands.kt
+1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzReportCommands.kt
+11 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzWorkflowCommands.kt
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/ConcordCommands.kt
 1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/DmCommands.kt
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/EmojiCommands.kt
@@ -49,7 +48,7 @@
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/chats/privateDM/ChatroomView.kt
 5 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/chats/publicChannels/nip28PublicChat/metadata/ChannelMetadataViewModel.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/chats/publicChannels/relayGroup/RelayGroupMigrationBar.kt
-2 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/chats/publicChannels/send/ChannelNewMessageViewModel.kt
+1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/chats/publicChannels/send/ChannelNewMessageViewModel.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/discover/nip23LongForm/LongFormPostViewModel.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/discover/nip99Classifieds/NewProductViewModel.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/geocaches/detail/GeocacheAddToHuntSheet.kt

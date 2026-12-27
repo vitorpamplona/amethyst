@@ -80,7 +80,7 @@ amy buzz agent grants RELAY (--agent P | --group G)     the current grants (with
     ): Int {
         val usage = if (retire) "buzz agent retire RELAY AGENT GROUP [--role admin|use]" else "buzz agent grant RELAY AGENT GROUP [--role admin|use]"
         val args = Args(rest)
-        val relay = args.positionalOrNull(0)?.let { normalizeGroupRelay(it) } ?: return Output.error("bad_args", usage)
+        val relay = args.positionalOrNull(0)?.let { buzzRelay(it) } ?: return Output.error("bad_args", usage)
         val agent = pubkeyArg(args.positionalOrNull(1)) ?: return Output.error("bad_args", usage)
         val group = args.positionalOrNull(2)?.trim()?.takeIf { it.isNotEmpty() } ?: return Output.error("bad_args", usage)
         val role = roleArg(args) ?: return Output.error("bad_args", "--role is admin or use")
@@ -122,7 +122,7 @@ amy buzz agent grants RELAY (--agent P | --group G)     the current grants (with
     ): Int {
         val usage = "buzz agent grants RELAY (--agent P | --group G) [--timeout SECS]"
         val args = Args(rest)
-        val relay = args.positionalOrNull(0)?.let { normalizeGroupRelay(it) } ?: return Output.error("bad_args", usage)
+        val relay = args.positionalOrNull(0)?.let { buzzRelay(it) } ?: return Output.error("bad_args", usage)
         val agent = args.flag("agent")?.let { pubkeyArg(it) ?: return Output.error("bad_args", "invalid --agent public key") }
         val group = args.flag("group")?.trim()?.takeIf { it.isNotEmpty() }
         val timeoutMs = args.intFlag("timeout", 8) * 1000L
