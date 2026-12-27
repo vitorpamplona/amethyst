@@ -60,7 +60,7 @@ class AuthCoordinator(
     private val authWithAccounts = ListWithUniqueSetCache<ScreenAuthAccount, Account> { it.account }
 
     private class LoginKey(
-        val relays: Set<NormalizedRelayUrl>,
+        val relays: () -> Set<NormalizedRelayUrl>,
         val key: NostrSignerInternal,
     )
 
@@ -205,12 +205,12 @@ class AuthCoordinator(
 
     /** Lets a remote-signer login on the shared client in, also on a relay that sent its challenge before it. */
     override fun open(
-        relays: Set<NormalizedRelayUrl>,
+        relays: () -> Set<NormalizedRelayUrl>,
         clientKey: NostrSignerInternal,
     ): AutoCloseable {
         val login = LoginKey(relays, clientKey)
         loginKeys.update { it + login }
-        relays.forEach(receiver::reauthenticate)
+        relays().forEach(receiver::reauthenticate)
         return AutoCloseable { loginKeys.update { it - login } }
     }
 
@@ -227,7 +227,7 @@ class AuthCoordinator(
     ): List<RelayAuthEvent> {
         val keys =
             buildList {
-                loginKeys.value.forEach { if (relayUrl in it.relays) add(it.key) }
+                loginKeys.value.forEach { if (relayUrl in it.relays()) add(it.key) }
                 authWithAccounts.distinct().forEach { account ->
                     if (relayUrl in account.remoteSignerRelays()) account.remoteSigner()?.let { add(it.signer) }
                     if (onlySignerTraffic && !isFirstParty(account, relayUrl)) account.nip46Signer.transportKeyOn(relayUrl)?.let { add(it) }

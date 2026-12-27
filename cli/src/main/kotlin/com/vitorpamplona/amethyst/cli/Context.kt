@@ -263,6 +263,9 @@ class Context(
      */
     val baseSigner: NostrSigner =
         identity.bunker?.let { b ->
+            // It subscribes as it is built, and a relay may ask for a login at once: nothing is dialed
+            // before [relayAuth] is there to hear it.
+            client.disconnect()
             NostrSignerRemote(
                 signer = NostrSignerInternal(identity.clientKeyPair()),
                 remotePubkey = b.remotePubkey,
@@ -418,6 +421,10 @@ class Context(
                 accountAuth + concordAuth.signAuths(relay, template)
             },
         )
+
+    init {
+        if (!client.isActive()) client.connect()
+    }
 
     // ---------------------------------------------------------------- the app graph
 

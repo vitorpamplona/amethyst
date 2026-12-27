@@ -134,7 +134,7 @@ object NostrConnectLoginUseCase {
         /** Signs in to the signer's relays when they ask; the app's shared client needs its own ([ClientKeyAuth.on]). */
         clientKeyAuth: ClientKeyAuth = ClientKeyAuth.on(client),
     ): BunkerLoginResult =
-        clientKeyAuth.open(uriData.relays, uriData.ephemeralSigner).use {
+        clientKeyAuth.open({ uriData.relays }, uriData.ephemeralSigner).use {
             awaitSigner(uriData, client, authPrompts, connectTimeoutMs, onAuthUrl, onListening)
         }
 

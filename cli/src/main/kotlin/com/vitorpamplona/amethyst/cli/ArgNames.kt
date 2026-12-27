@@ -31,6 +31,7 @@ object ArgNames {
         setOf(
             "accept-from-channel",
             "accept-policy",
+            "address",
             "all",
             "allow-fallback",
             "anon",

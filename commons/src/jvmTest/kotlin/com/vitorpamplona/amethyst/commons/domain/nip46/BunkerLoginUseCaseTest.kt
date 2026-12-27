@@ -59,6 +59,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -162,9 +163,12 @@ class BunkerLoginUseCaseTest {
         val user = NostrSignerInternal(KeyPair())
         val transport = NostrSignerInternal(KeyPair())
         val signerClient = clientOf(server, scope)
-        RelayAuthenticator(signerClient, scope) { _, template, _ -> listOf(transport.sign<RelayAuthEvent>(template)) }
+        val signerAuth = RelayAuthenticator(signerClient, scope) { _, template, _ -> listOf(transport.sign<RelayAuthEvent>(template)) }
         val processor = BunkerRequestProcessor(user, { setOf(relay) }, AllowAuthorizer())
         scope.launch { NostrConnectSignerService(signerClient, transport, processor, setOf(relay)).run() }
+        // Kind 24133 is ephemeral: a request sent before the signer is let in is lost.
+        withTimeout(10_000) { signerAuth.authStateFlow.first { it[relay]?.phase == RelayAuthSnapshot.Phase.AUTHENTICATED } }
+        delay(300)
 
         val result =
             withTimeout(20_000) {

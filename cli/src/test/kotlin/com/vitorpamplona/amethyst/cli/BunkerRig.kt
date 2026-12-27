@@ -95,7 +95,8 @@ class BunkerRig : AutoCloseable {
         vararg argv: String,
         account: String = "alice",
         env: Map<String, String> = emptyMap(),
-    ) = AmyProcess(home, "--json", "--secret-backend", "plaintext", "--account", account, *argv, env = env).also { processes += it }
+        keptIn: String = "plaintext",
+    ) = AmyProcess(home, "--json", "--secret-backend", keptIn, "--account", account, *argv, env = env).also { processes += it }
 
     /** Runs a verb that ends by itself, successfully, and returns its JSON. */
     fun run(

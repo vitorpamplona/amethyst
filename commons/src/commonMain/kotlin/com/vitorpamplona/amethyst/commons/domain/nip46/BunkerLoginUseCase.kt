@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.auth.ClientKeyAuth
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerClientMetadata
+import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -50,6 +51,24 @@ object BunkerLoginUseCase {
         /** Signs in to the signer's relays when they ask; the app's shared client needs its own ([ClientKeyAuth.on]). */
         clientKeyAuth: ClientKeyAuth = ClientKeyAuth.on(client),
     ): BunkerLoginResult {
+        val relays = NostrConnectURI.parseBunker(bunkerUri)?.relays.orEmpty()
+        val signIn = clientKeyAuth.open({ relays }, ephemeralSigner)
+        try {
+            return logIn(bunkerUri, ephemeralSigner, client, clientMetadata, authPrompts, onAuthUrl, answerTimeoutMs)
+        } finally {
+            signIn.close()
+        }
+    }
+
+    private suspend fun logIn(
+        bunkerUri: String,
+        ephemeralSigner: NostrSignerInternal,
+        client: INostrClient,
+        clientMetadata: BunkerClientMetadata?,
+        authPrompts: RemoteSignerAuthPrompts?,
+        onAuthUrl: ((String) -> Unit)?,
+        answerTimeoutMs: Long?,
+    ): BunkerLoginResult {
         val remoteSigner =
             NostrSignerRemote.fromBunkerUri(
                 bunkerUri,
@@ -67,8 +86,10 @@ object BunkerLoginUseCase {
                     },
                 onAuthUrlSettled = authPrompts?.let { prompts -> { url -> prompts.settled(url) } },
             )
-        if (remoteSigner.relays.isEmpty()) throw Exception("The bunker address names no relay")
-        val signIn = clientKeyAuth.open(remoteSigner.relays, ephemeralSigner)
+        if (remoteSigner.relays.isEmpty()) {
+            remoteSigner.closeSubscription()
+            throw Exception("The bunker address names no relay")
+        }
         remoteSigner.openSubscription()
 
         val started = TimeSource.Monotonic.markNow()
@@ -96,8 +117,6 @@ object BunkerLoginUseCase {
             // Cancellation included: nobody else holds this signer to close it.
             remoteSigner.closeSubscription()
             throw e
-        } finally {
-            signIn.close()
         }
     }
 }

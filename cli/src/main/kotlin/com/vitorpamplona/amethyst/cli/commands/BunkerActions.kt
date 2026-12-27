@@ -105,8 +105,17 @@ class BunkerActions(
     private suspend fun connect(uri: String): BunkerSocket.Reply {
         if (!serving) return BunkerSocket.Reply.failed("not_running", "no bunker is running to answer the offer")
         val offer = NostrConnect.parseOffer(uri) ?: return BunkerSocket.Reply.failed("bad_args", "not a valid nostrconnect:// uri")
-        return BunkerRelays(ctx.client, offer.relays).use { connect(uri, offer, it) }
+        return BunkerRelays(ctx.client, offer.relays)
+            .use { connect(uri, offer, it) }
+            .also { if (it.error == null) System.err.println("[bunker] paired with ${BunkerLog.nameOf(offer.clientPubkey, nameOf(offer.clientPubkey))}, handed over by `amy bunker connect`") }
     }
+
+    private suspend fun nameOf(client: String) =
+        state
+            .pairedClients()
+            .firstOrNull { it.pubKey == client }
+            ?.info
+            ?.name
 
     /** Pairs the app behind [offer], reached on [reach], and answers it. */
     suspend fun connect(
@@ -114,6 +123,7 @@ class BunkerActions(
         offer: NostrConnect.Offer,
         reach: BunkerRelays,
     ): BunkerSocket.Reply {
+        state.expectOfferOn(offer.relays)
         // Before the pairing is kept: an app that can't be answered is not paired.
         if (!reach.await()) return reach.unreachable()
         return when (val result = state.connectViaNostrConnect(uri)) {

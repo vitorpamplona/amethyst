@@ -226,12 +226,21 @@ class Nip46SignerState(
      */
     private fun transportSigner(): NostrSignerInternal = NostrSignerInternal(KeyPair(ensureTransportKeyBytes()))
 
+    /** Relays of `nostrconnect://` offers this session: the signer is about to listen there. */
+    private val offeredRelays = MutableStateFlow<Set<NormalizedRelayUrl>>(emptySet())
+
+    /** The signer is about to answer an offer on [relays]: said before they are dialed, a relay that asks for a login right away gets [transportKeyOn]. */
+    fun expectOfferOn(relays: Set<NormalizedRelayUrl>) = offeredRelays.update { it + relays }
+
     /**
-     * The key this signer answers apps with, while it listens on [relay]: a relay that requires a login
-     * and serves only NIP-46 messages is logged in to with it, so it isn't told whose signer this is.
+     * The key this signer answers apps with, when it is served on [relay] or about to be: a relay that
+     * requires a login and serves only NIP-46 messages is logged in to with it, so it isn't told whose
+     * signer this is.
      */
     fun transportKeyOn(relay: NormalizedRelayUrl): NostrSignerInternal? {
-        if (!(settings.nip46SignerEnabled.value || enabledForRun.value) || relay !in listeningRelays.value) return null
+        val serving = settings.nip46SignerEnabled.value || enabledForRun.value
+        val here = relay in runRelays.value.relays || relay in offeredRelays.value || (serving && relay in listeningRelays.value)
+        if (!here) return null
         return parseTransportKey(settings.nip46TransportKey.value)?.let { NostrSignerInternal(KeyPair(it)) }
     }
 
@@ -679,6 +688,7 @@ class Nip46SignerState(
     suspend fun connectViaNostrConnect(uri: String): ConnectResult {
         val offer = NostrConnectURI.parseNostrConnect(uri) ?: return ConnectResult.InvalidUri
         if (offer.relays.isEmpty()) return ConnectResult.NoRelays
+        expectOfferOn(offer.relays.toSet())
         if (!signer.isWriteable()) return ConnectResult.NotWriteable
 
         val coordinate = authorizer.coordinateFor(offer.clientPubKey)

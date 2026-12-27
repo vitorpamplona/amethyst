@@ -311,7 +311,7 @@ object BunkerCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, booleanFlags = setOf("address"))
+        val args = Args(rest)
         val address = args.bool("address")
         args.rejectUnknown()
         checkHostable(dataDir)?.let { return it }
@@ -356,6 +356,8 @@ object BunkerCommand {
         val actions = BunkerActions(ctx, state, serving = true)
         val log = BunkerLog(state, options.logRequests)
         try {
+            // The relay may ask for a login as soon as it is dialed, and the bunker's own key answers it.
+            state.ensureKeys()
             if (!reach.await()) return reach.unreachable().print()
             args.flag("secret")?.let { account.settings.changeNip46BunkerSecret(it) }
             // Kept before anyone is told them: the address must outlive an interrupt right after it is printed.

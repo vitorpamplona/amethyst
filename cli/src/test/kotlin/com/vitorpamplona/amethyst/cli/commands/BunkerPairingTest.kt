@@ -45,7 +45,7 @@ class BunkerPairingTest {
     private suspend fun connect(app: NostrSignerRemote) = withTimeout(20_000) { app.connect() }
 
     @Test
-    fun aOneTimeAddressPairsOneApp() =
+    fun aOneTimeAddressPairsOneApp(): Unit =
         BunkerRig().use { rig ->
             rig.run("init")
             val relay = rig.relay()
@@ -78,7 +78,7 @@ class BunkerPairingTest {
         }
 
     @Test
-    fun twoAppsAtOnceDoNotShareAOneTimeSecret() =
+    fun twoAppsAtOnceDoNotShareAOneTimeSecret(): Unit =
         BunkerRig().use { rig ->
             rig.run("init")
             val address = rig.start("bunker", rig.relay(), "--one-time").json()["bunker_uri"].asText()
@@ -90,7 +90,7 @@ class BunkerPairingTest {
         }
 
     @Test
-    fun aClientKeyIsLetInForTheRunOnly() =
+    fun aClientKeyIsLetInForTheRunOnly(): Unit =
         BunkerRig().use { rig ->
             rig.run("init")
             val relay = rig.relay()
@@ -113,7 +113,7 @@ class BunkerPairingTest {
 
     /** A comma is part of the secret, as in nak. */
     @Test
-    fun moreSecretsAreAcceptedForTheRunOnly() =
+    fun moreSecretsAreAcceptedForTheRunOnly(): Unit =
         BunkerRig().use { rig ->
             rig.run("init")
             val relay = rig.relay()
@@ -134,7 +134,7 @@ class BunkerPairingTest {
         }
 
     @Test
-    fun anEmptySecretIsRefused() =
+    fun anEmptySecretIsRefused(): Unit =
         BunkerRig().use { rig ->
             rig.run("init")
             for (argv in listOf(arrayOf("-s", ""), arrayOf("--secret", ""), arrayOf("--one-time", "--secret", "x"), arrayOf("-k", "nsec1abc"))) {
@@ -143,7 +143,7 @@ class BunkerPairingTest {
         }
 
     @Test
-    fun requestsAreLoggedWithoutThePairingSecret() =
+    fun requestsAreLoggedWithoutThePairingSecret(): Unit =
         BunkerRig().use { rig ->
             rig.run("init")
             val bunker = rig.start("bunker", rig.relay(), "--log-requests", "--perms", "sign_event:7")
@@ -168,7 +168,7 @@ class BunkerPairingTest {
         }
 
     @Test
-    fun aPlainRunPrintsOneObject() =
+    fun aPlainRunPrintsOneObject(): Unit =
         BunkerRig().use { rig ->
             rig.run("init")
             val bunker = rig.start("bunker", rig.relay(), "--qrcode")
@@ -182,12 +182,12 @@ class BunkerPairingTest {
 
     /** The key is saved before the signer is asked, or a single-use address is spent on a key that is gone. */
     @Test
-    fun aLoginThatCannotSaveItsKeyLeavesTheAddressUnused() =
+    fun aLoginThatCannotSaveItsKeyLeavesTheAddressUnused(): Unit =
         BunkerRig().use { rig ->
             rig.run("init")
             val address = rig.start("bunker", rig.relay(), "--one-time").json()["bunker_uri"].asText()
             // An encrypted key, and nowhere to get its passphrase from.
-            val process = rig.start("--secret-backend", "ncryptsec", "login", address, account = "bob")
+            val process = rig.start("login", address, account = "bob", keptIn = "ncryptsec")
             assertEquals(1, process.exit(), process.log())
             assertFalse(File(rig.home, ".amy/bob/identity.json").exists())
             rig.run("login", address, account = "carol")

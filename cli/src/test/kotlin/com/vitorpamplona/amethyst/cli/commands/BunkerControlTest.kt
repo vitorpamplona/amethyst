@@ -48,7 +48,7 @@ class BunkerControlTest {
     }
 
     @Test
-    fun anOfferIsHandedToTheRunningBunker() =
+    fun anOfferIsHandedToTheRunningBunker(): Unit =
         BunkerRig().use { rig ->
             rig.run("init")
             val home = rig.relay()
@@ -80,7 +80,7 @@ class BunkerControlTest {
         }
 
     @Test
-    fun oneBunkerPerAccount() =
+    fun oneBunkerPerAccount(): Unit =
         BunkerRig().use { rig ->
             rig.run("init")
             val relay = rig.relay()
@@ -94,7 +94,7 @@ class BunkerControlTest {
 
     /** A killed bunker leaves its socket file behind; the next one must not take it for a running bunker. */
     @Test
-    fun aKilledBunkerDoesNotLockTheAccount() =
+    fun aKilledBunkerDoesNotLockTheAccount(): Unit =
         BunkerRig().use { rig ->
             rig.run("init")
             val relay = rig.relay()
@@ -105,7 +105,7 @@ class BunkerControlTest {
         }
 
     @Test
-    fun onlyTheOwnerReachesTheSocket() =
+    fun onlyTheOwnerReachesTheSocket(): Unit =
         BunkerRig().use { rig ->
             rig.run("init")
             rig.start("bunker", rig.relay()).json()
@@ -115,7 +115,7 @@ class BunkerControlTest {
         }
 
     @Test
-    fun clientsAreListedAndUnpaired() =
+    fun clientsAreListedAndUnpaired(): Unit =
         BunkerRig().use { rig ->
             rig.run("init")
             val relay = rig.relay()
@@ -141,7 +141,7 @@ class BunkerControlTest {
         }
 
     @Test
-    fun aRotatedAddressPairsNobodyWithTheOldOne() =
+    fun aRotatedAddressPairsNobodyWithTheOldOne(): Unit =
         BunkerRig().use { rig ->
             rig.run("init")
             val bunker = rig.start("bunker", rig.relay())
@@ -160,7 +160,7 @@ class BunkerControlTest {
 
     /** `$XDG_RUNTIME_DIR/amy`, when the home folder is too deep for a socket, must be ours and closed. */
     @Test
-    fun aFolderOthersCouldHavePreparedIsRefused() =
+    fun aFolderOthersCouldHavePreparedIsRefused(): Unit =
         BunkerRig().use { rig ->
             val account = "a".repeat(64)
             val runtime = Files.createTempDirectory("amy-run")

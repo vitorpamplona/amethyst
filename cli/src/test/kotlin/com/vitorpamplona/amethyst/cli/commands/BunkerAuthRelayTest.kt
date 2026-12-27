@@ -39,7 +39,7 @@ class BunkerAuthRelayTest {
 
             // A saved bunker account reaches its signer the same way.
             val event = rig.run("event", "--kind", "1", "--content", "hi", account = "bob")
-            assertEquals(account, event["pubkey"].asText())
+            assertEquals(account, event["event"]["pubkey"].asText())
             // Neither end told the relay whose signer this is.
             assertEquals(setOf(client, address["transport_pubkey"].asText()), loggedIn.toSet())
         }

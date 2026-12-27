@@ -36,9 +36,13 @@ import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectEvent
  * key used names nobody; the relay already sees it on every NIP-46 message.
  */
 fun interface ClientKeyAuth {
-    /** Answers [relays]' challenges with [clientKey] until the result is closed. */
+    /**
+     * Answers the challenges of [relays], read as each arrives, with [clientKey] until the result is
+     * closed. Open it before the [NostrSignerRemote][com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote]
+     * is built: that already dials them, and a challenge nobody heard is not sent again.
+     */
     fun open(
-        relays: Set<NormalizedRelayUrl>,
+        relays: () -> Set<NormalizedRelayUrl>,
         clientKey: NostrSignerInternal,
     ): AutoCloseable
 
@@ -51,22 +55,25 @@ fun interface ClientKeyAuth {
             ClientKeyAuth { relays, clientKey ->
                 val authenticator =
                     RelayAuthenticator(client) { relay, template, _ ->
-                        if (relay in relays) listOf(clientKey.sign<RelayAuthEvent>(template)) else emptyList()
+                        if (relay in relays()) listOf(clientKey.sign<RelayAuthEvent>(template)) else emptyList()
                     }
                 AutoCloseable { authenticator.destroy() }
             }
     }
 }
 
-/** Whether NIP-46 messages are all there is between this client and a relay: [filters] read there, [pending] going there. */
+/**
+ * Whether there is nothing but NIP-46 messages between this client and a relay: [filters] read there,
+ * [pending] going there. True for a relay dialed before its first request, too: its challenge comes first.
+ */
 internal fun isOnlySignerTraffic(
     filters: Map<String, List<Filter>>,
     pending: List<Event>,
-): Boolean {
-    if (filters.isEmpty() && pending.isEmpty()) return false
-    return pending.all { it.kind == NostrConnectEvent.KIND } &&
-        filters.values.all { perSub -> perSub.all { it.kinds?.isNotEmpty() == true && it.kinds!!.all { kind -> kind == NostrConnectEvent.KIND } } }
-}
+): Boolean =
+    pending.all { it.kind == NostrConnectEvent.KIND } &&
+        filters.values.all { perSub -> perSub.all { it.kinds == ONLY_NIP46 } }
+
+private val ONLY_NIP46 = listOf(NostrConnectEvent.KIND)
 
 /** [template] signed with [key], one of this device's own towards a signer or an app. */
 internal suspend fun signInWith(
