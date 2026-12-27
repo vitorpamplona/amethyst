@@ -56,16 +56,17 @@ object VanishActions {
     /**
      * Whether [relay] still serves something [author] published before [before]. Earlier requests to
      * vanish don't count: relays keep those. [ComplianceStatus.ERROR] when the relay didn't answer,
-     * which says nothing about what it holds.
+     * which says nothing about what it holds. [timeoutMs] is how long a silent relay is waited for.
      */
     suspend fun compliance(
         client: INostrClient,
         author: HexKey,
         before: Long,
         relay: NormalizedRelayUrl,
+        timeoutMs: Long = 8_000L,
     ): ComplianceStatus {
         val filter = Filter(authors = listOf(author), until = before - 1, limit = SAMPLE)
-        val answer = client.fetchAllWithHooks(filters = mapOf(relay to listOf(filter))) { _, event -> event.pubKey == author }
+        val answer = client.fetchAllWithHooks(filters = mapOf(relay to listOf(filter)), idleTimeoutMs = timeoutMs) { _, event -> event.pubKey == author }
         return when {
             answer.events.any { (_, event) -> event !is RequestToVanishEvent } -> ComplianceStatus.NON_COMPLIANT
             answer.anyRelayServed -> ComplianceStatus.COMPLIANT
