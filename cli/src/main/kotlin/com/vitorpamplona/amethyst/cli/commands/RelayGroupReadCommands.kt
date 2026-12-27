@@ -36,6 +36,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.buildRe
 import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.buildRelayGroupHistoryFilters
 import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.buildRelayGroupOpenChatTailFilter
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotRelayAccess
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.ProfileLoader
 import com.vitorpamplona.amethyst.commons.rendering.RenderContext
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -76,9 +77,10 @@ object RelayGroupReadCommands {
             val relays = ctx.outboxRelays()
             if (relays.isEmpty()) return Output.error("no_relays", "no relays configured; run `amy relay add`")
 
-            val list = readGroupList(ctx, relays, timeoutMs)
-            if (list.latest == null && !list.served) {
-                return Output.error("fetch_failed", "none of your relays answered and no group list is stored here", mapOf("queried_relays" to relays.map { it.url }))
+            val list = readGroupList(ctx, timeoutMs)
+            if (list.unknown) {
+                val why = if (list.unanswered.isEmpty()) "no relay answered for your relay list (kind 10002)" else "not every relay answered (${list.whoDidNotAnswer()})"
+                return Output.error("fetch_failed", "no group list found, but $why, so there may be one", mapOf("queried_relays" to relays.map { it.url }))
             }
             val groups =
                 list.latest?.let { event ->
@@ -100,24 +102,11 @@ object RelayGroupReadCommands {
         }
     }
 
-    /** The caller's newest kind-10009, and whether any relay answered: with neither, nothing is known of the list. */
-    internal class GroupListRead(
-        val latest: SimpleGroupListEvent?,
-        val served: Boolean,
-    )
-
+    /** The caller's kind-10009. */
     internal suspend fun readGroupList(
         ctx: Context,
-        relays: Set<NormalizedRelayUrl>,
         timeoutMs: Long,
-    ): GroupListRead {
-        val me = ctx.identity.pubKeyHex
-        val filter = Filter(kinds = listOf(SimpleGroupListEvent.KIND), authors = listOf(me), limit = 1)
-        val result = ctx.drainResult(relays.associateWith { listOf(filter) }, timeoutMs)
-        val stored = ctx.latestReplaceable(me, SimpleGroupListEvent.KIND) as? SimpleGroupListEvent
-        val latest = (result.events.map { it.second }.filterIsInstance<SimpleGroupListEvent>() + listOfNotNull(stored)).maxByOrNull { it.createdAt }
-        return GroupListRead(latest, result.anyRelayServed)
-    }
+    ): OwnListRead<SimpleGroupListEvent> = OwnLists.read(ctx, SimpleGroupListEvent.KIND, timeoutMs)
 
     /** `relaygroup browse RELAY [--timeout S]`: every group the relay hosts (its 39000 directory). */
     suspend fun browse(
@@ -139,6 +128,13 @@ object RelayGroupReadCommands {
             val result = ctx.drainResult(mapOf(relay to filters), timeoutMs)
             RelayReadFailure.of(result, relay)?.let { return it.report(relay, "the group directory") }
             val directory = RelayGroupDirectory.of(result.events.map { it.second }, info)
+            if (info == null && directory.dropped > 0) {
+                return Output.error(
+                    "fetch_failed",
+                    "${relay.url} sent ${directory.dropped} groups but not its NIP-11 document, so they can't be told from groups its users made up; `relaygroup info ${relay.url} GID` reads one of them",
+                    mapOf("reason" to "no_relay_info", "unverified_dropped" to directory.dropped),
+                )
+            }
 
             Output.emit(
                 mapOf(
@@ -290,12 +286,14 @@ object RelayGroupReadCommands {
             val backlog = ChatSupport.messages(channel, limit)
             val printed = HashSet<HexKey>()
             val profiles = HashMap<HexKey, String?>()
+            // One for the whole stream: a relay that never answers delays one line, not every new author's.
+            val access = NoteSupport.access(ctx, skipSilent = true)
 
             suspend fun print(messages: List<Note>) {
                 val fresh = messages.filter { printed.add(it.idHex) }
-                val unknown = fresh.mapNotNull { it.event?.pubKey }.filterNot { it in profiles }
+                val unknown = fresh.mapNotNull { it.event?.pubKey }.distinct().filterNot { it in profiles }
                 if (names && unknown.isNotEmpty()) {
-                    val found = profiles(ctx, unknown, true, NAME_TIMEOUT_MS)
+                    val found = profiles(ctx, unknown, true, NAME_TIMEOUT_MS, access)
                     unknown.forEach { profiles[it] = found.profileOf(it)?.bestName() }
                 }
                 fresh.forEach { Output.emit(ChatSupport.messageJson(it) + mapOf("author_name" to it.event?.let { event -> profiles[event.pubKey] })) }
@@ -316,7 +314,10 @@ object RelayGroupReadCommands {
         }
     }
 
-    /** Prints what is [heard] until the relay ends the subscription for good, and returns its reason. */
+    /**
+     * Prints what is [heard] until the relay ends the subscription for good, and returns its reason.
+     * What arrived while the last names were looked up is printed together, with one lookup.
+     */
     private suspend fun follow(
         heard: Channel<Heard>,
         notes: OneShotNoteCache,
@@ -324,17 +325,30 @@ object RelayGroupReadCommands {
         print: suspend (List<Note>) -> Unit,
     ): String {
         var closed: String? = null
+        val waiting = ArrayList<Note>()
         while (true) {
             // An `auth-required:` close is followed by the REQ again once the relay took our AUTH.
             val refusal = closed
-            val next = if (refusal == null) heard.receive() else withTimeoutOrNull(AUTH_GRACE_MS) { heard.receive() } ?: return refusal
+            val next =
+                heard.tryReceive().getOrNull() ?: run {
+                    if (waiting.isNotEmpty()) {
+                        print(waiting.toList())
+                        waiting.clear()
+                    }
+                    if (refusal == null) heard.receive() else withTimeoutOrNull(AUTH_GRACE_MS) { heard.receive() } ?: return refusal
+                }
             when (next) {
                 is Heard.Serving -> {
                     closed = null
                 }
 
                 is Heard.Closed -> {
-                    if (next.message.startsWith("auth-required")) closed = next.message else return next.message
+                    if (next.message.startsWith("auth-required")) {
+                        closed = next.message
+                    } else {
+                        print(waiting)
+                        return next.message
+                    }
                 }
 
                 is Heard.Message -> {
@@ -348,7 +362,11 @@ object RelayGroupReadCommands {
                             .notes
                             .containsKey(note.idHex)
                     ) {
-                        print(listOf(note))
+                        waiting.add(note)
+                        if (waiting.size >= MAX_WAITING) {
+                            print(waiting.toList())
+                            waiting.clear()
+                        }
                     }
                 }
             }
@@ -518,10 +536,11 @@ object RelayGroupReadCommands {
         people: List<HexKey>,
         names: Boolean,
         timeoutMs: Long,
+        access: OneShotRelayAccess = NoteSupport.access(ctx, skipSilent = true),
     ): RenderContext {
         if (!names || people.isEmpty()) return RenderContext.EMPTY
         return try {
-            ProfileLoader.renderContext(NoteSupport.access(ctx), people, fetchMissing = true, timeoutMs = minOf(timeoutMs, NAME_TIMEOUT_MS))
+            ProfileLoader.renderContext(access, people, fetchMissing = true, timeoutMs = minOf(timeoutMs, NAME_TIMEOUT_MS))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -568,6 +587,7 @@ object RelayGroupReadCommands {
 
     private const val DIRECTORY_LIMIT = 500
     private const val DEFAULT_TIMEOUT_MS = 8_000L
+    private const val MAX_WAITING = 50
     private const val NAME_TIMEOUT_MS = 5_000L
     private const val AUTH_GRACE_MS = 10_000L
     private val ROSTER = setOf("member_count", "admins", "members", "member_profiles", "roles")

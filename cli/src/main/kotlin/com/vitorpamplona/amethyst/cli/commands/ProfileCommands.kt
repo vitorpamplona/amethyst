@@ -29,7 +29,6 @@ import com.vitorpamplona.amethyst.commons.actions.ProfileActions
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.quartz.experimental.clink.pointers.ClinkPointerParser
 import com.vitorpamplona.quartz.experimental.clink.pointers.NOffer
-import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -212,7 +211,6 @@ object ProfileCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val me = ctx.identity.pubKeyHex
-            val reads = ctx.outboxRelays().ifEmpty { ctx.bootstrapRelays() }
             val notes = OneShotNoteCache(NoteSupport.access(ctx), timeoutSecs * 1000)
             // Where the app's profile screen sends both events (sendLiterallyEverywhere).
             val targets = NoteSupport.planner(ctx, notes).computeEverywhereRelays()
@@ -222,17 +220,17 @@ object ProfileCommands {
             var metadata: MetadataEvent? = null
             var latestMetadata: MetadataEvent? = null
             if (!fields.isEmpty()) {
-                latestMetadata = newest(ctx.latestReplaceable(me, MetadataEvent.KIND) as? MetadataEvent, fetchLatest<MetadataEvent>(ctx, me, MetadataEvent.KIND, reads, timeoutSecs * 1000))
+                val read = OwnLists.read<MetadataEvent>(ctx, MetadataEvent.KIND, timeoutSecs * 1000)
+                if (read.unknown) return read.refuse("profile (kind 0)")
+                latestMetadata = read.latest
                 metadata = ctx.signer.sign(ProfileActions.metadata(latestMetadata, fields))
             }
             var identities: ExternalIdentitiesEvent? = null
             var latestIdentities: ExternalIdentitiesEvent? = null
             if (identitiesTouched) {
-                latestIdentities =
-                    newest(
-                        ctx.latestReplaceable(me, ExternalIdentitiesEvent.KIND) as? ExternalIdentitiesEvent,
-                        fetchLatest<ExternalIdentitiesEvent>(ctx, me, ExternalIdentitiesEvent.KIND, reads, timeoutSecs * 1000),
-                    )
+                val read = OwnLists.read<ExternalIdentitiesEvent>(ctx, ExternalIdentitiesEvent.KIND, timeoutSecs * 1000)
+                if (read.unknown) return read.refuse("list of external identities (kind 10011)")
+                latestIdentities = read.latest
                 identities = ctx.signer.sign(ProfileActions.identities(latestIdentities, twitter, mastodon, github))
             }
 
@@ -267,24 +265,6 @@ object ProfileCommands {
     ): PictureMeta {
         require(!url.isNullOrBlank()) { "--$which-meta needs --$which URL" }
         return PictureMeta.parse(NotePostFlags.parseImeta("$url $props"))
-    }
-
-    private fun <T : Event> newest(vararg events: T?): T? = events.filterNotNull().maxByOrNull { it.createdAt }
-
-    private suspend inline fun <reified T : Event> fetchLatest(
-        ctx: Context,
-        pubKey: HexKey,
-        kind: Int,
-        relays: Set<NormalizedRelayUrl>,
-        timeoutMs: Long,
-    ): T? {
-        if (relays.isEmpty()) return null
-        val filter = Filter(kinds = listOf(kind), authors = listOf(pubKey), limit = 1)
-        return ctx
-            .drain(relays.associateWith { listOf(filter) }, timeoutMs)
-            .mapNotNull { (_, ev) -> ev as? T }
-            .filter { it.pubKey == pubKey }
-            .maxByOrNull { it.createdAt }
     }
 
     /**

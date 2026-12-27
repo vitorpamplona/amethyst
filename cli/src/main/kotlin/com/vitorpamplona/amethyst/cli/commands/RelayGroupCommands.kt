@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.newRelayGroupId
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupAddress
+import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupLeaveAnswer
 import com.vitorpamplona.amethyst.commons.model.relayGroupCreateTemplates
 import com.vitorpamplona.amethyst.commons.model.relayGroupDeleteTemplate
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
@@ -87,7 +88,8 @@ object RelayGroupCommands {
         |    [--handle H] [--mentionable]             Buzz group: its @handle, and let people mention it
         |  relaygroup join ADDR [--code CODE]         request to join (kind 9021); an invite
         |    [--reason R]                              code in the address is used too
-        |  relaygroup leave ADDR                      leave (kind 9022)
+        |  relaygroup leave ADDR                      leave (kind 9022) and drop it from your list,
+        |                                             also when the relay is gone (exit 124)
         |  relaygroup message ADDR [TEXT…|-]          post a kind-9 chat to the group, as the app
         |    [--reply-to EVENT] [--cw REASON]         does: previous refs, mentions, q, custom
         |    [--expiration TS] [--timeout S]          emoji; --reply-to answers a group message.
@@ -370,8 +372,10 @@ object RelayGroupCommands {
     }
 
     /**
-     * `relaygroup leave ADDRESS`: publishes the 9022 leave request to the
-     * host relay AND removes the group from the caller's kind-10009 list.
+     * `relaygroup leave ADDRESS`: publishes the 9022 leave request to the host relay AND removes the
+     * group from the caller's kind-10009 list, also when the relay is gone or says they are no
+     * member ([RelayGroupLeaveAnswer]). A relay that never answered still ends in `timeout` (exit
+     * 124), after the result: whether the user left the group there is not known.
      */
     private suspend fun leave(
         dataDir: DataDir,
@@ -386,10 +390,21 @@ object RelayGroupCommands {
             return group.on(ctx) { target ->
                 val signed = ctx.signer.sign(GroupLeaveRequestEvent.build(target.id))
                 val ack = ctx.publish(signed, setOf(target.relay))
-                RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
+                val answer = RelayGroupLeaveAnswer.of(ack.values)
+                if (!answer.leavesTheList) RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
                 val listed = updateGroupList(ctx, target.relay, target.id, add = false)
-                Output.emit(target.fields() + mapOf("published" to ack.values.any { it.accepted }, "pending" to ack.isPendingRequest()) + listed.fields())
-                0
+                Output.emit(
+                    target.fields() +
+                        mapOf(
+                            "published" to (answer == RelayGroupLeaveAnswer.ACCEPTED),
+                            "pending" to ack.isPendingRequest(),
+                            "answer" to answer.name.lowercase(),
+                            "removed_from_list" to listed.listed,
+                        ) + listed.fields() + RawEventSupport.ackFields(ack),
+                )
+                if (answer != RelayGroupLeaveAnswer.UNREACHABLE) return 0
+                val list = if (listed.listed) "the group was removed from your list" else "your group list was not changed"
+                Output.error("timeout", "${target.relay.url} did not answer the leave request, so you may still be a member there; $list", mapOf("event_id" to signed.id))
             }
         }
     }
@@ -524,13 +539,15 @@ private suspend fun updateGroupList(
 
     // Load the current list from BOTH the local store (amy's source of truth —
     // every list we've published/synced is here) and a fresh relay drain, then
-    // take the newest. A drain no relay answered is not "no list": the `create`
+    // take the newest. "Not found" with a relay that did not answer is not "no list": the `create`
     // branch below would then replace the user's entire kind:10009 with just this one group.
-    val list = RelayGroupReadCommands.readGroupList(ctx, outbox, 5_000)
-    val current = list.latest
-    if (current == null && !list.served) {
-        return ListUpdate(false, "none of your outbox relays answered, so your kind-10009 group list was left alone instead of being replaced; run it again to add the group")
+    val list = RelayGroupReadCommands.readGroupList(ctx, 5_000)
+    if (list.unknown) {
+        val why = list.whyNotStarted("group list (kind 10009)")
+        Output.warn(why)
+        return ListUpdate(false, why)
     }
+    val current = list.latest
 
     val tag = GroupTag(groupId, relay.url, null)
     // Public tags, matching the app and the reference NIP-29 clients (membership is

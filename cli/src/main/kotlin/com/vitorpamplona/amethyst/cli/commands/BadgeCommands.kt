@@ -25,8 +25,6 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.badges.actions.BadgeTemplates
-import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip58Badges.accepted.AcceptedBadgeSetEvent
 import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
@@ -39,6 +37,11 @@ import com.vitorpamplona.quartz.nip58Badges.profile.ProfileBadgesEvent
  * `removeAcceptedBadge` publish in the app), sent where the app sends them.
  */
 object BadgeCommands {
+    private const val READ_TIMEOUT_MS = 8_000L
+
+    /** The `d` of the legacy (kind 30008) list of accepted badges; other sets of that kind are not it. */
+    private const val LEGACY_LIST = "profile_badges"
+
     val USAGE: String =
         """
         |amy badge — NIP-58 badges
@@ -123,14 +126,13 @@ object BadgeCommands {
             ctx.prepare()
             val me = ctx.identity.pubKeyHex
             // The current list: the profile badges event, else the legacy accepted-badge set, as the app reads it.
-            val lists =
-                ActionSupport.collect<Event>(
-                    ctx,
-                    args,
-                    Filter(kinds = listOf(ProfileBadgesEvent.KIND, AcceptedBadgeSetEvent.KIND), authors = listOf(me)),
-                )
-            val profile = lists.filterIsInstance<ProfileBadgesEvent>().maxByOrNull { it.createdAt }
-            val legacy = lists.filterIsInstance<AcceptedBadgeSetEvent>().maxByOrNull { it.createdAt }
+            val relays = RawEventSupport.relayFlag(args)
+            val profileRead = OwnLists.read<ProfileBadgesEvent>(ctx, ProfileBadgesEvent.KIND, READ_TIMEOUT_MS, relays = relays)
+            val profile = profileRead.latest
+            // The profile event wins when there is one, so the legacy set is only read without it.
+            val legacyRead = if (profile == null) OwnLists.read<AcceptedBadgeSetEvent>(ctx, AcceptedBadgeSetEvent.KIND, READ_TIMEOUT_MS, dTag = LEGACY_LIST, relays = relays) else null
+            val legacy = legacyRead?.latest
+            if (legacy == null) listOfNotNull(profileRead, legacyRead).firstOrNull { it.unknown }?.let { return@use it.refuse("list of accepted badges") }
             val current = profile?.acceptedBadges() ?: legacy?.acceptedBadges() ?: emptyList()
             val latest = maxOf(profile?.createdAt ?: 0L, legacy?.createdAt ?: 0L)
             val template =

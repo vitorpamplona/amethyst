@@ -99,35 +99,14 @@ internal object MuteSetSupport {
             .maxByOrNull { it.createdAt }
 
     /**
-     * The account's subscription list as its relays and the local store hold it. [list] null with
-     * [known] true means the account has none; with [known] false nobody could say, and a write
-     * must not start a new list over one it could not see. When no relay answers but the store
-     * holds a version from an earlier run, an edit builds on that one, as the app builds on its
-     * saved copy.
-     */
-    class SubscriptionListRead(
-        val list: SubscribedMuteSetsListEvent?,
-        val known: Boolean,
-    )
-
-    const val LIST_NOT_KNOWN = "no relay of your relay list answered for your subscription list"
-
-    /**
-     * Reads the list from the account's own write relays ([Context.ownWriteRelays], which looks
-     * for the account's relay list first on a fresh machine). Not the outbox fallback: a default
-     * relay answering "none" says nothing about the relays the account writes to.
+     * The account's subscription list as its outbox relays and the local store hold it. When a relay
+     * does not answer but the store holds a version from an earlier run, an edit builds on that one,
+     * as the app builds on its saved copy.
      */
     suspend fun fetchSubscriptionList(
         ctx: Context,
         timeoutMs: Long,
-    ): SubscriptionListRead {
-        val self = ctx.identity.pubKeyHex
-        val filter = Filter(kinds = listOf(SubscribedMuteSetsListEvent.KIND), authors = listOf(self), limit = 1)
-        val relays = ctx.ownWriteRelays()
-        val answered = relays.isNotEmpty() && ctx.drainResult(relays.associateWith { listOf(filter) }, timeoutMs).anyRelayServed
-        val list = ctx.latestReplaceable(self, SubscribedMuteSetsListEvent.KIND) as? SubscribedMuteSetsListEvent
-        return SubscriptionListRead(list, known = list != null || answered)
-    }
+    ): OwnListRead<SubscribedMuteSetsListEvent> = OwnLists.read(ctx, SubscribedMuteSetsListEvent.KIND, timeoutMs)
 
     /** The subscription entries in the app's order, or null when the private part cannot be decrypted. */
     suspend fun entries(

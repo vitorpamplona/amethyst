@@ -468,7 +468,7 @@ URL) **or** a raw `http(s)` clone URL. This is the git-object read side of
 |---|---|
 | `amy podcast metadata --title T --image URL --description D [--author USER[:ROLE],…] [--website URL[,URL]] [--relay URL[,URL]]` | Publish kind:10154 show metadata (replaceable). `--author` names the people behind the show (`host`, `cohost`, `editor`; repeatable); each confirms it by listing the show in a podcast list of their own. |
 | `amy podcast publish --title T --description D --audio URL[,URL] [--audio-type MIME] [--image URL] [--content MD] [--relay URL[,URL]]` | Publish a kind:54 episode. |
-| `amy podcast list [USER…\|-] [--limit N] [--relay URL[,URL] \| --also-relay URL[,URL]] [--timeout S]` | Shows by these people (default: you): the ones their own key publishes, and those they are an author of (listed in their kind 10064 or 10164, and naming them back), with each show's newest episodes and show notes. An author the show names but who doesn't confirm it is `verified: false`. Read from each show's own NIP-65 relays and the relays in the code; `--relay` reads only there, `--also-relay` there too. |
+| `amy podcast list [USER…\|-] [--limit N] [--relay URL[,URL] \| --also-relay URL[,URL]] [--timeout S]` | Shows by these people (default: you): the ones their own key publishes, and those they are an author of (listed in their kind 10064 or 10164, and naming them back), with each show's newest episodes and show notes. An author the show names but who doesn't confirm it is `verified: false`. Read from each show's own NIP-65 relays and the relays in the code; `--relay` reads only there, `--also-relay` there too. A relay that lets `--timeout` pass is not asked again in the same run. |
 | `amy podcast info [USER…\|-]` | The shows without their episodes. |
 | `amy podcast play USER\|NEVENT\|NOTE… [ID-PREFIX] [--player CMD] [--print-url]` | Play a show's newest episode, or the one whose id starts with ID-PREFIX, in mpv, vlc, ffplay or what the system opens it with; `--player` names another, with its arguments, started without a shell. `--print-url` prints the audio URL and starts nothing. Several shows under one person: `ambiguous_podcast`, which lists them. |
 
@@ -619,11 +619,11 @@ relays first; amy keeps no saved copy. SET is your set's `d` tag, or any set as
 | `amy muteset unsubscribe SET` | Remove every entry for the set, public or private: `{address, naddr, changed, based_on}`. |
 
 Writes add `event_id`, `created_at`, `published_to` and `rejected_by`. Subscribing
-and unsubscribing need your list's current version: when no relay answers and the
-local store has none, nothing is signed and the verb fails with `no_relay_served`
-(exit 1), so a list amy could not see is never replaced by a new one. The list is read
-from the write relays of your own relay list (looked up first on a fresh machine), not
-from the default relays amy falls back to: a default relay's "none" proves nothing.
+and unsubscribing need your list's current version: when it isn't found and any relay of
+your outbox did not answer, nothing is signed and the verb fails with `no_relay_served`
+(exit 1), so a list amy could not see is never replaced by a new one. The outbox is that
+of your own relay list, looked up first on a fresh machine; amy's default relays stand in
+only when a relay answered that you have none.
 
 ### Cashu wallet (NIP-60 / NIP-61)
 
@@ -752,7 +752,7 @@ and in memory unless told otherwise. It needs no account and never makes one:
 | `amy trust sync [--update\|--full\|--redownload] [--observer USER] [--min-score N] [--timeout SECS]` | The consumer side of NIP-85, as the apps keep it: download your `30382:rank` provider's cards into a local index (`~/.amy/<account>/wot/`, the apps' file format), checking every signature. Without a flag it runs whatever is due: the first download, a small update, or the weekly NIP-77 full check. `--observer` syncs another user's network, read-only. `--min-score` is 0..100 (default 5; amy does not read the apps' synced setting yet). `--timeout` bounds the kind:10040 lookup, not the download. Progress on stderr; `entries`, `passing`, `received`, `invalid`, `elapsed_ms` on stdout. `undecryptable` when the private part of your list cannot be read. |
 | `amy trust status [--observer USER] [--min-score N]` | The local index with no network: provider, entries, how many pass the minimum score, last update and full check, what is due (`due`: `update`, `full_check`, `download` or null), file sizes, load time. |
 | `amy trust check USER… [--observer USER] [--min-score N] [--timeout SECS]` | Known or stranger, and why (`self`, `follow`, `trusted`, `below_min_score`, `not_in_network`, `no_network`): the rule behind the DM tabs, Curated notifications and collapsed replies, plus rank, followers and hops. |
-| `amy trust setup brainstorm [--private] [--timeout SECS]` | Brainstorm's guided sign-up (challenge login, score request), then publishes the kind:10040 rows Brainstorm serves you with (`rows`: rank, followers, hops, …), replacing rows of the same names and keeping every other entry. `provider` is the service key, `onboarding` the provider id. Refuses (`timeout`) when no relay answers for your current list, rather than overwrite it. Any other provider: `amy graperank register`. |
+| `amy trust setup brainstorm [--private] [--timeout SECS]` | Brainstorm's guided sign-up (challenge login, score request), then publishes the kind:10040 rows Brainstorm serves you with (`rows`: rank, followers, hops, …), replacing rows of the same names and keeping every other entry. `provider` is the service key, `onboarding` the provider id. Refuses (`timeout`) when your current list isn't found and a relay of your outbox did not answer, rather than overwrite it. Any other provider: `amy graperank register`. |
 | `amy trust copy USER [--private] [--timeout SECS]` | Copies USER's public kind:10040 rows into yours (same-name rows and the old score provider replaced), so the network shows as USER sees it. `amy trust copy _@brainstorm.world` is Brainstorm's default view. |
 | `amy fof get USER` | Follows-of-follows social proof: how many accounts you follow also follow USER. Single-hop, cheap — **not** the computed web of trust (that's `graperank`). Read from the local store; run `fof sync` first to freshen it. |
 | `amy fof list [--threshold N] [--limit N]` | Rank accounts by that social-proof score — who's most-followed inside your network (discovery). Defaults: `--threshold 1`, `--limit 50`. |
@@ -761,12 +761,15 @@ and in memory unless told otherwise. It needs no account and never makes one:
 `--edit` (`notes post`, `notes reply`, `relaygroup topic-post`, `relaygroup topic-comment`) opens your own
 editor on a private temporary file. It needs a terminal, refuses `--json`, and is never started unless you
 ask for it. The variable is split into a program and its arguments (quotes work: `EDITOR="code --wait"`)
-and run without a shell. An empty or unchanged file, or an editor that fails, posts nothing (`aborted`,
-exit 1).
+and run without a shell. It opens last, once the account, the group, the note you answer and every name in
+the flags were found. An empty or unchanged file, or an editor that fails, posts nothing (`aborted`, exit 1).
+When something fails after you wrote (a relay is down, `--pow-timeout` ran out, Ctrl-C) and after a
+`--dry-run`, the file is kept, still readable by you alone, and its path is printed: post it with `--file`.
 
 A user or event code in a note's text becomes a mention wherever it stands as a word of its own, `(npub1…)`
 and `npub1…,` included, and is left alone inside a link, a path or a code span. A private key (`nsec1…`)
-is never published: it is replaced by its public one.
+is never published: in the text, a title, a subject, a content warning, a poll option or a `--tag`, it is
+replaced by its public one, which `--dry-run` shows.
 
 #### GrapeRank scores are persisted locally, then published (NIP-85)
 
@@ -887,13 +890,13 @@ ADDR is a group's address, in any form people share: `RELAY GID` (two words, or 
 | Command | What it does |
 |---|---|
 | `amy relaygroup list` | Your joined groups, from your kind:10009 list (public + private). |
-| `amy relaygroup browse RELAY` | Every group a relay hosts (its 39000-39003 directory). |
+| `amy relaygroup browse RELAY` | Every group a relay hosts (its 39000-39003 directory). `verified` is true only when the relay signed what is listed; `unverified_dropped` counts the 39000s left out because it didn't, and with none left `verified` is false. A relay that sends groups but not its NIP-11 document is an error (`fetch_failed`, `reason: no_relay_info`): nothing tells its groups from made-up ones. |
 | `amy relaygroup info ADDR [--no-profiles] [--timeout S]` | A group's settings (`private`, `closed`, `restricted`, `hidden`, `livekit`, `supported_kinds`, `parent`, `children`, …), admins with their roles, members and the roles the relay defines, with people's names. Works without an account. Only what the relay itself signed counts; when that can't be told (no `self` in its NIP-11), `verified` is false. A read that failed or was cut short is an error, never an empty group. On Buzz also `channel_type`, `join_role`, `admin_adds`, `labels`, a group's `handle` and `mentionable`, the `membership_authority` its 39000 names (NIP-MA; on a relay advertising `buzz-membership-authority`, `members` is then that key's well-formed 39002, not the relay's), and the `guests` and `writers` of its 39002. |
 | `amy relaygroup members\|admins\|roles ADDR` | That part of `info` alone. |
 | `amy relaygroup create RELAY [GID \| --id GID] [--name X] [--about A] [--picture URL] [--banner URL] [--parent GID] [--private] [--closed] [--hidden] [--restricted] [--unlisted] [--forum\|--group] [--admin-adds] [--handle H] [--mentionable]` | Create a group (publishes 9007 + 9002, built as the app builds them); prints the new `group_id`. GID chooses the id (`--name` is then optional); a refused 9007 stops there, so an existing group is not renamed. `--parent` nests it under a subgroup-capable relay's group. On a Buzz relay (its NIP-11 `software` is Buzz) the id is a UUID, the 9007 carries the name, visibility and channel type (`--forum`; `--group` for a Buzz group, a list of people that takes no posts, on relays advertising `buzz-groups`; else stream), and `--admin-adds` turns on admin-only adds (only owners and admins add people; relays advertising `buzz-admin-adds`). A group has admin-only adds on unless an edit turns them off; `--handle` sets the `@handle` people mention it by (else the relay derives one from the name) and `--mentionable` lets them (buzz #10472). A refused 9007 exits `rejected` with the relay's reason. |
-| `amy relaygroup join ADDR [--code CODE]` | Request to join (9021) and add it to your kind:10009 list. `pending` is true when the relay stored it for the channel's membership authority to decide (NIP-MA's `pending:` OK); the same field is on `leave`, `put-user` and `remove-user`. |
+| `amy relaygroup join ADDR [--code CODE]` | Request to join (9021) and add it to your kind:10009 list (`listed`; `list_note` says why when it isn't: a list is only started when every relay of your outbox answered that you have none). `pending` is true when the relay stored it for the channel's membership authority to decide (NIP-MA's `pending:` OK); the same field is on `leave`, `put-user` and `remove-user`. |
 | `amy relaygroup join naddr1…[?invite=CODE]` | An invite code in the address becomes the join `code`. |
-| `amy relaygroup leave ADDR` | Leave (9022) and drop it from your kind:10009 list. |
+| `amy relaygroup leave ADDR` | Leave (9022) and drop it from your kind:10009 list. `answer` says what the group's relay did: `accepted`, `not_a_member` (it says you aren't in it, or has no such group), or `unreachable`. All three drop the group from the list (`removed_from_list`); an unreachable relay also ends in `timeout` (exit 124, after the result), since you may still be a member there. Any other refusal is `rejected` and changes nothing. |
 | `amy relaygroup message ADDR [TEXT…\|-] [--file PATH] [--reply-to ID] [--cw REASON] [--expiration TS] [--pow BITS [--pow-timeout SECS]] [--timeout S]` | Post a chat message (every word counts; without a text, stdin) as the app's composer does (`tagChannelMessage` + `channelMessageTemplate`): kind 9 with `h`, `previous` refs to the group's recent messages (read from the host), `p` for everyone cited, `q` for cited notes and the reply target, your selected packs' custom emoji; on a Buzz relay, Buzz's own kind 9. Prints the signed `tags` and `pow`; mined at the account's PoW difficulty when `public_chat` is on (`--pow` overrides, `0` for none). |
 | `amy relaygroup messages ADDR [--limit N] [--until TS] [--follow] [--no-profiles] [--timeout S]` | The group's newest messages, oldest first, read with the app's open-chat filters (timeline + `#h` deletions/reactions) into the app's channel model, paged past a relay's per-REQ cap; deleted ones are left out (default `--limit 50`). Each has its `author_name`. A read cut short still prints what came, with `incomplete: true`, and exits 1. `--follow` prints one message per line and then the new ones as they arrive, each once, until `--timeout` or Ctrl-C. Works without an account. |
 | `amy relaygroup topics ADDR [--limit N] [--until TS] [--no-profiles] [--timeout S]` | The group's forum: its kind-11 topics (NIP-7D), newest first, with title and author. Works without an account. |
@@ -1415,6 +1418,12 @@ the exit code**: `bad_args` → 2, `timeout` → 124, every other code → 1.
 | 2 | bad arguments — **any** `bad_args`, including unknown flags and malformed values |
 | 124 | timed out — `await` verbs, `pow mine`, offer/debit round-trips |
 | 141 | nobody reads stdout any more (`amy subscribe \| head -1`); no error is printed |
+
+A verb that edits a list of yours (`follow`, `profile edit`, `bookmark`, `pin`, `badge accept`,
+`emoji use`, `payment-targets`, `app recommend`, `trust setup`/`copy`, `graperank register`, the group list)
+starts a new one only when **every** relay of your outbox answered that it holds none, for a new version
+replaces the old one everywhere. Otherwise it writes nothing: `fetch_failed` (`timeout` for the trust
+verbs) with the relays under `unanswered`. Run it again, or `amy relay remove` a relay that is gone for good.
 
 Notable error codes (the full canonical list is in
 [DEVELOPMENT.md](./DEVELOPMENT.md)):
