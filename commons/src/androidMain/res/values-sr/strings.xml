@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address_hint">Pretražite ili unesite adresu</string>
+    <string name="napplet_untitled">nApplet bez naslova</string>
+    <string name="browser_file_chooser_title">Izaberite datoteku</string>
+    <string name="browser_file_chooser_unavailable">Nema aplikacije za izbor datoteke</string>
+    <string name="browser_link_copied">Link je kopiran</string>
+    <string name="browser_no_other_browser">Nijedan drugi pregledač nije instaliran</string>
+    <string name="browser_download_started">Preuzimanje: %1$s…</string>
+    <string name="browser_download_saved">%1$s je sačuvano u Preuzimanjima</string>
+    <string name="browser_download_failed">Preuzimanje nije uspelo: %1$s</string>
+    <string name="browser_share_chooser">Podeli</string>
+    <string name="browser_site_data_cleared">Podaci sajta su obrisani</string>
+    <string name="browser_fullscreen_notice">%1$s je preko celog ekrana. Za izlaz prevucite od ivice ili pritisnite Nazad.</string>
+    <string name="browser_permission_camera">Koristi vašu kameru</string>
+    <string name="browser_permission_microphone">Koristi vaš mikrofon</string>
+    <string name="browser_permission_location">Zna vašu približnu lokaciju</string>
+    <string name="browser_permission_system_denied">Amethyst nema Android dozvolu za ovo. Dozvolite je u podešavanjima sistema.</string>
+    <string name="browser_permission_ask">Pitaj</string>
+    <string name="browser_permission_allowed">Dozvoljeno</string>
+    <string name="browser_permission_blocked">Blokirano</string>
+    <string name="browser_permission_section">Dozvole sajta</string>
+    <string name="browser_ctx_open_new_window">Otvori u novom prozoru</string>
+    <string name="browser_ctx_copy_link">Kopiraj adresu linka</string>
+    <string name="browser_ctx_share_link">Podeli link</string>
+    <string name="browser_ctx_download_image">Preuzmi sliku</string>
+    <string name="browser_ctx_copy_image_link">Kopiraj adresu slike</string>
+    <string name="browser_home_shortcut_unsupported">Vaš pokretač ne podržava prečice</string>
+    <string name="browser_renderer_gone">Ova stranica je prestala da radi</string>
+    <string name="browser_renderer_gone_reload">Ponovo učitaj</string>
+</resources>

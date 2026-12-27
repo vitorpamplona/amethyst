@@ -452,6 +452,9 @@ private fun RelayGroupRailRow(
         .metadata.stateFlow
         .collectAsStateWithLifecycle()
     val channel = channelState.channel as? RelayGroupChannel ?: baseChannel
+    // Read here, where the channel's state is collected: everything below gets the same channel
+    // instance every time, so it is skipped unless another value it takes changed.
+    val isLive = channel.isLive()
 
     // The warm-up prefetch loads the group's recent kind-9 chats into the channel's note cache and
     // re-emits this flow as they land, so the last-message line, its timestamp, and the activity
@@ -493,6 +496,7 @@ private fun RelayGroupRailRow(
                 }
                 RelayGroupRailRowContent(
                     channel = channel,
+                    isLive = isLive,
                     lastNote = lastNote,
                     messageCount = messageCount,
                     participatingFollows = participatingFollows,
@@ -508,6 +512,7 @@ private fun RelayGroupRailRow(
 @Composable
 private fun RelayGroupRailRowContent(
     channel: RelayGroupChannel,
+    isLive: Boolean,
     lastNote: Note?,
     messageCount: Int,
     participatingFollows: List<HexKey>,
@@ -568,7 +573,7 @@ private fun RelayGroupRailRowContent(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            RelayGroupStatusPill(channel)
+            RelayGroupStatusPill(channel, isLive)
             if (participatingFollows.isNotEmpty()) {
                 CompactFollowFaces(participatingFollows, blockColor, accountViewModel, nav)
             } else if (messageCount > 0) {
@@ -616,14 +621,17 @@ private fun RelayGroupPreviewLine(
 }
 
 /**
- * The top badge on a row's right edge. A live audio room (NIP-53 / LiveKit) wins with a green
- * pulsing "LIVE"; otherwise invite-only, then private. Open groups show nothing here so the row
+ * The top badge on a row's right edge. A LiveKit room with somebody in it ([isLive]) wins with a
+ * green "LIVE"; otherwise invite-only, then private. Open groups show nothing here so the row
  * stays quiet.
  */
 @Composable
-private fun RelayGroupStatusPill(channel: RelayGroupChannel) {
+private fun RelayGroupStatusPill(
+    channel: RelayGroupChannel,
+    isLive: Boolean,
+) {
     when {
-        channel.hasLivekit() -> {
+        isLive -> {
             Surface(shape = RoundedCornerShape(6.dp), color = RelayGroupLiveColor.copy(alpha = 0.16f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">Ungültiges nApplet.</string>
+    <string name="napplet_webview_too_old">Die WebView dieses Geräts ist zu alt, um nApplets sicher auszuführen.</string>
+    <string name="napplet_action_published">„%1$s“ hat in deinem Namen einen Beitrag veröffentlicht</string>
+    <string name="napplet_action_uploaded">„%1$s“ hat eine Datei hochgeladen</string>
+    <string name="napplet_action_paid">„%1$s“ hat eine Zahlung ausgeführt</string>
+    <string name="napplet_unavailable_title">„%1$s“ konnte nicht geladen werden</string>
+    <string name="napplet_unavailable_subtitle">Die Server des Herausgebers sind vielleicht offline, oder du bist nicht verbunden. Du kannst es erneut versuchen.</string>
+    <string name="napplet_unavailable_retry">Erneut versuchen</string>
+    <string name="napplet_console_load_error">Laden fehlgeschlagen (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">Nicht geladen: Tor ist für diese Seite noch nicht verfügbar. Versuche es gleich noch einmal.</string>
+</resources>

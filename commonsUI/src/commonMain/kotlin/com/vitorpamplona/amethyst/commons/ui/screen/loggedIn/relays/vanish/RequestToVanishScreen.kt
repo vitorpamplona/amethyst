@@ -141,6 +141,8 @@ fun RequestToVanishScreen(
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var showConfirmDialog by remember { mutableStateOf(false) }
+    // From Confirm until the signer answers: a remote one can take a minute, and a second tap would send twice.
+    var isSending by remember { mutableStateOf(false) }
 
     val datePickerState =
         rememberDatePickerState(
@@ -301,7 +303,7 @@ fun RequestToVanishScreen(
                 Button(
                     onClick = { showConfirmDialog = true },
                     modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                    enabled = allRelaysSelected || selectedRelayUrls.isNotEmpty(),
+                    enabled = !isSending && (allRelaysSelected || selectedRelayUrls.isNotEmpty()),
                     colors = formDangerButtonColors(),
                 ) {
                     Icon(
@@ -363,18 +365,23 @@ fun RequestToVanishScreen(
             relays = selectedRelayUrls,
             onConfirm = {
                 showConfirmDialog = false
-                if (allRelaysSelected) {
-                    accountViewModel.requestToVanishFromEverywhere(reason, vanishDate)
-                } else {
-                    if (selectedRelayUrls.isNotEmpty()) {
-                        accountViewModel.requestToVanish(selectedRelayUrls, reason, vanishDate)
+                isSending = true
+                // Unsent, the user was told why: the form stays, to try again.
+                val onDone = { sent: Boolean ->
+                    isSending = false
+                    if (sent) {
+                        accountViewModel.toastManager.toast(
+                            Res.string.request_to_vanish,
+                            Res.string.vanish_request_sent,
+                        )
+                        nav.popBack()
                     }
                 }
-                accountViewModel.toastManager.toast(
-                    Res.string.request_to_vanish,
-                    Res.string.vanish_request_sent,
-                )
-                nav.popBack()
+                if (allRelaysSelected) {
+                    accountViewModel.requestToVanishFromEverywhere(reason, vanishDate, onDone)
+                } else {
+                    accountViewModel.requestToVanish(selectedRelayUrls, reason, vanishDate, onDone)
+                }
             },
             onDismiss = { showConfirmDialog = false },
         )

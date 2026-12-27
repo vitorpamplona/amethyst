@@ -124,8 +124,9 @@ fun InvoicePaymentDispatcher(
 @Composable
 private fun PaymentSource.label(): String = if (this is PaymentSource.Cashu) stringRes(Res.string.send_payment_source_cashu_wallet) else name
 
+/** Asks once before money moves, naming the amount and the wallet that pays. */
 @Composable
-private fun ConfirmPaymentDialog(
+internal fun ConfirmPaymentDialog(
     amountSats: Long?,
     sourceName: String,
     onConfirm: () -> Unit,

@@ -27,7 +27,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -40,13 +43,16 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.CenterStart
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.chats.ui.ChatBubbleLayout
 import com.vitorpamplona.amethyst.commons.chats.ui.ChatGroupPosition
+import com.vitorpamplona.amethyst.commons.chats.ui.ChatSystemMessage
 import com.vitorpamplona.amethyst.commons.chats.ui.jumboEmojiCount
 import com.vitorpamplona.amethyst.commons.model.ChatLayoutType
 import com.vitorpamplona.amethyst.commons.model.Note
@@ -56,6 +62,7 @@ import com.vitorpamplona.amethyst.commons.model.privateChats.ChatPreviewText
 import com.vitorpamplona.amethyst.commons.model.privateChats.isSubjectOnlyChatMessage
 import com.vitorpamplona.amethyst.commons.notifications.NotificationContent
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.chat_message_collapsed_timeout
 import com.vitorpamplona.amethyst.commons.resources.chat_preview_hidden
 import com.vitorpamplona.amethyst.commons.ui.components.LocalInlineQuoteRenderer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -84,10 +91,12 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.Re
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.RenderEncryptedMediaV2
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.RenderMarmotAgentItem
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.RenderMarmotEncryptedMedia
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.RenderMarmotSticker
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.RenderRegularTextNote
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.hasEncryptedMediaV2
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.hasMip04Media
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.isBuzzActivityRow
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.isMarmotSticker
 import com.vitorpamplona.amethyst.commons.ui.screen.rememberHiddenWordsMatcher
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ReactionRowZapraiser
@@ -151,7 +160,11 @@ fun ChatroomMessageCompose(
             chatInlineQuoteRenderer(onWantsToReply, onWantsToEditDraft, onScrollToNote)
         }
 
-    val onFound: @Composable () -> Unit = {
+    // A room may collapse a message by default (a Concord Timeout, CORD-04 §8); tapping shows it.
+    val collapseResolver = LocalChatCollapseResolver.current
+    var expandedCollapsed by remember(baseNote.idHex) { mutableStateOf(false) }
+
+    val message: @Composable () -> Unit = {
         WatchBlockAndReport(
             note = baseNote,
             showHiddenWarning = false,
@@ -172,7 +185,12 @@ fun ChatroomMessageCompose(
             }
 
             val event = baseNote.event
-            if (event is ZapReceiptEvent) {
+            if (!innerQuote && !expandedCollapsed && collapseResolver?.invoke(baseNote) == true) {
+                ChatSystemMessage(
+                    text = stringRes(Res.string.chat_message_collapsed_timeout),
+                    onClick = { expandedCollapsed = true },
+                )
+            } else if (event is ZapReceiptEvent) {
                 RenderChatZap(baseNote, accountViewModel, nav)
             } else if (event is LiveActivitiesRaidEvent) {
                 RenderChatRaid(baseNote, accountViewModel, nav)
@@ -219,6 +237,8 @@ fun ChatroomMessageCompose(
             }
         }
     }
+
+    val onFound: @Composable () -> Unit = { HoldMessageRequestMedia(baseNote, accountViewModel, message) }
 
     CompositionLocalProvider(LocalInlineQuoteRenderer provides inlineQuoteRenderer) {
         if (onBlank != null) {
@@ -321,13 +341,18 @@ fun NormalChatNote(
     // room every message repeats the room's own cell, so that geohash is suppressed and doesn't,
     // by itself, force a footer row (see LocalChatSuppressGeohash).
     val suppressGeohash = LocalChatSuppressGeohash.current
-    val footerHasMeta = remember(note.event, suppressGeohash) { chatFooterHasMeta(note, suppressGeohash) }
+    // Keyed on the live pin state too, so a pin or unpin elsewhere adds or drops the footer row.
+    val pinnedHere = note.isPinnedHere()
+    val footerHasMeta = remember(note.event, suppressGeohash, pinnedHere) { chatFooterHasMeta(note, suppressGeohash) || pinnedHere }
 
     // Only mount the reaction/zap chip row when the message actually has engagement.
     // The chips overlap the bubble's bottom edge, so the bubble reserves space beneath
     // the last line of text for them — without this gate every footerless bubble would
     // reserve that space for an empty row, leaving a dead gap under the text.
     val hasEngagement = !innerQuote && hasChatEngagement(note, accountViewModel)
+
+    // A message reported inside its room carries a flag in its footer, wherever it sits in a run.
+    val reportCount = if (innerQuote) 0 else observeRoomReportCount(note, accountViewModel)
 
     // In the OPEN layout someone else's message is bare text, and a message's own blank lines are
     // as tall as the gap to the next message, so nothing but its time shows where it ends. Every
@@ -392,7 +417,7 @@ fun NormalChatNote(
                 null
             },
         footerRow =
-            if (!innerQuote && (showTime || footerHasMeta)) {
+            if (!innerQuote && (showTime || footerHasMeta || reportCount > 0)) {
                 {
                     ChatMessageFooter(
                         note = note,
@@ -400,6 +425,7 @@ fun NormalChatNote(
                         showTime = showTime,
                         accountViewModel = accountViewModel,
                         nav = nav,
+                        reportCount = reportCount,
                     )
                 }
             } else {
@@ -546,6 +572,19 @@ val LocalChatReactOverride = compositionLocalOf<((Note, String) -> Unit)?> { nul
 val LocalChatDisplayNameResolver = compositionLocalOf<((Note) -> String?)?> { null }
 
 /**
+ * Whether a room collapses [Note] by default: a row the reader taps to show, never a removed one.
+ * A Concord channel collapses what a timed-out member posted inside their Timeout (CORD-04 §8).
+ * Null everywhere else.
+ */
+val LocalChatCollapseResolver = compositionLocalOf<((Note) -> Boolean)?> { null }
+
+/**
+ * The title a room shows above a message's body, or null for none. A Concord forum Channel returns
+ * the post's `subject` (CORD-03 §3). Null everywhere else.
+ */
+val LocalChatTitleResolver = compositionLocalOf<((Note) -> String?)?> { null }
+
+/**
  * Whether to draw the author line on the user's OWN (right-aligned) messages. Normally false — in a
  * regular chat your own bubbles carry no name because it's obviously you. A geohash chat sets it true:
  * there you may post under two identities (the anonymous per-cell key or your real account), so the
@@ -560,6 +599,13 @@ val LocalChatShowSelfAuthorName = compositionLocalOf { false }
  * screen, which knows the member count, says it here.
  */
 val LocalChatIsOneOnOne = compositionLocalOf { false }
+
+/**
+ * Whether the conversation is a Marmot group. A kind:9 means different things in different rooms:
+ * White Noise's sticker ([isMarmotSticker]) is a Marmot convention, so a NIP-29 or NIP-C7 kind:9
+ * that happens to carry a `sticker` tag stays a text message.
+ */
+val LocalChatIsMarmotGroup = staticCompositionLocalOf { false }
 
 /**
  * The geohash of the location room currently open, or null outside one. Every message in that room
@@ -681,6 +727,7 @@ fun NoteRow(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
+    val isMarmotGroup = LocalChatIsMarmotGroup.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         when {
             note.event is DraftWrapEvent -> {
@@ -689,6 +736,11 @@ fun NoteRow(
 
             note.event is ChatMessageEncryptedFileHeaderEvent -> {
                 RenderEncryptedFile(note, bgColor, accountViewModel, nav)
+            }
+
+            // White Noise's sticker: no text, an image named by its pack.
+            isMarmotGroup && isMarmotSticker(note.event) -> {
+                RenderMarmotSticker(note)
             }
 
             hasMip04Media(note.event) -> {
@@ -727,23 +779,35 @@ fun NoteRow(
                 // other surfaces).
                 val edit = observeChatEdit(note)
                 val editEvent = edit?.event
-                when {
-                    editEvent is ConcordChatEditEvent -> {
-                        RenderEditedNote(note, edit, canPreview, innerQuote, bgColor, accountViewModel, nav)
+                // A forum post's title (a Concord forum Channel's `subject`, CORD-03 §3) heads its body.
+                val title = LocalChatTitleResolver.current?.invoke(note)
+                Column {
+                    if (title != null) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(bottom = 4.dp),
+                        )
                     }
+                    when {
+                        editEvent is ConcordChatEditEvent -> {
+                            RenderEditedNote(note, edit, canPreview, innerQuote, bgColor, accountViewModel, nav)
+                        }
 
-                    editEvent is StreamMessageEditEvent -> {
-                        RenderBuzzEditedNote(note, edit, canPreview, innerQuote, bgColor, accountViewModel, nav)
-                    }
+                        editEvent is StreamMessageEditEvent -> {
+                            RenderBuzzEditedNote(note, edit, canPreview, innerQuote, bgColor, accountViewModel, nav)
+                        }
 
-                    // A Marmot edit is a plain inner app event, not a typed
-                    // class, so it is matched on its kind rather than its type.
-                    editEvent != null && editEvent.kind == MarmotAppEvent.KIND_EDIT -> {
-                        RenderEditedNote(note, edit, canPreview, innerQuote, bgColor, accountViewModel, nav)
-                    }
+                        // A Marmot edit is a plain inner app event, not a typed
+                        // class, so it is matched on its kind rather than its type.
+                        editEvent != null && editEvent.kind == MarmotAppEvent.KIND_EDIT -> {
+                            RenderEditedNote(note, edit, canPreview, innerQuote, bgColor, accountViewModel, nav)
+                        }
 
-                    else -> {
-                        RenderRegularTextNote(note, canPreview, innerQuote, bgColor, accountViewModel, nav)
+                        else -> {
+                            RenderRegularTextNote(note, canPreview, innerQuote, bgColor, accountViewModel, nav)
+                        }
                     }
                 }
             }

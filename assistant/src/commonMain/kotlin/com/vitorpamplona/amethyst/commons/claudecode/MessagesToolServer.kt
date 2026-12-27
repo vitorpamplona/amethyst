@@ -53,6 +53,7 @@ import com.vitorpamplona.amethyst.commons.model.navigation.uri.uriToRoute
 import com.vitorpamplona.amethyst.commons.model.newRelayGroupId
 import com.vitorpamplona.amethyst.commons.model.nip28PublicChats.PublicChatChannel
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.service.pow.PoWReplay
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
@@ -800,6 +801,8 @@ class MessagesToolServer(
         val message = tagger.message
         return when (dmProtocolOf(id, reply)) {
             DmProtocol.NIP04 -> {
+                // Encrypted here, before the signer could see a private key in it.
+                account.signer.refuseSecretKey(message)
                 val other = id.users.first()
                 val template =
                     EncryptedDmEvent.build(
@@ -816,25 +819,28 @@ class MessagesToolServer(
                 if (!account.chatFeedToggles.isEnabled(ChatFeedType.NIP17)) {
                     return HostToolResult("Not sent: NIP-17 messages are turned off in the app's Messages settings. The user can turn them on there.", isError = true)
                 }
-                loadDmRelays(id.users)
-                val hint = reply?.toEventHint<BaseDMGroupEvent>()
-                val template =
-                    if (hint != null) {
-                        ChatMessageEvent.reply(message, hint) { common(message, emptyList()) }
-                    } else {
-                        ChatMessageEvent.build(message, key.users.map { account.cache.getOrCreateUser(it).toPTag() }) { common(message, emptyList()) }
-                    }
-                account.sendNip17PrivateMessage(template)
-                val unreachable = unreachableIn(id.users)
-                val warning =
-                    if (unreachable.isEmpty()) {
-                        ""
-                    } else {
-                        " But no relay is known for " + unreachable.joinToString { account.cache.getOrCreateUser(it).toBestDisplayName() } +
-                            ", so it may not reach them; the chat shows whether it was delivered."
-                    }
-                val mined = if (account.powDifficultyFor(GiftWrapEvent.KIND) != null) " It goes out once its proof of work is mined." else ""
-                HostToolResult("Sent to ${titleOf(id)} over NIP-17 (private).$mined$warning")
+                // No screen may be showing them: hold them, or the relay lists just loaded can be gone by the send.
+                account.cache.holding(account.cache.load(id.users)) {
+                    loadDmRelays(id.users)
+                    val hint = reply?.toEventHint<BaseDMGroupEvent>()
+                    val template =
+                        if (hint != null) {
+                            ChatMessageEvent.reply(message, hint) { common(message, emptyList()) }
+                        } else {
+                            ChatMessageEvent.build(message, key.users.map { account.cache.getOrCreateUser(it).toPTag() }) { common(message, emptyList()) }
+                        }
+                    account.sendNip17PrivateMessage(template)
+                    val unreachable = unreachableIn(id.users)
+                    val warning =
+                        if (unreachable.isEmpty()) {
+                            ""
+                        } else {
+                            " But no relay is known for " + unreachable.joinToString { account.cache.getOrCreateUser(it).toBestDisplayName() } +
+                                ", so it may not reach them; the chat shows whether it was delivered."
+                        }
+                    val mined = if (account.powDifficultyFor(GiftWrapEvent.KIND) != null) " It goes out once its proof of work is mined." else ""
+                    HostToolResult("Sent to ${titleOf(id)} over NIP-17 (private).$mined$warning")
+                }
             }
         }
     }
@@ -933,6 +939,7 @@ class MessagesToolServer(
         val reply = replyId?.let { hex -> room.all().firstOrNull { it.envelope.id == hex } ?: return HostToolResult(NOT_IN_CONVERSATION, isError = true) }
         return try {
             // What the group screen's send button does (CordnGroupChatScreen's trySend).
+            account.signer.refuseSecretKey(text)
             room.add(manager.post(gid = id.gid, content = text, replyTo = reply?.let { CordnMessageReferences.Target.of(it.envelope) }))
             HostToolResult("Sent to ${titleOf(id)} (cordn, end-to-end encrypted).")
         } catch (e: CancellationException) {

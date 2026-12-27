@@ -125,16 +125,12 @@ class AssistantComposerState(
 
     fun onMessageChanged() {
         if (!message.selection.collapsed) return
-        val word = message.currentWord()
-        if (word.startsWith("@")) {
-            userSuggestions.processCurrentWord(word)
-        } else {
-            userSuggestions.reset()
-        }
+        // A query may span words ("@Lab Owner") while a suggested name still holds them.
+        userSuggestions.processMentionIn(message)
     }
 
     fun autocompleteWithUser(user: User) {
-        userSuggestions.replaceCurrentWord(message, message.currentWord(), user, forceNostrUri = true)
+        userSuggestions.replaceCurrentWord(message, userSuggestions.mentionQueryIn(message) ?: message.currentWord(), user, forceNostrUri = true)
         userSuggestions.reset()
     }
 
@@ -235,8 +231,8 @@ fun AssistantComposer(
             state = composer.message,
             onTextChanged = { composer.onMessageChanged() },
             // A picture pasted, or sent from the keyboard's sticker and GIF panel.
-            onContentReceived = { uri, mimeType ->
-                composer.pick(listOf(SelectedMedia(uri, mimeType ?: accountViewModel.mediaUploader.mimeType(uri))))
+            onContentReceived = { received ->
+                composer.pick(received.map { SelectedMedia(it.uri, it.mimeType ?: accountViewModel.mediaUploader.mimeType(it.uri)) })
             },
             inputTransformation = MentionPreservingInputTransformation,
             keyboardOptions = PostKeyboard,

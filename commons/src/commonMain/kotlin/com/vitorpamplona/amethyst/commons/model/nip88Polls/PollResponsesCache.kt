@@ -174,8 +174,9 @@ class PollResponsesCache : UserDependencies {
                 if (note in allResponses) return this
 
                 val withNote = allResponses.adding(note)
-                // A room that counts a poll as a whole (a Marmot group: marmot-kmp's tally) recounts.
-                if (policy?.rule?.talliesAsWhole == true) return byRoomTally(withNote, policy)
+                // A room that counts a poll as a whole (a Marmot group: marmot-kmp's tally) recounts
+                // the one voter this response can change.
+                if (policy?.rule?.talliesAsWhole == true) return byRoomAdd(note, withNote, policy)
                 val event =
                     note.event as? PollResponseEvent
                         ?: return ResponseTally(withNote, policy, votes, tally, countedVoters, lateVotes, backdatedVotes)
@@ -224,6 +225,52 @@ class PollResponsesCache : UserDependencies {
                 }
 
                 return ResponseTally(withNote, policy, votes.putting(author, event), newTally, newVoters, lateVotes, backdatedVotes)
+            }
+
+            /**
+             * [byRoomTally] after [note] joins [withNote], recounting only its author: a response
+             * changes nobody else's vote, so the other voters' responses are not re-sorted or
+             * re-parsed on each arrival.
+             */
+            private fun byRoomAdd(
+                note: Note,
+                withNote: PersistentSet<Note>,
+                policy: PollTallyPolicy,
+            ): ResponseTally {
+                val event =
+                    note.event as? PollResponseEvent
+                        ?: return ResponseTally(withNote, policy, votes, tally, countedVoters, lateVotes, backdatedVotes)
+                var late = lateVotes
+                var backdated = backdatedVotes
+                when {
+                    policy.isAfterWindow(event.createdAt) -> late++
+                    policy.isBeforeWindow(event.createdAt) -> backdated++
+                }
+                val author = note.author ?: return ResponseTally(withNote, policy, votes, tally, countedVoters, late, backdated)
+                val voter = event.pubKey
+                val theirs = ArrayList<PollResponseEvent>()
+                withNote.forEach { other ->
+                    val response = other.event as? PollResponseEvent ?: return@forEach
+                    if (response.pubKey == voter) theirs.add(response)
+                }
+                val counted = checkNotNull(policy.rule).tally(theirs).orEmpty()[voter]
+
+                var newVotes = votes
+                var newTally = tally
+                var newVoters = countedVoters
+                votes[author]?.let { current ->
+                    val (t, v) = withVoteRemoved(author, current)
+                    newTally = t
+                    newVoters = v
+                    newVotes = newVotes.removing(author)
+                }
+                if (counted != null) {
+                    val (vote, codes) = counted
+                    newVotes = newVotes.putting(author, vote)
+                    if (codes.isNotEmpty()) newVoters = newVoters.adding(author)
+                    codes.forEach { code -> newTally = newTally.putting(code, (newTally[code] ?: persistentSetOf()).adding(author)) }
+                }
+                return ResponseTally(withNote, policy, newVotes, newTally, newVoters, late, backdated)
             }
 
             /**

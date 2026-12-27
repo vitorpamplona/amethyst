@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.appupdate
 
+import com.vitorpamplona.amethyst.commons.account.startup.LocalOnlyNetwork
 import com.vitorpamplona.amethyst.commons.defaults.DefaultIndexerRelayList
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.release.tags.AppIdTag
@@ -69,7 +70,8 @@ class Nip82UpdateSource(
         currentVersion: String,
         target: UpdateTarget,
     ): AvailableUpdate? {
-        val known = relays.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }.distinct()
+        // A local-only run ([LocalOnlyNetwork]) asks no public relay, so it checks for no update.
+        val known = relays.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }.filter { LocalOnlyNetwork.allowsRelay(it) }.distinct()
         if (known.isEmpty()) return null
 
         val relayListFilter = Filter(kinds = listOf(AdvertisedRelayListEvent.KIND), authors = listOf(publisher), limit = 1)
@@ -88,12 +90,12 @@ class Nip82UpdateSource(
         // The indexers only when the fixed relays don't carry the publisher's list.
         var relayList = newestRelayList(first.events)
         if (relayList == null) {
-            val index = indexRelays.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }.filter { it !in known }.distinct()
+            val index = indexRelays.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }.filter { it !in known && LocalOnlyNetwork.allowsRelay(it) }.distinct()
             if (index.isNotEmpty()) relayList = newestRelayList(fetch(index.associateWith { listOf(relayListFilter) }).events)
         }
 
         val outbox = relayList?.dialableWriteRelays().orEmpty()
-        val unasked = outbox.filter { it !in known }.distinct()
+        val unasked = outbox.filter { it !in known && LocalOnlyNetwork.allowsRelay(it) }.distinct()
         if (unasked.isNotEmpty()) rounds += fetch(unasked.associateWith { listOf(releaseFilter) })
         rounds.failIfNobodyServed()
 

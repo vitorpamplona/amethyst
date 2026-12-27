@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address_hint">Qidiring yoki manzil kiriting</string>
+    <string name="napplet_untitled">Nomsiz nApplet</string>
+    <string name="browser_file_chooser_title">Fayl tanlang</string>
+    <string name="browser_file_chooser_unavailable">Fayl tanlash uchun ilova yo\'q</string>
+    <string name="browser_link_copied">Havola nusxalandi</string>
+    <string name="browser_no_other_browser">Boshqa brauzer o\'rnatilmagan</string>
+    <string name="browser_download_started">%1$s yuklab olinmoqda…</string>
+    <string name="browser_download_saved">%1$s Yuklanmalar jildiga saqlandi</string>
+    <string name="browser_download_failed">%1$s ni yuklab bo\'lmadi</string>
+    <string name="browser_share_chooser">Ulashish</string>
+    <string name="browser_site_data_cleared">Sayt ma\'lumotlari tozalandi</string>
+    <string name="browser_fullscreen_notice">%1$s to\'liq ekranda. Chiqish uchun chetdan suring yoki Orqaga tugmasini bosing.</string>
+    <string name="browser_permission_camera">Kamerangizdan foydalanish</string>
+    <string name="browser_permission_microphone">Mikrofoningizdan foydalanish</string>
+    <string name="browser_permission_location">Taxminiy joylashuvingizni bilish</string>
+    <string name="browser_permission_system_denied">Amethyst\'da buning uchun Android ruxsati yo\'q. Tizim sozlamalarida ruxsat bering.</string>
+    <string name="browser_permission_ask">So\'rash</string>
+    <string name="browser_permission_allowed">Ruxsat berilgan</string>
+    <string name="browser_permission_blocked">Bloklangan</string>
+    <string name="browser_permission_section">Sayt ruxsatlari</string>
+    <string name="browser_ctx_open_new_window">Yangi oynada ochish</string>
+    <string name="browser_ctx_copy_link">Havola manzilini nusxalash</string>
+    <string name="browser_ctx_share_link">Havolani ulashish</string>
+    <string name="browser_ctx_download_image">Rasmni yuklab olish</string>
+    <string name="browser_ctx_copy_image_link">Rasm manzilini nusxalash</string>
+    <string name="browser_home_shortcut_unsupported">Launcheringiz yorliqlarni qo\'llab-quvvatlamaydi</string>
+    <string name="browser_renderer_gone">Bu sahifa ishlashdan to\'xtadi</string>
+    <string name="browser_renderer_gone_reload">Qayta yuklash</string>
+</resources>

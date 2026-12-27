@@ -44,6 +44,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.LocalMediaCapture
 import com.vitorpamplona.amethyst.commons.ui.components.MediaDownloadCard
 import com.vitorpamplona.amethyst.commons.ui.components.MediaDownloadRow
 import com.vitorpamplona.amethyst.commons.ui.components.VideoStillFrame
+import com.vitorpamplona.amethyst.commons.ui.components.isRemoteMediaTapped
 import com.vitorpamplona.amethyst.commons.ui.components.mediaKindOf
 import com.vitorpamplona.amethyst.commons.ui.components.rememberMediaSize
 import com.vitorpamplona.amethyst.commons.ui.note.DownloadForOfflineIcon
@@ -119,7 +120,7 @@ fun VideoView(
     // The size the event declares: a held-back placeholder shows it (else it asks the host).
     sizeBytes: Long? = null,
 ) {
-    val initialAutoStart = if (alwaysShowVideo) true else accountViewModel.settings.startVideoPlayback()
+    val initialAutoStart = if (alwaysShowVideo || isRemoteMediaTapped()) true else accountViewModel.settings.startVideoPlayback()
     // Reset the manual-show toggle when the video URI changes so a recycled feed slot
     // doesn't inherit "tapped to show" state from a prior video.
     val automaticallyStartPlayback = remember(videoUri) { mutableStateOf(initialAutoStart) }

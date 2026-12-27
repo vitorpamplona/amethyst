@@ -74,6 +74,7 @@ import com.vitorpamplona.amethyst.commons.service.crashreports.DisplayCrashMessa
 import com.vitorpamplona.amethyst.commons.ui.CachingStringsReader
 import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.DisplayBlossomSyncProgress
 import com.vitorpamplona.amethyst.commons.ui.broadcast.DisplayBroadcastProgress
+import com.vitorpamplona.amethyst.commons.ui.components.InAppShortNoticeHost
 import com.vitorpamplona.amethyst.commons.ui.components.KeyboardNavigationHost
 import com.vitorpamplona.amethyst.commons.ui.components.rememberCoarseLocationPermission
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
@@ -184,6 +185,8 @@ private fun AmethystAppContent(
             }
             // Over the login screen and the logged-in app alike: a challenge can come from either.
             RemoteSignerAuthPrompt(sessionManager.remoteSignerAuthPrompts)
+            // "Copied to clipboard" and the like, where the platform has no toast of its own.
+            InAppShortNoticeHost()
         }
     }
 }
@@ -431,6 +434,7 @@ private fun AppNavigation(
                 },
                 hasMultipleAccounts = hasMultipleAccounts,
                 suspendEdgeSwipe = root::suspendEdgeSwipe,
+                edgeSwipePopsScreens = root.edgeSwipePopsScreens,
                 chrome = chrome,
             ) {
                 // Inside the providers, so the panel reads the window's layout (its hover tooltips are

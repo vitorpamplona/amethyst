@@ -41,6 +41,10 @@ targets:
         # Also keeps a call's audio, and an audio room, going while the app is in the background. No `voip` mode: there is
         # no PushKit (no VoIP push server yet), so calls ring only while the app runs.
         UIBackgroundModes: [audio]
+        # The NS...UsageDescription texts below are the English permission prompts. Their translations are
+        # in Amethyst/<language>.lproj/InfoPlist.strings, one per language of the "List the app's
+        # languages" script below. en.lproj repeats the English: XcodeGen needs it to group the languages
+        # into one localized resource. missing_translations_check.py finds gaps and an en.lproj that differs.
         NSPhotoLibraryAddUsageDescription: Amethyst saves the pictures and videos you choose to your photo library.
         # Also asked when a web page in the in-app browser wants the microphone (getUserMedia), after the
         # site has the user's per-site answer (IosBrowserPage.requestMedia).

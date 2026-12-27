@@ -253,6 +253,7 @@ import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthCustomToggles
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPermissionStore
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
+import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.InvoicePayments
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.http.Nip98Auth
@@ -331,6 +332,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrlOrNu
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hasMoreHashtagsThan
@@ -338,6 +340,7 @@ import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip01Core.tags.people.pTag
 import com.vitorpamplona.quartz.nip01Core.tags.people.pTags
+import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip01Core.tags.references.references
 import com.vitorpamplona.quartz.nip02FollowList.tags.ContactTag
 import com.vitorpamplona.quartz.nip03Timestamp.OtsResolver
@@ -559,6 +562,8 @@ class Account(
      * [cordnFilesDir] is set; without both, the account runs without cordn.
      */
     val cordnBlobCipher: (() -> CordnBlobCipher)? = null,
+    /** Whether the app is in front, from the platform's shim: cordn says online and typing only then. */
+    val appForeground: AppForeground = AppForeground.ALWAYS,
     val mlsGroupStateStore: MlsGroupStateStore? = null,
     val marmotMessageStore: com.vitorpamplona.marmot.groups.MarmotMessageStore? = null,
     val marmotKeyPackageStore: com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageBundleStore? = null,
@@ -1442,6 +1447,7 @@ class Account(
                 filesDir = dir,
                 scope = scope,
                 cipher = cipher(),
+                appForeground = appForeground,
             )
         }
 
@@ -2235,6 +2241,8 @@ class Account(
         overrideDifficulty: Int? = null,
         send: suspend (EventTemplate<T>) -> Unit,
     ) {
+        // Before it is mined, which writes it to disk and fails too late for the composer.
+        signer.refuseSecretKey(template)
         val difficulty = powDifficultyFor(template.kind, overrideDifficulty)
         if (difficulty == null || !mineTemplateInBackground(template, difficulty, replay, send)) {
             send(template)
@@ -2264,6 +2272,10 @@ class Account(
     ): Boolean {
         val queue = powQueue() ?: return false
         if (seals.isEmpty()) return true
+
+        // Kept by the queued job until it publishes: mining can take minutes, and the wraps are
+        // routed by the recipients' relay lists only after it.
+        val recipients = cache.load(seals.mapTo(mutableSetOf()) { it.recipient })
 
         val record =
             existingRecord
@@ -2296,7 +2308,7 @@ class Account(
                 seals.map { NIP17Factory().wrapSeal(it, expirationDelta, templateConversion = mineWrap) }
             },
             publish = { wraps ->
-                broadcastPrivately(wraps, displayedNoteId)
+                cache.holding(recipients) { broadcastPrivately(wraps, displayedNoteId) }
                 onPublished()
             },
         )
@@ -2570,6 +2582,7 @@ class Account(
 
         val event = ReactionAction.reactTo(eventHint, reaction, signer)
         val relays = computeRelayListToBroadcast(event)
+        broadcaster.refuseIfUnroutableGroupEvent(relays, event, listOf(note))
 
         return event to relays
     }
@@ -2638,6 +2651,8 @@ class Account(
             return
         }
 
+        // Here and not only at signing: a mined report is signed in the background.
+        signer.refuseSecretKey(content)
         val powDifficulty = powDifficultyFor(ReportEvent.KIND)
         if (powDifficulty != null &&
             mineInBackground(ReportEvent.KIND, powDifficulty) { isActive ->
@@ -2657,6 +2672,8 @@ class Account(
         type: ReportType,
         content: String = "",
     ) {
+        // Here and not only at signing: a mined report is signed in the background.
+        signer.refuseSecretKey(content)
         val powDifficulty = powDifficultyFor(ReportEvent.KIND)
         if (powDifficulty != null &&
             mineInBackground(ReportEvent.KIND, powDifficulty) { isActive ->
@@ -2691,12 +2708,18 @@ class Account(
         if (myNotes.isNotEmpty()) {
             // One kind:5 per batch (200 targets at most, to stay under the 65KB event limit, and
             // one per NIP-29 group, whose deletion carries its h and goes only to its host).
-            DeletionActions.batches(myNotes) { it.event!! }.forEach { chunkedList ->
+            // Relays before the consume: it removes the deleted notes, and with them the relays they
+            // were seen on. And before any signing: a group whose host is unknown refuses the whole
+            // delete instead of removing the notes here while telling no relay.
+            val routed =
+                DeletionActions
+                    .batches(myNotes) { it.event!! }
+                    .map { chunkedList -> chunkedList to broadcaster.planner.computeDeletionRelays(chunkedList) }
+            routed.forEach { (chunkedList, relays) -> broadcaster.refuseIfUnroutableGroupEvent(relays, null, chunkedList) }
+            routed.forEach { (chunkedList, relays) ->
                 val template = DeletionActions.template(chunkedList.mapNotNull { it.event })
                 val deletionEvent = signer.sign(template)
-                // Relays before the consume: it removes the deleted notes, and with them the relays
-                // they were seen on. Then the cache, so they leave the screen without waiting on the publish.
-                val relays = broadcaster.planner.computeDeletionRelays(chunkedList)
+                // Then the cache, so they leave the screen without waiting on the publish.
                 cache.justConsumeMyOwnEvent(deletionEvent)
                 client.publish(deletionEvent, relays)
             }
@@ -2792,6 +2815,7 @@ class Account(
     ) {
         RepostAction.repost(note, repostSigner)?.let { event ->
             val relays = computeMyReactionToNote(note, event)
+            broadcaster.refuseIfUnroutableGroupEvent(relays, event, listOf(note))
             cache.justConsumeMyOwnEvent(event)
             client.publish(event, relays)
         }
@@ -2803,7 +2827,9 @@ class Account(
      */
     suspend fun createBoostEvent(note: Note): Pair<Event, Set<NormalizedRelayUrl>>? =
         RepostAction.repost(note, signer)?.let { event ->
-            event to computeMyReactionToNote(note, event)
+            val relays = computeMyReactionToNote(note, event)
+            broadcaster.refuseIfUnroutableGroupEvent(relays, event, listOf(note))
+            event to relays
         }
 
     /**
@@ -3897,7 +3923,11 @@ class Account(
 
     override suspend fun sendNip04PrivateMessage(eventTemplate: EventTemplate<EncryptedDmEvent>) {
         if (!isWriteable()) return
+        // Held while the signer works: the message is routed by the recipient's relay lists after it.
+        cache.holding(cache.load(eventTemplate.tags.taggedUserIds().toSet())) { sendHeldNip04PrivateMessage(eventTemplate) }
+    }
 
+    private suspend fun sendHeldNip04PrivateMessage(eventTemplate: EventTemplate<EncryptedDmEvent>) {
         val newEvent = signer.sign(eventTemplate)
         val recipient = newEvent.verifiedRecipientPubKey()
         val destinationRelays = recipient?.let { cache.getOrCreateUser(it).dmInboxRelays() } ?: emptyList()
@@ -3933,6 +3963,11 @@ class Account(
             }
 
             override fun wrapPowDifficulty() = powDifficultyFor(GiftWrapEvent.KIND)
+
+            override suspend fun <T> holding(
+                people: Set<HexKey>,
+                block: suspend () -> T,
+            ): T = cache.holding(cache.load(people), block)
 
             override fun showLocally(
                 rumor: ChatMessageEvent,
@@ -4016,7 +4051,15 @@ class Account(
         onSent: suspend () -> Unit = {},
     ) {
         if (!isWriteable()) return
+        // Held while the signer works: the wraps are routed by these people's relay lists after it.
+        cache.holding(cache.load(template.tags.taggedUserIds().toSet())) { sendHeldPrivateNote(template, powOverrideDifficulty, onSent) }
+    }
 
+    private suspend fun sendHeldPrivateNote(
+        template: EventTemplate<TextNoteEvent>,
+        powOverrideDifficulty: Int?,
+        onSent: suspend () -> Unit,
+    ) {
         val powDifficulty = powDifficultyFor(GiftWrapEvent.KIND, powOverrideDifficulty)
         if (powDifficulty != null) {
             // See sendNip17EncryptedFile: sign inline, queue only wrap mining.
@@ -5340,13 +5383,17 @@ class Account(
             .filter(KeyPackageEvent.KIND, signer.pubKey)
             .mapNotNull { it.event }
 
-    /** Publishes the given events to each of the given relays. No-op if either list is empty. */
+    /**
+     * Signs a NIP-62 request asking [relays] to delete this account's events, and sends it. Throws
+     * when it could not be signed, so returning means the request went out.
+     */
     suspend fun requestToVanish(
         relays: List<NormalizedRelayUrl>,
         reason: String,
         createdAt: Long,
     ) {
-        if (!isWriteable() || relays.isEmpty()) return
+        if (!isWriteable()) throw SignerExceptions.ReadOnlyException()
+        require(relays.isNotEmpty()) { "A request to vanish needs at least one relay" }
 
         val template = RequestToVanishEvent.build(relays, reason, createdAt)
         val signedEvent = signer.sign(template)
@@ -5354,11 +5401,12 @@ class Account(
         client.publish(signedEvent, outboxRelays.flow.value + relays.toSet())
     }
 
+    /** [requestToVanish] addressed to every relay (`ALL_RELAYS`). Throws when it could not be signed. */
     suspend fun requestToVanishFromEverywhere(
         reason: String,
         createdAt: Long,
     ) {
-        if (!isWriteable()) return
+        if (!isWriteable()) throw SignerExceptions.ReadOnlyException()
 
         val template = RequestToVanishEvent.buildVanishFromEverywhere(reason, createdAt)
         val signedEvent = signer.sign(template)

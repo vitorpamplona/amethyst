@@ -760,7 +760,7 @@
     <string name="report_dialog_blocking_a_user">Blocking a user will hide their content in your app. Your notes are still publicly viewable, including to people you block. Blocked users are listed on the Security Filters screen.</string>
     <string name="report_dialog_report_btn">Report Abuse</string>
     <string name="report_dialog_reminder_public">All reports posted will be publicly visible.</string>
-    <string name="report_dialog_reminder_group">Everyone in this group will see this report and that you sent it. Admins can review it.</string>
+    <string name="report_dialog_reminder_group">Your report goes to everyone in this group, with your name on it. Members see the message flagged, and admins can review it.</string>
     <string name="report_dialog_additional_reason_placeholder">Optionally provide additional context about your report…</string>
     <string name="report_dialog_additional_reason_label">Additional Context</string>
     <string name="report_dialog_select_reason_label">Reason</string>
@@ -1162,7 +1162,6 @@
     <string name="relay_checkup_metered_warning">You appear to be on mobile data. The checkup downloads a few megabytes from your relays.</string>
     <string name="relay_checkup_metered_confirm">Check anyway</string>
     <string name="relay_checkup_row_all_healthy">All relays healthy</string>
-    <string name="relay_checkup_row_never_run">Check my relays</string>
     <string name="relay_checkup_mark_description">Last checkup: %1$s</string>
 
     <string name="relay_checkup_failure_title">The checkup could not run</string>
@@ -1251,10 +1250,6 @@
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Not checked yet</string>
     <string name="relay_checkup_pill_up_to_date">Up to date</string>
-    <plurals name="relay_checkup_pill_issues">
-        <item quantity="one">%1$d issue</item>
-        <item quantity="other">%1$d issues</item>
-    </plurals>
 
     <string name="relay_checkup_advice_empty">You have no relays here. 3 is the ideal number.</string>
 
@@ -2562,6 +2557,8 @@
     <string name="wallet_looking">Looking for your wallets…</string>
     <string name="wallet_sats">sats</string>
     <string name="wallet_paste_invoice">Paste a BOLT-11 invoice or Lightning address</string>
+    <string name="wallet_send_no_amount">This invoice has no amount. Enter how much to pay.</string>
+    <string name="wallet_send_unreadable">This is not a Lightning invoice or address that can be read. Check that you copied all of it.</string>
     <string name="wallet_pay">Pay</string>
     <string name="wallet_payment_success">Payment successful</string>
     <string name="wallet_payment_sending">Sending payment…</string>
@@ -3131,6 +3128,15 @@
     <string name="buzz_invite_expired">This invite has expired. Ask for a new one.</string>
     <string name="buzz_invite_after_browser">Finish accepting the terms in the browser, then come back — your workspace will be waiting.</string>
     <string name="buzz_invite_open_workspace">Open my workspaces</string>
+    <string name="buzz_invite_body_native">Review the workspace's terms here, then join with your Amethyst key — no password.</string>
+    <string name="buzz_invite_join">Join workspace</string>
+    <string name="buzz_invite_terms">Terms</string>
+    <string name="buzz_invite_privacy">Privacy</string>
+    <string name="buzz_invite_accept_terms">I accept the workspace's terms and privacy policy</string>
+    <string name="buzz_invite_confirm_age">I confirm I meet the workspace's age requirement</string>
+    <string name="buzz_invite_joined">You've joined the workspace.</string>
+    <string name="buzz_invite_used_up">This invite has been used up. Ask for a new one.</string>
+    <string name="buzz_invite_join_failed">Couldn't join: %1$s</string>
     <string name="buzz_import_loading">Finding your channels…</string>
     <string name="buzz_import_add_all">Add all</string>
     <string name="buzz_import_added">Added</string>
@@ -4213,10 +4219,16 @@
     <string name="marmot_system_admin_removed_passive">%1$s is no longer an admin</string>
     <string name="marmot_system_group_renamed">%1$s renamed the group to %2$s</string>
     <string name="marmot_system_group_renamed_passive">The group was renamed to %1$s</string>
+    <string name="marmot_system_group_name_removed">%1$s removed the group name</string>
+    <string name="marmot_system_group_name_removed_passive">The group name was removed</string>
     <string name="marmot_system_avatar_changed">%1$s changed the group avatar</string>
     <string name="marmot_system_avatar_changed_passive">The group avatar changed</string>
     <string name="marmot_system_group_disbanded">%1$s disbanded the group</string>
     <string name="marmot_system_group_disbanded_passive">The group was disbanded</string>
+    <string name="marmot_system_description_changed">%1$s changed the group description</string>
+    <string name="marmot_system_description_changed_passive">The group description changed</string>
+    <string name="marmot_system_timer_set_passive">Disappearing messages set to %1$s</string>
+    <string name="marmot_system_timer_off_passive">Disappearing messages turned off</string>
     <string name="marmot_remove_photo">Remove photo</string>
     <string name="marmot_keypackage_relays_not_set_title">KeyPackage Relays not set</string>
     <string name="marmot_keypackage_relays_not_set_message">You don't have a KeyPackage Relay List yet (MIP-00). This list tells other people where your KeyPackage is published so they can invite you to group chats.\n\nUse your current outbox relays for this?</string>
@@ -4971,8 +4983,6 @@
         <item quantity="other">%1$d new messages</item>
     </plurals>
     <string name="connect_through_your_orbot_setup_short">Default port is 9050</string>
-    <string name="connected_section">Connected Relays</string>
-    <string name="connected_section_description">Current list of relays being used</string>
     <string name="connection_success_rate_description">Percentage of successful connections to the relay</string>
     <string name="connectivity_type_always">Always</string>
     <string name="connectivity_type_never">Never</string>
@@ -5513,7 +5523,6 @@
     <string name="it_s_not_possible_to_zap_to_a_draft_note">It's not possible to zap a draft note</string>
     <string name="key_is_required">Key is required</string>
     <string name="keypackage_section">KeyPackage Relays</string>
-    <string name="keypackage_section_explainer">Relays where your MLS KeyPackages are published (MIP-00). Other users fetch these KeyPackages to invite you into Marmot group chats. Insert between 1–3 relays that accept KeyPackage events from you and allow public reads.</string>
     <string name="keypackages">KeyPackages</string>
     <string name="kind_accepted_badge_set">Accepted Badge Set</string>
     <string name="kind_adventure_prologue">Adventure Prologue</string>
@@ -5792,6 +5801,7 @@
     <string name="desktop_notifications_denied">The system blocked notifications from Amethyst. Allow them in your system settings.</string>
     <string name="desktop_notifications_preview">Show message text</string>
     <string name="desktop_notifications_preview_description">Include what was said in the notification, not just who said it.</string>
+    <string name="ios_notifications_description">Show mentions, replies, zaps and messages while Amethyst runs in the background. iOS pauses the app soon after you leave it, unless it is playing a room, a call or a video.</string>
     <string name="desktop_notification_someone">Someone</string>
     <string name="desktop_notification_open">Open</string>
     <string name="desktop_notification_zap">⚡ %1$s zapped you</string>
@@ -6614,6 +6624,7 @@
     <string name="private_note">Make private: gift-wrap the note to the notified users only</string>
     <string name="private_note_locked">Replies to a private note always stay private</string>
     <string name="private_note_cited_publicly">Not posted: it cites a private note, and posting it publicly would reveal that note.</string>
+    <string name="secret_key_in_text">This contains a secret key (nsec). Anyone who sees it can take over the account. Remove it to continue.</string>
     <string name="private_note_cannot_send_privately">Not sent: this kind of note can't be sent privately.</string>
     <string name="private_note_visible_to">Visible to</string>
     <string name="private_outbox_section">Private Home Relays</string>
@@ -8138,12 +8149,13 @@
         <item quantity="one">The group's %1$d admin stays as it is.</item>
         <item quantity="other">The group's %1$d admins stay as they are.</item>
     </plurals>
+    <string name="cordn_info_admins_only">Only admins can add, remove and change this group's details.</string>
     <string name="cordn_info_coordinator">Coordinator</string>
     <string name="cordn_info_coordinator_key">Coordinator key</string>
     <string name="cordn_info_coordinator_nprofile">Coordinator link</string>
     <string name="cordn_info_copy_nprofile">Copy the coordinator's nprofile</string>
     <string name="cordn_info_edit_details">Edit details</string>
-    <string name="cordn_info_egalitarian">This group has no admins: everyone can add, remove and rename, permanently.</string>
+    <string name="cordn_info_egalitarian">This group has no admins: anyone in it can add, remove and change its details, including naming admins.</string>
     <string name="cordn_info_epoch">Epoch</string>
     <string name="cordn_info_gid">Group id</string>
     <string name="cordn_info_has_key_package">Can be added on this coordinator</string>
@@ -8256,6 +8268,26 @@
     <string name="cordn_share_copy">Copy link</string>
     <string name="cordn_share_explainer">Anyone with this link can ask to join. An admin still has to let them in.</string>
     <string name="cordn_share_title">Share this group</string>
+    <string name="cordn_system_member_added">%1$s is now in the group</string>
+    <string name="cordn_system_member_removed">%1$s is no longer in the group</string>
+    <string name="cordn_system_renamed">The group is now called %1$s</string>
+    <string name="cordn_system_member_added_by">%1$s added %2$s to the group</string>
+    <string name="cordn_system_member_removed_by">%1$s removed %2$s from the group</string>
+    <string name="cordn_system_renamed_by">%1$s renamed the group to %2$s</string>
+    <string name="cordn_info_member_actions">Member actions</string>
+    <string name="cordn_info_make_admin">Make admin</string>
+    <string name="cordn_info_remove_admin">Remove admin</string>
+    <string name="cordn_info_last_admin">%1$s is the last admin. Make someone else an admin first.</string>
+    <string name="cordn_info_lose_admin_title">Give up admin rights?</string>
+    <string name="cordn_info_step_down_body">You will no longer be able to add or remove members or change this group's details unless an admin makes you one again.</string>
+    <string name="cordn_info_first_admin_body">From now on only admins can change this group, and %1$s will be its only admin. You will no longer be able to add or remove members or change its details.</string>
+    <string name="cordn_info_icon">Icon</string>
+    <string name="cordn_info_icon_placeholder">An emoji</string>
+    <string name="cordn_calendar_new_event">New event</string>
+    <string name="cordn_calendar_share_event">Share</string>
+    <string name="cordn_calendar_cancel_event">Cancel event</string>
+    <string name="cordn_calendar_cancel_confirm">Cancel "%1$s" for everyone in the group? Members still see it, marked as cancelled.</string>
+    <string name="cordn_calendar_keep_event">Keep it</string>
     <string name="cordn_voice_record">Record a voice note</string>
     <string name="cordn_voice_stop">Stop and send</string>
     <string name="browser_address_hint">Search or enter address</string>
@@ -9788,38 +9820,41 @@
     <string name="devtools_console_send_failed">Not connected, frame not sent</string>
     <string name="local_timestamp_in">in %1$s</string>
     <string name="local_timestamp_ago">%1$s ago</string>
+    <string name="marmot_sticker">Sticker</string>
     <string name="marmot_poll_label">Poll</string>
     <string name="marmot_poll_preview">Poll: %1$s</string>
     <string name="poll_unsupported">This poll uses a format this app cannot show.</string>
-    <string name="marmot_poll_not_anonymous">Votes are visible to every member of this group.</string>
+    <string name="group_poll_not_anonymous">Votes are visible to every member of this group.</string>
     <string name="poll_vote">Vote</string>
     <string name="poll_change_vote">Change vote</string>
-    <string name="marmot_poll_create">Create poll</string>
-    <string name="marmot_poll_question">Ask a question</string>
-    <string name="marmot_poll_option">Option %1$d</string>
-    <string name="marmot_poll_add_option">Add option</string>
-    <string name="marmot_poll_new">New poll</string>
-    <string name="marmot_poll_options">Options</string>
-    <string name="marmot_poll_option_count">%1$d/%2$d</string>
-    <string name="marmot_poll_remove_option">Remove option</string>
-    <string name="marmot_poll_multiple_answers">Multiple answers</string>
-    <string name="marmot_poll_pick_one">Each member picks one answer</string>
-    <string name="marmot_poll_pick_many">Each member can pick several</string>
-    <string name="marmot_poll_closes_at">Closes %1$s</string>
-    <string name="marmot_poll_stays_open">Stays open for votes</string>
-    <string name="marmot_poll_duplicate_option">Two options say the same thing.</string>
-    <string name="marmot_poll_invalid_text">This text is too long, or has characters a poll can't show.</string>
-    <string name="marmot_poll_has_deadline">Close after</string>
-    <string name="marmot_poll_no_deadline">Never</string>
-    <plurals name="marmot_poll_deadline_hours">
+    <string name="poll_withdraw_vote">Withdraw vote</string>
+    <string name="poll_withdraw_refused">This vote can't be withdrawn: the poll has closed, or your vote is dated in the future.</string>
+    <string name="group_poll_create">Create poll</string>
+    <string name="group_poll_question">Ask a question</string>
+    <string name="group_poll_option">Option %1$d</string>
+    <string name="group_poll_add_option">Add option</string>
+    <string name="group_poll_new">New poll</string>
+    <string name="group_poll_options">Options</string>
+    <string name="group_poll_option_count">%1$d/%2$d</string>
+    <string name="group_poll_remove_option">Remove option</string>
+    <string name="group_poll_multiple_answers">Multiple answers</string>
+    <string name="group_poll_pick_one">Each member picks one answer</string>
+    <string name="group_poll_pick_many">Each member can pick several</string>
+    <string name="group_poll_closes_at">Closes %1$s</string>
+    <string name="group_poll_stays_open">Stays open for votes</string>
+    <string name="group_poll_duplicate_option">Two options say the same thing.</string>
+    <string name="group_poll_invalid_text">This text is too long, or has characters a poll can't show.</string>
+    <string name="group_poll_has_deadline">Close after</string>
+    <string name="group_poll_no_deadline">Never</string>
+    <plurals name="group_poll_deadline_hours">
         <item quantity="one">%1$d hour</item>
         <item quantity="other">%1$d hours</item>
     </plurals>
-    <plurals name="marmot_poll_deadline_days">
+    <plurals name="group_poll_deadline_days">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
-    <string name="marmot_poll_invalid">Check the question and the options: 2 to 10 options, no empty text.</string>
+    <string name="group_poll_invalid">Check the question and the options: 2 to 10 options, no empty text.</string>
     <string name="marmot_emoji_upload_failed">Could not attach the custom emoji, sent as text instead.</string>
     <string name="marmot_media_epoch_moved">The group changed while your file was uploading, so it was not sent. Send it again.</string>
     <string name="chess_color_white">White</string>
@@ -12749,6 +12784,93 @@
     <string name="discord" translatable="false">Discord Message w/ Proof</string>
     <string name="bluesky_proof_url_template" translatable="false">https://bsky.app/profile/&lt;user&gt;/post/&lt;proof post&gt;</string>
     <string name="discord_proof_url_template" translatable="false">https://discord.com/channels/&lt;server&gt;/&lt;channel&gt;/&lt;proof message&gt;</string>
+    <!-- Relay settings: the "Use the app's defaults" confirmation and its undo -->
+    <string name="relay_defaults_confirm_title">Use the app's defaults?</string>
+    <string name="relay_defaults_confirm_body">Your list will be replaced with these relays:</string>
+    <string name="relay_defaults_confirm_button">Replace list</string>
+    <string name="relay_defaults_applied">List replaced with the app's defaults</string>
+    <!-- Relay settings: what each relay list does, in plain words -->
+    <string name="relay_job_outbox">Your posts</string>
+    <string name="relay_job_inbox">Replies and zaps</string>
+    <string name="relay_job_dm_inbox">Direct messages</string>
+    <string name="relay_job_key_package">Group invites</string>
+    <string name="relay_job_indexer">Finding people</string>
+    <string name="relay_job_private_home">Drafts</string>
+    <string name="relay_job_local">Copy at home</string>
+    <string name="relay_job_favorite">Relay feeds</string>
+    <string name="relay_job_grasp">Git servers</string>
+    <string name="relay_job_app_catalog">App catalog</string>
+    <string name="relay_job_blocked">Blocked</string>
+    <string name="relay_settings_group_reach">How people reach you</string>
+    <string name="relay_settings_group_look">Where the app looks</string>
+    <string name="relay_settings_group_private">Only for you</string>
+    <string name="relay_settings_group_special">Special rules</string>
+    <string name="relay_settings_by_job">By job</string>
+    <string name="relay_settings_by_relay">By relay</string>
+    <plurals name="relay_settings_attention">
+        <item quantity="one">%1$d thing needs attention</item>
+        <item quantity="other">%1$d things need attention</item>
+    </plurals>
+    <string name="relay_settings_never_checked">Are your relays working?</string>
+    <plurals name="relay_settings_relay_count">
+        <item quantity="one">%1$d relay</item>
+        <item quantity="other">%1$d relays</item>
+    </plurals>
+    <string name="relay_settings_check_now">Check now</string>
+    <string name="relay_settings_no_relays">No relays yet</string>
+    <string name="relay_settings_choose_relays">Choose relays</string>
+    <string name="relay_settings_replace_with">Replace with %1$s</string>
+    <string name="relay_settings_choose_another">Choose another</string>
+    <string name="relay_settings_status_working">Working</string>
+    <plurals name="relay_settings_room_for">
+        <item quantity="one">Room for %1$d more</item>
+        <item quantity="other">Room for %1$d more</item>
+    </plurals>
+    <plurals name="relay_settings_more_than_needed">
+        <item quantity="one">%1$d relay, %2$d is enough</item>
+        <item quantity="other">%1$d relays, %2$d is enough</item>
+    </plurals>
+    <string name="relay_settings_using_defaults">Using the app's defaults</string>
+    <string name="relay_settings_optional">Optional</string>
+    <string name="relay_settings_off">Off</string>
+    <string name="relay_settings_count_of_ideal">%1$d of %2$d recommended</string>
+    <string name="relay_settings_remove_named">Remove %1$s</string>
+    <string name="relay_settings_add_named">Add %1$s</string>
+    <string name="relay_settings_suggested">Suggested relays</string>
+    <string name="relay_settings_reason_default">One of the app's defaults</string>
+    <string name="relay_settings_reason_yours">Already one of your relays</string>
+    <string name="relay_settings_find_more">Find more relays</string>
+    <string name="relay_settings_use_defaults">Use the app's defaults…</string>
+    <!-- Shown briefly after a change, with an Undo button. %1$s and %2$s are relay addresses -->
+    <string name="relay_settings_snack_removed">Removed %1$s</string>
+    <string name="relay_settings_snack_added">Added %1$s</string>
+    <string name="relay_settings_snack_replaced">Replaced %1$s with %2$s</string>
+    <string name="relay_settings_snack_blocked">Blocked %1$s</string>
+    <string name="relay_settings_snack_unblocked">Unblocked %1$s</string>
+    <string name="relay_settings_snack_moved">Order changed</string>
+    <string name="relay_settings_relay_jobs">What this relay does for you</string>
+    <string name="relay_settings_no_job">You have not given this relay a job.</string>
+    <string name="relay_settings_since_open">Since the app opened</string>
+    <string name="relay_settings_stat_downloaded">Downloaded</string>
+    <string name="relay_settings_stat_uploaded">Uploaded</string>
+    <!-- Label under a percentage: the share of connection attempts that succeeded -->
+    <string name="relay_settings_stat_connections">Connections made</string>
+    <string name="relay_settings_state_not_connected">Not connected</string>
+    <string name="relay_settings_copy_address">Copy address</string>
+    <string name="relay_settings_about_relay">About this relay</string>
+    <string name="relay_settings_last_check">See the last check</string>
+    <string name="relay_settings_move_data">Move my data elsewhere</string>
+    <string name="relay_settings_block">Block relay</string>
+    <string name="relay_settings_unblock">Unblock relay</string>
+    <string name="relay_settings_connected_now">Connected right now</string>
+    <!-- %1$d relays with an open connection, out of %2$d the app wants to use -->
+    <plurals name="relay_settings_connected_count">
+        <item quantity="one">%1$d of %2$d relay</item>
+        <item quantity="other">%1$d of %2$d relays</item>
+    </plurals>
+    <string name="relay_settings_connected_explainer">Besides your own lists, the app connects to the relays where people you follow post.</string>
+    <string name="relay_settings_board_relay">Relay</string>
+    <string name="relay_settings_board_hint">Click a cell to give a relay a job, or take it away. Outlined cells are the app's defaults.</string>
     <string name="assistant_card_sync_between">Only events from %1$s to %2$s</string>
     <string name="assistant_card_sync_replaces">This replaces the unfinished sync, which can't be resumed afterwards</string>
     <string name="assistant_card_sync_resume">Resume the sync that was cut short, from where it left off</string>
@@ -12806,6 +12928,79 @@
     <string name="new_tor_circuits_cooldown">Try again in a few seconds.</string>
     <string name="new_tor_circuits_failed">Couldn't get new circuits.</string>
     <string name="assistant_watching_relays">Assistant is watching %1$s</string>
+    <string name="relay_group_archived_no_posts">This channel is archived, so it takes no new messages.</string>
+    <string name="relay_group_host_unknown_title">Group relay unknown</string>
+    <string name="relay_group_host_unknown_description">Not sent: this note belongs to a group whose relay this device does not know yet. Open the group, then try again.</string>
+    <string name="buzz_channel_field_topic">Topic</string>
+    <string name="concord_members_timeout_failed">Could not time out this member or lift their timeout.</string>
+    <string name="concord_nickname_failed">Could not set the nickname.</string>
+    <string name="concord_timeout_title">Time out</string>
+    <string name="concord_timeout_message">They can still read, but cannot post, edit or react until the timeout ends.</string>
+    <string name="concord_timeout_confirm">Time out</string>
+    <string name="concord_timeout_lift">Remove timeout</string>
+    <string name="concord_timeout_until">Timed out until %1$s</string>
+    <string name="concord_timeout_self_notice">You are timed out until %1$s. You can read, but not post, edit or react.</string>
+    <string name="concord_timeout_cannot_react">You are timed out and cannot react until it ends.</string>
+    <string name="concord_nickname_title">Nickname</string>
+    <string name="concord_nickname_message">Shown instead of the profile name, in this community only.</string>
+    <string name="concord_nickname_field">Nickname</string>
+    <string name="concord_nickname_invalid">At most 32 characters, with no control characters.</string>
+    <string name="concord_nickname_save">Save</string>
+    <string name="concord_nickname_clear">Clear</string>
+    <string name="concord_nickname_mine">Change my nickname</string>
+    <string name="concord_nickname_set">Set nickname</string>
+    <string name="chat_message_collapsed_timeout">Message from a timed-out member. Tap to show.</string>
+    <string name="concord_forum_post_title">Post title</string>
+    <string name="concord_channel_type_chat">Text</string>
+    <string name="concord_channel_type_forum">Forum</string>
+    <string name="concord_channel_type_voice">Voice</string>
+    <string name="concord_voice_channel_unsupported">This is a voice channel. Amethyst cannot join calls yet.</string>
+    <string name="concord_channel_set_topic">Set topic</string>
+    <string name="concord_channel_topic_label">Topic</string>
+    <string name="cordn_link_shared_name">Name in the link</string>
+    <string name="cordn_system_admins_changed">The group's admins changed</string>
+    <string name="cordn_system_admins_changed_by">%1$s changed group admins</string>
+    <string name="cordn_delete_group">Delete from this device</string>
+    <string name="cordn_delete_group_title">Delete this group from this device?</string>
+    <string name="cordn_delete_group_explainer">Its messages are deleted from this device. You stay a member, so the others still see you in the group.</string>
+    <string name="cordn_delete_group_goodbye">Goodbye message (optional)</string>
+    <string name="cordn_delete_group_confirm">Delete</string>
+    <string name="cordn_info_picture">Picture URL</string>
+    <string name="cordn_sticker">Sticker :%1$s:</string>
+    <string name="cordn_action_forward">Forward</string>
+    <string name="cordn_forward_title">Forward to</string>
+    <string name="cordn_forward_none">There is no other group to forward to</string>
+    <string name="cordn_send_catch_up_failed">Could not catch up with the group first, so nothing was sent. Try again.</string>
+    <string name="cordn_send_behind">This device may have missed a change to the group, so nothing was sent. Try again once new messages arrive.</string>
+    <string name="cordn_pending_sending">Sending…</string>
+    <string name="cordn_pending_waiting">Waiting to send</string>
+    <string name="cordn_pending_held">Waiting for the group to catch up. It will send by itself.</string>
+    <string name="cordn_pending_offline">Waiting for a connection. It will send by itself.</string>
+    <string name="cordn_pending_checking">Checking whether it arrived before sending again</string>
+    <string name="cordn_pending_rejected">Not sent: the coordinator refused it</string>
+    <string name="cordn_pending_failed">Not sent</string>
+    <string name="cordn_pending_attachment_expired">Not sent: the group changed while the file waited. Attach it again.</string>
+    <string name="cordn_pending_attachment">Attachment</string>
+    <string name="cordn_pending_voice">Voice note</string>
+    <string name="cordn_pending_reaction">Reaction %1$s</string>
+    <string name="cordn_pending_poll">Poll: %1$s</string>
+    <string name="cordn_hub_section_privacy">Privacy</string>
+    <string name="cordn_show_online">Show when I'm online</string>
+    <string name="cordn_show_online_desc">Tells the chat you have open that you are here. Off, you also see nobody else online.</string>
+    <string name="cordn_show_typing">Show when I'm typing</string>
+    <string name="cordn_show_typing_desc">Tells a chat while you write in it. Off, you also see nobody else typing.</string>
+    <string name="cordn_typing_one">%1$s is typing…</string>
+    <string name="cordn_typing_two">%1$s and %2$s are typing…</string>
+    <string name="cordn_member_online">Online</string>
+    <string name="cordn_header_with_online" translatable="false">%1$s · %2$s</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d member is typing…</item>
+        <item quantity="other">%1$d members are typing…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d online</item>
+        <item quantity="other">%1$d online</item>
+    </plurals>
     <string name="relay_auth_prompt_title">%1$s wants to know who you are</string>
     <string name="relay_auth_prompt_always">Log in to all relays</string>
     <string name="relay_auth_prompt_only_this">Only this relay</string>

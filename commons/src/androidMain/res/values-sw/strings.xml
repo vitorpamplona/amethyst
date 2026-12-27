@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address_hint">Tafuta au weka anwani</string>
+    <string name="napplet_untitled">nApplet isiyo na jina</string>
+    <string name="browser_file_chooser_title">Chagua faili</string>
+    <string name="browser_file_chooser_unavailable">Hakuna programu ya kuchagua faili</string>
+    <string name="browser_link_copied">Kiungo kimenakiliwa</string>
+    <string name="browser_no_other_browser">Hakuna kivinjari kingine kilichosakinishwa</string>
+    <string name="browser_download_started">Inapakua %1$s…</string>
+    <string name="browser_download_saved">%1$s imehifadhiwa kwenye Vipakuliwa</string>
+    <string name="browser_download_failed">Haikuweza kupakua %1$s</string>
+    <string name="browser_share_chooser">Shiriki</string>
+    <string name="browser_site_data_cleared">Data ya tovuti imefutwa</string>
+    <string name="browser_fullscreen_notice">%1$s iko kwenye skrini nzima. Telezesha kidole kutoka ukingoni, au bonyeza Nyuma, ili kutoka.</string>
+    <string name="browser_permission_camera">Kutumia kamera yako</string>
+    <string name="browser_permission_microphone">Kutumia maikrofoni yako</string>
+    <string name="browser_permission_location">Kujua takriban mahali ulipo</string>
+    <string name="browser_permission_system_denied">Amethyst haina ruhusa ya Android kwa hili. Iruhusu kwenye mipangilio ya mfumo.</string>
+    <string name="browser_permission_ask">Uliza</string>
+    <string name="browser_permission_allowed">Imeruhusiwa</string>
+    <string name="browser_permission_blocked">Imezuiwa</string>
+    <string name="browser_permission_section">Ruhusa za tovuti</string>
+    <string name="browser_ctx_open_new_window">Fungua kwenye dirisha jipya</string>
+    <string name="browser_ctx_copy_link">Nakili anwani ya kiungo</string>
+    <string name="browser_ctx_share_link">Shiriki kiungo</string>
+    <string name="browser_ctx_download_image">Pakua picha</string>
+    <string name="browser_ctx_copy_image_link">Nakili anwani ya picha</string>
+    <string name="browser_home_shortcut_unsupported">Kizinduzi chako hakiauni njia za mkato</string>
+    <string name="browser_renderer_gone">Ukurasa huu umeacha kufanya kazi</string>
+    <string name="browser_renderer_gone_reload">Pakia upya</string>
+</resources>

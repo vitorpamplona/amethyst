@@ -89,6 +89,25 @@ jobs:
         # sway: the Wayland-only launch below.
         run: sudo apt-get update && sudo apt-get install -y xvfb fakeroot gnome-keyring dbus sway
 
+      # Kotlin first, then ProGuard and packaging, as in create-release.yml: an idle Kotlin daemon
+      # keeps the heap it grew to (up to 10g) beside Gradle's (6g) and ProGuard's (~4g), and both
+      # runners (16 GB) were often lost during ProGuard ("The runner has received a shutdown
+      # signal"), which no retry survives. The packaging step finds the compiles up to date.
+      - name: Compile desktop Kotlin
+        uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60  # v4.0.0
+        with:
+          max_attempts: 2
+          timeout_minutes: 20
+          command: ./gradlew --no-daemon :desktopApp:compileKotlin
+
+      # Its own step: inside the retry's command, pkill -f would match the shell running it.
+      - name: Stop the Kotlin daemon
+        run: |
+          free -m
+          pkill -f KotlinCompileDaemon || echo "no Kotlin daemon running"
+          for _ in $(seq 20); do pgrep -f KotlinCompileDaemon > /dev/null || break; sleep 1; done
+          free -m
+
       - name: Build release .deb
         uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60  # v4.0.0
         with:

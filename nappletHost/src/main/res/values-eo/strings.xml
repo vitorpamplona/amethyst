@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">Nevalida nApplet.</string>
+    <string name="napplet_webview_too_old">La WebView de ĉi tiu aparato estas tro malnova por sekure ruli nApplet-ojn.</string>
+    <string name="napplet_action_published">“%1$s” publikigis afiŝon kiel vi</string>
+    <string name="napplet_action_uploaded">“%1$s” alŝutis dosieron</string>
+    <string name="napplet_action_paid">“%1$s” faris pagon</string>
+    <string name="napplet_unavailable_title">Ne eblis ŝargi “%1$s”</string>
+    <string name="napplet_unavailable_subtitle">La serviloj de la eldoninto eble estas senkonektaj, aŭ vi ne estas konektita. Vi povas reprovi.</string>
+    <string name="napplet_unavailable_retry">Provi denove</string>
+    <string name="napplet_console_load_error">Ŝargado malsukcesis (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">Ne ŝargita: Tor ankoraŭ ne disponeblas por ĉi tiu paĝo. Reprovu post momento.</string>
+</resources>

@@ -142,3 +142,9 @@ user agent gets HTTP 403) but serves Amethyst, and that once got a healthy relay
   `$HOME`. See `cli/tests/README.md`. Record every scenario with `record_result` (it also writes the
   JSON lines CI reads); the counterparty suites run nightly from `tools/interop-ci/suites.json`
   (`.github/workflows/interop-nightly.yml`), so a new one is a driver plus a registry entry there.
+- **Interop runs stay local** (`cli/tests/README.md` "Interop runs stay local"): amy with
+  `AMY_LOCAL_ONLY=1` (`lib.sh` sets it; extra local names in `AMY_ALLOW_HOSTS`), desktops only
+  with `--local-only`, never a public `npub` or a `--signup` without it; extra local relays in
+  `AMETHYST_REACHABLE_RELAYS`. `cli/tests/lab/` runs a multi-app lab (`lab.sh`, `offscreen.sh`).
+- NIP-29 routing checks live in `relaygroup/relaygroup-headless.sh` (`route-*`, `mention-p`,
+  `list-*`) and Buzz section 33.

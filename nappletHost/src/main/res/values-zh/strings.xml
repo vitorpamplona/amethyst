@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">无效的 nApplet。</string>
+    <string name="napplet_webview_too_old">此设备的 WebView 版本过旧，无法安全运行 nApplet。</string>
+    <string name="napplet_action_published">“%1$s”以您的身份发布了一条笔记</string>
+    <string name="napplet_action_uploaded">“%1$s”上传了一个文件</string>
+    <string name="napplet_action_paid">“%1$s”进行了一笔付款</string>
+    <string name="napplet_unavailable_title">无法加载“%1$s”</string>
+    <string name="napplet_unavailable_subtitle">发布者的服务器可能已离线，或者您未连接网络。您可以重试。</string>
+    <string name="napplet_unavailable_retry">重试</string>
+    <string name="napplet_console_load_error">加载失败 (%1$d)：%2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">未加载：Tor 尚不可用于此页面。请稍后重试。</string>
+</resources>

@@ -1,0 +1,6 @@
+/* iOS permission prompts. The English is in xcode/project.yml. */
+NSPhotoLibraryAddUsageDescription = "Amethyst zapisuje wybrane przez Ciebie zdjęcia i filmy w Twojej bibliotece zdjęć.";
+NSMicrophoneUsageDescription = "Amethyst używa mikrofonu do rozmów głosowych i wideo, do mówienia w pokojach audio, gdy jesteś na scenie, do nagrywania wiadomości głosowych, notatek głosowych i filmów, które chcesz wysłać, oraz dla witryn, którym na to zezwolisz w przeglądarce w aplikacji.";
+NSFaceIDUsageDescription = "Amethyst używa Face ID do odblokowania aplikacji i przed pokazaniem Twojego tajnego klucza, gdy to włączysz.";
+NSCameraUsageDescription = "Amethyst używa aparatu do rozmów wideo, gdy robisz zdjęcie lub nagrywasz film do opublikowania, skanujesz kod QR albo wybierasz plik w aplikacji lub witrynie, oraz dla witryn, którym na to zezwolisz w przeglądarce w aplikacji.";
+NSLocationWhenInUseUsageDescription = "Amethyst używa Twojej przybliżonej lokalizacji na potrzeby kanału „W pobliżu”, czatów lokalizacyjnych, miejsc oznaczanych przez Ciebie we wpisach oraz witryn, którym na to zezwolisz w przeglądarce w aplikacji.";

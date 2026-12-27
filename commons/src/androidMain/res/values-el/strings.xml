@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address_hint">Αναζήτηση ή εισαγωγή διεύθυνσης</string>
+    <string name="napplet_untitled">nApplet χωρίς τίτλο</string>
+    <string name="browser_file_chooser_title">Επιλέξτε αρχείο</string>
+    <string name="browser_file_chooser_unavailable">Δεν υπάρχει εφαρμογή για επιλογή αρχείου</string>
+    <string name="browser_link_copied">Ο σύνδεσμος αντιγράφηκε</string>
+    <string name="browser_no_other_browser">Δεν υπάρχει άλλο εγκατεστημένο πρόγραμμα περιήγησης</string>
+    <string name="browser_download_started">Λήψη %1$s…</string>
+    <string name="browser_download_saved">Το %1$s αποθηκεύτηκε στις Λήψεις</string>
+    <string name="browser_download_failed">Δεν ήταν δυνατή η λήψη του %1$s</string>
+    <string name="browser_share_chooser">Κοινοποίηση</string>
+    <string name="browser_site_data_cleared">Τα δεδομένα ιστότοπου διαγράφηκαν</string>
+    <string name="browser_fullscreen_notice">Το %1$s είναι σε πλήρη οθόνη. Για έξοδο, σύρετε από την άκρη ή πατήστε Πίσω.</string>
+    <string name="browser_permission_camera">Χρήση της κάμεράς σας</string>
+    <string name="browser_permission_microphone">Χρήση του μικροφώνου σας</string>
+    <string name="browser_permission_location">Γνώση της κατά προσέγγιση τοποθεσίας σας</string>
+    <string name="browser_permission_system_denied">Το Amethyst δεν έχει την άδεια του Android για αυτό. Επιτρέψτε την στις ρυθμίσεις συστήματος.</string>
+    <string name="browser_permission_ask">Ερώτηση</string>
+    <string name="browser_permission_allowed">Επιτρέπεται</string>
+    <string name="browser_permission_blocked">Αποκλείεται</string>
+    <string name="browser_permission_section">Δικαιώματα ιστότοπου</string>
+    <string name="browser_ctx_open_new_window">Άνοιγμα σε νέο παράθυρο</string>
+    <string name="browser_ctx_copy_link">Αντιγραφή διεύθυνσης συνδέσμου</string>
+    <string name="browser_ctx_share_link">Κοινοποίηση συνδέσμου</string>
+    <string name="browser_ctx_download_image">Λήψη εικόνας</string>
+    <string name="browser_ctx_copy_image_link">Αντιγραφή διεύθυνσης εικόνας</string>
+    <string name="browser_home_shortcut_unsupported">Η εφαρμογή αρχικής οθόνης σας δεν υποστηρίζει συντομεύσεις</string>
+    <string name="browser_renderer_gone">Αυτή η σελίδα σταμάτησε να λειτουργεί</string>
+    <string name="browser_renderer_gone_reload">Επαναφόρτωση</string>
+</resources>

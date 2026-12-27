@@ -35,6 +35,8 @@ import com.vitorpamplona.amethyst.commons.account.AccountSessionHooks
 import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.account.AccountState
 import com.vitorpamplona.amethyst.commons.account.EncryptedFileAccountStores
+import com.vitorpamplona.amethyst.commons.account.startup.LocalOnlyNetwork
+import com.vitorpamplona.amethyst.commons.account.startup.StartupAccountRunner
 import com.vitorpamplona.amethyst.commons.assistant.AssistantRuntime
 import com.vitorpamplona.amethyst.commons.browser.BrowserHistoryRegistry
 import com.vitorpamplona.amethyst.commons.browser.BrowserIconRegistry
@@ -99,6 +101,7 @@ import com.vitorpamplona.amethyst.commons.routstr.DataStoreRoutstrPurchaseStore
 import com.vitorpamplona.amethyst.commons.routstr.RoutstrService
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostWorkGate
+import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.UsageCounter
 import com.vitorpamplona.amethyst.commons.service.call.CallSessionBridge
 import com.vitorpamplona.amethyst.commons.service.connectivity.ConnectivityStatus
@@ -276,6 +279,14 @@ class AppModules(
     val applicationIOScope = CoroutineScope(Dispatchers.IO + SupervisorJob() + exceptionHandler)
 
     /**
+     * Debug builds only: a test run's local relays and local-only flag, kept from the launch intent
+     * that set them (see [DebugStartup]). Applied here, before any relay or HTTP client below exists,
+     * so a local-only run never reaches another host, nor starts Tor.
+     */
+    val debugStartup: DebugStartup? = if (isDebug) DebugStartup(appContext.filesDir) else null
+    private val debugStartupOptions = debugStartup?.applySaved()
+
+    /**
      * Mints and caches BUD-01 read-auth tokens for auth-gated Blossom hosts.
      * Shared by the OkHttp interceptor (which only reads the cache) and Coil's
      * [com.vitorpamplona.amethyst.commons.service.image.BlossomReadAuthFetcher] (which
@@ -359,7 +370,11 @@ class AppModules(
     private val torPrefsDeferred =
         applicationIOScope.async {
             val prefs = TorSettingsStore.torPreferences(sharedSettingsStore) ?: TorSettings()
-            TorSettingsStore(prefs, sharedSettingsStore, applicationIOScope)
+            // A local-only test run keeps Tor off (Arti dials the Tor network by itself), for this
+            // process only: the saved setting keeps the user's choice.
+            TorSettingsStore(prefs, sharedSettingsStore, applicationIOScope).also {
+                if (LocalOnlyNetwork.forcesTorOff) it.forceTorOffInMemory()
+            }
         }
 
     // Blocking load of UI Preferences to avoid theme/language blinking
@@ -776,9 +791,8 @@ class AppModules(
             // ignoreRetryDelays=true) the instant Tor flips to Active.
             // A session bypass ("continue without Tor") drops the SOCKS port, so the Tor client
             // above falls back to a direct one: let those relays dial, or they never connect.
-            canDial = { url ->
-                !torEvaluatorFlow.shouldUseTorForRelay(url) || torManager.isTorReady() || torManager.sessionBypass.value
-            },
+            // A local-only test run (DebugStartup) dials only its local relays.
+            canDial = { url -> LocalOnlyNetwork.allowsRelay(url) && torManager.canDialRelay(viaTor = torEvaluatorFlow.shouldUseTorForRelay(url)) },
         )
 
     // Caches all events in Memory
@@ -876,6 +890,9 @@ class AppModules(
 
             // NIP-5F is a desktop socket.
             override val localSignerPort: LocalSignerPort? = null
+
+            // A main-process activity started: cordn says online and typing only then.
+            override val appForeground get() = AppForeground.of(foregroundTracker.isForeground)
 
             // Long device-group histories go through the account's Blossom servers, on the app's HTTP routes.
             override val marmotHistoryBlobs: (Account) -> MarmotHistoryBlobs? = { account -> marmotHistoryBlobsOf(account, roleBasedHttpClientBuilder) }
@@ -1506,6 +1523,11 @@ class AppModules(
             // loads main account quickly.
             LocalPreferences.loadAccountConfigFromEncryptedStorage()
             sessionManager.loginWithDefaultAccountIfLoggedOff()
+        }
+
+        // A debug test run's saved local relays go to every account that logs in.
+        debugStartupOptions?.let { options ->
+            debugStartup?.keepLocalRelaysAdded(StartupAccountRunner(options, sessionManager, applicationIOScope, transientAccount = false, openSavedAccount = {}))
         }
 
         // One-time hygiene: remove per-account directories (MLS/Marmot stores) left behind

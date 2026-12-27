@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">தவறான nApplet.</string>
+    <string name="napplet_webview_too_old">இந்தச் சாதனத்தின் WebView மிகவும் பழையது; nApplet-களைப் பாதுகாப்பாக இயக்க முடியாது.</string>
+    <string name="napplet_action_published">“%1$s” உங்கள் பெயரில் ஒரு குறிப்பை வெளியிட்டது</string>
+    <string name="napplet_action_uploaded">“%1$s” ஒரு கோப்பைப் பதிவேற்றியது</string>
+    <string name="napplet_action_paid">“%1$s” ஒரு கட்டணத்தைச் செலுத்தியது</string>
+    <string name="napplet_unavailable_title">“%1$s”-ஐ ஏற்ற முடியவில்லை</string>
+    <string name="napplet_unavailable_subtitle">வெளியீட்டாளரின் சேவையகங்கள் ஆஃப்லைனில் இருக்கலாம், அல்லது நீங்கள் இணைக்கப்படவில்லை. மீண்டும் முயற்சிக்கலாம்.</string>
+    <string name="napplet_unavailable_retry">மறுமுயற்சி செய்</string>
+    <string name="napplet_console_load_error">ஏற்ற முடியவில்லை (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">ஏற்றப்படவில்லை: இந்தப் பக்கத்திற்கு Tor இன்னும் கிடைக்கவில்லை. சிறிது நேரத்தில் மீண்டும் முயற்சிக்கவும்.</string>
+</resources>

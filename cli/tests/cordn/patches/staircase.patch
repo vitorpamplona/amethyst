@@ -1,0 +1,198 @@
+Staircase lab patch for cli/tests/cordn/staircase-interop.sh. Applied with `git apply`
+to a Staircase checkout at the commit that script pins; git ignores this header.
+
+Staircase is MIT, "Copyright (c) 2026 relay.tools" (its LICENSE). This file holds no
+Staircase code beyond the diff context lines of the defaults it replaces. The harness
+replaces the three placeholders before it applies the patch:
+
+  @RELAY@               the loopback relay (geode) every default relay list points at
+  @COORDINATOR@         the local coordinator's pubkey (the default coordinator)
+  @COORDINATOR_LABEL@   its label in Staircase's UI
+
+Every public default goes: relays, the default and extra coordinators, discovery and
+search relays, Blossom, push/calls (earshot, Hushwire) and the release check point at
+the loopback relay or at the closed port http://127.0.0.1:9, and the default welcome
+group link is removed, so a run never reaches a host off this machine.
+
+diff --git a/app-core/src/commonMain/kotlin/tools/relay/staircase/app/AppEnvironment.kt b/app-core/src/commonMain/kotlin/tools/relay/staircase/app/AppEnvironment.kt
+index 6a47750c..06d6ae04 100644
+--- a/app-core/src/commonMain/kotlin/tools/relay/staircase/app/AppEnvironment.kt
++++ b/app-core/src/commonMain/kotlin/tools/relay/staircase/app/AppEnvironment.kt
+@@ -137,16 +137,14 @@ class DefaultCoordinator(val pubkey: String, val label: String, val relays: List
+ 
+ object StaircaseDefaults {
+     /** Where a new account's groups go unless it picks another: the project's coordinator, which also hosts the Staircase chat. */
+-    const val COORDINATOR = "40e03e4d9527cc3789c8eb024764db2cccc9210cfdae8981735561f13ceb16e1"
+-    val COORDINATOR_RELAYS = listOf("wss://cordn.feeds.relay.tools")
+-    const val COORDINATOR_LABEL = "cordn.feeds.relay.tools"
++    const val COORDINATOR = "@COORDINATOR@"
++    val COORDINATOR_RELAYS = listOf("@RELAY@")
++    const val COORDINATOR_LABEL = "@COORDINATOR_LABEL@"
+     /**
+      * Also registered for a new account, so people there can invite them without a coordinator-invite step: cordn.net
+      * (the protocol's reference coordinator, cordn-web's default).
+      */
+-    val EXTRA_COORDINATORS = listOf(
+-        DefaultCoordinator(tools.relay.staircase.sync.AccountRuntime.DEFAULT_COORDINATOR, "cordn.net", tools.relay.staircase.sync.AccountRuntime.DEFAULT_RELAYS),
+-    )
++    val EXTRA_COORDINATORS = emptyList<DefaultCoordinator>()
+     /**
+      * The welcome room on [COORDINATOR], in the form [tools.relay.staircase.cordn.link.CordnLinks.groupShare] writes.
+      *
+diff --git a/app-core/src/commonMain/kotlin/tools/relay/staircase/app/AppPrefs.kt b/app-core/src/commonMain/kotlin/tools/relay/staircase/app/AppPrefs.kt
+index 105595f6..c9fc3da8 100644
+--- a/app-core/src/commonMain/kotlin/tools/relay/staircase/app/AppPrefs.kt
++++ b/app-core/src/commonMain/kotlin/tools/relay/staircase/app/AppPrefs.kt
+@@ -287,7 +287,7 @@ object CallSettings {
+      * earshot.relay.tools, a Hushwire instance run alongside the team's own relays, took over from
+      * hushwire.exe.xyz as the default on 2026-12-18; a device that already picked a relay keeps its pick.
+      */
+-    const val DEFAULT_RELAY = "https://earshot.relay.tools"
++    const val DEFAULT_RELAY = "http://127.0.0.1:9"
+ 
+     /** A relay Settings › Calls offers by name. [beta] marks one that is for trying early work, not for relying on. */
+     data class Server(val url: String, val beta: Boolean = false) {
+@@ -304,9 +304,7 @@ object CallSettings {
+      */
+     val SERVERS: List<Server> = listOf(
+         Server(DEFAULT_RELAY),
+-        Server("https://hushwire.exe.xyz"),
+-        Server("https://hushwire.hivetalk.org"),
+-        Server("https://hushwire-dev.exe.xyz", beta = true),
++        Server("http://127.0.0.1:9"),
+     )
+ 
+     /** The offered server [url] is, compared without a trailing slash, or null for an address typed by hand. */
+diff --git a/app-core/src/commonMain/kotlin/tools/relay/staircase/app/PeopleSearch.kt b/app-core/src/commonMain/kotlin/tools/relay/staircase/app/PeopleSearch.kt
+index 406e8e90..b85d56c3 100644
+--- a/app-core/src/commonMain/kotlin/tools/relay/staircase/app/PeopleSearch.kt
++++ b/app-core/src/commonMain/kotlin/tools/relay/staircase/app/PeopleSearch.kt
+@@ -78,7 +78,7 @@ class PeopleSearch(private val relaySearch: RelaySearch, private val clock: () -
+         const val WIDE_LIMIT = 120
+         /** [LIMIT] or [WIDE_LIMIT], by how many words [query] has: the default limit of [search]. */
+         fun limitFor(query: String): Int = if (query.trim().split(' ', '\t', '\n').count { it.isNotEmpty() } > 1) LIMIT else WIDE_LIMIT
+-        val DEFAULT_RELAYS = listOf("wss://search.brainstorm.world")
++        val DEFAULT_RELAYS = listOf("@RELAY@")
+         /**
+          * search.brainstorm.world's own key (its NIP-11 `pubkey`), the nearest thing it has to a house observer: it has
+          * a filled trust graph, so a search ranked through it finds people (2026-10-08: 5 hits for "alice" where a
+diff --git a/app-web/src/wasmJsMain/kotlin/tools/relay/staircase/web/Main.kt b/app-web/src/wasmJsMain/kotlin/tools/relay/staircase/web/Main.kt
+index 790a9a83..f110b937 100644
+--- a/app-web/src/wasmJsMain/kotlin/tools/relay/staircase/web/Main.kt
++++ b/app-web/src/wasmJsMain/kotlin/tools/relay/staircase/web/Main.kt
+@@ -385,7 +385,7 @@ private class WebBoot {
+             defaultCoordinatorRelays = StaircaseDefaults.COORDINATOR_RELAYS,
+             defaultCoordinatorLabel = StaircaseDefaults.COORDINATOR_LABEL,
+             extraCoordinators = StaircaseDefaults.EXTRA_COORDINATORS,
+-            defaultGroupLink = StaircaseDefaults.CHAT_LINK,
++            defaultGroupLink = null,
+             prepareDriver = ::prepareDriver,
+             // the database is exported whole on every write here, so the Dev screens' repository events stay in memory
+             keepDevListings = false,
+diff --git a/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/AccountRuntime.kt b/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/AccountRuntime.kt
+index c855d031..4060db52 100644
+--- a/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/AccountRuntime.kt
++++ b/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/AccountRuntime.kt
+@@ -1833,8 +1833,8 @@ class AccountRuntime(
+         internal val ADMIN_ONLY_KINDS = setOf("add", "re-add", "remove", "metadata")
+         /** An own commit not in the stream this long after it was made never reached the coordinator (see expireUnseenCommits). */
+         const val OP_EXPIRY_MS = 2 * 60_000L
+-        val DEFAULT_RELAYS = listOf("wss://relay.contextvm.org", "wss://relay2.contextvm.org", "wss://relay.primal.net")
+-        const val DEFAULT_COORDINATOR = "92753cbe63e943d0c4a0c61d745437892af6e98f179ce04a7a863aad4e00b1a5"
++        val DEFAULT_RELAYS = listOf("@RELAY@")
++        const val DEFAULT_COORDINATOR = "@COORDINATOR@"
+         /** Unreadable messages in a row (one device, "stale") after which sends are held too, not just commits. */
+         const val STALE_SEND_RUN = 2
+         /**
+diff --git a/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/BlossomClient.kt b/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/BlossomClient.kt
+index d7736e78..dec01bb7 100644
+--- a/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/BlossomClient.kt
++++ b/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/BlossomClient.kt
+@@ -477,7 +477,7 @@ class BlossomClient(private val http: HttpClient, private val clock: () -> Long,
+          * nostr.download took an octet-stream from a key it had never seen, served the same bytes back and honoured
+          * the delete (#2f233cd7). Also no re-encoding: `verifyRoundtrip` must get the ciphertext back byte for byte.
+          */
+-        val DEFAULT_SERVERS = listOf("https://cordn.feeds.relay.tools/", "https://newlay.relay.tools/", "https://nostr.download/")
++        val DEFAULT_SERVERS = listOf("http://127.0.0.1:9/")
+         /**
+          * There is no size limit here, and deliberately none anywhere in the client (#f3fc8333). A Blossom
+          * server states its own: ours answer 413 `blob would exceed the 8388608-byte limit` to a blob over
+diff --git a/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/CoordinatorDiscovery.kt b/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/CoordinatorDiscovery.kt
+index 55236bc5..3a00269d 100644
+--- a/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/CoordinatorDiscovery.kt
++++ b/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/CoordinatorDiscovery.kt
+@@ -44,6 +44,6 @@ class CoordinatorDiscovery(
+          * Asked besides the relays already known: the ContextVM SDK's own relays, where servers announce themselves,
+          * and the indexer profiles are read from (its search token is added by [queryRelays]).
+          */
+-        val DISCOVERY_RELAYS = listOf("wss://relay.contextvm.org", "wss://relay2.contextvm.org", "wss://search.brainstorm.world")
++        val DISCOVERY_RELAYS = listOf("@RELAY@")
+     }
+ }
+diff --git a/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/MultiDeviceService.kt b/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/MultiDeviceService.kt
+index 42a27e11..f63e21f0 100644
+--- a/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/MultiDeviceService.kt
++++ b/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/MultiDeviceService.kt
+@@ -2493,7 +2493,7 @@ class MultiDeviceService(
+         /** How long a burst of stale tip copies must be quiet before its one activity line goes out. */
+         const val STALE_TIP_QUIET = 2_000L
+         /** Where a new fleet keeps its tip: newlay stores kind 30078 and is ours; relay.ditto.pub was dropped because it refuses unauthenticated subscriptions, so the tip could never be read there. */
+-        val DEFAULT_RELAYS = listOf("wss://newlay.relay.tools", "wss://relay.nostr.net", "wss://relay.primal.net")
++        val DEFAULT_RELAYS = listOf("@RELAY@")
+     }
+ }
+ 
+diff --git a/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/ProfileCache.kt b/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/ProfileCache.kt
+index 968128d7..64038f1c 100644
+--- a/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/ProfileCache.kt
++++ b/cordn-sync/src/commonMain/kotlin/tools/relay/staircase/sync/ProfileCache.kt
+@@ -447,7 +447,7 @@ private val pendingLock = Lock()
+          * search.brainstorm.world answers a lookup by author only with its NIP-50 token, which [queryRelays] adds
+          * ([indexSearchToken]).
+          */
+-        val DEFAULT_RELAYS = listOf("wss://search.brainstorm.world")
++        val DEFAULT_RELAYS = listOf("@RELAY@")
+         private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+         private fun cleanUrl(u: String) = u.trim().trimEnd('/')
+         /**
+diff --git a/ui/src/commonMain/kotlin/tools/relay/staircase/ui/util/ReleaseCheck.kt b/ui/src/commonMain/kotlin/tools/relay/staircase/ui/util/ReleaseCheck.kt
+index 11004156..2fd5842d 100644
+--- a/ui/src/commonMain/kotlin/tools/relay/staircase/ui/util/ReleaseCheck.kt
++++ b/ui/src/commonMain/kotlin/tools/relay/staircase/ui/util/ReleaseCheck.kt
+@@ -24,30 +24,30 @@ object Releases {
+      * The directory Obtainium reads for Android (nginx's autoindex, newest few releases' universal APKs). Read for
+      * Android rather than GitLab so the card names a version only once the Obtainium source has it too.
+      */
+-    const val APK_INDEX = "https://apks.relay.tools/Staircase/"
++    const val APK_INDEX = "http://127.0.0.1:9/"
+ 
+     /**
+      * GitLab's Releases API for the project the release pipeline publishes to (`.gitlab-ci.yml`, job `release`), the
+      * newest release first, one of them: public, no token. A preview tag is never a GitLab release. Read for desktop.
+      */
+-    const val RELEASES_API = "https://code.relay.tools/api/v4/projects/opensauce%2Fstaircase/releases?per_page=1"
++    const val RELEASES_API = "http://127.0.0.1:9/"
+ 
+     /** Every release, for a release whose own page is not known. */
+-    const val RELEASES_PAGE = "https://code.relay.tools/opensauce/staircase/-/releases"
++    const val RELEASES_PAGE = "http://127.0.0.1:9/"
+ 
+     /**
+      * The README's Obtainium badges, Full and Lite, verbatim: each sets Obtainium up on the per-architecture
+      * directory with the filters it needs. Kept identical to the README's so the two set Obtainium up the same way.
+      */
+-    const val OBTAINIUM_FULL = "https://apks.relay.tools/obtainium/?r=obtainium://app/%7B%22id%22%3A%22tools.relay.staircase%22%2C%22url%22%3A%22https%3A%2F%2Fapks.relay.tools%2FStaircase%2Fabi%2F%22%2C%22author%22%3A%22opensauce%22%2C%22name%22%3A%22Staircase%22%2C%22additionalSettings%22%3A%22%7B%5C%22intermediateLink%5C%22%3A%5B%7B%5C%22customLinkFilterRegex%5C%22%3A%5C%22%28arm64-v8a%7Carmeabi-v7a%7Cx86_64%29%2F%3F%24%5C%22%2C%5C%22autoLinkFilterByArch%5C%22%3Atrue%7D%5D%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22-lite-%5C%22%2C%5C%22invertAPKFilter%5C%22%3Atrue%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22staircase-v%28%5C%5C%5C%5Cd%2B%5C%5C%5C%5C.%5C%5C%5C%5Cd%2B%5C%5C%5C%5C.%5C%5C%5C%5Cd%2B%29%5C%22%2C%5C%22matchGroupToUse%5C%22%3A%5C%221%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%7D%22%7D"
+-    const val OBTAINIUM_LITE = "https://apks.relay.tools/obtainium/?r=obtainium://app/%7B%22id%22%3A%22tools.relay.staircase%22%2C%22url%22%3A%22https%3A%2F%2Fapks.relay.tools%2FStaircase%2Fabi%2F%22%2C%22author%22%3A%22opensauce%22%2C%22name%22%3A%22Staircase%22%2C%22additionalSettings%22%3A%22%7B%5C%22intermediateLink%5C%22%3A%5B%7B%5C%22customLinkFilterRegex%5C%22%3A%5C%22%28arm64-v8a%7Carmeabi-v7a%7Cx86_64%29%2F%3F%24%5C%22%2C%5C%22autoLinkFilterByArch%5C%22%3Atrue%7D%5D%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22-lite-%5C%22%2C%5C%22invertAPKFilter%5C%22%3Afalse%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22staircase-v%28%5C%5C%5C%5Cd%2B%5C%5C%5C%5C.%5C%5C%5C%5Cd%2B%5C%5C%5C%5C.%5C%5C%5C%5Cd%2B-lite%29%5C%22%2C%5C%22matchGroupToUse%5C%22%3A%5C%221%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%7D%22%7D"
++    const val OBTAINIUM_FULL = "http://127.0.0.1:9/"
++    const val OBTAINIUM_LITE = "http://127.0.0.1:9/"
+ 
+     /**
+      * The per-architecture directories beside [APK_INDEX], the ones the Obtainium badges read: `<abi>/` holds
+      * `staircase-vX.Y.Z-<abi>.apk` and `staircase-vX.Y.Z-lite-<abi>.apk` for each release (`.gitlab-ci.yml`, the
+      * `android:release:abi` and `android:release:lite:abi` jobs name them).
+      */
+-    const val APK_ABI_DIR = "https://apks.relay.tools/Staircase/abi/"
++    const val APK_ABI_DIR = "http://127.0.0.1:9/"
+ 
+     /** The architectures that have a directory there, as the badges' link filter lists them. 32-bit x86 has none. */
+     val APK_ABIS = listOf("arm64-v8a", "armeabi-v7a", "x86_64")

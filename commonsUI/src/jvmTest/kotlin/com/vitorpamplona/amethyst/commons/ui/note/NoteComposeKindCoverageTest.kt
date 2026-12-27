@@ -62,12 +62,10 @@ class NoteComposeKindCoverageTest {
                 // A page of a locked Concord channel's sealed history: a rumor on the channel's
                 // encrypted plane, fetched by wrap id. It is no chat kind, so it never becomes a note.
                 ConcordSealPageEvent::class.java,
-                // Concord moderation state in the Guestbook (CORD-04 §8, §10): a timeout silences a
-                // member until a time, a nickname replaces their display name. Clients apply them
-                // to the member, not as posts, so they get no card; drop them from here when the
-                // timeout and nickname feature lands.
-                ConcordTimeoutEvent::class.java,
+                // CORD-04 nickname and timeout rumors: control events on a community's plane that
+                // the session folds into its nickname and timeout state, never feed rows.
                 ConcordNicknameEvent::class.java,
+                ConcordTimeoutEvent::class.java,
             )
 
         /** EventFactory.kt within quartz's sources: a `commonMain/kotlin` dir, or a sources jar (`commonMain/…`). */

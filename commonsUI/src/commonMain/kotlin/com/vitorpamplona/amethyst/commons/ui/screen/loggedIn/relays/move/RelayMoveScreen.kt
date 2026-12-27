@@ -94,8 +94,11 @@ fun RelayMoveScreen(
                     (roles.isEmpty() || plan.roles == roles.toSet()) &&
                     current.step != MoveStep.DONE
             if (!same) relayMove.plan(routeFrom, routeTo, roles.toSet())
-        } else if (current.step == MoveStep.DONE) {
-            relayMove.reset()
+        } else {
+            // Moving away from another relay starts over, unless a copy is under way: that one is shown.
+            val copying = current.step == MoveStep.COPYING || current.step == MoveStep.VERIFYING
+            val isOther = routeFrom != null && current.plan != null && current.plan?.from != routeFrom
+            if (current.step == MoveStep.DONE || (isOther && !copying)) relayMove.reset()
         }
     }
 

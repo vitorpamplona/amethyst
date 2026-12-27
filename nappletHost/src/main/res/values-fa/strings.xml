@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">nApplet نامعتبر است.</string>
+    <string name="napplet_webview_too_old">WebView این دستگاه برای اجرای امن nAppletها بسیار قدیمی است.</string>
+    <string name="napplet_action_published">«%1$s» یادداشتی به نام شما منتشر کرد</string>
+    <string name="napplet_action_uploaded">«%1$s» پرونده\u200Cای بارگذاری کرد</string>
+    <string name="napplet_action_paid">«%1$s» پرداختی انجام داد</string>
+    <string name="napplet_unavailable_title">بارگذاری «%1$s» ممکن نشد</string>
+    <string name="napplet_unavailable_subtitle">شاید سرورهای ناشر از دسترس خارج باشند یا شما متصل نباشید. می\u200Cتوانید دوباره تلاش کنید.</string>
+    <string name="napplet_unavailable_retry">دوباره تلاش کنید</string>
+    <string name="napplet_console_load_error">بارگذاری ناموفق بود (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">بارگذاری نشد: Tor هنوز برای این صفحه در دسترس نیست. کمی بعد دوباره تلاش کنید.</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">nApplet tidak valid.</string>
+    <string name="napplet_webview_too_old">WebView perangkat ini terlalu lama untuk menjalankan nApplet dengan aman.</string>
+    <string name="napplet_action_published">“%1$s” menerbitkan catatan sebagai Anda</string>
+    <string name="napplet_action_uploaded">“%1$s” mengunggah file</string>
+    <string name="napplet_action_paid">“%1$s” melakukan pembayaran</string>
+    <string name="napplet_unavailable_title">Tidak dapat memuat “%1$s”</string>
+    <string name="napplet_unavailable_subtitle">Server penerbit mungkin sedang offline, atau Anda tidak terhubung. Anda dapat mencoba lagi.</string>
+    <string name="napplet_unavailable_retry">Coba lagi</string>
+    <string name="napplet_console_load_error">Gagal memuat (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">Tidak dimuat: Tor belum tersedia untuk halaman ini. Coba lagi sebentar lagi.</string>
+</resources>

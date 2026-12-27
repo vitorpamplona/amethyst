@@ -922,6 +922,14 @@ class TorManager(
      */
     fun isTorReady() = status.value.isFullyBootstrapped
 
+    /**
+     * Whether a relay may be dialed now, given whether it goes through Tor ([viaTor]): the websocket
+     * gate of every platform. A Tor-routed one waits for [isTorReady], unless the user chose to go on
+     * without Tor ([sessionBypass]), when the Tor client is a direct one and it would never connect
+     * otherwise. A held relay reads as waiting for Tor; one dialed too early reads as dead.
+     */
+    fun canDialRelay(viaTor: Boolean) = !viaTor || isTorReady() || sessionBypass.value
+
     fun socksPortOrNull(): Int? = status.value.socksPort
 
     fun socksPort(): Int = status.value.socksPort ?: 17392

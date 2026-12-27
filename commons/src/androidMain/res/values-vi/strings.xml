@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address_hint">Tìm kiếm hoặc nhập địa chỉ</string>
+    <string name="napplet_untitled">nApplet chưa đặt tên</string>
+    <string name="browser_file_chooser_title">Chọn tệp</string>
+    <string name="browser_file_chooser_unavailable">Không có ứng dụng nào để chọn tệp</string>
+    <string name="browser_link_copied">Đã sao chép liên kết</string>
+    <string name="browser_no_other_browser">Chưa cài trình duyệt nào khác</string>
+    <string name="browser_download_started">Đang tải xuống %1$s…</string>
+    <string name="browser_download_saved">Đã lưu %1$s vào Tệp tải xuống</string>
+    <string name="browser_download_failed">Không thể tải xuống %1$s</string>
+    <string name="browser_share_chooser">Chia sẻ</string>
+    <string name="browser_site_data_cleared">Đã xóa dữ liệu trang web</string>
+    <string name="browser_fullscreen_notice">%1$s đang ở chế độ toàn màn hình. Vuốt từ cạnh hoặc nhấn Quay lại để thoát.</string>
+    <string name="browser_permission_camera">Dùng máy ảnh của bạn</string>
+    <string name="browser_permission_microphone">Dùng micrô của bạn</string>
+    <string name="browser_permission_location">Biết vị trí gần đúng của bạn</string>
+    <string name="browser_permission_system_denied">Amethyst không có quyền của Android cho việc này. Hãy cho phép trong cài đặt hệ thống.</string>
+    <string name="browser_permission_ask">Hỏi</string>
+    <string name="browser_permission_allowed">Được phép</string>
+    <string name="browser_permission_blocked">Bị chặn</string>
+    <string name="browser_permission_section">Quyền của trang web</string>
+    <string name="browser_ctx_open_new_window">Mở trong cửa sổ mới</string>
+    <string name="browser_ctx_copy_link">Sao chép địa chỉ liên kết</string>
+    <string name="browser_ctx_share_link">Chia sẻ liên kết</string>
+    <string name="browser_ctx_download_image">Tải hình ảnh xuống</string>
+    <string name="browser_ctx_copy_image_link">Sao chép địa chỉ hình ảnh</string>
+    <string name="browser_home_shortcut_unsupported">Trình khởi chạy của bạn không hỗ trợ lối tắt</string>
+    <string name="browser_renderer_gone">Trang này đã ngừng hoạt động</string>
+    <string name="browser_renderer_gone_reload">Tải lại</string>
+</resources>

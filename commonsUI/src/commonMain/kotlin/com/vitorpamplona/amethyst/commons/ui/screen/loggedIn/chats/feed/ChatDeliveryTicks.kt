@@ -134,6 +134,17 @@ fun ChatTimeWithDelivery(
                     seenSomewhere = seenSomewhere,
                     onRetry = { accountViewModel.retryChatSend(baseNote.idHex) },
                 )
+                // The relay's words on the bubble itself: "channel is archived" is why it failed.
+                val reason = delivery?.takeIf { it.isRejected }?.rejectionReason
+                if (isLoggedInUser && reason != null) {
+                    Spacer(StdHorzSpacer)
+                    Text(
+                        text = reason,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = Font12SP,
+                        maxLines = 2,
+                    )
+                }
             }
         }
     }

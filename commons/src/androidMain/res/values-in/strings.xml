@@ -2,4 +2,30 @@
 <resources>
     <string name="browser_address_hint">Cari atau masukkan alamat</string>
     <string name="napplet_untitled">nApplet Tanpa Judul</string>
+    <string name="browser_file_chooser_title">Pilih file</string>
+    <string name="browser_file_chooser_unavailable">Tidak ada aplikasi untuk memilih file</string>
+    <string name="browser_link_copied">Tautan disalin</string>
+    <string name="browser_no_other_browser">Tidak ada browser lain yang terpasang</string>
+    <string name="browser_download_started">Mengunduh %1$s…</string>
+    <string name="browser_download_saved">%1$s disimpan ke Unduhan</string>
+    <string name="browser_download_failed">Tidak dapat mengunduh %1$s</string>
+    <string name="browser_share_chooser">Bagikan</string>
+    <string name="browser_site_data_cleared">Data situs dihapus</string>
+    <string name="browser_fullscreen_notice">%1$s dalam layar penuh. Usap dari tepi atau tekan Kembali untuk keluar.</string>
+    <string name="browser_permission_camera">Menggunakan kamera Anda</string>
+    <string name="browser_permission_microphone">Menggunakan mikrofon Anda</string>
+    <string name="browser_permission_location">Mengetahui perkiraan lokasi Anda</string>
+    <string name="browser_permission_system_denied">Amethyst tidak memiliki izin Android untuk ini. Izinkan di setelan sistem.</string>
+    <string name="browser_permission_ask">Tanya</string>
+    <string name="browser_permission_allowed">Diizinkan</string>
+    <string name="browser_permission_blocked">Diblokir</string>
+    <string name="browser_permission_section">Izin situs</string>
+    <string name="browser_ctx_open_new_window">Buka di jendela baru</string>
+    <string name="browser_ctx_copy_link">Salin alamat tautan</string>
+    <string name="browser_ctx_share_link">Bagikan tautan</string>
+    <string name="browser_ctx_download_image">Unduh gambar</string>
+    <string name="browser_ctx_copy_image_link">Salin alamat gambar</string>
+    <string name="browser_home_shortcut_unsupported">Peluncur Anda tidak mendukung pintasan</string>
+    <string name="browser_renderer_gone">Halaman ini berhenti bekerja</string>
+    <string name="browser_renderer_gone_reload">Muat ulang</string>
 </resources>

@@ -24,7 +24,6 @@ import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.nip34Git.DEFAULT_GRASP_RELAYS
 import com.vitorpamplona.amethyst.commons.nip34Git.create.myGraspServers
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.BasicRelaySetupInfoModel
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.relaySetupInfoBuilder
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 /** Edits the account's GRASP servers (kind 10317), the servers the Git screens ask for repositories. */
@@ -55,9 +54,5 @@ class GraspRelayListViewModel : BasicRelaySetupInfoModel() {
     }
 
     /** Replaces the list on screen with ngit's defaults, the servers asked while there is no list. */
-    fun resetToDefaults() {
-        deleteAll()
-        DEFAULT_GRASP_RELAYS.forEach { addRelay(relaySetupInfoBuilder(it)) }
-        loadRelayDocuments()
-    }
+    fun resetToDefaults() = resetTo(DEFAULT_GRASP_RELAYS)
 }

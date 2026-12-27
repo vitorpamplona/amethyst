@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">nApplet yaroqsiz.</string>
+    <string name="napplet_webview_too_old">Bu qurilmadagi WebView nAppletlarni xavfsiz ishga tushirish uchun juda eski.</string>
+    <string name="napplet_action_published">“%1$s” sizning nomingizdan qayd nashr etdi</string>
+    <string name="napplet_action_uploaded">“%1$s” fayl yukladi</string>
+    <string name="napplet_action_paid">“%1$s” to\'lov amalga oshirdi</string>
+    <string name="napplet_unavailable_title">“%1$s” yuklanmadi</string>
+    <string name="napplet_unavailable_subtitle">Nashriyotchi serverlari oflayn bo\'lishi yoki siz ulanmagan bo\'lishingiz mumkin. Qayta urinib ko\'rishingiz mumkin.</string>
+    <string name="napplet_unavailable_retry">Qayta urinib ko\'ring</string>
+    <string name="napplet_console_load_error">Yuklab bo\'lmadi (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">Yuklanmadi: bu sahifa uchun Tor hali mavjud emas. Birozdan keyin qayta urinib ko\'ring.</string>
+</resources>

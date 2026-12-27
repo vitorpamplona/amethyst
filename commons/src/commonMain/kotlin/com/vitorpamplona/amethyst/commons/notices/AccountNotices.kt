@@ -76,6 +76,16 @@ data class PostNotSent(
     }
 }
 
+/** A NIP-62 request to vanish the signer did not sign, so no relay got it; [cause] is shown as details. */
+data class VanishRequestNotSent(
+    val reason: PostNotSent.Reason,
+    val cause: Throwable,
+) : UserNotice {
+    companion object {
+        fun of(e: SignerExceptions) = VanishRequestNotSent(PostNotSent.of(e).reason, e)
+    }
+}
+
 /**
  * An action failed on data it could not use (a malformed event, list or reply from another app
  * or relay), not on the signer; [cause] is shown as details.
@@ -114,8 +124,26 @@ sealed interface NoteActionNotice : UserNotice {
     /** A public event that cites a private note (an unsigned rumor) was refused: it would reveal it. */
     data object CitesPrivateNote : NoteActionNotice
 
+    /**
+     * What the user wrote holds a private key (an nsec, or this account's own key in hex), so it was
+     * neither signed nor sent. It never carries the key or the text.
+     */
+    data object ContainsSecretKey : NoteActionNotice
+
     /** The composer was asked to send privately something that can't be gift-wrapped. */
     data object CannotSendPrivately : NoteActionNotice
+
+    /**
+     * A reaction, repost or deletion about a NIP-29 group's note was refused: no host relay of the
+     * group is known (no cached room, no joined-groups entry, no relay the note was seen on), and
+     * it may go nowhere else.
+     */
+    data object GroupHostUnknown : NoteActionNotice
+}
+
+sealed interface PollNotice : UserNotice {
+    /** The room refused to withdraw the vote: the poll is closed or invalid, or our vote is dated after now. */
+    data object WithdrawRefused : PollNotice
 }
 
 /** A proof-of-work mined post that failed to sign or broadcast after the composer closed. */
@@ -162,6 +190,15 @@ sealed interface ConcordNotice : UserNotice {
     data object RoleBitsNotHeld : ConcordNotice
 
     data object KickFailed : ConcordNotice
+
+    /** A Timeout or its lift (CORD-04 §8) was refused: not authorized, or the community is gone. */
+    data object TimeoutFailed : ConcordNotice
+
+    /** A nickname (CORD-04 §10) was refused: not authorized, too long, or a control character. */
+    data object NicknameFailed : ConcordNotice
+
+    /** A reaction refused because our own Timeout (CORD-04 §8) is running. */
+    data object TimedOutCannotReact : ConcordNotice
 
     /**
      * A write this client can't make yet on a Community that switched to Roles v2 (CORD-04 §1,

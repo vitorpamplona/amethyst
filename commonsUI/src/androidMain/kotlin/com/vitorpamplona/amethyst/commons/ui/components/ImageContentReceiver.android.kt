@@ -30,6 +30,8 @@ import androidx.compose.foundation.content.TransferableContent
 import androidx.compose.foundation.content.consume
 import androidx.compose.foundation.content.contentReceiver
 import androidx.compose.foundation.content.hasMediaType
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,9 +40,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
-import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
+import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.service.uploads.extensionFromMimeType
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -49,11 +53,11 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalFoundationApi::class)
-actual fun Modifier.imageContentReceiver(onImage: (MediaUri, String?) -> Unit): Modifier =
+actual fun Modifier.imageContentReceiver(onMedia: (ImmutableList<SelectedMedia>) -> Unit): Modifier =
     composed {
         val appContext = LocalContext.current.applicationContext
         val scope = rememberCoroutineScope()
-        val currentOnImage by rememberUpdatedState(onImage)
+        val currentOnMedia by rememberUpdatedState(onMedia)
         val listener =
             remember(appContext, scope) {
                 object : ReceiveContentListener {
@@ -78,7 +82,8 @@ actual fun Modifier.imageContentReceiver(onImage: (MediaUri, String?) -> Unit): 
                                         if (!isActive) files.forEach { it?.delete() }
                                     }
                                 }
-                            uris.zip(copies).forEach { (uri, copy) -> currentOnImage(copy?.toUri() ?: uri, mimeType) }
+                            val received = uris.zip(copies) { uri, copy -> SelectedMedia(copy?.toUri() ?: uri, mimeType) }
+                            if (received.isNotEmpty()) currentOnMedia(received.toImmutableList())
                         }
                         return remaining
                     }
@@ -86,6 +91,13 @@ actual fun Modifier.imageContentReceiver(onImage: (MediaUri, String?) -> Unit): 
             }
         contentReceiver(listener)
     }
+
+/** [imageContentReceiver] takes the pastes here. */
+@Composable
+actual fun mediaPasteProviders(
+    editable: Boolean,
+    onMedia: ((ImmutableList<SelectedMedia>) -> Unit)?,
+): Array<out ProvidedValue<*>> = emptyArray()
 
 private const val RECEIVED_DIR = "received_content"
 

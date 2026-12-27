@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address_hint">搜尋或輸入地址</string>
+    <string name="napplet_untitled">未命名 nApplet</string>
+    <string name="browser_file_chooser_title">選擇檔案</string>
+    <string name="browser_file_chooser_unavailable">沒有可用來選擇檔案的應用程式</string>
+    <string name="browser_link_copied">已複製連結</string>
+    <string name="browser_no_other_browser">未安裝其他瀏覽器</string>
+    <string name="browser_download_started">正在下載 %1$s…</string>
+    <string name="browser_download_saved">已將 %1$s 儲存至「下載」</string>
+    <string name="browser_download_failed">無法下載 %1$s</string>
+    <string name="browser_share_chooser">分享</string>
+    <string name="browser_site_data_cleared">已清除網站資料</string>
+    <string name="browser_fullscreen_notice">%1$s 正以全螢幕顯示。從邊緣滑動或按返回鍵即可離開。</string>
+    <string name="browser_permission_camera">使用您的相機</string>
+    <string name="browser_permission_microphone">使用您的麥克風</string>
+    <string name="browser_permission_location">得知您的大致位置</string>
+    <string name="browser_permission_system_denied">Amethyst 沒有此操作所需的 Android 權限。請在系統設定中允許。</string>
+    <string name="browser_permission_ask">詢問</string>
+    <string name="browser_permission_allowed">已允許</string>
+    <string name="browser_permission_blocked">已封鎖</string>
+    <string name="browser_permission_section">網站權限</string>
+    <string name="browser_ctx_open_new_window">在新視窗中開啟</string>
+    <string name="browser_ctx_copy_link">複製連結網址</string>
+    <string name="browser_ctx_share_link">分享連結</string>
+    <string name="browser_ctx_download_image">下載圖片</string>
+    <string name="browser_ctx_copy_image_link">複製圖片網址</string>
+    <string name="browser_home_shortcut_unsupported">您的啟動器不支援捷徑</string>
+    <string name="browser_renderer_gone">此頁面已停止運作</string>
+    <string name="browser_renderer_gone_reload">重新載入</string>
+</resources>
