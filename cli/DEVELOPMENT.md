@@ -117,6 +117,9 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
 │                              #   `--` ends flag parsing, rejectUnknown()
 ├── Output.kt                  # text/json emitter; error(code) → exit code
 ├── Aliases.kt                 # per-account aliases.json read/write
+├── RelayListChecks.kt         # shared/relay-list-checks.json: whose stored kind:10002 is still trusted (3 days)
+├── RelaySockets.kt            # --connect-timeout, --trace-relays: how every relay client dials
+├── KindInput.kt               # --kind by number or name
 ├── RelayListMisses.kt         # per-account relay-list-misses.json (follows with no kind:10002, 24 h)
 ├── Config.kt                  # Identity, RunState, DataDir (~/.amy layout,
 │                              #   `amy.home` system-property override)
@@ -141,7 +144,8 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
                                #   `--help` and the README are kept in sync with.
 ```
 
-**Dependencies:** quartz (`libs.quartz`) + `:commons` (+ `:geode` for `amy serve`) +
+**Dependencies:** quartz (`libs.quartz`) + `:commons` (+ `:geode` for `amy serve`,
+`:agentCore` for `amy mcp`) +
 kotlinx-coroutines + kotlinx-serialization + OkHttp + SnakeYAML. **No Android, no Compose.** Amy
 compiles on any JDK 21 host. Never add a Gradle dependency on `:amethyst`
 or `:desktopApp`.
@@ -387,7 +391,7 @@ contract.
 - **Relay routing:** `no_relays`, `no_dm_relays`, `nip17_off` (`dm send`: the
   account's synced NIP-17 switch is off), `no_inbox_relays`,
   `no_servers`, `servers_unreachable`, `relay_error`, `sync_error`,
-  `no_relay_served` (`fetch`: every queried relay CLOSED the REQ, refused it for
+  `no_relay_served` (`fetch`, `count`, `subscribe`: every queried relay CLOSED the REQ, refused it for
   auth, could not be reached, or stayed silent past `--timeout`, and
   nothing arrived; payload carries `relay_errors`), `incomplete` (`fetch
   --paginate`: a walk delivered events and then gave up; what arrived is still
@@ -598,6 +602,7 @@ events.
 ├── shared/
 │   ├── events.db                        # SQLite event store — the DEFAULT backend
 │   ├── dns-cache.bin                    # NIP-05 DNS lookup cache
+│   ├── relay-list-checks.json           # until when each stored kind:10002 is used unasked
 │   └── events-store/                    # FsEventStore — only when AMY_STORE=fs
 │       ├── events/<aa>/<bb>/…           # canonical kind:0 / 3 / 10002 / 10050 / 10051 / 1 / 5 / 1059 / …
 │       ├── replaceable/<k>/…            # one slot per (kind, pubkey) for kind:0/3/10000-19999

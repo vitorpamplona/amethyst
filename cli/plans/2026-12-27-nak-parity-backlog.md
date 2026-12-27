@@ -27,12 +27,12 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `keys-signers/seal-no-client-tag` | Gift-wrap seals carry no client tag, and unwrapped events have an id matching their tags | bug | S | quartz, cli |
 | `keys-signers/auth-opt-out` | Stop amy revealing your key to every relay: --no-auth per run, and saved policy is obeyed | bug | M | cli, commons |
 | `bunker/switch-relays` | Clients of `amy bunker --relay` are no longer told to move to unrelated public relays | bug | S | commons |
-| `query/strict-user-input` | A user argument that only contains an npub is refused, not resolved to the wrong person | bug | S | cli, quartz |
-| `query/filter-values` | Filters accept npub, note, nevent, naddr and NIP-05 in --author, --id and --tag values | bug | M | commons, cli |
-| `query/fetch-code-mode` | `amy fetch CODE...` honours --relay and filter flags, and takes many codes or stdin | bug | M | cli, commons |
-| `query/subscribe-reliability` | `amy subscribe` prints each event once and says when relays refuse or cannot be reached | bug | M | cli |
-| `query/count-failures` | `amy count` fails when no relay answered instead of reporting zero events | bug | S | cli, quartz |
-| `query/encode-validation` | `amy encode` refuses bad authors, kinds, relays and naddr parts, and accepts npub or note codes | bug | S | cli |
+| `query/strict-user-input` | A user argument that only contains an npub is refused, not resolved to the wrong person ✅ | bug | S | cli, quartz |
+| `query/filter-values` | Filters accept npub, note, nevent, naddr and NIP-05 in --author, --id and --tag values ✅ | bug | M | commons, cli |
+| `query/fetch-code-mode` | `amy fetch CODE...` honours --relay and filter flags, and takes many codes or stdin ✅ | bug | M | cli, commons |
+| `query/subscribe-reliability` | `amy subscribe` prints each event once and says when relays refuse or cannot be reached ✅ | bug | M | cli |
+| `query/count-failures` | `amy count` fails when no relay answered instead of reporting zero events ✅ | bug | S | cli, quartz |
+| `query/encode-validation` | `amy encode` refuses bad authors, kinds, relays and naddr parts, and accepts npub or note codes ✅ | bug | S | cli |
 | `serve-admin/relay-probe-named-only` | `amy relay probe URL...` dials only the named relays and needs no key or passphrase | bug | S | cli |
 | `serve-admin/admin-validate-inputs` | admin accepts npub, nprofile, NIP-05, note and nevent, and refuses garbage before sending | bug | S | cli |
 | `http/blossom-many-args` | Blossom upload, download, check and delete handle every argument instead of only the first | bug | M | cli |
@@ -53,7 +53,7 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `software-group-social/free-text-args` | Group messages, replies and quotes send every word; put-user keeps every role | bug | S | cli |
 | `software-group-social/reply-emoji` | Custom emoji given to `notes reply --emoji` are written on the reply | bug | S | commons, cli |
 | `software-group-social/listing-merge` | Republishing an app listing keeps co-publishers, zap splits and older platforms | bug | M | commons, cli |
-| `mcp-fs-spell-pakrr/search-correct-results` | `amy search` finds the right person first, honours --limit and accepts a key | bug | M | cli, commons |
+| `mcp-fs-spell-pakrr/search-correct-results` | `amy search` finds the right person first, honours --limit and accepts a key ✅ | bug | M | cli, commons |
 | `packaging/launcher-symlink-locale` | Release amy runs through a symlink and signs non-ASCII text correctly in any locale | bug | S | cli, geode, release |
 | `packaging/release-smoke-and-winarm` | Every published amy build is run before release, and the Windows arm64 zip works | bug | S | release, cli, geode |
 
@@ -93,9 +93,9 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `bunker/per-call-and-ephemeral` | Sign through a bunker URL, or host a bunker for any key, without saving an account | missing | M | cli, commons |
 | `query/relay-to-relay-sync` | `amy sync RELAY_A RELAY_B [filter]` copies what each relay lacks, storing nothing locally | partial | L | quartz, cli |
 | `query/outbox-routing` | `--outbox` reads each author from their own write relays, or tagged people from their inboxes | missing | L | commons, cli |
-| `query/refresh-relay-lists` | An old cached relay list is refreshed, and `amy fetch --refresh` forces it | partial | S | commons, cli |
-| `query/profile-finds-outbox` | `amy profile show` finds people who publish only to their own relays | bug | S | commons, cli |
-| `query/resolve-with-relays` | A bare domain works as a user everywhere, and relays from nostr.json are used | partial | S | quartz, cli |
+| `query/refresh-relay-lists` | An old cached relay list is refreshed, and `amy fetch --refresh` forces it ✅ | partial | S | commons, cli |
+| `query/profile-finds-outbox` | `amy profile show` finds people who publish only to their own relays ✅ | bug | S | commons, cli |
+| `query/resolve-with-relays` | A bare domain works as a user everywhere, and relays from nostr.json are used ✅ | partial | S | quartz, cli |
 | `serve-admin/serve-no-account` | `amy serve` starts on a fresh machine with no account or passphrase | partial | S | cli |
 | `serve-admin/serve-addresses` | AUTH and admin work whichever local address the client dials, including --port 0 | bug | M | cli, geode, quartz |
 | `serve-admin/serve-auth-challenge` | Protected (NIP-70) events can be published to `amy serve`, which now sends an AUTH challenge | bug | S | cli, geode |
@@ -133,11 +133,11 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `software-group-social/group-addresses` | Use one address (wisp.chat/rootstock, naddr or relay'id) with every group command | partial | M | quartz, cli |
 | `software-group-social/thread-title` | `notes thread` and `notes show` display a forum topic's title | bug | S | commons |
 | `software-group-social/podcast-read-fixes` | `podcast list` always shows the show title and reads the show's own relays | bug | S | commons, cli |
-| `mcp-fs-spell-pakrr/mcp-server` | Run `amy mcp` so Claude, Goose, Codex and other MCP clients can use Nostr | missing | M | cli, commons |
+| `mcp-fs-spell-pakrr/mcp-server` | Run `amy mcp` so Claude, Goose, Codex and other MCP clients can use Nostr ✅ | missing | M | cli, commons |
 | `mcp-fs-spell-pakrr/kind-names` | Look up kinds by their spec names, including the 52 kinds amy does not know | partial | M | quartz, cli |
-| `mcp-fs-spell-pakrr/kind-names-in-flags` | Use kind names in every --kind flag: `amy fetch --kind reaction` | missing | S | cli |
+| `mcp-fs-spell-pakrr/kind-names-in-flags` | Use kind names in every --kind flag: `amy fetch --kind reaction` ✅ | missing | S | cli |
 | `mcp-fs-spell-pakrr/validate` | Check events against the registry of kinds with `amy validate` | missing | L | quartz, commons, cli |
-| `mcp-fs-spell-pakrr/nip-verb` | `amy nip` rejects bad numbers, lists NIPs as data and opens one in the browser | bug | S | cli |
+| `mcp-fs-spell-pakrr/nip-verb` | `amy nip` rejects bad numbers, lists NIPs as data and opens one in the browser ✅ | bug | S | cli |
 | `packaging/clean-jvm-stderr` | stderr holds only amy's own messages, without JVM warnings | bug | S | cli, release |
 | `packaging/fs-store-fallback` | amy works on macOS Intel and other machines that have no bundled SQLite library | partial | M | cli, release |
 | `packaging/linux-package-path` | `amy` is on PATH after installing the .deb or .rpm | bug | S | cli, release |
@@ -169,12 +169,12 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `bunker/no-unsupported-warnings` | The bunker's log is no longer buried under '[Event Not Supported]' dumps | bug | S | commons |
 | `bunker/client-key` | Choose, reuse and see the client key amy uses towards a bunker | missing | S | cli |
 | `query/relay-hints-db` | amy remembers where an author's events were seen and uses it when their relay list is missing | partial | L | commons, cli |
-| `query/profile-outbox-batch` | `amy profile show` and `amy outbox` take many users and give a full summary | partial | M | commons, cli |
-| `query/petnames` | Name people by follow-list paths such as ~erin/david wherever a user is accepted | missing | M | quartz, commons, cli |
-| `query/count-hll` | `amy count` gives one deduplicated estimate across relays when they support it | missing | S | cli |
-| `query/encode-outbox-hints` | `amy encode ... --outbox` adds the author's write relays as hints | missing | S | cli |
-| `query/decode-nip05` | `amy decode name@domain` prints the pubkey and relays | missing | S | cli |
-| `query/connection-diagnostics` | See every relay message with --trace-relays, and set the connect timeout | missing | S | cli |
+| `query/profile-outbox-batch` | `amy profile show` and `amy outbox` take many users and give a full summary ✅ | partial | M | commons, cli |
+| `query/petnames` | Name people by follow-list paths such as ~erin/david wherever a user is accepted ✅ | missing | M | quartz, commons, cli |
+| `query/count-hll` | `amy count` gives one deduplicated estimate across relays when they support it ✅ | missing | S | cli |
+| `query/encode-outbox-hints` | `amy encode ... --outbox` adds the author's write relays as hints ✅ | missing | S | cli |
+| `query/decode-nip05` | `amy decode name@domain` prints the pubkey and relays ✅ | missing | S | cli |
+| `query/connection-diagnostics` | See every relay message with --trace-relays, and set the connect timeout ✅ | missing | S | cli |
 | `serve-admin/serve-request-log` | `amy serve --log` shows each request, event, sign-in and live counters | missing | M | cli, geode |
 | `serve-admin/serve-grasp-conformance` | `amy serve --grasp` advertises itself, works from browsers and checks pull-request refs | partial | M | cli, geode |
 | `serve-admin/admin-new-methods` | admin gains stats, grant-admin, revoke-admin, assign-method, unassign-method and a raw `call` | missing | S | cli, quartz |
@@ -204,7 +204,7 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `software-group-social/note-composer-flags` | Add extra tags, a date, a mentioned user, or force comment/reply when posting a note | missing | M | commons, cli |
 | `software-group-social/note-output-preview` | Posting returns the full signed event and nevent, and can be previewed first | partial | S | cli |
 | `software-group-social/reference-linking` | Codes next to punctuation, like (npub1...), become real mentions | partial | M | commons |
-| `mcp-fs-spell-pakrr/search-author-relays` | Search one author's posts on that author's own searchable relays | partial | S | cli, commons |
+| `mcp-fs-spell-pakrr/search-author-relays` | Search one author's posts on that author's own searchable relays ✅ | partial | S | cli, commons |
 | `mcp-fs-spell-pakrr/kind-schema` | See what tags and content a kind needs with `amy kind N` | partial | S | cli |
 | `mcp-fs-spell-pakrr/spell-run` | Run a saved query published on Nostr with `amy spell run` | missing | L | quartz, commons, cli |
 | `mcp-fs-spell-pakrr/spell-create` | Turn any filter into a shareable spell | missing | S | quartz, commons, cli |
@@ -236,7 +236,7 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `software-group-social/podcast-play` | Play a podcast's latest episode, or a chosen one, in mpv, vlc or ffplay | missing | M | commons, cli |
 | `software-group-social/editor-compose` | Write a forum topic, comment or note in your own editor with --edit | missing | M | commons, cli |
 | `mcp-fs-spell-pakrr/spell-history` | List recent spells and re-run one by name | missing | S | cli |
-| `mcp-fs-spell-pakrr/nip-render` | Read NIPs formatted for the terminal | partial | S | cli |
+| `mcp-fs-spell-pakrr/nip-render` | Read NIPs formatted for the terminal ✅ | partial | S | cli |
 | `mcp-fs-spell-pakrr/pakrr-dht` | Use pakrr without a gateway, directly over its DHT | missing | L | quartz, cli |
 | `mcp-fs-spell-pakrr/fs-read` | Browse Nostr as files by mounting it with `amy fs` | missing | XL | cli, commons, new-dependency |
 | `mcp-fs-spell-pakrr/fs-write` | Post notes and edit articles or wiki pages by saving files in the mount | missing | L | cli, commons |

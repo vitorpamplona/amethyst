@@ -230,11 +230,12 @@ Army-knife verbs that operate purely on their arguments. They never touch
 
 | Command | What it does |
 |---|---|
-| `amy decode ENTITY` | Decode a NIP-19/21 entity (`npub`/`nsec`/`note`/`nevent`/`nprofile`/`naddr`/`nrelay`/`nembed`) to JSON. Accepts an optional `nostr:` prefix. |
-| `amy encode npub HEX` / `nsec HEX` / `note ID` | Encode a single 32-byte hex value into the matching NIP-19 entity. |
-| `amy encode nevent ID [--author HEX] [--kind N] [--relay URL[,URL…]]` | Encode an event pointer with optional author/kind/relay hints. |
-| `amy encode nprofile HEX [--relay URL[,URL…]]` | Encode a profile pointer with optional relay hints. |
-| `amy encode naddr --kind N --pubkey HEX --identifier D [--relay URL[,URL…]]` | Encode an addressable-event (`a` tag) pointer. |
+| `amy decode ENTITY… [--pubkey \| --id]` | Decode a NIP-19/21 entity (`npub`/`nsec`/`note`/`nevent`/`nprofile`/`naddr`/`nrelay`/`nembed`) to JSON. Accepts an optional `nostr:` prefix. A `name@domain` or bare domain is looked up instead (`{type: "nip05", identifier, pubkey, relays}`), the only input that uses the network. `--pubkey` / `--id` print that one field, bare: `amy decode --pubkey nevent1…`. |
+| `amy encode npub USER` / `nsec HEX` / `note ID` | Encode one value into the matching NIP-19 entity. A USER may be a code or a name (looked up on the network); an ID may be hex, `note1…` or `nevent1…`. |
+| `amy encode nevent ID [--author USER] [--kind K] [--relay URL[,URL…]] [--outbox[=N]]` | Encode an event pointer. Given a `nevent`, its own author, kind and relays are kept, and flags that contradict them are refused. |
+| `amy encode nprofile USER [--relay URL[,URL…]] [--outbox[=N]]` | Encode a profile pointer with optional relay hints. |
+| `amy encode naddr [D] --kind K --pubkey USER [--identifier D] [--relay URL[,URL…]] [--outbox[=N]]` | Encode an addressable-event (`a` tag) pointer. Needs a replaceable or addressable kind, and an identifier for an addressable one (`--identifier ''` for an empty one). |
+| … `--outbox[=N]` | On `nevent`, `nprofile` and `naddr`: add up to N (3 when bare) of the author's own NIP-65 write relays as hints. Asks the network when their list is not known. |
 | `amy verify [EVENT-JSON]` | Check an event's id hash and signature. Reads stdin when the argument is omitted or `-`. Reports `id_ok` + `signature_ok` separately. |
 | `amy pow check EVENT-JSON\|-` | NIP-13 difficulty of a signed event: `actual_bits`, `committed_target`, `has_commitment`, and `effective_pow` (capped at the commitment so lucky low-target spam doesn't over-count), plus `valid` (id + signature). |
 | `amy pow mine --target N [--pubkey HEX] [--timeout SECS] [--threads N] TEMPLATE-JSON\|-` | Mine an **unsigned** template to N leading zero bits and print it back with the nonce tag. Ids don't commit to signatures, so amy can mine on behalf of any pubkey (NIP-13 delegated PoW); defaults to the active account. Mines on all cores by default (`--threads` to override). Exit 124 on timeout. |
@@ -245,8 +246,8 @@ Army-knife verbs that operate purely on their arguments. They never touch
 | `amy key decrypt NCRYPTSEC --password X` | NIP-49 decrypt back to nsec/hex/npub. |
 | `amy key validate NPUB\|HEX` | Parse-check a public key. Prints `{valid, pubkey, npub}` or `{valid:false}` — never errors, so scripts branch on the field. |
 | `amy filter [filter flags]` | Assemble and print a NIP-01 filter JSON from the same flags `fetch`/`subscribe` use — no query is sent. |
-| `amy nip N` / `amy nip list` | Look up a NIP — the `nostr-protocol/nips` repo first, then a Nostr wiki/long-form fallback. `list` fetches the index. |
-| `amy kind N` / `amy kind NAME` | Look up an event kind's label + defining NIP (number), or search labels by name. Backed by quartz's `KindNames` registry. |
+| `amy nip N` / `amy nip [list]` / `amy nip open N` | Look up a NIP — the `nostr-protocol/nips` repo first, then events on Nostr whose title or `d` tag names it. Laid out for reading on a terminal; a pipe gets the raw Markdown. `list` (or nothing) gives the index as `nips: [{nip, title, unrecommended, url}]`; `open` shows the page in the browser and prints `page_url`. |
+| `amy kind N` / `amy kind NAME` | Look up an event kind's label + defining NIP (number), or search labels by name. Backed by quartz's `KindNames` registry. Names work in every `--kind` too: `amy fetch --kind reaction`; one that fits several kinds is refused with the numbers to pick from. |
 | `amy sno <parse\|work\|verify>` | Simple Nostr Objects (DECK-0003): validate a payload against §1.9, price the proof of work an avatar owes for it (§8.10), or check whether a kind:11333 avatar event has paid. Local and accountless; every rule lives in quartz. |
 | `amy namecoin resolve IDENT [--server HOST:PORT[:tcp][,…]] [--timeout SECS]` | Resolve a Namecoin identifier (`.bit`, `d/`, `id/`, `alice@example.bit`) to a Nostr pubkey + relays via the Namecoin blockchain. Stateless: talks directly to one or more ElectrumX servers over TLS (`:tcp` for plaintext), no account needed. Reuses the same NIP-05-Namecoin parser, server set, and pinned trust store as the Android and Desktop apps. |
 | `amy namecoin servers` | Print the default ElectrumX server list (host, port, TLS flag). |
@@ -312,28 +313,59 @@ amy --account alice signer --perms sign_event:22242
 
 ### Queries
 
-Filter flags are shared by `fetch` and `subscribe`: `--kind K[,K]`, `--author U[,U]` (npub/nprofile/hex), `--id ID[,ID]` (note/nevent/naddr/hex), `--tag e=ID,p=PK,t=hashtag`, `--since TS`, `--until TS`, `--limit N`, `--search TEXT`, `--relay URL[,URL…]`. Relays default to your outbox, then the bootstrap set.
+Filter flags are shared by `fetch`, `subscribe`, `count`, `sync` and `filter`: `--kind K[,K]` (number or name), `--author U[,U]`, `--id ID[,ID]` (note/nevent/naddr/hex), `--tag e=ID,p=PK,t=hashtag`, `--since TS`, `--until TS`, `--limit N`, `--search TEXT`, `--relay URL[,URL…]`. Relays default to your outbox, then the bootstrap set.
+
+People in `--author` and `--tag p=` are named as anywhere else (see [Naming people](#naming-people)); `e`, `a` and `q` tags take the codes too. An `naddr` in `--id` becomes its kind, author and `d` tag, and in `--author` it asks for what refers to it (`#a`). A value nothing could match (`--tag e=hello`, half a key) is `bad_args`, not an empty answer.
 
 | Command | What it does |
 |---|---|
-| `amy fetch [filter flags] [--timeout SECS]` | One-shot query — collect until every relay sends EOSE or goes silent for `--timeout` (default 8s — an **idle window**, reset by every arriving event, so a slow-but-streaming relay is never cut off; a wall-clock ceiling of 10x the window still bounds a relay that trickles forever), dedupe, sort newest-first, print and exit. `--limit` defaults to 100. A relay that refuses the REQ is never silent: its `CLOSED` reason (e.g. relay.zapstore.dev's `filters are too vague` for a `limit` above ~50), an auth refusal, or its connect error lands in `relay_errors` (`{url: {reason, message}}`, reason `closed`/`auth_required`/`unreachable`, or `timeout` for a relay that never sent EOSE within `--timeout`) with a warning on stderr when another relay did serve; when no relay served the request it fails with `no_relay_served`, whose error carries the same `relay_errors`. |
+| `amy fetch [filter flags] [--timeout SECS]` | One-shot query — collect until every relay sends EOSE or goes silent for `--timeout` (default 8s — an **idle window**, reset by every arriving event, so a slow-but-streaming relay is never cut off; a wall-clock ceiling of 10x the window still bounds a relay that trickles forever), dedupe, sort newest-first, print and exit. `--limit` defaults to 100. A relay that refuses the REQ is never silent: its `CLOSED` reason (e.g. relay.zapstore.dev's `filters are too vague` for a `limit` above ~50), an auth refusal, or its connect error lands in `relay_errors` (`{url: {reason, message}}`, reason `closed`/`auth_required`/`unreachable`, or `timeout` for a relay that never sent EOSE within `--timeout`) with a warning on stderr when another relay did serve; when no relay served the request it fails with `no_relay_served`, whose error carries the same `relay_errors`. `--limit-per-relay N` takes up to N events from each relay instead of `--limit` in all. `--no-verify` also prints events whose id or signature is wrong, lists them in `invalid_ids`, and stores nothing. |
 | `amy fetch [filter flags] --paginate [--limit N]` | Walk each relay page by page on `until` cursors (alias `--all`) instead of stopping at its per-REQ cap, deduping across relays. `--limit N` caps the **walk**: each `REQ` asks for what is still missing, so a relay that serves it all answers in one page, and one that refuses a large `limit` outright (purplepag.es: `limit too high: 50000 (max 500)`) is re-asked at the max it states, or at half, and paged at that; the walk stops at N, newest-first as above. A relay that throttles by shrinking its pages and then answering an empty page or a CLOSED (relay.damus.io: `read bandwidth budget exhausted`) is re-asked at the same cursor after a 2 s / 5 s / 10 s backoff before that answer is believed. **`--limit 0` streams**: the whole matching history is written out event by event as it arrives, so memory stays flat however large the walk — and the order is **arrival order** (several relays page at once, so their events interleave; each relay's own pages come newest-first), *not* sorted. A slow consumer (`\| jq`, a slow pipe) holds the walk back rather than letting it buffer. The output keeps the same shape (one JSON object on one line under `--json`), with `count` and `relay_errors` written after the `events` array; sort downstream if order matters (`jq '.events \| sort_by(-.created_at)'`). A `search` with words is not paged: NIP-50 hits are relevance-ranked, so the walk takes each relay's first page. A search of only `key:value` extensions (`--search include:spam`, search.brainstorm.world's access token) has nothing to rank and pages like any filter, except `observer:<pubkey>`, which ranks by web of trust and gets one page. Any relay read only one page deep, for a ranked search or because it ignores `until`, is listed under `unpaged_relays` with a stderr warning; to download every match from it, use `amy sync --relay URL` with the same filter flags. **A walk survives its connection**: when a relay hangs up mid-walk (relay.ditto.pub does every few hundred thousand events) or goes silent for `--timeout`, amy waits 2 s / 5 s / 10 s / 30 s / 60 s and asks again from the oldest event it has, dropping the repeats of that second; the waits reset whenever a re-ask delivers something new, and a stall that outlasts them ends the walk with the relay in `relay_errors` (reason `unreachable`, or `timeout` when it went silent; a relay silent from the start fails the fetch with `no_relay_served` instead of an empty success). A relay silent before its first event is not waited on; one that hangs up before it is asked once more, after 2 s. A deep walk (ten pages or more) that ends on an empty page is quietly asked once more from its cursor before that is believed, since a relay can answer a deep page empty while it still holds events below it. Each re-ask after a dropped or silent connection is a `warning:` on stderr, and their counts per relay come back as `resumes`. **A walk that delivered events and then gave up** (refused, unreachable or silent past its re-asks) fails with `incomplete` (exit 1) **after** writing what arrived — the events on stdout, or the `--out` file plus its summary — so a partial export is never taken for a full one; the error names each such relay with the count it delivered (`incomplete_relays`) and repeats `count`, `out` and `relay_errors`, so a rerun can resume with `--until`. |
 | `amy fetch [filter flags] --paginate --limit 0 --out FILE` | The same streamed walk written to FILE, one JSON event per line (gzipped when FILE ends in `.gz`): the shape `amy publish --file` reads back. Events are verified but not added to the local store, since an export is the walk too large for it; stdout carries only the summary (`count`, `out`, `relay_errors`, `unpaged_relays`). A connection the relay drops does not end the export: see `--paginate` above. |
-| `amy fetch CODE [--timeout SECS]` | Code mode — pass a single `nevent`/`naddr`/`nprofile`/`npub`/`note` or `name@domain`. Resolves relays the outbox way: the hints embedded in the code **plus** the author's NIP-65 write relays (draining their kind:10002 on a cache miss), exactly how the app opens a shared link. |
-| `amy subscribe [filter flags] [--timeout SECS]` | Live stream — print each matching event as it arrives (NDJSON under `--json`). Runs until `--timeout` SECS or until interrupted. |
-| `amy count [filter flags] [--timeout SECS]` | NIP-45 COUNT — per-relay match counts, no event download. |
-| `amy outbox USER [--refresh] [--timeout SECS]` | Show USER's NIP-65 read/write relays (outbox model). Cache-first; `--refresh` forces a relay drain. |
+| `amy fetch CODE… [filter flags] [--relay URL] [--refresh]` | Code mode — any number of `nevent`/`naddr`/`nprofile`/`npub`/`note`, event ids, `name@domain`s or bare domains, or `-` for one per line on stdin. Each is asked for where the app would look: the relays in the code or its nostr.json, its author's NIP-65 write relays, and `--relay`. A person's code gives their profile, or with `--kind 1` what they wrote; the other filter flags narrow it, and one that contradicts the code is `bad_args`. Several codes print one result object each, a failed one as an error, and exit 1 if any failed. A relay list is used for three days before its author is asked again, or at once when nothing is found on the relays it names; `--refresh` asks now. |
+| `amy subscribe [filter flags] [--timeout SECS] [--no-verify]` | Live stream — print each matching event as it arrives (NDJSON under `--json`), once however many relays send it. Runs until `--timeout` SECS or until interrupted. A relay that refuses, or can't be reached, is a warning on stderr; when every relay refused, or none answered (by `--timeout`, or without one after 60 seconds of nobody being reachable), it exits 1 with `no_relay_served`. `--no-verify` prints events with a wrong id or signature too, with a warning on stderr. |
+| `amy count [filter flags] [--timeout SECS]` | NIP-45 COUNT — per-relay match counts, no event download. When relays send NIP-45 HyperLogLog registers, `total` is their union: one estimate without the events they share (`approximate: true`, `per_relay.*.hll`), and it can be higher than any one relay's count. Without them, `total` is the largest count. Relays that gave no count are in `relay_errors`; when none did, the command fails with `no_relay_served` instead of printing 0. |
+| `amy outbox USER… [--read] [--write] [--refresh] [--timeout SECS]` | Show the NIP-65 read/write relays (outbox model) of each USER, or of each line on stdin with `-`. The stored list is used for three days; `--refresh` asks now. `--read` / `--write` leave the other lists out. |
 | `amy sync --relay URL [filter flags] [--down] [--up]` | NIP-77 Negentropy reconcile between the local store and a relay. `--down` (default) pulls events we lack; `--up` pushes events the relay lacks; both for bidirectional. |
 
 ### Search (NIP-50)
 
-Runs against your kind:10007 search-relay list, falling back to Amethyst's
-default search relays.
+Runs against `--relay`, else your kind:10007 search-relay list, else Amethyst's
+default search relays. A note search with `from:` first tries the write relays of
+those authors that support search (NIP-11), since they hold everything they wrote.
+Hits are ranked as a whole, best match first, and only then cut to `--limit`;
+`--sort newest` orders by date instead.
 
 | Command | What it does |
 |---|---|
-| `amy search user QUERY [--limit N] [--timeout SECS]` | Search kind:0 profiles. Default `--limit 50`. |
-| `amy search note QUERY [--kind K[,K…]] [--limit N] [--timeout SECS]` | Search event content the way the app's search screen does: `from:`, `to:`, `#tag`, `kind:`, `since:`/`until:` become filter fields and the rest is the NIP-50 text; negated terms and `kind:reply`/`kind:media` are applied to the results. Default window is every kind the app renders; `--kind 1,30023` narrows it (`--kinds` is an alias). |
+| `amy search user QUERY [--limit N] [--relay URL[,URL…]] [--sort newest] [--timeout SECS]` | Search kind:0 profiles: the name itself first, then names that start with it or contain it, then addresses, then bios. A key, code or `name@domain` gives that person. Default `--limit 50`. |
+| `amy search note QUERY [--kind K[,K…]] [--limit N] [--relay URL[,URL…]] [--sort newest] [--timeout SECS]` | Search event content the way the app's search screen does: `from:`, `to:`, `#tag`, `kind:`, `since:`/`until:` become filter fields and the rest is the NIP-50 text; negated terms and `kind:reply`/`kind:media` are applied to the results. Default window is every kind the app renders; `--kind 1,30023` narrows it (`--kinds` is an alias). |
+
+### For AI agents (MCP)
+
+`amy mcp` is an [MCP](https://modelcontextprotocol.io) server on stdin and stdout, for Claude,
+Codex, Goose or any other client that starts one as a command:
+
+```bash
+claude mcp add nostr -- amy mcp
+```
+
+| Tool | Arguments | What it gives |
+|---|---|---|
+| `resolve_nostr_uri` | `uri` | The event or profile a `nostr:` code or `name@domain` names. |
+| `search_profile` | `name`, `limit` | People by name, ranked as `amy search user` does. |
+| `get_outbox_relay_for_pubkey` | `pubkey` | Where that person writes. |
+| `read_events_from_relay` | `relay`, `kind`, `limit`, `pubkey` | The newest events of one kind on one relay. |
+| `search_events` | `search`, `author`, `kind`, `limit` | NIP-50 search, best match first. |
+| `publish_note` | `content`, `relay`, `mention` | **Only with `--allow-publish`**: signs a kind 1 with the active account and posts it. |
+
+The names and arguments are nak's. Without `--allow-publish` the server only reads, needs no
+account, and does not list or answer `publish_note`. With it, a note goes out as soon as the agent
+calls the tool, so use a client that asks you before each call; the tools carry MCP's
+`readOnlyHint` / `destructiveHint` for that. What the tools return was written by strangers, and an
+agent can be talked into things by it. No tool takes, decodes or shows a private key, and a note
+that contains one is not published. Stdout carries only the protocol; warnings go to stderr. A
+passphrase can't be typed there: use `--passphrase-file` or `AMY_PASSPHRASE`.
 
 ### Encryption
 
@@ -644,7 +676,7 @@ HTTP endpoint. Reuses quartz's `Nip86Client` and the shared `Nip86Retriever`
 | `amy notes repost EVENT [--pow BITS]` | NIP-18 repost: kind:6 for a kind:1, kind:16 for anything else; skipped (`already_reposted`) when you reposted it in the last 5 minutes, as in the app. |
 | `amy delete EVENT…` (also `notes delete`) | NIP-09 deletion requests for your own events, any kind; sent to your outbox, every relay a target was seen on, and everywhere the target was routed when published (e.g. the inboxes a reply notified), the routing the app's delete uses. NIP-29 group content gets its own kind:5 per group, carrying the group's `h` tag and sent only to the group's host (pass `--relay HOST` when amy hasn't seen the host). Refuses events signed by someone else (`forbidden`). Over 200 targets are split into several kind:5s; all are published, and if only some are refused it exits 1 with `partial` and the per-event results. The interaction verbs and `delete` exit 1 with `read_only` up front on an npub-only account. |
 | `amy notifications [--type reply,mention,reaction,repost,zap] [--limit N] [--since TS] [--until TS]` | What others did that involves you, newest first, each with a `type` and the actor in `from` (the zapper for zaps). Zap receipts are checked as the app checks them (NIP-57 Appendix F, against your LNURL provider's `nostrPubkey`): a forged one is dropped, and `verified` says whether the provider vouched for the rest. Reactions and reposts count only when they target your own note. DMs are `amy dm list`. |
-| `amy profile show [USER]` | Print kind:0 metadata. USER accepts npub/nprofile/hex/NIP-05; defaults to self. |
+| `amy profile show [USER… \| -] [--full] [--refresh] [--relay URL[,URL…]]` | Print kind:0 metadata; yours without a USER. Cache-first; otherwise asks the relays that came with the name, the person's own write relays, the index relays and `--relay`, so people who publish only at home are found. `--full` adds `nprofile` (with up to 3 write relays), `write_relays`, `nip05_verified` (`null` when the domain could not be asked) and `follow_count`. Several USERs, or `-` for one per line on stdin, print one result each. |
 | `amy profile edit --name … --about … --picture URL [--picture-meta 'dim=WxH m=…'] [--github PROOF_URL] …` | The profile screen's edit: patches your newest kind:0 (NIP-68 picture/banner metadata as `imeta`) and puts the NIP-39 identity proofs in kind:10011, both sent everywhere you are known. |
 | `amy follow USER` / `amy unfollow USER` | Add/remove USER from your kind:3 contact list (fetches the freshest list first). |
 | `amy graperank [OBSERVER] [--offline] [--min-rank N]` | Crawl + score: compute GrapeRank web-of-trust scores (0..1) over the follow/mute/report graph, then persist the result. Exhaustively crawls each user's kind:10002 outbox for their latest kind:3/10000/1984 until every discovered user is checked (no user cap), dropping reports the author retracted via NIP-09. **Every score run persists its result locally**: the cards (rank cutoff `--min-rank`, default 2) are reconciled into the shared store as NIP-85 kind:30382 cards signed by a per-observer **service key** — each carries `rank`, `followers` (trusted-follower count, cutoff `--followers-threshold`, default 0.02) and `hops` (follow distance from the observer); changed cards re-signed, unchanged skipped (no event-id churn), dropped targets retracted (kind:5). `--offline` skips the crawl. |
@@ -1290,7 +1322,7 @@ the exit code**: `bad_args` → 2, `timeout` → 124, every other code → 1.
 Notable error codes (the full canonical list is in
 [DEVELOPMENT.md](./DEVELOPMENT.md)):
 
-- **`no_relay_served`** (exit 1) — `amy fetch` got nothing because every
+- **`no_relay_served`** (exit 1) — `amy fetch`, `count` or `subscribe` got nothing because every
   queried relay `CLOSED` the request, refused it for auth, could not be
   reached, or stayed silent past `--timeout`. The payload's `relay_errors` maps each relay to `{reason, message}`,
   the relay's own words — so an empty result is never mistaken for an empty
@@ -1336,7 +1368,8 @@ Notable error codes (the full canonical list is in
   stdout, so `amy fetch --help | less` works. An unknown verb prints a
   one-screen verb list on stderr; `amy --help` is the full reference.
 - `--json`, `--jsonl`, `--account NAME`, `--secret-backend`,
-  `--passphrase-file` and `-v` may stand anywhere in the command.
+  `--passphrase-file`, `--connect-timeout`, `--trace-relays` and `-v` may stand
+  anywhere in the command.
 - **Lists** repeat or take commas: `--kind 1 --kind 7` is `--kind 1,7`, and the
   same goes for `--relay`, `--author`, `--id` and the others that take several.
   Lists of URLs split only where a new URL starts, so a URL may hold commas.
@@ -1375,6 +1408,7 @@ matches that:
 ├── operator/                  # machine-level GrapeRank operator keys (no account)
 ├── shared/
 │   ├── events.db              # the shared event store — SQLite, the default
+│   ├── relay-list-checks.json # when a person's relay list was last looked for
 │   └── events-store/          # …or this file tree instead, when AMY_STORE=fs
 ├── alice/
 │   ├── identity.json          # keypair (or reference to keychain entry)
@@ -1413,7 +1447,25 @@ For one-off override, prepend `--account NAME` to any command.
 refer to your own account by name in future commands. Aliases **resolve in
 every user slot**: anywhere a command takes a USER (`amy dm send bob "hi"`,
 `amy follow bob`, `amy profile show bob`, …) the input is checked against
-`aliases.json` first, then parsed as npub/nprofile/hex/NIP-05.
+`aliases.json` first, then read as below.
+
+### Naming people
+
+A USER is any of:
+
+- an `npub`, `nprofile` or 64-hex key, with or without `nostr:` or `@`;
+- a NIP-05 `name@domain`, or a bare `domain` for its `_@domain`. The relays its
+  nostr.json lists for that person are asked too;
+- an alias of yours;
+- a **petname path**, through the names people give each other in their follow
+  lists (NIP-02): `'~/erin/david'` is who the person *you* call erin calls david.
+  `'~npub1…/erin'` and `'~name@domain/erin'` start from someone else's list.
+  Quote it, or the shell turns `~/` into your home directory. The person it led
+  to is printed on stderr.
+
+The whole argument has to be one of these: text that merely contains a code is
+refused, since the wrong person would be messaged or paid. A private key
+(`nsec`) is never taken for a person, and never printed back.
 
 For the deeper layout (events-store internals, relay-routing rules, the
 public-contract guarantees) see [DEVELOPMENT.md](./DEVELOPMENT.md).
@@ -1473,6 +1525,13 @@ Inside the amy process there's no test mode — it just sees a fresh
 ---
 
 ## Troubleshooting
+
+- **A relay misbehaves** — `--trace-relays` prints every message to and from
+  relays on stderr. That includes logins and the envelopes of private messages,
+  so read it before you share it.
+- **Relays are slow to connect, or never do** — `--connect-timeout SECS` (or
+  `AMY_CONNECT_TIMEOUT`) bounds each step of connecting, the websocket handshake
+  included. The default is 7 seconds for the TCP connection.
 
 - **`no account configured` / `multiple accounts in ~/.amy (alice, bob)`** —
   only **signing** verbs raise these; reads run anonymously instead (see
