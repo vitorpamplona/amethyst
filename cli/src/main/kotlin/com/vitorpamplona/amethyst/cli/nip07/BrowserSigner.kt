@@ -24,6 +24,7 @@ import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import com.vitorpamplona.amethyst.cli.AwaitTimeout
 import com.vitorpamplona.amethyst.cli.CliJson
+import com.vitorpamplona.amethyst.cli.withoutKeys
 import com.vitorpamplona.amethyst.commons.domain.nip07.Nip07Page
 import com.vitorpamplona.amethyst.commons.domain.nip07.NostrSignerNip07
 import com.vitorpamplona.crypto.random.RandomInstance
@@ -195,7 +196,11 @@ class BrowserSigner private constructor(
                     else -> listOf("xdg-open", url)
                 }
             try {
-                ProcessBuilder(command).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+                ProcessBuilder(command)
+                    .withoutKeys()
+                    .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                    .redirectError(ProcessBuilder.Redirect.DISCARD)
+                    .start()
             } catch (e: IOException) {
                 Log.d(TAG) { "could not open a browser: ${e.message}" }
             }

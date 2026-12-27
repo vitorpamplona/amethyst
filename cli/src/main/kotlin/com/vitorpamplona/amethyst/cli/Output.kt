@@ -273,6 +273,9 @@ object Output {
         if (mode == Mode.JSONL) line(event.toJson()) else emit(CliJson.parse(event.toJson()))
     }
 
+    /** One line of a `--jsonl` list whose items are not events (`blossom list`). */
+    fun item(result: Any?) = line(CliJson.encode(result))
+
     /** A result on stderr, for a verb whose stdout is the bytes it was asked for ([bytes]). Silent under `--quiet`. */
     fun aside(result: Any?) {
         if (!quiet) System.err.println(if (mode == Mode.TEXT) renderText(result) else CliJson.encode(result))

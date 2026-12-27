@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli.secrets
 
+import com.vitorpamplona.amethyst.cli.withoutKeys
 import com.vitorpamplona.quartz.utils.Log
 import java.io.Console
 import java.io.File
@@ -125,6 +126,7 @@ object TerminalPrompt {
         try {
             val process =
                 ProcessBuilder("stty", argument)
+                    .withoutKeys()
                     .redirectInput(TTY)
                     .redirectError(ProcessBuilder.Redirect.DISCARD)
                     .start()

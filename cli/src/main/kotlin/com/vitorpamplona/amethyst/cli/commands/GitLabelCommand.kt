@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
-import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
 
@@ -53,25 +52,19 @@ object GitLabelCommand {
                 .distinct()
         if (labels.isEmpty()) return Output.error("bad_args", "git label requires at least one label")
         val content = args.flag("content") ?: ""
-        val id =
-            GitSupport.resolveEventId(targetRef)
-                ?: return Output.error("bad_args", "expected a note/nevent/64-hex target id")
+        val item = GitItemRef.of(args, targetRef)
         RawEventSupport.rejectUnknown(args)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val target =
-                GitSupport.fetchEvent(ctx, id, args)
-                    ?: return Output.error("not_found", "no event found for $targetRef")
+            val target = item.fetch(ctx, args)
             val templates =
                 if (namespace == null) {
                     labels.map { GitTemplates.label(EventHintBundle(target), it) }
                 } else {
                     listOf(GitTemplates.labelInNamespace(target, labels, namespace, content))
                 }
-            val repoATag = GitSupport.repositoryOf(target)
-            val repo = repoATag?.let { GitSupport.fetchRepo(ctx, Address(it.kind, it.pubKeyHex, it.dTag), args) }
-            val targets = GitSupport.deliveryTargets(ctx, repo, args)
+            val targets = GitSupport.deliveryTargets(ctx, GitSupport.repositoryFor(ctx, target, args)?.lead, args)
             val signed = templates.map { ctx.signer.sign(it) }
             val acks = signed.map { ctx.publish(it, targets) }
             signed.zip(acks).forEach { (event, ack) -> RawEventSupport.publishGuard(ack, event.id)?.let { return it } }

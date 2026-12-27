@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.RelaySockets
 import com.vitorpamplona.amethyst.cli.TerminalMarkdown
+import com.vitorpamplona.amethyst.cli.withoutKeys
 import com.vitorpamplona.amethyst.commons.defaults.DefaultSearchRelayList
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.NipLinks
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.NipTextView
@@ -175,6 +176,7 @@ object NipCommand {
         return try {
             val opener =
                 ProcessBuilder(command)
+                    .withoutKeys()
                     .redirectOutput(ProcessBuilder.Redirect.DISCARD)
                     .redirectError(ProcessBuilder.Redirect.DISCARD)
                     .start()

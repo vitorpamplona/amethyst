@@ -136,7 +136,7 @@ the PR that ships its feature. The review behind it, with the bugs found and the
 | `fs` | — | **missing** | a FUSE mount of Nostr events |
 | `publish` | `amy notes post`, `amy notes reply` | partial | extra tags. (`amy publish` is another thing: it broadcasts events that are already signed) |
 | `nsite` | `amy nsite` | partial | a named site by its gateway URL (base36 label) |
-| `git` | `amy git` | partial | `clone`, `fetch`, `pull`, `push`, `sync`, `status`, `pr pull` |
+| `git` | `amy git` | partial | `push` (sign the tip with `git state`, then `git push`), `pr pull`, `patch pull`, annotated tags and commit ids in `--ref` |
 | `software` | `amy releases` | partial | any app's releases: amy publishes Amethyst's own |
 | `group` | `amy relaygroup` | partial | forum, live chat, LiveKit, several settings |
 | `podcast` | `amy podcast` | partial | `play`, finding a show by its human author |

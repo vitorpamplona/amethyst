@@ -26,7 +26,6 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
-import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import java.io.File
@@ -47,18 +46,15 @@ object GitPatchCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest, booleanFlags = setOf("root"))
-        val coord = args.positional(0, "repo-naddr-or-coordinates")
-        val addr =
-            GitSupport.resolveAddress(coord)
-                ?: return Output.error("bad_args", "expected an naddr or kind:pubkey:identifier")
+        val repoArg = GitRepoArg.of(args)
         val root = args.bool("root")
         val rootRevision = args.bool("root-revision")
         val commit = args.flag("commit")
         val parentCommit = args.flag("parent-commit")
         val eucOverride = args.flag("earliest-commit")
-        val replyTo = args.flag("in-reply-to")
+        val replyTo = args.flag("in-reply-to")?.let { GitItemRef.of(args, it) }
         val file = args.flag("file")
-        // `--relay` is consumed later by deliveryTargets / fetchRepo's queryTargets.
+        // `--relay` is consumed later by deliveryTargets and the repository lookup.
         RawEventSupport.rejectUnknown(args)
 
         val body = readPatch(file)
@@ -66,9 +62,8 @@ object GitPatchCommands {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val repo =
-                GitSupport.fetchRepo(ctx, addr, args)
-                    ?: return Output.error("not_found", "no repository announcement found for $coord")
+            val loaded = GitSupport.load(ctx, repoArg.resolve(ctx), args)
+            val repo = loaded.requireLead(repoArg.text)
             val euc =
                 repo.earliestUniqueCommit()
                     ?: eucOverride
@@ -80,19 +75,15 @@ object GitPatchCommands {
 
             val prior =
                 replyTo?.let { ref ->
-                    val replyId =
-                        GitSupport.resolveEventId(ref)
-                            ?: return Output.error("bad_args", "--in-reply-to expects a note/nevent/64-hex, got '$ref'")
-                    GitSupport.fetchEvent(ctx, replyId, args) as? GitPatchEvent
-                        ?: return Output.error("not_found", "no patch found to reply to: $ref")
+                    ref.fetch(ctx, args) as? GitPatchEvent
+                        ?: return Output.error("not_found", "no patch found to reply to: ${ref.text}")
                 }
-            val authority = GitSupport.authorityFor(ctx, addr, repo, args)
             val template =
                 GitTemplates.patch(
                     patch = body,
                     repository = repoBundle,
                     earliestUniqueCommit = euc,
-                    authority = authority,
+                    authority = loaded.authority,
                     commit = commit,
                     parentCommit = parentCommit,
                     root = root,
@@ -108,7 +99,7 @@ object GitPatchCommands {
                 mapOf(
                     "event_id" to signed.id,
                     "kind" to signed.kind,
-                    "repository" to Address.assemble(addr.kind, addr.pubKeyHex, addr.dTag),
+                    "repository" to loaded.address.toValue(),
                     "subject" to signed.subject(),
                 ) + RawEventSupport.ackFields(ack),
             )

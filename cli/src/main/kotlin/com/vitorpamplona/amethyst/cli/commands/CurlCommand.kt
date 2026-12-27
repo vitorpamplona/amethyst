@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.Proxies
 import com.vitorpamplona.amethyst.cli.Stdin
+import com.vitorpamplona.amethyst.cli.withoutKeys
 import com.vitorpamplona.amethyst.commons.service.http.Nip98Auth
 import com.vitorpamplona.crypto.sha2.sha256StreamWithCount
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -94,7 +95,7 @@ object CurlCommand {
             header.writeText("Authorization: $authorization\n")
             // -q comes first or not at all: ~/.curlrc could add a URL, a proxy or --location-trusted.
             val command = listOf("curl", "-q", "--header", "@${header.path}") + (if (LocalOnly.enabled) listOf("--noproxy", "*") else emptyList()) + curl.argv
-            val process = ProcessBuilder(command).inheritIO()
+            val process = ProcessBuilder(command).withoutKeys().inheritIO()
             Proxies.applyTo(process.environment())
             return try {
                 process.start().waitFor()

@@ -58,26 +58,43 @@ fun FileSystem.deleteQuietly(path: Path): Boolean =
  * `File.deleteRecursively` walks into a linked directory and empties it, which
  * no store here ever wanted.
  *
+ * A name that okio can't hold as one component is left where it is (and false is returned): on
+ * Linux a file may be called `..\..`, which okio reads as a path two folders up.
+ *
  * @return true when nothing is left, including when [path] never existed.
  */
 fun FileSystem.deleteRecursivelyQuietly(path: Path): Boolean {
-    var deleted = true
     // metadataOrNull does not follow symlinks, so a link reads as a non-directory
     // and is deleted itself rather than walked into.
-    if (metadataOrNull(path)?.isDirectory == true) {
-        // Listed one directory at a time, so a directory that cannot be listed
-        // costs only its own subtree: its siblings are still deleted, as
-        // File.deleteRecursively did.
-        val children =
-            try {
-                list(path)
-            } catch (e: IOException) {
-                deleted = false
-                emptyList()
-            }
-        for (child in children) deleted = deleteRecursivelyQuietly(child) && deleted
+    val emptied = metadataOrNull(path)?.isDirectory != true || deleteContentsQuietly(path)
+    return deleteQuietly(path) && emptied
+}
+
+/**
+ * [deleteRecursivelyQuietly] for everything in [directory] but [except], keeping the directory.
+ *
+ * @return true when nothing but [except] is left.
+ */
+fun FileSystem.deleteContentsQuietly(
+    directory: Path,
+    except: Set<Path> = emptySet(),
+): Boolean {
+    // Listed one directory at a time, so a directory that cannot be listed
+    // costs only its own subtree: its siblings are still deleted, as
+    // File.deleteRecursively did.
+    val children =
+        try {
+            list(directory)
+        } catch (e: IOException) {
+            return false
+        }
+    var deleted = true
+    for (child in children) {
+        if (child in except) continue
+        // Not a child any more: its name held a separator to okio, and the path leads elsewhere.
+        deleted = child.parent == directory && deleteRecursivelyQuietly(child) && deleted
     }
-    return deleteQuietly(path) && deleted
+    return deleted
 }
 
 /**
