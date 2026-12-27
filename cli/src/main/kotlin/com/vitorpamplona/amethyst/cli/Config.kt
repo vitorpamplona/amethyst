@@ -33,6 +33,8 @@ import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip19Bech32.toNsec
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import java.io.File
 
@@ -188,10 +190,18 @@ data class Bunker(
 )
 
 /** Opaque per-run state (subscription cursors, etc). Stored alongside identity. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class RunState(
+    /** Marmot's gift-wrap cursor: the direct messages keep their own ([dmSince]). */
     var giftWrapSince: Long? = null,
     val groupSince: MutableMap<String, Long> = mutableMapOf(),
+    /**
+     * When each inbox relay last served every gift wrap it had for us. It is this machine's clock at
+     * that read, never a message's date: that one is its sender's to choose.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val dmSince: MutableMap<String, Long> = mutableMapOf(),
 )
 
 /**

@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.model.marmot.isReadMarmotMessage
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSetting
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotEmojiMediaPort
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupList
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotMediaPolicyServers
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotPollRumors
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.syncMetadataTo
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerType
@@ -73,13 +74,11 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCollectResults
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
-import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip56Reports.ReportEvent
 import com.vitorpamplona.quartz.nip56Reports.ReportType
-import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -1235,14 +1234,8 @@ class AccountMarmotActions(
             if (TimeUtils.now() - cached.first <= maxAge) return cached.second
         }
 
-        val latest = KeyPackageFetcher.fetchKeyPackage(account.client.taggedAs(SubPurpose.ENCRYPTED_GROUPS), account.signer.pubKey, relays)
-
-        val owner =
-            when {
-                latest == null -> LatestKeyPackageOwner.NONE
-                manager.ownsKeyPackage(latest) -> LatestKeyPackageOwner.THIS_DEVICE
-                else -> LatestKeyPackageOwner.OTHER_DEVICE
-            }
+        val latest = fetchOwnLatestKeyPackage(relays)
+        val owner = ownerOf(latest)
         Log.d("MarmotDbg") {
             "latestKeyPackageOwner: newest KeyPackage id=${latest?.id?.take(8)}… " +
                 "createdAt=${latest?.createdAt} owner=$owner"
@@ -1253,6 +1246,17 @@ class AccountMarmotActions(
         lastOwnerCheck = TimeUtils.now() to owner
         return owner
     }
+
+    /** This account's newest KeyPackage on [relays], whichever of its devices published it. */
+    suspend fun fetchOwnLatestKeyPackage(relays: Set<NormalizedRelayUrl>): KeyPackageEvent? = KeyPackageFetcher.fetchKeyPackage(account.client.taggedAs(SubPurpose.ENCRYPTED_GROUPS), account.signer.pubKey, relays)
+
+    /** Which install can open an invite made with [latest], the account's newest KeyPackage. */
+    suspend fun ownerOf(latest: KeyPackageEvent?): LatestKeyPackageOwner =
+        when {
+            latest == null -> LatestKeyPackageOwner.NONE
+            account.marmotManager?.ownsKeyPackage(latest) == true -> LatestKeyPackageOwner.THIS_DEVICE
+            else -> LatestKeyPackageOwner.OTHER_DEVICE
+        }
 
     /**
      * The user-initiated republish behind the invite-device banner and the
@@ -1660,21 +1664,13 @@ class AccountMarmotActions(
      * through), so that is what its policy names.
      */
     fun marmotMediaPolicyServers(): List<String> =
-        account.blossomServers.flow.value
-            .ifEmpty {
+        MarmotMediaPolicyServers.of(
+            account.blossomServers.flow.value.ifEmpty {
                 account.blossomServers.hostNameFlow.value
                     .filter { it.type == ServerType.Blossom }
                     .map { it.baseUrl }
-            }.mapNotNull { url ->
-                // A server with no base-URL form (a query, say) is left out rather than
-                // failing the whole commit.
-                try {
-                    EncryptedMediaPolicyV2.normalizeBaseUrl(url)
-                } catch (e: IllegalArgumentException) {
-                    null
-                }
-            }.distinct()
-            .take(EncryptedMediaPolicyV2.MAX_ENTRIES)
+            },
+        )
 
     suspend fun enableMarmotEncryptedMediaV2(nostrGroupId: HexKey) {
         val manager = account.marmotManager ?: return
@@ -1785,12 +1781,6 @@ class AccountMarmotActions(
         )
     }
 
-    /** See [MarmotCustomEmojiAttacher.encrypt]. */
-    suspend fun encryptMarmotCustomEmoji(
-        nostrGroupId: HexKey,
-        emoji: EmojiUrlTag,
-    ): AttachedEmoji? = customEmoji.encrypt(nostrGroupId, emoji)
-
     /** See [MarmotCustomEmojiAttacher.attach]. */
     suspend fun withEncryptedCustomEmoji(
         nostrGroupId: HexKey,
@@ -1824,37 +1814,15 @@ class AccountMarmotActions(
         // The picture comes from the account's own packs, by shortcode. The URL in [reaction] may be
         // another member's ciphertext (a chip tapped) or any URL a peer wrote, and is never fetched.
         val emoji = account.emoji.findEmojiTags(shortcode).firstOrNull()
-        var attached = emoji?.let { encryptMarmotCustomEmoji(nostrGroupId, it) }
-        // Left behind by a commit during the upload: attach again under the new epoch, once.
-        if (emoji != null && attached != null && attached.epoch != currentMarmotEpoch(nostrGroupId)) attached = encryptMarmotCustomEmoji(nostrGroupId, emoji)
-        if (emoji == null || attached == null) {
+        val pinned = emoji?.let { customEmoji.reaction(nostrGroupId, targetEvent.id, it) }
+        if (pinned == null) {
             // As text: the bare shortcode carries no emoji tag, so no receiver fetches a public URL.
             onEmojiNotAttached()
             reactToMarmotMessage(nostrGroupId, target, shortcode)
             return
         }
-        val tags =
-            arrayOf(
-                arrayOf("e", targetEvent.id),
-                attached.reference.toImetaTag(),
-                arrayOf(
-                    MarmotCustomEmoji.TAG_EMOJI,
-                    emoji.code,
-                    attached.reference.locators
-                        .first()
-                        .value,
-                ),
-            )
-        val template = EventTemplate<Event>(TimeUtils.now(), REACTION_KIND, tags, ":${emoji.code}:")
-        val rumor = RumorAssembler.assembleRumor<Event>(account.signer.pubKey, template)
-        sendMarmotGroupMessage(nostrGroupId, rumor, marmotGroupRelays(nostrGroupId), attached.epoch)
+        sendMarmotGroupMessage(nostrGroupId, pinned.rumor, marmotGroupRelays(nostrGroupId), pinned.epoch)
     }
-
-    private fun currentMarmotEpoch(nostrGroupId: HexKey): Long? =
-        account.marmotManager
-            ?.groupManager
-            ?.getGroup(nostrGroupId)
-            ?.epoch
 
     /**
      * Build a Marmot poll (kind 1068) for [nostrGroupId], or null when the input
@@ -1942,8 +1910,6 @@ class AccountMarmotActions(
             nostrGroupId: HexKey,
             target: Note?,
         ): Note? = target?.takeIf { it.event?.kind == ChatEvent.KIND && groups.isInGroup(nostrGroupId, it) }
-
-        private const val REACTION_KIND = 7
 
         /** How often the leaf-refresh loop asks whether a delayed refresh is due: 30 minutes. */
         private const val LEAF_REFRESH_CHECK_INTERVAL_MS = 30L * 60 * 1000

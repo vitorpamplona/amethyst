@@ -20,27 +20,23 @@
  */
 package com.vitorpamplona.amethyst.commons.model.cordn
 
+import com.vitorpamplona.amethyst.commons.cordn.CordnBackupFiles
 import com.vitorpamplona.amethyst.commons.cordn.CordnCoordinatorListUnreadableException
 import com.vitorpamplona.amethyst.commons.cordn.CordnMigrationStores
 import com.vitorpamplona.amethyst.commons.cordn.CordnStorageLayout
 import com.vitorpamplona.amethyst.commons.cordn.FileBackedCordnScopeFactory
 import com.vitorpamplona.amethyst.commons.cordn.FileCordnCoordinatorStore
-import com.vitorpamplona.amethyst.commons.cordn.FileCordnGroupStore
 import com.vitorpamplona.amethyst.commons.cordn.FileCordnHandoffStore
-import com.vitorpamplona.amethyst.commons.cordn.FileCordnKeyPackageStore
 import com.vitorpamplona.amethyst.commons.cordn.coordinatorRelayPool
 import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnGroupList
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
-import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
-import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.cordn.appMultiDevice.CordnHandoffCode
 import com.vitorpamplona.cordn.appMultiDevice.CordnMigration
 import com.vitorpamplona.cordn.appMultiDevice.CordnMigrationSnapshot
 import com.vitorpamplona.cordn.client.CoordinatorConfig
 import com.vitorpamplona.cordn.client.CoordinatorHealth
-import com.vitorpamplona.cordn.client.CordnBackup
 import com.vitorpamplona.cordn.client.CordnBlobCipher
 import com.vitorpamplona.cordn.client.CordnCoordinatorLinkFactory
 import com.vitorpamplona.cordn.client.CordnCoordinatorRegistry
@@ -53,7 +49,6 @@ import com.vitorpamplona.cordn.client.CordnInvitations
 import com.vitorpamplona.cordn.client.CordnInviteOutcome
 import com.vitorpamplona.cordn.client.CordnKeyPackageRow
 import com.vitorpamplona.cordn.client.CordnLinks
-import com.vitorpamplona.cordn.client.CordnLocalState
 import com.vitorpamplona.cordn.client.CordnRoomState
 import com.vitorpamplona.cordn.client.CordnSession
 import com.vitorpamplona.cordn.client.CordnSyncLoop
@@ -529,10 +524,9 @@ class CordnRuntime(
      * Everyone asking to join [gid], or an empty list if we hold no session.
      *
      * Fetched when asked for, never polled — the same §8 reasoning as
-     * [invitations]. **Any member can answer these**, not only an admin:
-     * cordn's `admin_pubkeys` is presentation metadata and nothing enforces
-     * it, so there is no admin check to make here and a UI that implied one
-     * would be inventing a boundary the protocol does not have.
+     * [invitations]. Answering one is an Add, so in a group that names admins
+     * only they can accept (`CordnGroupPolicy` refuses anyone else's Commit);
+     * in an egalitarian one, any member can.
      */
     suspend fun joinRequests(
         coordinatorPubKey: HexKey,
@@ -800,7 +794,7 @@ class CordnRuntime(
         forget(coordinatorPubKey)
         groups.forgetCoordinator(coordinatorPubKey)
         withContext(Dispatchers.IO) {
-            platformFileSystem.deleteRecursivelyQuietly(CordnStorageLayout.directoryFor(filesDir, accountSigner.pubKey, coordinatorPubKey))
+            CordnBackupFiles.purge(filesDir, accountSigner.pubKey, coordinatorPubKey)
         }
     }
 
@@ -876,8 +870,9 @@ class CordnRuntime(
         val configs = coordinatorStore.load()
         // Each group read under its lock: an open session saving it meanwhile cannot leave the
         // archive with the state from before a Commit and the cursor from after it.
-        val state = withContext(Dispatchers.IO) { CordnLocalState.read(configs.map { it.pubKey }, registry::whileIdle) { storesFor(it) } }
-        return CordnBackup.seal(CordnBackup.Archive.of(accountSigner.pubKey, configs, state), passphrase)
+        return withContext(Dispatchers.IO) {
+            CordnBackupFiles.export(filesDir, accountSigner.pubKey, cipher, configs, passphrase, guard = registry::whileIdle)
+        }
     }
 
     /**
@@ -899,19 +894,12 @@ class CordnRuntime(
         sealed: ByteArray,
         passphrase: String,
     ) {
-        val archive = CordnBackup.open(sealed, passphrase)
-        require(archive.accountPubKey == accountSigner.pubKey) {
-            "this backup belongs to a different account"
-        }
+        val archive = CordnBackupFiles.open(sealed, passphrase, accountSigner.pubKey)
 
         stop()
 
         withContext(Dispatchers.IO) {
-            // The old state goes first. Leaving it would merge two devices'
-            // histories for any gid present in both, which is the one outcome
-            // this must never produce.
-            platformFileSystem.deleteRecursivelyQuietly(filesDir / "cordn" / accountSigner.pubKey)
-            CordnLocalState.write(archive.toLocalState(), ::storesFor)
+            CordnBackupFiles.restore(filesDir, accountSigner.pubKey, cipher, archive)
         }
 
         // The marker went with the directory above; the in-memory flag has to
@@ -1069,12 +1057,6 @@ class CordnRuntime(
     ) {
         groups.getOrCreate(coordinatorPubKey, gid).addAll(messages)
         sessionOrNull(coordinatorPubKey)?.let { refreshIfStale(it, gid) }
-    }
-
-    /** One coordinator's encrypted stores on disk, for [CordnLocalState]. */
-    private fun storesFor(coordinatorPubKey: HexKey): CordnLocalState.Stores {
-        val dir = CordnStorageLayout.directoryFor(filesDir, accountSigner.pubKey, coordinatorPubKey)
-        return CordnLocalState.Stores(FileCordnGroupStore(dir, cipher), FileCordnKeyPackageStore(dir, cipher))
     }
 
     /** Makes sure [gid] has a room, and points it at the current MLS state. */

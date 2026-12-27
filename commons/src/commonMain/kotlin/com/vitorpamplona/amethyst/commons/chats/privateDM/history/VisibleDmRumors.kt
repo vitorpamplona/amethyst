@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.chats.privateDM.history
 
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
@@ -36,12 +37,22 @@ import com.vitorpamplona.quartz.nip40Expiration.isExpired
 fun visibleDmRumors(
     rumors: List<Event>,
     cache: EventCache = EventCache(),
-): List<Event> {
-    rumors.forEach { cache.justConsume(it, null, true) }
-    return rumors.filter { rumor ->
+): List<Event> = visibleDmNotes(rumors, cache).map { it.first }
+
+/** [visibleDmRumors] with the note [cache] made of each: hold it for as long as it is needed, the cache does so weakly. */
+fun visibleDmNotes(
+    rumors: List<Event>,
+    cache: EventCache,
+): List<Pair<Event, Note>> {
+    val loaded =
+        rumors.mapNotNull { rumor ->
+            cache.justConsume(rumor, null, true)
+            cache.getNoteIfExists(rumor.id)?.let { rumor to it }
+        }
+    return loaded.filter { (rumor, note) ->
         rumor !is DeletionRequestEvent &&
             !rumor.isExpired() &&
             !cache.deletionIndex.hasBeenDeleted(rumor) &&
-            cache.getNoteIfExists(rumor.id)?.event != null
+            note.event != null
     }
 }

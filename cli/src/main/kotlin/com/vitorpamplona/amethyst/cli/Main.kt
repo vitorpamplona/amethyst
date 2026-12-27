@@ -1491,18 +1491,19 @@ private fun printUsage() {
         |                                              list, falls back to Amethyst defaults
         |
         |Direct messages (NIP-17):
-        |  dm send RECIPIENT[,RECIPIENT…] TEXT        send a gift-wrapped DM; several recipients
-        |    [--subject S] [--reply-to EVENT_ID]      make a group room (--subject names it)
-        |    [--allow-fallback]                       (default: only deliver to recipient's kind:10050)
-        |  dm send-file RECIPIENT --file PATH         encrypt + upload to Blossom + publish kind:15
-        |    --server URL [--mime-type M]
-        |  dm send-file RECIPIENT URL --key HEX       reference-mode: file already uploaded
-        |    --nonce HEX [--mime-type M] [--hash H]
-        |    [--size N] [--dim WxH] [--blurhash S]
-        |  dm list [--peer NPUB] [--since TS]         list decrypted DMs (kind:14 text +
-        |          [--limit N] [--timeout SECS]       kind:15 file with `type` discriminator)
-        |  dm await --peer NPUB --match TEXT          wait for a matching DM
-        |           [--timeout SECS]                  (default 30s, exit 124 on timeout)
+        |  dm rooms [--known|--requests] [--unread]   your conversations; `amy dm --help` has every flag
+        |  dm list [USER] [--room R[,R…]] [--type T]  decrypted messages, oldest first (newest 50)
+        |          [--since WHEN] [--search TEXT] [--limit N] [--nip04]
+        |  dm show EVENT_ID                           one message with its reactions
+        |  dm watch|await [USER] [--match TEXT]       print messages as they arrive / wait for one
+        |  dm send R[,R…] TEXT [--subject S]          send a gift-wrapped DM; several people make a
+        |    [--reply-to EVENT_ID] [--expire WHEN]     group room; --strict: kind:10050 inboxes only
+        |  dm send-file R[,R…] --file PATH            encrypt + upload to Blossom + publish kind:15
+        |  dm send-file R[,R…] URL --key HEX --nonce HEX    reference an uploaded file
+        |  dm get-file EVENT_ID --out PATH            download, check and decrypt one
+        |  dm react EVENT_ID EMOJI [--remove]         react to a DM; dm delete EVENT_ID takes one back
+        |  dm rename|pin|mark-read R[,R…]             name a group room, pin a room, move the read marker
+        |  dm draft save|list|delete                  encrypted drafts the app shows in the room
         |
         |Relay groups (NIP-29):
         |  relaygroup list                            joined groups (from kind:10009)
@@ -1571,6 +1572,7 @@ private fun printUsage() {
         |
         |Marmot (MLS group messaging):
         |  marmot key-package publish                 publish a fresh KeyPackage
+        |  marmot key-package status                  which device gets your invites
         |  marmot key-package check NPUB              fetch NPUB's KeyPackage from relays
         |  marmot tree-blobs list|maintain [--now T]  ratchet tree blobs kept for Welcomes by reference
         |  marmot pq-key show|pins|alerts             this account's post-quantum key, peers' pinned keys
@@ -1579,8 +1581,12 @@ private fun printUsage() {
         |  marmot group pq-status GID                 the group's identity proofs and members' keys
         |  marmot group require-pq GID [--drop-v2]    require the post-quantum proof 0x8011 (admin)
         |
-        |  marmot group create [--name NAME]          create an empty group (self-only)
-        |  marmot group list                          list joined groups
+        |  marmot group create [--name NAME]          create a group (self-only unless --invite)
+        |    [--description TEXT] [--image FILE] [--media] [--invite NPUB[,NPUB]]
+        |  marmot group list [--known|--requests]     list joined groups with unread counts and settings
+        |    [--unread]
+        |  marmot group read GID|--all                mark read, here and on your linked devices
+        |  marmot group pin|mute|archive GID [on|off] this chat's settings
         |  marmot group show GID                      print full group details
         |  marmot group members GID                   print members
         |  marmot group admins GID                    print admins
@@ -1596,16 +1602,23 @@ private fun printUsage() {
         |
         |  marmot message send GID TEXT               publish kind:9 inner event into the group
         |  marmot message list GID [--limit N]        dump decrypted inner events
-        |  marmot message react GID EVENT_ID EMOJI    publish kind:7 reaction targeting an inner event
+        |    [--since T] [--before T] [--author USER] [--kind N]
+        |  marmot message show GID EVENT_ID           one message with its edits, reactions and poll results
+        |  marmot message watch GID|--all             print each new event as it arrives
+        |  marmot message react GID EVENT_ID EMOJI    publish kind:7 reaction; unreact takes it back
         |  marmot message delete GID EVENT_ID…        publish kind:5 deletion targeting inner events
+        |  marmot message poll|vote|poll-results GID  polls
+        |  marmot media enable|send|get GID           encrypted attachments
         |
         |  marmot await key-package NPUB              (all await verbs take --timeout SECS, default 30;
         |  marmot await group --name NAME              exit 124 on timeout)
         |  marmot await member GID NPUB
         |  marmot await admin GID NPUB
-        |  marmot await message GID --match TEXT
+        |  marmot await message GID [--match TEXT] [--author USER] [--kind N] [--after EVENT_ID]
+        |  marmot await reaction|edit|delete|vote GID EVENT_ID
+        |  marmot await removed|disbanded GID         also: retention GID SECS
         |  marmot await rename GID --name NAME
-        |  marmot await epoch GID --min N
+        |  marmot await epoch GID [--min N]
         |
         |  marmot devices enable|disable              the device-group switch (off by default)
         |  marmot devices list                        this account's linked devices
@@ -1647,19 +1660,25 @@ private fun printUsage() {
         |
         |  cordn coordinator add --coordinator PK --relay URL[,URL]
         |                                             remember one (it has no other address)
-        |  cordn coordinator list|info|forget         what we know; MCP initialize; drop it
+        |  cordn coordinator discover|list|info       find announced ones; what we know; MCP initialize
+        |  cordn coordinator relabel|forget|purge     purge --yes also deletes its groups here
         |  cordn keypackage publish [--last-resort] [--count N]
         |                                             attributable: names this npub (§8.4)
-        |  cordn keypackage list|withdraw             ours on the coordinator
-        |  cordn group create --name N [--gid GID] [--admin PK[,PK]]
-        |  cordn group list|info [--gid GID]          metadata, members, exposure
-        |  cordn invite --pubkey PK [--gid GID]       take their KeyPackage, commit, leave a Welcome
+        |  cordn keypackage list|check|maintain|withdraw    ours on the coordinator, who can be invited
+        |  cordn group create --name N [--gid GID] [--admin PK[,PK]] [--invite PK[,PK]]
+        |  cordn group list|info|edit|remove-member   metadata, members, unread, exposure
+        |  cordn invite --pubkey PK[,PK] [--gid GID]  take their KeyPackage, commit, leave a Welcome
         |  cordn request --gid GID | --ref cordn1…    ask to join (§8.1)
-        |  cordn requests list|accept|decline         answer askers (any member may, §5.3)
+        |  cordn requests list|accept|decline         answer askers (admins, once a group names any)
         |  cordn welcomes                             open invitations without joining
         |  cordn join|decline --gid GID | --all       accept or refuse one
-        |  cordn send --text "…" [--gid GID]          a kind-9 chat message
-        |  cordn fetch                                drain the stream and print it
+        |  cordn send --text "…" [--gid GID]          a chat message, reply, reaction, edit, attachment…
+        |  cordn fetch | watch [--timeout SECS]       drain the stream and print it / hold it open
+        |  cordn messages|read [--gid GID]            the room as stored here; mark it read
+        |  cordn media get --id MSG --out PATH        download and decrypt an attachment
+        |  cordn poll create|show, vote, calendar list, rsvp
+        |  cordn backup export|import                 one encrypted file
+        |  cordn migrate export|import|status|resume  move this home to another device
         |  cordn ref encode --gid GID [--coordinator PK] [--relay URL[,URL]]
         |                                             build a cordn1… group reference
         |  cordn ref decode REF                       read one back

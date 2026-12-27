@@ -24,7 +24,6 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.cordn.appGroupRef.CordnGroupRef
-import com.vitorpamplona.cordn.client.CoordinatorConfig
 import com.vitorpamplona.cordn.client.ExposureNote
 import com.vitorpamplona.cordn.client.GroupExposure
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -37,10 +36,11 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
  * human copies by hand, and `exposure` is how a script or a person checks what
  * a coordinator would learn *before* joining anything.
  *
- * The rest drives a live coordinator — `coordinator`, `keypackage`, `group`,
- * `invite`, `request`, `requests`, `welcomes`, `join`, `decline`, `send`,
- * `fetch` — and lives in [CordnCoordinatorCommands] and
- * [CordnGroupCommands]. They exist so the binding can be run end to end
+ * The rest drives a live coordinator, or reads what an earlier run stored: the
+ * coordinators and KeyPackages in [CordnCoordinatorCommands], groups and their
+ * people in [CordnGroupCommands], what is said in one in [CordnMessageCommands]
+ * and [CordnPollCommands], and moving or backing it all up in
+ * [CordnMigrateCommands] and [CordnBackupCommands]. They exist so the binding can be run end to end
  * against a real counterparty from a shell script, which is the only kind of
  * interop test that proves anything.
  *
@@ -66,42 +66,79 @@ object CordnCommands {
         |                 [--groups N] [--published]      (spec/00.md §8)
         |
         |  live — every verb below takes [--coordinator PK] [--relay URL[,URL…]],
-        |  optional while exactly one coordinator is remembered:
+        |  optional while exactly one coordinator is remembered. People are given as
+        |  hex, npub, nprofile, name@domain or an alias. --all-coordinators asks every
+        |  remembered one and prints by_coordinator:
+        |  cordn coordinator discover [--relay URL[,URL…]] find announced coordinators,
+        |                             [--limit N]          contacting none of them
         |  cordn coordinator add --coordinator PK --relay URL[,URL…] [--label L]
         |  cordn coordinator list                         what this account knows
         |  cordn coordinator info                         MCP initialize; every field a claim
+        |  cordn coordinator relabel --coordinator PK [--label L]
         |  cordn coordinator forget --coordinator PK      local only; state is kept
+        |  cordn coordinator purge --coordinator PK --yes forget it and delete its groups here
         |  cordn keypackage publish [--last-resort]       attributable (§8.4)
         |                           [--count N]
         |  cordn keypackage list                          ours on the coordinator
-        |  cordn keypackage withdraw --kp-ref REF[,REF…] | --all
+        |  cordn keypackage check --pubkey PK[,PK…]       who can be invited, spending nothing
+        |  cordn keypackage maintain [--count N]          top the pool up to N (5), and last-resort
+        |  cordn keypackage withdraw --kp-ref REF[,REF…] | --orphans | --all
         |  cordn group create --name N [--about A]        gid is ours to choose (§4)
         |                     [--gid GID] [--admin PK[,PK…]]
-        |                     [--icon I] [--image URL]
-        |  cordn group list                               groups on this coordinator
+        |                     [--icon I] [--image URL] [--invite PK[,PK…]]
+        |  cordn group list [--all-coordinators]          groups stored here, unread, newest
         |  cordn group info [--gid GID]                   metadata, members, exposure
-        |  cordn invite --pubkey PK [--gid GID] [--kp-ref REF]
-        |  cordn request --gid GID | --ref cordn1…        ask to join (§8.1)
-        |  cordn requests list                            who is asking
-        |  cordn requests accept --pubkey PK | --all      any member may answer (§5.3)
-        |  cordn requests decline --pubkey PK | --all
-        |  cordn welcomes                                 open invitations, joining none
+        |  cordn group edit [--gid GID] [--name N] [--about A] [--icon I] [--image URL]
+        |                   [--add-admin PK[,PK…]] [--remove-admin PK[,PK…]]
+        |  cordn group remove-member --pubkey PK [--gid GID] --yes
+        |  cordn invite --pubkey PK[,PK…] [--gid GID] [--kp-ref REF]
+        |  cordn request --gid GID | --ref cordn1…        ask to join (§8.1); a ref goes to
+        |                [--kp-ref REF]                   its own coordinator
+        |  cordn requests list [--all-coordinators]       who is asking
+        |  cordn requests accept --pubkey PK | --all      an admin; any member when the
+        |  cordn requests decline --pubkey PK | --all     group names none (§5.3)
+        |  cordn welcomes [--all-coordinators]            open invitations, joining none
         |  cordn join --gid GID | --all                   accept one
         |  cordn decline --gid GID | --all                refuse and retire it
         |  cordn send --text "…" [--gid GID]              a kind-9 chat message
-        |             [--reply-to ID] [--react-to ID]
-        |             [--kind N --tags JSON]              any envelope: a poll, vote, event, RSVP
+        |             [--reply-to ID] [--react-to ID] [--edit ID] [--delete ID]
+        |             [--pin ID] [--unpin ID]
+        |             [--to-author PK [--to-kind N]]     only for a message not stored here
+        |             [--kind N --tags JSON]             any envelope as given
         |             [--attach FILE[,FILE…] --blossom URL]  encrypted attachments (imeta)
+        |             [--keep-metadata]                  keep a photo's EXIF (stripped if not)
+        |             [--alt T] [--dim WxH] [--blurhash B] [--duration-ms N]
         |             [--emoji-media NAME]               the one attachment as :NAME:'s picture
-        |  cordn fetch                                    drain the stream and print it
-        |  cordn watch [--timeout MS]                     hold a live subscription
+        |  cordn fetch [--all-coordinators]               drain the stream and print it
+        |  cordn watch [--timeout SECS]                   hold a live subscription (15)
+        |  cordn messages [--gid GID] [--limit N]         a room as it looks now, from what is
+        |                 [--since CURSOR] [--unread]     stored here; --raw: every envelope
+        |                 [--raw]                         as it was sent
+        |  cordn read [--gid GID] [--cursor N] | --all    mark read
+        |  cordn media get --id MSG --out PATH            download and decrypt an attachment
+        |                  [--index N] [--gid GID]
+        |  cordn poll create --question Q --options A,B[,C…] [--multiple] [--ends WHEN]
+        |  cordn poll show --id POLL                      options and votes
+        |  cordn vote --id POLL --option ID[,ID…]         replaces your earlier vote
+        |  cordn calendar list [--gid GID]                events and who is going
+        |  cordn rsvp --id EVENT --status accepted|tentative|declined
+        |
+        |  one file, nothing uploaded, this home keeps working:
+        |  cordn backup export --out FILE --password-file FILE|- [--force]
+        |  cordn backup import FILE --password-file FILE|- --yes   replaces what is here;
+        |                                                 only when the original home is gone
         |
         |  moving to another device:
         |  cordn migrate export --relay URL[,URL…]        hand this home's groups over;
         |                       --server URL[,URL…]       stands it down (handed_off)
         |  cordn migrate import --code cordndev1…         adopt them, replacing what is here
+        |  cordn migrate status                           whether this home was handed over
         |  cordn migrate resume                           take this home back, only if the
         |                                                 other device never imported
+        |
+        |Errors worth branching on: coordinator (it refused or did not answer), not_admin,
+        |no_key_package, behind, commit_lost (run it again), commit_unconfirmed (fetch
+        |before trying again), handed_off.
         |
         |A group ref is a locator, not an invitation: holding one lets you ASK to
         |join, it does not make you a member. Relays say where to reach the
@@ -115,7 +152,7 @@ object CordnCommands {
         route(
             "cordn",
             tail,
-            "cordn <coordinator|keypackage|migrate|group|invite|request|requests|welcomes|join|decline|send|fetch|watch|ref|exposure>",
+            "cordn <coordinator|keypackage|group|invite|request|requests|welcomes|join|decline|send|fetch|watch|messages|read|media|poll|vote|calendar|rsvp|backup|migrate|ref|exposure>",
             help = USAGE,
             routes =
                 mapOf(
@@ -131,9 +168,17 @@ object CordnCommands {
                     "welcomes" to { rest -> CordnGroupCommands.welcomes(dataDir, rest) },
                     "join" to { rest -> CordnGroupCommands.join(dataDir, rest) },
                     "decline" to { rest -> CordnGroupCommands.decline(dataDir, rest) },
-                    "send" to { rest -> CordnGroupCommands.send(dataDir, rest) },
-                    "fetch" to { rest -> CordnGroupCommands.fetch(dataDir, rest) },
-                    "watch" to { rest -> CordnGroupCommands.watch(dataDir, rest) },
+                    "send" to { rest -> CordnMessageCommands.send(dataDir, rest) },
+                    "fetch" to { rest -> CordnMessageCommands.fetch(dataDir, rest) },
+                    "watch" to { rest -> CordnMessageCommands.watch(dataDir, rest) },
+                    "messages" to { rest -> CordnMessageCommands.messages(dataDir, rest) },
+                    "read" to { rest -> CordnMessageCommands.read(dataDir, rest) },
+                    "media" to { rest -> CordnMessageCommands.media(dataDir, rest) },
+                    "poll" to { rest -> CordnPollCommands.poll(dataDir, rest) },
+                    "vote" to { rest -> CordnPollCommands.vote(dataDir, rest) },
+                    "calendar" to { rest -> CordnPollCommands.calendar(dataDir, rest) },
+                    "rsvp" to { rest -> CordnPollCommands.rsvp(dataDir, rest) },
+                    "backup" to { rest -> CordnBackupCommands.backup(dataDir, rest) },
                 ),
         )
 
@@ -277,7 +322,4 @@ object CordnCommands {
                 "BUG: this client is not pinning transport encryption; report it"
             }
         }
-
-    /** The coordinator a ref points at, for callers wiring one up. */
-    fun coordinatorOf(ref: CordnGroupRef): CoordinatorConfig? = CoordinatorConfig.from(ref)
 }

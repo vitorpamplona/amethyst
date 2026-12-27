@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.chats.privateDM.send
 
+import com.vitorpamplona.amethyst.commons.model.nip17Dms.PrivateWraps
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
@@ -125,12 +126,12 @@ class Nip17DmSender(
                 val difficulty = port.wrapPowDifficulty()
                 if (difficulty != null) {
                     // Seal inline, in the caller's interaction context; only the local wrap mining may queue.
-                    val seals = NIP17Factory().createSeals(rumor, rumor.groupMembers(), signer)
+                    val seals = PrivateWraps.seal(rumor, rumor.groupMembers(), signer)
                     val unmined = NIP17Factory.Result(rumor, emptyList())
                     if (port.queueWrapMining(seals, difficulty, unmined, onSent)) return null
                     NIP17Factory.Result(rumor, mineWrapsCancellably(seals, difficulty))
                 } else {
-                    NIP17Factory().wrapMessageNIP17(rumor, signer)
+                    PrivateWraps.sealAndWrap(rumor, rumor.groupMembers(), signer)
                 }.also { port.deliver(it) }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -151,11 +152,12 @@ class Nip17DmSender(
         val result =
             if (difficulty != null) {
                 val message = signer.sign(template)
-                val seals = NIP17Factory().createSeals(message, message.groupMembers(), signer)
+                val seals = PrivateWraps.seal(message, message.groupMembers(), signer)
                 if (port.queueWrapMining(seals, difficulty, NIP17Factory.Result(message, emptyList())) {}) return null
                 NIP17Factory.Result(message, mineWrapsCancellably(seals, difficulty))
             } else {
-                NIP17Factory().createEncryptedFileNIP17(template, signer)
+                val message = signer.sign(template)
+                PrivateWraps.sealAndWrap(message, message.groupMembers(), signer)
             }
         port.deliver(result)
         return result

@@ -290,7 +290,7 @@ internal object StatusReport {
                     keyPackage = File(accountRoot, "marmot/keypackages.bundle").isFile || appMarmotKeyPackage(accountRoot, pubkey),
                     concordCommunities = ConcordStore(File(accountRoot, "concord.json")).load().size,
                     cashuWallet = own.hasWallet,
-                    dmCursorAt = runState.giftWrapSince,
+                    dmCursorAt = runState.dmSince.values.maxOrNull() ?: runState.giftWrapSince,
                     marmotGroupCursors = runState.groupSince.size,
                 ),
         )

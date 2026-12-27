@@ -48,7 +48,7 @@ object GroupMetadataCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "group rename <gid> <name>")
+        if (rest.size != 2) return Output.error("bad_args", "group rename <gid> <name> (quote a name with spaces)")
         return commit(dataDir, rest[0]) { ctx, gid, view ->
             ctx.marmot.setGroupProfile(gid, rest[1], view.description)
         }
@@ -69,7 +69,7 @@ object GroupMetadataCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "group promote <gid> <npub>")
+        if (rest.size != 2) return Output.error("bad_args", "group promote <gid> <npub>")
         return commit(dataDir, rest[0]) { ctx, gid, view ->
             val newAdmin = ctx.requireUserHex(rest[1])
             ctx.marmot.setGroupAdmins(gid, (view.adminPubkeys + newAdmin).distinct())
@@ -80,7 +80,7 @@ object GroupMetadataCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "group demote <gid> <npub>")
+        if (rest.size != 2) return Output.error("bad_args", "group demote <gid> <npub>")
         return commit(dataDir, rest[0]) { ctx, gid, view ->
             val target = ctx.requireUserHex(rest[1])
             ctx.marmot.setGroupAdmins(gid, view.adminPubkeys.filter { it != target })
@@ -104,12 +104,15 @@ object GroupMetadataCommands {
         val path = args.positional(1, "image-file")
         val server = args.flag("server")
         // Read before rejectUnknown(), which refuses any flag not consumed yet.
-        val mediaType = args.flag("mime") ?: "image/jpeg"
+        val mime = args.flag("mime")
         args.rejectUnknown()
+        args.rejectExtraPositionals(2)
         val file = File(path)
         if (!file.isFile) return Output.error("bad_args", "no such file: $path")
 
-        val plaintext = file.readBytes()
+        val mediaType = mime ?: imageType(file)
+        // Every member downloads it, so it never carries a photo's EXIF, as in the app.
+        val plaintext = MarmotMediaCommands.withoutMetadata(file)
         // Filled in once the group is open: the scheme depends on the group's
         // avatar carrier, so the key material cannot be minted before that.
         val extra = mutableMapOf<String, Any?>()
@@ -121,9 +124,12 @@ object GroupMetadataCommands {
         }
     }
 
-    private class BlobHashMismatch(
+    internal class BlobHashMismatch(
         message: String,
     ) : Exception(message)
+
+    /** What [file]'s name says it is, or a JPEG when it says no picture type. */
+    internal fun imageType(file: File): String = MarmotMediaCommands.guessMediaType(file.name).takeIf { it.startsWith("image/") } ?: "image/jpeg"
 
     private suspend fun setImageCommit(
         dataDir: DataDir,
@@ -132,39 +138,48 @@ object GroupMetadataCommands {
         plaintext: ByteArray,
         mediaType: String,
         server: String?,
-    ): Int =
-        commit(dataDir, gid, extra) { ctx, resolved, _ ->
-            // `0x8002` (raw key, media type in the AAD, raw upload key) for a
-            // current-profile group, MIP-01 v2 for a legacy one. Encrypting with
-            // MIP-01 and storing it in `0x8002` gave avatars no conformant
-            // client could open.
-            val plan = ctx.marmot.planGroupImageUpload(resolved, mediaType)
-            val ciphertext = plan.cipher.encrypt(plaintext)
-            val imageHash = sha256(ciphertext).toHexKey()
+    ): Int = commit(dataDir, gid, extra) { ctx, resolved, _ -> buildImageCommit(ctx, resolved, plaintext, mediaType, server, extra) }
 
-            // Optionally push the encrypted blob to Blossom, signed by the
-            // scheme's upload key so an admin holding it can later replace or
-            // delete the blob.
-            var uploadedUrl: String? = null
-            if (server != null) {
-                val uploadSigner = NostrSignerInternal(KeyPair(privKey = plan.uploadSecretKey))
-                val tmp = File.createTempFile("marmot-icon", ".bin")
-                try {
-                    tmp.writeBytes(ciphertext)
-                    val auth = BlossomAuth.createUploadAuth(imageHash, ciphertext.size.toLong(), "Group image", uploadSigner)
-                    val result = ctx.blossom.upload(tmp, "application/octet-stream", server, auth)
-                    if (result.sha256 != null && result.sha256 != imageHash) {
-                        throw BlobHashMismatch("blossom returned ${result.sha256}, expected $imageHash")
-                    }
-                    uploadedUrl = result.url
-                } finally {
-                    tmp.deleteOrWarn("GroupMetadataCommands", "encrypted group image")
+    /** The commit setting [plaintext] as the avatar of [gid]; [extra] gets its hash and where it was uploaded. */
+    internal suspend fun buildImageCommit(
+        ctx: Context,
+        gid: String,
+        plaintext: ByteArray,
+        mediaType: String,
+        server: String?,
+        extra: MutableMap<String, Any?>,
+    ): OutboundGroupEvent {
+        // `0x8002` (raw key, media type in the AAD, raw upload key) for a
+        // current-profile group, MIP-01 v2 for a legacy one. Encrypting with
+        // MIP-01 and storing it in `0x8002` gave avatars no conformant
+        // client could open.
+        val plan = ctx.marmot.planGroupImageUpload(gid, mediaType)
+        val ciphertext = plan.cipher.encrypt(plaintext)
+        val imageHash = sha256(ciphertext).toHexKey()
+
+        // Optionally push the encrypted blob to Blossom, signed by the
+        // scheme's upload key so an admin holding it can later replace or
+        // delete the blob.
+        var uploadedUrl: String? = null
+        if (server != null) {
+            val uploadSigner = NostrSignerInternal(KeyPair(privKey = plan.uploadSecretKey))
+            val tmp = File.createTempFile("marmot-icon", ".bin")
+            try {
+                tmp.writeBytes(ciphertext)
+                val auth = BlossomAuth.createUploadAuth(imageHash, ciphertext.size.toLong(), "Group image", uploadSigner)
+                val result = ctx.blossom.upload(tmp, "application/octet-stream", server, auth)
+                if (result.sha256 != null && result.sha256 != imageHash) {
+                    throw BlobHashMismatch("blossom returned ${result.sha256}, expected $imageHash")
                 }
+                uploadedUrl = result.url
+            } finally {
+                tmp.deleteOrWarn("GroupMetadataCommands", "encrypted group image")
             }
-            extra["image_hash"] = imageHash
-            extra["image_url"] = uploadedUrl
-            ctx.marmot.setGroupImage(resolved, plan.componentFor(imageHash))
         }
+        extra["image_hash"] = imageHash
+        extra["image_url"] = uploadedUrl
+        return ctx.marmot.setGroupImage(gid, plan.componentFor(imageHash))
+    }
 
     /**
      * Fetch the group avatar's blob from `--server` and decrypt it in the scheme
@@ -181,6 +196,7 @@ object GroupMetadataCommands {
         val server = args.flag("server") ?: return Output.error("bad_args", "group download-image <gid> --server URL --out FILE")
         val out = args.flag("out") ?: return Output.error("bad_args", "group download-image <gid> --server URL --out FILE")
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val gid = ctx.resolveGroupId(rawGid)
@@ -213,7 +229,7 @@ object GroupMetadataCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "group clear-image <gid>")
+        if (rest.size != 1) return Output.error("bad_args", "group clear-image <gid>")
         return commit(dataDir, rest[0]) { ctx, gid, _ -> ctx.marmot.setGroupImage(gid, null) }
     }
 
@@ -236,6 +252,7 @@ object GroupMetadataCommands {
         val dim = args.flag("dim")
         val thumbhash = args.flag("thumbhash")
         args.rejectUnknown()
+        args.rejectExtraPositionals(2)
 
         val avatar =
             try {
@@ -268,6 +285,7 @@ object GroupMetadataCommands {
         val gid = args.positional(0, "gid")
         val raw = args.positional(1, "secs")
         args.rejectUnknown()
+        args.rejectExtraPositionals(2)
 
         val secs =
             raw.toULongOrNull()
@@ -283,8 +301,8 @@ object GroupMetadataCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "group clear-avatar-url <gid>")
-        return commit(dataDir, rest[0]) { ctx, gid, _ -> ctx.marmot.setGroupAvatarUrl(gid, null) }
+        if (rest.size != 1) return Output.error("bad_args", "group clear-avatar-url <gid>")
+        return commit(dataDir, rest[0], unchanged = { it.avatarUrl == null }) { ctx, gid, _ -> ctx.marmot.setGroupAvatarUrl(gid, null) }
     }
 
     /**
@@ -301,6 +319,8 @@ object GroupMetadataCommands {
         dataDir: DataDir,
         rawGid: HexKey,
         extra: Map<String, Any?> = emptyMap(),
+        /** True when the group already is what this commit would make it: nothing is committed. */
+        unchanged: (MarmotManager.GroupView) -> Boolean = { false },
         mutate: suspend (Context, HexKey, MarmotManager.GroupView) -> OutboundGroupEvent,
     ): Int {
         Context.open(dataDir).use { ctx ->
@@ -309,6 +329,15 @@ object GroupMetadataCommands {
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
             val view = ctx.marmot.groupView(gid) ?: return Output.error("not_member", "not a member of group $gid")
+
+            // MIP-01 and the current profile alike: only an admin may change a group's metadata.
+            if (!ctx.marmot.isGroupAdmin(gid)) return Output.error("not_admin", "only a group admin may change group $gid")
+            if (unchanged(view)) {
+                Output.emit(
+                    mapOf("group_id" to gid, "name" to view.name, "admins" to view.adminPubkeys, "epoch" to ctx.marmot.groupEpoch(gid), "changed" to false) + extra,
+                )
+                return 0
+            }
 
             val commit = mutate(ctx, gid, view)
             val targets = ctx.marmotGroupRelays(gid).ifEmpty { ctx.outboxRelays() }
@@ -323,6 +352,7 @@ object GroupMetadataCommands {
                     "admins" to (after?.adminPubkeys ?: view.adminPubkeys),
                     "epoch" to ctx.marmot.groupEpoch(gid),
                     "commit_event_id" to commit.signedEvent.id,
+                    "changed" to true,
                 ) + RawEventSupport.ackFields(ack) + extra,
             )
             return 0

@@ -27,8 +27,7 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotPollRumors
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotAgentItem
-import com.vitorpamplona.marmot.foundation.appEvents.MarmotAgentRequest
-import com.vitorpamplona.marmot.foundation.appEvents.MarmotAgentVersions
+import com.vitorpamplona.marmot.foundation.appEvents.MarmotCustomEmoji
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotMessageReferences
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotPolls
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotReport
@@ -43,13 +42,23 @@ object MessageCommands {
         |  marmot message send GID TEXT               publish kind:9 inner event into the group
         |  marmot message reply GID EVENT_ID TEXT     publish kind:9 replying to an inner event (q tag)
         |  marmot message list GID [--limit N]        dump decrypted inner events (default --limit 50;
-        |                                              --limit 0 = unlimited)
+        |    [--since T] [--before T] [--author USER]  --limit 0 = unlimited; T: unix seconds or a span
+        |    [--kind N[,N]]                            back from now such as 2h)
+        |  marmot message show GID EVENT_ID           one message with its edits, reactions, replies,
+        |                                              reports and poll results
+        |  marmot message watch GID|--all             print each new event as it arrives, one JSON object a
+        |    [--kind N[,N]] [--messages]               line, until --timeout or Ctrl-C; --messages leaves out
+        |    [--timeout SECS]                          reactions, edits, deletions, votes and reports
         |  marmot message edit GID EVENT_ID TEXT      publish kind:1009 replacing a message's text
-        |  marmot message react GID EVENT_ID EMOJI    publish kind:7 reaction targeting an inner event
+        |  marmot message react GID EVENT_ID EMOJI    publish kind:7 reaction targeting an inner event; a
+        |                                              :shortcode: of your emoji packs goes as an encrypted picture
+        |  marmot message unreact GID EVENT_ID [EMOJI]
+        |                                             take back your reaction (or all of them) to a message
         |  marmot message delete GID EVENT_ID…        publish kind:5 deletion targeting inner events
         |  marmot message poll GID QUESTION OPTION OPTION… [--multiple] [--ends-at UNIX]
         |                                             publish a kind:1068 poll (2–10 options, ids "0".."9")
         |  marmot message vote GID POLL_ID OPTION_ID… publish a kind:1018 vote; replaces your earlier vote
+        |  marmot message poll-results GID POLL_ID    the counted votes, per option and per voter
         |  marmot message report GID EVENT_ID REASON [--text EXPLANATION]
         |                                             publish a kind:1984 report of a message (REASON: nudity,
         |                                              malware, profanity, illegal, spam, impersonation, other)
@@ -69,16 +78,20 @@ object MessageCommands {
         route(
             "message",
             tail,
-            "message <send|reply|list|edit|react|delete|poll|vote|report|dismiss-reports|agent-item|agent-request> …",
+            "message <send|reply|list|show|watch|edit|react|unreact|delete|poll|vote|poll-results|report|dismiss-reports|agent-item|agent-request> …",
             mapOf(
                 "send" to { rest -> send(dataDir, rest) },
                 "reply" to { rest -> reply(dataDir, rest) },
-                "list" to { rest -> list(dataDir, rest) },
+                "list" to { rest -> MessageReadCommands.list(dataDir, rest) },
+                "show" to { rest -> MessageReadCommands.show(dataDir, rest) },
+                "watch" to { rest -> MessageReadCommands.watch(dataDir, rest) },
                 "edit" to { rest -> edit(dataDir, rest) },
                 "react" to { rest -> react(dataDir, rest) },
+                "unreact" to { rest -> unreact(dataDir, rest) },
                 "delete" to { rest -> delete(dataDir, rest) },
                 "poll" to { rest -> poll(dataDir, rest) },
                 "vote" to { rest -> vote(dataDir, rest) },
+                "poll-results" to { rest -> MessageReadCommands.pollResults(dataDir, rest) },
                 "report" to { rest -> report(dataDir, rest) },
                 "dismiss-reports" to { rest -> dismissReports(dataDir, rest) },
                 "agent-item" to { rest -> agentItem(dataDir, rest) },
@@ -91,7 +104,7 @@ object MessageCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "message send <gid> <text>")
+        if (rest.size != 2) return Output.error("bad_args", "message send <gid> <text> (quote a text with spaces)")
         val text = rest[1]
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -119,102 +132,6 @@ object MessageCommands {
         }
     }
 
-    private suspend fun list(
-        dataDir: DataDir,
-        rest: Array<String>,
-    ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "message list <gid> [--limit N]")
-        val args = Args(rest.drop(1).toTypedArray())
-        // Default 50 newest messages; `--limit 0` restores the old dump-everything.
-        val limitFlag = args.intFlag("limit", 50)
-        args.rejectUnknown()
-        val limit = if (limitFlag <= 0) Int.MAX_VALUE else limitFlag
-        Context.open(dataDir).use { ctx ->
-            ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
-            ctx.syncIncoming()
-            if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
-
-            val raw = ctx.marmot.loadStoredMessages(gid)
-            val parsed = raw.mapNotNull { Event.fromJsonOrNull(it) }
-            val parsedById = parsed.associateBy { it.id }
-            // An edit is not its own row: it replaces the target's text in
-            // place. Resolving the overlay here rather than in the renderer is
-            // what keeps every front end from re-deriving the authorship and
-            // tie-break rules, and getting one of them subtly different.
-            val overlays = ctx.marmot.editOverlays(parsed)
-            // A deletion is not its own row either. The retracted body is
-            // blanked rather than the row dropped, so a harness (or a reader
-            // paging back) can tell "retracted" from "never arrived".
-            // Admin deletions count when their author was an admin in the
-            // epoch they were sent in, not by today's admin list.
-            val deleted = ctx.marmot.deletedIds(gid, parsed)
-            // Pinned at persist time from the retention of the epoch that
-            // DELIVERED each message, so it is the message's own expiry and not
-            // a recomputation against whatever the group's setting is now.
-            val expiries = ctx.marmot.messageExpiries(gid)
-            // An agent item shows its current version in its first event's place: the
-            // version's content and tags replace the item's, and it is not an edit.
-            val agentVersions = ctx.marmot.agentItemVersions(parsed)
-            val items =
-                raw
-                    .map { line ->
-                        try {
-                            @Suppress("UNCHECKED_CAST")
-                            val obj = CliJson.toPlain(CliJson.parse(line)) as Map<*, *>
-                            val id = obj["id"] as? String
-                            val edited = overlays[id]
-                            val retracted = id != null && id in deleted
-                            val event = parsedById[id]
-                            val poll = event?.let { MarmotPolls.parsePoll(it) }
-                            val agentVersion = agentVersions[id]
-                            val agentItem =
-                                event?.let { first ->
-                                    if (agentVersion != null) MarmotAgentVersions.versionItem(agentVersion) else MarmotAgentItem.fromFirstEvent(first)
-                                }
-                            mapOf(
-                                "event_id" to obj["id"],
-                                "author" to obj["pubkey"],
-                                "kind" to obj["kind"],
-                                "content" to if (retracted) "" else (agentVersion?.content ?: edited ?: obj["content"]),
-                                "edited" to (edited != null && !retracted),
-                                "deleted" to retracted,
-                                "expires_at" to expiries[id],
-                                "created_at" to obj["created_at"],
-                            ) +
-                                listOfNotNull(
-                                    event?.let(MarmotMessageReferences::replyTarget)?.let { "reply_to" to it },
-                                    event?.let(MarmotMessageReferences::reactionTarget)?.let { "reaction_to" to it },
-                                    // A NIP-22 thread message (kind 1111): the thread it answers in, and the message it answers.
-                                    event?.let(MarmotMessageReferences::threadRoot)?.let { "thread_root" to it },
-                                    event?.let(MarmotMessageReferences::threadParent)?.let { "thread_parent" to it },
-                                    poll?.let { "poll" to pollFields(it) },
-                                    event?.let(MarmotReport::referenceOf)?.let {
-                                        "report" to mapOf("target" to it.target, "target_author" to it.author, "reason" to it.reason.code)
-                                    },
-                                    event?.let(MarmotReportDismissal::reportIdsOf)?.let { "dismisses" to it },
-                                    agentItem?.let { "agent_item" to agentItemFields(it, agentVersion?.id) },
-                                    event?.let(MarmotAgentRequest::fromEvent)?.let {
-                                        "agent_request" to
-                                            mapOf(
-                                                "agent" to it.agent,
-                                                "item" to it.item,
-                                                "action" to it.action,
-                                                "details" to it.detailsJson,
-                                                "settled" to MarmotAgentVersions.isSettled(event, parsed),
-                                            )
-                                    },
-                                )
-                        } catch (_: Exception) {
-                            mapOf("raw" to line)
-                        }
-                    }.takeLast(limit)
-
-            Output.emit(mapOf("group_id" to gid, "messages" to items))
-            return 0
-        }
-    }
-
     /**
      * Replace a prior message's text. `message edit <gid> <event_id> <text>`
      *
@@ -226,7 +143,7 @@ object MessageCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 3) return Output.error("bad_args", "message edit <gid> <target_event_id> <text>")
+        if (rest.size != 3) return Output.error("bad_args", "message edit <gid> <target_event_id> <text> (quote a text with spaces)")
         val targetId = rest[1]
         val replacement = rest[2]
         Context.open(dataDir).use { ctx ->
@@ -266,7 +183,7 @@ object MessageCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 3) return Output.error("bad_args", "message react <gid> <target_event_id> <emoji>")
+        if (rest.size != 3) return Output.error("bad_args", "message react <gid> <target_event_id> <emoji>")
         val targetId = rest[1]
         val emoji = rest[2]
         Context.open(dataDir).use { ctx ->
@@ -278,19 +195,73 @@ object MessageCommands {
             val target =
                 findStoredInnerEvent(ctx, gid, targetId)
                     ?: return Output.error("not_found", "no stored message $targetId in group $gid")
-            val bundle = ctx.marmot.buildReactionMessage(gid, target, emoji)
-            val targets = ctx.marmotGroupRelays(gid).ifEmpty { ctx.outboxRelays() }
-            val ack = ctx.publish(bundle.outbound.signedEvent, targets)
-            RawEventSupport.publishGuard(ack, bundle.outbound.signedEvent.id)?.let { return it }
+            // The app's rule: the same reaction twice is one reaction.
+            myReactions(ctx, gid, target.id).firstOrNull { sameReaction(it.content, emoji) }?.let { held ->
+                Output.emit(
+                    mapOf("group_id" to gid, "inner_event_id" to held.id, "kind" to held.kind, "target_event_id" to target.id, "reaction" to emoji, "already_reacted" to true),
+                )
+                return 0
+            }
+            val sent = MarmotSendSupport.react(ctx, gid, target, emoji)
+            RawEventSupport.publishGuard(sent.ack, sent.outbound.signedEvent.id)?.let { return it }
 
+            Output.emit(
+                mapOf(
+                    "group_id" to gid,
+                    "inner_event_id" to sent.rumor.id,
+                    "outer_event_id" to sent.outbound.signedEvent.id,
+                    "kind" to sent.rumor.kind,
+                    "target_event_id" to target.id,
+                    "reaction" to emoji,
+                    "already_reacted" to false,
+                    "emoji_not_attached" to sent.emojiNotAttached,
+                ) + RawEventSupport.ackFields(sent.ack),
+            )
+            return 0
+        }
+    }
+
+    /** This account's reactions to [targetId] that it has not taken back. */
+    private suspend fun myReactions(
+        ctx: Context,
+        gid: String,
+        targetId: String,
+    ): List<Event> {
+        val rows = MarmotMessageRows.load(ctx, gid)
+        return rows.events.filter { it.pubKey == ctx.identity.pubKeyHex && it.id !in rows.deleted && MarmotMessageReferences.reactionTarget(it) == targetId }
+    }
+
+    /** A custom emoji is the same reaction by its shortcode: each one carries its own copy of the picture. */
+    private fun sameReaction(
+        held: String,
+        asked: String,
+    ): Boolean = held == asked || MarmotCustomEmoji.reactionShortcode(asked)?.let { it == MarmotCustomEmoji.reactionShortcode(held) } == true
+
+    /** `message unreact <gid> <event_id> [emoji]`: retract this account's reaction, or every one without an emoji. */
+    private suspend fun unreact(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        if (rest.size !in 2..3) return Output.error("bad_args", "message unreact <gid> <target_event_id> [emoji]")
+        val emoji = rest.getOrNull(2)
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val gid = ctx.resolveGroupId(rest[0])
+            ctx.syncIncoming()
+            if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
+            val held = myReactions(ctx, gid, rest[1]).filter { emoji == null || sameReaction(it.content, emoji) }
+            if (held.isEmpty()) return Output.error("not_found", "you have no ${emoji?.let { "$it " } ?: ""}reaction to ${rest[1]} in group $gid")
+            val bundle = ctx.marmot.buildDeletionMessage(gid, held)
+            val ack = ctx.publish(bundle.outbound.signedEvent, ctx.marmotGroupRelays(gid).ifEmpty { ctx.outboxRelays() })
+            RawEventSupport.publishGuard(ack, bundle.outbound.signedEvent.id)?.let { return it }
             Output.emit(
                 mapOf(
                     "group_id" to gid,
                     "inner_event_id" to bundle.innerEvent.id,
                     "outer_event_id" to bundle.outbound.signedEvent.id,
                     "kind" to bundle.innerEvent.kind,
-                    "target_event_id" to target.id,
-                    "reaction" to emoji,
+                    "target_event_id" to rest[1],
+                    "removed" to held.map { mapOf("event_id" to it.id, "reaction" to it.content) },
                 ) + RawEventSupport.ackFields(ack),
             )
             return 0
@@ -355,7 +326,7 @@ object MessageCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 3) return Output.error("bad_args", "message reply <gid> <target_event_id> <text>")
+        if (rest.size != 3) return Output.error("bad_args", "message reply <gid> <target_event_id> <text> (quote a text with spaces)")
         val targetId = rest[1]
         val text = rest[2]
         Context.open(dataDir).use { ctx ->
@@ -411,24 +382,32 @@ object MessageCommands {
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 
+            // As the app's composer: mentions in the question and options become links with a `p` each,
+            // and custom emoji go as encrypted pictures of the poll.
+            val texts = (listOf(question) + options).map { MarmotSendSupport.tag(ctx, it) }
             var reason: MarmotPolls.BuildError? = null
-            val rumor =
-                MarmotPollRumors.poll(ctx.identity.pubKeyHex, question, options, type, endsAt, onError = { reason = it })
-                    ?: return Output.error("bad_args", pollErrorText(reason))
-            val bundle = ctx.marmot.buildGroupMessage(gid, rumor)
-            ctx.marmot.persistDecryptedMessage(gid, rumor.toJson(), bundle.epoch)
-            val targets = ctx.marmotGroupRelays(gid).ifEmpty { ctx.outboxRelays() }
-            val ack = ctx.publish(bundle.signedEvent, targets)
-            RawEventSupport.publishGuard(ack, bundle.signedEvent.id)?.let { return it }
+            val poll =
+                MarmotPollRumors.poll(
+                    ctx.identity.pubKeyHex,
+                    texts.first().message,
+                    texts.drop(1).map { it.message },
+                    type,
+                    endsAt,
+                    mentions = texts.flatMap { it.mentions }.distinctBy { it.pubKey },
+                    onError = { reason = it },
+                ) ?: return Output.error("bad_args", pollErrorText(reason))
+            val sent = MarmotSendSupport.send(ctx, gid, poll, (listOf(question) + options).joinToString(" "), maxTotalTags = MarmotPolls.MAX_TAGS)
+            RawEventSupport.publishGuard(sent.ack, sent.outbound.signedEvent.id)?.let { return it }
 
             Output.emit(
                 mapOf(
                     "group_id" to gid,
-                    "inner_event_id" to rumor.id,
-                    "outer_event_id" to bundle.signedEvent.id,
-                    "kind" to rumor.kind,
-                    "poll" to pollFields(MarmotPolls.parsePoll(rumor)!!),
-                ) + RawEventSupport.ackFields(ack),
+                    "inner_event_id" to sent.rumor.id,
+                    "outer_event_id" to sent.outbound.signedEvent.id,
+                    "kind" to sent.rumor.kind,
+                    "poll" to MarmotMessageRows.pollFields(MarmotPolls.parsePoll(sent.rumor)!!),
+                    "emoji_not_attached" to sent.emojiNotAttached,
+                ) + RawEventSupport.ackFields(sent.ack),
             )
             return 0
         }
@@ -619,26 +598,6 @@ object MessageCommands {
         }
     }
 
-    private fun agentItemFields(
-        item: MarmotAgentItem,
-        currentVersionId: String?,
-    ): Map<String, Any?> =
-        mapOf(
-            "v" to item.version,
-            "state" to item.state.code,
-            "title" to item.title,
-            "type" to item.itemType,
-            "harness" to item.harness,
-            "item_id" to item.itemId,
-            "seq" to item.seq,
-            "session" to item.session,
-            "turn" to item.turn,
-            "started_by" to item.startedBy,
-            "settles" to item.settles,
-            "alerts" to item.alerts(),
-            "current_version" to currentVersionId,
-        )
-
     /** Seal [rumor] into [gid], keep our own copy, publish it to the group's relays and print the result. */
     private suspend fun publishRumor(
         ctx: Context,
@@ -671,14 +630,6 @@ object MessageCommands {
             MarmotPolls.BuildError.InvalidDeadline -> "--ends-at must be in the future and within 30 days"
             else -> "the poll breaks the Marmot poll profile"
         }
-
-    private fun pollFields(poll: MarmotPolls.Definition): Map<String, Any?> =
-        mapOf(
-            "question" to poll.question,
-            "type" to poll.type.nip88,
-            "ends_at" to poll.endsAt,
-            "options" to poll.options.map { mapOf("id" to it.id, "label" to it.label) },
-        )
 
     /**
      * Scan the group's persisted inner-message log for an event matching
