@@ -23,9 +23,11 @@ package com.vitorpamplona.amethyst.commons.calendars
 import com.vitorpamplona.amethyst.commons.calendars.actions.CalendarTemplates
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip52Calendar.appt.tags.RSVPStatusTag
+import com.vitorpamplona.quartz.nip52Calendar.appt.time.CalendarTimeSlotEvent
 import com.vitorpamplona.quartz.nip52Calendar.calendar.CalendarCollectionEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 /** The RSVPs and calendar edits the app's RSVP row / "Add to calendar" sheet and `amy calendar` both build. */
@@ -70,5 +72,77 @@ class CalendarTemplatesTest {
         assertNull(CalendarTemplates.toggle(calendar, appointment, add = false), "not in it: nothing to remove")
         assertNull(CalendarTemplates.toggle(calendar, other, add = true), "already in it")
         assertEquals(emptyList(), CalendarTemplates.toggle(calendar, other, add = false)!!.tags.filter { it[0] == "a" })
+    }
+
+    private val dinner =
+        CalendarTimeSlotEvent(
+            "d".repeat(64),
+            me,
+            500,
+            arrayOf(
+                arrayOf("d", "dinner"),
+                arrayOf("title", "Dinner"),
+                arrayOf("start", "1700000000"),
+                arrayOf("end", "1700003600"),
+                arrayOf("start_tzid", "Europe/Lisbon"),
+                arrayOf("p", host, "wss://hint.example.com", "chef"),
+                arrayOf("r", "https://menu.example.com"),
+                arrayOf("g", "ezs42"),
+            ),
+            "Long menu",
+            "0".repeat(128),
+        )
+
+    private fun tags(
+        tags: Array<Array<String>>,
+        name: String,
+    ) = tags.filter { it[0] == name }.map { it.drop(1) }
+
+    @Test
+    fun anEditKeepsWhatItDoesNotCover() {
+        val details = CalendarTemplates.detailsOf(dinner)!!
+        val template = CalendarTemplates.appointment(details.copy(title = "Supper", participants = listOf(host, me)), CalendarTemplates.scheduleOf(dinner)!!, dinner, now = 100)
+
+        assertEquals(501, template.createdAt, "always newer than the version it replaces")
+        assertEquals(listOf(listOf("dinner")), tags(template.tags, "d"))
+        assertEquals(listOf(listOf("Supper")), tags(template.tags, "title"))
+        assertEquals(listOf(listOf(host, "wss://hint.example.com", "chef"), listOf(me)), tags(template.tags, "p"))
+        assertEquals(listOf(listOf("https://menu.example.com")), tags(template.tags, "r"))
+        assertEquals(listOf(listOf("ezs42")), tags(template.tags, "g"))
+        assertEquals("Long menu", template.content)
+        assertEquals(listOf(listOf("Europe/Lisbon")), tags(template.tags, "start_tzid"))
+    }
+
+    @Test
+    fun anEndCanBeTakenOut() {
+        val template = CalendarTemplates.appointment(CalendarTemplates.detailsOf(dinner)!!, CalendarTemplates.Schedule.Timed(1700000000, null, null), dinner)
+        assertEquals(emptyList(), tags(template.tags, "end"))
+        assertEquals(emptyList(), tags(template.tags, "start_tzid"))
+    }
+
+    @Test
+    fun anAllDayEventCannotBecomeTimed() {
+        assertFailsWith<IllegalArgumentException> {
+            CalendarTemplates.appointment(CalendarTemplates.detailsOf(dinner)!!, CalendarTemplates.Schedule.AllDay("2026-01-01", null), dinner)
+        }
+    }
+
+    @Test
+    fun aCalendarEditKeepsHintsAndForeignTags() {
+        val calendar =
+            CalendarCollectionEvent(
+                "c".repeat(64),
+                me,
+                500,
+                arrayOf(arrayOf("d", "mine"), arrayOf("title", "Mine"), arrayOf("a", appointment.toValue(), "wss://hint.example.com"), arrayOf("color", "red")),
+                "about",
+                "0".repeat(128),
+            )
+        val added = Address(31922, host, "other")
+        val template = CalendarTemplates.calendar("Ours", "about", listOf(appointment, added), calendar, now = 100)
+        assertEquals(501, template.createdAt)
+        assertEquals(listOf(listOf("Ours")), tags(template.tags, "title"))
+        assertEquals(listOf(listOf(appointment.toValue(), "wss://hint.example.com"), listOf(added.toValue())), tags(template.tags, "a"))
+        assertEquals(listOf(listOf("red")), tags(template.tags, "color"))
     }
 }

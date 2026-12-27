@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.relays.dialableReadRelays
 import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.isAddressable
@@ -64,6 +65,9 @@ object ActionSupport {
         if (trimmed.startsWith("naddr1")) return NAddress.parse(trimmed)?.let { RawEventSupport.AddressRef(it.address(), it.relay.toSet()) }
         return Address.parse(trimmed)?.let { RawEventSupport.AddressRef(it, emptySet()) }
     }
+
+    /** [event]'s `naddr1…`, to print next to its coordinate. */
+    fun naddr(event: AddressableEvent): String = event.address().let { NAddress.create(it.kind, it.pubKeyHex, it.dTag, null) }
 
     /**
      * The newest version of one of this account's own replaceable events that [filter] matches, for an edit that
@@ -188,6 +192,26 @@ object ActionSupport {
         val targets = NoteSupport.route(ctx, notes) { it.computeRelayListToBroadcast(mine) } + extra
         if (targets.isEmpty()) return RawEventSupport.noRelays()
         return RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind) + fields(signed))
+    }
+
+    /**
+     * [broadcastLikeTheApp], or only to [only] (a verb's `--relay`) when given. [about] are the events
+     * [template] points at, which the planner follows: an RSVP reaches the people its appointment
+     * invites, a room's new version the people in it.
+     */
+    suspend fun sendLikeTheApp(
+        ctx: Context,
+        template: EventTemplate<out Event>,
+        only: Set<NormalizedRelayUrl>,
+        extra: Set<NormalizedRelayUrl> = emptySet(),
+        about: List<Event> = emptyList(),
+        fields: (Event) -> Map<String, Any?>,
+    ): Int {
+        if (only.isNotEmpty()) return sendToOutbox(ctx, template, only, fields)
+        val notes = OneShotNoteCache(NoteSupport.access(ctx))
+        about.forEach { notes.add(it) }
+        notes.addUsers(about.flatMap { it.taggedUserIds() + it.pubKey }, fetchMissing = true)
+        return broadcastLikeTheApp(ctx, template, extra, fields, notes)
     }
 
     /** Signs [template] and sends it to the user's outbox, or to `--relay` when given, as the app's list and status edits go. */
