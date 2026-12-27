@@ -113,6 +113,7 @@ import com.vitorpamplona.amethyst.commons.model.nip02FollowLists.Kind3FollowList
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.OtsState
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.DmInboxRelayState
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.DmRelayListState
+import com.vitorpamplona.amethyst.commons.model.nip17Dms.PrivateWraps
 import com.vitorpamplona.amethyst.commons.model.nip18Reposts.RepostAction
 import com.vitorpamplona.amethyst.commons.model.nip25Reactions.ReactionAction
 import com.vitorpamplona.amethyst.commons.model.nip28PublicChats.PublicChatChannel
@@ -2730,7 +2731,7 @@ class Account(
 
         val recipients = privateDeletionRecipients(targetEvent, signer.pubKey)
         broadcastPrivately(
-            NIP17Factory().createDeletionNIP17(DeletionRequestEvent.build(myRumors), recipients, signer),
+            PrivateWraps.signAndWrap(DeletionRequestEvent.build(myRumors), recipients, signer),
         )
         return true
     }
@@ -3677,10 +3678,11 @@ class Account(
         val draftTag = draftNote.dTag()
         val extraRelays = draftNote.relays
 
-        val deletedDraft = DraftWrapEvent.createDeletedEvent(draftTag, signer)
-        val deletionEvent = signer.sign(DeletionRequestEvent.build(listOf(deletedDraft)))
+        val deleted = DraftTemplates.delete(draftTag, signer)
+        val deletedDraft = deleted.emptied
+        val deletionEvent = deleted.request
 
-        val relayList = (privateStorageRelayList.flow.value + localRelayList.flow.value + extraRelays).toSet()
+        val relayList = DraftTemplates.relays(privateStorageRelayList.flow.value, localRelayList.flow.value, extraRelays)
 
         cache.justConsumeMyOwnEvent(deletedDraft)
         cache.justConsumeMyOwnEvent(deletionEvent)
@@ -4049,11 +4051,11 @@ class Account(
                     .map { it.pubKey }
                     .plus(signer.pubKey)
                     .toSet()
-            val seals = NIP17Factory().createSeals(senderNote, recipients, signer)
+            val seals = PrivateWraps.seal(senderNote, recipients, signer)
             if (mineWrapsInBackground(seals.seals, seals.expirationDelta, powDifficulty, displayedNoteId = senderNote.id, onPublished = onSent)) return
         }
 
-        broadcastPrivately(NIP17Factory().createNoteNIP17(template, signer))
+        broadcastPrivately(PrivateWraps.signAndWrap(template, template.tags.taggedUserIds(), signer))
         onSent()
     }
 

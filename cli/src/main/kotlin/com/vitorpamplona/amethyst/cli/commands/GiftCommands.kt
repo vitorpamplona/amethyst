@@ -29,6 +29,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip59Giftwrap.seals.SealEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
+import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.withoutClientTag
 import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
@@ -99,7 +100,8 @@ object GiftCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val peer = ctx.requireUserHex(to)
-            val seal = SealEvent.create(event = inner, encryptTo = peer, signer = ctx.signer, createdAt = layerCreatedAt(backdate))
+            // NIP-59: a seal has no tags, so not the signer that adds the client tag.
+            val seal = SealEvent.create(event = inner, encryptTo = peer, signer = ctx.signer.withoutClientTag(), createdAt = layerCreatedAt(backdate))
             val giftWrap = GiftWrapEvent.create(event = seal, recipientPubKey = peer, createdAt = layerCreatedAt(backdate))
             val wrapNode = CliJson.parse(giftWrap.toJson())
 

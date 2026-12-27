@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.model.nip25Reactions
 
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
+import com.vitorpamplona.amethyst.commons.model.nip17Dms.PrivateWraps
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.TagArrayBuilder
@@ -159,9 +160,9 @@ object ReactionAction {
                 val emojiUrl = EmojiUrlTag.decode(reaction)
                 if (emojiUrl != null) {
                     onPrivate(
-                        NIP17Factory().createReactionWithinGroup(
-                            emojiUrl = emojiUrl,
-                            originalNote = eventHint,
+                        PrivateWraps.reaction(
+                            emoji = emojiUrl,
+                            target = eventHint,
                             to = privateRecipients,
                             signer = signer,
                         ),
@@ -172,9 +173,9 @@ object ReactionAction {
 
             // Regular text reaction in group
             onPrivate(
-                NIP17Factory().createReactionWithinGroup(
+                PrivateWraps.reaction(
                     content = reaction,
-                    originalNote = eventHint,
+                    target = eventHint,
                     to = privateRecipients,
                     signer = signer,
                 ),
