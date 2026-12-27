@@ -37,6 +37,8 @@ class CleanedMedia(
     val file: File,
     val mimeType: String,
     val outcome: MetadataOutcome,
+    /** The video had subtitles, which don't go: cameras and drones write positions there. */
+    val leftOutSubtitles: Boolean = false,
 ) {
     /** Whether the file may still carry metadata nobody asked to keep. */
     val mayCarryMetadata get() = outcome == MetadataOutcome.NOT_SUPPORTED && (mimeType.startsWith("image/") || mimeType.startsWith("video/") || mimeType.startsWith("audio/"))
@@ -86,12 +88,12 @@ object MetadataStripping {
             is JpegStrip.NotAJpeg -> {
                 when {
                     // Remuxed into an MP4, whatever it came in.
-                    mimeType.startsWith("video/") -> CleanedMedia(video.strip(file) ?: failed(file), "video/mp4", MetadataOutcome.STRIPPED)
+                    mimeType.startsWith("video/") -> CleanedMedia(video.strip(file) ?: failed(file, video), "video/mp4", MetadataOutcome.STRIPPED, video.hasSubtitles(file))
 
                     // Checked first, so a plain recording needs no ffmpeg.
                     mimeType.startsWith("audio/") && withContext(Dispatchers.IO) { WavChunks.holdsOnlySound(file) } -> CleanedMedia(file, mimeType, MetadataOutcome.NONE_FOUND)
 
-                    mimeType.startsWith("audio/") -> CleanedMedia(video.stripAudio(file) ?: failed(file), mimeType, MetadataOutcome.STRIPPED)
+                    mimeType.startsWith("audio/") -> CleanedMedia(video.stripAudio(file) ?: failed(file, video), mimeType, MetadataOutcome.STRIPPED)
 
                     else -> CleanedMedia(file, mimeType, MetadataOutcome.NOT_SUPPORTED)
                 }
@@ -101,5 +103,11 @@ object MetadataStripping {
     /** The type of a file whose bytes are a JPEG, whatever its name says; one the caller chose is kept. */
     private fun imageType(mimeType: String) = if (mimeType.startsWith("image/")) mimeType else ImageFormat.Jpeg.mimeType
 
-    private fun failed(file: File): Nothing = throw StrippingFailedException("could not remove the metadata of ${file.name} (is ffmpeg installed?)")
+    private fun failed(
+        file: File,
+        video: VideoCompressor,
+    ): Nothing =
+        throw StrippingFailedException(
+            if (video.available) "ffmpeg could not remove the metadata of ${file.name}" else "removing the metadata of ${file.name} needs ffmpeg, which is not installed",
+        )
 }

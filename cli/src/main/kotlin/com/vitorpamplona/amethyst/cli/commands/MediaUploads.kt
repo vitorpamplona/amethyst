@@ -202,6 +202,7 @@ internal object MediaUploads {
         cleaned: CleanedMedia,
         name: String,
     ) {
+        if (cleaned.leftOutSubtitles) System.err.println("[upload] $name goes up without its subtitles, which can hold a location")
         if (cleaned.mayCarryMetadata) System.err.println("[upload] $name goes up as it is: the metadata of ${cleaned.mimeType} files can't be removed, and it may embed some (a location, a device)")
     }
 

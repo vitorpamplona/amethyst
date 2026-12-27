@@ -189,7 +189,10 @@ class MetadataStrippingTest {
             val plain = temp(".wav", "RIFF0000WAVE".encodeToByteArray() + sound)
             MetadataStripping.withStripped(plain, "audio/wav", video = none) { assertEquals(MetadataOutcome.NONE_FOUND, it.outcome) }
             val tagged = temp(".wav", "RIFF0000WAVE".encodeToByteArray() + sound + "LIST".encodeToByteArray() + byteArrayOf(2, 0, 0, 0, 1, 1))
-            assertFailsWith<StrippingFailedException> { MetadataStripping.withStripped(tagged, "audio/wav", video = none) { error("sent") } }
+            listOf(tagged to "audio/wav", temp(".mp4", byteArrayOf(1)) to "video/mp4").forEach { (file, type) ->
+                val refused = assertFailsWith<StrippingFailedException> { MetadataStripping.withStripped(file, type, video = none) { error("sent") } }
+                assertTrue("needs ffmpeg, which is not installed" in refused.message.orEmpty(), refused.message)
+            }
         }
 
     @Test

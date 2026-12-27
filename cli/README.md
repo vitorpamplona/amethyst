@@ -629,8 +629,10 @@ NIP-5D migration: legacy path-aggregate manifests must be bundled into one `inde
 `profile edit --picture`, `dm send-file`, and the files sent to Marmot, cordn, Concord and Buzz chats. A JPEG
 keeps only the picture, its colour profile and its orientation: EXIF (GPS position, time, device), XMP, IPTC,
 comments and anything after the image, such as a motion photo's video, are dropped. A video or a recording is
-rewritten by ffmpeg without its tags, a video as MP4. So the uploaded hash is not the file's. `metadata` in the
-output says what was done: `stripped`, `none_found`, `kept` (`--keep-metadata`), or `not_supported` for a format
+copied by ffmpeg into a new file without its tags, a video into an MP4: the picture, every audio track and the
+rotation go bit for bit, never re-encoded. Subtitles are left out, with a line on stderr, since cameras and drones
+write positions there. A video MP4 cannot hold (VP8) is refused. So the uploaded hash is not the file's.
+`metadata` in the output says what was done: `stripped`, `none_found`, `kept` (`--keep-metadata`), or `not_supported` for a format
 sent as it is (PNG, WebP, GIF, HEIC), with a warning on stderr. A JPEG, video or recording whose metadata cannot
 be removed, for one because ffmpeg is not installed, is not uploaded (`strip_failed`).
 
@@ -1026,7 +1028,7 @@ and `commons` aggregator the app uses.
 | `amy buzz channels RELAY [--add-all]` | The channels and DMs you are in (from the relay's 44100/44101 notices), with `type` and whether your list has them; `--add-all` lists every channel that isn't. |
 | `amy buzz workspaces [list\|add RELAY\|remove RELAY]` | The workspaces `console`, `personas`, `persona` and `dm list` read when no `--relays` is given. |
 | `amy buzz profile-share RELAY` | Publish your profile (kind:0, dated now) to a workspace, whose members see no other relay's copy. |
-| `amy buzz post RELAY GID <text> [--mention P,P] [--mention-group H,H] [--file PATH[,PATH] [--keep-metadata]] [--cw REASON] [--expiration UNIX]` | Post a channel message into a workspace: kind:9 in Buzz's tag shape, what Buzz's own clients write. `--mention-group` mentions mentionable groups by handle: a `g` tag per group and `@H` in the text where missing; refused (`unsupported`) on a relay without `buzz-mentionable-groups`, as Buzz's CLI refuses it. `--file` puts the files on the workspace's own media server (the only one whose links it accepts). An `npub` or `:emoji:` in the text is tagged as in the app. |
+| `amy buzz post RELAY GID <text> [--mention P,P] [--mention-group H,H] [--file PATH[,PATH] [--keep-metadata]] [--cw REASON] [--expiration UNIX]` | Post a channel message into a workspace: kind:9 in Buzz's tag shape, what Buzz's own clients write. `--mention-group` mentions mentionable groups by handle: a `g` tag per group and `@H` in the text where missing; refused (`unsupported`) on a relay without `buzz-mentionable-groups`, as Buzz's CLI refuses it. `--file` puts the files on the workspace's own media server (the only one whose links it accepts), which refuses JPEG and PNG metadata: those go without it even with `--keep-metadata`. An `npub` or `:emoji:` in the text is tagged as in the app. |
 | `amy buzz reply RELAY GID MSG <text> [--broadcast] …` | Reply in MSG's thread, with `post`'s flags; `--broadcast` shows it in the channel too. |
 | `amy buzz edit RELAY GID MSG <text> [--drop-attachments]` | Edit a message (kind:40003). Clients take attachments only from the edit, so the message's own are carried over (`attachments`), linked at the end when the new text leaves them out. |
 | `amy buzz react RELAY GID MSG [EMOJI]` | React (kind:7, default `+`). |
