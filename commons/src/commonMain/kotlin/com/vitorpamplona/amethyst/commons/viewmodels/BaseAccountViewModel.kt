@@ -93,6 +93,7 @@ import com.vitorpamplona.amethyst.commons.notices.RelayGroupNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeResolver
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeSink
+import com.vitorpamplona.amethyst.commons.notices.VanishRequestNotSent
 import com.vitorpamplona.amethyst.commons.notices.report
 import com.vitorpamplona.amethyst.commons.notifications.NotificationRoutes
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.RelaySubscriptionsCoordinator
@@ -123,6 +124,7 @@ import com.vitorpamplona.amethyst.commons.util.cache.GenericBaseCacheAsync
 import com.vitorpamplona.amethyst.commons.util.logSignerErrors
 import com.vitorpamplona.amethyst.commons.util.logUnusableData
 import com.vitorpamplona.amethyst.commons.util.notifySignerErrors
+import com.vitorpamplona.amethyst.commons.util.ownNotice
 import com.vitorpamplona.amethyst.commons.util.showAmount
 import com.vitorpamplona.amethyst.commons.util.showAmountInteger
 import com.vitorpamplona.amethyst.commons.util.withLock
@@ -155,6 +157,7 @@ import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip01Core.tags.people.PubKeyReferenceTag
 import com.vitorpamplona.quartz.nip01Core.tags.people.isTaggedUser
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
@@ -1822,16 +1825,41 @@ open class BaseAccountViewModel(
     /** The [PendingActions.Key.Answer] subject of the user's vote on the poll [pollId]. */
     fun pollAnswerSubject(pollId: HexKey) = "poll:$pollId"
 
+    /** [onDone] gets true only once the request was signed and sent: see [launchVanishRequest]. */
     fun requestToVanish(
         relays: List<NormalizedRelayUrl>,
         reason: String,
         createdAt: Long,
-    ) = launchSigner { account.requestToVanish(relays, reason, createdAt) }
+        onDone: (sent: Boolean) -> Unit,
+    ) = launchVanishRequest(onDone) { account.requestToVanish(relays, reason, createdAt) }
 
+    /** [onDone] gets true only once the request was signed and sent: see [launchVanishRequest]. */
     fun requestToVanishFromEverywhere(
         reason: String,
         createdAt: Long,
-    ) = launchSigner { account.requestToVanishFromEverywhere(reason, createdAt) }
+        onDone: (sent: Boolean) -> Unit,
+    ) = launchVanishRequest(onDone) { account.requestToVanishFromEverywhere(reason, createdAt) }
+
+    /**
+     * Runs [request], which can wait a minute on a remote signer, then calls [onDone] with whether
+     * it went out. When it did not, the user is told why, refusals and timeouts included, which
+     * [launchSigner] only logs: they must not believe their events are being deleted.
+     */
+    private fun launchVanishRequest(
+        onDone: (sent: Boolean) -> Unit,
+        request: suspend () -> Unit,
+    ) = launchSigner {
+        var sent = false
+        try {
+            request()
+            sent = true
+        } catch (e: SignerExceptions) {
+            Log.w("AccountViewModel", "Request to vanish not sent: the signer did not sign it", e)
+            notices.notify(e.ownNotice() ?: VanishRequestNotSent.of(e))
+        } finally {
+            onDone(sent)
+        }
+    }
 
     fun cachedDecrypt(note: Note): String? = account.cachedDecryptContent(note)
 

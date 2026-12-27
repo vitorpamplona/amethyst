@@ -76,6 +76,16 @@ data class PostNotSent(
     }
 }
 
+/** A NIP-62 request to vanish the signer did not sign, so no relay got it; [cause] is shown as details. */
+data class VanishRequestNotSent(
+    val reason: PostNotSent.Reason,
+    val cause: Throwable,
+) : UserNotice {
+    companion object {
+        fun of(e: SignerExceptions) = VanishRequestNotSent(PostNotSent.of(e).reason, e)
+    }
+}
+
 /**
  * An action failed on data it could not use (a malformed event, list or reply from another app
  * or relay), not on the signer; [cause] is shown as details.

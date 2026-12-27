@@ -306,6 +306,7 @@ class DesktopAppRoot(
                         nav = nav,
                         uriHandler = uriHandler,
                         hasPrivateKey = accountViewModel.account.settings.keyPair.privKey != null,
+                        canSign = accountViewModel.isWriteable(),
                         legal = platform.legalSettingsCategory(uriHandler),
                         // Its confirmation dialog belongs to the Settings screen; a menu has none.
                         onResetMarmot = null,

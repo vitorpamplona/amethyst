@@ -53,6 +53,7 @@ import com.vitorpamplona.amethyst.commons.notices.UploadNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeResolver
 import com.vitorpamplona.amethyst.commons.notices.V4VNotice
+import com.vitorpamplona.amethyst.commons.notices.VanishRequestNotSent
 import com.vitorpamplona.amethyst.commons.notices.ZapNotice
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.action_failed_description
@@ -172,6 +173,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_create_unconfirm
 import com.vitorpamplona.amethyst.commons.resources.relay_group_create_unconfirmed_title
 import com.vitorpamplona.amethyst.commons.resources.relay_group_pin_refused_title
 import com.vitorpamplona.amethyst.commons.resources.relay_group_unpin_refused_title
+import com.vitorpamplona.amethyst.commons.resources.request_to_vanish
 import com.vitorpamplona.amethyst.commons.resources.reset_marmot_failure
 import com.vitorpamplona.amethyst.commons.resources.reset_marmot_state
 import com.vitorpamplona.amethyst.commons.resources.reset_marmot_success
@@ -288,6 +290,13 @@ fun NwcFailure.txt(): NoticeTxt =
         }
     }
 
+private fun PostNotSent.Reason.text(): StringResource =
+    when (this) {
+        PostNotSent.Reason.SignerTimedOut -> Res.string.post_not_sent_signer_timed_out
+        PostNotSent.Reason.SignerRefused -> Res.string.post_not_sent_signer_refused
+        PostNotSent.Reason.SignerFailed -> Res.string.post_not_sent_signer_failed
+    }
+
 /** The one place a [UserNotice] becomes words. Exhaustive: a new notice must be given its text here. */
 fun UserNotice.text(): NoticeText =
     when (this) {
@@ -312,17 +321,11 @@ fun UserNotice.text(): NoticeText =
         }
 
         is PostNotSent -> {
-            NoticeText(
-                Res.string.post_not_sent_title,
-                str(
-                    when (reason) {
-                        PostNotSent.Reason.SignerTimedOut -> Res.string.post_not_sent_signer_timed_out
-                        PostNotSent.Reason.SignerRefused -> Res.string.post_not_sent_signer_refused
-                        PostNotSent.Reason.SignerFailed -> Res.string.post_not_sent_signer_failed
-                    },
-                ),
-                cause,
-            )
+            NoticeText(Res.string.post_not_sent_title, str(reason.text()), cause)
+        }
+
+        is VanishRequestNotSent -> {
+            NoticeText(Res.string.request_to_vanish, str(reason.text()), cause)
         }
 
         EmojiListNotice.NotLoaded -> {

@@ -331,6 +331,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrlOrNu
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hasMoreHashtagsThan
@@ -5362,13 +5363,17 @@ class Account(
             .filter(KeyPackageEvent.KIND, signer.pubKey)
             .mapNotNull { it.event }
 
-    /** Publishes the given events to each of the given relays. No-op if either list is empty. */
+    /**
+     * Signs a NIP-62 request asking [relays] to delete this account's events, and sends it. Throws
+     * when it could not be signed, so returning means the request went out.
+     */
     suspend fun requestToVanish(
         relays: List<NormalizedRelayUrl>,
         reason: String,
         createdAt: Long,
     ) {
-        if (!isWriteable() || relays.isEmpty()) return
+        if (!isWriteable()) throw SignerExceptions.ReadOnlyException()
+        require(relays.isNotEmpty()) { "A request to vanish needs at least one relay" }
 
         val template = RequestToVanishEvent.build(relays, reason, createdAt)
         val signedEvent = signer.sign(template)
@@ -5376,11 +5381,12 @@ class Account(
         client.publish(signedEvent, outboxRelays.flow.value + relays.toSet())
     }
 
+    /** [requestToVanish] addressed to every relay (`ALL_RELAYS`). Throws when it could not be signed. */
     suspend fun requestToVanishFromEverywhere(
         reason: String,
         createdAt: Long,
     ) {
-        if (!isWriteable()) return
+        if (!isWriteable()) throw SignerExceptions.ReadOnlyException()
 
         val template = RequestToVanishEvent.buildVanishFromEverywhere(reason, createdAt)
         val signedEvent = signer.sign(template)
