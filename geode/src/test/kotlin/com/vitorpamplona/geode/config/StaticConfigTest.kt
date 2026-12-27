@@ -94,7 +94,7 @@ class StaticConfigTest {
                 .also { it.validate() }
                 .limits
                 .toRelayLimits()
-        assertEquals(listOf<Int?>(5_000, 5_000, 200, 1_000), limits("").run { listOf(maxLimit, defaultLimit, maxFilters, maxSubscriptions) })
+        assertEquals(listOf<Int?>(5_000, 500, 200, 1_000), limits("").run { listOf(maxLimit, defaultLimit, maxFilters, maxSubscriptions) })
         assertEquals(
             listOf<Int?>(null, null, null, null),
             limits("[limits]\nmax_limit = 0\ndefault_limit = 0\nmax_filters = 0\nmax_subscriptions = 0").run { listOf(maxLimit, defaultLimit, maxFilters, maxSubscriptions) },
@@ -102,7 +102,11 @@ class StaticConfigTest {
         // A filter that names no limit never gets more than one that does.
         assertEquals(100, limits("[limits]\nmax_limit = 100").defaultLimit)
         assertEquals(100, limits("[limits]\nmax_limit = 100\ndefault_limit = 0").defaultLimit)
-        assertFailsWith<IllegalArgumentException> { limits("[limits]\nmax_limit = -1") }
+        assertEquals(5_000, limits("[limits]\ndefault_limit = 0").defaultLimit)
+        assertEquals(listOf<Int?>(512 * 1024, 256, null, null), limits("").run { listOf(maxMessageLength, maxSubidLength, maxEventTags, maxContentLength) })
+        for (key in listOf("max_limit", "max_message_length", "max_subid_length", "max_event_tags", "max_content_length")) {
+            assertFailsWith<IllegalArgumentException>(key) { limits("[limits]\n$key = -1") }
+        }
     }
 
     @Test

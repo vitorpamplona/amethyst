@@ -99,7 +99,7 @@ Key sections: `[info]` (NIP-11 doc), `[network]` (bind + thread pools),
 `[database]` (SQLite path/tuning), `[options]` (AUTH / verify / search),
 `[authorization]` (allow/deny lists), `[[mirror]]` (upstream mirroring),
 `[http]` (NIP-FE limits), `[rate_limits]` (per-client EVENT and REQ rates), `[limits]` (events per filter,
-filters and open REQs per connection),
+filters, open REQs and message size per connection),
 `[admin]` (NIP-86 management), `[identity]` (the
 relay's own key, NIP-11 `self`) and `[membership]` (NIP-43). See the example
 file for every knob.

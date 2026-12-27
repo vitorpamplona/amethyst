@@ -23,6 +23,8 @@ package com.vitorpamplona.geode.config
 import cc.ekblad.toml.decode
 import cc.ekblad.toml.model.TomlValue
 import cc.ekblad.toml.tomlMapper
+import com.vitorpamplona.geode.ClientLimitsPolicy
+import com.vitorpamplona.geode.KtorRelay
 import com.vitorpamplona.geode.RelayInfo
 import com.vitorpamplona.geode.server.HttpCommandSettings
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -350,12 +352,22 @@ data class StaticConfig(
      *    without a `limit` count everything.
      *  - [max_filters]: filters in one REQ or COUNT.
      *  - [max_subscriptions]: REQs open at once on one connection.
+     *  - [max_message_length]: an incoming message, in UTF-16 characters.
+     *  - [max_subid_length]: a subscription id.
+     *  - [max_event_tags], [max_content_length]: a published event. Off: [max_message_length] already
+     *    bounds both, and a long follow or mute list is a legitimate event.
+     *
+     * The relay's own `[[mirror]]` sessions are not limited; see [ClientLimitsPolicy].
      */
     data class LimitsSection(
         val max_limit: Int = 5_000,
-        val default_limit: Int = 5_000,
+        val default_limit: Int = 500,
         val max_filters: Int = 200,
         val max_subscriptions: Int = 1_000,
+        val max_message_length: Int = 512 * 1024,
+        val max_subid_length: Int = 256,
+        val max_event_tags: Int = 0,
+        val max_content_length: Int = 0,
     ) {
         fun toRelayLimits(): RelayLimits =
             RelayLimits(
@@ -364,7 +376,18 @@ data class StaticConfig(
                 defaultLimit = (default_limit.orNone() ?: max_limit.orNone())?.let { minOf(it, max_limit.orNone() ?: it) },
                 maxFilters = max_filters.orNone(),
                 maxSubscriptions = max_subscriptions.orNone(),
+                maxMessageLength = max_message_length.orNone(),
+                maxSubidLength = max_subid_length.orNone(),
+                maxEventTags = max_event_tags.orNone(),
+                maxContentLength = max_content_length.orNone(),
             )
+
+        /**
+         * The websocket frame cap, which closes the socket: never below what [max_message_length]
+         * lets in, at up to 3 UTF-8 bytes per UTF-16 character, so a client a little over it is told
+         * so instead of being cut off.
+         */
+        fun maxFrameSize(): Long = maxOf(KtorRelay.DEFAULT_MAX_FRAME_SIZE, max_message_length * 3L)
 
         private fun Int.orNone(): Int? = takeIf { it > 0 }
     }
@@ -493,6 +516,10 @@ data class StaticConfig(
         require(limits.default_limit >= 0) { "[limits].default_limit must be >= 0 (0 = max_limit), got ${limits.default_limit}" }
         require(limits.max_filters >= 0) { "[limits].max_filters must be >= 0 (0 = no limit), got ${limits.max_filters}" }
         require(limits.max_subscriptions >= 0) { "[limits].max_subscriptions must be >= 0 (0 = no limit), got ${limits.max_subscriptions}" }
+        require(limits.max_message_length >= 0) { "[limits].max_message_length must be >= 0 (0 = no limit), got ${limits.max_message_length}" }
+        require(limits.max_subid_length >= 0) { "[limits].max_subid_length must be >= 0 (0 = no limit), got ${limits.max_subid_length}" }
+        require(limits.max_event_tags >= 0) { "[limits].max_event_tags must be >= 0 (0 = no limit), got ${limits.max_event_tags}" }
+        require(limits.max_content_length >= 0) { "[limits].max_content_length must be >= 0 (0 = no limit), got ${limits.max_content_length}" }
         // SQLite ignores a value it doesn't know, and would run with another than the operator asked for.
         require(database.synchronous.trim().uppercase() in SYNCHRONOUS_MODES) {
             "[database].synchronous must be one of $SYNCHRONOUS_MODES, got \"${database.synchronous}\""
