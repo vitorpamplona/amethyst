@@ -40,7 +40,9 @@ import kotlin.test.assertTrue
 /** A bunker for a key amy never saves, and a key that is behind a bunker, for one run each. */
 class BunkerOneOffTest {
     private val key = Identity.create()
-    private val asKey = mapOf(Env.SECRET_KEY to checkNotNull(key.nsec))
+    private val nsec = checkNotNull(key.nsec)
+    private val secretHex = checkNotNull(key.privKeyHex)
+    private val asKey = mapOf(Env.SECRET_KEY to nsec)
 
     private fun everyFileOf(home: File) = home.walkTopDown().filter { it.isFile }
 
@@ -60,8 +62,9 @@ class BunkerOneOffTest {
             val hint = " -k ${app.pubKey.toHexKey()}"
             first.awaitThat("the way to start again") { first.stderr.any { it.endsWith("amy --sec KEY bunker $relay --perms sign_event:1$hint") } }
             first.interrupt()
-            assertFalse(listOf(key.nsec!!, key.privKeyHex!!).any { it in first.log() }, "the hosted key is never printed")
-            assertTrue(everyFileOf(rig.home).none { key.privKeyHex!! in it.readText(Charsets.ISO_8859_1) || it.name.startsWith("bunker.sock") })
+            assertFalse("could not delete" in first.log(), first.log())
+            assertFalse(listOf(nsec, secretHex).any { it in first.log() }, "the hosted key is never printed")
+            assertTrue(everyFileOf(rig.home).none { secretHex in it.readText(Charsets.ISO_8859_1) || it.name.startsWith("bunker.sock") })
 
             val second = rig.start("bunker", relay, "-k", app.pubKey.toHexKey(), account = null, env = asKey)
             assertEquals(address["transport_pubkey"].asText(), second.json()["transport_pubkey"].asText())
@@ -94,7 +97,6 @@ class BunkerOneOffTest {
     @Test
     fun whatAOneOffKeyCannotDoIsRefused(): Unit =
         BunkerRig().use { rig ->
-            val nsec = checkNotNull(key.nsec)
             for (command in listOf(listOf("bunker"), listOf("bunker", "clients"), listOf("bunker", "rotate"), listOf("event", "--connect-as", nsec))) {
                 val run = rig.start(*command.toTypedArray(), "--sec", nsec, account = null)
                 assertEquals(2, run.exit(), "$command: ${run.log()}")

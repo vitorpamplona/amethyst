@@ -29,6 +29,15 @@ import java.util.concurrent.TimeUnit
 /** How long an interrupted run may take to save and close before the process goes anyway. */
 private const val CLOSE_TIMEOUT_SECS = 10L
 
+/** Open while a [closingOnInterrupt] verb runs. A process runs one command. */
+@Volatile
+private var closing: CountDownLatch? = null
+
+/** For a shutdown hook that clears up after a run: waits until an interrupted [closingOnInterrupt] verb has closed what it uses. */
+fun awaitInterruptedVerb() {
+    val _ = closing?.await(CLOSE_TIMEOUT_SECS, TimeUnit.SECONDS)
+}
+
 /**
  * Runs [verb], and makes a Ctrl-C or SIGTERM end it as a cancellation: the JVM skips every `finally`
  * on a signal, so without this a verb that serves until it is interrupted never closes its [Context],
@@ -38,6 +47,7 @@ private const val CLOSE_TIMEOUT_SECS = 10L
 suspend fun closingOnInterrupt(verb: suspend () -> Int): Int =
     coroutineScope {
         val closed = CountDownLatch(1)
+        closing = closed
         val running = async { verb() }
         val onInterrupt =
             Thread {

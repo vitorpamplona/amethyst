@@ -46,7 +46,12 @@ class OneOffKey private constructor(
     private val browser: BrowserSigner?,
 ) : AutoCloseable {
     private val folder: File = Files.createTempDirectory("amy-").toFile().also(SecureFileIO::secureMkdirs)
-    private val cleanup = Thread { delete() }.also(Runtime.getRuntime()::addShutdownHook)
+    private val cleanup =
+        Thread {
+            // Deleted under a run that is still closing, the folder would be written again.
+            awaitInterruptedVerb()
+            delete()
+        }.also(Runtime.getRuntime()::addShutdownHook)
 
     fun dataDir(secrets: SecretStore): DataDir = DataDir.forOneOff(folder, identity, secrets)
 

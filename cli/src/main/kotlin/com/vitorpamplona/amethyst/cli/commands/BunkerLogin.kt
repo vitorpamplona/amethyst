@@ -20,19 +20,18 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
-import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
-import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.amethyst.cli.SignerClientKeys
-import com.vitorpamplona.amethyst.cli.RemoteSignerException
 import com.vitorpamplona.amethyst.cli.AmyPlatformFactories
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Identity
 import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.PendingLogin
+import com.vitorpamplona.amethyst.cli.RemoteSignerException
+import com.vitorpamplona.amethyst.cli.SignerClientKeys
 import com.vitorpamplona.amethyst.cli.secrets.IdentitySecret
 import com.vitorpamplona.amethyst.commons.domain.nip46.BunkerLoginUseCase
 import com.vitorpamplona.amethyst.commons.domain.nip46.SignerRelaysUnreachableException
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -42,6 +41,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.TcpNoDelaySocketF
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
+import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import kotlinx.coroutines.CancellationException
 
 /**
