@@ -75,6 +75,7 @@ import com.vitorpamplona.amethyst.cli.commands.MarmotPqCommands
 import com.vitorpamplona.amethyst.cli.commands.MarmotPqSuiteCommand
 import com.vitorpamplona.amethyst.cli.commands.MarmotResetCommand
 import com.vitorpamplona.amethyst.cli.commands.MarmotTreeBlobCommands
+import com.vitorpamplona.amethyst.cli.commands.McpCommand
 import com.vitorpamplona.amethyst.cli.commands.MessageCommands
 import com.vitorpamplona.amethyst.cli.commands.MusicCommand
 import com.vitorpamplona.amethyst.cli.commands.MuteSetCommands
@@ -187,8 +188,8 @@ fun runCli(argv: Array<String>): Int {
     val code =
         try {
             globals.error?.let { throw it }
-            runBlocking { dispatch(globals) }
             RelaySockets.configure(globals.connectTimeout, globals.traceRelays)
+            runBlocking { dispatch(globals) }
         } catch (e: BadArgs) {
             Output.error("bad_args", e.message, mapOf("did_you_mean" to e.didYouMean))
         } catch (e: NoAccountException) {
@@ -262,11 +263,11 @@ private suspend fun dispatch(globals: GlobalArgs): Int {
         return StatusCommand.run(tail)
     }
 
-    // Stateless local primitives (nak-style army-knife verbs). They operate
     val secrets = { SecretStore.from(backendFlag = globals.secretBackend, passphraseFile = globals.passphraseFile) }
     // For a verb that is local until it has to look a name up, or that reads without an account.
     val optionalDataDir = { DataDir.resolveOptional(accountFlag = globals.account, secrets = secrets()) }
 
+    // Stateless local primitives (nak-style army-knife verbs). They operate
     // purely on their arguments — no identity, no relays, no `~/.amy/` — so
     // they dispatch before account resolution and work with zero state.
     when (head) {
@@ -470,6 +471,10 @@ private suspend fun dispatch(globals: GlobalArgs): Int {
 
         "subscribe" -> {
             SubscribeCommand.run(dataDir, tail)
+        }
+
+        "mcp" -> {
+            McpCommand.run(dataDir, tail)
         }
 
         "count" -> {
@@ -706,7 +711,7 @@ private val VERB_LIST =
         |  games:       chess
         |  payments:    cashu offer debit nwc bolt12 onchain payment-targets
         |  signing:     bunker signer
-        |  agents:      agent schedule
+        |  agents:      agent schedule mcp
     """.trimMargin()
 
 /** Every top-level command, read off the list above, for the "did you mean" of an unknown one. */
@@ -751,12 +756,12 @@ private fun usageText(): String =
         |  amy [--account ACCOUNT]
         |      [--secret-backend auto|keychain|ncryptsec|plaintext]
         |      [--passphrase-file PATH]
+        |      [--connect-timeout SECS] [--trace-relays]
         |      [--json|--jsonl]
         |      [--verbose|-v]
         |      <cmd> [args...]
         |
         |Account selection:
-        |      [--connect-timeout SECS] [--trace-relays]
         |  All state lives under ~/.amy/. Per-account directories
         |  ~/.amy/<account>/ hold identity, cursors, MLS state, and
         |  aliases; every observed Nostr event lands in the shared
@@ -804,11 +809,6 @@ private fun usageText(): String =
         |  (2h, "3 days ago"); a date in --until is the end of that day.
         |  After `--` everything is text. `amy help CMD` is `amy CMD --help`.
         |
-        |Private-key storage:
-        |  Default (`auto`) uses the OS keychain when one is available
-        |  (macOS `security`, or Linux `secret-tool` on a session D-Bus)
-        |  and falls back to a NIP-49 ncryptsec blob otherwise. For the
-        |  ncryptsec backend the passphrase is taken from --passphrase-file,
         |People:
         |  USER is an npub, nprofile, hex key, name@domain, bare domain, an alias, or a path of
         |  the names people gave each other in their follow lists (NIP-02): '~/erin/david' starts
@@ -820,6 +820,11 @@ private fun usageText(): String =
         |  relay, the websocket handshake included. --trace-relays prints every relay message to
         |  stderr: logins, private-message envelopes and all, so mind who sees that output.
         |
+        |Private-key storage:
+        |  Default (`auto`) uses the OS keychain when one is available
+        |  (macOS `security`, or Linux `secret-tool` on a session D-Bus)
+        |  and falls back to a NIP-49 ncryptsec blob otherwise. For the
+        |  ncryptsec backend the passphrase is taken from --passphrase-file,
         |  then ${'$'}AMY_PASSPHRASE, then a TTY prompt. `plaintext` writes the
         |  private key directly into identity.json (still 0600) — dev only.
         |
@@ -971,17 +976,22 @@ private fun usageText(): String =
         |         [--id ID[,ID]] [--tag e=ID,p=PK,…]    --author/--id accept npub/nevent/note/hex.
         |         [--since TS] [--until TS] [--limit N]  default --limit 100, --timeout 8s.
         |         [--search TEXT] [--relay URL[,URL…]]
+        |         [--limit-per-relay N] [--no-verify]
         |         [--timeout SECS]
+        |  fetch CODE… [filter flags] [--refresh]      what an nevent, naddr, note, npub, name@domain…
+        |                                                names, from where its author writes
         |  subscribe [<same filter flags as fetch>]    live stream: print each event as it arrives
         |         [--relay URL[,URL…]] [--timeout SECS]  (NDJSON). Runs until --timeout or interrupt.
         |  count  [<same filter flags as fetch>]        NIP-45 COUNT: per-relay match counts, no
         |         [--relay URL[,URL…]] [--timeout SECS]  event download.
-        |         [--limit-per-relay N] [--no-verify]
         |  sync   --relay URL [<filter flags>]          NIP-77 Negentropy reconcile with the local
-        |  fetch CODE… [filter flags] [--refresh]      what an nevent, naddr, note, npub, name@domain…
-        |                                                names, from where its author writes
         |         [--down] [--up] [--timeout SECS]       store (--down default; --up to push ours;
         |                                                both for bidirectional).
+        |
+        |For AI agents:
+        |  mcp [--allow-publish]                       an MCP server on stdin/stdout with tools to look
+        |                                                up, search and read; --allow-publish adds one
+        |                                                that posts as the active account
         |
         |Encryption (active account's key):
         |  encrypt --to USER [TEXT] [--nip04]           NIP-44 (default) or NIP-04 encrypt. Reads

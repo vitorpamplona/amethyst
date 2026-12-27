@@ -62,6 +62,8 @@ dependencies {
     implementation(libs.marmot)
     implementation(libs.cordn)
     implementation(project(":commons"))
+    // The MCP server behind `amy mcp` (McpStdioServer): no Compose, no dependency of its own.
+    implementation(project(":agentCore"))
     // The app graph's stores (AmyPlatformFactories): already on the runtime classpath through
     // :commons (Apache-2.0), named here because amy now builds them.
     implementation(libs.androidx.datastore.preferences)

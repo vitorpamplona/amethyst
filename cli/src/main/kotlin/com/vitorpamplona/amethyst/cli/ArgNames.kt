@@ -29,6 +29,7 @@ object ArgNames {
     /** Names every verb reads with [Args.bool]: they never take the token after them. */
     val BOOLEANS: Set<String> =
         setOf(
+            "allow-publish",
             "accept-from-channel",
             "accept-policy",
             "all",
@@ -96,8 +97,8 @@ object ArgNames {
             "once",
             "onstage",
             "open",
-            "paginate",
             "outbox",
+            "paginate",
             "paused",
             "personal-fork",
             "poll-multi",
@@ -109,8 +110,8 @@ object ArgNames {
             "published",
             "publishing",
             "raw",
-            "read-only",
             "read",
+            "read-only",
             "redownload",
             "refresh",
             "rejoin",
@@ -128,8 +129,8 @@ object ArgNames {
             "up",
             "update",
             "with-edits",
-            "yes",
             "write",
+            "yes",
         )
 
     /**
