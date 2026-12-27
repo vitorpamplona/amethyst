@@ -142,8 +142,17 @@ class Nip46SignerState(
     /** Relays contributed by pasted `nostrconnect://` offers this session, unioned with the inbox set. */
     private val extraRelays = MutableStateFlow<Set<NormalizedRelayUrl>>(emptySet())
 
-    /** Relays the front end adds for this session ([listenAlsoOn]); empty in the apps. */
-    private val frontEndRelays = MutableStateFlow<Set<NormalizedRelayUrl>>(emptySet())
+    /** Relays a front end picks for one run, beside the inbox relays or, when [exclusive], in their place. */
+    private data class RunRelays(
+        val relays: Set<NormalizedRelayUrl> = emptySet(),
+        val exclusive: Boolean = false,
+    ) {
+        /** The signer's home: where its address points and where a paired app is moved to. */
+        fun homeWith(inbox: Set<NormalizedRelayUrl>): Set<NormalizedRelayUrl> = if (exclusive) relays else inbox + relays
+    }
+
+    /** The front end's relays for this session ([listenAlsoOn], [listenOnlyOn]); empty in the apps. */
+    private val runRelays = MutableStateFlow(RunRelays())
 
     /**
      * One [refreshExtraRelaysFromStore] at a time. Each reads the store, then writes: unserialized,
@@ -158,8 +167,8 @@ class Nip46SignerState(
     /** The relays the running listener is subscribed on, for a front end that waits for it (`amy bunker`). */
     val subscribedOn: StateFlow<Set<NormalizedRelayUrl>> get() = subscribedRelays
 
-    /** Clients told to move to the inbox relays (`switch_relays`), until a request shows they did. */
-    private val movingClients = MutableStateFlow<Set<HexKey>>(emptySet())
+    /** Clients told to move (`switch_relays`) and the relays each was given, until a request shows it did. */
+    private val movingClients = MutableStateFlow<Map<HexKey, Set<NormalizedRelayUrl>>>(emptyMap())
 
     /** Newest-first, in-memory feed of serviced requests, so the UI can show what apps are doing. */
     val activityLog = Nip46ActivityLog(scope)
@@ -208,17 +217,34 @@ class Nip46SignerState(
      */
     private fun transportSigner(): NostrSignerInternal = NostrSignerInternal(KeyPair(ensureTransportKeyBytes()))
 
-    /** All relays the signer listens on: the account inbox plus any nostrconnect offer relays. */
+    /**
+     * All relays the signer listens on: its [homeRelays] plus the ones paired nostrconnect apps picked,
+     * which stay listened to whatever the run's relays are, or those apps could not reach it.
+     */
     val listeningRelays: StateFlow<Set<NormalizedRelayUrl>> =
-        combine(inboxRelays, extraRelays, frontEndRelays) { inbox, extra, frontEnd -> inbox + extra + frontEnd }
+        combine(inboxRelays, extraRelays, runRelays) { inbox, extra, run -> run.homeWith(inbox) + extra }
             .stateIn(scope, SharingStarted.Eagerly, inboxRelays.value)
+
+    /**
+     * The relays [bunkerUri] names, and the only ones `switch_relays` moves an app to: the account's
+     * inbox relays, unless the front end added to them or replaced them for this run.
+     */
+    fun homeRelays(): Set<NormalizedRelayUrl> = runRelays.value.homeWith(inboxRelays.value)
 
     /**
      * Also listens on [relays], until changed, and names them in [bunkerUri]: for a front end whose
      * user picks the bunker's relays for one run (`amy bunker --relay`). Not saved.
      */
     fun listenAlsoOn(relays: Set<NormalizedRelayUrl>) {
-        frontEndRelays.value = relays
+        runRelays.value = RunRelays(relays)
+    }
+
+    /**
+     * [listenAlsoOn] in place of the account's inbox relays: the signer is then reached on [relays]
+     * alone, and on the relays of the nostrconnect apps already paired. Not saved.
+     */
+    fun listenOnlyOn(relays: Set<NormalizedRelayUrl>) {
+        runRelays.value = RunRelays(relays, exclusive = true)
     }
 
     /**
@@ -366,21 +392,24 @@ class Nip46SignerState(
 
     /**
      * NIP-46 `switch_relays`: a `nostrconnect://` app talks to us on relays it picked, which we then
-     * listen on for good. Move it to the account's inbox relays, where a `bunker://` address points
-     * every app. Null (stay) for an app already there, or when no inbox relay would carry the session.
+     * listen on for good. Move it to the [homeRelays], where a `bunker://` address points every app.
+     * Only to those this signer is listening on and connected to right now: an app moved to a relay
+     * that is down, or that this run was told not to use, could not reach us any more. Null (stay)
+     * for an app already there, or when no home relay would carry the session.
      */
     private suspend fun relaysToMoveTo(clientPubKey: HexKey): Set<NormalizedRelayUrl>? {
         val session = sessionRelays(clientPubKey)
-        val inbox = inboxRelays.value
-        if (session.isEmpty() || inbox.containsAll(session)) return null
+        val home = homeRelays()
+        if (session.isEmpty() || home.containsAll(session)) return null
+        val served = home intersect subscribedRelays.value intersect client.connectedRelaysFlow().value
 
         // In parallel: each NIP-11 lookup may wait seconds, and the client's request timeout runs meanwhile.
         val open =
             coroutineScope {
-                inbox.map { relay -> async { relay.takeIf { relayAcceptsSignerTraffic(it) } } }.awaitAll()
+                served.map { relay -> async { relay.takeIf { relayAcceptsSignerTraffic(it) } } }.awaitAll()
             }.filterNotNull().toSet()
         if (open.isEmpty()) return null
-        movingClients.update { it + clientPubKey }
+        movingClients.update { it + (clientPubKey to open) }
         return open
     }
 
@@ -397,9 +426,13 @@ class Nip46SignerState(
             ?: emptySet()
 
     /**
-     * A request from an app told to move that arrives on an inbox relay outside its own set proves
-     * it moved: only then are its own relays forgotten. Dropping them on the answer alone would
-     * strand an app that never got it, since it would keep asking where we no longer listen.
+     * A request from an app told to move that arrives on one of the relays it was given, outside its
+     * own set, proves it moved: only then are its own relays forgotten. Dropping them on the answer
+     * alone would strand an app that never got it, since it would keep asking where we no longer listen.
+     *
+     * Inbox relays are always listened to, so an app that lives there needs no relays of its own. One
+     * moved to relays picked for this run keeps those as its own: the next run may not have them, and
+     * then still listens there for it.
      *
      * Forgotten in the store only: the listen set follows the next time it is rebuilt from the store
      * (a launch, or an app paired or forgotten). Rebuilding it here would restart the listener under
@@ -409,15 +442,17 @@ class Nip46SignerState(
         clientPubKey: HexKey,
         relay: NormalizedRelayUrl,
     ) {
-        if (clientPubKey !in movingClients.value || relay !in inboxRelays.value) return
+        val given = movingClients.value[clientPubKey] ?: return
+        if (relay !in given) return
         scope.launch(Dispatchers.IO) {
             val session = sessionRelays(clientPubKey)
             if (session.isEmpty() || relay in session) return@launch
             movingClients.update { it - clientPubKey }
             val coordinate = authorizer.coordinateFor(clientPubKey)
             val info = clientStore.load(coordinate) ?: return@launch
-            clientStore.store(coordinate, info.copy(relays = emptySet()))
-            Log.d("NIP46Signer") { "${clientPubKey.take(8)}… moved to the inbox relays; ${session.joinToString { it.url }} go at the next launch" }
+            val own = if (inboxRelays.value.containsAll(given)) emptySet() else given.mapTo(LinkedHashSet()) { it.url }
+            clientStore.store(coordinate, info.copy(relays = own))
+            Log.d("NIP46Signer") { "${clientPubKey.take(8)}… moved to ${given.joinToString { it.url }}; ${session.joinToString { it.url }} go at the next launch" }
         }
     }
 
@@ -438,7 +473,7 @@ class Nip46SignerState(
     fun bunkerUri(): String {
         val secret = ensureSecret()
         // Advertise the transport key, not the identity key, so the address doesn't reveal who we are.
-        return NostrConnectURI.buildBunker(transportSigner().pubKey, inboxRelays.value + frontEndRelays.value, secret)
+        return NostrConnectURI.buildBunker(transportSigner().pubKey, homeRelays(), secret)
     }
 
     /** Replaces the pairing secret with a fresh one, revoking the ability of not-yet-connected apps to use the old one. */
@@ -460,7 +495,7 @@ class Nip46SignerState(
         val fresh = KeyPair()
         settings.changeNip46TransportKey(fresh.privKey!!.toHexKey())
         regenerateSecret()
-        return NostrConnectURI.buildBunker(fresh.pubKey.toHexKey(), inboxRelays.value, settings.nip46BunkerSecret.value)
+        return NostrConnectURI.buildBunker(fresh.pubKey.toHexKey(), homeRelays(), settings.nip46BunkerSecret.value)
     }
 
     /** Recomputes [extraRelays] from the persisted client store — the source of truth for nostrconnect relays. */
