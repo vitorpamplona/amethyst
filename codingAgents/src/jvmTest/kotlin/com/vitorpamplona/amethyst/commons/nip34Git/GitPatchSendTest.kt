@@ -21,9 +21,9 @@
 package com.vitorpamplona.amethyst.commons.nip34Git
 
 import com.vitorpamplona.amethyst.commons.claudecode.GitWorkspace
-import com.vitorpamplona.amethyst.commons.claudecode.LocalPatches
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
+import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalPatches
 import com.vitorpamplona.amethyst.commons.nip34Git.merge.GitMergeEngine
 import com.vitorpamplona.amethyst.commons.nip34Git.merge.GitMergeTargets
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitPatchSend

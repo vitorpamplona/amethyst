@@ -18,7 +18,7 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.commons.claudecode
+package com.vitorpamplona.amethyst.commons.nip34Git.local
 
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.LocalPatch
 import com.vitorpamplona.quartz.nip34Git.patch.tags.Committer
@@ -39,10 +39,11 @@ object LocalPatches {
         dir: File,
         base: String,
         numbered: Boolean?,
+        git: LocalGit = SystemGit,
     ): List<LocalPatch>? =
         withContext(Dispatchers.IO) {
             val records =
-                GitWorkspace
+                git
                     .git(dir, "log", "--reverse", "--format=$FORMAT%x1e", "$base..HEAD")
                     ?.split(RECORD)
                     ?.map { it.trimStart('\n') }
@@ -62,7 +63,7 @@ object LocalPatches {
             }
             val number = numbered ?: (records.size > 1)
             val mails =
-                GitWorkspace
+                git
                     .git(
                         dir,
                         "-c",
@@ -75,7 +76,7 @@ object LocalPatches {
                         "--dst-prefix=b/",
                         "$base..HEAD",
                     )?.let(::splitMails) ?: return@withContext null
-            val signatures = signatures(dir, records.map { it[0] })
+            val signatures = signatures(dir, records.map { it[0] }, git)
             records.map { f ->
                 val sha = f[0]
                 LocalPatch(
@@ -101,7 +102,7 @@ object LocalPatches {
     private val MAIL_START = Regex("(?m)^From ([0-9a-f]{40}) Mon Sep 17 00:00:00 2001$")
 
     /** `format-patch --stdout` output split back into one mail per commit, by hash. */
-    internal fun splitMails(output: String): Map<String, String> {
+    fun splitMails(output: String): Map<String, String> {
         val starts = MAIL_START.findAll(output).toList()
         return starts.withIndex().associate { (i, m) ->
             val end = starts.getOrNull(i + 1)?.range?.first ?: output.length
@@ -113,8 +114,9 @@ object LocalPatches {
     private fun signatures(
         dir: File,
         commits: List<String>,
+        git: LocalGit,
     ): Map<String, String> {
-        val out = GitWorkspace.run(dir, listOf("git", "cat-file", "--batch"), input = commits.joinToString("\n", postfix = "\n"))
+        val out = git.run(dir, listOf("git", "cat-file", "--batch"), input = commits.joinToString("\n", postfix = "\n"))
         if (out.code != 0) return emptyMap()
         val result = HashMap<String, String>()
         var rest = out.output
@@ -130,7 +132,7 @@ object LocalPatches {
     }
 
     /** `+0200` at the end of git's ISO date as minutes east of UTC (`120`), as the patch tags write it. */
-    internal fun offsetMinutes(isoDate: String): String? {
+    fun offsetMinutes(isoDate: String): String? {
         val offset = isoDate.trim().substringAfterLast(' ')
         if (offset.length != 5 || (offset[0] != '+' && offset[0] != '-')) return null
         val hours = offset.substring(1, 3).toIntOrNull() ?: return null
@@ -140,7 +142,7 @@ object LocalPatches {
     }
 
     /** The `gpgsig` header of a raw commit, its continuation lines joined back. */
-    internal fun pgpSignature(rawCommit: String): String? {
+    fun pgpSignature(rawCommit: String): String? {
         val lines = rawCommit.substringBefore("\n\n").lines()
         val start = lines.indexOfFirst { it.startsWith("gpgsig ") }
         if (start < 0) return null

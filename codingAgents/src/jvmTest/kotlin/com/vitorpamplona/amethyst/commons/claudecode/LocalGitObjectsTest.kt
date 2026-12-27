@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.claudecode
 
+import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitObjects
 import com.vitorpamplona.quartz.nip34Git.git.GitObjectType
 import com.vitorpamplona.quartz.nip34Git.git.GitObjectWriter
 import kotlinx.coroutines.runBlocking

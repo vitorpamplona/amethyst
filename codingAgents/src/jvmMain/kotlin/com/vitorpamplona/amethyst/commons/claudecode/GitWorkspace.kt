@@ -22,14 +22,14 @@ package com.vitorpamplona.amethyst.commons.claudecode
 
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.claudecode.containers.ContainerFolders
-import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
-import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
-import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
+import com.vitorpamplona.amethyst.commons.nip34Git.local.GitInputs
+import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalCommands
+import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGit
+import com.vitorpamplona.amethyst.commons.nip34Git.repository.GitRepositoryReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 
 /** A NIP-34 repository, as its announcement's address (kind 30617, maintainer, `d` tag). */
 @Immutable
@@ -56,30 +56,7 @@ data class NostrRepoRef(
          */
         fun fromNostrUrl(url: String): NostrRepoRef? {
             if (!url.startsWith("nostr://")) return null
-            val parts =
-                url
-                    .removePrefix("nostr://")
-                    .trimEnd('/')
-                    .split('/')
-                    .filter { it.isNotBlank() }
-            val first = parts.firstOrNull() ?: return null
-            return when (val entity = Nip19Parser.uriToRoute(first)?.entity) {
-                is NAddress -> {
-                    NostrRepoRef(entity.author, entity.dTag, entity.kind)
-                }
-
-                is NPub -> {
-                    parts
-                        .drop(1)
-                        .lastOrNull()
-                        ?.removeSuffix(".git")
-                        ?.let { NostrRepoRef(entity.hex, it) }
-                }
-
-                else -> {
-                    null
-                }
-            }
+            return GitRepositoryReference.parse(url)?.address?.let { NostrRepoRef(it.pubKeyHex, it.dTag, it.kind) }
         }
     }
 }
@@ -429,60 +406,9 @@ object GitWorkspace {
     ): Result {
         val binding = ContainerFolders.of(dir)
         if (binding != null && ContainerFolders.runsInside(command)) return runInContainer(binding, dir, command, timeoutSeconds, input, environment)
-        val process =
-            try {
-                ProcessBuilder(command)
-                    // A container workstream's clones aren't here: anything else (gh) runs from its folder, which is.
-                    .directory(if (binding != null && !dir.isDirectory) binding.root else dir)
-                    .redirectErrorStream(true)
-                    .apply {
-                        environment().forgetInheritedRepository()
-                        environment()["GIT_TERMINAL_PROMPT"] = "0"
-                        if (noLoginWindow) environment()["GCM_INTERACTIVE"] = "never"
-                        environment().putAll(environment)
-                    }.start()
-            } catch (e: IOException) {
-                return Result(-1, e.message ?: "${command.first()} could not run")
-            }
-        try {
-            process.outputStream.use { stdin -> input?.let { stdin.write(it.toByteArray()) } }
-        } catch (e: IOException) {
-            // The command ended without reading it all: its exit code says what happened.
-        }
-        val output = StringBuilder()
-        val reader =
-            Thread({
-                try {
-                    process.inputStream.bufferedReader().use { r ->
-                        val buffer = CharArray(8192)
-                        while (true) {
-                            val n = r.read(buffer)
-                            if (n < 0) break
-                            synchronized(output) { output.appendRange(buffer, 0, n) }
-                        }
-                    }
-                } catch (e: IOException) {
-                    // The process was stopped: what it said so far is kept.
-                }
-            }, "git-output").apply {
-                isDaemon = true
-                start()
-            }
-        val finished =
-            try {
-                process.waitFor(timeoutSeconds, TimeUnit.SECONDS)
-            } catch (e: InterruptedException) {
-                // The caller gave up (a cancelled, interruptible coroutine): the command goes too.
-                stopWithChildren(process)
-                throw e
-            }
-        if (!finished) {
-            stopWithChildren(process)
-            reader.join(1_000)
-            return Result(-1, "${command.first()} timed out after ${timeoutSeconds}s")
-        }
-        reader.join(5_000)
-        return Result(process.exitValue(), synchronized(output) { output.toString() })
+        // A container workstream's clones aren't here: anything else (gh) runs from its folder, which is.
+        val result = LocalCommands.run(if (binding != null && !dir.isDirectory) binding.root else dir, command, timeoutSeconds, noLoginWindow, input, environment)
+        return Result(result.code, result.output)
     }
 
     /**
@@ -520,42 +446,14 @@ object GitWorkspace {
     /** Variables of this computer that would point a container's tools at paths it doesn't have. */
     private val HOST_ONLY_VARIABLES = setOf("ANDROID_HOME", "ANDROID_SDK_ROOT", "JAVA_HOME", "PATH")
 
-    /**
-     * Stops [process] and everything it started. The parent goes first: a shell or a git that sees
-     * its running child die moves on to its next step, so stopping the children first let a
-     * cancelled `sleep 3; touch …` touch anyway. Its children are listed before it is stopped,
-     * while they are still its own.
-     */
-    private fun stopWithChildren(process: Process) {
-        val children = process.descendants().toList()
-        process.destroyForcibly()
-        children.forEach { it.destroyForcibly() }
-    }
+    /** [GitInputs.isSafeRemoteUrl]. */
+    fun isSafeRemoteUrl(url: String): Boolean = GitInputs.isSafeRemoteUrl(url)
 
-    /**
-     * Whether a clone URL from a nostr event may be handed to git: a known transport (or the
-     * `host:path` form of ssh), nothing git would read as an option (`-…`) or as a transport
-     * helper that runs a program (`ext::`), no spaces or control characters.
-     */
-    fun isSafeRemoteUrl(url: String): Boolean {
-        if (url.isEmpty() || url.startsWith("-") || url.contains("::")) return false
-        if (url.any { it.isWhitespace() || it.isISOControl() }) return false
-        val lower = url.lowercase()
-        if (SAFE_SCHEMES.any { lower.startsWith(it) }) return true
-        // scp-like ssh: [user@]host:path, where the host has no slash.
-        val colon = url.indexOf(':')
-        return colon > 0 && !url.substring(0, colon).contains('/')
-    }
+    /** [GitInputs.isCommitId]. */
+    fun isCommitId(value: String): Boolean = GitInputs.isCommitId(value)
 
-    /** A full commit id, as events name commits: 40 (SHA-1) or 64 (SHA-256) hex digits. */
-    fun isCommitId(value: String): Boolean = COMMIT_ID.matches(value)
-
-    /** A branch name from an event that is safe in a refspec: no option, no `..`, no odd characters. */
-    fun isSafeBranchName(value: String): Boolean = value.isNotEmpty() && !value.startsWith("-") && !value.contains("..") && BRANCH_NAME.matches(value)
-
-    private val SAFE_SCHEMES = listOf("https://", "http://", "git://", "ssh://", "file://")
-    private val COMMIT_ID = Regex("^[0-9a-f]{40}([0-9a-f]{24})?$")
-    private val BRANCH_NAME = Regex("^[A-Za-z0-9._/-]+$")
+    /** [GitInputs.isSafeBranchName]. */
+    fun isSafeBranchName(value: String): Boolean = GitInputs.isSafeBranchName(value)
 
     const val KEY_REPO = "nostr-repo"
     const val KEY_ISSUE = "nostr-issue"
@@ -568,29 +466,19 @@ object GitWorkspace {
     private val SHORTSTAT_DEL = Regex("(\\d+) deletions?")
 }
 
-/**
- * Drops the variables that tell git which repository to use: `git rev-parse --local-env-vars`
- * less the config ones, which carry the user's own settings. A process started from a git hook,
- * or from a shell inside one, inherits GIT_DIR and GIT_INDEX_FILE, and those win over the
- * directory git runs in: a `git init` or `git commit` meant for that directory lands in the
- * other repository instead.
- */
-internal fun MutableMap<String, String>.forgetInheritedRepository() {
-    REPOSITORY_GIT_ENV.forEach { remove(it) }
-}
+/** [LocalCommands.forgetInheritedRepository], for the processes started here. */
+internal fun MutableMap<String, String>.forgetInheritedRepository() = LocalCommands.forgetInheritedRepository(this)
 
-private val REPOSITORY_GIT_ENV =
-    listOf(
-        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-        "GIT_OBJECT_DIRECTORY",
-        "GIT_DIR",
-        "GIT_WORK_TREE",
-        "GIT_IMPLICIT_WORK_TREE",
-        "GIT_GRAFT_FILE",
-        "GIT_INDEX_FILE",
-        "GIT_NO_REPLACE_OBJECTS",
-        "GIT_REPLACE_REF_BASE",
-        "GIT_PREFIX",
-        "GIT_SHALLOW_FILE",
-        "GIT_COMMON_DIR",
-    )
+/** Git as the workspaces run it: inside a container workstream's container when the folder is in one. */
+internal object WorkspaceGit : LocalGit {
+    override fun run(
+        dir: File,
+        command: List<String>,
+        timeoutSeconds: Long,
+        noLoginWindow: Boolean,
+        input: String?,
+    ): LocalCommands.Result {
+        val result = GitWorkspace.run(dir, command, timeoutSeconds, noLoginWindow, input)
+        return LocalCommands.Result(result.code, result.output)
+    }
+}
