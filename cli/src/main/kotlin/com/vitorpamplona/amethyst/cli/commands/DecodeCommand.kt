@@ -23,6 +23,9 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.devtools.Nip19Encoding
+import com.vitorpamplona.amethyst.commons.devtools.Nip19Inspection
+import com.vitorpamplona.amethyst.commons.devtools.Nip19Inspector
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEmbed
@@ -46,7 +49,9 @@ object DecodeCommand {
         """
         |NIP-19 / NIP-21 decoding (local, no network, no account):
         |  decode ENTITY    decode a NIP-19/21 entity (npub|nsec|note|nevent|nprofile|naddr|
-        |                    nrelay|nembed) to its structured parts; accepts a `nostr:` prefix
+        |                    nrelay|nembed) to its structured parts; accepts a `nostr:` prefix.
+        |                    `encodings` holds the other ways to write it. Bare 64-hex could be a
+        |                    key or an id: it answers every reading
         """.trimMargin()
 
     fun run(rest: Array<String>): Int {
@@ -56,7 +61,15 @@ object DecodeCommand {
         }
         val args = Args(rest)
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
         val input = args.positional(0, "entity").trim()
+
+        // The app's converter: what else the same thing is written as, and every reading of bare hex.
+        val inspection = Nip19Inspector.inspect(input)
+        if (inspection is Nip19Inspection.RawHex) {
+            Output.emit(mapOf("type" to "hex", "hex" to inspection.hex, "encodings" to encodings(inspection.encodings)))
+            return 0
+        }
 
         val entity =
             Nip19Parser.uriToRoute(input)?.entity
@@ -117,7 +130,9 @@ object DecodeCommand {
                 }
             }
 
-        Output.emit(result)
+        Output.emit(result + mapOf("encodings" to encodings((inspection as? Nip19Inspection.Decoded)?.encodings.orEmpty())))
         return 0
     }
+
+    private fun encodings(all: List<Nip19Encoding>): Map<String, String> = all.associate { it.prefix to it.value }
 }

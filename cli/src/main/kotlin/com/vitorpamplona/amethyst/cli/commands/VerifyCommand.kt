@@ -22,9 +22,8 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.crypto.verifyId
-import com.vitorpamplona.quartz.nip01Core.crypto.verifySignature
+import com.vitorpamplona.amethyst.commons.devtools.EventInspectResult
+import com.vitorpamplona.amethyst.commons.devtools.EventInspector
 
 /**
  * `amy verify [EVENT-JSON]` — check a Nostr event's id hash and signature
@@ -46,6 +45,9 @@ object VerifyCommand {
         |                                Reports id_ok and signature_ok separately;
         |                                `valid` is the conjunction. Exit stays 0 —
         |                                the result is data (parse errors are bad_args).
+        |                                Also takes a relay frame (["EVENT",…]) or an nembed;
+        |                                `issues` lists bad_signature, id_mismatch,
+        |                                created_in_future, unknown_kind.
         """.trimMargin()
 
     fun run(rest: Array<String>): Int {
@@ -55,34 +57,30 @@ object VerifyCommand {
         }
         val args = Args(rest)
         args.rejectUnknown()
-        val arg = args.positionalOrNull(0)
-        val json =
-            if (arg == null || arg == "-") {
-                System.`in`
-                    .readBytes()
-                    .decodeToString()
-                    .trim()
-            } else {
-                arg.trim()
+        args.rejectExtraPositionals(1)
+        val input = RawEventSupport.readArgOrStdin(args)
+        val inspection =
+            when (val result = EventInspector.inspect(input)) {
+                EventInspectResult.Empty -> return Output.error("bad_args", "no event JSON on the argument or stdin")
+                is EventInspectResult.Unparseable -> return Output.error("bad_args", "could not parse event JSON: ${result.message}")
+                is EventInspectResult.Parsed -> result.inspection
             }
-        if (json.isEmpty()) return Output.error("bad_args", "no event JSON on the argument or stdin")
-
-        val event =
-            try {
-                Event.fromJson(json)
-            } catch (e: Exception) {
-                return Output.error("bad_args", "could not parse event JSON: ${e.message}")
-            }
-
-        val idOk = event.verifyId()
-        val sigOk = event.verifySignature()
 
         Output.emit(
             mapOf(
-                "valid" to (idOk && sigOk),
-                "id" to event.id,
-                "id_ok" to idOk,
-                "signature_ok" to sigOk,
+                "valid" to inspection.isValid,
+                "id" to inspection.event.id,
+                "id_ok" to inspection.idValid,
+                "signature_ok" to inspection.signatureValid,
+                "computed_id" to inspection.computedId,
+                "kind" to inspection.event.kind,
+                "kind_name" to inspection.kindName,
+                "kind_nip" to inspection.kindNip,
+                "source" to inspection.source.name.lowercase(),
+                "issues" to inspection.issues.map { it.name.lowercase() },
+                "nevent" to inspection.codes.nevent,
+                "naddr" to inspection.codes.naddr,
+                "npub" to inspection.codes.npub,
             ),
         )
         return 0

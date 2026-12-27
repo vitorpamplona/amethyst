@@ -88,6 +88,7 @@ import com.vitorpamplona.amethyst.cli.commands.NsiteCommands
 import com.vitorpamplona.amethyst.cli.commands.NwcCommands
 import com.vitorpamplona.amethyst.cli.commands.OfferCommands
 import com.vitorpamplona.amethyst.cli.commands.OnchainCommands
+import com.vitorpamplona.amethyst.cli.commands.OtsCommands
 import com.vitorpamplona.amethyst.cli.commands.OutboxCommand
 import com.vitorpamplona.amethyst.cli.commands.PaymentTargetsCommand
 import com.vitorpamplona.amethyst.cli.commands.Podcast20Commands
@@ -303,7 +304,7 @@ private suspend fun dispatch(argv: Array<String>): Int {
         "key" -> return KeyCommands.dispatch(tail)
         "filter" -> return FilterCommand.run(tail)
         "nip" -> return NipCommand.run(tail)
-        "kind" -> return KindCommand.run(tail)
+        "kind" -> if (tail.firstOrNull() != "usage") return KindCommand.run(tail)
         "sno" -> return SnoCommands.dispatch(tail)
         "cyberspace" -> return CyberspaceCommands.dispatch(tail)
         "namecoin" -> return NamecoinCommand.dispatch(tail)
@@ -487,6 +488,15 @@ private suspend fun dispatch(argv: Array<String>): Int {
 
         "publish" -> {
             PublishCommand.run(dataDir, tail)
+        }
+
+        "ots" -> {
+            OtsCommands.dispatch(dataDir, tail)
+        }
+
+        // `kind usage` asks relays; the rest of `kind` is stateless and answered earlier.
+        "kind" -> {
+            KindCommand.usage(dataDir, tail.drop(1).toTypedArray())
         }
 
         "fetch" -> {
@@ -716,7 +726,7 @@ private fun printVerbList() {
         |
         |Commands (see `amy --help` for the full reference, `amy <cmd> --help` for one group):
         |  identity:    init create login logoff whoami use status settings
-        |  primitives:  decode encode verify key filter nip kind pow namecoin
+        |  primitives:  decode encode verify key filter nip kind pow ots namecoin
         |  events:      event publish fetch subscribe count sync encrypt decrypt gift
         |  social:      notes delete notifications profile follow unfollow search zap dm outbox muteset
         |  groups:      marmot relaygroup concord cordn geochat chat
@@ -861,20 +871,25 @@ private fun printUsage() {
         |Primitives (stateless — no account or network needed):
         |  decode ENTITY                decode a NIP-19/21 entity (npub|nsec|note|nevent|
         |                                nprofile|naddr|nrelay|nembed) to JSON
+        |                                `encodings` holds the other ways to write it; bare
+        |                                64-hex gets every reading
         |  encode npub HEX              encode raw parts into a NIP-19 entity:
         |  encode nsec HEX                 nevent/nprofile/naddr accept --relay URL[,URL…];
-        |  encode note ID                  nevent accepts --author HEX --kind N;
-        |  encode nevent ID [...]          naddr needs --kind N --pubkey HEX --identifier D
+        |  encode note ID                  nevent accepts --author HEX|NPUB --kind N;
+        |  encode nevent ID [...]          naddr needs --kind N --pubkey HEX|NPUB --identifier D
         |  encode nprofile HEX [...]
         |  encode naddr --kind N --pubkey HEX --identifier D [--relay URL[,URL…]]
+        |  encode nembed EVENT-JSON|-   a whole signed event as one code
         |  verify [EVENT-JSON]          check an event's id hash + signature
-        |                                (reads stdin when the arg is omitted or `-`)
+        |                                (reads stdin when the arg is omitted or `-`; also takes
+        |                                a relay frame or nembed), with kind name and issues
         |  pow check EVENT-JSON|-       NIP-13: leading-zero bits, committed target,
         |                                effective PoW (capped at the commitment)
         |  pow mine --target N [--pubkey HEX] [--timeout SECS] TEMPLATE-JSON|-
         |                               mine an UNSIGNED template (delegated PoW:
         |                                ids don't commit to sigs, so amy can mine
-        |                                for any pubkey); exit 124 on timeout
+        |                                for any pubkey); exit 124 on timeout. Sign the
+        |                                result with `event --template`
         |  pow bench                    hash rate + expected seconds at 16/20/24/28 bits
         |  key generate                 mint a fresh keypair (nsec + npub + hex)
         |  key public NSEC|HEX          derive the public key from a secret key
@@ -884,7 +899,8 @@ private fun printUsage() {
         |         [--id …] [--tag …] …        same flags fetch/subscribe use (no query sent)
         |  nip N                        show a NIP (repo first, then a Nostr wiki/long-form fallback)
         |  nip list                     fetch the NIP index (README) from the repo
-        |  kind N|NAME                  look up an event kind's label + NIP (number, or search by name)
+        |  kind N|NAME                  look up an event kind's label, NIP and class
+        |  kind usage N [--relay …]     sample how kind N is written on relays: clients and shapes
         |  sno <parse|work|verify>      Simple Nostr Objects (DECK-0003): validate, price, verify an avatar
         |  cyberspace <coord|region>    Cyberspace places (§2), region keys (§7.2), hint boxes
         |    <hint|open|sweep>          (§7.7), and opening or sweeping for a bag (§7.6)
@@ -908,7 +924,11 @@ private fun printUsage() {
         |    [--perms P] [--interactive]    --perms sign_event:1,nip44_encrypt,… restricts which ops
         |                                    are allowed (rest rejected); --interactive prompts y/N on
         |                                    the terminal for anything not pre-allowed (needs a TTY).
-        |                                    Default (neither): approve everything.
+        |                                    Default (neither): approve everything but stored
+        |                                    denials. Gates apply to every client, also ones an
+        |                                    earlier ungated run approved.
+        |    [--trust full|reasonable|paranoid]  judge clients by their stored grants instead; the
+        |                                    level is what a new client gets
         |  bunker connect NOSTRCONNECT-URI             act as signer for a client's nostrconnect://
         |    [--perms P] [--interactive] [--timeout SECS]  offer (acks + services; same gating flags)
         |  login bunker://PUBKEY?relay=…&secret=…       sign through a remote bunker (mints a local
@@ -916,11 +936,17 @@ private fun printUsage() {
         |  login --nostrconnect [--relay URL[,URL…]]   client-initiated: print a nostrconnect:// offer,
         |    [--name N] [--perms P] [--timeout SECS]     wait for a signer to connect, then persist it
         |                                                (--perms sign_event:1,nip44_encrypt,… requests ops)
+        |  bunker apps                                  paired clients, their trust and grants
+        |  bunker trust CLIENT full|reasonable|paranoid
+        |  bunker allow CLIENT OP[,OP] [--for SECS] | deny CLIENT OP[,OP] | reset CLIENT [OP[,OP]]
+        |  bunker forget CLIENT                         revoke a pairing
+        |  bunker uri | bunker rotate --yes             the address, without serving | a new one
         |
         |Local signer (NIP-5F):
         |  signer [--socket PATH]          sign for programs on this computer over a Unix socket
         |    [--perms P] [--interactive]    (default: ~/.local/share/nostr/signer.sock); same gating
         |    [--timeout SECS]               flags as bunker. Runs until interrupt/timeout.
+        |  signer clients | signer logout CLIENT   programs logged in over the socket
         |
         |Settings (the account's, as the apps keep them):
         |  settings                      list every key and its value
@@ -994,22 +1020,33 @@ private fun printUsage() {
         |        [--tags JSON] [--created-at TS]        account. Prints the signed event; add --publish
         |        [--publish] [--relay URL[,URL…]]       (or --relay) to broadcast. --tags takes a JSON
         |                                                array-of-arrays, e.g. '[["t","nostr"]]'.
+        |        [--content-file PATH|-] [--tag NAME=VALUE,…] [--pow BITS] [--no-client-tag]
+        |  event --template JSON|- [--pow BITS]         sign an unsigned event exactly as written
+        |        [--publish] [--relay URL[,URL…]]        (e.g. `pow mine`'s template_json)
         |  publish [EVENT-JSON] [--relay URL[,URL…]]   broadcast a pre-made signed event (verified
         |                                                first; reads stdin when the arg is omitted/`-`)
         |
-        |Queries (filter flags shared by fetch/subscribe):
+        |  publish EVENT [--relay URL[,URL…]]          send a published event again, by its code: to
+        |                                                --relay or where the app's Broadcast would
+        |  ots stamp EVENT | list | upgrade             NIP-03: stamp an event's id, see the stamps
+        |                                                waiting, publish the ones Bitcoin confirmed
+        |  ots verify EVENT                             check an event's timestamp proofs
+        |
+        |Queries (filter flags shared by fetch/subscribe/count/sync/filter/store):
         |  fetch  [--kind K[,K]] [--author U[,U]]      one-shot query: collect until EOSE, print, exit.
-        |         [--id ID[,ID]] [--tag e=ID,p=PK,…]    --author/--id accept npub/nevent/note/hex.
-        |         [--since TS] [--until TS] [--limit N]  default --limit 100, --timeout 8s.
-        |         [--search TEXT] [--relay URL[,URL…]]
-        |         [--timeout SECS]
+        |         [--id ID[,ID]] [--tag e=ID,p=PK,…]    --author takes npub/hex/alias/NIP-05; --id
+        |         [--since TS] [--until TS] [--limit N]  note/nevent/naddr/hex. `--tag &t=x` = has all.
+        |         [--search TEXT] [--filter JSON|-]     --filter: whole NIP-01 filters instead.
+        |         [--relay URL[,URL…]] [--timeout SECS]  default --limit 100, --timeout 8s.
         |  subscribe [<same filter flags as fetch>]    live stream: print each event as it arrives
         |         [--relay URL[,URL…]] [--timeout SECS]  (NDJSON). Runs until --timeout or interrupt.
+        |         [--new] [--limit-events N]            only new events; stop after N.
         |  count  [<same filter flags as fetch>]        NIP-45 COUNT: per-relay match counts, no
-        |         [--relay URL[,URL…]] [--timeout SECS]  event download.
-        |  sync   --relay URL [<filter flags>]          NIP-77 Negentropy reconcile with the local
+        |         [--relay URL[,URL…]] [--timeout SECS]  event download; `total` merges them.
+        |  sync   --relay URL[,URL…] [<filter flags>]   NIP-77 Negentropy reconcile with the local
         |         [--down] [--up] [--timeout SECS]       store (--down default; --up to push ours;
-        |                                                both for bidirectional).
+        |         [--dry-run] [--or-fetch]               both for bidirectional). --or-fetch pages a
+        |                                                relay that has no NIP-77.
         |
         |Encryption (active account's key):
         |  encrypt --to USER [TEXT] [--nip04]           NIP-44 (default) or NIP-04 encrypt. Reads
@@ -1129,7 +1166,11 @@ private fun printUsage() {
         |  user-status set|clear                        a NIP-38 user status
         |  edit EVENT TEXT                              a NIP-41 note edit (or proposal)
         |  poll vote POLL OPTION[,OPTION]               a NIP-88 poll response
-        |  dvm request DVM                              a NIP-90 content-discovery request
+        |  dvm list [--all]                             NIP-90 algo feeds, the ones alive
+        |  dvm request DVM [--await] [--pay MAX_SATS]   ask one for a feed (and wait, and pay it)
+        |  dvm result REQUEST                           the answer: event ids, or status + bolt11
+        |  dvm favorite list | add|remove APP           favourite algo feeds
+        |  app list [USER] | search [TEXT] | show APP   NIP-89 app handlers and who recommends them
         |  app recommend|unrecommend APP                NIP-89 app recommendations
         |  bookmark add|remove EVENT [--private]        the NIP-51 bookmark list
         |  pin add|remove EVENT                         the NIP-51 pinned notes
@@ -1196,6 +1237,7 @@ private fun printUsage() {
         |    [--default]                               (a new key goes last unless --default)
         |  agent test [URL]                           check the default key (or URL's): ok / rejected /
         |                                              unreachable (exit 1 unless ok)
+        |  agent models [URL]                         the models that key can use, with prices
         |  agent default URL | remove URL | clear     reorder or drop keys (other tags are kept)
         |
         |Scheduled tasks (NIP-FB, kind 34817; amy edits them, never claims or runs one):
@@ -1205,6 +1247,8 @@ private fun printUsage() {
         |    [--task NAME] [--paused]                  task's own, or this machine's for a new task)
         |  schedule pause [D] | resume [D]            stop runs / run again from now on
         |  schedule delete [D]                        NIP-09 deletion of the task's address
+        |  schedule param set|add|remove NAME [VALUE…] [--task D]   the task's options
+        |  schedule runner clear [D]                  your own devices run it again
         |  (both read and write your NIP-65 write relays only; tasks need more than half to answer)
         |
         |Web of Trust (GrapeRank):
@@ -1308,9 +1352,11 @@ private fun printUsage() {
         |Search (NIP-50):
         |  search user QUERY [--limit N]              search kind:0 profiles
         |                    [--timeout SECS]
-        |  search note QUERY [--limit N]              search event content
-        |                    [--kind K[,K…]]           (default kind:1; e.g. 1,30023; --kinds alias)
-        |                    [--timeout SECS]
+        |  search note QUERY [--limit N]              search event content (the app's query syntax)
+        |                    [--kind K[,K…]]           (default every kind the app renders)
+        |                    [--sort newest|oldest|relevance]
+        |  search emoji QUERY | search all QUERY      custom emojis | people and notes
+        |      all: [--relay URL[,URL…]] [--local] [--follows] [--include-muted] [--timeout SECS]
         |                                              uses your kind:10007 search-relay
         |                                              list, falls back to Amethyst defaults
         |
@@ -1462,6 +1508,10 @@ private fun printUsage() {
         |  store scrub                                fs: rebuild idx/ from canonical events; sqlite: no-op
         |  store compact                              fs: drop dangling idx entries; sqlite: VACUUM
         |  store reindex-fts                          rebuild the NIP-50 search index (after a searchable-kinds change)
+        |  store query [<filter flags>] [--count] [--ids]   the stored events a filter matches
+        |  store import FILE|- | store export [<filter flags>] [--out FILE]   one JSON per line
+        |  store delete <filter flags> --yes          drop matching events from this store only
+        |  store missing-outbox                       authors with events but no kind:10002
         """.trimMargin(),
     )
 }
