@@ -26,10 +26,14 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache.getOrCreateAddressableNoteInternal
 import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
+import com.vitorpamplona.quartz.nip19Bech32.toNpub
+import com.vitorpamplona.quartz.nip19Bech32.toNsec
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -93,6 +97,71 @@ class NewMessageTaggerKeyParseTest {
             assertTrue(tagger.message.endsWith(", there"))
             assertEquals(listOf(hex), tagger.pTags?.map { it.pubkeyHex })
         }
+
+    private fun tagged(message: String) = NewMessageTagger(message = message, dao = dao).also { runBlocking { it.run() } }
+
+    private val nprofile = User(npubHex) { addr -> getOrCreateAddressableNoteInternal(addr) }.toNProfile()
+
+    @Test
+    fun aCodeNextToPunctuationIsAMention() {
+        val cases =
+            mapOf(
+                "thanks ($npubBech)" to "thanks (nostr:$nprofile)",
+                "\"$npubBech\"" to "\"nostr:$nprofile\"",
+                "by:$npubBech." to "by:nostr:$nprofile.",
+                "(@$npubBech)" to "(nostr:$nprofile)",
+                "tab\t$npubBech" to "tab\tnostr:$nprofile",
+                "$npubBech,$npubBech" to "nostr:$nprofile,nostr:$nprofile",
+            )
+        cases.forEach { (typed, expected) ->
+            val tagger = tagged(typed)
+            assertEquals(expected, tagger.message)
+            assertEquals(typed, listOf(npubHex), tagger.pTags?.map { it.pubkeyHex })
+        }
+    }
+
+    @Test
+    fun aReferenceAlreadyWrittenIsTaggedWithoutASecondPrefix() {
+        listOf("(nostr:$npubBech)" to "(nostr:$nprofile)", "[him](nostr:$npubBech)" to "[him](nostr:$nprofile)").forEach { (typed, expected) ->
+            val tagger = tagged(typed)
+            assertEquals(expected, tagger.message)
+            assertEquals(listOf(npubHex), tagger.pTags?.map { it.pubkeyHex })
+        }
+    }
+
+    @Test
+    fun linksNamesAndCodeAreLeftAlone() {
+        listOf(
+            "https://njump.me/$npubBech",
+            "njump.me/$npubBech",
+            "[x](https://njump.me/$npubBech)",
+            "see `$npubBech` there",
+            "```\n$npubBech\n```",
+            "file_$npubBech",
+            "x$npubBech",
+            "($npubBech@npub.cash)",
+        ).forEach { typed ->
+            val tagger = tagged(typed)
+            assertEquals(typed, tagger.message)
+            assertEquals(typed, null, tagger.pTags)
+        }
+        assertEquals("a backtick alone ` nostr:$nprofile", tagged("a backtick alone ` $npubBech").message)
+    }
+
+    /** A private key is never published, wherever it stands. */
+    @Test
+    fun aPrivateKeyIsReplacedEverywhere() {
+        val key = KeyPair()
+        val nsec = key.privKey!!.toNsec()
+        val npub = key.pubKey.toNpub()
+        listOf("$nsec", "($nsec)", "https://x.example/?k=$nsec&b=1", "`$nsec`", "key$nsec", "nostr:$nsec!", "```\n$nsec\n```", "$npubBech$nsec").forEach { typed ->
+            val message = tagged(typed).message
+            assertFalse(typed.replace(nsec, "nsec"), message.contains(nsec, ignoreCase = true))
+            assertFalse(message.contains("nsec1"))
+        }
+        assertEquals("https://x.example/?k=$npub&b=1", tagged("https://x.example/?k=$nsec&b=1").message)
+        assertEquals("`$npub`", tagged("`$nsec`").message)
+    }
 
     @Test
     fun possessiveAtMentionBecomesNostrUri() =
