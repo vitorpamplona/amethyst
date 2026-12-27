@@ -56,7 +56,7 @@ object RawEventSupport {
     /** Parse a `--relay a,b,c` flag into normalized relay URLs; an un-normalizable entry is a `bad_args` failure. */
     fun relayFlag(args: Args): Set<NormalizedRelayUrl> =
         args
-            .flag("relay")
+            .valueFlag("relay")
             ?.split(',')
             ?.map { raw ->
                 RelayUrlNormalizer.normalizeOrNull(raw.trim())

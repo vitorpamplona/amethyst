@@ -159,7 +159,7 @@ object SyncCommand {
             return 0
         }
         val args = Args(rest)
-        if (args.flag("relay") == null) return Output.error("bad_args", "sync requires --relay URL")
+        if (args.valueFlag("relay") == null) return Output.error("bad_args", "sync requires --relay URL")
         val named = RawEventSupport.relayFlag(args)
         // Default direction is download; --up adds upload.
         val up = args.bool("up")

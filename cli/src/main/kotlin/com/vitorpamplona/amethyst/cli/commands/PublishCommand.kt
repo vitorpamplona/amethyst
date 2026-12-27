@@ -68,6 +68,7 @@ object PublishCommand {
         if (args.flag("file") != null) return PublishFileCommand.run(dataDir, args)
         args.positionalOrNull(0)?.let(::refOrNull)?.let { return broadcast(dataDir, args, it) }
         args.rejectUnknown("relay")
+        args.rejectRepeated()
         args.rejectExtraPositionals(1)
         val json = RawEventSupport.readArgOrStdin(args)
         if (json.isEmpty()) return Output.error("bad_args", "no event JSON on the argument or stdin")
