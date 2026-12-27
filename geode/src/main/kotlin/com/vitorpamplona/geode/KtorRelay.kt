@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.geode
 
+import com.vitorpamplona.geode.personal.withPath
 import com.vitorpamplona.geode.server.ClientAddresses
 import com.vitorpamplona.geode.server.HttpCommandSettings
 import com.vitorpamplona.geode.server.Nip11HttpRoute
@@ -139,8 +140,8 @@ class KtorRelay(
      * allow-list every call fails the check with 403.
      *
      * NIP-FE: each request runs on its own session of the same engine, so the websocket's policies
-     * and limits apply. A NIP-98 token must name the engine's url read as http(s), or one of the
-     * configured alternate URLs (a .onion).
+     * and limits apply. A NIP-98 token must name the engine's url read as http(s), one of its
+     * aliases (the owner's domain), or a configured alternate URL (a .onion) at the engine's path.
      */
     private inner class MountRoutes(
         val path: String,
@@ -156,9 +157,11 @@ class KtorRelay(
 
         val nipFERoute =
             httpCommands?.let { settings ->
-                val origins = (listOf(relay.url) + settings.alternateUrls).map { it.toHttp() }
+                // The alternate URLs name the server (a .onion at the root): a mount's are at its path.
+                val alternates = if (path == this@KtorRelay.path) settings.alternateUrls else settings.alternateUrls.map { it.withPath(path) }
                 NipFEHttpRoute(
-                    handler = HttpRelayHandler(relay.server, origins = { origins }, deadline = settings.deadline),
+                    // Read on each request: the owner's domain can change while it runs.
+                    handler = HttpRelayHandler(relay.server, origins = { (listOf(relay.url) + relay.aliases() + alternates).map { it.toHttp() } }, deadline = settings.deadline),
                     settings = settings,
                     clients = clientAddresses,
                 )

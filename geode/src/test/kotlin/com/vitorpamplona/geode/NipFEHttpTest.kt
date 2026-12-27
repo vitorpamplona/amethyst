@@ -289,6 +289,31 @@ class NipFEHttpTest {
         }
 
     @Test
+    fun aMountTakesTokensForItsDomainAndItsOwnPathAtTheOnion() =
+        runBlocking {
+            val port = ServerSocket(0).use { it.localPort }
+            val root = "ws://127.0.0.1:$port/".normalizeRelayUrl()
+            val dmUrl = "ws://127.0.0.1:$port/dm".normalizeRelayUrl()
+            val domain = "ws://relay.example.com/dm".normalizeRelayUrl()
+            val onion = "ws://2gzyxa5ihm7nsggfxnu52rck2vv4rvmdlkiu3zzui5du4xyclen53wid.onion/".normalizeRelayUrl()
+            val rootRelay = RelayEngine(root, EventStore(dbName = null, relay = root, indexStrategy = RelayIndexingStrategy))
+            val dm = RelayEngine(dmUrl, EventStore(dbName = null, relay = dmUrl, indexStrategy = RelayIndexingStrategy), policyBuilder = { SignInPolicy(dmUrl) }, aliases = { listOf(domain) })
+            val server =
+                KtorRelay(rootRelay, host = "127.0.0.1", port = port, httpCommands = HttpCommandSettings(alternateUrls = listOf(onion)), mounts = listOf(KtorRelay.RelayMount("/dm", dm))).start()
+            running += server to rootRelay
+            running += KtorRelay(dm, host = "127.0.0.1", port = 0) to dm
+
+            val body = """["REQ","q",{"kinds":[1]}]"""
+
+            fun signedFor(url: String) = runBlocking { alice.sign(HTTPAuthorizationEvent.build(url, "POST", body.encodeToByteArray())).toAuthToken() }
+            // The owner's domain for this relay, and the onion address at this relay's path.
+            post(dmUrl.toHttp(), body, signedFor(domain.toHttp())).use { assertEquals(200, it.code, "domain") }
+            post(dmUrl.toHttp(), body, signedFor(onion.toHttp().trimEnd('/') + "/dm")).use { assertEquals(200, it.code, "onion at /dm") }
+            // The onion's root is another relay: its token doesn't sign in here.
+            post(dmUrl.toHttp(), body, signedFor(onion.toHttp())).use { assertEquals(401, it.code, "onion root") }
+        }
+
+    @Test
     fun commandsGoToTheRelayUrlPathIncluded() =
         runBlocking {
             val relay = start(path = "/nostr")
