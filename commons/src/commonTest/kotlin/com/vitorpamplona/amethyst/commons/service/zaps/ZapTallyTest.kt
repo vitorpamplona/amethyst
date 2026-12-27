@@ -26,9 +26,11 @@ import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** What a total is made of: one entry per payment, and only the ones something vouches for. */
@@ -98,5 +100,19 @@ class ZapTallyTest {
             val filters = ZapTally.filtersFor(entry(1, null).event, limit = 5)
             assertEquals(1, filters.size)
             assertTrue(filters.single().tags!!.containsKey("e"))
+        }
+
+    @Test
+    fun aClaimTooLargeToCountDoesNotTurnTheTotalNegative() =
+        runTest {
+            val judge = ZapJudge({ ZapReceiptCheck.Verdict.Unverifiable("not asked") }, onchain = null, openPrivate = { null })
+            val proof = """{"id":"00","amount":${Long.MAX_VALUE},"secret":"s","C":"02"}"""
+            val nutzaps =
+                listOf(1L, 2L).map { at ->
+                    val event: Event = signer.sign<NutzapEvent>(1_700_000_000L + at, NutzapEvent.KIND, arrayOf(arrayOf("proof", proof), arrayOf("p", bob)), "")
+                    assertNotNull(judge.judge(event))
+                }
+            assertEquals(listOf(Long.MAX_VALUE, Long.MAX_VALUE), nutzaps.map { it.amountMillisats })
+            assertEquals(Long.MAX_VALUE, ZapTally.of(nutzaps).totalMillisats)
         }
 }

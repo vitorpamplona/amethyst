@@ -24,7 +24,6 @@ import com.vitorpamplona.amethyst.commons.profile.zaps.dal.ZapSender
 import com.vitorpamplona.amethyst.commons.profile.zaps.dal.totalsBySender
 import com.vitorpamplona.amethyst.commons.profile.zaps.dal.zapSenderOf
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotRelayAccess
-import com.vitorpamplona.amethyst.commons.relayClient.oneshot.fetch
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -45,6 +44,11 @@ import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import com.vitorpamplona.quartz.utils.BigDecimal
 import com.vitorpamplona.quartz.utils.toDoubleValue
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 /** How a zap was paid. [code] is its name in scripts. */
 enum class ZapRail(
@@ -146,7 +150,7 @@ class ZapJudge(
             rail = ZapRail.NUTZAP,
             sender = event.pubKey,
             recipient = event.recipient(),
-            amountMillisats = event.claimedSatsTotal() * 1000,
+            amountMillisats = satsToMillis(event.claimedSatsTotal()),
             comment = event.content.ifBlank { null },
             standing = ZapStanding.CLAIMED,
         )
@@ -185,7 +189,7 @@ class ZapJudge(
             rail = ZapRail.ONCHAIN,
             sender = event.pubKey,
             recipient = event.recipient(),
-            amountMillisats = sats * 1000,
+            amountMillisats = satsToMillis(sats),
             comment = event.content.ifBlank { null },
             standing = standing,
             reason = reason,
@@ -220,6 +224,9 @@ class ZapJudge(
     }
 }
 
+/** [sats] in millisats, stopping at [Long.MAX_VALUE] as [claimedSatsTotal] does. */
+private fun satsToMillis(sats: Long): Long = if (sats > Long.MAX_VALUE / 1000) Long.MAX_VALUE else sats * 1000
+
 /** The zaps of one event or person, newest first and one per payment; [forged] ones are only numbered. */
 class ZapTally(
     val zaps: List<ZapEntry>,
@@ -227,7 +234,8 @@ class ZapTally(
 ) {
     val counted: List<ZapEntry> get() = zaps.filter { it.standing.counted }
 
-    val totalMillisats: Long get() = counted.sumOf { it.amountMillisats }
+    /** Stops at [Long.MAX_VALUE]: a nutzap's amount is only its sender's claim, and must not wrap the total around. */
+    val totalMillisats: Long get() = counted.fold(0L) { total, zap -> if (total > Long.MAX_VALUE - zap.amountMillisats) Long.MAX_VALUE else total + zap.amountMillisats }
 
     /** Counted sats per sender, largest first. Those of senders who hid are not in it. */
     fun bySender(): List<ZapSender> = counted.mapNotNull { zap -> zap.sender?.let { ZapSender(it, BigDecimal(zap.amountMillisats / 1000), null) } }.totalsBySender()
@@ -265,10 +273,22 @@ class ZapTally(
             judge: ZapJudge,
             timeoutMs: Long,
         ): ZapTally {
-            val fetched = filters.flatMap { filter -> access.fetch(relays, filter, timeoutMs).map { it.second } }
+            val fetched = if (relays.isEmpty()) emptyList() else access.fetch(relays.associateWith { filters }, timeoutMs).map { it.second }
             val stored = filters.flatMap { access.query(it) }
-            return of((stored + fetched).distinctBy { it.id }.mapNotNull { judge.judge(it) })
+            return of(judgeAll((stored + fetched).distinctBy { it.id }, judge))
         }
+
+        /** Judges [events] a few at a time: each may cost an explorer or an LNURL request, and anyone can add more. */
+        private suspend fun judgeAll(
+            events: List<Event>,
+            judge: ZapJudge,
+        ): List<ZapEntry> =
+            coroutineScope {
+                val slots = Semaphore(JUDGED_AT_ONCE)
+                events.map { event -> async { slots.withPermit { judge.judge(event) } } }.awaitAll().filterNotNull()
+            }
+
+        private const val JUDGED_AT_ONCE = 8
 
         /** Drops the forged of [entries] and repeats of one payment, keeping the best vouched for. */
         fun of(entries: List<ZapEntry>): ZapTally {

@@ -71,6 +71,8 @@ import com.vitorpamplona.quartz.nipA0VoiceMessages.VoiceReplyEvent
 import com.vitorpamplona.quartz.nipA4PublicMessages.PublicMessageEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * One page of public notifications for an account over a [OneShotRelayAccess]: the
@@ -197,6 +199,8 @@ object NotificationsLoader {
         timeoutMs: Long = 8_000,
     ): suspend (ZapReceiptEvent) -> ZapReceiptCheck.Verdict {
         val lnurls = HashMap<HexKey, String?>()
+        // Receipts are judged several at once: one profile is still looked up once.
+        val lookup = Mutex()
 
         suspend fun storedLnurl(pubKey: HexKey): String? =
             (access.query(Filter(authors = listOf(pubKey), kinds = listOf(MetadataEvent.KIND), limit = 1)).firstOrNull() as? MetadataEvent)
@@ -207,15 +211,17 @@ object NotificationsLoader {
             val recipient = receipt.zappedAuthor().firstOrNull()
             val lnurl =
                 recipient?.let { pubKey ->
-                    if (pubKey !in lnurls) {
-                        // A profile missing from the store is looked up once, like the app's cache would hold it.
-                        lnurls[pubKey] = storedLnurl(pubKey) ?: run {
-                            val filter = Filter(authors = listOf(pubKey), kinds = listOf(MetadataEvent.KIND), limit = 1)
-                            access.fetch(access.indexRelays() + access.bootstrapRelays(), filter, timeoutMs)
-                            storedLnurl(pubKey)
+                    lookup.withLock {
+                        if (pubKey !in lnurls) {
+                            // A profile missing from the store is looked up once, like the app's cache would hold it.
+                            lnurls[pubKey] = storedLnurl(pubKey) ?: run {
+                                val filter = Filter(authors = listOf(pubKey), kinds = listOf(MetadataEvent.KIND), limit = 1)
+                                access.fetch(access.indexRelays() + access.bootstrapRelays(), filter, timeoutMs)
+                                storedLnurl(pubKey)
+                            }
                         }
+                        lnurls[pubKey]
                     }
-                    lnurls[pubKey]
                 }
             ZapReceiptCheck.verify(receipt, lnurl, resolver)
         }
