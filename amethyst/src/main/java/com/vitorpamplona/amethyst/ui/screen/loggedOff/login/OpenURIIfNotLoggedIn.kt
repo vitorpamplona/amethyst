@@ -35,6 +35,7 @@ import androidx.core.util.Consumer
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.invalid_nip19_uri_description
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
+import com.vitorpamplona.amethyst.ui.components.consumeIntentData
 import com.vitorpamplona.amethyst.ui.components.getActivityOrNull
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import kotlinx.coroutines.delay
@@ -47,15 +48,7 @@ fun OpenURIIfNotLoggedIn(onNewNIP19: suspend (String) -> Unit) {
     val scope = rememberCoroutineScope()
 
     var currentIntentNextPage by remember {
-        val uri =
-            activity.intent
-                ?.data
-                ?.toString()
-                ?.ifBlank { null }
-
-        activity.intent.data = null
-
-        mutableStateOf(uri)
+        mutableStateOf(activity.consumeIntentData())
     }
 
     currentIntentNextPage?.let { intentNextPage ->

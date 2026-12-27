@@ -41,6 +41,8 @@ import com.vitorpamplona.amethyst.debugState
 import com.vitorpamplona.amethyst.napplet.NappletConsentCoordinator
 import com.vitorpamplona.amethyst.service.lang.LanguageTranslatorService
 import com.vitorpamplona.amethyst.service.notifications.NotificationRelayService
+import com.vitorpamplona.amethyst.ui.components.dropReplayedIntentData
+import com.vitorpamplona.amethyst.ui.components.saveIntentDataConsumed
 import com.vitorpamplona.amethyst.ui.theme.AmethystTheme
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.launch
@@ -63,6 +65,10 @@ class MainActivity : AppCompatActivity() {
 
         Log.d("ActivityLifecycle") { "MainActivity.onCreate $this" }
 
+        // A recreated activity gets its original launch intent back: without this, the notification
+        // that first opened the app would open its screen again when Android rebuilds the activity.
+        dropReplayedIntentData(savedInstanceState)
+
         setContent {
             AmethystTheme {
                 NowProvider {
@@ -74,6 +80,11 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        saveIntentDataConsumed(outState)
     }
 
     override fun onResume() {
