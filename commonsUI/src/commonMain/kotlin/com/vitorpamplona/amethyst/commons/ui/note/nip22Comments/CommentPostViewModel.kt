@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.actions.notes.ExternalCommentTemplates
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePostBuilder
 import com.vitorpamplona.amethyst.commons.actions.notes.PostExtras
 import com.vitorpamplona.amethyst.commons.communities.actions.CommunityTemplates
 import com.vitorpamplona.amethyst.commons.drawing.RenderedDrawing
@@ -95,6 +96,7 @@ import com.vitorpamplona.quartz.nip10Notes.content.findNostrUris
 import com.vitorpamplona.quartz.nip10Notes.content.findURLs
 import com.vitorpamplona.quartz.nip13Pow.miner.PoWMiner
 import com.vitorpamplona.quartz.nip18Reposts.quotes.QAddressableTag
+import com.vitorpamplona.quartz.nip18Reposts.quotes.QTag
 import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip22Comments.notify
@@ -291,6 +293,18 @@ open class CommentPostViewModel :
     override val zapRaiserAmount = mutableStateOf<Long?>(null)
 
     var wantsAnonymousPost by mutableStateOf(false)
+        private set
+
+    fun turnOnAnonymous() {
+        wantsAnonymousPost = true
+        // A comment that quotes opens with a share of its zaps for us, which would name who posts it.
+        forwardZapTo.value.withdrawOwnDefault()
+    }
+
+    fun turnOffAnonymous() {
+        wantsAnonymousPost = false
+        forwardZapTo.value.restoreOwnDefault()
+    }
 
     // NIP-13 per-post override from the composer chip: null = follow the
     // appropriate default (account settings when identified, off when anonymous),
@@ -447,15 +461,7 @@ open class CommentPostViewModel :
 
         quote.author?.let { quotedUser ->
             if (quotedUser.pubkeyHex != accountViewModel.userProfile().pubkeyHex) {
-                if (forwardZapTo.value.items.none { it.key.pubkeyHex == quotedUser.pubkeyHex }) {
-                    forwardZapTo.value.addItem(quotedUser)
-                }
-                if (forwardZapTo.value.items.none { it.key.pubkeyHex == accountViewModel.userProfile().pubkeyHex }) {
-                    forwardZapTo.value.addItem(accountViewModel.userProfile())
-                }
-
-                val pos = forwardZapTo.value.items.indexOfFirst { it.key.pubkeyHex == quotedUser.pubkeyHex }
-                forwardZapTo.value.updatePercentage(pos, 0.9f)
+                forwardZapTo.value.addDefaults(quotedUser, NotePostBuilder.QUOTED_AUTHOR_SHARE.toFloat(), accountViewModel.userProfile())
             }
         }
 
@@ -503,6 +509,7 @@ open class CommentPostViewModel :
             val value = it.last().toFloatOrNull() ?: 0f
             forwardZapTo.value.addItem(user, value)
         }
+        if (draftEvent.tags.any { it.size > 1 && it[0] == QTag.TAG_NAME }) forwardZapTo.value.assumeDefault(accountViewModel.userProfile())
         forwardZapToEditting.clearText()
         wantsForwardZapTo = localForwardZapTo.isNotEmpty()
 

@@ -31,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.actions.notes.NotePostBuilder
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.privateDeletion
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.composer.quoteMessage
 import com.vitorpamplona.amethyst.commons.model.nip18Reposts.RepostAction
 import com.vitorpamplona.amethyst.commons.model.nip25Reactions.ReactionAction
@@ -59,6 +60,9 @@ import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import com.vitorpamplona.quartz.nip30CustomEmoji.CustomEmoji
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -131,8 +135,7 @@ object NoteActionCommands {
         return withTarget(dataDir, args, ref, words = 2, scopesToGroup = false) { target ->
             refuseInPublic(target, delivery)
             // Exactly the app's quote: the composer's pre-filled text and zap splits, posted as a note.
-            val me = target.notes.user(target.ctx.identity.pubKeyHex)
-            val base = NotePostOptions("", zapSplits = NotePostBuilder.quoteZapSplits(target.note.author, me))
+            val base = NotePostOptions("", zapSplits = NotePostBuilder.quoteZapSplits(target.note.author, sharer(target, delivery)))
             compose(target, flags, delivery, text, base) { quoteMessage(it, target.note) }
         }
     }
@@ -151,10 +154,15 @@ object NoteActionCommands {
         return withTarget(dataDir, args, ref, words = 2, scopesToGroup = false) { target ->
             if (target.event !is TextNoteEvent) return@withTarget Output.error("bad_args", "only a kind 1 note can be forked, this is a kind ${target.event.kind}")
             refuseInPublic(target, delivery)
-            val me = target.notes.user(target.ctx.identity.pubKeyHex)
-            compose(target, flags, delivery, text, NotePostBuilder.forkOptions(target.note, text, me))
+            compose(target, flags, delivery, text, NotePostBuilder.forkOptions(target.note, text, sharer(target, delivery)))
         }
     }
+
+    /** Who shares a quote's or a fork's zaps with its author: us, but an anonymous post must not say so. */
+    private suspend fun sharer(
+        target: Target,
+        delivery: NoteDelivery,
+    ): User? = if (delivery.mode == NoteDelivery.Mode.ANONYMOUS) null else target.notes.user(target.ctx.identity.pubKeyHex)
 
     private suspend fun compose(
         target: Target,
@@ -405,13 +413,23 @@ object NoteActionCommands {
         val wraps = sent.flatMap { it.wraps }
         NoteDelivery.addDmInboxes(ctx, notes, wraps.mapNotNull { it.recipientPubKey() })
         val planner = NoteSupport.planner(ctx, notes, everywhere = false)
-        val acks = wraps.map { wrap -> ctx.publish(wrap, planner.computeRelayListToBroadcast(wrap)) }
+        val me = ctx.identity.pubKeyHex
+        val routed = wraps.map { it to planner.computeRelayListToBroadcast(it) }
+        // Our own copy tells no one: what counts is who else gets it, unless it was only ever ours.
+        val people = wraps.mapNotNull { it.recipientPubKey() }.distinct().let { all -> all.filter { it != me }.ifEmpty { all } }
+        if (routed.none { (wrap, relays) -> relays.isNotEmpty() && wrap.recipientPubKey() in people }) {
+            return Output.error("no_dm_relays", "no DM relays known for ${people.joinToString()}; nothing was sent")
+        }
+        val taken = coroutineScope { routed.map { (wrap, relays) -> async { wrap.recipientPubKey() to ctx.publish(wrap, relays).values.any { it.accepted } } }.awaitAll() }
+        val delivered = people.associateWith { user -> taken.any { (recipient, ok) -> ok && recipient == user } }
+        if (delivered.values.none { it }) return Output.error("rejected", "no relay took it for any recipient")
         Output.emit(
             mapOf("event_id" to sent.first().msg.id, "kind" to sent.first().msg.kind) + fields +
                 mapOf(
                     "private" to true,
                     "wraps" to wraps.map { it.id },
-                    "accepted" to acks.any { ack -> ack.isEmpty() || ack.values.any { it.accepted } },
+                    "recipients" to delivered.map { (user, ok) -> mapOf("pubkey" to user, "accepted" to ok) },
+                    "accepted" to true,
                 ),
         )
         return 0

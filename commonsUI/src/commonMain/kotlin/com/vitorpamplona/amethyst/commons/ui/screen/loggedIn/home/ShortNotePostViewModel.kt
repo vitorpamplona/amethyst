@@ -63,6 +63,7 @@ import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState.EmojiMedia
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
 import com.vitorpamplona.amethyst.commons.model.nipCDSlashCommands.SlashCommandTarget
+import com.vitorpamplona.amethyst.commons.notices.ActionFailed
 import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.PostNotSent
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
@@ -134,6 +135,7 @@ import com.vitorpamplona.quartz.nip10Notes.tags.notify
 import com.vitorpamplona.quartz.nip10Notes.tags.prepareETagsAsReplyTo
 import com.vitorpamplona.quartz.nip13Pow.miner.PoWMiner
 import com.vitorpamplona.quartz.nip14Subject.subject
+import com.vitorpamplona.quartz.nip18Reposts.quotes.QTag
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip22Comments.notify
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
@@ -179,6 +181,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okio.IOException
 import okio.Path
 import kotlin.concurrent.Volatile
 
@@ -404,7 +407,16 @@ open class ShortNotePostViewModel :
     fun turnOnAnonymous() {
         if (wantsPrivateNote || groupThreadTarget != null) return
         wantsAnonymousPost = true
+        // A quote or a fork opens with a share of its zaps for us, which would name who posts it.
+        forwardZapTo.value.withdrawOwnDefault()
         scheduledForSec = null
+        draftTag.newVersion()
+    }
+
+    fun turnOffAnonymous() {
+        if (!wantsAnonymousPost) return
+        wantsAnonymousPost = false
+        forwardZapTo.value.restoreOwnDefault()
         draftTag.newVersion()
     }
 
@@ -429,7 +441,7 @@ open class ShortNotePostViewModel :
      * scheduled one sent now. They are cleared when private turns on (the UI hides their buttons).
      */
     private fun clearModesPrivateCannotHonor() {
-        wantsAnonymousPost = false
+        turnOffAnonymous()
         scheduledForSec = null
     }
 
@@ -778,15 +790,7 @@ open class ShortNotePostViewModel :
 
                 quotedNote.author?.let { quotedUser ->
                     if (quotedUser.pubkeyHex != user.pubkeyHex) {
-                        if (forwardZapTo.value.items.none { it.key.pubkeyHex == quotedUser.pubkeyHex }) {
-                            forwardZapTo.value.addItem(quotedUser)
-                        }
-                        if (forwardZapTo.value.items.none { it.key.pubkeyHex == user.pubkeyHex }) {
-                            forwardZapTo.value.addItem(user)
-                        }
-
-                        val pos = forwardZapTo.value.items.indexOfFirst { it.key.pubkeyHex == quotedUser.pubkeyHex }
-                        forwardZapTo.value.updatePercentage(pos, 0.9f)
+                        forwardZapTo.value.addDefaults(quotedUser, NotePostBuilder.QUOTED_AUTHOR_SHARE.toFloat(), user)
                     }
                 }
             }
@@ -815,12 +819,8 @@ open class ShortNotePostViewModel :
                 // Only adds if it is not already set up.
                 if (forwardZapTo.value.items.isEmpty()) {
                     forkedNoted.author?.let { forkedAuthor ->
-                        if (forkedAuthor.pubkeyHex != accountViewModel.userProfile().pubkeyHex) {
-                            if (forwardZapTo.value.items.none { it.key.pubkeyHex == forkedAuthor.pubkeyHex }) forwardZapTo.value.addItem(forkedAuthor)
-                            if (forwardZapTo.value.items.none { it.key.pubkeyHex == accountViewModel.userProfile().pubkeyHex }) forwardZapTo.value.addItem(accountViewModel.userProfile())
-
-                            val pos = forwardZapTo.value.items.indexOfFirst { it.key.pubkeyHex == forkedAuthor.pubkeyHex }
-                            forwardZapTo.value.updatePercentage(pos, 0.8f)
+                        if (forkedAuthor.pubkeyHex != user.pubkeyHex) {
+                            forwardZapTo.value.addDefaults(forkedAuthor, NotePostBuilder.FORKED_AUTHOR_SHARE.toFloat(), user)
                         }
                     }
                 }
@@ -875,6 +875,9 @@ open class ShortNotePostViewModel :
         }
     }
 
+    /** Whether [draft] is one that opened with a share of the zaps for us: a quote or a fork, not made anonymous. */
+    private fun hasDefaultSplit(draft: Event): Boolean = !DraftTemplates.isAnonymousPost(draft) && draft.tags.any { (it.size > 1 && it[0] == QTag.TAG_NAME) || (it.size > 3 && it[3] == "fork") }
+
     // Everyone taking part in the thread gets a Notify chip (NotePostBuilder.threadMembers, the
     // rule amy notifies by). Members the user doesn't want to ping are muted via their chip's bell.
     private fun threadMembers(
@@ -894,6 +897,7 @@ open class ShortNotePostViewModel :
             val value = it.last().toFloatOrNull() ?: 0f
             forwardZapTo.value.addItem(user, value)
         }
+        if (hasDefaultSplit(draftEvent)) forwardZapTo.value.assumeDefault(accountViewModel.userProfile())
         forwardZapToEditting.clearText()
         wantsForwardZapTo = localForwardZapTo.isNotEmpty()
 
@@ -1004,6 +1008,7 @@ open class ShortNotePostViewModel :
             val value = it.last().toFloatOrNull() ?: 0f
             forwardZapTo.value.addItem(user, value)
         }
+        if (hasDefaultSplit(draftEvent)) forwardZapTo.value.assumeDefault(accountViewModel.userProfile())
         forwardZapToEditting.clearText()
         wantsForwardZapTo = localForwardZapTo.isNotEmpty()
 
@@ -1084,6 +1089,7 @@ open class ShortNotePostViewModel :
             val value = it.last().toFloatOrNull() ?: 0f
             forwardZapTo.value.addItem(user, value)
         }
+        if (hasDefaultSplit(draftEvent)) forwardZapTo.value.assumeDefault(accountViewModel.userProfile())
         forwardZapToEditting.clearText()
         wantsForwardZapTo = localForwardZapTo.isNotEmpty()
 
@@ -1417,7 +1423,13 @@ open class ShortNotePostViewModel :
             return false
         }
         val (event, relays, extras) = accountViewModel.account.createPostEvent(template)
-        store.add(ScheduledPostTemplates.post(event, relays, extras, publishAtSec))
+        try {
+            store.add(ScheduledPostTemplates.post(event, relays, extras, publishAtSec))
+        } catch (e: IOException) {
+            // Nothing would send it: the composer keeps the text and says why.
+            Log.e("ShortNotePostViewModel", "The scheduled post was not saved", e)
+            throw UserNoticeException(ActionFailed(e))
+        }
         return true
     }
 
