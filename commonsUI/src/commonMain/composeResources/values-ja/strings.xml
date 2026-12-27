@@ -10991,6 +10991,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, サーバー, リレー, ホスト, ホスティング, デプロイ, インボックス, ダイレクトメッセージ</string>
     <string name="hosting_explainer">ホスティング会社で自分のアカウントを使って小さなサーバーを借ります。Amethyst がそれをあなたのインボックス、DM、プライベートの relay とファイルサーバーとして設定し、料金はホストに直接支払います。</string>
     <string name="hosting_pick_provider">ホストを選ぶ</string>
+    <string name="hosting_your_hosts">サインイン済みのホスト</string>
+    <string name="hosting_other_hosts">その他のホスト</string>
+    <string name="hosting_offer_loading">最適なプランを探しています</string>
+    <string name="hosting_offer_failed">プランを取得できませんでした。タップして再度サインインしてください。</string>
+    <string name="hosting_offer_none">十分な大きさのプランがありません</string>
+    <string name="hosting_offer_cheapest">最安値</string>
     <string name="hosting_provider_digitalocean_desc">世界各地のリージョン。DigitalOcean から月額で請求されます。</string>
     <string name="hosting_step_account">1. アカウントを作成</string>
     <string name="hosting_step_account_desc">ブラウザで %1$s を開きます。メールアドレスと支払い用カードが求められます。すでにお持ちの場合はスキップしてください。</string>

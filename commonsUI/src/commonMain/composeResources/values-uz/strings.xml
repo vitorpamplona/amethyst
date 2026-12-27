@@ -4169,6 +4169,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, xosting, kirish qutisi</string>
     <string name="hosting_explainer">Xosting kompaniyasida o'z hisobingizda kichik server ijaraga oling. Amethyst uni kirish qutisi, DM va shaxsiy relaylaringiz hamda fayl serveringiz sifatida sozlaydi, siz esa xostga to'g'ridan-to'g'ri to'laysiz.</string>
     <string name="hosting_pick_provider">Xostni tanlang</string>
+    <string name="hosting_your_hosts">Siz kirgan xostlar</string>
+    <string name="hosting_other_hosts">Boshqa xostlar</string>
+    <string name="hosting_offer_loading">Siz uchun eng yaxshi tarif qidirilmoqda</string>
+    <string name="hosting_offer_failed">Uning tariflarini olib bo'lmadi. Qayta kirish uchun bosing.</string>
+    <string name="hosting_offer_none">Yetarlicha katta tarif yo'q</string>
+    <string name="hosting_offer_cheapest">Eng past narx</string>
     <string name="hosting_provider_digitalocean_desc">Butun dunyo bo'ylab hududlar, DigitalOcean har oy hisob-kitob qiladi.</string>
     <string name="hosting_step_account">1. Hisob yarating</string>
     <string name="hosting_step_account_desc">%1$s saytini brauzeringizda ochadi. U elektron pochta va to'lov kartasini so'raydi. Hisobingiz bormi? Bu qadamni o'tkazib yuboring.</string>

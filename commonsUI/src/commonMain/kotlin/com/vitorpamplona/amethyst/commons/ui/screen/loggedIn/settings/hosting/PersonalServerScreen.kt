@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -49,6 +50,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -92,6 +95,7 @@ import com.vitorpamplona.amethyst.commons.hosting.SshPublicKey
 import com.vitorpamplona.amethyst.commons.hosting.TransferRules
 import com.vitorpamplona.amethyst.commons.hosting.TransferUsage
 import com.vitorpamplona.amethyst.commons.hosting.addPersonalServerTo
+import com.vitorpamplona.amethyst.commons.hosting.cheapest
 import com.vitorpamplona.amethyst.commons.hosting.formatPrice
 import com.vitorpamplona.amethyst.commons.hosting.formatTransfer
 import com.vitorpamplona.amethyst.commons.hosting.hetzner.HetznerProvider
@@ -183,9 +187,15 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_moving_new_too_old
 import com.vitorpamplona.amethyst.commons.resources.hosting_moving_old_too_old
 import com.vitorpamplona.amethyst.commons.resources.hosting_moving_update_old
 import com.vitorpamplona.amethyst.commons.resources.hosting_no_secure_storage
+import com.vitorpamplona.amethyst.commons.resources.hosting_offer_cheapest
+import com.vitorpamplona.amethyst.commons.resources.hosting_offer_failed
+import com.vitorpamplona.amethyst.commons.resources.hosting_offer_loading
+import com.vitorpamplona.amethyst.commons.resources.hosting_offer_none
+import com.vitorpamplona.amethyst.commons.resources.hosting_other_hosts
 import com.vitorpamplona.amethyst.commons.resources.hosting_pay_invoice
 import com.vitorpamplona.amethyst.commons.resources.hosting_pick_plan
 import com.vitorpamplona.amethyst.commons.resources.hosting_pick_provider
+import com.vitorpamplona.amethyst.commons.resources.hosting_plan_price
 import com.vitorpamplona.amethyst.commons.resources.hosting_plan_storage
 import com.vitorpamplona.amethyst.commons.resources.hosting_provider_digitalocean_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_provider_hetzner_desc
@@ -233,6 +243,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_update_ready
 import com.vitorpamplona.amethyst.commons.resources.hosting_update_rolled_back
 import com.vitorpamplona.amethyst.commons.resources.hosting_updating
 import com.vitorpamplona.amethyst.commons.resources.hosting_use_another_token
+import com.vitorpamplona.amethyst.commons.resources.hosting_your_hosts
 import com.vitorpamplona.amethyst.commons.resources.refresh
 import com.vitorpamplona.amethyst.commons.resources.relay_management_title
 import com.vitorpamplona.amethyst.commons.resources.retry
@@ -338,7 +349,9 @@ fun PersonalServerScreen(
                 }
 
                 is Step.PickProvider -> {
-                    PickProvider(s.providers, onConnect = { hosting.startConnect() }) { scope.launch { hosting.pickProvider(it) } }
+                    LaunchedEffect(s) { hosting.compareHosts() }
+                    val offers by hosting.offers.collectAsState()
+                    PickProvider(s.providers, offers, onConnect = { hosting.startConnect() }) { scope.launch { hosting.pickProvider(it) } }
                 }
 
                 is Step.Connect -> {
@@ -476,6 +489,8 @@ fun PersonalServerScreen(
 @Composable
 internal fun PickProvider(
     providers: List<HostingProvider>,
+    /** The hosts this device is signed in to, each with its pick: they go first, to compare. */
+    offers: List<PersonalServerHosting.HostOffer>,
     onConnect: () -> Unit,
     onPick: (HostingProvider) -> Unit,
 ) {
@@ -496,10 +511,22 @@ internal fun PickProvider(
         )
     }
 
-    SettingsSection(Res.string.hosting_pick_provider) {
-        providers.forEachIndexed { index, provider ->
-            if (index > 0) SettingsDivider()
-            HostingRow(MaterialSymbols.Dns, provider.name, stringRes(provider.description()), onClick = { onPick(provider) }) { Chevron() }
+    if (offers.isNotEmpty()) {
+        val cheapest = offers.cheapest()
+        SettingsSection(Res.string.hosting_your_hosts) {
+            offers.forEachIndexed { index, offer ->
+                if (index > 0) SettingsDivider()
+                HostOfferRow(offer, cheapest = offer === cheapest, onClick = { onPick(offer.provider) })
+            }
+        }
+    }
+    val others = providers.filter { provider -> offers.none { it.provider.id == provider.id } }
+    if (others.isNotEmpty()) {
+        SettingsSection(if (offers.isEmpty()) Res.string.hosting_pick_provider else Res.string.hosting_other_hosts) {
+            others.forEachIndexed { index, provider ->
+                if (index > 0) SettingsDivider()
+                HostingRow(MaterialSymbols.Dns, provider.name, stringRes(provider.description()), onClick = { onPick(provider) }) { Chevron() }
+            }
         }
     }
     HostingCard {
@@ -509,6 +536,62 @@ internal fun PickProvider(
             stringRes(Res.string.hosting_connect_existing_desc),
             onClick = onConnect,
         ) { Chevron() }
+    }
+}
+
+/** A signed-in host and what it would rent for the server: price first, then size and place. */
+@Composable
+private fun HostOfferRow(
+    offer: PersonalServerHosting.HostOffer,
+    cheapest: Boolean,
+    onClick: () -> Unit,
+) {
+    val pick = offer.recommendation
+    val line =
+        when {
+            pick != null -> {
+                listOf(
+                    stringRes(Res.string.hosting_plan_price, formatPrice(pick.plan.monthlyPriceCents, pick.plan.currency)),
+                    planSpecs(pick.plan),
+                    pick.region.name,
+                ).joinToString(" · ")
+            }
+
+            offer.loading -> {
+                stringRes(Res.string.hosting_offer_loading)
+            }
+
+            offer.failed -> {
+                stringRes(Res.string.hosting_offer_failed)
+            }
+
+            else -> {
+                stringRes(Res.string.hosting_offer_none)
+            }
+        }
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconTile(MaterialSymbols.Dns)
+        Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(offer.provider.name, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                if (cheapest) {
+                    Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                        Text(
+                            stringRes(Res.string.hosting_offer_cheapest),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+            }
+            Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (offer.loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+        Chevron()
     }
 }
 

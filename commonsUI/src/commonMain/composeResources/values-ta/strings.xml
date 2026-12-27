@@ -4243,6 +4243,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, சேவையகம், ஹோஸ்டிங், இன்பாக்ஸ்</string>
     <string name="hosting_explainer">ஒரு ஹோஸ்டிங் நிறுவனத்தில் உங்கள் சொந்தக் கணக்கில் ஒரு சிறிய சேவையகத்தை வாடகைக்கு எடுங்கள். Amethyst அதை உங்கள் இன்பாக்ஸ், DM மற்றும் தனிப்பட்ட relays ஆகவும் உங்கள் கோப்பு சேவையகமாகவும் அமைக்கிறது, நீங்கள் ஹோஸ்டுக்கு நேரடியாகப் பணம் செலுத்துகிறீர்கள்.</string>
     <string name="hosting_pick_provider">ஒரு ஹோஸ்டைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="hosting_your_hosts">நீங்கள் உள்நுழைந்த ஹோஸ்ட்கள்</string>
+    <string name="hosting_other_hosts">பிற ஹோஸ்ட்கள்</string>
+    <string name="hosting_offer_loading">உங்களுக்கான சிறந்த திட்டத்தைத் தேடுகிறது</string>
+    <string name="hosting_offer_failed">அதன் திட்டங்களைப் பெற முடியவில்லை. மீண்டும் உள்நுழைய தட்டவும்.</string>
+    <string name="hosting_offer_none">போதுமான பெரிய திட்டம் இல்லை</string>
+    <string name="hosting_offer_cheapest">குறைந்த விலை</string>
     <string name="hosting_provider_digitalocean_desc">உலகெங்கும் உள்ள பகுதிகள், DigitalOcean மாதந்தோறும் கட்டணம் வசூலிக்கிறது.</string>
     <string name="hosting_step_account">1. கணக்கை உருவாக்கவும்</string>
     <string name="hosting_step_account_desc">உங்கள் உலாவியில் %1$s ஐத் திறக்கிறது. அது ஒரு மின்னஞ்சலையும் கட்டண அட்டையையும் கேட்கும். ஏற்கனவே கணக்கு உள்ளதா? இதைத் தவிர்க்கவும்.</string>

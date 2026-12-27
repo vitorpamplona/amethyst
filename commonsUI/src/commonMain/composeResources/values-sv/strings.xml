@@ -12573,6 +12573,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, relä, värd, driftsätta, inkorg, direktmeddelanden</string>
     <string name="hosting_explainer">Hyr en liten server på ditt eget konto hos ett hostingföretag. Amethyst ställer in den som dina inbox-, DM- och privata reläer och din filserver, och du betalar värden direkt.</string>
     <string name="hosting_pick_provider">Välj en värd</string>
+    <string name="hosting_your_hosts">Värdar du är inloggad hos</string>
+    <string name="hosting_other_hosts">Andra värdar</string>
+    <string name="hosting_offer_loading">Letar efter den bästa planen för dig</string>
+    <string name="hosting_offer_failed">Kunde inte hämta dess planer. Tryck för att logga in igen.</string>
+    <string name="hosting_offer_none">Ingen plan är stor nog</string>
+    <string name="hosting_offer_cheapest">Lägsta pris</string>
     <string name="hosting_provider_digitalocean_desc">Regioner över hela världen, faktureras månadsvis av DigitalOcean.</string>
     <string name="hosting_step_account">1. Skapa ett konto</string>
     <string name="hosting_step_account_desc">Öppnar %1$s i din webbläsare. Den ber om en e-postadress och ett betalkort. Har du redan ett? Hoppa över det här.</string>

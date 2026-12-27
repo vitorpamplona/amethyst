@@ -4044,6 +4044,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, 伺服器, 中繼, 主機, 代管, 部署, 收件匣, 私信</string>
     <string name="hosting_explainer">在主機代管公司用你自己的帳戶租一台小型伺服器。Amethyst 會將它設定為你的收件匣中繼、私信中繼、私人中繼和檔案伺服器，你直接付費給主機商。</string>
     <string name="hosting_pick_provider">選擇主機商</string>
+    <string name="hosting_your_hosts">你已登入的服務商</string>
+    <string name="hosting_other_hosts">其他服務商</string>
+    <string name="hosting_offer_loading">正在為你尋找最合適的方案</string>
+    <string name="hosting_offer_failed">無法取得它的方案。點一下重新登入。</string>
+    <string name="hosting_offer_none">沒有足夠大的方案</string>
+    <string name="hosting_offer_cheapest">最低價</string>
     <string name="hosting_provider_digitalocean_desc">全球多個區域，由 DigitalOcean 按月計費。</string>
     <string name="hosting_step_account">1. 建立帳戶</string>
     <string name="hosting_step_account_desc">在瀏覽器中開啟 %1$s。它會要求提供電子郵件和付款卡。已經有帳戶了？略過此步驟。</string>

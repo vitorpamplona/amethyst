@@ -4109,6 +4109,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, διακομιστής, φιλοξενία, πάροχος, ανάπτυξη, εισερχόμενα, άμεσα μηνύματα</string>
     <string name="hosting_explainer">Νοίκιασε έναν μικρό διακομιστή στον δικό σου λογαριασμό σε μια εταιρεία φιλοξενίας. Το Amethyst τον ρυθμίζει ως τα relay εισερχόμενων, DM και ιδιωτικά σου, καθώς και ως διακομιστή αρχείων σου, και πληρώνεις απευθείας τον πάροχο.</string>
     <string name="hosting_pick_provider">Διάλεξε πάροχο</string>
+    <string name="hosting_your_hosts">Πάροχοι όπου έχεις συνδεθεί</string>
+    <string name="hosting_other_hosts">Άλλοι πάροχοι</string>
+    <string name="hosting_offer_loading">Αναζήτηση του καλύτερου πακέτου για σένα</string>
+    <string name="hosting_offer_failed">Δεν ήρθαν τα πακέτα του. Πάτησε για νέα σύνδεση.</string>
+    <string name="hosting_offer_none">Κανένα πακέτο δεν είναι αρκετά μεγάλο</string>
+    <string name="hosting_offer_cheapest">Χαμηλότερη τιμή</string>
     <string name="hosting_provider_digitalocean_desc">Περιοχές σε όλο τον κόσμο, με μηνιαία χρέωση από την DigitalOcean.</string>
     <string name="hosting_step_account">1. Δημιούργησε λογαριασμό</string>
     <string name="hosting_step_account_desc">Ανοίγει το %1$s στο πρόγραμμα περιήγησής σου. Ζητά ένα email και μια κάρτα πληρωμής. Έχεις ήδη λογαριασμό; Παράλειψε αυτό το βήμα.</string>

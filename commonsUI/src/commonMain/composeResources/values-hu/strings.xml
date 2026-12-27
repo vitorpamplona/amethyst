@@ -11459,6 +11459,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, szerver, kiszolgáló, átjátszó, tárhely, tárhelyszolgáltató, telepítés, beérkező, közvetlen üzenet</string>
     <string name="hosting_explainer">Béreljen egy kis kiszolgálót a saját fiókjával egy tárhelyszolgáltatónál. Az Amethyst beállítja beérkező, közvetlen üzenetes és privát átjátszóként, valamint fájlkiszolgálóként, Ön pedig közvetlenül a szolgáltatónak fizet.</string>
     <string name="hosting_pick_provider">Válasszon szolgáltatót</string>
+    <string name="hosting_your_hosts">Szolgáltatók, ahová be vagy jelentkezve</string>
+    <string name="hosting_other_hosts">Más szolgáltatók</string>
+    <string name="hosting_offer_loading">A legjobb csomag keresése neked</string>
+    <string name="hosting_offer_failed">Nem sikerült lekérni a csomagjait. Koppints az újbóli bejelentkezéshez.</string>
+    <string name="hosting_offer_none">Egyik csomag sem elég nagy</string>
+    <string name="hosting_offer_cheapest">Legalacsonyabb ár</string>
     <string name="hosting_provider_digitalocean_desc">Régiók világszerte, havi számlázás a DigitalOcean részéről.</string>
     <string name="hosting_step_account">1. Fiók létrehozása</string>
     <string name="hosting_step_account_desc">Megnyitja a(z) %1$s oldalt a böngészőben. E-mail-címet és bankkártyát kér. Már van fiókja? Hagyja ki ezt a lépést.</string>

@@ -11028,6 +11028,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, 服务器, 中继, 主机, 托管, 部署, 收件箱, 私信</string>
     <string name="hosting_explainer">在主机托管公司用你自己的帐户租一台小型服务器。Amethyst 会把它设置为你的收件箱中继、私信中继、私密中继和文件服务器，你直接向主机商付费。</string>
     <string name="hosting_pick_provider">选择主机商</string>
+    <string name="hosting_your_hosts">你已登录的服务商</string>
+    <string name="hosting_other_hosts">其他服务商</string>
+    <string name="hosting_offer_loading">正在为你寻找最合适的套餐</string>
+    <string name="hosting_offer_failed">无法获取它的套餐。点按重新登录。</string>
+    <string name="hosting_offer_none">没有足够大的套餐</string>
+    <string name="hosting_offer_cheapest">最低价</string>
     <string name="hosting_provider_digitalocean_desc">全球多个地区，由 DigitalOcean 按月计费。</string>
     <string name="hosting_step_account">1. 创建帐户</string>
     <string name="hosting_step_account_desc">在浏览器中打开 %1$s。它会要求提供电子邮箱和支付卡。已有帐户？跳过此步。</string>

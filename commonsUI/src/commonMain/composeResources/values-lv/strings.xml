@@ -4314,6 +4314,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, serveris, mitināšana, izvietošana, iesūtne, tiešās ziņas</string>
     <string name="hosting_explainer">Nomājiet nelielu serveri ar savu kontu pie mitināšanas uzņēmuma. Amethyst to iestata kā jūsu iesūtnes, DM un privātos relay un jūsu failu serveri, un jūs maksājat mitinātājam tieši.</string>
     <string name="hosting_pick_provider">Izvēlieties mitinātāju</string>
+    <string name="hosting_your_hosts">Mitinātāji, kuros esi pieteicies</string>
+    <string name="hosting_other_hosts">Citi mitinātāji</string>
+    <string name="hosting_offer_loading">Meklē tev labāko plānu</string>
+    <string name="hosting_offer_failed">Neizdevās iegūt tā plānus. Pieskaries, lai pieteiktos vēlreiz.</string>
+    <string name="hosting_offer_none">Neviens plāns nav pietiekami liels</string>
+    <string name="hosting_offer_cheapest">Zemākā cena</string>
     <string name="hosting_provider_digitalocean_desc">Reģioni visā pasaulē, DigitalOcean rēķinu izraksta reizi mēnesī.</string>
     <string name="hosting_step_account">1. Izveidojiet kontu</string>
     <string name="hosting_step_account_desc">Atver %1$s jūsu pārlūkā. Tiek prasīts e-pasts un maksājumu karte. Jau ir konts? Izlaidiet šo soli.</string>

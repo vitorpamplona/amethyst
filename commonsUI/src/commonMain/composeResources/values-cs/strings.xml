@@ -13593,6 +13593,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, relé, hostitel, nasazení, pronájem, příchozí, soukromé zprávy</string>
     <string name="hosting_explainer">Pronajměte si malý server na vlastním účtu u hostingové společnosti. Amethyst ho nastaví jako vaše příchozí, DM a soukromá relé a jako váš souborový server a poskytovateli platíte přímo.</string>
     <string name="hosting_pick_provider">Vyberte poskytovatele</string>
+    <string name="hosting_your_hosts">Hostitelé, ke kterým jste přihlášeni</string>
+    <string name="hosting_other_hosts">Další hostitelé</string>
+    <string name="hosting_offer_loading">Hledá se pro vás nejlepší tarif</string>
+    <string name="hosting_offer_failed">Jeho tarify se nepodařilo načíst. Klepnutím se přihlaste znovu.</string>
+    <string name="hosting_offer_none">Žádný tarif není dost velký</string>
+    <string name="hosting_offer_cheapest">Nejnižší cena</string>
     <string name="hosting_provider_digitalocean_desc">Regiony po celém světě, měsíční fakturace od DigitalOcean.</string>
     <string name="hosting_step_account">1. Vytvořte účet</string>
     <string name="hosting_step_account_desc">Otevře %1$s ve vašem prohlížeči. Požádá o e-mail a platební kartu. Už účet máte? Tento krok přeskočte.</string>

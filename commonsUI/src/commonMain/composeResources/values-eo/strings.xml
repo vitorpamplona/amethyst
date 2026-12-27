@@ -4257,6 +4257,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, servilo, relajso, gastigo, gastiganto, enskatolo, rekta mesaĝo</string>
     <string name="hosting_explainer">Luu malgrandan servilon per via propra konto ĉe gastiga firmao. Amethyst agordas ĝin kiel viajn enskatolajn, DM- kaj privatajn relay-ojn kaj vian dosierservilon, kaj vi pagas la gastiganton rekte.</string>
     <string name="hosting_pick_provider">Elektu gastiganton</string>
+    <string name="hosting_your_hosts">Gastigantoj, en kiuj vi ensalutis</string>
+    <string name="hosting_other_hosts">Aliaj gastigantoj</string>
+    <string name="hosting_offer_loading">Serĉante ĝian plej bonan planon por vi</string>
+    <string name="hosting_offer_failed">Ne eblis akiri ĝiajn planojn. Tuŝu por denove ensaluti.</string>
+    <string name="hosting_offer_none">Neniu plano sufiĉe granda</string>
+    <string name="hosting_offer_cheapest">Plej malalta prezo</string>
     <string name="hosting_provider_digitalocean_desc">Regionoj tra la tuta mondo, fakturataj ĉiumonate de DigitalOcean.</string>
     <string name="hosting_step_account">1. Kreu konton</string>
     <string name="hosting_step_account_desc">Malfermas %1$s en via retumilo. Ĝi petas retpoŝtadreson kaj pagkarton. Ĉu vi jam havas konton? Preterlasu ĉi tion.</string>

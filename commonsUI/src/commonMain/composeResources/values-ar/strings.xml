@@ -4720,6 +4720,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, خادم, مرحل, استضافة, مستضيف, نشر, صندوق الوارد, رسائل مباشرة</string>
     <string name="hosting_explainer">استأجر خادمًا صغيرًا بحسابك الخاص لدى شركة استضافة. يجهّزه Amethyst ليكون مرحّلات صندوق الوارد والرسائل المباشرة والمرحّلات الخاصة وخادم ملفاتك، وتدفع للمستضيف مباشرةً.</string>
     <string name="hosting_pick_provider">اختر مستضيفًا</string>
+    <string name="hosting_your_hosts">المضيفون الذين سجّلت الدخول إليهم</string>
+    <string name="hosting_other_hosts">مضيفون آخرون</string>
+    <string name="hosting_offer_loading">جارٍ البحث عن أفضل خطة لك</string>
+    <string name="hosting_offer_failed">تعذّر جلب خططه. انقر لتسجيل الدخول مجددًا.</string>
+    <string name="hosting_offer_none">لا توجد خطة كبيرة بما يكفي</string>
+    <string name="hosting_offer_cheapest">أقل سعر</string>
     <string name="hosting_provider_digitalocean_desc">مناطق حول العالم، بفوترة شهرية من DigitalOcean.</string>
     <string name="hosting_step_account">1. أنشئ حسابًا</string>
     <string name="hosting_step_account_desc">يفتح %1$s في متصفحك. يطلب بريدًا إلكترونيًا وبطاقة دفع. لديك حساب بالفعل؟ تخطَّ هذه الخطوة.</string>

@@ -12397,6 +12397,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, сервер, хостинг, развертывание, входящие, личные сообщения</string>
     <string name="hosting_explainer">Арендуйте небольшой сервер на свой аккаунт у хостинговой компании. Amethyst настроит его как ваши Inbox, DM и приватные relay и ваш файловый сервер, а платите вы напрямую хостингу.</string>
     <string name="hosting_pick_provider">Выберите хостинг</string>
+    <string name="hosting_your_hosts">Хостинги, в которые вы вошли</string>
+    <string name="hosting_other_hosts">Другие хостинги</string>
+    <string name="hosting_offer_loading">Ищем лучший тариф для вас</string>
+    <string name="hosting_offer_failed">Не удалось получить тарифы. Нажмите, чтобы войти снова.</string>
+    <string name="hosting_offer_none">Нет достаточно большого тарифа</string>
+    <string name="hosting_offer_cheapest">Самая низкая цена</string>
     <string name="hosting_provider_digitalocean_desc">Регионы по всему миру, ежемесячная оплата через DigitalOcean.</string>
     <string name="hosting_step_account">1. Создайте аккаунт</string>
     <string name="hosting_step_account_desc">Открывает %1$s в браузере. Там попросят email и платежную карту. Аккаунт уже есть? Пропустите этот шаг.</string>

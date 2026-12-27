@@ -241,9 +241,20 @@ class PersonalServerHosting(
         _work.update { it?.copy(hidden = true) }
     }
 
+    /**
+     * The screen showed how it ended. [step] counts too, not just [work]: the step can end a moment
+     * before [followWork] turns it into an ended work.
+     */
     private fun seeEnd() {
+        val ending =
+            when (val step = _step.value) {
+                is Step.Running, is Step.Failed -> true
+                is Step.Moving -> step.error != null || step.problem != null
+                else -> false
+            }
+        if (ending) endSeen.value = true
         _work.update { work ->
-            if (work != null && work.ended) {
+            if (work != null && (work.ended || ending)) {
                 endSeen.value = true
                 null
             } else {
@@ -455,6 +466,65 @@ class PersonalServerHosting(
         resume(from)
     }
 
+    /**
+     * What a host this device is signed in to suggests for the server, so the host list can
+     * compare them: its [PlanRecommendation] once its plans arrive, [failed] when they didn't.
+     */
+    data class HostOffer(
+        val provider: HostingProvider,
+        val recommendation: PlanRecommendation? = null,
+        val loading: Boolean = false,
+        val failed: Boolean = false,
+        /** The plans the pick came from, which opening the host reuses while they are fresh. */
+        internal val plans: List<HostingPlan> = emptyList(),
+        internal val atMillis: Long = 0,
+    )
+
+    private val _offers = MutableStateFlow<List<HostOffer>>(emptyList())
+
+    /** The hosts this device has a token for, in [providers]' order, each with its pick. */
+    val offers: StateFlow<List<HostOffer>> = _offers.asStateFlow()
+
+    /**
+     * Asks every host this device has a token for, at once, for its plans and picks one for the
+     * server from each, the same pick its plan step would suggest. Answers younger than
+     * [OFFERS_FRESH_MS] stay; a host that fails says so on its row instead of holding up the rest.
+     */
+    suspend fun compareHosts() {
+        val signedIn = providers.mapNotNull { provider -> secrets.token(provider.id, owner)?.let { provider to it } }
+        val now = TimeUtils.nowMillis()
+        val known = _offers.value.associateBy { it.provider.id }
+        _offers.value =
+            signedIn.map { (provider, _) ->
+                known[provider.id]?.takeIf { it.loading || (!it.failed && now - it.atMillis < OFFERS_FRESH_MS) } ?: HostOffer(provider, loading = true)
+            }
+        coroutineScope {
+            signedIn.forEach { (provider, token) ->
+                if (_offers.value.firstOrNull { it.provider.id == provider.id }?.loading != true) return@forEach
+                launch {
+                    val offer =
+                        try {
+                            val plans = provider.plans(token, recipe.minMemoryMb)
+                            HostOffer(provider, PlanRecommendation.of(plans.worthOffering(), zoneId()), plans = plans, atMillis = TimeUtils.nowMillis())
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Plans of ${provider.id} for the comparison failed", e)
+                            HostOffer(provider, failed = true)
+                        }
+                    _offers.update { list -> list.map { if (it.provider.id == provider.id) offer else it } }
+                }
+            }
+        }
+    }
+
+    /** Plans [compareHosts] fetched from [provider] in the last [OFFERS_FRESH_MS], or null. */
+    private fun freshPlans(provider: HostingProvider): List<HostingPlan>? =
+        _offers.value
+            .firstOrNull { it.provider.id == provider.id && !it.loading && !it.failed && TimeUtils.nowMillis() - it.atMillis < OFFERS_FRESH_MS }
+            ?.plans
+            ?.takeIf { it.isNotEmpty() }
+
     /** Checks the token with the host and, when it works, keeps it and lists the plans. */
     suspend fun signIn(
         provider: HostingProvider,
@@ -469,7 +539,7 @@ class PersonalServerHosting(
             // Signing in on a device that follows a server made elsewhere: back to it, now able to destroy it.
             val saved = secrets.deployment(owner)
             if (saved != null && saved.providerId == provider.id && _moving.value == null) return resume(saved)
-            val plans = provider.plans(trimmed, recipe.minMemoryMb)
+            val plans = freshPlans(provider) ?: provider.plans(trimmed, recipe.minMemoryMb)
             val recommendation = PlanRecommendation.of(plans.worthOffering(), zoneId())
             val volumePrice =
                 if (provider.volumes) {
@@ -1116,6 +1186,9 @@ class PersonalServerHosting(
     }
 
     companion object {
+        /** How long [compareHosts]' answers stand: prices and stock don't change by the minute. */
+        const val OFFERS_FRESH_MS = 10 * 60_000L
+
         private const val TAG = "PersonalServerHosting"
 
         /** How many more regions a create tries when the host has no room in the one picked. */
@@ -1137,4 +1210,14 @@ class PersonalServerHosting(
             return host.takeIf { it.isNotEmpty() && HOST.matches(it) && !it.startsWith('.') && !it.startsWith('-') }
         }
     }
+}
+
+/**
+ * The offer with the lowest monthly price, when at least two hosts answered and all in one
+ * currency: Amethyst doesn't convert between currencies, so euros and dollars aren't ranked.
+ */
+fun List<PersonalServerHosting.HostOffer>.cheapest(): PersonalServerHosting.HostOffer? {
+    val priced = filter { it.recommendation != null }
+    if (priced.size < 2 || priced.map { it.recommendation!!.plan.currency }.distinct().size != 1) return null
+    return priced.minBy { it.recommendation!!.plan.monthlyPriceCents }
 }

@@ -12397,6 +12397,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, strežnik, rele, gostovanje, namestitev, nabiralnik, neposredna sporočila</string>
     <string name="hosting_explainer">Najemite majhen strežnik na lastnem računu pri ponudniku gostovanja. Amethyst ga nastavi kot vaše vhodne, DM in zasebne releje ter vaš datotečni strežnik, ponudniku pa plačujete neposredno.</string>
     <string name="hosting_pick_provider">Izberite ponudnika</string>
+    <string name="hosting_your_hosts">Ponudniki, pri katerih ste prijavljeni</string>
+    <string name="hosting_other_hosts">Drugi ponudniki</string>
+    <string name="hosting_offer_loading">Iskanje najboljšega paketa za vas</string>
+    <string name="hosting_offer_failed">Paketov ni bilo mogoče pridobiti. Tapnite za ponovno prijavo.</string>
+    <string name="hosting_offer_none">Noben paket ni dovolj velik</string>
+    <string name="hosting_offer_cheapest">Najnižja cena</string>
     <string name="hosting_provider_digitalocean_desc">Regije po vsem svetu, mesečni obračun pri DigitalOcean.</string>
     <string name="hosting_step_account">1. Ustvarite račun</string>
     <string name="hosting_step_account_desc">V brskalniku odpre %1$s. Zahteva e-poštni naslov in plačilno kartico. Račun že imate? Ta korak preskočite.</string>

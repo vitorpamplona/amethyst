@@ -4075,6 +4075,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, máy chủ, lưu trữ, hộp thư</string>
     <string name="hosting_explainer">Thuê một máy chủ nhỏ trên tài khoản của chính bạn tại một công ty lưu trữ. Amethyst thiết lập nó làm relay hộp thư, DM và riêng tư cùng máy chủ tệp của bạn, và bạn trả tiền trực tiếp cho nhà cung cấp.</string>
     <string name="hosting_pick_provider">Chọn nhà cung cấp</string>
+    <string name="hosting_your_hosts">Các nhà cung cấp bạn đã đăng nhập</string>
+    <string name="hosting_other_hosts">Các nhà cung cấp khác</string>
+    <string name="hosting_offer_loading">Đang tìm gói tốt nhất cho bạn</string>
+    <string name="hosting_offer_failed">Không lấy được các gói. Chạm để đăng nhập lại.</string>
+    <string name="hosting_offer_none">Không có gói nào đủ lớn</string>
+    <string name="hosting_offer_cheapest">Giá thấp nhất</string>
     <string name="hosting_provider_digitalocean_desc">Khu vực trên toàn thế giới, DigitalOcean tính phí hằng tháng.</string>
     <string name="hosting_step_account">1. Tạo tài khoản</string>
     <string name="hosting_step_account_desc">Mở %1$s trong trình duyệt của bạn. Trang này yêu cầu email và thẻ thanh toán. Đã có tài khoản? Bỏ qua bước này.</string>

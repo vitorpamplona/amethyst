@@ -164,7 +164,20 @@ class PersonalServerRenderTest {
 
     private val steps: List<Pair<String, @Composable () -> Unit>> =
         listOf(
-            "pick-provider" to { PickProvider(listOf(FakeProvider, FakeProvider), {}, {}) },
+            "pick-provider" to { PickProvider(listOf(FakeProvider, FakeProvider), emptyList(), {}, {}) },
+            "pick-provider-compare" to {
+                PickProvider(
+                    listOf(FakeProvider),
+                    listOf(
+                        PersonalServerHosting.HostOffer(FakeProvider, PlanRecommendation(plans[0], regions[0], nearYou = true)),
+                        PersonalServerHosting.HostOffer(FakeProvider, PlanRecommendation(plans[3], regions[1], nearYou = false)),
+                        PersonalServerHosting.HostOffer(FakeProvider, loading = true),
+                        PersonalServerHosting.HostOffer(FakeProvider, failed = true),
+                    ),
+                    {},
+                    {},
+                )
+            },
             "connect" to { Connect(Step.Connect(error = PersonalServerHosting.ConnectError.NOT_ANSWERING, detail = host), {}, {}) },
             "sign-in" to { SignIn(Step.SignIn(FakeProvider, error = "Unable to authenticate you"), {}, {}) },
             "pick-plan" to { PickPlan(Step.PickPlan(FakeProvider, HostingAccount("someone@example.com", canCreate = true), plans), {}, {}, { _, _, _ -> }) },

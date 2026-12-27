@@ -11678,6 +11678,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, servidor, relé, alojamiento, proveedor, desplegar, bandeja de entrada, mensaje directo</string>
     <string name="hosting_explainer">Alquila un servidor pequeño con tu propia cuenta en una empresa de alojamiento. Amethyst lo configura como tus relays de bandeja de entrada, de DM y privados y como tu servidor de archivos, y tú le pagas directamente al proveedor.</string>
     <string name="hosting_pick_provider">Elige un proveedor</string>
+    <string name="hosting_your_hosts">Proveedores en los que iniciaste sesión</string>
+    <string name="hosting_other_hosts">Otros proveedores</string>
+    <string name="hosting_offer_loading">Buscando su mejor plan para ti</string>
+    <string name="hosting_offer_failed">No se pudieron obtener sus planes. Toca para volver a iniciar sesión.</string>
+    <string name="hosting_offer_none">Ningún plan es lo bastante grande</string>
+    <string name="hosting_offer_cheapest">Precio más bajo</string>
     <string name="hosting_provider_digitalocean_desc">Regiones en todo el mundo, facturado mensualmente por DigitalOcean.</string>
     <string name="hosting_step_account">1. Crea una cuenta</string>
     <string name="hosting_step_account_desc">Abre %1$s en tu navegador. Te pide un correo electrónico y una tarjeta de pago. ¿Ya tienes una? Omite este paso.</string>

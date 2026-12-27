@@ -4525,6 +4525,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, сервер, хостинг, ретранслятор, вхідні</string>
     <string name="hosting_explainer">Орендуйте невеликий сервер на власному обліковому записі в хостинг-компанії. Amethyst налаштує його як ваші relay-сервери для вхідних, DM і приватних повідомлень та як ваш файловий сервер, а платите ви безпосередньо хостингу.</string>
     <string name="hosting_pick_provider">Виберіть хостинг</string>
+    <string name="hosting_your_hosts">Хостинги, у які ви ввійшли</string>
+    <string name="hosting_other_hosts">Інші хостинги</string>
+    <string name="hosting_offer_loading">Шукаємо найкращий тариф для вас</string>
+    <string name="hosting_offer_failed">Не вдалося отримати тарифи. Торкніться, щоб увійти знову.</string>
+    <string name="hosting_offer_none">Немає досить великого тарифу</string>
+    <string name="hosting_offer_cheapest">Найнижча ціна</string>
     <string name="hosting_provider_digitalocean_desc">Регіони по всьому світу, рахунок щомісяця від DigitalOcean.</string>
     <string name="hosting_step_account">1. Створіть обліковий запис</string>
     <string name="hosting_step_account_desc">Відкриває %1$s у вашому браузері. Там попросять електронну пошту й платіжну картку. Уже маєте обліковий запис? Пропустіть цей крок.</string>

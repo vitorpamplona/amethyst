@@ -4162,6 +4162,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, palvelin, välittäjä, palveluntarjoaja, vuokrapalvelin, käyttöönotto, saapuneet, yksityisviesti</string>
     <string name="hosting_explainer">Vuokraa pieni palvelin omalla tililläsi hosting-yritykseltä. Amethyst määrittää sen saapuneiden, DM- ja yksityisiksi relay-palvelimiksesi sekä tiedostopalvelimeksesi, ja maksat palveluntarjoajalle suoraan.</string>
     <string name="hosting_pick_provider">Valitse palveluntarjoaja</string>
+    <string name="hosting_your_hosts">Palveluntarjoajat, joihin olet kirjautunut</string>
+    <string name="hosting_other_hosts">Muut palveluntarjoajat</string>
+    <string name="hosting_offer_loading">Etsitään sen parasta pakettia sinulle</string>
+    <string name="hosting_offer_failed">Sen paketteja ei saatu. Kirjaudu uudelleen napauttamalla.</string>
+    <string name="hosting_offer_none">Mikään paketti ei ole tarpeeksi suuri</string>
+    <string name="hosting_offer_cheapest">Halvin hinta</string>
     <string name="hosting_provider_digitalocean_desc">Alueita ympäri maailmaa, DigitalOcean laskuttaa kuukausittain.</string>
     <string name="hosting_step_account">1. Luo tili</string>
     <string name="hosting_step_account_desc">Avaa %1$s selaimessasi. Se pyytää sähköpostiosoitetta ja maksukorttia. Onko sinulla jo tili? Ohita tämä.</string>

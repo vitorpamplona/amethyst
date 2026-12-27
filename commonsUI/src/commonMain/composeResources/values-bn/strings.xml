@@ -4166,6 +4166,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, সার্ভার, রিলে, হোস্টিং, হোস্ট, ইনবক্স, সরাসরি বার্তা</string>
     <string name="hosting_explainer">একটি হোস্টিং কোম্পানিতে আপনার নিজের অ্যাকাউন্টে একটি ছোট সার্ভার ভাড়া নিন। Amethyst এটিকে আপনার ইনবক্স, DM ও প্রাইভেট relay এবং আপনার ফাইল সার্ভার হিসেবে সেট আপ করে, আর আপনি সরাসরি হোস্টকে অর্থ দেন।</string>
     <string name="hosting_pick_provider">একটি হোস্ট বেছে নিন</string>
+    <string name="hosting_your_hosts">যেসব হোস্টে আপনি সাইন ইন করেছেন</string>
+    <string name="hosting_other_hosts">অন্যান্য হোস্ট</string>
+    <string name="hosting_offer_loading">আপনার জন্য সেরা প্ল্যান খোঁজা হচ্ছে</string>
+    <string name="hosting_offer_failed">এর প্ল্যানগুলো পাওয়া যায়নি। আবার সাইন ইন করতে ট্যাপ করুন।</string>
+    <string name="hosting_offer_none">যথেষ্ট বড় কোনো প্ল্যান নেই</string>
+    <string name="hosting_offer_cheapest">সর্বনিম্ন দাম</string>
     <string name="hosting_provider_digitalocean_desc">বিশ্বজুড়ে অঞ্চল, DigitalOcean মাসিক বিল করে।</string>
     <string name="hosting_step_account">১. একটি অ্যাকাউন্ট তৈরি করুন</string>
     <string name="hosting_step_account_desc">আপনার ব্রাউজারে %1$s খোলে। এটি একটি ইমেল ও একটি পেমেন্ট কার্ড চায়। আগে থেকেই অ্যাকাউন্ট আছে? এই ধাপটি বাদ দিন।</string>

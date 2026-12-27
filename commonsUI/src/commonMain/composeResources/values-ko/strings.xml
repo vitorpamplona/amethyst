@@ -4025,6 +4025,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, 서버, 릴레이, 호스트, 호스팅, 배포, 인박스, 다이렉트 메시지</string>
     <string name="hosting_explainer">호스팅 회사에서 본인 계정으로 작은 서버를 임대하세요. Amethyst가 이를 인박스, DM, 비공개 relay 및 파일 서버로 설정하며, 비용은 호스트에 직접 지불합니다.</string>
     <string name="hosting_pick_provider">호스트 선택</string>
+    <string name="hosting_your_hosts">로그인한 호스트</string>
+    <string name="hosting_other_hosts">다른 호스트</string>
+    <string name="hosting_offer_loading">가장 알맞은 요금제를 찾는 중</string>
+    <string name="hosting_offer_failed">요금제를 가져오지 못했습니다. 눌러서 다시 로그인하세요.</string>
+    <string name="hosting_offer_none">충분히 큰 요금제가 없습니다</string>
+    <string name="hosting_offer_cheapest">최저가</string>
     <string name="hosting_provider_digitalocean_desc">전 세계 리전, DigitalOcean에서 매월 청구합니다.</string>
     <string name="hosting_step_account">1. 계정 만들기</string>
     <string name="hosting_step_account_desc">브라우저에서 %1$s을(를) 엽니다. 이메일과 결제 카드를 요청합니다. 이미 계정이 있다면 이 단계를 건너뛰세요.</string>

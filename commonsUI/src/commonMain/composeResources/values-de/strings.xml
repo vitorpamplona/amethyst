@@ -12612,6 +12612,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, hoster, mietserver, bereitstellen, posteingang, direktnachricht</string>
     <string name="hosting_explainer">Miete einen kleinen Server mit deinem eigenen Konto bei einem Hosting-Anbieter. Amethyst richtet ihn als deine Inbox-, DM- und privaten Relays sowie als deinen Dateiserver ein, und du bezahlst den Anbieter direkt.</string>
     <string name="hosting_pick_provider">Wähle einen Anbieter</string>
+    <string name="hosting_your_hosts">Hosts, bei denen du angemeldet bist</string>
+    <string name="hosting_other_hosts">Andere Hosts</string>
+    <string name="hosting_offer_loading">Sucht den besten Tarif für dich</string>
+    <string name="hosting_offer_failed">Seine Tarife kamen nicht an. Tippe, um dich erneut anzumelden.</string>
+    <string name="hosting_offer_none">Kein Tarif ist groß genug</string>
+    <string name="hosting_offer_cheapest">Günstigster Preis</string>
     <string name="hosting_provider_digitalocean_desc">Regionen weltweit, monatliche Abrechnung durch DigitalOcean.</string>
     <string name="hosting_step_account">1. Konto erstellen</string>
     <string name="hosting_step_account_desc">Öffnet %1$s in deinem Browser. Dort werden eine E-Mail-Adresse und eine Zahlungskarte verlangt. Du hast schon ein Konto? Überspringe diesen Schritt.</string>

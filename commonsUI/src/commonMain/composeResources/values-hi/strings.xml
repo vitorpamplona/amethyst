@@ -11459,6 +11459,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, सर्वर, प्रसारसंगणक, पुनःप्रसारक, होस्टिंग, आतिथेय, आगतपेटिका, सीधासन्देश</string>
     <string name="hosting_explainer">किसी आतिथ्य संस्था पर अपनी स्वयं की लेखा में एक छोटा प्रसारसंगणक किराये पर लें। Amethyst इसे आपके आगतपेटिका, सीधासन्देश और निजी पुनःप्रसारक तथा आपके फ़ाइल प्रसारसंगणक के रूप में स्थापित करता है, और आप आतिथेय को सीधे भुगतान करते हैं।</string>
     <string name="hosting_pick_provider">एक आतिथेय चुनें</string>
+    <string name="hosting_your_hosts">वे होस्ट जिनमें आपने साइन इन किया है</string>
+    <string name="hosting_other_hosts">अन्य होस्ट</string>
+    <string name="hosting_offer_loading">आपके लिए उसका सबसे अच्छा प्लान खोजा जा रहा है</string>
+    <string name="hosting_offer_failed">उसके प्लान नहीं मिल सके। फिर से साइन इन करने के लिए टैप करें।</string>
+    <string name="hosting_offer_none">कोई प्लान पर्याप्त बड़ा नहीं</string>
+    <string name="hosting_offer_cheapest">सबसे कम कीमत</string>
     <string name="hosting_provider_digitalocean_desc">विश्व भर के क्षेत्र, DigitalOcean द्वारा मासिक देयक।</string>
     <string name="hosting_step_account">1. एक लेखा बनाएँ</string>
     <string name="hosting_step_account_desc">आपके जालवीक्षक में %1$s खोलता है। यह एक ईमेल और एक भुगतान पत्रक माँगता है। पहले से लेखा है? यह चरण छोड दें।</string>

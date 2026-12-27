@@ -4280,6 +4280,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, postavljanje, prijemno sanduče, direktne poruke</string>
     <string name="hosting_explainer">Iznajmite mali server na sopstvenom nalogu kod hosting kompanije. Amethyst ga podešava kao vaše inbox, DM i privatne relay-e i vaš server za fajlove, a hostu plaćate direktno.</string>
     <string name="hosting_pick_provider">Izaberite hosta</string>
+    <string name="hosting_your_hosts">Хостови на које си пријављен</string>
+    <string name="hosting_other_hosts">Други хостови</string>
+    <string name="hosting_offer_loading">Тражимо најбољи план за тебе</string>
+    <string name="hosting_offer_failed">Нисмо добили његове планове. Додирни да се поново пријавиш.</string>
+    <string name="hosting_offer_none">Ниједан план није довољно велик</string>
+    <string name="hosting_offer_cheapest">Најнижа цена</string>
     <string name="hosting_provider_digitalocean_desc">Regioni širom sveta, mesečna naplata preko DigitalOcean-a.</string>
     <string name="hosting_step_account">1. Napravite nalog</string>
     <string name="hosting_step_account_desc">Otvara %1$s u vašem pregledaču. Traži email i platnu karticu. Već imate nalog? Preskočite ovo.</string>

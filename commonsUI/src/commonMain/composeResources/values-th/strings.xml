@@ -4102,6 +4102,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, เซิร์ฟเวอร์, รีเลย์, โฮสต์, โฮสติ้ง, กล่องข้อความ</string>
     <string name="hosting_explainer">เช่าเซิร์ฟเวอร์ขนาดเล็กด้วยบัญชีของคุณเองที่บริษัทโฮสติ้ง Amethyst จะตั้งค่าให้เป็นรีเลย์กล่องขาเข้า รีเลย์ DM และรีเลย์ส่วนตัวของคุณ รวมถึงเซิร์ฟเวอร์ไฟล์ของคุณ และคุณชำระเงินให้โฮสต์โดยตรง</string>
     <string name="hosting_pick_provider">เลือกโฮสต์</string>
+    <string name="hosting_your_hosts">โฮสต์ที่คุณลงชื่อเข้าใช้แล้ว</string>
+    <string name="hosting_other_hosts">โฮสต์อื่น</string>
+    <string name="hosting_offer_loading">กำลังหาแผนที่ดีที่สุดสำหรับคุณ</string>
+    <string name="hosting_offer_failed">ดึงแผนของโฮสต์นี้ไม่ได้ แตะเพื่อลงชื่อเข้าใช้อีกครั้ง</string>
+    <string name="hosting_offer_none">ไม่มีแผนที่ใหญ่พอ</string>
+    <string name="hosting_offer_cheapest">ราคาต่ำสุด</string>
     <string name="hosting_provider_digitalocean_desc">มีภูมิภาคทั่วโลก เรียกเก็บเงินรายเดือนโดย DigitalOcean</string>
     <string name="hosting_step_account">1. สร้างบัญชี</string>
     <string name="hosting_step_account_desc">เปิด %1$s ในเบราว์เซอร์ของคุณ ระบบจะขออีเมลและบัตรชำระเงิน มีบัญชีอยู่แล้ว? ข้ามขั้นตอนนี้ได้</string>

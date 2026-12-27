@@ -12397,6 +12397,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, serwer, transmiter, wdrożenie, skrzynka odbiorcza, wiadomości prywatne</string>
     <string name="hosting_explainer">Wynajmij mały serwer na własnym koncie w firmie hostingowej. Amethyst skonfiguruje go jako Twoje transmitery skrzynki odbiorczej, DM i prywatne oraz serwer plików, a Ty płacisz bezpośrednio dostawcy.</string>
     <string name="hosting_pick_provider">Wybierz dostawcę</string>
+    <string name="hosting_your_hosts">Dostawcy, u których jesteś zalogowany</string>
+    <string name="hosting_other_hosts">Inni dostawcy</string>
+    <string name="hosting_offer_loading">Szukam najlepszego planu dla ciebie</string>
+    <string name="hosting_offer_failed">Nie udało się pobrać planów. Dotknij, aby zalogować się ponownie.</string>
+    <string name="hosting_offer_none">Żaden plan nie jest wystarczająco duży</string>
+    <string name="hosting_offer_cheapest">Najniższa cena</string>
     <string name="hosting_provider_digitalocean_desc">Regiony na całym świecie, rozliczane co miesiąc przez DigitalOcean.</string>
     <string name="hosting_step_account">1. Utwórz konto</string>
     <string name="hosting_step_account_desc">Otwiera %1$s w przeglądarce. Strona poprosi o e-mail i kartę płatniczą. Masz już konto? Pomiń ten krok.</string>

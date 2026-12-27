@@ -4257,6 +4257,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, sunucu, barındırma, gelen kutusu</string>
     <string name="hosting_explainer">Bir barındırma şirketinde kendi hesabınızla küçük bir sunucu kiralayın. Amethyst onu gelen kutusu, DM ve özel relay'leriniz ile dosya sunucunuz olarak kurar; ücreti doğrudan barındırma sağlayıcısına ödersiniz.</string>
     <string name="hosting_pick_provider">Bir barındırma sağlayıcısı seçin</string>
+    <string name="hosting_your_hosts">Giriş yaptığın sağlayıcılar</string>
+    <string name="hosting_other_hosts">Diğer sağlayıcılar</string>
+    <string name="hosting_offer_loading">Senin için en iyi paket aranıyor</string>
+    <string name="hosting_offer_failed">Paketleri alınamadı. Yeniden giriş yapmak için dokun.</string>
+    <string name="hosting_offer_none">Yeterince büyük paket yok</string>
+    <string name="hosting_offer_cheapest">En düşük fiyat</string>
     <string name="hosting_provider_digitalocean_desc">Dünya genelinde bölgeler, DigitalOcean tarafından aylık faturalandırılır.</string>
     <string name="hosting_step_account">1. Hesap oluşturun</string>
     <string name="hosting_step_account_desc">%1$s sitesini tarayıcınızda açar. Bir e-posta adresi ve ödeme kartı ister. Zaten hesabınız var mı? Bu adımı atlayın.</string>

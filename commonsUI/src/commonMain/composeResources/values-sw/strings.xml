@@ -4162,6 +4162,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, seva, mwenyeji, upangishaji, sanduku la ndani</string>
     <string name="hosting_explainer">Kodisha seva ndogo kwenye akaunti yako mwenyewe katika kampuni ya upangishaji. Amethyst huiweka kama relay zako za sanduku la ndani, DM na za kibinafsi na seva yako ya faili, na unamlipa mwenyeji moja kwa moja.</string>
     <string name="hosting_pick_provider">Chagua mwenyeji</string>
+    <string name="hosting_your_hosts">Wapangishaji ulioingia</string>
+    <string name="hosting_other_hosts">Wapangishaji wengine</string>
+    <string name="hosting_offer_loading">Inatafuta mpango wake bora kwako</string>
+    <string name="hosting_offer_failed">Haikuweza kupata mipango yake. Gusa kuingia tena.</string>
+    <string name="hosting_offer_none">Hakuna mpango mkubwa wa kutosha</string>
+    <string name="hosting_offer_cheapest">Bei ya chini zaidi</string>
     <string name="hosting_provider_digitalocean_desc">Maeneo duniani kote, hutozwa kila mwezi na DigitalOcean.</string>
     <string name="hosting_step_account">1. Unda akaunti</string>
     <string name="hosting_step_account_desc">Inafungua %1$s kwenye kivinjari chako. Inaomba barua pepe na kadi ya malipo. Tayari una akaunti? Ruka hatua hii.</string>

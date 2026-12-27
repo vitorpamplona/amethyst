@@ -11459,6 +11459,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, uitrollen, privéberichten, directe berichten</string>
     <string name="hosting_explainer">Huur een kleine server op je eigen account bij een hostingbedrijf. Amethyst richt die in als je inbox-, DM- en privérelays en je bestandsserver, en je betaalt de host rechtstreeks.</string>
     <string name="hosting_pick_provider">Kies een host</string>
+    <string name="hosting_your_hosts">Hosts waarbij je bent ingelogd</string>
+    <string name="hosting_other_hosts">Andere hosts</string>
+    <string name="hosting_offer_loading">Zoekt het beste abonnement voor je</string>
+    <string name="hosting_offer_failed">Kon de abonnementen niet ophalen. Tik om opnieuw in te loggen.</string>
+    <string name="hosting_offer_none">Geen abonnement is groot genoeg</string>
+    <string name="hosting_offer_cheapest">Laagste prijs</string>
     <string name="hosting_provider_digitalocean_desc">Regio's wereldwijd, maandelijks gefactureerd door DigitalOcean.</string>
     <string name="hosting_step_account">1. Maak een account aan</string>
     <string name="hosting_step_account_desc">Opent %1$s in je browser. Er wordt om een e-mailadres en een betaalkaart gevraagd. Heb je er al een? Sla dit over.</string>

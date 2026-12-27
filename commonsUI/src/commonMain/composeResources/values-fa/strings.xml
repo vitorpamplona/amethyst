@@ -4243,6 +4243,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, سرور, رله, میزبانی, میزبان, استقرار, صندوق ورودی, پیام خصوصی</string>
     <string name="hosting_explainer">یک سرور کوچک را با حساب خودتان از یک شرکت میزبانی اجاره کنید. Amethyst آن را به‌عنوان relay های Inbox، DM و خصوصی و سرور فایل شما راه‌اندازی می‌کند و شما مستقیماً به میزبان پرداخت می‌کنید.</string>
     <string name="hosting_pick_provider">یک میزبان انتخاب کنید</string>
+    <string name="hosting_your_hosts">میزبان‌هایی که وارد آن‌ها شده‌اید</string>
+    <string name="hosting_other_hosts">میزبان‌های دیگر</string>
+    <string name="hosting_offer_loading">در حال یافتن بهترین طرح آن برای شما</string>
+    <string name="hosting_offer_failed">طرح‌هایش دریافت نشد. برای ورود دوباره ضربه بزنید.</string>
+    <string name="hosting_offer_none">هیچ طرحی به اندازه کافی بزرگ نیست</string>
+    <string name="hosting_offer_cheapest">کمترین قیمت</string>
     <string name="hosting_provider_digitalocean_desc">مناطق در سراسر جهان، با صورت‌حساب ماهانه از DigitalOcean.</string>
     <string name="hosting_step_account">۱. یک حساب بسازید</string>
     <string name="hosting_step_account_desc">%1$s را در مرورگر شما باز می‌کند. یک ایمیل و یک کارت پرداخت می‌خواهد. از قبل حساب دارید؟ این مرحله را رد کنید.</string>

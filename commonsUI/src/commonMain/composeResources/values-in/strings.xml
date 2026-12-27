@@ -4116,6 +4116,12 @@
     <string name="hosting_search_keywords">server, relay, blossom, host, hosting, vps, deploy, digitalocean, inbox, dm, peladen, kotak masuk, pesan langsung, sewa server</string>
     <string name="hosting_explainer">Sewa server kecil dengan akun Anda sendiri di perusahaan hosting. Amethyst menyiapkannya sebagai relay kotak masuk, DM, dan pribadi Anda serta server file Anda, dan Anda membayar host secara langsung.</string>
     <string name="hosting_pick_provider">Pilih host</string>
+    <string name="hosting_your_hosts">Host tempat Anda masuk</string>
+    <string name="hosting_other_hosts">Host lain</string>
+    <string name="hosting_offer_loading">Mencari paket terbaiknya untuk Anda</string>
+    <string name="hosting_offer_failed">Paketnya tidak dapat diambil. Ketuk untuk masuk lagi.</string>
+    <string name="hosting_offer_none">Tidak ada paket yang cukup besar</string>
+    <string name="hosting_offer_cheapest">Harga terendah</string>
     <string name="hosting_provider_digitalocean_desc">Wilayah di seluruh dunia, ditagih bulanan oleh DigitalOcean.</string>
     <string name="hosting_step_account">1. Buat akun</string>
     <string name="hosting_step_account_desc">Membuka %1$s di browser Anda. Situs ini meminta email dan kartu pembayaran. Sudah punya akun? Lewati langkah ini.</string>
