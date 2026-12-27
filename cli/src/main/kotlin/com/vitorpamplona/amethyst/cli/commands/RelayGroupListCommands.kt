@@ -208,7 +208,7 @@ internal object RelayGroupListCommands {
     /**
      * The group's admins: read now, or as last seen when its relay stopped answering, which is when a
      * move matters most. Ids such as `_` are used on many relays and anyone can sign a 39001, so a
-     * stored one counts only by the key the relay says is its own; without that they are not known.
+     * stored one counts only by the key the relay says, or last said, is its own; without that they are not known.
      */
     private suspend fun adminsOf(
         ctx: Context,
@@ -217,7 +217,7 @@ internal object RelayGroupListCommands {
     ): Set<HexKey> {
         val current = state.admins.mapTo(HashSet<HexKey>()) { it.pubKey }
         if (current.isNotEmpty() || state.answered) return current
-        val relayKey = ctx.relayInfo(groupId.relayUrl)?.self ?: return emptySet()
+        val relayKey = ctx.relayInfo(groupId.relayUrl)?.self ?: ctx.state.groupRelayKeys[groupId.relayUrl.url] ?: return emptySet()
         return ctx.store
             .query<GroupAdminsEvent>(Filter(kinds = listOf(GroupAdminsEvent.KIND), authors = listOf(relayKey), tags = mapOf("d" to listOf(groupId.id))))
             .maxByOrNull { it.createdAt }

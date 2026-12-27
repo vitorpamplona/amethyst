@@ -181,6 +181,7 @@ internal object RelayGroupSupport {
     ): GroupState {
         val relay = groupId.relayUrl
         val info = ctx.relayInfo(relay)
+        info?.self?.let { ctx.state.groupRelayKeys[relay.url] = it }
         val relaySigned = relaySignedFilter(info)
         BuzzRelayDialect.looksLikeBuzzRelay(relay, info)
         val filter =
