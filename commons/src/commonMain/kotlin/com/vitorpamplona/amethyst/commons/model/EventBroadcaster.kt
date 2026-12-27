@@ -159,7 +159,7 @@ class EventBroadcaster(
      * Throws [UserNoticeException] ([NoteActionNotice.GroupHostUnknown]) when [event], or the
      * [targets] it acts on, belongs to a NIP-29 group and [relays] is empty: no host relay is known,
      * so publishing would reach no one while the cache shows the action as done. Throws
-     * [NoteActionNotice.GroupHostRefusesKind] when every host chosen is known to refuse [event]'s
+     * [NoteActionNotice.GroupHostRefusesKind] when a host chosen is known to refuse [event]'s
      * kind (a repost to Buzz). Callers check before they consume the event, so a refused action
      * leaves nothing behind.
      */
@@ -173,7 +173,7 @@ class EventBroadcaster(
             throw UserNoticeException(NoteActionNotice.GroupHostUnknown)
         }
         if (event != null && planner.isRefusedByGroupHost(relays, event)) {
-            Log.e("EventBroadcaster") { "Refused a NIP-29 group event of kind ${event.kind}: every host of the group refuses that kind" }
+            Log.e("EventBroadcaster") { "Refused a NIP-29 group event of kind ${event.kind}: a host of the group refuses that kind" }
             throw UserNoticeException(NoteActionNotice.GroupHostRefusesKind(event.kind))
         }
     }

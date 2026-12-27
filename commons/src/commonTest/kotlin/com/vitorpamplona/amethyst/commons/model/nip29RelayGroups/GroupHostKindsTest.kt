@@ -47,9 +47,10 @@ class GroupHostKindsTest {
     fun anUnknownHostTakesEverything() {
         BuzzRelayDialect.mark(buzz)
         assertFalse(GroupHostKinds.refuses(geode, 16))
-        assertFalse(GroupHostKinds.allRefuse(setOf(buzz, geode), 16), "geode still takes it")
-        assertTrue(GroupHostKinds.allRefuse(setOf(buzz), 16))
-        assertFalse(GroupHostKinds.allRefuse(emptySet(), 16), "no host is not a refusal: that is GroupHostUnknown")
+        assertFalse(GroupHostKinds.anyRefuses(setOf(geode), 16))
+        assertTrue(GroupHostKinds.anyRefuses(setOf(buzz), 16))
+        assertTrue(GroupHostKinds.anyRefuses(setOf(buzz, geode), 16), "a stray copy on geode doesn't make a Buzz channel take reposts")
+        assertFalse(GroupHostKinds.anyRefuses(emptySet(), 16), "no host is not a refusal: that is GroupHostUnknown")
     }
 
     @Test

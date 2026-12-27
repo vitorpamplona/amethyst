@@ -141,8 +141,8 @@ sealed interface NoteActionNotice : UserNotice {
     data object GroupHostUnknown : NoteActionNotice
 
     /**
-     * A repost or other event into a NIP-29 group was refused: every known host of the group
-     * refuses events of [kind] (a Buzz relay takes no repost, kind 6 or 16), so it could land nowhere.
+     * A repost or other event into a NIP-29 group was refused: the group's host refuses events of
+     * [kind] (a Buzz relay takes no repost, kind 6 or 16).
      */
     data class GroupHostRefusesKind(
         val kind: Int,

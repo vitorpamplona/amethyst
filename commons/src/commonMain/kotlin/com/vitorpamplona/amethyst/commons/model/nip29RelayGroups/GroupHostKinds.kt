@@ -49,11 +49,16 @@ object GroupHostKinds {
         kind: Int,
     ): Boolean = kind in BUZZ_REFUSED && BuzzRelayDialect.isBuzz(host)
 
-    /** Whether there is a host in [hosts] and each one is known to refuse [kind]: an event of that kind would land nowhere. */
-    fun allRefuse(
+    /**
+     * Whether a host in [hosts] is known to refuse [kind]. One is enough: a group lives on its host,
+     * and the other "hosts" of a Buzz channel are relays a member's client copied its messages to
+     * (an outbox that lists the Buzz relay and a plain one). Sending there would put the event where
+     * the channel's members never look, while the channel itself refuses it.
+     */
+    fun anyRefuses(
         hosts: Collection<NormalizedRelayUrl>,
         kind: Int,
-    ): Boolean = hosts.isNotEmpty() && hosts.all { refuses(it, kind) }
+    ): Boolean = hosts.any { refuses(it, kind) }
 
     /** The kind of a repost of an event of [targetKind]: kind 6 for a text note, kind 16 for anything else (NIP-18). */
     fun repostKindFor(targetKind: Int): Int = if (targetKind == TextNoteEvent.KIND) RepostEvent.KIND else GenericRepostEvent.KIND

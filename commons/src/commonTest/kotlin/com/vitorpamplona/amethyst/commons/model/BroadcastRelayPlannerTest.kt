@@ -516,8 +516,10 @@ class BroadcastRelayPlannerTest {
                 assertTrue(planner.isRefusedByGroupHost(relays, repost), "the broadcaster refuses it with a notice")
                 val like = me.sign(ReactionEvent.build("+", EventHintBundle<Event>(groupNote.event!!)) { hTag(groupIdHex) })
                 assertFalse(planner.isRefusedByGroupHost(relays, like), "Buzz takes reactions")
-                // A host that also takes reposts keeps the repost possible.
-                assertFalse(planner.isRefusedByGroupHost(relays + relay("other-host"), repost))
+                // A stray copy of the channel on a plain relay (a member's outbox) changes nothing.
+                assertTrue(planner.isRefusedByGroupHost(relays + relay("other-host"), repost))
+                cache.getOrCreateRelayGroupChannel(GroupId(groupIdHex, relay("stray-copy")))
+                assertFalse(planner.canRepost(groupNote), "the stray host doesn't make it repostable")
             } finally {
                 BuzzRelayDialect.clearForTesting()
             }
