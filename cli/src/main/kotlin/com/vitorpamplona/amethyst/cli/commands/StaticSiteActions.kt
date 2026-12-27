@@ -24,11 +24,9 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.commons.service.upload.BlossomAuth
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
-import kotlinx.coroutines.CancellationException
 
 /** The verbs `amy nsite` and `amy napplet` share beyond fetching and publishing: browse, unpublish and snapshot. */
 internal object StaticSiteActions {
@@ -94,7 +92,9 @@ internal object StaticSiteActions {
 
     /**
      * `unpublish [--d ID] [--delete-blobs] --yes`: takes the account's own manifest down (NIP-09),
-     * and with `--delete-blobs` its files too, except those another of its manifests still serves.
+     * and with `--delete-blobs` its files too, except those another of its sites, napplets or
+     * snapshots still serves. The files go last, once a relay took the deletion, so a refused one
+     * leaves a site that still works.
      */
     suspend fun unpublish(
         dataDir: DataDir,
@@ -116,45 +116,39 @@ internal object StaticSiteActions {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val me = ctx.identity.pubKeyHex
-            val manifests = StaticSiteManifests.all(ctx, me, kinds, options)
+            val target = StaticSiteManifests.Target(ctx.identity.pubKeyHex, identifier, null, emptySet())
             val event =
-                manifests.firstOrNull { if (identifier == null) it.kind == kinds.root else it.kind == kinds.named && StaticSiteManifests.dTag(it) == identifier }
+                StaticSiteManifests.find(ctx, target, kinds, options)
                     ?: return Output.error("not_found", "you have no such manifest on the relays asked", mapOf("d" to identifier))
+            val fields = mapOf("d" to identifier, "title" to title(event))
+            if (!deleteBlobs) return DeleteCommand.deleteOwn(ctx, event, options.relays, fields)
 
-            val code = DeleteCommand.deleteOwn(ctx, event, options.relays, mapOf("d" to identifier, "title" to title(event)) + if (deleteBlobs) deleteFiles(ctx, event, manifests, options, filesOf, serversOf) else emptyMap())
-            return code
+            val used = StaticSiteManifests.blobsInUse(ctx, event, options)
+            if (used.unread.isNotEmpty()) {
+                return Output.error(
+                    "incomplete",
+                    "not every relay said which files your other sites use, so nothing was deleted: try again, name the relays with --relay, or leave --delete-blobs out",
+                    mapOf("unread_relays" to used.unread.map { (relay, why) -> mapOf("relay" to relay.url, "reason" to why) }),
+                )
+            }
+            val (kept, gone) = filesOf(event).distinct().partition { it in used.hashes }
+            val servers = StaticSiteManifests.servers(ctx, event.pubKey, serversOf(event), options)
+            return DeleteCommand.deleteOwn(ctx, event, options.relays, fields, after = { deleteFiles(ctx, gone, kept, servers) })
         }
     }
 
     private suspend fun deleteFiles(
         ctx: Context,
-        event: Event,
-        manifests: List<Event>,
-        options: StaticSiteManifests.Options,
-        filesOf: (Event) -> List<String>,
-        serversOf: (Event) -> List<String>,
+        gone: List<String>,
+        kept: List<String>,
+        servers: List<String>,
     ): Map<String, Any?> {
-        val inUse = manifests.filter { it.id != event.id }.flatMapTo(HashSet(), filesOf)
-        val (kept, gone) = filesOf(event).distinct().partition { it in inUse }
-        val servers = StaticSiteManifests.servers(ctx, event.pubKey, serversOf(event), options)
-        val failed = mutableListOf<Map<String, Any?>>()
-        var deleted = 0
-        for (hash in gone) {
-            for (server in servers) {
-                val auth = BlossomAuth.createDeleteAuth(hash, "Delete blob", ctx.signer, servers = listOf(server))
-                val error =
-                    try {
-                        if (ctx.blossom.delete(hash, server, auth)) null else "refused, or not held"
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        e.message ?: "unreachable"
-                    }
-                if (error == null) deleted++ else failed += mapOf("sha256" to hash, "server" to server, "error" to error)
-            }
-        }
-        return mapOf("blobs_deleted" to deleted, "blobs_kept" to kept, "blob_failures" to failed)
+        val (deleted, failed) = BlossomDeletes.delete(ctx, gone, servers).partition { it.error == null }
+        return mapOf(
+            "blobs_deleted" to deleted.size,
+            "blobs_kept" to kept,
+            "blob_failures" to failed.map { mapOf("sha256" to it.hash, "server" to it.server, "error" to it.error) },
+        )
     }
 
     /**

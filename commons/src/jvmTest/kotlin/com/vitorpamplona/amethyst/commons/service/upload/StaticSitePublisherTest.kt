@@ -57,4 +57,25 @@ class StaticSitePublisherTest {
             root.deleteRecursively()
         }
     }
+
+    @Test
+    fun hiddenFilesAreLeftOutAndNamed() {
+        val root = createTempDirectory("nsite").toFile()
+        try {
+            for (path in listOf("index.html", ".env", ".git/config", ".git/refs/main", ".well-known/nostr.json", "a/.DS_Store", "a/b.js")) {
+                File(root, path).apply { parentFile.mkdirs() }.writeText(path)
+            }
+            val tree = StaticSitePublisher.tree(root)
+            assertEquals(listOf("/.well-known/nostr.json", "/a/b.js", "/index.html"), StaticSitePublisher.hashTree(tree).map { it.path })
+            assertEquals(listOf("/.env", "/.git/", "/a/.DS_Store"), tree.skipped)
+
+            val all = StaticSitePublisher.tree(root, includeHidden = true)
+            assertEquals(7, all.files.size)
+            assertEquals(emptyList(), all.skipped)
+            // One named outright is meant.
+            assertEquals(1, StaticSitePublisher.tree(File(root, ".env")).files.size)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
 }

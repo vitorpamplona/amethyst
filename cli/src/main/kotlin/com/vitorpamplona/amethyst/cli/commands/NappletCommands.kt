@@ -56,7 +56,8 @@ object NappletCommands {
         |        [--optional theme,…] [--archetypes feed,…]              capability tags the shell gates on
         |        [--intents "napplet:feed/edit filters relays"] [--dry-run]
         |  napplet unpublish [--d ID] [--delete-blobs] delete your napplet's manifest, and with
-        |        --yes [--relay …]                       --delete-blobs its file unless another uses it
+        |        --yes [--relay …]                       --delete-blobs its file unless another site,
+        |                                                napplet or snapshot of yours uses it
         |  napplet snapshot [--d ID] [--relay …]       pin your napplet's current version (kind:5129)
         |  napplet serve AUTHOR [--d ID] [--port N]    fetch + artifact-verify the manifest and serve
         |        [--snapshot EVENT-ID] [--server …]      its static content over local HTTP (the
