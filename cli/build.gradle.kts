@@ -117,6 +117,9 @@ configurations.named("runtimeClasspath") {
     exclude(group = "org.jetbrains.compose.animation")
 }
 
+/** Said on stderr: the JVM's own messages go to stdout by default, which is the result's. */
+val exitWhenOutOfMemory = listOf("-XX:+ExitOnOutOfMemoryError", "-XX:+DisplayVMOutputToStderr")
+
 application {
     mainClass.set("com.vitorpamplona.amethyst.cli.MainKt")
     applicationName = "amy"
@@ -125,9 +128,12 @@ application {
     // upload (see commons/.../service/upload/ImageReencoder.kt). Belt-and-
     // braces with the runtime System.setProperty in Main.kt.
     //
+    // Out of memory, amy ends with exit code 3 and a line on stderr. A JVM that goes on after losing a
+    // thread to it can hang without an answer, and not even react to SIGTERM.
+    //
     // secp256k1 and SQLite load native libraries, which JDK 24+ reports in four WARNING lines on
     // stderr, where --json promises one JSON object. JDK 21 takes this flag too.
-    applicationDefaultJvmArgs = listOf("-Djava.awt.headless=true", "--enable-native-access=ALL-UNNAMED")
+    applicationDefaultJvmArgs = listOf("-Djava.awt.headless=true", "--enable-native-access=ALL-UNNAMED") + exitWhenOutOfMemory
 }
 
 // The shell parts the launchers share: the installDist script, the release image's and /usr/bin/amy of
@@ -260,7 +266,7 @@ val bundledJvmOptions =
         "-Djava.awt.headless=true",
         "--enable-native-access=ALL-UNNAMED",
         "--sun-misc-unsafe-memory-access=allow",
-    )
+    ) + exitWhenOutOfMemory
 
 /**
  * How the image runs with its AOT cache. The cache may hold no machine code, which could be for another
