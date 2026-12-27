@@ -60,8 +60,9 @@ class LogoffCommandTest {
         home: File,
         body: suspend (IEventStore) -> Unit,
     ) = runBlocking {
-        val shared = DataDir.sharedEventsDbFile(home).apply { parentFile.mkdirs() }
-        listOf(EventStore(dbName = shared.absolutePath, relay = null), FsEventStore(root = Path(DataDir.sharedEventsDir(home).absolutePath)))
+        val root = File(home, ".amy")
+        val shared = DataDir.sharedEventsDbFile(root).apply { parentFile.mkdirs() }
+        listOf(EventStore(dbName = shared.absolutePath, relay = null), FsEventStore(root = Path(DataDir.sharedEventsDir(root).absolutePath)))
             .forEach { store ->
                 try {
                     body(store)
