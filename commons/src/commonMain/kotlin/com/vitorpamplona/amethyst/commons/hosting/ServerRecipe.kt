@@ -30,7 +30,10 @@ data class ServerRecipe(
     /** The image, `registry/name`. */
     val imageRepository: String,
     val imageTag: String,
-    /** `sha256:…` once the release is published; the machine then runs exactly that build. */
+    /**
+     * `sha256:…`: the machine runs exactly that build. Null for a recipe that follows [imageTag]:
+     * [RecipeRelease] looks up the digest the tag names when a machine is set up or updated.
+     */
     val imageDigest: String?,
     /** The TLS front, pinned the same way. */
     val proxyImage: String,
@@ -39,6 +42,9 @@ data class ServerRecipe(
      * idle, already used 300 MB and 400 MB of swap, so the floor is 1 GB.
      */
     val minMemoryMb: Int,
+    /** The tag to run when the registry has no image for [imageTag], and its digest. */
+    val fallbackTag: String? = null,
+    val fallbackDigest: String? = null,
 ) {
     /** What `docker pull` gets: by digest when there is one, else by tag. */
     val image: String get() = imageDigest?.let { "$imageRepository@$it" } ?: "$imageRepository:$imageTag"
@@ -48,22 +54,50 @@ data class ServerRecipe(
 }
 
 object ServerRecipes {
+    private const val GEODE_IMAGE = "ghcr.io/vitorpamplona/geode"
+
+    /** A released version; first, since [GEODE_PERSONAL] reads it as the object starts. */
+    private val RELEASE = Regex("[0-9]+\\.[0-9]+\\.[0-9]+(-(alpha|beta|rc)[.0-9]*)?")
+
+    /**
+     * The geode a build with no image of its own runs (a debug build, or a version the release
+     * hasn't pushed yet): a test build of the personal mode (tag v1.23.0-personal2). Move it to the
+     * first release with [personal] once that is published.
+     */
+    private const val FALLBACK_TAG = "1.23.0-personal2"
+    private const val FALLBACK_DIGEST = "sha256:0f9d47509c9470c2bf8093bbcf0a5308563dd5a52132078ccf0db13c4c477f34"
+
     /**
      * geode in personal mode (`geode/plans/2026-12-20-personal-relay.md`): inbox, DMs, private
-     * relay and Blossom on one address. 512 MB is enough with the setup script's memory settings
-     * (that plan's "Memory" section).
+     * relay and Blossom on one address, pinned to [FALLBACK_TAG]. The app runs [geodePersonal] for
+     * its own version instead; this one is for tests and the guides.
      */
-    val GEODE_PERSONAL =
+    val GEODE_PERSONAL = geodePersonal(FALLBACK_TAG).copy(imageDigest = FALLBACK_DIGEST)
+
+    /**
+     * The geode released with [appVersion]: Amethyst and geode ship from the same tag, and the
+     * release pushes `ghcr.io/vitorpamplona/geode:<version>`, so each app sets up and updates to
+     * its own release. The digest is looked up when a machine needs it ([RecipeRelease]); a
+     * version the registry doesn't have falls back to [FALLBACK_TAG].
+     */
+    fun geodePersonal(appVersion: String): ServerRecipe =
         ServerRecipe(
             id = "geode-personal",
             // 2: the owner's own domain (Caddy on demand, geode's ask listener) and an optional SSH key.
             version = "2",
-            imageRepository = "ghcr.io/vitorpamplona/geode",
-            // A test build of this branch (tag v1.23.0-personal2); move to the first geode release
-            // with [personal] and its digest when it is published.
-            imageTag = "1.23.0-personal2",
-            imageDigest = "sha256:0f9d47509c9470c2bf8093bbcf0a5308563dd5a52132078ccf0db13c4c477f34",
+            imageRepository = GEODE_IMAGE,
+            imageTag = releaseTag(appVersion) ?: FALLBACK_TAG,
+            imageDigest = null,
             proxyImage = "caddy:2.11",
             minMemoryMb = 1024,
+            fallbackTag = FALLBACK_TAG,
+            fallbackDigest = FALLBACK_DIGEST,
         )
+
+    /**
+     * The image tag of a released app's version: `X.Y.Z`, or `X.Y.Z-rcN` for a prerelease. A
+     * build from a branch (`1.22.2-agent-relay-blossom-DEBUG`) is not that release, whose geode may
+     * lack what the branch needs, so it gets null and the fallback.
+     */
+    fun releaseTag(appVersion: String): String? = appVersion.trim().removePrefix("v").takeIf { RELEASE.matches(it) }
 }

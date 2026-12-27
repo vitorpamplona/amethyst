@@ -44,26 +44,39 @@ class ImageRegistry(
         val reference: String,
     )
 
+    /** What the registry said of an image: there with this digest, not there, or no answer ([exists] null). */
+    data class Lookup(
+        val exists: Boolean?,
+        /** The `sha256:…` the reference names now, from `Docker-Content-Digest`, when it is there. */
+        val digest: String? = null,
+    )
+
     /** True when the registry has [image], false when it says it hasn't, null when it couldn't tell. */
-    suspend fun exists(image: String): Boolean? {
-        val ref = parse(image) ?: return null
+    suspend fun exists(image: String): Boolean? = lookup(image).exists
+
+    /**
+     * [image] looked up like [exists], with the digest its tag names right now, which `docker pull`
+     * would get: a tag can move, so a machine pins the digest instead.
+     */
+    suspend fun lookup(image: String): Lookup {
+        val ref = parse(image) ?: return Lookup(null)
         val url = "https://${ref.registry}/v2/${ref.repository}/manifests/${ref.reference}"
         return try {
             var response = http.request("GET", url, headers = mapOf("Accept" to MANIFESTS))
             if (response.status == 401) {
-                val token = token(response.headers["www-authenticate"]) ?: return null
+                val token = token(response.headers["www-authenticate"]) ?: return Lookup(null)
                 response = http.request("GET", url, headers = mapOf("Accept" to MANIFESTS, "Authorization" to "Bearer $token"))
             }
             when {
-                response.isSuccessful -> true
-                response.status == 404 -> false
-                else -> null
+                response.isSuccessful -> Lookup(true, response.headers["docker-content-digest"]?.takeIf { it.startsWith("sha256:") })
+                response.status == 404 -> Lookup(false)
+                else -> Lookup(null)
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Could not ask ${ref.registry} for $image", e)
-            null
+            Lookup(null)
         }
     }
 

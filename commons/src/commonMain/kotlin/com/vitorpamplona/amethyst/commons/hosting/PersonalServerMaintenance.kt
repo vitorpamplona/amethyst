@@ -56,6 +56,8 @@ class PersonalServerMaintenance(
     private val http: HostingHttp? = null,
     /** The account's lists and file server, which follow the server to its domain and back. */
     private val lists: PersonalServerAccountLists = PersonalServerAccountLists.None,
+    /** The recipe's image pinned to the digest its tag names now; the recipe as it is without one. */
+    private val release: RecipeRelease? = null,
 ) {
     /** Why a call could not run; the text a tool or screen shows comes from the caller. */
     enum class Problem {
@@ -241,8 +243,8 @@ class PersonalServerMaintenance(
     }
 
     /** The recipe's release when the server runs another one, else null. */
-    fun updateAvailable(status: PersonalServerStatus?): String? {
-        val digest = recipe.imageDigest ?: return null
+    suspend fun updateAvailable(status: PersonalServerStatus?): String? {
+        val digest = (release?.resolve() ?: recipe).imageDigest ?: return null
         val update = status?.update ?: return null
         return digest.takeIf { update.current != it }
     }

@@ -82,7 +82,17 @@ private fun Account.newPersonalServerHosting(services: AppServices): PersonalSer
         sync = AccountDeploymentSync(this),
         lists = AccountPersonalServerLists(this),
         rpc = { relay, method, params -> PersonalServerStatus.call(services.nip86Executor, relay, signer, method, params) },
+        recipe = geodeRelease(services).recipe,
+        release = geodeRelease(services),
     )
+
+/**
+ * The geode released with this app ([ServerRecipes.geodePersonal]), looked up once per app run and
+ * shared by every account, so the setup, the update button and the assistant agree on it.
+ */
+private fun Account.geodeRelease(services: AppServices): RecipeRelease = geodeRelease ?: RecipeRelease(ServerRecipes.geodePersonal(appVersion), ImageRegistry(services.hostingHttp)).also { geodeRelease = it }
+
+private var geodeRelease: RecipeRelease? = null
 
 /** Looking after this account's running server: the maintenance section and the assistant's tools. */
 fun Account.personalServerMaintenance(services: AppServices): PersonalServerMaintenance =
@@ -98,6 +108,8 @@ fun Account.personalServerMaintenance(services: AppServices): PersonalServerMain
         rpc = { relay, method, params -> PersonalServerStatus.call(services.nip86Executor, relay, signer, method, params) },
         http = services.hostingHttp,
         lists = AccountPersonalServerLists(this),
+        recipe = geodeRelease(services).recipe,
+        release = geodeRelease(services),
     )
 
 /**

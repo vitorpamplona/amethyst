@@ -58,6 +58,8 @@ class PersonalServerHosting(
     private val serverTimeoutMs: Long = 20 * 60_000,
     private val updateTimeoutMs: Long = 10 * 60_000,
     private val registry: ImageRegistry = ImageRegistry(http),
+    /** The recipe's image pinned to the digest its tag names now, for setups and updates. */
+    private val release: RecipeRelease = RecipeRelease(recipe, registry),
     /** The device's IANA time zone, the hint for which region to suggest. */
     private val zoneId: () -> String? = { LocalClock.zoneId() },
     /** The account's lists and default file server, which a new server joins on its first answer. */
@@ -581,6 +583,7 @@ class PersonalServerHosting(
         sshKey: SshPublicKey? = null,
     ) {
         val token = secrets.token(provider.id, owner) ?: return run { _step.value = Step.SignIn(provider) }
+        val recipe = release.resolve()
         // A setup that can't download its image leaves a billed machine serving nothing. A registry
         // that can't be asked doesn't stop it: only one that says the image isn't there.
         val missing = recipe.images.firstOrNull { registry.exists(it) == false }
@@ -700,7 +703,7 @@ class PersonalServerHosting(
                         // The host took no startup script with the order: it goes on now, and
                         // the address is kept only once it has, so a stop halfway installs again.
                         _step.value = Step.Creating(current, Phase.MACHINE)
-                        provider.install(token, current.machineId, SetupScript.render(recipe, settings(), sshKey = current.sshKey?.let(SshPublicKey::parse)))
+                        provider.install(token, current.machineId, SetupScript.render(release.resolve(), settings(), sshKey = current.sshKey?.let(SshPublicKey::parse)))
                     }
                     current = current.copy(host = ip, installPending = false)
                     keep(current)
@@ -784,7 +787,7 @@ class PersonalServerHosting(
     suspend fun updateOldAndRetry() {
         val moving = _step.value as? Step.Moving ?: return
         val old = moving.from.addresses ?: return
-        val digest = recipe.imageDigest ?: return
+        val digest = release.resolve().imageDigest ?: return
         _step.value = moving.copy(error = null, problem = null)
         // The server keeps its last outcome until the host writes the next: an earlier failure isn't this one's.
         val earlier = fetchStatus(old).getOrNull()?.update?.result
@@ -1094,6 +1097,8 @@ class PersonalServerHosting(
     suspend fun refreshStatus() {
         val running = _step.value as? Step.Running ?: return
         val addresses = running.deployment.addresses ?: return
+        // The release to offer as an update, looked up before the status that shows the button.
+        release.resolve()
         _step.value =
             fetchStatus(addresses).fold(
                 onSuccess = { running.copy(status = it, error = null) },
@@ -1106,7 +1111,7 @@ class PersonalServerHosting(
      * the server has the update unit. Null otherwise, which also covers a recipe still on a tag.
      */
     fun updateAvailable(status: PersonalServerStatus?): String? {
-        val digest = recipe.imageDigest ?: return null
+        val digest = release.current.value.imageDigest ?: return null
         val update = status?.update ?: return null
         return digest.takeIf { update.current != it }
     }
