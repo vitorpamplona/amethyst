@@ -18,6 +18,7 @@
 1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/DmCommands.kt
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/EmojiCommands.kt
 1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/EncodeCommand.kt
+1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/GeochatCommands.kt
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/GiftCommands.kt
 1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/GitGraspCommands.kt
 1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/GitInitCommand.kt
@@ -27,8 +28,8 @@
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/NsiteCommands.kt
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/PodcastCommands.kt
 10 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/RelayCommands.kt
-3 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/RelayGroupCommands.kt
-5 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/RelayGroupModerationCommands.kt
+2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/RelayGroupCommands.kt
+4 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/RelayGroupModerationCommands.kt
 1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/graperank/GrapeRankOperator.kt
 1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/graperank/GrapeRankPublish.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/buzz/ui/BuzzAgentLabel.kt
@@ -47,7 +48,7 @@
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/buzz/ForumReplyNewMessageViewModel.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/calendars/detail/AddToCalendarSheet.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/chats/privateDM/ChatroomView.kt
-5 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/chats/publicChannels/nip28PublicChat/metadata/ChannelMetadataViewModel.kt
+2 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/chats/publicChannels/nip28PublicChat/metadata/ChannelMetadataViewModel.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/chats/publicChannels/relayGroup/RelayGroupMigrationBar.kt
 2 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/chats/publicChannels/send/ChannelNewMessageViewModel.kt
 1 action commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/ui/screen/loggedIn/discover/nip23LongForm/LongFormPostViewModel.kt
@@ -94,6 +95,5 @@
 1 mirrors cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/LogoffCommand.kt
 1 mirrors cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/MarmotResetCommand.kt
 1 mirrors cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/NotesCommands.kt
-1 mirrors cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/RelayGroupCommands.kt
 1 mirrors cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/StaticSiteServe.kt
 1 mirrors cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/graperank/GrapeRankScore.kt

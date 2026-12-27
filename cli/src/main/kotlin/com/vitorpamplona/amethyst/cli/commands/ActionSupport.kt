@@ -183,11 +183,30 @@ object ActionSupport {
         notes: OneShotNoteCache = OneShotNoteCache(NoteSupport.access(ctx)),
     ): Int {
         val signed: Event = ctx.signer.sign(template)
-        notes.addUsers(signed.taggedUserIds(), fetchMissing = true)
-        val mine = notes.addMine(signed) ?: return Output.error("runtime", "could not cache ${signed.id}")
-        val targets = NoteSupport.route(ctx, notes) { it.computeRelayListToBroadcast(mine) } + extra
+        return sendLikeTheApp(ctx, signed, emptySet(), fields(signed), alsoTo = extra, notes = notes)
+    }
+
+    /**
+     * Sends an already signed [signed] where the app's broadcast planner sends it plus [alsoTo], or to
+     * [override] alone when given, then emits [fields] and what [after] adds once a relay took it.
+     */
+    suspend fun sendLikeTheApp(
+        ctx: Context,
+        signed: Event,
+        override: Set<NormalizedRelayUrl>,
+        fields: Map<String, Any?>,
+        alsoTo: Set<NormalizedRelayUrl> = emptySet(),
+        notes: OneShotNoteCache = OneShotNoteCache(NoteSupport.access(ctx)),
+        after: suspend () -> Map<String, Any?> = { emptyMap() },
+    ): Int {
+        val targets =
+            override.ifEmpty {
+                notes.addUsers(signed.taggedUserIds(), fetchMissing = true)
+                val mine = notes.addMine(signed) ?: return Output.error("runtime", "could not cache ${signed.id}")
+                NoteSupport.route(ctx, notes) { it.computeRelayListToBroadcast(mine) } + alsoTo
+            }
         if (targets.isEmpty()) return RawEventSupport.noRelays()
-        return RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind) + fields(signed))
+        return RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind) + fields, after)
     }
 
     /** Signs [template] and sends it to the user's outbox, or to `--relay` when given, as the app's list and status edits go. */
@@ -218,7 +237,7 @@ object ActionSupport {
      * its private-storage, local and broadcast relays), or amy's default set for an account
      * that has advertised none.
      */
-    private suspend fun accountOutbox(ctx: Context): Set<NormalizedRelayUrl> {
+    suspend fun accountOutbox(ctx: Context): Set<NormalizedRelayUrl> {
         val account = ctx.account()
         AccountSync.awaitRoutingLists(ctx, account, everywhere = false)
         return ctx.withoutStockRelays(account.outboxRelays.current()).ifEmpty { ctx.outboxRelays() }

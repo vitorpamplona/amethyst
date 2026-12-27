@@ -523,6 +523,9 @@ class Context(
     private val storeDelegate: Lazy<IEventStore> = lazy { StoreFactory.open(dataDir) }
     val store: IEventStore by storeDelegate
 
+    /** What this account heard lately in chats no relay stores. */
+    val heardChats: HeardChatStore by lazy { HeardChatStore(dataDir) }
+
     /**
      * Shared relay-reachability cache (NIP-66 kind:30166 records in [store]), signed by
      * the machine's dedicated monitor key — derived from the operator master, NOT the

@@ -250,7 +250,8 @@ object FeedCommand {
         return 0
     }
 
-    private suspend fun render(
+    /** One row per event, as every feed verb prints them. */
+    internal suspend fun render(
         ctx: Context,
         events: List<Event>,
         timeoutSecs: Long,
