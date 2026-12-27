@@ -67,6 +67,25 @@ data class PendingLogin(
             if (!file.delete() && file.exists()) Log.w("PendingLogin") { "could not delete $file" }
         }
 
+        /** Deletes the key of [pending], a login that is over, unless it is [keep], the key of the one that replaced it. */
+        fun deleteKey(
+            dataDir: DataDir,
+            pending: PendingLogin,
+            keep: IdentitySecret,
+        ) {
+            if (pending.secret != keep) dataDir.deleteClientKey(pending.secret)
+        }
+
+        /** Undoes a login that asked nobody anything: its [key] goes, and the [earlier] pending login is back. */
+        fun forget(
+            dataDir: DataDir,
+            key: IdentitySecret,
+            earlier: PendingLogin?,
+        ) {
+            if (earlier?.secret != key) dataDir.deleteClientKey(key)
+            if (earlier == null) clear(dataDir) else save(dataDir, earlier)
+        }
+
         /** Forgets the pending login and its key, unless that is [keep], the key of the login that replaces it. Whether there was one. */
         fun discard(
             dataDir: DataDir,

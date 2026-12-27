@@ -50,7 +50,7 @@ import kotlin.test.assertEquals
 /** `amy bunker` as a process with an account of its own, relays on this machine, and a NIP-46 app to talk to it. */
 class BunkerRig : AutoCloseable {
     val home = Files.createTempDirectory("amy-bunker").toFile()
-    private val relays = mutableListOf<KtorRelay>()
+    private val relays = mutableMapOf<String, KtorRelay>()
     private val processes = mutableListOf<AmyProcess>()
     private val apps = mutableListOf<NostrSignerRemote>()
     val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
@@ -58,6 +58,11 @@ class BunkerRig : AutoCloseable {
     val client = NostrClient(BasicOkHttpWebSocket.Builder { _ -> http }, scope)
 
     fun relay(): String = relay { EmptyPolicy }
+
+    fun stopRelay(url: String) = relays.remove(url)!!.stop()
+
+    /** An empty relay where [stopRelay] took one down. */
+    fun startRelayAgain(url: String) = assertEquals(url, relay(url.trimEnd('/').substringAfterLast(':').toInt()) { EmptyPolicy })
 
     /** A relay that requires a login. [loggedIn] collects who did, and [forItsOwnKeyOnly] refuses a REQ for another key's messages. */
     fun relayWithLogin(
@@ -81,12 +86,15 @@ class BunkerRig : AutoCloseable {
             }
         }
 
-    private fun relay(policy: (NormalizedRelayUrl) -> IRelayPolicy): String {
+    private fun relay(
+        port: Int = 0,
+        policy: (NormalizedRelayUrl) -> IRelayPolicy,
+    ): String {
         // The port, and so the address a login must name, is known only once it runs.
         lateinit var url: NormalizedRelayUrl
-        val relay = KtorRelay(RelayEngine(url = "ws://127.0.0.1:7785/".normalizeRelayUrl(), policyBuilder = { policy(url) }), host = "127.0.0.1", port = 0).start()
-        relays += relay
+        val relay = KtorRelay(RelayEngine(url = "ws://127.0.0.1:7785/".normalizeRelayUrl(), policyBuilder = { policy(url) }), host = "127.0.0.1", port = port).start()
         url = relay.url.normalizeRelayUrl()
+        relays[url.url] = relay
         return url.url
     }
 
@@ -127,7 +135,7 @@ class BunkerRig : AutoCloseable {
         processes.forEach { it.close() }
         apps.forEach { it.closeSubscription() }
         scope.cancel()
-        relays.forEach { it.stop() }
+        relays.values.forEach { it.stop() }
         home.deleteRecursively()
     }
 }

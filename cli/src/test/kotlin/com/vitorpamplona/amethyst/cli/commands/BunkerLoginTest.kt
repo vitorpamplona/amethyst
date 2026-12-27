@@ -91,6 +91,37 @@ class BunkerLoginTest {
             assertFalse(File(rig.home, ".amy/bob/pending-login.json").exists())
         }
 
+    /** The retry that reached nobody spent nothing, but the login before it may have. */
+    @Test
+    fun aRetryThatReachesNobodyKeepsTheKeyOfTheLoginBefore() =
+        BunkerRig().use { rig ->
+            rig.run("init")
+            val relay = rig.relay()
+            val address =
+                rig.start("bunker", relay).run {
+                    json()["bunker_uri"].asText().also { interrupt() }
+                }
+            val client = errorOf(rig.start("login", address, "--timeout", "3", account = "bob").also { it.exit() })["client_pubkey"].asText()
+
+            rig.stopRelay(relay)
+            val offline = rig.start("login", address, "--timeout", "3", account = "bob")
+            assertEquals(1, offline.exit(), offline.log())
+            val error = errorOf(offline)
+            assertEquals("signer_error", error["error"].asText())
+            assertTrue(error["pending_login"].asBoolean(), offline.log())
+            assertEquals(client, error["client_pubkey"].asText())
+
+            // Nor does another address nobody could be asked at take its place.
+            val other = rig.start("login", "bunker://${KeyPair().pubKey.toHexKey()}?relay=ws://127.0.0.1:1&secret=s", "--timeout", "3", account = "bob")
+            assertEquals(1, other.exit(), other.log())
+            assertFalse(errorOf(other)["pending_login"].asBoolean())
+
+            rig.startRelayAgain(relay)
+            rig.start("bunker", relay).json()
+            assertEquals(client, rig.run("login", address, account = "bob")["client_pubkey"].asText())
+            assertFalse(File(rig.home, ".amy/bob/pending-login.json").exists())
+        }
+
     @Test
     fun anUnansweredLoginCanBeForgotten() =
         BunkerRig().use { rig ->

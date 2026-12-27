@@ -29,6 +29,8 @@ import com.vitorpamplona.amethyst.cli.PendingLogin
 import com.vitorpamplona.amethyst.cli.RelaySockets
 import com.vitorpamplona.amethyst.cli.RemoteSignerException
 import com.vitorpamplona.amethyst.cli.SignerClientKeys
+import com.vitorpamplona.amethyst.cli.printable
+import com.vitorpamplona.amethyst.cli.printableUrl
 import com.vitorpamplona.amethyst.cli.secrets.IdentitySecret
 import com.vitorpamplona.amethyst.commons.domain.nip46.BunkerLoginUseCase
 import com.vitorpamplona.amethyst.commons.domain.nip46.SignerRelaysUnreachableException
@@ -55,6 +57,9 @@ import kotlinx.coroutines.CancellationException
  * answered: a single-use address is spent on the key that asked first.
  */
 object BunkerLogin {
+    /** How quartz begins the error of a refused `connect`: the signer took nothing for our key. */
+    private const val CONNECT_REFUSED = "Could not connect"
+
     suspend fun login(
         dataDir: DataDir,
         uri: String,
@@ -66,6 +71,8 @@ object BunkerLogin {
             PendingLogin
                 .load(dataDir)
                 ?.takeIf { it.isFor(asked.bunker!!) && (clientKey == null || clientKey.pubKey.toHexKey() == it.clientPubkey) }
+        // Another address's: replaced once this one's signer is asked, for one pending login is kept.
+        val earlier = if (pending == null) PendingLogin.load(dataDir) else null
         val storedKey: IdentitySecret
         val identity: Identity
         if (pending != null) {
@@ -74,7 +81,6 @@ object BunkerLogin {
             identity = asked.copy(bunker = asked.bunker!!.copy(clientPrivKeyHex = dataDir.secrets.resolve(storedKey)))
         } else {
             storedKey = dataDir.storeClientKey(asked.clientKeyPair())
-            PendingLogin.discard(dataDir, keep = storedKey)
             identity = asked
         }
         val clientPubkey = identity.clientKeyPair().pubKey.toHexKey()
@@ -86,21 +92,23 @@ object BunkerLogin {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SignerRelaysUnreachableException) {
-                // Nothing was asked, so nothing was spent.
-                PendingLogin.discard(dataDir)
+                // Nothing was asked in this run, so it spent nothing. An earlier one may have.
+                if (pending != null) return stillPending("${e.message}.", clientPubkey)
+                PendingLogin.forget(dataDir, storedKey, earlier)
                 return Output.error("signer_error", "${e.message}; nothing was saved")
             } catch (e: SignerExceptions.ManuallyUnauthorizedException) {
+                earlier?.let { PendingLogin.deleteKey(dataDir, it, keep = storedKey) }
+                val refusal = "the bunker refused: ${printable(e.message, 300)}"
+                // Refused after it let us in, or a key an earlier run may have paired: the address may be spent on it.
+                if (pending != null || e.message?.startsWith(CONNECT_REFUSED) != true) return stillPending("$refusal.", clientPubkey)
                 PendingLogin.discard(dataDir)
-                return Output.error("signer_error", "the bunker refused: ${e.message}; nothing was saved. It knows this client as $clientPubkey", mapOf("client_pubkey" to clientPubkey))
+                return Output.error("signer_error", "$refusal; nothing was saved. It knows this client as $clientPubkey", mapOf("client_pubkey" to clientPubkey))
             } catch (e: Exception) {
-                System.err.println("[nip46] could not resolve identity via get_public_key: ${e.message}")
-                return Output.error(
-                    "signer_error",
-                    "the bunker did not say which account it signs for (get_public_key). The address may be spent on this client, $clientPubkey: " +
-                        "run the same `amy login` again to finish with it, or `amy login --discard-pending` to forget it",
-                    mapOf("client_pubkey" to clientPubkey, "pending_login" to true),
-                )
+                earlier?.let { PendingLogin.deleteKey(dataDir, it, keep = storedKey) }
+                System.err.println("[nip46] could not resolve identity via get_public_key: ${printable(e.message, 300)}")
+                return stillPending("the bunker did not say which account it signs for (get_public_key).", clientPubkey)
             }
+        earlier?.let { PendingLogin.deleteKey(dataDir, it, keep = storedKey) }
 
         val account = identity.copy(pubKeyHex = user, npub = user.hexToByteArray().toNpub())
         dataDir.saveIdentity(account, storedKey)
@@ -118,6 +126,16 @@ object BunkerLogin {
         )
         return 0
     }
+
+    private fun stillPending(
+        why: String,
+        clientPubkey: String,
+    ) = Output.error(
+        "signer_error",
+        "$why The address may be spent on this client, $clientPubkey: " +
+            "run the same `amy login` again to finish with it, or `amy login --discard-pending` to forget it",
+        mapOf("client_pubkey" to clientPubkey, "pending_login" to true),
+    )
 
     /**
      * The account behind [uri] for one run (`--sec bunker://…`), which saves nothing but the client key:
@@ -160,7 +178,7 @@ object BunkerLogin {
                     ephemeralSigner = NostrSignerInternal(clientKey),
                     client = client,
                     clientMetadata = AmyPlatformFactories.CLIENT_METADATA,
-                    onAuthUrl = { url -> System.err.println("[nip46] authorize this request in a browser, then it will continue:\n  $url") },
+                    onAuthUrl = { url -> System.err.println("[nip46] authorize this request in a browser, then it will continue:\n  ${printableUrl(url)}") },
                     answerTimeoutMs = timeoutMs,
                 )
             result.signer.closeSubscription()
