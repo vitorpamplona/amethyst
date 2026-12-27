@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.actions.notes.NotePostBuilder
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
 import com.vitorpamplona.amethyst.commons.actions.notes.PrivateNoteTemplates
 import com.vitorpamplona.amethyst.commons.actions.notes.signTemplate
+import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.drafts.actions.DraftTemplates
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.PrivateWraps
@@ -175,7 +176,7 @@ class NoteDelivery private constructor(
         }
         return when (mode) {
             Mode.PUBLIC -> publish(ctx, notes, template, pow, extraRelays, fields, after)
-            Mode.ANONYMOUS -> publish(ctx, notes, template, pow, extraRelays, fields + mapOf("anonymous" to true, "pubkey" to anonymousSigner.pubKey), after)
+            Mode.ANONYMOUS -> publish(ctx, notes, NoteSupport.planner(ctx, notes, everywhere = false).anonymous(template, Context.fallbackRelays(DefaultNIP65RelaySet)), pow, extraRelays, fields + mapOf("anonymous" to true, "pubkey" to anonymousSigner.pubKey), after)
             Mode.PRIVATE -> wrap(ctx, notes, template, fields, after)
             Mode.SCHEDULED -> schedule(ctx, notes, template, pow, extraRelays, fields, after)
         }

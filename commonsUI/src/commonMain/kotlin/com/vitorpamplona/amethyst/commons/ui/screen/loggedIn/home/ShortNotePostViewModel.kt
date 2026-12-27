@@ -104,6 +104,7 @@ import com.vitorpamplona.amethyst.commons.ui.text.appendSignature
 import com.vitorpamplona.amethyst.commons.ui.text.currentWord
 import com.vitorpamplona.amethyst.commons.ui.text.insertUrlAtCursor
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
+import com.vitorpamplona.amethyst.commons.ui.text.removeSignature
 import com.vitorpamplona.amethyst.commons.ui.text.replaceCurrentWord
 import com.vitorpamplona.amethyst.commons.ui.text.setTextAndPlaceCursorAtBeginning
 import com.vitorpamplona.amethyst.commons.ui.uploads.uploadDrawingIntoText
@@ -253,6 +254,9 @@ open class ShortNotePostViewModel :
     // The signature pre-filled by applySignature(), so an untouched signature-only
     // message is treated as blank instead of auto-saved as a junk draft.
     private var appliedSignature: String? = null
+
+    /** The signature was taken out of an anonymous post; it comes back with the account's name. */
+    private var signatureWithdrawn = false
 
     var pTags by mutableStateOf<List<User>?>(null)
     var eTags by mutableStateOf<List<Note>?>(null)
@@ -409,6 +413,7 @@ open class ShortNotePostViewModel :
         wantsAnonymousPost = true
         // A quote or a fork opens with a share of its zaps for us, which would name who posts it.
         forwardZapTo.value.withdrawOwnDefault()
+        signatureWithdrawn = appliedSignature?.let(message::removeSignature) == true
         scheduledForSec = null
         draftTag.newVersion()
     }
@@ -417,6 +422,8 @@ open class ShortNotePostViewModel :
         if (!wantsAnonymousPost) return
         wantsAnonymousPost = false
         forwardZapTo.value.restoreOwnDefault()
+        if (signatureWithdrawn) appliedSignature?.let(message::appendSignature)
+        signatureWithdrawn = false
         draftTag.newVersion()
     }
 
@@ -1389,7 +1396,7 @@ open class ShortNotePostViewModel :
                         // the clock keeps created_at current for the whole run
                         // (NIP-13 recommendation), starting from the moment a worker
                         // picks the job up rather than when it was queued.
-                        val mined = PoWMiner.mine(template, anonSigner.pubKey, powDifficulty, accountViewModel.account.powMinerWorkers(), isActive, TimeUtils::now)
+                        val mined = PoWMiner.mine(accountViewModel.account.anonymousTemplate(template), anonSigner.pubKey, powDifficulty, accountViewModel.account.powMinerWorkers(), isActive, TimeUtils::now)
                         accountViewModel.account.signAnonymouslyAndBroadcast(mined, anonymousSigner = anonSigner)
                         accountViewModel.account.deleteDraftInBackground(draftToDelete)
                     }

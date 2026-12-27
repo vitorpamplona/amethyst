@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.model
 
+import com.vitorpamplona.amethyst.commons.actions.notes.AnonymousPosts
+import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelaySet
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelaySource
@@ -35,6 +37,7 @@ import com.vitorpamplona.quartz.nip01Core.hints.PubKeyHintProvider
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip17Dm.base.BaseDMGroupEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
@@ -599,6 +602,21 @@ class BroadcastRelayPlanner(
         }
         return myRelayList
     }
+
+    /**
+     * [template] with nothing in it that points at the account, to be signed by a throwaway key
+     * ([AnonymousPosts]). A poll's answers are read from [pollRelays], where new accounts start.
+     */
+    fun <T : Event> anonymous(
+        template: EventTemplate<T>,
+        pollRelays: Set<NormalizedRelayUrl> = DefaultNIP65RelaySet,
+    ): EventTemplate<T> =
+        AnonymousPosts(
+            cache = cache,
+            me = source.userProfile().pubkeyHex,
+            ourRelays = source.outboxRelays() + source.notificationRelays() + source.broadcastRelays(),
+            pollRelays = pollRelays,
+        ).scrub(template)
 
     companion object {
         /** More tagged people than this and an event is a list (a kind:3 tags every follow), not addressed to them. */

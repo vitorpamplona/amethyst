@@ -2943,6 +2943,9 @@ class Account(
         broadcast: List<Event> = emptyList(),
     ): T = broadcaster.signAndComputeBroadcast(template, broadcast)
 
+    /** [template] as [signAnonymouslyAndBroadcast] will sign it: mine this one, or the work is lost. */
+    fun <T : Event> anonymousTemplate(template: EventTemplate<T>): EventTemplate<T> = broadcaster.planner.anonymous(template)
+
     suspend fun <T : Event> signAnonymouslyAndBroadcast(
         template: EventTemplate<T>,
         broadcast: List<Event> = emptyList(),
