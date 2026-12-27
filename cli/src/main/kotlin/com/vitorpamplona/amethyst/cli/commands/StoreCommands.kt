@@ -77,8 +77,11 @@ object StoreCommands {
     suspend fun dispatch(
         dataDir: DataDir,
         tail: Array<String>,
-    ): Int =
-        route(
+    ): Int {
+        if (dataDir.storeInMemory && tail.firstOrNull() != "--help") {
+            return Output.error("no_store", "this run keeps its events in memory (${StoreFactory.ENV}=memory, or a folder amy can't write to): nothing is saved, so there is nothing to maintain")
+        }
+        return route(
             "store",
             tail,
             "store <stat|sweep-expired|scrub|compact|reindex-fts|import|export>",
@@ -94,11 +97,13 @@ object StoreCommands {
                     "export" to { rest -> export(dataDir, rest) },
                 ),
         )
+    }
 
     private suspend fun stat(dataDir: DataDir): Int =
         when (StoreFactory.backend(dataDir.eventsDbFile)) {
             StoreBackend.SQLITE -> sqliteStat(dataDir)
             StoreBackend.FS -> fsStat(dataDir)
+            StoreBackend.MEMORY -> error("answered by dispatch")
         }
 
     /**

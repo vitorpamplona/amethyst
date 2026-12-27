@@ -98,7 +98,7 @@ class ServedRelay private constructor(
             onRequest: ((RequestLogEntry) -> Unit)? = null,
             onGit: ((GitAccess) -> Unit)? = null,
         ): ServedRelay {
-            val events = options.events?.let { EventsFile.open(it) }
+            val events = options.events?.let(EventsFile::open)
             try {
                 if (options.port != 0) return startOn(options.port, options, admins, members, events, onRequest, onGit)
                 // The relay's address holds its port, so it is chosen before the relay is built. It is

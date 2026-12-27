@@ -87,11 +87,15 @@ class NativeLibraryTest {
             hasSqlite: Boolean,
         ) = StoreFactory.backend(db, setting, hasSqlite)
         assertEquals(StoreBackend.SQLITE, backend(null, true))
-        assertEquals(StoreBackend.SQLITE, backend("typo", true))
+        assertFailsWith<BadArgs> { backend("typo", true) }
+        assertFailsWith<BadArgs> { backend("typo", false) }
+        assertEquals(StoreBackend.SQLITE, backend("", true))
+        assertEquals(StoreBackend.MEMORY, backend("memory", true))
         assertEquals(StoreBackend.FS, backend(" FS ", true))
         assertEquals(StoreBackend.FS, backend(null, false))
         assertEquals(StoreBackend.FS, backend("fs", false))
         assertFailsWith<UnsupportedPlatform> { backend("sqlite", false) }
+        assertFailsWith<UnsupportedPlatform> { backend("memory", false) }
 
         // Never an empty store beside one this machine can't read, unless asked for.
         db.writeText("x")

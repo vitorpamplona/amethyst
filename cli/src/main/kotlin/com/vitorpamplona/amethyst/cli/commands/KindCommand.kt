@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.KindInput
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.quartz.kinds.KindNames
 
@@ -29,8 +30,8 @@ import com.vitorpamplona.quartz.kinds.KindNames
  * accountless. A number prints that kind's label + defining NIP; a text query
  * searches labels.
  *
- *   kind 1              -> {"kind":1,"name":"Short Text Note","nip":"10",...}
- *   kind "text note"    -> {"query":…,"matches":[…]}
+ *   kind 1              -> {"kind":1,"name":"Notes","nip":"10",...}
+ *   kind reaction       -> {"query":…,"matches":[…]}
  *
  * Thin assembly only: the canonical kind registry lives in quartz
  * (`KindNames`) — the same data the Android relay view localizes on top of.
@@ -41,7 +42,9 @@ object KindCommand {
         |amy kind — look up a Nostr event kind (local, accountless)
         |
         |  kind N                       print kind N's label + defining NIP
-        |  kind NAME                    search kind labels by name
+        |  kind NAME                    search kind labels by name, closest first
+        |
+        |  The same names work wherever a kind is asked for: `amy fetch --kind reaction`.
         """.trimMargin()
 
     fun run(rest: Array<String>): Int {
@@ -55,6 +58,7 @@ object KindCommand {
         if (arg.isEmpty()) return Output.error("bad_args", "missing positional arg: kind-number-or-name")
         val n = arg.toIntOrNull()
         if (n != null) {
+            if (KindInput.numberOrNull(arg) == null) return Output.error("bad_args", "a kind is a number from 0 to 65535, got $arg")
             val info = KindNames.infoFor(n)
             Output.emit(
                 mapOf(
@@ -66,7 +70,7 @@ object KindCommand {
             )
             return 0
         }
-        val matches = KindNames.search(arg)
+        val matches = KindInput.search(arg)
         Output.emit(
             mapOf(
                 "query" to arg,

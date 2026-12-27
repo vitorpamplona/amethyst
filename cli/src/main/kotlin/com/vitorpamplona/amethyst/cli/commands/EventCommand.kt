@@ -31,14 +31,23 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.cli.forEachInput
 import com.vitorpamplona.amethyst.commons.actions.RawEventActions
+import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.TagInput
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.EventCmd
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
-import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip13Pow.pow
+import com.vitorpamplona.quartz.nip13Pow.tags.PoWTag
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.Rumor
+import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.NostrSignerWithClientTag
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -49,6 +58,9 @@ import kotlinx.serialization.json.JsonPrimitive
  * Signs with the active account. By default it only prints the signed event
  * (no relay traffic). Pass `--publish` to broadcast to the account's outbox,
  * or name relays (`--relay URL` or plain `wss://…` arguments), which implies publishing.
+ *
+ * It signs exactly what it is given: the account's NIP-89 client tag, which the app-level verbs add,
+ * goes on only with `--client-tag`.
  *
  * Tags come from `--tag NAME=VALUE` (nak's `-t`, `;` between further entries), the `-e`/`-p`/`-d`/`-h`/`-a`
  * shortcuts, and `--tags` with a JSON array of arrays for anything else, e.g.
@@ -70,6 +82,14 @@ object EventCommand {
         |        [--created-at TS] [--publish]          arguments) to broadcast it.
         |        [--relay URL[,URL…]] [wss://RELAY…]
         |        [--content-file PATH|-]                the content from a file or stdin
+        |        [--pow BITS [--pow-timeout SECS]]      mine a NIP-13 proof of work first, any kind
+        |        [--client-tag]                         add amy's NIP-89 client tag (else never added)
+        |        [--outbox]                             also send it to your outbox and to the read
+        |                                                relays of everyone it tags (p, P)
+        |        [--dry-run | --confirm]                show the event and its relays and send
+        |                                                nothing | ask at the terminal first
+        |        [--timeout SECS] [--pre-auth]          wait this long for OKs (15) | log in to
+        |                                                the relays (NIP-42) before sending
         |  event EVENT-JSON|- [any of the above]       completes, changes and signs events given as
         |                                                JSON; `-` is stdin, any number of them. Flags
         |                                                replace a value and add tags; what is missing
@@ -86,6 +106,10 @@ object EventCommand {
         |  Without any flag about the event, the JSON is read from stdin; with one, that takes the
         |  `-`: `echo '{"tags":[["t","a"]]}' | amy event - --content hi`.
         |
+        |  The event carries exactly the tags you give. To send the event --dry-run showed, pipe
+        |  that to `amy publish`: another `amy event` signs another event.
+        |  A code in an e, p, a or q tag becomes the id, key or address it names; --tags is signed
+        |  as it is. -e/-p/-d/-h/-a add nothing when the event names the same already.
         |  --tag repeats; `;` adds entries: --tag 'e=ID;wss://hint;reply'. --tags takes a JSON
         |  array of arrays: '[["t","nostr"]]'. Short flags: -k kind, -c content, -t tag,
         |  --ts/--time created-at, -e/-p/-d/-h/-a VALUE for those tags. TS is unix seconds, a
@@ -102,7 +126,7 @@ object EventCommand {
         if (rest.firstOrNull() == "--help") {
             return Output.help(USAGE)
         }
-        val args = Args(rest, aliases = ArgNames.EVENT_ALIASES)
+        val args = Args(rest, booleanFlags = setOf("confirm"), aliases = ArgNames.EVENT_ALIASES)
         val (json, words) = args.positional.partition(RawEventSupport::isJsonOrStdin)
         val kind = args.kindFlag()
         val contentFile = args.flag("content-file")
@@ -118,9 +142,15 @@ object EventCommand {
             }
         // nak's `-a` is an address to tag or the pubkey to sign as; amy signs as the account only.
         val (addresses, authors) = args.flagAll("author").partition { Address.parse(it) != null || it.startsWith("naddr1") }
-        val tags = jsonTags + args.flagAll("tag").map(::parseTag) + addresses.map { arrayOf("a", addressOf(it)) }
+        val typedTags = args.flagAll("tag").map(::parseTag) + addresses.map { arrayOf("a", it) }
+        // A code a person copies becomes what relays index, and a value the tag could never hold fails
+        // here; `--tags` takes any text as it is. Null is a person to look up by name.
+        val decoded = typedTags.map { TagInput.decodeOrNull(it[0], it[1]) }
         val relays = RawEventSupport.targetRelays(args, words, schemeRequired = true)
-        val wantPublish = args.bool("publish") || relays.isNotEmpty()
+        val clientTag = args.bool("client-tag")
+        val pow = NotePostFlags.parsePow(args)
+        val sending = RawPublish(args)
+        val wantPublish = args.bool("publish") || relays.isNotEmpty() || sending.toOutbox
         val forceSign = args.bool("force-sign")
         val noSign = args.bool("no-sign")
         val envelope = args.bool("envelope")
@@ -128,6 +158,8 @@ object EventCommand {
         args.rejectUnknown()
 
         if (noSign && (wantPublish || forceSign || envelope)) throw BadArgs("--no-sign leaves nothing to send: it can't go with --publish, a relay, --envelope or --force-sign")
+        if (noSign && (sending.dryRun || pow != null || clientTag)) throw BadArgs("--no-sign prints the event as it is given: it can't go with --pow, --client-tag or --dry-run")
+        if (envelope && sending.dryRun) throw BadArgs("--envelope and --dry-run each print the event their way: use one")
         if (envelope && wantPublish) throw BadArgs("--envelope prints the message instead of sending it: leave --publish and the relays out")
         if ("-" in json && contentFile == "-") throw BadArgs("the content and the events can't both come from stdin")
         if (json.isEmpty() && fromFlags) {
@@ -135,7 +167,7 @@ object EventCommand {
             if (contentFile != "-") Stdin.warnUnread("add a `-` to build on the events there")
         }
 
-        val overrides = RawEventActions.Overrides(kind, content.orNull(), createdAt, tags)
+        val text = content.orNull()
         val inputs = if (json.isEmpty() && fromFlags) null else InputReader.jsonValues(json, "--kind N, or event JSON")
 
         (if (noSign) Context.openOrAnonymous(dataDir) else Context.open(dataDir)).use { ctx ->
@@ -143,33 +175,64 @@ object EventCommand {
             if (noSign && authors.size > 1) throw BadArgs("--author names one author")
             if (!noSign) {
                 authors.forEach {
-                    if (decodePublicKeyAsHexOrNull(it) != ctx.identity.pubKeyHex) {
+                    if (UserInput.keyOrNull(it)?.pubKey != ctx.identity.pubKeyHex) {
                         throw BadArgs("--author must be an address to tag or the account's own pubkey: choose who signs with --account")
                     }
                 }
             }
             ctx.prepare()
+            EventTags.codeWarnings(jsonTags).forEach(Output::warn)
+            val typed = typedTags.mapIndexed { i, tag -> arrayOf(tag[0], decoded[i] ?: ctx.requireUserHex(tag[1])) + tag.drop(2) }
+            val signer = if (clientTag) NostrSignerWithClientTag(ctx.baseSigner, AMETHYST_CLIENT_TAG_NAME) else ctx.baseSigner
 
-            suspend fun one(text: String?): Int {
-                val draft = RawEventActions.merge(text?.let(Rumor::fromJson), overrides)
+            suspend fun one(json: String?): Int {
+                val given = json?.let(Rumor::fromJson)
+                val tags = jsonTags + EventTags.additions((given?.tags ?: emptyArray()) + jsonTags, typed)
+                val draft = RawEventActions.merge(given, RawEventActions.Overrides(kind, text, createdAt, tags))
                 if (noSign) {
                     val pubKey = author ?: draft.pubKey ?: ctx.identity.pubKeyHex.takeUnless { ctx.anonymous } ?: throw BadArgs("no author: name one with --author, as there is no account")
                     val unsigned = RawEventActions.unsigned(draft, pubKey)
                     Output.event(unsigned, mapOf("signed" to false, "published" to false), json = Rumor.toJson(Rumor.create(unsigned)))
                     return 0
                 }
-                val original = text?.let { runCatching { Event.fromJson(it) }.getOrNull() }
-                val untouched = original?.takeIf { !forceSign && RawEventActions.stands(it, draft) }
-                val event = untouched ?: RawEventActions.sign(draft, ctx.baseSigner)
-                val eventJson = text?.takeIf { untouched != null } ?: event.toJson()
+                val mining = pow != null && pow.target > 0
+                if (mining && draft.tags.any { it.firstOrNull() == PoWTag.TAG_NAME }) {
+                    throw BadArgs("--pow writes the nonce tag itself: leave out the one in your tags, or --pow to keep it")
+                }
+                val original = json?.let { runCatching { Event.fromJson(it) }.getOrNull() }
+                val untouched = original?.takeIf { !forceSign && !mining && !clientTag && RawEventActions.stands(it, draft) }
+                val startedAt = System.nanoTime()
+                val event =
+                    untouched
+                        ?: sign(signer, draft, pow, keepCreatedAt = createdAt != null || given?.createdAt != null)
+                        ?: return Output.error("timeout", "pow: did not reach ${pow?.target} bits within ${pow?.timeoutSec}s; nothing was signed")
+                val mined = if (pow == null) emptyMap() else mapOf("pow" to event.pow(), "pow_target" to pow.target, "pow_millis" to (System.nanoTime() - startedAt) / 1_000_000)
+                val eventJson = json?.takeIf { untouched != null } ?: event.toJson()
                 if (envelope) {
                     Output.bare(EventCmd(event, Output.oneLine(eventJson)).toJson())
                     return 0
                 }
-                return send(ctx, event, eventJson, relays, wantPublish)
+                return send(ctx, event, eventJson, relays, wantPublish, sending, mined)
             }
 
             return if (inputs == null) one(null) else forEachInput(inputs) { one(it) }
+        }
+    }
+
+    /** Signs [draft], mined at [pow] first; null when `--pow-timeout` ran out. */
+    private suspend fun sign(
+        signer: NostrSigner,
+        draft: RawEventActions.Draft,
+        pow: NotePostFlags.Pow?,
+        keepCreatedAt: Boolean,
+    ): Event? {
+        if (pow == null) return RawEventActions.sign(draft, signer)
+        return try {
+            withContext(Dispatchers.Default) { RawEventActions.sign(draft, NotePostFlags.rawPowSigner(signer, pow, draft.kind, keepCreatedAt)) }
+        } catch (e: CancellationException) {
+            // The miner's own deadline; a run that was cancelled itself stays cancelled.
+            currentCoroutineContext().ensureActive()
+            null
         }
     }
 
@@ -180,18 +243,20 @@ object EventCommand {
         json: String,
         relays: Set<NormalizedRelayUrl>,
         publish: Boolean,
+        sending: RawPublish,
+        mined: Map<String, Any?>,
     ): Int {
-        if (!publish) {
-            Output.event(event, mapOf("published" to false) + EventReferences.field(event, emptyList()), json = json)
+        if (sending.dryRun) {
+            Output.event(event, sending.preview(ctx, event, sending.targets(ctx, event, relays)) + mined, json = json)
             return 0
         }
-        val targets = relays.ifEmpty { ctx.outboxRelays() }
-        if (targets.isEmpty()) {
-            return Output.error("no_relays", "no outbox relays configured; pass --relay or run `amy relay add`")
+        if (!publish) {
+            Output.event(event, mapOf("published" to false) + EventReferences.field(event, emptyList()) + mined, json = json)
+            return 0
         }
-        val ack = ctx.publish(event, targets)
-        RawEventSupport.publishGuard(ack, event.id)?.let { return it }
-        Output.event(event, mapOf("published" to true) + RawEventSupport.ackFields(ack) + EventReferences.field(event, ack), json = json)
+        val sent = sending.send(ctx, event, sending.targets(ctx, event, relays))
+        sent.exit?.let { return it }
+        Output.event(event, mapOf("published" to true) + sent.fields + mined, json = json)
         return 0
     }
 }
@@ -202,8 +267,6 @@ internal fun parseTag(raw: String): Array<String> {
     if (name.isEmpty()) throw BadArgs("--tag expects NAME=VALUE, got '$raw'")
     return arrayOf(name) + raw.substringAfter('=').split(';')
 }
-
-private fun addressOf(raw: String): String = (Nip19Parser.uriToRoute(raw)?.entity as? NAddress)?.aTag() ?: raw
 
 /**
  * `--tags`: a JSON array of string arrays. A number or boolean inside a tag reads as its text,

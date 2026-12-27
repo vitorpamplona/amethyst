@@ -45,6 +45,9 @@ enum class StoreBackend {
      * block, so a large corpus balloons. Opt in with `AMY_STORE=fs`.
      */
     FS,
+
+    /** An in-memory SQLite database that ends with the run: nothing is read from disk or left on it. `AMY_STORE=memory`. */
+    MEMORY,
 }
 
 /**
@@ -61,7 +64,8 @@ object StoreFactory {
     const val ENV = "AMY_STORE"
 
     /**
-     * The backend for the store whose SQLite file is, or would be, [db]. Unrecognised values of [ENV] count as unset.
+     * The backend for the store whose SQLite file is, or would be, [db]. An unknown value of [ENV] is an error:
+     * the events would land where nobody asked for them.
      *
      * The file store stands in for SQLite only where amy ships no SQLite library for the platform. A
      * library that is there but fails to load (an unusable temp folder) stays an error, and so does an
@@ -69,15 +73,16 @@ object StoreFactory {
      */
     fun backend(
         db: File,
-        setting: String? = System.getenv(ENV),
+        setting: String? = Env[ENV],
         hasSqlite: Boolean = NativeLibrary.SQLITE.isBundled(),
     ): StoreBackend {
-        val asked = setting?.trim()?.lowercase()
+        val asked = setting?.trim()?.lowercase()?.ifEmpty { null }
         if (asked in FS_SETTINGS) return StoreBackend.FS
-        if (hasSqlite) return StoreBackend.SQLITE
+        if (asked != null && asked != "sqlite" && asked != "memory") throw BadArgs("$ENV is sqlite, fs or memory, not '$asked'")
+        if (hasSqlite) return if (asked == "memory") StoreBackend.MEMORY else StoreBackend.SQLITE
         val missing = "SQLite has no build for ${NativeLibrary.platform()}"
         return when {
-            asked == "sqlite" -> throw UnsupportedPlatform("$missing; unset $ENV to keep the events as files")
+            asked != null -> throw UnsupportedPlatform("$missing; unset $ENV to keep the events as files")
             db.exists() -> throw UnsupportedPlatform("$missing, so amy can't read $db; set $ENV=fs to start a store of files beside it")
             else -> StoreBackend.FS
         }
@@ -101,7 +106,11 @@ object StoreFactory {
      * implementation detail. Callers own [IEventStore.close].
      */
     fun open(dataDir: DataDir): IEventStore =
-        when (backend(dataDir.eventsDbFile)) {
+        when (if (dataDir.storeInMemory) StoreBackend.MEMORY else backend(dataDir.eventsDbFile)) {
+            StoreBackend.MEMORY -> {
+                EventStore(dbName = null, relay = null)
+            }
+
             StoreBackend.SQLITE -> {
                 // BundledSQLiteDriver won't create parent directories.
                 dataDir.eventsDbFile.parentFile?.let(SecureFileIO::secureMkdirs)
@@ -128,6 +137,10 @@ object StoreFactory {
      */
     fun openExistingShared(rootBase: File): IEventStore? =
         when (backend(DataDir.sharedEventsDbFile(rootBase))) {
+            StoreBackend.MEMORY -> {
+                null
+            }
+
             StoreBackend.SQLITE -> {
                 DataDir
                     .sharedEventsDbFile(rootBase)

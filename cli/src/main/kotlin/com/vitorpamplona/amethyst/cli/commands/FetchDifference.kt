@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Input
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.collectJson
-import com.vitorpamplona.amethyst.cli.commands.FetchCommand.RelayError
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
@@ -113,7 +112,7 @@ internal class FetchDifference(
         val failed = ConcurrentHashMap<NormalizedRelayUrl, RelayError>()
         val incomplete = ConcurrentHashMap<NormalizedRelayUrl, Int>()
         val dialable = ctx.dialable(relays)
-        (relays - dialable).forEach { failed[it] = RelayError("unreachable", "not dialed: blocked, or outside AMY_LOCAL_ONLY") }
+        (relays - dialable).forEach { failed[it] = RelayError(UNREACHABLE, "not dialed: blocked, or outside AMY_LOCAL_ONLY") }
         val slots = Semaphore(RELAYS_AT_ONCE)
         coroutineScope {
             val _ =
@@ -137,12 +136,12 @@ internal class FetchDifference(
 
     private fun errorOf(e: NegentropySyncException): RelayError =
         when (e.failure) {
-            NegentropySyncException.Failure.CONNECT_TIMEOUT, NegentropySyncException.Failure.DISCONNECTED -> RelayError("unreachable", e.detail)
+            NegentropySyncException.Failure.CONNECT_TIMEOUT, NegentropySyncException.Failure.DISCONNECTED -> RelayError(UNREACHABLE, e.detail)
 
             // Answers neither with a NEG-MSG nor with a refusal: how most relays without NIP-77 behave.
-            NegentropySyncException.Failure.SILENT, NegentropySyncException.Failure.REFUSED -> if ((e.rounds ?: 0) == 0) RelayError("unsupported", "no NIP-77 (negentropy) answer: ${e.detail}") else RelayError("timeout", e.detail)
+            NegentropySyncException.Failure.SILENT, NegentropySyncException.Failure.REFUSED -> if ((e.rounds ?: 0) == 0) RelayError(UNSUPPORTED, "no NIP-77 (negentropy) answer: ${e.detail}") else RelayError(TIMEOUT, e.detail)
 
-            else -> RelayError("incomplete", e.detail)
+            else -> RelayError(INCOMPLETE, e.detail)
         }
 
     /** What [known] holds of [filter], read again for each: a filter that isn't the file's whole content would report the rest as missing. */

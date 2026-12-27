@@ -223,6 +223,14 @@ object Output {
         }
     }
 
+    /** The one field of a result the caller asked for: its value alone, for `$(…)`, or an object of it under `--json`. */
+    fun field(
+        name: String,
+        value: Any,
+    ) {
+        if (mode == Mode.TEXT) line(value.toString()) else emit(mapOf(name to value))
+    }
+
     /**
      * A result that is one event: `{"[key]": {…}, …[rest]}`, or under `--jsonl` the bare event on
      * stdout, as it was signed or received, and [rest] on stderr.
@@ -879,7 +887,7 @@ private val COLOR_CODE = Regex("\\x1B\\[[0-9;]*m")
  *   - `CLICOLOR_FORCE=1` re-enables even when piped.
  */
 internal class Ansi(
-    private val enabled: Boolean,
+    val enabled: Boolean,
 ) {
     fun bold(s: String) = wrap(s, "[1m")
 

@@ -53,11 +53,14 @@ What every caller — user, script, agent, CI — can rely on:
   - `141` — nobody reads stdout any more (`amy subscribe | head -1`); no
     error is printed, as for any program SIGPIPE ends
 - **No interactive prompts** — passwords, names, keys are all flags — with
-  exactly two deliberate, opt-in exceptions: the ncryptsec secret-backend
-  passphrase falls back to a TTY prompt when neither `--passphrase-file`
-  nor `$AMY_PASSPHRASE` is set, and `bunker --interactive` prompts y/N per
-  signing request (it errors with `no_tty` without a terminal). Neither
-  can trigger in a correctly-configured script.
+  a few deliberate exceptions. A secret nobody gave falls back to a hidden
+  prompt: the storage passphrase (`--passphrase-file`, `$AMY_PASSPHRASE`)
+  and an ncryptsec's password (`--password-file`, `$AMY_KEY_PASSWORD`).
+  And flags that ask for a prompt get one: `--prompt-sec`, `login --prompt`,
+  `--confirm`, `bunker --interactive`. Without a terminal each is an error,
+  so none can hang a correctly-configured script. Ask through
+  `secrets/TerminalPrompt.kt`: it writes to stderr and reads `/dev/tty`
+  when stdin or stdout is a pipe.
 - **`~/.amy/` is the whole world.** Per-account dirs hold identity,
   cursors, MLS state, and aliases at `~/.amy/<account>/`; every observed
   Nostr event lands in the shared store under `~/.amy/shared/` (a SQLite
@@ -117,6 +120,9 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
 │                              #   `--` ends flag parsing, rejectUnknown()
 ├── Output.kt                  # text/json emitter; error(code) → exit code
 ├── Aliases.kt                 # per-account aliases.json read/write
+├── RelayListChecks.kt         # shared/relay-list-checks.json: whose stored kind:10002 is still trusted (3 days)
+├── RelaySockets.kt            # --connect-timeout, --trace-relays: how every relay client dials
+├── KindInput.kt               # --kind by number or name
 ├── RelayListMisses.kt         # per-account relay-list-misses.json (follows with no kind:10002, 24 h)
 ├── Config.kt                  # Identity, RunState, DataDir (~/.amy layout,
 │                              #   `amy.home` system-property override)
@@ -125,7 +131,13 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
 │                              #   syncIncoming: marmot-kmp's MarmotSyncPolicy
 │                              #   for Welcomes, the account's GroupEventHandler
 │                              #   catch-up for kind:445
-├── StoreFactory.kt            # AMY_STORE backend pick: sqlite | fs
+├── Env.kt                     # the variables that pick key, folder and store (test seam)
+├── RunOptions.kt              # this run's --auth/--no-auth, --data-dir, --password-file
+├── OneOffKey.kt               # --sec & co: a key for one run, over a temporary account folder
+├── RelayAuthGate.kt           # whether a NIP-42 challenge is answered before the account loads
+├── PreAuth.kt                 # --pre-auth
+├── nip07/                     # --nip07: the page the browser extension signs through
+├── StoreFactory.kt            # AMY_STORE backend pick: sqlite | fs | memory
 ├── NativeLibrary.kt           # which platforms secp256k1 and SQLite have a build for
 ├── AotTraining.kt             # not a command: records the release image's AOT cache
 ├── StoreStats.kt              # shared store-size reporting (status, store stat)
@@ -143,7 +155,8 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
                                #   `--help` and the README are kept in sync with.
 ```
 
-**Dependencies:** quartz (`libs.quartz`) + `:commons` (+ `:geode` for `amy serve`) +
+**Dependencies:** quartz (`libs.quartz`) + `:commons` (+ `:geode` for `amy serve`,
+`:agentCore` for `amy mcp`) +
 kotlinx-coroutines + kotlinx-serialization + OkHttp + SnakeYAML. **No Android, no Compose.** Amy
 builds with JDK 25, to Java 21 bytecode: the jvm tarball and Homebrew's amy run on 21 or newer. Never add a Gradle dependency on `:amethyst`
 or `:desktopApp`.
@@ -410,7 +423,7 @@ contract.
 - **Relay routing:** `no_relays`, `no_dm_relays`, `nip17_off` (`dm send`: the
   account's synced NIP-17 switch is off), `no_inbox_relays`,
   `no_servers`, `servers_unreachable`, `relay_error`, `sync_error`,
-  `no_relay_served` (`fetch`: every queried relay CLOSED the REQ, refused it for
+  `no_relay_served` (`fetch`, `count`, `subscribe`: every queried relay CLOSED the REQ, refused it for
   auth, could not be reached, or stayed silent past `--timeout`, and
   nothing arrived; payload carries `relay_errors`), `incomplete` (`fetch
   --paginate`: a walk delivered events and then gave up; what arrived is still
@@ -577,7 +590,8 @@ ctx.keyPackageRelaysOf(pubKey)   // latest kind:10051 (MIP-00 KP relays)
 ctx.cachedRelayListsOf(pubKey)   // RecipientRelayFetcher.Lists from cache
 ```
 
-**Two backends, one interface.** `StoreFactory.kt` picks the backend from
+**Two backends, one interface** (and `AMY_STORE=memory`, the SQLite one with
+no file). `StoreFactory.kt` picks the backend from
 the `AMY_STORE` environment variable; both implement quartz's
 `IEventStore`, so every command works unchanged either way:
 
@@ -648,6 +662,7 @@ events.
 ├── shared/
 │   ├── events.db                        # SQLite event store — the DEFAULT backend
 │   ├── dns-cache.bin                    # NIP-05 DNS lookup cache
+│   ├── relay-list-checks.json           # until when each stored kind:10002 is used unasked
 │   └── events-store/                    # FsEventStore — only when AMY_STORE=fs
 │       ├── events/<aa>/<bb>/…           # canonical kind:0 / 3 / 10002 / 10050 / 10051 / 1 / 5 / 1059 / …
 │       ├── replaceable/<k>/…            # one slot per (kind, pubkey) for kind:0/3/10000-19999
@@ -708,7 +723,7 @@ broadcasts those events to upstream relays. There is no `relays.json`.
   you need something from there, move it to `commons/` first.
 - Never introduce a blocking prompt (`readLine()`, interactive
   password input). Take it as a flag. The only sanctioned exceptions
-  are the two opt-in TTY paths listed under the public contract
-  (ncryptsec passphrase fallback, `bunker --interactive`).
+  are the TTY paths listed under the public contract, all through
+  `TerminalPrompt`.
 - Keep each command file small. Past ~200 lines, split — the Marmot
   `group` verbs are already a cautionary tale.

@@ -186,7 +186,7 @@ class ArgsTest {
     @Test
     fun kindsAreChecked() {
         assertEquals(30023, Args(arrayOf("--kind", "30023")).kindFlag())
-        for (bad in listOf("70000", "-1", "note")) assertFailsWith<BadArgs>(bad) { Args(arrayOf("--kind", bad)).kindFlag() }
+        for (bad in listOf("70000", "-1", "nosuchkind", "1.5")) assertFailsWith<BadArgs>(bad) { Args(arrayOf("--kind", bad)).kindFlag() }
     }
 
     @Test

@@ -48,6 +48,14 @@ object PublishCommand {
         |                                                first; reads stdin when the arg is omitted/`-`;
         |                                                targets default to the account's outbox). Each
         |                                                gives a result, and is kept in amy's store.
+        |       [wss://RELAY…]                         relays can also be plain arguments
+        |       [--outbox]                             also to the author's write relays and the read
+        |                                                relays of everyone it tags (p, P); instead of
+        |                                                the account's outbox when no --relay is given
+        |       [--dry-run | --confirm]                show the relays and send nothing | ask at
+        |                                                the terminal first
+        |       [--timeout SECS] [--pre-auth]          wait this long for OKs (15) | log in to
+        |                                                the relays (NIP-42) before sending
         |  publish --file PATH|- [--relay URL…]        stream many events to every relay at once, with
         |       [--in-flight N] [--skip N] [--take N]  N per relay awaiting their OK (default 512).
         |       [--no-verify] [--progress SECS]        PATH is JSON lines (.gz read gzipped), a fifo or
@@ -71,15 +79,17 @@ object PublishCommand {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
             return Output.help(USAGE)
         }
-        val args = Args(rest)
+        val args = Args(rest, booleanFlags = setOf("confirm"))
         if (args.flag("file") != null) return PublishFileCommand.run(dataDir, args)
-        val inputs = InputReader.jsonValues(args, "event JSON")
-        val relays = RawEventSupport.relayFlag(args)
+        val (words, events) = args.positional.partition { RawEventSupport.relayArgument(it, schemeRequired = true) != null }
+        val inputs = InputReader.jsonValues(events, "event JSON")
+        val relays = RawEventSupport.targetRelays(args, words, schemeRequired = true)
+        val sending = RawPublish(args)
         args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            return forEachInput(inputs) { publish(ctx, it, relays) }
+            return forEachInput(inputs) { publish(ctx, it, relays, sending) }
         }
     }
 
@@ -87,6 +97,7 @@ object PublishCommand {
         ctx: Context,
         json: String,
         relays: Set<NormalizedRelayUrl>,
+        sending: RawPublish,
     ): Int {
         val event =
             try {
@@ -98,18 +109,15 @@ object PublishCommand {
             return Output.error("invalid_event", "event id/signature does not verify — refusing to publish")
         }
 
-        val targets = relays.ifEmpty { ctx.outboxRelays() }
-        if (targets.isEmpty()) {
-            return Output.error("no_relays", "no outbox relays configured; pass --relay or run `amy relay add`")
+        val targets = sending.targets(ctx, event, relays)
+        val fields = mapOf("event_id" to event.id, "kind" to event.kind)
+        if (sending.dryRun) {
+            Output.emit(fields + sending.preview(ctx, event, targets))
+            return 0
         }
-        val ack = ctx.publish(event, targets)
-        RawEventSupport.publishGuard(ack, event.id)?.let { return it }
-        Output.emit(
-            mapOf(
-                "event_id" to event.id,
-                "kind" to event.kind,
-            ) + RawEventSupport.ackFields(ack) + EventReferences.field(event, ack),
-        )
+        val sent = sending.send(ctx, event, targets)
+        sent.exit?.let { return it }
+        Output.emit(fields + sent.fields)
         return 0
     }
 }

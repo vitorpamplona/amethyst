@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.CliJson
+import com.vitorpamplona.amethyst.cli.KindInput
 import com.vitorpamplona.amethyst.cli.closest
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip43RelayMembers.roles.RelayRole
@@ -215,7 +216,7 @@ internal object AdminMethods {
             Kind.USER -> raw
             Kind.TEXT -> raw
             Kind.EVENT_ID -> RawEventSupport.eventIdOrNull(raw) ?: throw BadArgs("not an event id (64 hex characters, note or nevent): ${shortened(raw)}")
-            Kind.KIND -> Args.kindOrNull(raw)?.toString() ?: throw BadArgs("kind must be a number from 0 to 65535, got '${shortened(raw)}'")
+            Kind.KIND -> KindInput.numberOrNull(raw)?.toString() ?: throw BadArgs("kind must be a number from 0 to 65535, got '${shortened(raw)}'")
             Kind.IP -> ipOrNull(raw) ?: throw BadArgs("not an IP address: ${shortened(raw)}")
         }
 

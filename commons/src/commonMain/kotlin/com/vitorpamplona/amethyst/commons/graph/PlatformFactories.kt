@@ -199,6 +199,9 @@ interface PlatformFactories {
     /** Who this app says it is to a NIP-46 remote signer. */
     val remoteSignerMetadata: BunkerClientMetadata
 
+    /** This device's own client-tag switch, over the account's synced one; null (the apps) follows the account's. */
+    fun clientTagOverride(): Boolean? = null
+
     /** The computer's NIP-5F socket; null where there is none. */
     val localSignerPort: LocalSignerPort?
 

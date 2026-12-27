@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.model.buzz.AgentFleetAggregator
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzGroupMentions
 import com.vitorpamplona.amethyst.commons.model.buzzDmAddRefusedHistoryTag
 import com.vitorpamplona.amethyst.commons.model.buzzDmAddResult
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.amethyst.commons.service.http.Nip98Auth
 import com.vitorpamplona.quartz.buzz.amTurnMetrics.AgentTurnMetricEvent
 import com.vitorpamplona.quartz.buzz.apPersonas.PersonaEvent
@@ -47,10 +48,8 @@ import com.vitorpamplona.quartz.buzz.stream.BuzzChatMessage
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageV2Event
 import com.vitorpamplona.quartz.buzz.stream.SystemMessageEvent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.core.isValid
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.BuzzMentionableTag
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
@@ -259,9 +258,7 @@ object BuzzCommands {
         val others = args.allPositionals(2, usage).drop(1)
         args.rejectUnknown()
         for (raw in others) {
-            val hex =
-                decodePublicKeyAsHexOrNull(raw.trim())?.takeIf { it.isValid() }
-                    ?: return Output.error("bad_args", "invalid public key (npub or 64-char hex): $raw")
+            val hex = UserInput.requireKey(raw, "a participant")
             if (hex !in participants) participants.add(hex)
         }
         // At most 9 people, me included, but agents don't count: only the relay knows who is an
@@ -342,9 +339,7 @@ object BuzzCommands {
         val channelId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val memberInput = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
         val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
-        val member =
-            decodePublicKeyAsHexOrNull(memberInput.trim())?.takeIf { it.isValid() }
-                ?: return Output.error("bad_args", "invalid public key (npub or 64-char hex): $memberInput")
+        val member = UserInput.requireKey(memberInput, "PUBKEY")
         val legacyInclude = args.bool("include-history")
         val history = args.flag("history")?.trim()?.lowercase() ?: if (legacyInclude) HISTORY_INCLUDE else HISTORY_ASK
         if (history !in setOf(HISTORY_ASK, HISTORY_INCLUDE, HISTORY_EXCLUDE, HISTORY_AGENTS)) return Output.error("bad_args", usage)
@@ -701,9 +696,7 @@ object BuzzCommands {
         val args = Args(rest)
         val usage = "buzz attest AGENT [--kind K] [--after UNIX] [--before UNIX]"
         val agentInput = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
-        val agentHex =
-            decodePublicKeyAsHexOrNull(agentInput.trim())?.takeIf { it.isValid() }
-                ?: return Output.error("bad_args", "invalid agent public key (npub or 64-char hex): $agentInput")
+        val agentHex = UserInput.requireKey(agentInput, "AGENT")
         val kind = args.kindFlag()
         val after = args.sinceFlag("after")
         val before = args.futureFlag("before")

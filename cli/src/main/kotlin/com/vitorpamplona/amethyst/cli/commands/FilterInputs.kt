@@ -25,9 +25,12 @@ import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.InputReader
 import com.vitorpamplona.amethyst.cli.Inputs
+import com.vitorpamplona.amethyst.cli.KindInput
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.cli.forEachInput
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.FilterInput
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.OptimizedJsonMapper
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import kotlinx.coroutines.coroutineScope
@@ -50,16 +53,23 @@ import kotlinx.serialization.json.longOrNull
  * as it is written is an error, never a weaker query.
  */
 class FilterInputs private constructor(
-    private val flags: Filter,
+    private val typed: FilterInput,
     private val json: Inputs?,
     /** Stdin is read because there was nothing else, not because `--filter -` asked for it. */
     private val implicit: Boolean,
     val readsStdin: Boolean,
 ) {
-    /** Runs [action] for each filter in turn, by the batch rule of [forEachInput]. */
-    suspend fun forEach(action: suspend (Filter) -> Int): Int {
+    /**
+     * Runs [action] for each filter in turn, by the batch rule of [forEachInput]. [user] looks up a person
+     * the flags give by name, once for all the filters.
+     */
+    suspend fun forEach(
+        user: suspend (String) -> HexKey,
+        action: suspend (Filter) -> Int,
+    ): Int {
+        val flags = typed.toFilter(user)
         if (json == null) return action(flags)
-        if (!implicit) return forEachInput(json) { action(merge(it)) }
+        if (!implicit) return forEachInput(json) { action(merge(parse(it), flags)) }
         return coroutineScope {
             val waiting =
                 launch {
@@ -72,7 +82,7 @@ class FilterInputs private constructor(
                     action(flags)
                 }) {
                     waiting.cancel()
-                    action(merge(it))
+                    action(merge(parse(it), flags))
                 }
             waiting.cancel()
             code
@@ -80,17 +90,18 @@ class FilterInputs private constructor(
     }
 
     /** Runs [action] once with every filter, for a verb that puts them in one request. A bad one fails the run: fewer filters are another question. */
-    suspend fun all(action: suspend (List<Filter>) -> Int): Int {
+    suspend fun all(
+        user: suspend (String) -> HexKey,
+        action: suspend (List<Filter>) -> Int,
+    ): Int {
         val filters = mutableListOf<Filter>()
         val code =
-            forEach {
+            forEach(user) {
                 filters.add(it)
                 0
             }
         return if (code == 0) action(filters) else code
     }
-
-    private fun merge(json: String): Filter = merge(parse(json), flags)
 
     companion object {
         private const val NOTICE_MS = 2_000L
@@ -105,7 +116,7 @@ class FilterInputs private constructor(
          */
         fun of(
             args: Args,
-            flags: Filter,
+            flags: FilterInput,
             stdin: Boolean = true,
             /** Filter JSON that stood elsewhere on the command line. */
             more: List<String> = emptyList(),
@@ -159,7 +170,7 @@ class FilterInputs private constructor(
                 val expected =
                     when {
                         name == "ids" || name == "authors" -> "a list of 64-char lowercase hex".takeUnless { value.isListOf { it.isString && HEX.matches(it.content) } }
-                        name == "kinds" -> "a list of event kinds (0-65535)".takeUnless { value.isListOf { !it.isString && Args.kindOrNull(it.content) != null } }
+                        name == "kinds" -> "a list of event kinds (0-65535)".takeUnless { value.isListOf { !it.isString && KindInput.numberOrNull(it.content) != null } }
                         name.length == 2 && (name[0] == '#' || name[0] == '&') && name[1].isLetter() -> "a list of strings".takeUnless { value.isListOf { it.isString } }
                         name == "since" || name == "until" -> "unix seconds".takeUnless { value is JsonNull || value.isCount(Long.MAX_VALUE) }
                         name == "limit" -> "a number".takeUnless { value is JsonNull || value.isCount(Int.MAX_VALUE.toLong()) }

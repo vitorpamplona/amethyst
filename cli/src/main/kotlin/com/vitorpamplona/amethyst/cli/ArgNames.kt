@@ -29,10 +29,12 @@ object ArgNames {
     /** Names every verb reads with [Args.bool]: they never take the token after them. */
     val BOOLEANS: Set<String> =
         setOf(
+            "allow-publish",
             "accept-from-channel",
             "accept-policy",
             "all",
             "allow-fallback",
+            "allow-unverified",
             "anon",
             "any-key",
             "any-repo",
@@ -45,6 +47,7 @@ object ArgNames {
             "check",
             "claim-untargeted",
             "clear",
+            "client-tag",
             "closed",
             "complete",
             "default",
@@ -78,12 +81,14 @@ object ArgNames {
             "last-resort",
             "legacy",
             "listing",
+            "local",
             "locked",
             "log",
             "mine",
             "mirror",
             "multiple",
             "muted",
+            "ncryptsec",
             "new",
             "nevent-always",
             "nip04",
@@ -105,7 +110,6 @@ object ArgNames {
             "offer-draw",
             "offline",
             "once",
-            "outbox",
             "onstage",
             "open",
             "outbox",
@@ -114,14 +118,17 @@ object ArgNames {
             "paused",
             "personal-fork",
             "poll-multi",
+            "pre-auth",
             "print",
             "private",
             "privatize",
+            "prompt",
             "public",
             "publish",
             "published",
             "publishing",
             "raw",
+            "read",
             "read-only",
             "redownload",
             "references",
@@ -141,6 +148,7 @@ object ArgNames {
             "up",
             "update",
             "with-edits",
+            "write",
             "yes",
         )
 
@@ -148,7 +156,7 @@ object ArgNames {
      * Names that are a switch in some verbs and take a value in others. Each `Args(...)` that reads
      * one says which with `booleanFlags` or `valueFlags`.
      */
-    val DUAL_USE: Set<String> = setOf("admin-adds", "grasp", "group", "history", "mentionable", "only", "root", "unlisted")
+    val DUAL_USE: Set<String> = setOf("admin-adds", "confirm", "grasp", "group", "history", "id", "mentionable", "only", "pubkey", "root", "unlisted")
 
     /** Names some verb reads as a list, so a repeat is not an error before that verb has read them. */
     val LISTS: Set<String> =

@@ -25,10 +25,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.store.IEventStore
 import com.vitorpamplona.quartz.nip01Core.store.NdjsonImportExport
 import com.vitorpamplona.quartz.utils.Log
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
@@ -66,30 +62,15 @@ class EventsFile private constructor(
         return (if (magic.contentEquals(GZIP_MAGIC)) GZIPInputStream(input, BUFFER) else input).bufferedReader()
     }
 
-    /** Parsed on every core, a chunk at a time: it is half of an import's work. */
-    private suspend fun requireEvents() {
-        var before = 0
+    private fun requireEvents() {
+        var number = 0
         reader().use { reader ->
-            for (chunk in reader.lineSequence().chunked(CHUNK)) {
-                val bad = chunk.firstBad()
-                if (bad >= 0) throw BadArgs("$name line ${before + bad + 1} is not a Nostr event")
-                before += chunk.size
+            reader.forEachLine { line ->
+                number++
+                if (line.isNotBlank() && runCatching { Event.fromJson(line) }.isFailure) throw BadArgs("$name line $number is not a Nostr event")
             }
         }
     }
-
-    private suspend fun List<String>.firstBad(): Int =
-        coroutineScope {
-            val part = CHUNK / PARTS
-            chunked(part)
-                .mapIndexed { index, lines ->
-                    async(Dispatchers.Default) {
-                        val bad = lines.indexOfFirst { it.isNotBlank() && runCatching { Event.fromJson(it) }.isFailure }
-                        if (bad < 0) bad else index * part + bad
-                    }
-                }.awaitAll()
-                .firstOrNull { it >= 0 } ?: -1
-        }
 
     override fun close() {
         if (temporary && !file.delete() && file.exists()) Log.w(TAG) { "could not delete $file" }
@@ -99,11 +80,9 @@ class EventsFile private constructor(
         private const val TAG = "EventsFile"
         private const val STDIN = "-"
         private const val BUFFER = 1 shl 16
-        private const val CHUNK = 4_096
-        private const val PARTS = 8
         private val GZIP_MAGIC = byteArrayOf(0x1f, 0x8b.toByte())
 
-        suspend fun open(source: String): EventsFile {
+        fun open(source: String): EventsFile {
             val events =
                 if (source == STDIN) {
                     // Checked and then imported, so read twice. A temp file is the owner's only.

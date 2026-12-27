@@ -22,11 +22,14 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.CliJson
+import com.vitorpamplona.amethyst.cli.Context
+import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.InputReader
 import com.vitorpamplona.amethyst.cli.Inputs
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.forEachInput
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.OptimizedJsonMapper
 import com.vitorpamplona.quartz.nip01Core.relay.client.single.newSubId
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.CountCmd
@@ -37,7 +40,8 @@ import com.vitorpamplona.quartz.utils.EventFactory
 import kotlinx.serialization.json.JsonObject
 
 /**
- * `amy filter`: works on filters and events alone, with no relay and no account.
+ * `amy filter`: works on filters and events alone, with no relay and no account. Only a person given
+ * by name (`name@domain`, a bare domain, an alias) opens a [Context], to look them up.
  *
  *   amy filter [flags] [FILTER-JSON]             prints the NIP-01 filter `fetch` would send
  *   amy filter [flags] --as req|count            prints it as the websocket message
@@ -53,7 +57,8 @@ object FilterCommand {
         |
         |  filter [--kind K[,K]] [--author U[,U]]      prints the filter JSON. Same flag grammar as
         |         [--id ID[,ID]] [--tag e=ID,p=PK,…]    fetch/subscribe; --author/--id accept npub/
-        |         [--since TS] [--until TS]             nevent/note/naddr or hex (local decode only).
+        |         [--since TS] [--until TS]             nevent/note/naddr or hex; local, but for one
+        |                                               lookup when a person is given by name.
         |         [--limit N] [--search TEXT]
         |         [FILTER-JSON] [--filter JSON|-]       a filter to add the flags to: lists are
         |                                                joined, single values replaced
@@ -65,9 +70,14 @@ object FilterCommand {
         |                                                event lacks come from an EVENT given next to
         |                                                the `-`, else count as 0 or empty. --limit
         |                                                stops after N; --search can't be checked.
+        |
+        |${RawEventSupport.VALUES_HELP}
         """.trimMargin()
 
-    suspend fun run(rest: Array<String>): Int {
+    suspend fun run(
+        dataDir: () -> DataDir,
+        rest: Array<String>,
+    ): Int {
         if (rest.firstOrNull() == "--help") {
             return Output.help(USAGE)
         }
@@ -76,22 +86,38 @@ object FilterCommand {
         val (filterJson, events) = inputs.partition(::isFilter)
         val message = args.flag("as")
         val subId = args.flag("sub-id")
-        val filters = FilterInputs.of(args, RawEventSupport.buildFilter(args), stdin = false, more = filterJson)
+        val filters = FilterInputs.of(args, RawEventSupport.filterInput(args), stdin = false, more = filterJson)
         // Checked so a pasted `fetch` line works here, but a filter names no relay.
         RawEventSupport.targetRelays(args, others)
         args.rejectUnknown()
         if (message != null && message !in MESSAGES) throw BadArgs("--as expects req or count, got '$message'")
         if (subId != null && message == null) throw BadArgs("--sub-id goes with --as req or --as count")
 
+        var opened: Context? = null
+        val user: suspend (String) -> HexKey = { name -> (opened ?: Context.openOrAnonymous(dataDir()).also { opened = it }).requireUserHex(name) }
+        try {
+            return print(filters, events, message, subId, user)
+        } finally {
+            opened?.close()
+        }
+    }
+
+    private suspend fun print(
+        filters: FilterInputs,
+        events: List<String>,
+        message: String?,
+        subId: String?,
+        user: suspend (String) -> HexKey,
+    ): Int {
         if (events.isEmpty()) {
             if (Output.mode == Output.Mode.JSONL) throw BadArgs("--jsonl prints events: give one, or `-` to read them from stdin")
             return if (message == null) {
-                filters.forEach {
+                filters.forEach(user) {
                     Output.emit(CliJson.parse(it.toJson()))
                     0
                 }
             } else {
-                filters.all {
+                filters.all(user) {
                     val id = subId ?: newSubId()
                     Output.bare(OptimizedJsonMapper.toJson(if (message == "req") ReqCmd(id, it) else CountCmd(id, it)))
                     0
@@ -105,7 +131,7 @@ object FilterCommand {
         // Next to a `-`, an event is not one to match but what the piped ones lack.
         val base = if (piped > 0) events.firstOrNull { it != "-" }?.let(Rumor::fromJson) else null
         val matched = if (piped > 0) listOf("-") else events
-        return filters.all { match(InputReader.jsonValues(matched, "event JSON"), base, it) }
+        return filters.all(user) { match(InputReader.jsonValues(matched, "event JSON"), base, it) }
     }
 
     private suspend fun match(

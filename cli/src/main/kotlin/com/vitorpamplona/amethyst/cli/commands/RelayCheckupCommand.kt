@@ -171,7 +171,7 @@ object RelayCheckupCommand {
                 override fun close() {}
             }
 
-        override fun anonymousClient(): INostrClient = NostrClient(BasicOkHttpWebSocket.Builder { ctx.okhttp })
+        override fun anonymousClient(): INostrClient = NostrClient(BasicOkHttpWebSocket.Builder { ctx.sockets })
 
         override suspend fun relayInfo(relay: NormalizedRelayUrl): Nip11Answer {
             val info = ctx.relayInfo(relay)

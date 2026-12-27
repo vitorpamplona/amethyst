@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.RelayListChecks
 import com.vitorpamplona.amethyst.commons.model.AccountBroadcastRelaySource
 import com.vitorpamplona.amethyst.commons.model.BroadcastRelayPlanner
 import com.vitorpamplona.amethyst.commons.model.BroadcastRelaySource
@@ -56,6 +57,8 @@ object NoteSupport {
         object : OneShotRelayAccess {
             private var bootstrap: Set<NormalizedRelayUrl>? = null
             private var index: Set<NormalizedRelayUrl>? = null
+
+            override val relayListTrust = RelayListChecks(ctx.dataDir.relayListChecksFile)
 
             override suspend fun query(filter: Filter): List<Event> = ctx.store.query(filter)
 

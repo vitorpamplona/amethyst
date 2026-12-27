@@ -111,14 +111,14 @@ the PR that ships its feature. The review behind it, with the bugs found and the
 
 | nak | amy | Status | What nak does and amy doesn't |
 |---|---|---|---|
-| `event` | `amy event` | partial | `--pow`, a key for one call |
+| `event` | `amy event` | **full** | — |
 | `req` | `amy fetch` (one-shot), `amy subscribe` (stream) | partial | `--outbox`, `--jq` |
 | `filter` | `amy filter EVENT\|-` | **full** | — (without an event it prints the filter's JSON, as `nak req` without relays) |
-| `fetch` | `amy fetch CODE` | partial | several codes per run, web addresses |
-| `count` | `amy count` | partial | one HyperLogLog estimate over all relays |
-| `decode` | `amy decode` | partial | NIP-05 addresses |
+| `fetch` | `amy fetch CODE…` | partial | web addresses |
+| `count` | `amy count` | **full** | — |
+| `decode` | `amy decode` | **full** | — |
 | `encode` | `amy encode` | **full** | — |
-| `key` | `amy key generate\|public\|encrypt\|decrypt\|validate` | partial | `combine` (MuSig2), `expand`, `default` |
+| `key` | `amy key generate\|public\|encrypt\|decrypt\|validate\|expand\|export` | partial | `combine` (MuSig2) |
 | `kind` | `amy kind` | partial | the kind registry's schema and the kinds quartz doesn't type |
 | `verify` | `amy verify` | **full** | — |
 | `relay` | `amy relay info`, `amy relay probe` | **full** | — |
@@ -127,11 +127,11 @@ the PR that ships its feature. The review behind it, with the bugs found and the
 | `serve` | `amy serve` (geode) | partial | `--blossom` |
 | `blossom` | `amy blossom` | **full** | — (`--server` needs `https://`; a bare host is refused with a suggestion) |
 | `dekey` | — | **missing** | NIP-4E keys (kinds 10044, 4454, 4455) |
-| `encrypt` | `amy encrypt` | partial | a key for one call |
-| `decrypt` | `amy decrypt` | partial | a key for one call |
-| `gift` | `amy gift wrap\|unwrap` | partial | unsigned events, NIP-4E keys |
+| `encrypt` | `amy encrypt` | **full** | — |
+| `decrypt` | `amy decrypt` | **full** | — |
+| `gift` | `amy gift wrap\|unwrap` | partial | NIP-4E keys |
 | `outbox` | `amy outbox` | partial | the database of relay hints |
-| `mcp` | — | **missing** | an MCP server over stdio |
+| `mcp` | `amy mcp` | **full** | — |
 | `curl` | `amy curl`, `amy http-auth` | **full** | — (options that would send the signature elsewhere are refused; config files, `--next` and URL globs are not taken) |
 | `fs` | — | **missing** | a FUSE mount of Nostr events |
 | `publish` | `amy notes post`, `amy notes reply` | partial | extra tags. (`amy publish` is another thing: it broadcasts events that are already signed) |
@@ -140,12 +140,12 @@ the PR that ships its feature. The review behind it, with the bugs found and the
 | `software` | `amy releases` | partial | any app's releases: amy publishes Amethyst's own |
 | `group` | `amy relaygroup` | partial | forum, live chat, LiveKit, several settings |
 | `podcast` | `amy podcast` | partial | `play`, finding a show by its human author |
-| `nip` | `amy nip` | partial | a structured list, `open` |
+| `nip` | `amy nip` | **full** | — |
 | `sync` | `amy sync` | partial | relay to relay, without the local store |
 | `spell` | — | **missing** | saved queries (kind 777): run, create, list |
-| `profile` | `amy profile show` | partial | many users per run |
+| `profile` | `amy profile show` | **full** | — |
 | `validate` | — | **missing** | checks events against the registry of kinds |
-| `relays` | `amy outbox` | partial | one relay per line, many users |
+| `relays` | `amy outbox` | **full** | — |
 | `pakrr` | — | **missing** | NIP-0A write relays |
 
 amy has some of nak's jobs under other names: `req` is the one-shot `fetch` or the streaming

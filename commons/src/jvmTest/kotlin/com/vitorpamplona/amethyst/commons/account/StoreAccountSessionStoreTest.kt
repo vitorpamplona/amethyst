@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.keystorage.ScriptedPrompts
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
 import com.vitorpamplona.amethyst.commons.model.preferences.SecretEncryption
+import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
@@ -124,6 +125,24 @@ class StoreAccountSessionStoreTest {
 
             assertEquals(npub, store.currentAccount())
             assertEquals(listOf(AccountInfo(npub, hasPrivKey = true)), store.allSavedAccounts())
+        }
+
+    /** DataStore refuses a second store on a file: reading the saved answer must not stand in the way of the account. */
+    @Test
+    fun theSavedRelayLoginSettingsAreReadBeforeAndAfterTheAccount() =
+        runTest {
+            val store = newStore()
+            val keyPair = KeyPair()
+            val npub = keyPair.pubKey.toNpub()
+            assertNull(store.savedRelayAuth(npub))
+            assertFalse(File(folder.root, "datastore/$npub.preferences_pb").exists())
+
+            store.setDefaultAccount(AccountSettings(keyPair = keyPair, defaultRelayAuthPolicy = MutableStateFlow(RelayAuthPolicy.NEVER)))
+            store.forgetLoadedSettings()
+
+            assertEquals(RelayAuthPolicy.NEVER, store.savedRelayAuth(npub)?.policy)
+            assertEquals(RelayAuthPolicy.NEVER, store.loadAccountConfigFromEncryptedStorage(npub)?.defaultRelayAuthPolicy?.value)
+            assertEquals(RelayAuthPolicy.NEVER, store.savedRelayAuth(npub)?.policy)
         }
 
     @Test

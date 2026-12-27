@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.PreAuth
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DeletionSettleResult
@@ -116,7 +117,9 @@ object SyncCommand {
         |                                               same as fetch/subscribe; empty filter
         |                                               reconciles the whole store. Deletions
         |                                               propagate by default (--no-sync-deletions
-        |                                               disables).
+        |                                               disables). --pre-auth logs in to the
+        |                                               relay (NIP-42) first: one that requires
+        |                                               a login refuses the reconcile without it.
         |       [--filter JSON|-]                       NIP-01 filters as JSON, as in fetch, synced
         |                                               one after the other. Without a filter flag
         |                                               they are read from stdin.
@@ -138,12 +141,14 @@ object SyncCommand {
         val up = args.bool("up")
         val down = args.bool("down") || !up
         val syncDeletions = !args.bool("no-sync-deletions")
-        val filters = FilterInputs.of(args, RawEventSupport.buildFilter(args))
+        val preAuth = PreAuth.requested(args)
+        val filters = FilterInputs.of(args, RawEventSupport.filterInput(args))
         args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            return filters.forEach { sync(ctx, relay, it, up, down, syncDeletions, timeoutMs) }
+            val login = PreAuth.run(ctx, preAuth, setOf(relay), timeoutMs)
+            return filters.forEach(ctx::requireUserHex) { sync(ctx, relay, it, up, down, syncDeletions, timeoutMs, login.takeIf { preAuth }) }
         }
     }
 
@@ -155,6 +160,8 @@ object SyncCommand {
         down: Boolean,
         syncDeletions: Boolean,
         timeoutMs: Long,
+        /** The `pre_auth` field, or null without `--pre-auth`. */
+        login: Map<String, Any?>?,
     ): Int {
         val localEvents = ctx.store.query<Event>(filter)
         val localById = localEvents.associateBy { it.id }
@@ -199,7 +206,10 @@ object SyncCommand {
                     }
                 }
             } catch (e: NegentropySyncException) {
-                return Output.error("sync_error", e.message ?: "negentropy sync failed")
+                val said = e.message ?: "negentropy sync failed"
+                // A reconcile a relay refuses is not asked again after a login, so say how to log in first.
+                val hint = if (login == null && "auth-required" in said) " (--pre-auth logs in to the relay first)" else ""
+                return Output.error("sync_error", said + hint, login.orEmpty())
             }
 
         // ── Pass 2+: deletion settle. The reusable quartz accessory re-reconciles
@@ -236,7 +246,7 @@ object SyncCommand {
                 "deletions_sent_up" to deletions.sentUp,
                 "deletions_applied_down" to deletions.appliedDown,
                 "deletion_rounds" to deletions.rounds,
-            ),
+            ) + login.orEmpty(),
         )
         return 0
     }

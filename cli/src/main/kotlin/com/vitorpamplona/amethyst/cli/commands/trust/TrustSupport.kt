@@ -115,13 +115,12 @@ internal suspend fun openTrustNetwork(
             source =
                 if (withClient) {
                     RelayTrustNetworkSource(
-                        clientBuilder = { NostrClient(BasicOkHttpWebSocket.Builder { ctx.okhttp }) },
+                        clientBuilder = { NostrClient(BasicOkHttpWebSocket.Builder { ctx.sockets }) },
                         authenticate =
                             if (isSelf) {
                                 { client, authScope ->
-                                    RelayAuthenticator(client, authScope) { _, template, _ ->
-                                        val signer = ctx.localSigner
-                                        if (signer != null) listOf(ctx.signer.sign(template)) else emptyList()
+                                    RelayAuthenticator(client, authScope) { relay, template, _ ->
+                                        if (ctx.localSigner != null && ctx.mayAuthenticate(relay)) listOf(ctx.signer.sign(template)) else emptyList()
                                     }
                                 }
                             } else {

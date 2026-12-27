@@ -120,8 +120,11 @@ object SignerCommand {
         }
     }
 
-    /** NIP-5F's socket under `$HOME` (amy's home, so `HOME=… amy` isolates it too). */
-    private fun defaultSocket(): Path = Path.of(Nip5f.socketPath(DataDir.DEFAULT_ROOT.parentFile.path, System::getenv))
+    /**
+     * NIP-5F's socket under `$HOME` (amy's home, so `HOME=… amy` isolates it too), where clients look for
+     * it: `--data-dir` doesn't move it.
+     */
+    private fun defaultSocket(): Path = Path.of(Nip5f.socketPath(DataDir.homeRoot().parentFile.path, System::getenv))
 
     /** One account, the operator's: logins are approved by [gate] and remembered in `local-signer.json`. */
     private class CliSignerHost(
