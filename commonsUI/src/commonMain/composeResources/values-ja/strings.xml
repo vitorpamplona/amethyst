@@ -3562,6 +3562,10 @@
     <string name="nip46_signer_rotate_confirm_title">新しいアドレスを生成しますか？</string>
     <string name="nip46_signer_rotate_confirm_message">新しい bunker アドレスを発行し、現在接続しているすべてのアプリを切断します。古いアドレスを持つ人 (スパマーを含む) はあなたに届かなくなります。自分のアプリは新しいコードをスキャンして再接続してください。</string>
     <string name="nip46_signer_rotate_confirm_button">生成</string>
+    <string name="nip46_signer_new_secret">新しいペアリングシークレット</string>
+    <string name="nip46_signer_new_secret_confirm_title">新しいペアリングシークレットを生成しますか？</string>
+    <string name="nip46_signer_new_secret_confirm_message">ここに表示されるリンクとコードが変わります。接続中のアプリは接続されたままです。まだどのアプリも使っていない古いリンクは使えなくなり、登録を解除したアプリもそのリンクでは戻れません。すべてのアプリを切断するには「%1$s」を使ってください。</string>
+    <string name="nip46_signer_new_secret_done">新しいペアリングシークレットを生成しました</string>
     <string name="nip46_signer_cancel">キャンセル</string>
     <string name="nip46_signer_connect_label">アプリを接続</string>
     <string name="nip46_signer_connect_hint">nostrconnect:// リンクを貼り付け</string>

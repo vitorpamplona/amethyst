@@ -4206,4 +4206,8 @@
     <string name="new_tor_circuits_failed">새 회로를 가져오지 못했습니다.</string>
     <string name="hide_sensitive_content">숨기기</string>
     <string name="assistant_watching_relays">어시스턴트가 %1$s 관찰 중</string>
+    <string name="nip46_signer_new_secret">새 페어링 비밀키</string>
+    <string name="nip46_signer_new_secret_confirm_title">새 페어링 비밀키를 생성할까요?</string>
+    <string name="nip46_signer_new_secret_confirm_message">여기에 표시된 링크와 코드가 바뀝니다. 연결된 앱은 계속 연결되어 있습니다. 아직 어떤 앱도 사용하지 않은 이전 링크는 작동하지 않으며, 등록을 해제한 앱도 그 링크로 돌아올 수 없습니다. 모든 앱의 연결을 끊으려면 “%1$s”을(를) 사용하세요.</string>
+    <string name="nip46_signer_new_secret_done">새 페어링 비밀키를 생성했습니다</string>
 </resources>

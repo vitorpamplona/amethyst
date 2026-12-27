@@ -4451,4 +4451,8 @@
     <string name="new_tor_circuits_failed">Yeni devreler alınamadı.</string>
     <string name="hide_sensitive_content">Gizle</string>
     <string name="assistant_watching_relays">Asistan izliyor: %1$s</string>
+    <string name="nip46_signer_new_secret">Yeni eşleştirme sırrı</string>
+    <string name="nip46_signer_new_secret_confirm_title">Yeni bir eşleştirme sırrı oluşturulsun mu?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Burada gösterilen bağlantı ve kod değişir. Bağlı uygulamalar bağlı kalır. Eski bağlantının henüz hiçbir uygulamanın kullanmadığı kopyası çalışmaz olur ve unuttuğunuz bir uygulama onunla geri dönemez. Bunun yerine tüm uygulamaların bağlantısını kesmek için “%1$s” seçeneğini kullanın.</string>
+    <string name="nip46_signer_new_secret_done">Yeni bir eşleştirme sırrı oluşturuldu</string>
 </resources>

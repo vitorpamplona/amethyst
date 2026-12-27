@@ -4357,4 +4357,8 @@
     <string name="new_tor_circuits_failed">Imeshindwa kupata mizunguko mipya.</string>
     <string name="hide_sensitive_content">Ficha</string>
     <string name="assistant_watching_relays">Msaidizi anafuatilia %1$s</string>
+    <string name="nip46_signer_new_secret">Siri mpya ya kuoanisha</string>
+    <string name="nip46_signer_new_secret_confirm_title">Tengeneza siri mpya ya kuoanisha?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Kiungo na msimbo unaoonyeshwa hapa vitabadilika. Programu zilizounganishwa zitabaki zimeunganishwa. Nakala ya kiungo cha zamani ambayo bado haijatumiwa na programu yoyote itaacha kufanya kazi, na programu uliyoisahau haiwezi kurudi kwa kuitumia. Ili kutenganisha programu zote badala yake, tumia “%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Siri mpya ya kuoanisha imetengenezwa</string>
 </resources>

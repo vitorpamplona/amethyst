@@ -4296,4 +4296,8 @@
     <string name="new_tor_circuits_failed">Tidak dapat memperoleh sirkuit baru.</string>
     <string name="hide_sensitive_content">Sembunyikan</string>
     <string name="assistant_watching_relays">Asisten sedang memantau %1$s</string>
+    <string name="nip46_signer_new_secret">Rahasia pemasangan baru</string>
+    <string name="nip46_signer_new_secret_confirm_title">Buat rahasia pemasangan baru?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Tautan dan kode yang ditampilkan di sini berubah. Aplikasi yang terhubung tetap terhubung. Salinan tautan lama yang belum dipakai aplikasi mana pun berhenti berfungsi, dan aplikasi yang Anda lupakan tidak dapat kembali dengannya. Untuk memutuskan semua aplikasi, gunakan “%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Rahasia pemasangan baru dibuat</string>
 </resources>

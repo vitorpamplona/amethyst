@@ -4318,4 +4318,8 @@
     <string name="new_tor_circuits_failed">Δεν ήταν δυνατή η λήψη νέων κυκλωμάτων.</string>
     <string name="hide_sensitive_content">Απόκρυψη</string>
     <string name="assistant_watching_relays">Ο βοηθός παρακολουθεί το %1$s</string>
+    <string name="nip46_signer_new_secret">Νέο μυστικό σύζευξης</string>
+    <string name="nip46_signer_new_secret_confirm_title">Δημιουργία νέου μυστικού σύζευξης;</string>
+    <string name="nip46_signer_new_secret_confirm_message">Ο σύνδεσμος και ο κωδικός που εμφανίζονται εδώ αλλάζουν. Οι συνδεδεμένες εφαρμογές παραμένουν συνδεδεμένες. Ένα αντίγραφο του παλιού συνδέσμου που δεν έχει χρησιμοποιήσει ακόμη καμία εφαρμογή παύει να λειτουργεί και μια εφαρμογή που ξεχάσατε δεν μπορεί να επιστρέψει με αυτό. Για να αποσυνδέσετε όλες τις εφαρμογές, χρησιμοποιήστε το «%1$s».</string>
+    <string name="nip46_signer_new_secret_done">Δημιουργήθηκε νέο μυστικό σύζευξης</string>
 </resources>

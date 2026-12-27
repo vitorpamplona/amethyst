@@ -4451,4 +4451,8 @@
     <string name="new_tor_circuits_failed">Ne eblis akiri novajn cirkvitojn.</string>
     <string name="hide_sensitive_content">Kaŝi</string>
     <string name="assistant_watching_relays">La asistanto observas %1$s</string>
+    <string name="nip46_signer_new_secret">Nova parigsekreto</string>
+    <string name="nip46_signer_new_secret_confirm_title">Ĉu krei novan parigsekreton?</string>
+    <string name="nip46_signer_new_secret_confirm_message">La ligilo kaj kodo montrataj ĉi tie ŝanĝiĝos. Konektitaj aplikaĵoj restos konektitaj. Kopio de la malnova ligilo, kiun ankoraŭ neniu aplikaĵo uzis, ĉesos funkcii, kaj aplikaĵo, kiun vi forgesis, ne povos reveni per ĝi. Por malkonekti ĉiujn aplikaĵojn, uzu “%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Nova parigsekreto kreita</string>
 </resources>

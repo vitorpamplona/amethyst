@@ -4451,4 +4451,8 @@
     <string name="new_tor_circuits_failed">புதிய சுற்றுகளைப் பெற முடியவில்லை.</string>
     <string name="hide_sensitive_content">மறை</string>
     <string name="assistant_watching_relays">உதவியாளர் %1$s ஐக் கண்காணிக்கிறது</string>
+    <string name="nip46_signer_new_secret">புதிய இணைப்பு ரகசியம்</string>
+    <string name="nip46_signer_new_secret_confirm_title">புதிய இணைப்பு ரகசியத்தை உருவாக்கவா?</string>
+    <string name="nip46_signer_new_secret_confirm_message">இங்கே காட்டப்படும் இணைப்பும் குறியீடும் மாறும். இணைந்துள்ள செயலிகள் இணைந்தே இருக்கும். எந்தச் செயலியும் இன்னும் பயன்படுத்தாத பழைய இணைப்பின் நகல் இயங்காது, நீங்கள் மறந்த செயலி அதைக் கொண்டு திரும்ப முடியாது. எல்லாச் செயலிகளையும் துண்டிக்க “%1$s” ஐப் பயன்படுத்தவும்.</string>
+    <string name="nip46_signer_new_secret_done">புதிய இணைப்பு ரகசியம் உருவாக்கப்பட்டது</string>
 </resources>

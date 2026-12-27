@@ -419,7 +419,11 @@ class Nip46SignerState(
         return NostrConnectURI.buildBunker(transportSigner().pubKey, addressRelays(), secret)
     }
 
-    /** Replaces the pairing secret with a fresh one, revoking the ability of not-yet-connected apps to use the old one. */
+    /**
+     * Replaces the pairing secret and keeps the address key: paired apps go on, since they are known
+     * by their key ([isPaired]) whatever secret they send, while the old link pairs no one any more,
+     * a client forgotten earlier ([forgetClient]) included.
+     */
     fun regenerateSecret(): String {
         val fresh = RandomInstance.randomChars(32)
         settings.changeNip46BunkerSecret(fresh)
@@ -457,7 +461,8 @@ class Nip46SignerState(
     /**
      * Forgets a connected client (the user's "Forget" action): revokes its grant, drops its stored
      * metadata/relays, and stops listening on relays that only it used. Same path as a client-sent
-     * `logout`, so both are consistent.
+     * `logout`, so both are consistent. The pairing secret stays, since other apps may still be about to
+     * use it: the client can pair again with it until [regenerateSecret].
      */
     suspend fun forgetClient(clientPubKey: HexKey) = authorizer.forget(clientPubKey)
 

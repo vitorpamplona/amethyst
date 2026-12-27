@@ -4357,4 +4357,8 @@
     <string name="new_tor_circuits_failed">Uusien piirien hankinta epäonnistui.</string>
     <string name="hide_sensitive_content">Piilota</string>
     <string name="assistant_watching_relays">Avustaja seuraa: %1$s</string>
+    <string name="nip46_signer_new_secret">Uusi parituksen salaisuus</string>
+    <string name="nip46_signer_new_secret_confirm_title">Luodaanko uusi parituksen salaisuus?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Tässä näkyvä linkki ja koodi vaihtuvat. Yhdistetyt sovellukset pysyvät yhdistettyinä. Vanhan linkin kopio, jota mikään sovellus ei ole vielä käyttänyt, lakkaa toimimasta, eikä unohtamasi sovellus voi palata sillä. Jos haluat katkaista kaikkien sovellusten yhteyden, käytä toimintoa ”%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Uusi parituksen salaisuus luotu</string>
 </resources>

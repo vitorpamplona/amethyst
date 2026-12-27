@@ -1087,6 +1087,10 @@
     <string name="nip46_signer_rotate_confirm_title">Generate a new address?</string>
     <string name="nip46_signer_rotate_confirm_message">This mints a fresh bunker address and disconnects every app currently connected. Anyone who has the old address — a spammer included — can no longer reach you. Reconnect your own apps by scanning the new code.</string>
     <string name="nip46_signer_rotate_confirm_button">Generate</string>
+    <string name="nip46_signer_new_secret">New pairing secret</string>
+    <string name="nip46_signer_new_secret_confirm_title">Generate a new pairing secret?</string>
+    <string name="nip46_signer_new_secret_confirm_message">The link and code shown here change. Connected apps stay connected. A copy of the old link that no app has used yet stops working, and an app you forgot can't come back with it. To disconnect every app instead, use “%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Generated a new pairing secret</string>
     <string name="nip46_signer_cancel">Cancel</string>
     <string name="nip46_signer_connect_label">Connect an app</string>
     <string name="nip46_signer_connect_hint">Paste a nostrconnect:// link</string>

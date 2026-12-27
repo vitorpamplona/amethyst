@@ -4296,4 +4296,8 @@
     <string name="new_tor_circuits_failed">ไม่สามารถรับวงจรใหม่ได้</string>
     <string name="hide_sensitive_content">ซ่อน</string>
     <string name="assistant_watching_relays">ผู้ช่วยกำลังเฝ้าดู %1$s</string>
+    <string name="nip46_signer_new_secret">รหัสลับจับคู่ใหม่</string>
+    <string name="nip46_signer_new_secret_confirm_title">สร้างรหัสลับจับคู่ใหม่หรือไม่</string>
+    <string name="nip46_signer_new_secret_confirm_message">ลิงก์และโค้ดที่แสดงที่นี่จะเปลี่ยนไป แอปที่เชื่อมต่ออยู่จะยังเชื่อมต่อต่อไป สำเนาลิงก์เก่าที่ยังไม่มีแอปใดใช้จะใช้ไม่ได้อีก และแอปที่คุณลืมไปแล้วจะกลับมาด้วยลิงก์นั้นไม่ได้ หากต้องการตัดการเชื่อมต่อทุกแอป ให้ใช้ “%1$s”</string>
+    <string name="nip46_signer_new_secret_done">สร้างรหัสลับจับคู่ใหม่แล้ว</string>
 </resources>

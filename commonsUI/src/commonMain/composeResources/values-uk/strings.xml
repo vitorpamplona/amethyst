@@ -4761,4 +4761,8 @@
     <string name="new_tor_circuits_failed">Не вдалося отримати нові ланцюжки.</string>
     <string name="hide_sensitive_content">Приховати</string>
     <string name="assistant_watching_relays">Асистент стежить за %1$s</string>
+    <string name="nip46_signer_new_secret">Новий секрет сполучення</string>
+    <string name="nip46_signer_new_secret_confirm_title">Створити новий секрет сполучення?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Показані тут посилання й код зміняться. Під'єднані застосунки залишаться під'єднаними. Копія старого посилання, якою ще не скористався жоден застосунок, перестане працювати, і забутий застосунок не зможе повернутися з нею. Щоб натомість від'єднати всі застосунки, скористайтеся «%1$s».</string>
+    <string name="nip46_signer_new_secret_done">Створено новий секрет сполучення</string>
 </resources>

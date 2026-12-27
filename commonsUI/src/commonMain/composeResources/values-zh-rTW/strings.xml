@@ -4225,4 +4225,8 @@
     <string name="new_tor_circuits_failed">無法取得新電路。</string>
     <string name="hide_sensitive_content">隱藏</string>
     <string name="assistant_watching_relays">助理正在監看 %1$s</string>
+    <string name="nip46_signer_new_secret">新的配對密鑰</string>
+    <string name="nip46_signer_new_secret_confirm_title">產生新的配對密鑰？</string>
+    <string name="nip46_signer_new_secret_confirm_message">此處顯示的連結和 QR 碼會改變。已連線的應用程式會保持連線。尚未被任何應用程式使用的舊連結會失效，您已忘記的應用程式也無法用它重新連線。若要中斷所有應用程式的連線，請使用「%1$s」。</string>
+    <string name="nip46_signer_new_secret_done">已產生新的配對密鑰</string>
 </resources>

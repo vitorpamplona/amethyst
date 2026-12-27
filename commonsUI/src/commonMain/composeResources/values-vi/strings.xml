@@ -4269,4 +4269,8 @@
     <string name="new_tor_circuits_failed">Không thể lấy mạch mới.</string>
     <string name="hide_sensitive_content">Ẩn</string>
     <string name="assistant_watching_relays">Trợ lý đang theo dõi %1$s</string>
+    <string name="nip46_signer_new_secret">Mã bí mật ghép nối mới</string>
+    <string name="nip46_signer_new_secret_confirm_title">Tạo mã bí mật ghép nối mới?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Liên kết và mã hiển thị ở đây sẽ thay đổi. Các ứng dụng đã kết nối vẫn giữ kết nối. Bản sao của liên kết cũ mà chưa ứng dụng nào dùng sẽ ngừng hoạt động, và ứng dụng bạn đã quên không thể quay lại bằng liên kết đó. Để ngắt kết nối mọi ứng dụng, hãy dùng “%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Đã tạo mã bí mật ghép nối mới</string>
 </resources>

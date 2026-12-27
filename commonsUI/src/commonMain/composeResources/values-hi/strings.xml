@@ -1035,6 +1035,10 @@
     <string name="nip46_signer_rotate_confirm_title">क्या एक नया पता का उत्पादन करें।</string>
     <string name="nip46_signer_rotate_confirm_message">यह एक नवीन कोष्ठागार पता का खनन करता है तथा सभी वर्तमान संयोजित क्रमकों को असंयोजित करता है। जिस किसी के पास भी पुराना पता है आगे से आप तक अभिगम्य नहीं रहेगा। कचरालेख प्रेषक भी। आप के अपने क्रमकों का पुनःसंयोजन करें नया अक्षरराशि परखकर।</string>
     <string name="nip46_signer_rotate_confirm_button">उत्पादन</string>
+    <string name="nip46_signer_new_secret">नया युग्मन रहस्य</string>
+    <string name="nip46_signer_new_secret_confirm_title">क्या एक नया युग्मन रहस्य उत्पादित करें।</string>
+    <string name="nip46_signer_new_secret_confirm_message">यहाँ दर्शित जोडक तथा संकेत परिवर्तित होंगे। संयोजित क्रमक संयोजित रहेंगे। पुराने जोडक की वह प्रति जिसका किसी क्रमक ने अब तक प्रयोग नहीं किया कार्य करना बंद कर देगी तथा जिस क्रमक को आपने भुला दिया वह उससे लौट नहीं सकेगा। इसके स्थान पर सभी क्रमकों को असंयोजित करने के लिए “%1$s” का प्रयोग करें।</string>
+    <string name="nip46_signer_new_secret_done">नया युग्मन रहस्य उत्पादित</string>
     <string name="nip46_signer_cancel">निरस्त</string>
     <string name="nip46_signer_connect_label">क्रमक जोडें</string>
     <string name="nip46_signer_connect_hint">nostrconnect:// योजक चिपकाएँ</string>

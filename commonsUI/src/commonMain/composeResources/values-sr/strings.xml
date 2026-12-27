@@ -4503,4 +4503,8 @@
     <string name="new_tor_circuits_failed">Nije moguće dobiti nove krugove.</string>
     <string name="hide_sensitive_content">Сакриј</string>
     <string name="assistant_watching_relays">Asistent prati %1$s</string>
+    <string name="nip46_signer_new_secret">Нова тајна за упаривање</string>
+    <string name="nip46_signer_new_secret_confirm_title">Направити нову тајну за упаривање?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Веза и код приказани овде се мењају. Повезане апликације остају повезане. Копија старе везе коју још ниједна апликација није искористила престаје да ради, а апликација коју сте заборавили не може да се врати помоћу ње. Да бисте уместо тога прекинули везу са свим апликацијама, користите „%1$s“.</string>
+    <string name="nip46_signer_new_secret_done">Направљена је нова тајна за упаривање</string>
 </resources>

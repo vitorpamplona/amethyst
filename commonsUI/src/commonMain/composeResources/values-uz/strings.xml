@@ -4364,4 +4364,8 @@
     <string name="new_tor_circuits_failed">Yangi zanjirlarni olib bo'lmadi.</string>
     <string name="hide_sensitive_content">Yashirish</string>
     <string name="assistant_watching_relays">Yordamchi %1$s ni kuzatmoqda</string>
+    <string name="nip46_signer_new_secret">Yangi juftlash siri</string>
+    <string name="nip46_signer_new_secret_confirm_title">Yangi juftlash siri yaratilsinmi?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Bu yerda ko‘rsatilgan havola va kod o‘zgaradi. Ulangan ilovalar ulangan holda qoladi. Eski havolaning hali hech bir ilova ishlatmagan nusxasi ishlamay qoladi va siz unutgan ilova u bilan qayta olmaydi. Buning o‘rniga barcha ilovalarni uzish uchun “%1$s”dan foydalaning.</string>
+    <string name="nip46_signer_new_secret_done">Yangi juftlash siri yaratildi</string>
 </resources>

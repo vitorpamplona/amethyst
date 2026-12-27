@@ -4451,4 +4451,8 @@
     <string name="new_tor_circuits_failed">دریافت مدارهای جدید ممکن نشد.</string>
     <string name="hide_sensitive_content">پنهان کردن</string>
     <string name="assistant_watching_relays">دستیار در حال پایش %1$s است</string>
+    <string name="nip46_signer_new_secret">رمز جفت‌سازی جدید</string>
+    <string name="nip46_signer_new_secret_confirm_title">رمز جفت‌سازی جدید ساخته شود؟</string>
+    <string name="nip46_signer_new_secret_confirm_message">پیوند و کدی که اینجا نشان داده می‌شود تغییر می‌کند. برنامه‌های متصل، متصل می‌مانند. نسخه‌ای از پیوند قدیمی که هنوز هیچ برنامه‌ای از آن استفاده نکرده از کار می‌افتد و برنامه‌ای که فراموش کرده‌اید نمی‌تواند با آن برگردد. برای قطع اتصال همهٔ برنامه‌ها از «%1$s» استفاده کنید.</string>
+    <string name="nip46_signer_new_secret_done">رمز جفت‌سازی جدید ساخته شد</string>
 </resources>

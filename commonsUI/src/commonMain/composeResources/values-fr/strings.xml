@@ -3822,6 +3822,10 @@
     <string name="nip46_signer_rotate_confirm_title">Générer une nouvelle adresse ?</string>
     <string name="nip46_signer_rotate_confirm_message">Cela crée une nouvelle adresse bunker et déconnecte toutes les applications actuellement connectées. Quiconque possède l'ancienne adresse — y compris un spammeur — ne peut plus vous joindre. Reconnectez vos propres applications en scannant le nouveau code.</string>
     <string name="nip46_signer_rotate_confirm_button">Générer</string>
+    <string name="nip46_signer_new_secret">Nouveau secret d'association</string>
+    <string name="nip46_signer_new_secret_confirm_title">Générer un nouveau secret d'association ?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Le lien et le code affichés ici changent. Les applications connectées le restent. Une copie de l'ancien lien qu'aucune application n'a encore utilisée cesse de fonctionner, et une application que vous avez oubliée ne peut pas revenir avec. Pour déconnecter toutes les applications, utilisez « %1$s ».</string>
+    <string name="nip46_signer_new_secret_done">Nouveau secret d'association généré</string>
     <string name="nip46_signer_cancel">Annuler</string>
     <string name="nip46_signer_connect_label">Connecter une application</string>
     <string name="nip46_signer_connect_hint">Collez un lien nostrconnect://</string>

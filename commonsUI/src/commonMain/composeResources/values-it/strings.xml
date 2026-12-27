@@ -4338,4 +4338,8 @@
     <string name="new_tor_circuits_failed">Impossibile ottenere nuovi circuiti.</string>
     <string name="hide_sensitive_content">Nascondi</string>
     <string name="assistant_watching_relays">L'assistente sta osservando %1$s</string>
+    <string name="nip46_signer_new_secret">Nuovo segreto di associazione</string>
+    <string name="nip46_signer_new_secret_confirm_title">Generare un nuovo segreto di associazione?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Il link e il codice mostrati qui cambiano. Le app connesse restano connesse. Una copia del vecchio link che nessuna app ha ancora usato smette di funzionare e un'app che hai dimenticato non può tornare con essa. Per disconnettere tutte le app, usa “%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Generato un nuovo segreto di associazione</string>
 </resources>
