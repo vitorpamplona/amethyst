@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.ParticipantListBuilder
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.nip53LiveActivities.LiveActivitiesChannel
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.allFollows.AllFollowsByOutboxTopNavFilter
@@ -84,15 +85,10 @@ class NestsFeedFilter(
             )
         val expandableAuthors = followsAuthorsForExpansion(topFilter)
         val now = TimeUtils.now()
-        val presenceCutoff = now - PRESENCE_FRESHNESS_WINDOW_SECONDS
-        val endedHistoryCutoff = now - ENDED_HISTORY_WINDOW_SECONDS
 
         return collection.filterTo(HashSet()) {
             val noteEvent = it.event as? MeetingSpaceEvent ?: return@filterTo false
-            if (!hasMinimumNestFields(noteEvent)) return@filterTo false
-            if (!isWithinPlannedWindow(noteEvent, now)) return@filterTo false
-            if (!isWithinEndedHistoryWindow(noteEvent, endedHistoryCutoff)) return@filterTo false
-            if (!hasFreshSpeakers(noteEvent, presenceCutoff)) return@filterTo false
+            if (!isListable(noteEvent, LocalCache.getLiveActivityChannelIfExists(noteEvent.address()), now)) return@filterTo false
 
             if (filterParams.match(noteEvent, it.relays)) return@filterTo true
 
@@ -107,104 +103,6 @@ class NestsFeedFilter(
             if (filterParams.hasExcessiveHashtags(noteEvent)) return@filterTo false
             noteEvent.participantsIntersect(authors)
         }
-    }
-
-    /**
-     * EGG-01 rule 2: a kind:30312 with any of `room`, `status`, `service`,
-     * `endpoint` missing MUST be treated as un-joinable. Apply that as a
-     * feed-filter gate so rooms-with-no-content (the d-tag-only events
-     * relays sometimes leak) don't render an empty card with a broken
-     * Join button.
-     *
-     * Also rejects non-HTTPS service/endpoint URLs — mirrors the
-     * NostrNests guard that drops legacy `wss+livekit://` streaming URLs
-     * from first-generation servers a moq-lite client cannot reach.
-     *
-     * Closed rooms with all four fields ARE rendered — they may carry a
-     * recording (EGG-11) and the listen-back card is the audience's
-     * only path to that audio post-close.
-     */
-    private fun hasMinimumNestFields(event: MeetingSpaceEvent): Boolean {
-        val service = event.service()
-        val endpoint = event.endpoint()
-        return !event.room().isNullOrBlank() &&
-            event.status() != null &&
-            !service.isNullOrBlank() &&
-            !endpoint.isNullOrBlank() &&
-            service.startsWith("https://") &&
-            endpoint.startsWith("https://")
-    }
-
-    /**
-     * For PLANNED rooms only: drop entries whose `starts` time is more
-     * than [PLANNED_STALE_SECONDS] in the past (host never went live)
-     * or more than [PLANNED_MAX_FUTURE_SECONDS] in the future (likely
-     * spam or a mis-set timestamp). Mirrors the NostrNests planned
-     * bucket window. Other statuses pass through.
-     */
-    private fun isWithinPlannedWindow(
-        event: MeetingSpaceEvent,
-        now: Long,
-    ): Boolean {
-        if (event.status() != StatusTag.STATUS.PLANNED) return true
-        val starts = event.starts() ?: return true
-        return starts > now - PLANNED_STALE_SECONDS &&
-            starts < now + PLANNED_MAX_FUTURE_SECONDS
-    }
-
-    /**
-     * For ENDED rooms only: cap the historical bucket so the feed
-     * doesn't drown in months-old recordings. Anything within
-     * [ENDED_HISTORY_WINDOW_SECONDS] of `now` (compared against the
-     * room's most recent kind-30312 createdAt — the closest signal
-     * we have to "ended at") passes; older entries drop. Other
-     * statuses pass through.
-     */
-    private fun isWithinEndedHistoryWindow(
-        event: MeetingSpaceEvent,
-        endedHistoryCutoff: Long,
-    ): Boolean {
-        val status = event.checkStatus(event.status())
-        if (status != StatusTag.STATUS.ENDED) return true
-        return event.createdAt >= endedHistoryCutoff
-    }
-
-    /**
-     * Drop OPEN/PRIVATE rooms whose live speaker slate is empty. A room
-     * with no fresh kind-10312 presence carrying `onstage=1` published
-     * in the last [PRESENCE_FRESHNESS_WINDOW_SECONDS] has no one left
-     * on stage — even if the kind-30312 status still says `live`,
-     * there is nothing to listen to and the room has effectively
-     * ended. Mirrors (and tightens) the NostrNests lobby gate.
-     *
-     * Brand-new rooms get a created-at grace so they surface before
-     * the first speaker heartbeat arrives. CLOSED rooms bypass this
-     * gate (they may carry a recording — EGG-11), as do PLANNED rooms
-     * (not started yet, no presence expected).
-     *
-     * Reads the room's [LiveActivitiesChannel.presenceNotes] index
-     * (keyed by author, populated by
-     * `LocalCache.consume(MeetingRoomPresenceEvent)`) so the scan is
-     * O(speakers) instead of O(all chat + zaps + presence).
-     */
-    private fun hasFreshSpeakers(
-        event: MeetingSpaceEvent,
-        presenceCutoff: Long,
-    ): Boolean {
-        val status = event.status()
-        if (status != StatusTag.STATUS.LIVE && status != StatusTag.STATUS.PRIVATE) return true
-        if (event.createdAt > presenceCutoff) return true
-
-        val channel = LocalCache.getLiveActivityChannelIfExists(event.address()) ?: return false
-        var hasSpeaker = false
-        channel.presenceNotes.forEach { _, note ->
-            if (hasSpeaker) return@forEach
-            val e = note.event
-            if (e is MeetingRoomPresenceEvent && e.createdAt > presenceCutoff && e.onstage() == true) {
-                hasSpeaker = true
-            }
-        }
-        return hasSpeaker
     }
 
     /**
@@ -223,14 +121,6 @@ class NestsFeedFilter(
             else -> null
         }
 
-    /**
-     * Three-bucket sort: LIVE rooms first (ordered by how many of the
-     * user's follows are participating, then by total participants),
-     * SCHEDULED rooms next (soonest start first), ENDED rooms last
-     * (most-recently-ended first). The screen relies on this strict
-     * ordering to walk the list and inject sticky section headers
-     * without re-sorting.
-     */
     override fun sort(items: Set<Note>): List<Note> {
         val topFilter = account.liveNestsFollowLists.value
         val topFilterAuthors =
@@ -245,48 +135,7 @@ class NestsFeedFilter(
                 else -> null
             }
 
-        val followingKeySet = topFilterAuthors ?: account.kind3FollowList.flow.value.authors
-
-        val counter = ParticipantListBuilder()
-        val live = ArrayList<Note>()
-        val scheduled = ArrayList<Note>()
-        val ended = ArrayList<Note>()
-
-        items.forEach {
-            when (bucketOf(it.event as? MeetingSpaceEvent)) {
-                NestBucket.LIVE -> live.add(it)
-                NestBucket.SCHEDULED -> scheduled.add(it)
-                NestBucket.ENDED -> ended.add(it)
-            }
-        }
-
-        // LIVE: follows-participating DESC, total participants DESC,
-        // createdAt DESC, idHex (stable tiebreak).
-        val followsParticipating = live.associateWith { counter.countFollowsThatParticipateOn(it, followingKeySet) }
-        val totalParticipating = live.associateWith { counter.countFollowsThatParticipateOn(it, null) }
-        live.sortWith(
-            compareByDescending<Note> { followsParticipating[it] ?: 0 }
-                .thenByDescending { totalParticipating[it] ?: 0 }
-                .thenByDescending { it.createdAt() ?: 0 }
-                .thenBy { it.idHex },
-        )
-
-        // SCHEDULED: starts ASC (soonest first); rooms missing a starts
-        // tag fall to the end.
-        scheduled.sortWith(
-            compareBy<Note> { (it.event as? MeetingSpaceEvent)?.starts() ?: Long.MAX_VALUE }
-                .thenBy { it.idHex },
-        )
-
-        // ENDED: createdAt DESC (most-recently-ended first; the kind
-        // 30312 createdAt advances when the host republishes with
-        // status=ended, so it's our closest "ended at" signal).
-        ended.sortWith(
-            compareByDescending<Note> { it.createdAt() ?: 0 }
-                .thenBy { it.idHex },
-        )
-
-        return live + scheduled + ended
+        return sortRooms(items, topFilterAuthors ?: account.kind3FollowList.flow.value.authors)
     }
 
     enum class NestBucket {
@@ -295,7 +144,61 @@ class NestsFeedFilter(
         ENDED,
     }
 
-    companion object Companion {
+    companion object {
+        /**
+         * Three-bucket sort: LIVE rooms first (ordered by how many of the
+         * user's follows are participating, then by total participants),
+         * SCHEDULED rooms next (soonest start first), ENDED rooms last
+         * (most-recently-ended first). The screen relies on this strict
+         * ordering to walk the list and inject sticky section headers
+         * without re-sorting.
+         */
+        fun sortRooms(
+            items: Set<Note>,
+            followingKeySet: Set<HexKey>,
+        ): List<Note> {
+            val counter = ParticipantListBuilder()
+            val live = ArrayList<Note>()
+            val scheduled = ArrayList<Note>()
+            val ended = ArrayList<Note>()
+
+            items.forEach {
+                when (bucketOf(it.event as? MeetingSpaceEvent)) {
+                    NestBucket.LIVE -> live.add(it)
+                    NestBucket.SCHEDULED -> scheduled.add(it)
+                    NestBucket.ENDED -> ended.add(it)
+                }
+            }
+
+            // LIVE: follows-participating DESC, total participants DESC,
+            // createdAt DESC, idHex (stable tiebreak).
+            val followsParticipating = live.associateWith { counter.countFollowsThatParticipateOn(it, followingKeySet) }
+            val totalParticipating = live.associateWith { counter.countFollowsThatParticipateOn(it, null) }
+            live.sortWith(
+                compareByDescending<Note> { followsParticipating[it] ?: 0 }
+                    .thenByDescending { totalParticipating[it] ?: 0 }
+                    .thenByDescending { it.createdAt() ?: 0 }
+                    .thenBy { it.idHex },
+            )
+
+            // SCHEDULED: starts ASC (soonest first); rooms missing a starts
+            // tag fall to the end.
+            scheduled.sortWith(
+                compareBy<Note> { (it.event as? MeetingSpaceEvent)?.starts() ?: Long.MAX_VALUE }
+                    .thenBy { it.idHex },
+            )
+
+            // ENDED: createdAt DESC (most-recently-ended first; the kind
+            // 30312 createdAt advances when the host republishes with
+            // status=ended, so it's our closest "ended at" signal).
+            ended.sortWith(
+                compareByDescending<Note> { it.createdAt() ?: 0 }
+                    .thenBy { it.idHex },
+            )
+
+            return live + scheduled + ended
+        }
+
         /**
          * Window inside which a kind-10312 presence event still counts
          * an OPEN room as live. Same 10-minute cutoff NostrNests uses
@@ -303,7 +206,7 @@ class NestsFeedFilter(
          * window tolerates up to ~9 missed heartbeats before the room
          * is hidden as crashed.
          */
-        private const val PRESENCE_FRESHNESS_WINDOW_SECONDS = 10L * 60L
+        const val PRESENCE_FRESHNESS_WINDOW_SECONDS = 10L * 60L
 
         /**
          * PLANNED rooms whose `starts` is more than 1 h in the past
@@ -323,6 +226,119 @@ class NestsFeedFilter(
          * the feed just stops surfacing it.
          */
         private const val ENDED_HISTORY_WINDOW_SECONDS = 7L * 24L * 60L * 60L
+
+        /**
+         * Whether [event] belongs in a list of rooms at [now]: joinable, not a stale or absurd
+         * plan, not long over, and, for a live one, with someone on stage as [channel] shows.
+         */
+        fun isListable(
+            event: MeetingSpaceEvent,
+            channel: LiveActivitiesChannel?,
+            now: Long,
+        ): Boolean =
+            hasMinimumNestFields(event) &&
+                isWithinPlannedWindow(event, now) &&
+                isWithinEndedHistoryWindow(event, now - ENDED_HISTORY_WINDOW_SECONDS) &&
+                hasFreshSpeakers(event, channel, now - PRESENCE_FRESHNESS_WINDOW_SECONDS)
+
+        /**
+         * EGG-01 rule 2: a kind:30312 with any of `room`, `status`, `service`,
+         * `endpoint` missing MUST be treated as un-joinable. Apply that as a
+         * feed-filter gate so rooms-with-no-content (the d-tag-only events
+         * relays sometimes leak) don't render an empty card with a broken
+         * Join button.
+         *
+         * Also rejects non-HTTPS service/endpoint URLs — mirrors the
+         * NostrNests guard that drops legacy `wss+livekit://` streaming URLs
+         * from first-generation servers a moq-lite client cannot reach.
+         *
+         * Closed rooms with all four fields ARE rendered — they may carry a
+         * recording (EGG-11) and the listen-back card is the audience's
+         * only path to that audio post-close.
+         */
+        private fun hasMinimumNestFields(event: MeetingSpaceEvent): Boolean {
+            val service = event.service()
+            val endpoint = event.endpoint()
+            return !event.room().isNullOrBlank() &&
+                event.status() != null &&
+                !service.isNullOrBlank() &&
+                !endpoint.isNullOrBlank() &&
+                service.startsWith("https://") &&
+                endpoint.startsWith("https://")
+        }
+
+        /**
+         * For PLANNED rooms only: drop entries whose `starts` time is more
+         * than [PLANNED_STALE_SECONDS] in the past (host never went live)
+         * or more than [PLANNED_MAX_FUTURE_SECONDS] in the future (likely
+         * spam or a mis-set timestamp). Mirrors the NostrNests planned
+         * bucket window. Other statuses pass through.
+         */
+        private fun isWithinPlannedWindow(
+            event: MeetingSpaceEvent,
+            now: Long,
+        ): Boolean {
+            if (event.status() != StatusTag.STATUS.PLANNED) return true
+            val starts = event.starts() ?: return true
+            return starts > now - PLANNED_STALE_SECONDS &&
+                starts < now + PLANNED_MAX_FUTURE_SECONDS
+        }
+
+        /**
+         * For ENDED rooms only: cap the historical bucket so the feed
+         * doesn't drown in months-old recordings. Anything within
+         * [ENDED_HISTORY_WINDOW_SECONDS] of `now` (compared against the
+         * room's most recent kind-30312 createdAt — the closest signal
+         * we have to "ended at") passes; older entries drop. Other
+         * statuses pass through.
+         */
+        private fun isWithinEndedHistoryWindow(
+            event: MeetingSpaceEvent,
+            endedHistoryCutoff: Long,
+        ): Boolean {
+            val status = event.checkStatus(event.status())
+            if (status != StatusTag.STATUS.ENDED) return true
+            return event.createdAt >= endedHistoryCutoff
+        }
+
+        /**
+         * Drop OPEN/PRIVATE rooms whose live speaker slate is empty. A room
+         * with no fresh kind-10312 presence carrying `onstage=1` published
+         * in the last [PRESENCE_FRESHNESS_WINDOW_SECONDS] has no one left
+         * on stage — even if the kind-30312 status still says `live`,
+         * there is nothing to listen to and the room has effectively
+         * ended. Mirrors (and tightens) the NostrNests lobby gate.
+         *
+         * Brand-new rooms get a created-at grace so they surface before
+         * the first speaker heartbeat arrives. CLOSED rooms bypass this
+         * gate (they may carry a recording — EGG-11), as do PLANNED rooms
+         * (not started yet, no presence expected).
+         *
+         * Reads the room's [channel], its [LiveActivitiesChannel.presenceNotes] index
+         * (keyed by author, populated by
+         * `LocalCache.consume(MeetingRoomPresenceEvent)`) so the scan is
+         * O(speakers) instead of O(all chat + zaps + presence).
+         */
+        private fun hasFreshSpeakers(
+            event: MeetingSpaceEvent,
+            channel: LiveActivitiesChannel?,
+            presenceCutoff: Long,
+        ): Boolean {
+            val status = event.status()
+            if (status != StatusTag.STATUS.LIVE && status != StatusTag.STATUS.PRIVATE) return true
+            if (event.createdAt > presenceCutoff) return true
+
+            if (channel == null) return false
+            var hasSpeaker = false
+            channel.presenceNotes.forEach { _, note ->
+                if (hasSpeaker) return@forEach
+                val e = note.event
+                if (e is MeetingRoomPresenceEvent && e.createdAt > presenceCutoff && e.onstage() == true) {
+                    hasSpeaker = true
+                }
+            }
+            return hasSpeaker
+        }
 
         /**
          * Maps a meeting-space event to its display bucket. PRIVATE

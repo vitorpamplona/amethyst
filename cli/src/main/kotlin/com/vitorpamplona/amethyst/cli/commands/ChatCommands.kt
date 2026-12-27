@@ -48,6 +48,7 @@ import com.vitorpamplona.quartz.nip28PublicChat.admin.ChannelCreateEvent
 import com.vitorpamplona.quartz.nip28PublicChat.admin.ChannelMetadataEvent
 import com.vitorpamplona.quartz.nip28PublicChat.message.ChannelMessageEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.chat.LiveActivitiesChatMessageEvent
+import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEvent
 
 /**
@@ -67,9 +68,11 @@ object ChatCommands {
         |    [--relay URL[,URL…]] [--timeout S]
         |  chat list CHANNEL [--limit N]              the newest messages, oldest first
         |    [--relay URL[,URL…]] [--timeout S]       (default --limit 50)
+        |    [--activity]                             also a live chat's zaps, raids and clips
         |
         |  CHANNEL: a NIP-28 channel (its kind-40 nevent1…/note1…/hex id), an
-        |  ephemeral room ROOM@wss://relay, or a live activity (naddr1…/30311:pk:d).
+        |  ephemeral room ROOM@wss://relay, or a live activity or room
+        |  (naddr1…, 30311:pk:d or 30312:pk:d).
         |  --relay adds where to look for the channel (and an ephemeral room's host).
         """.trimMargin()
 
@@ -105,6 +108,9 @@ object ChatCommands {
         ) : Ref
     }
 
+    /** The live activities with a kind-1311 chat: streams and audio rooms. */
+    private val LIVE_KINDS = setOf(LiveActivitiesEvent.KIND, MeetingSpaceEvent.KIND)
+
     private fun parseRef(input: String): Ref? {
         val trimmed = input.trim().removePrefix("nostr:")
         val at = trimmed.lastIndexOf('@')
@@ -112,11 +118,11 @@ object ChatCommands {
             val relay = RelayUrlNormalizer.normalizeOrNull(trimmed.substring(at + 1)) ?: return null
             return Ref.Ephemeral(RoomId(trimmed.substring(0, at), relay))
         }
-        if (trimmed.startsWith("${LiveActivitiesEvent.KIND}:")) {
+        if (LIVE_KINDS.any { trimmed.startsWith("$it:") }) {
             return Address.parse(trimmed)?.let { Ref.Live(it, emptySet()) }
         }
         return when (val entity = Nip19Parser.uriToRoute(trimmed)?.entity) {
-            is NAddress -> if (entity.kind == LiveActivitiesEvent.KIND) Ref.Live(entity.address(), entity.relay.toSet()) else null
+            is NAddress -> if (entity.kind in LIVE_KINDS) Ref.Live(entity.address(), entity.relay.toSet()) else null
             is NEvent -> Ref.PublicChat(entity.hex, entity.relay.toSet())
             else -> ChatSupport.eventId(trimmed)?.let { Ref.PublicChat(it, emptySet()) }
         }
@@ -193,6 +199,7 @@ object ChatCommands {
         val timeoutMs = args.timeoutMs(8)
         val pow = NotePostFlags.parsePow(args)
         args.rejectUnknown()
+        args.rejectExtraPositionals(2)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -232,13 +239,15 @@ object ChatCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val usage = "chat list CHANNEL [--limit N] [--relay URL[,URL…]] [--timeout S]"
+        val usage = "chat list CHANNEL [--limit N] [--activity] [--relay URL[,URL…]] [--timeout S]"
         val refInput = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val ref = parseRef(refInput) ?: return Output.error("bad_args", "not a channel: $refInput")
         val limit = args.intFlag("limit", 50)
         val extra = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
+        val activity = args.bool("activity")
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
@@ -249,7 +258,7 @@ object ChatCommands {
             if (filters.isEmpty()) return Output.error("no_relays", "no relay known for ${channel.toBestDisplayName()}; pass --relay")
             ChatSupport.loadAllPages(ctx, notes, filters, timeoutMs, atLeast = limit)
             val kind = messageKind(channel)
-            val messages = ChatSupport.messages(channel, Int.MAX_VALUE).filter { it.event?.kind == kind }.takeLast(limit)
+            val messages = ChatSupport.messages(channel, Int.MAX_VALUE).filter { activity || it.event?.kind == kind }.takeLast(limit)
             Output.emit(
                 mapOf(
                     "channel" to channel.toBestDisplayName(),
