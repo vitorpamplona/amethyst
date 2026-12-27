@@ -76,12 +76,15 @@ data class Identity(
         /**
          * Parse a `bunker://<remote-pubkey>?relay=…&secret=…` URI into a
          * remote-signer identity. The account acts as `remote-pubkey` (the
-         * key the bunker signs with); a fresh local keypair is minted for the
-         * NIP-46 transport. Parsing (including percent-encoded relay/secret
+         * key the bunker signs with); [clientKey], fresh unless given, is the local
+         * NIP-46 transport key. Parsing (including percent-encoded relay/secret
          * params, as emitted by nak: `relay=wss%3A%2F%2F…`) is delegated to
          * Quartz's [NostrConnectURI.parseBunker].
          */
-        fun fromBunkerUri(uri: String): Identity {
+        fun fromBunkerUri(
+            uri: String,
+            clientKey: KeyPair = KeyPair(),
+        ): Identity {
             require(uri.startsWith(NostrConnectURI.BUNKER_SCHEME)) { "not a bunker:// uri" }
             val parsed =
                 requireNotNull(NostrConnectURI.parseBunker(uri)) {
@@ -92,7 +95,7 @@ data class Identity(
                 signerPubkey = parsed.remoteSignerPubKey.lowercase(),
                 relays = parsed.relays.map { it.url },
                 connectSecret = parsed.secret,
-                clientPrivKeyHex = KeyPair().privKey!!.toHexKey(),
+                clientPrivKeyHex = clientKey.privKey!!.toHexKey(),
             )
         }
 
@@ -229,6 +232,9 @@ class DataDir(
     val identityFile = File(root, IDENTITY_FILE_NAME)
     val stateFile = File(root, "state.json")
     val aliasesFile = File(root, "aliases.json")
+
+    /** A remote-signer login that was asked for and never answered ([PendingLogin]). */
+    val pendingLoginFile = File(root, "pending-login.json")
 
     /** Follows no relay held a kind:10002 for, and when that was found ([RelayListMisses]). */
     val relayListMissesFile = File(root, "relay-list-misses.json")
@@ -379,19 +385,23 @@ class DataDir(
      * called to push it to the selected backend (keychain / ncryptsec /
      * plaintext); only the resulting [IdentitySecret] reference is written
      * to disk. Read-only identities persist `secret: null`.
+     *
+     * A bunker login passes [storedKey], from [storeClientKey], so the user isn't asked twice.
      */
-    fun saveIdentity(id: Identity) {
+    fun saveIdentity(
+        id: Identity,
+        storedKey: IdentitySecret? = null,
+    ) {
         if (id.bunker != null) {
             // Persist the local transport key under its own pubkey; record the
             // remote signer connection alongside it.
-            val clientPub = id.clientKeyPair().pubKey.toHexKey()
-            val secret = secrets.store(clientPub, id.bunker.clientPrivKeyHex)
+            val secret = storedKey ?: storeClientKey(id.clientKeyPair())
             val file =
                 IdentityFile(
                     pubKeyHex = id.pubKeyHex,
                     npub = id.npub,
                     secret = secret,
-                    bunker = BunkerFile(id.bunker.remotePubkey, id.bunker.relays, id.bunker.connectSecret, id.bunker.relaysCheckedAt),
+                    bunker = BunkerFile(id.bunker.remotePubkey, id.bunker.relays, id.bunker.connectSecret, id.bunker.relaysCheckedAt, id.clientKeyPair().pubKey.toHexKey()),
                 )
             SecureFileIO.writeTextAtomic(identityFile, CliJson.sparseFiles.encodeToString(file))
             return
@@ -399,6 +409,27 @@ class DataDir(
         val secret: IdentitySecret? = id.privKeyHex?.let { secrets.store(id.pubKeyHex, it) }
         val file = IdentityFile(pubKeyHex = id.pubKeyHex, npub = id.npub, secret = secret)
         SecureFileIO.writeTextAtomic(identityFile, CliJson.sparseFiles.encodeToString(file))
+    }
+
+    /**
+     * Keeps the local transport key of a remote-signer login under its own pubkey. Done before the
+     * signer is asked: a login that can't save its key must not use up a single-use address.
+     */
+    fun storeClientKey(key: KeyPair): IdentitySecret = secrets.store(key.pubKey.toHexKey(), key.privKey!!.toHexKey())
+
+    /** Deletes a transport key a login did not keep, unless another account signs with the same one. */
+    fun deleteClientKey(secret: IdentitySecret) {
+        if (!usedElsewhere(secret)) secrets.delete(secret)
+    }
+
+    /** Whether another account refers to the same keychain entry (`login --connect-as` can share a key). */
+    private fun usedElsewhere(secret: IdentitySecret): Boolean {
+        if (secret !is IdentitySecret.Keychain) return false
+        val rootBase = root.parentFile ?: return false
+        return listAccounts(rootBase).any { name ->
+            name != root.name &&
+                runCatching { CliJson.sparseFiles.decodeFromString<IdentityFile>(File(File(rootBase, name), IDENTITY_FILE_NAME).readText()).secret }.getOrNull() == secret
+        }
     }
 
     /**
@@ -422,7 +453,7 @@ class DataDir(
             val _ =
                 runCatching {
                     val file = CliJson.sparseFiles.decodeFromString<IdentityFile>(identityFile.readText())
-                    file.secret?.let { secrets.delete(it) }
+                    file.secret?.let { deleteClientKey(it) }
                 }
             if (!identityFile.delete() && identityFile.exists()) {
                 Log.w(TAG) { "Failed to delete identity file ${identityFile.absolutePath}" }

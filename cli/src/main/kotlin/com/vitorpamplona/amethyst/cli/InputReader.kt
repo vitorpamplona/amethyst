@@ -57,7 +57,7 @@ object Stdin {
 
     private fun askShell(): Boolean =
         try {
-            val probe = ProcessBuilder("/bin/sh", "-c", "test -t 0").redirectInput(ProcessBuilder.Redirect.INHERIT).start()
+            val probe = ProcessBuilder("/bin/sh", "-c", "test -t 0").withoutKeys().redirectInput(ProcessBuilder.Redirect.INHERIT).start()
             probe.waitFor(PROBE_SECS, TimeUnit.SECONDS) && probe.exitValue() == 0
         } catch (e: IOException) {
             Log.w(TAG, "could not ask whether stdin is a terminal", e)

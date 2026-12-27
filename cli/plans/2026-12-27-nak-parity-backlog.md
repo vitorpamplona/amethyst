@@ -163,11 +163,11 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 | `keys-signers/gift-decoupled` | Send and open gift wraps that use separate encryption keys (NIP-4E) | missing | L | quartz, commons, cli |
 | `keys-signers/confirm-or-dry-run` | See the signed event and target relays before anything is published | missing | S | cli |
 | `bunker/client-relay-fallback` | A bunker account keeps working when the signer moves it to relays it cannot reach | bug | S | quartz, cli, commons |
-| `bunker/login-secret-not-burned` | A failed key save no longer uses up a single-use bunker address | bug | S | cli |
+| `bunker/login-secret-not-burned` | A failed key save no longer uses up a single-use bunker address ✅ | bug | S | cli |
 | `bunker/qrcode` | Show the bunker address or login offer as a QR code in the terminal | missing | S | commons, cli |
 | `bunker/request-log` | See which app asked the bunker for what, and whether it was signed | partial | M | cli, commons, quartz |
 | `bunker/no-unsupported-warnings` | The bunker's log is no longer buried under '[Event Not Supported]' dumps ✅ | bug | S | commons |
-| `bunker/client-key` | Choose, reuse and see the client key amy uses towards a bunker | missing | S | cli |
+| `bunker/client-key` | Choose, reuse and see the client key amy uses towards a bunker ✅ | missing | S | cli |
 | `query/relay-hints-db` | amy remembers where an author's events were seen and uses it when their relay list is missing | partial | L | commons, cli |
 | `query/profile-outbox-batch` | `amy profile show` and `amy outbox` take many users and give a full summary | partial | M | commons, cli |
 | `query/petnames` | Name people by follow-list paths such as ~erin/david wherever a user is accepted | missing | M | quartz, commons, cli |

@@ -20,26 +20,21 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
-import com.vitorpamplona.amethyst.cli.AmyPlatformFactories
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
+import com.vitorpamplona.amethyst.cli.PendingLogin
+import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Identity
 import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.account.LoginKeyParser
 import com.vitorpamplona.amethyst.commons.account.ParsedLogin
-import com.vitorpamplona.amethyst.commons.domain.nip46.BunkerLoginUseCase
-import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
-import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
-import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSocket
-import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.TcpNoDelaySocketFactory
-import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Client
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Id
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.OkHttpNip05Fetcher
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.resolveUserHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.Bech32Transcription
-import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -70,6 +65,9 @@ object LoginCommand {
         |  login bunker://PUBKEY?relay=…&secret=…      sign through a remote NIP-46 bunker
         |  login --nostrconnect [--relay URL[,URL…]]   client-initiated: print a nostrconnect://
         |    [--name N] [--perms P] [--timeout SECS]    offer, wait for a signer, persist it
+        |      both: [--connect-as NSEC|HEX | --connect-as-file PATH]   the client key the signer
+        |                                sees (or ${"$"}NOSTR_CLIENT_KEY); a new one per login without it
+        |  login --discard-pending       forget a bunker:// login its signer never answered
         """.trimMargin()
 
     suspend fun run(
@@ -85,6 +83,11 @@ object LoginCommand {
         if (args.bool("nostrconnect")) {
             return NostrConnect.login(dataDir, args)
         }
+        if (args.bool("discard-pending")) {
+            args.rejectUnknown()
+            Output.emit(mapOf("discarded" to PendingLogin.discard(dataDir)))
+            return 0
+        }
         val (typed) =
             args.firstPositionals(1, "login <nsec|ncryptsec|mnemonic|npub|nprofile|hex|nip05|bunker://|--nostrconnect> [--password X]")
         if (dataDir.identityExists()) {
@@ -96,7 +99,11 @@ object LoginCommand {
         // resolveIdentity, so whitelist them up front.
         val readOnly = args.bool("read-only")
         val timeoutMs = args.timeoutMs(120)
+        val clientKey = ClientKeyFlag.read(args)
         args.rejectUnknown("password", "pw", "private")
+
+        val address = Bech32Transcription.normalize(key)
+        if (address.startsWith(NostrConnectURI.BUNKER_SCHEME)) return BunkerLogin.login(dataDir, address, clientKey?.keyPair, timeoutMs)
 
         // A name@domain whose domain advertises a NIP-46 signer logs in through it.
         if (!readOnly) {
@@ -109,10 +116,11 @@ object LoginCommand {
                     } catch (e: Exception) {
                         null
                     }
-                if (signer != null) return Nip05SignerLogin.login(dataDir, key, signer, timeoutMs)
+                if (signer != null) return Nip05SignerLogin.login(dataDir, key, signer, timeoutMs, clientKey?.keyPair)
             }
         }
 
+        if (clientKey?.explicit == true) throw BadArgs("--connect-as is the key amy shows a remote signer: it needs a bunker:// address, --nostrconnect, or an address with a signer")
         val identity =
             resolveIdentity(Bech32Transcription.normalize(key), args)
                 ?: return Output.error(
@@ -121,71 +129,20 @@ object LoginCommand {
                     "could not parse the key as any supported identifier",
                 )
 
-        // For a bunker, the pubkey in the URI is the REMOTE SIGNER's key, which for many signer apps
-        // (Amber, Amethyst) is a transport key distinct from the user's identity key: log in as the
-        // app does ([BunkerLoginUseCase]: connect, then get_public_key) and save the account it names.
-        // A signer that can't say which account it signs for fails the login: guessing would save
-        // an account that is not the user's.
-        val account =
-            if (identity.bunker != null) {
-                bunkerLogin(Bech32Transcription.normalize(key), identity, timeoutMs) ?: return Output.error(
-                    "signer_error",
-                    "the bunker did not say which account it signs for (get_public_key); nothing was saved",
-                )
-            } else {
-                identity
-            }
-        dataDir.saveIdentity(account)
+        dataDir.saveIdentity(identity)
+        PendingLogin.discard(dataDir)
 
         Output.emit(
             mapOf(
-                "npub" to account.npub,
-                "hex" to account.pubKeyHex,
-                "read_only" to !account.canSign,
-                "signer" to if (account.bunker != null) "bunker" else "local",
-                "bunker_relays" to account.bunker?.relays,
+                "npub" to identity.npub,
+                "hex" to identity.pubKeyHex,
+                "read_only" to !identity.canSign,
+                "signer" to "local",
+                "bunker_relays" to null,
                 "data_dir" to dataDir.root.absolutePath,
             ),
         )
         return 0
-    }
-
-    /**
-     * Connects to the bunker of [provisional] with its transport key, as the app's login does
-     * ([BunkerLoginUseCase]), and returns the identity of the account the signer names (NIP-46
-     * `get_public_key`), or null when the bunker can't be reached or won't answer. The connect
-     * secret stays in the identity: amy's runs reconnect with it.
-     */
-    private suspend fun bunkerLogin(
-        uri: String,
-        provisional: Identity,
-        timeoutMs: Long,
-    ): Identity? {
-        if (provisional.bunker == null) return null
-        val okhttp = LocalOnly.httpClientBuilder().socketFactory(TcpNoDelaySocketFactory).build()
-        val client = NostrClient(websocketBuilder = BasicOkHttpWebSocket.Builder { okhttp })
-        return try {
-            client.connect()
-            val result =
-                BunkerLoginUseCase.execute(
-                    bunkerUri = uri,
-                    ephemeralSigner = NostrSignerInternal(provisional.clientKeyPair()),
-                    client = client,
-                    clientMetadata = AmyPlatformFactories.CLIENT_METADATA,
-                    onAuthUrl = { url -> System.err.println("[nip46] authorize this request in a browser, then it will continue:\n  $url") },
-                    answerTimeoutMs = timeoutMs,
-                )
-            result.signer.closeSubscription()
-            val real = result.pubKeyHex.lowercase()
-            provisional.copy(pubKeyHex = real, npub = real.hexToByteArray().toNpub())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            System.err.println("[nip46] could not resolve identity via get_public_key: ${e.message}")
-            null
-        } finally {
-            client.close()
-        }
     }
 
     private suspend fun resolveIdentity(
@@ -198,7 +155,8 @@ object LoginCommand {
         // The app's parser, with amy's one difference: a bare 64-hex string is a pubkey (read-only)
         // unless --private says it is a private key.
         return when (val parsed = LoginKeyParser.parse(key, bareHexIsPrivateKey = args.bool("private"), password = password)) {
-            is ParsedLogin.Bunker -> Identity.fromBunkerUri(parsed.uri)
+            // Logged in by [BunkerLogin] before this.
+            is ParsedLogin.Bunker -> null
 
             is ParsedLogin.PrivateKey -> Identity.fromPrivateKey(parsed.privKey)
 

@@ -196,6 +196,8 @@ fun runCli(argv: Array<String>): Int {
             Output.error("bad_args", e.message)
         } catch (e: AwaitTimeout) {
             Output.error("timeout", e.message)
+        } catch (e: RemoteSignerException) {
+            Output.error("signer_error", e.message, mapOf("client_pubkey" to e.clientPubkey))
         } catch (e: Exception) {
             if (Output.isClosed) Output.EXIT_CLOSED else Output.error("runtime", "${e::class.simpleName}: ${e.message}")
         }

@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Identity
 import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.PendingLogin
 import com.vitorpamplona.amethyst.commons.domain.nip46.Nip05SignerLoginUseCase
 import com.vitorpamplona.amethyst.commons.domain.nip46.SignerRelaysUnreachableException
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -47,8 +48,12 @@ object Nip05SignerLogin {
         address: String,
         signer: Nip05RemoteSigner,
         timeoutMs: Long,
+        clientKey: KeyPair? = null,
     ): Int {
-        val transport = KeyPair()
+        val transport = clientKey ?: KeyPair()
+        // Before the signer is asked, so an approval is never spent on a key that can't be saved.
+        val storedKey = dataDir.storeClientKey(transport)
+        var saved = false
         val okhttp = LocalOnly.httpClientBuilder().socketFactory(TcpNoDelaySocketFactory).build()
         val client = NostrClient(websocketBuilder = BasicOkHttpWebSocket.Builder { okhttp })
         System.err.println("[nip46] $address has a remote signer; asking it to log you in (up to ${timeoutMs / 1000}s)")
@@ -85,7 +90,9 @@ object Nip05SignerLogin {
                     clientPrivKeyHex = transport.privKey!!.toHexKey(),
                     userPubkey = login.result.pubKeyHex,
                 )
-            dataDir.saveIdentity(identity)
+            dataDir.saveIdentity(identity, storedKey)
+            saved = true
+            PendingLogin.discard(dataDir, keep = storedKey)
             Output.emit(
                 mapOf(
                     "npub" to identity.npub,
@@ -94,11 +101,13 @@ object Nip05SignerLogin {
                     "signer" to "bunker",
                     "nip05" to address,
                     "bunker_relays" to identity.bunker?.relays,
+                    "client_pubkey" to transport.pubKey.toHexKey(),
                     "data_dir" to dataDir.root.absolutePath,
                 ),
             )
             return 0
         } finally {
+            if (!saved) dataDir.deleteClientKey(storedKey)
             client.close()
         }
     }

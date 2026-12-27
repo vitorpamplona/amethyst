@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.withoutKeys
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
@@ -108,7 +109,7 @@ object GitApplyCommand {
         var reader: Thread? = null
         return try {
             val proc =
-                ProcessBuilder(listOf("git", *gitArgs))
+                ProcessBuilder(listOf("git", *gitArgs)).withoutKeys()
                     .directory(repoDir)
                     .redirectErrorStream(true)
                     .start()

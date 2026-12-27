@@ -48,6 +48,7 @@ object ArgNames {
             "default",
             "dev-transport-self",
             "diagnose",
+            "discard-pending",
             "down",
             "draft",
             "drop-v2",

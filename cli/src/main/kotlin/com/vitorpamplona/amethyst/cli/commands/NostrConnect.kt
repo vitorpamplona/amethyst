@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Identity
 import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.PendingLogin
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.domain.nip46.NostrConnectLoginUseCase
 import com.vitorpamplona.amethyst.commons.domain.nip46.SignerRelaysUnreachableException
@@ -64,7 +65,7 @@ object NostrConnect {
     }
 
     /**
-     * `amy login --nostrconnect [--relay URL[,URL…]] [--name N] [--timeout SECS]`
+     * `amy login --nostrconnect [--relay URL[,URL…]] [--name N] [--timeout SECS] [--connect-as KEY]`
      *
      * Mint a local transport keypair, print a `nostrconnect://` offer for the
      * user to paste into a signer, then wait for the signer that answers with
@@ -87,11 +88,15 @@ object NostrConnect {
         // rides along in the offer so a signer that honors `perms` (e.g. Amethyst's informed-consent
         // sheet) can pre-grant exactly these ops. Blank is treated as absent.
         val perms = args.flag("perms")?.ifBlank { null }
+        val chosenKey = ClientKeyFlag.read(args)
         // `--nostrconnect` itself was consumed by LoginCommand on this same Args
         // instance before delegating here, so a plain rejectUnknown suffices.
         args.rejectUnknown()
 
-        val clientKey = KeyPair()
+        val clientKey = chosenKey?.keyPair ?: KeyPair()
+        // Before the offer: a signer must not be paired with a key that can't be saved.
+        val storedKey = dataDir.storeClientKey(clientKey)
+        var saved = false
         val code =
             NostrConnectLoginUseCase.generateUri(
                 ephemeralKeyPair = clientKey,
@@ -139,7 +144,9 @@ object NostrConnect {
                     clientPrivKeyHex = clientKey.privKey!!.toHexKey(),
                     userPubkey = login.pubKeyHex,
                 )
-            dataDir.saveIdentity(identity)
+            dataDir.saveIdentity(identity, storedKey)
+            saved = true
+            PendingLogin.discard(dataDir, keep = storedKey)
             Output.emit(
                 mapOf(
                     "npub" to identity.npub,
@@ -147,11 +154,14 @@ object NostrConnect {
                     "read_only" to false,
                     "signer" to "bunker",
                     "bunker_relays" to identity.bunker?.relays,
+                    "client_pubkey" to clientKey.pubKey.toHexKey(),
                     "data_dir" to dataDir.root.absolutePath,
                 ),
             )
             return 0
         } finally {
+            // Nothing to come back to: the next offer has a secret of its own.
+            if (!saved) dataDir.deleteClientKey(storedKey)
             client.close()
         }
     }

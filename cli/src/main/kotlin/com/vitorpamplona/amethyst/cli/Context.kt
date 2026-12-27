@@ -82,6 +82,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.SurgeDnsStore
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.TcpNoDelaySocketFactory
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip01Core.store.IEventStore
 import com.vitorpamplona.quartz.nip01Core.store.verifyAndInsert
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
@@ -680,7 +681,11 @@ class Context(
         // the connect handshake before any signing/encryption call.
         remoteSigner?.let {
             it.openSubscription()
-            it.connect()
+            try {
+                it.connect()
+            } catch (e: SignerExceptions.ManuallyUnauthorizedException) {
+                throw RemoteSignerException("${e.message}. The signer knows this client as ${it.signer.pubKey}: authorize that key there, or log in again", it.signer.pubKey)
+            }
             askToSwitchRelays(it)
         }
         prepared = true

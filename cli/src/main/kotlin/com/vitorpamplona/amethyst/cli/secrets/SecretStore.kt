@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli.secrets
 
+import com.vitorpamplona.amethyst.cli.withoutKeys
 import com.vitorpamplona.quartz.nip49PrivKeyEnc.Nip49
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -359,7 +360,7 @@ internal fun runProc(
     stdin: ByteArray? = null,
     timeoutSecs: Long = 15,
 ): ProcResult {
-    val pb = ProcessBuilder(*argv).redirectErrorStream(false)
+    val pb = ProcessBuilder(*argv).withoutKeys().redirectErrorStream(false)
     val proc = pb.start()
     if (stdin != null) {
         proc.outputStream.use { it.write(stdin) }
