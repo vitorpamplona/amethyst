@@ -2,4 +2,30 @@
 <resources>
     <string name="browser_address_hint">搜索或输入地址</string>
     <string name="napplet_untitled">未命名nApplet</string>
+    <string name="browser_file_chooser_title">选择文件</string>
+    <string name="browser_file_chooser_unavailable">没有可用于选择文件的应用</string>
+    <string name="browser_link_copied">链接已复制</string>
+    <string name="browser_no_other_browser">未安装其他浏览器</string>
+    <string name="browser_download_started">正在下载 %1$s…</string>
+    <string name="browser_download_saved">已将 %1$s 保存到“下载”</string>
+    <string name="browser_download_failed">无法下载 %1$s</string>
+    <string name="browser_share_chooser">分享</string>
+    <string name="browser_site_data_cleared">已清除网站数据</string>
+    <string name="browser_fullscreen_notice">%1$s 正在全屏显示。从边缘滑动或按返回键即可退出。</string>
+    <string name="browser_permission_camera">使用您的相机</string>
+    <string name="browser_permission_microphone">使用您的麦克风</string>
+    <string name="browser_permission_location">了解您的大致位置</string>
+    <string name="browser_permission_system_denied">Amethyst 没有此操作所需的 Android 权限。请在系统设置中允许。</string>
+    <string name="browser_permission_ask">询问</string>
+    <string name="browser_permission_allowed">已允许</string>
+    <string name="browser_permission_blocked">已阻止</string>
+    <string name="browser_permission_section">网站权限</string>
+    <string name="browser_ctx_open_new_window">在新窗口中打开</string>
+    <string name="browser_ctx_copy_link">复制链接地址</string>
+    <string name="browser_ctx_share_link">分享链接</string>
+    <string name="browser_ctx_download_image">下载图片</string>
+    <string name="browser_ctx_copy_image_link">复制图片地址</string>
+    <string name="browser_home_shortcut_unsupported">您的启动器不支持快捷方式</string>
+    <string name="browser_renderer_gone">此页面已停止工作</string>
+    <string name="browser_renderer_gone_reload">重新加载</string>
 </resources>

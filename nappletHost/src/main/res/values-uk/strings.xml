@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">Недійсний nApplet.</string>
+    <string name="napplet_webview_too_old">WebView на цьому пристрої застарий для безпечного запуску nApplet.</string>
+    <string name="napplet_action_published">«%1$s» публікує допис від вашого імені</string>
+    <string name="napplet_action_uploaded">«%1$s» вивантажує файл</string>
+    <string name="napplet_action_paid">«%1$s» здійснює платіж</string>
+    <string name="napplet_unavailable_title">Не вдалося завантажити «%1$s»</string>
+    <string name="napplet_unavailable_subtitle">Можливо, сервери видавця не в мережі або у вас немає з’єднання. Можна спробувати ще раз.</string>
+    <string name="napplet_unavailable_retry">Повторити</string>
+    <string name="napplet_console_load_error">Не вдалося завантажити (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">Не завантажено: Tor ще недоступний для цієї сторінки. Спробуйте ще раз за мить.</string>
+</resources>

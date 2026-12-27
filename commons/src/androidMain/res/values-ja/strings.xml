@@ -2,4 +2,30 @@
 <resources>
     <string name="browser_address_hint">検索またはアドレスを入力</string>
     <string name="napplet_untitled">無題の nApplet</string>
+    <string name="browser_file_chooser_title">ファイルを選択</string>
+    <string name="browser_file_chooser_unavailable">ファイルを選択できるアプリがありません</string>
+    <string name="browser_link_copied">リンクをコピーしました</string>
+    <string name="browser_no_other_browser">ほかのブラウザがインストールされていません</string>
+    <string name="browser_download_started">%1$s をダウンロード中…</string>
+    <string name="browser_download_saved">%1$s をダウンロードに保存しました</string>
+    <string name="browser_download_failed">%1$s をダウンロードできませんでした</string>
+    <string name="browser_share_chooser">共有</string>
+    <string name="browser_site_data_cleared">サイトデータを消去しました</string>
+    <string name="browser_fullscreen_notice">%1$s は全画面表示中です。終了するには端からスワイプするか、戻るを押してください。</string>
+    <string name="browser_permission_camera">カメラの使用</string>
+    <string name="browser_permission_microphone">マイクの使用</string>
+    <string name="browser_permission_location">おおよその位置情報の取得</string>
+    <string name="browser_permission_system_denied">Amethyst にはこの操作に必要な Android の権限がありません。システム設定で許可してください。</string>
+    <string name="browser_permission_ask">確認</string>
+    <string name="browser_permission_allowed">許可済み</string>
+    <string name="browser_permission_blocked">ブロック済み</string>
+    <string name="browser_permission_section">サイトの権限</string>
+    <string name="browser_ctx_open_new_window">新しいウィンドウで開く</string>
+    <string name="browser_ctx_copy_link">リンクのアドレスをコピー</string>
+    <string name="browser_ctx_share_link">リンクを共有</string>
+    <string name="browser_ctx_download_image">画像をダウンロード</string>
+    <string name="browser_ctx_copy_image_link">画像のアドレスをコピー</string>
+    <string name="browser_home_shortcut_unsupported">お使いのランチャーはショートカットに対応していません</string>
+    <string name="browser_renderer_gone">このページは動作を停止しました</string>
+    <string name="browser_renderer_gone_reload">再読み込み</string>
 </resources>

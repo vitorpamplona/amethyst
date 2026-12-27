@@ -2,4 +2,30 @@
 <resources>
     <string name="browser_address_hint">Поиск или введите адрес</string>
     <string name="napplet_untitled">nApplet без названия</string>
+    <string name="browser_file_chooser_title">Выберите файл</string>
+    <string name="browser_file_chooser_unavailable">Нет приложения для выбора файла</string>
+    <string name="browser_link_copied">Ссылка скопирована</string>
+    <string name="browser_no_other_browser">Другой браузер не установлен</string>
+    <string name="browser_download_started">Скачивается %1$s…</string>
+    <string name="browser_download_saved">%1$s: сохранено в «Загрузки»</string>
+    <string name="browser_download_failed">Не удалось скачать %1$s</string>
+    <string name="browser_share_chooser">Поделиться</string>
+    <string name="browser_site_data_cleared">Данные сайта удалены</string>
+    <string name="browser_fullscreen_notice">%1$s работает в полноэкранном режиме. Чтобы выйти, проведите от края или нажмите «Назад».</string>
+    <string name="browser_permission_camera">Использовать камеру</string>
+    <string name="browser_permission_microphone">Использовать микрофон</string>
+    <string name="browser_permission_location">Знать примерное местоположение</string>
+    <string name="browser_permission_system_denied">У Amethyst нет для этого разрешения Android. Предоставьте его в настройках системы.</string>
+    <string name="browser_permission_ask">Спрашивать</string>
+    <string name="browser_permission_allowed">Разрешено</string>
+    <string name="browser_permission_blocked">Заблокировано</string>
+    <string name="browser_permission_section">Разрешения сайтов</string>
+    <string name="browser_ctx_open_new_window">Открыть в новом окне</string>
+    <string name="browser_ctx_copy_link">Копировать адрес ссылки</string>
+    <string name="browser_ctx_share_link">Поделиться ссылкой</string>
+    <string name="browser_ctx_download_image">Скачать изображение</string>
+    <string name="browser_ctx_copy_image_link">Копировать адрес изображения</string>
+    <string name="browser_home_shortcut_unsupported">Ваш лаунчер не поддерживает ярлыки</string>
+    <string name="browser_renderer_gone">Эта страница перестала работать</string>
+    <string name="browser_renderer_gone_reload">Обновить</string>
 </resources>

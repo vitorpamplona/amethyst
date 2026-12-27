@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="napplet_invalid">अमान्य nApplet।</string>
+    <string name="napplet_webview_too_old">इस यन्त्र का WebView इतना पुराना है कि nApplet सुरक्षित रूप से नहीं चल सकते।</string>
+    <string name="napplet_action_published">“%1$s” ने आपके रूप में एक टीका प्रकाशित की</string>
+    <string name="napplet_action_uploaded">“%1$s” ने एक सञ्चिका का आरोहण किया</string>
+    <string name="napplet_action_paid">“%1$s” ने एक भुगतान किया</string>
+    <string name="napplet_unavailable_title">“%1$s” का आवहन असफल</string>
+    <string name="napplet_unavailable_subtitle">प्रकाशक के सेवासंगणक सम्भवतः बन्द हैं अथवा आप संयोजित नहीं हैं। आप पुनः प्रयास कर सकते हैं।</string>
+    <string name="napplet_unavailable_retry">पुनः प्रयास करें</string>
+    <string name="napplet_console_load_error">आवहन असफल (%1$d): %2$s</string>
+    <string name="napplet_console_http_error">HTTP %1$d %2$s</string>
+    <string name="napplet_route_blocked">आवहन नहीं हुआ: इस पृष्ठ के लिए Tor अभी उपलब्ध नहीं है। कुछ क्षण में पुनः प्रयास करें।</string>
+</resources>

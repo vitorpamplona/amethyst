@@ -2,4 +2,30 @@
 <resources>
     <string name="browser_address_hint">جستجو یا وارد کردن آدرس</string>
     <string name="napplet_untitled">nApplet بی‌عنوان</string>
+    <string name="browser_file_chooser_title">انتخاب پرونده</string>
+    <string name="browser_file_chooser_unavailable">برنامه\u200Cای برای انتخاب پرونده در دسترس نیست</string>
+    <string name="browser_link_copied">پیوند کپی شد</string>
+    <string name="browser_no_other_browser">مرورگر دیگری نصب نشده است</string>
+    <string name="browser_download_started">در حال بارگیری %1$s…</string>
+    <string name="browser_download_saved">%1$s در بارگیری\u200Cها ذخیره شد</string>
+    <string name="browser_download_failed">بارگیری %1$s ممکن نشد</string>
+    <string name="browser_share_chooser">اشتراک گذاری</string>
+    <string name="browser_site_data_cleared">داده\u200Cهای سایت پاک شد</string>
+    <string name="browser_fullscreen_notice">%1$s تمام\u200Cصفحه است. برای خروج از لبه بکشید یا دکمه بازگشت را بزنید.</string>
+    <string name="browser_permission_camera">استفاده از دوربین شما</string>
+    <string name="browser_permission_microphone">استفاده از میکروفون شما</string>
+    <string name="browser_permission_location">دانستن موقعیت تقریبی شما</string>
+    <string name="browser_permission_system_denied">Amethyst مجوز Android را برای این کار ندارد. آن را در تنظیمات سیستم مجاز کنید.</string>
+    <string name="browser_permission_ask">پرسیدن</string>
+    <string name="browser_permission_allowed">مجاز</string>
+    <string name="browser_permission_blocked">مسدود</string>
+    <string name="browser_permission_section">مجوزهای سایت</string>
+    <string name="browser_ctx_open_new_window">باز کردن در پنجره جدید</string>
+    <string name="browser_ctx_copy_link">رونوشت نشانی پیوند</string>
+    <string name="browser_ctx_share_link">هم\u200Cرسانی پیوند</string>
+    <string name="browser_ctx_download_image">بارگیری تصویر</string>
+    <string name="browser_ctx_copy_image_link">رونوشت نشانی تصویر</string>
+    <string name="browser_home_shortcut_unsupported">راه\u200Cانداز شما از میان\u200Cبر پشتیبانی نمی\u200Cکند</string>
+    <string name="browser_renderer_gone">این صفحه از کار افتاد</string>
+    <string name="browser_renderer_gone_reload">بارگیری مجدد</string>
 </resources>

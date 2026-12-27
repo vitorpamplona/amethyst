@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_address_hint">ابحث أو أدخل عنوانًا</string>
+    <string name="napplet_untitled">nApplet بلا عنوان</string>
+    <string name="browser_file_chooser_title">اختيار ملف</string>
+    <string name="browser_file_chooser_unavailable">لا يوجد تطبيق متاح لاختيار ملف</string>
+    <string name="browser_link_copied">نُسخ الرابط</string>
+    <string name="browser_no_other_browser">لا يوجد متصفح آخر مثبَّت</string>
+    <string name="browser_download_started">جارٍ تنزيل %1$s…</string>
+    <string name="browser_download_saved">تم حفظ %1$s في التنزيلات</string>
+    <string name="browser_download_failed">تعذّر تنزيل %1$s</string>
+    <string name="browser_share_chooser">مشاركة</string>
+    <string name="browser_site_data_cleared">تم مسح بيانات الموقع</string>
+    <string name="browser_fullscreen_notice">%1$s في وضع ملء الشاشة. اسحب من الحافة أو اضغط على زر الرجوع للخروج.</string>
+    <string name="browser_permission_camera">استخدام الكاميرا</string>
+    <string name="browser_permission_microphone">استخدام الميكروفون</string>
+    <string name="browser_permission_location">معرفة موقعك التقريبي</string>
+    <string name="browser_permission_system_denied">لا يملك Amethyst إذن Android لهذا الأمر. اسمح به في إعدادات النظام.</string>
+    <string name="browser_permission_ask">السؤال</string>
+    <string name="browser_permission_allowed">مسموح</string>
+    <string name="browser_permission_blocked">محظور</string>
+    <string name="browser_permission_section">أذونات الموقع</string>
+    <string name="browser_ctx_open_new_window">فتح في نافذة جديدة</string>
+    <string name="browser_ctx_copy_link">نسخ عنوان الرابط</string>
+    <string name="browser_ctx_share_link">مشاركة الرابط</string>
+    <string name="browser_ctx_download_image">تنزيل الصورة</string>
+    <string name="browser_ctx_copy_image_link">نسخ عنوان الصورة</string>
+    <string name="browser_home_shortcut_unsupported">مشغّل التطبيقات لديك لا يدعم الاختصارات</string>
+    <string name="browser_renderer_gone">توقفت هذه الصفحة عن العمل</string>
+    <string name="browser_renderer_gone_reload">إعادة التحميل</string>
+</resources>
