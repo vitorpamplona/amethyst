@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.model.PinnedRumor
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotPollRumors
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotAgentItem
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotCustomEmoji
@@ -251,18 +252,17 @@ object MessageCommands {
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
             val held = myReactions(ctx, gid, rest[1]).filter { emoji == null || sameReaction(it.content, emoji) }
             if (held.isEmpty()) return Output.error("not_found", "you have no ${emoji?.let { "$it " } ?: ""}reaction to ${rest[1]} in group $gid")
-            val bundle = ctx.marmot.buildDeletionMessage(gid, held)
-            val ack = ctx.publish(bundle.outbound.signedEvent, ctx.marmotGroupRelays(gid).ifEmpty { ctx.outboxRelays() })
-            RawEventSupport.publishGuard(ack, bundle.outbound.signedEvent.id)?.let { return it }
+            val sent = MarmotSendSupport.deliver(ctx, gid, PinnedRumor(ctx.marmot.buildDeletionRumor(held), null), keepUnsent = false)
+            RawEventSupport.publishGuard(sent.ack, sent.outbound.signedEvent.id)?.let { return it }
             Output.emit(
                 mapOf(
                     "group_id" to gid,
-                    "inner_event_id" to bundle.innerEvent.id,
-                    "outer_event_id" to bundle.outbound.signedEvent.id,
-                    "kind" to bundle.innerEvent.kind,
+                    "inner_event_id" to sent.rumor.id,
+                    "outer_event_id" to sent.outbound.signedEvent.id,
+                    "kind" to sent.rumor.kind,
                     "target_event_id" to rest[1],
                     "removed" to held.map { mapOf("event_id" to it.id, "reaction" to it.content) },
-                ) + RawEventSupport.ackFields(ack),
+                ) + RawEventSupport.ackFields(sent.ack),
             )
             return 0
         }
