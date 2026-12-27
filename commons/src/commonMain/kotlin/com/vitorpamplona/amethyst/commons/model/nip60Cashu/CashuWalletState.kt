@@ -1163,7 +1163,7 @@ class CashuWalletState(
      */
     suspend fun stopNutzaps() {
         check(started) { NOT_STARTED_MESSAGE }
-        ops.stopNutzaps()
+        ops.stopNutzaps(nutzapInfoEventInternal)
         nutzapInfoEventInternal = null
         _nutzapInfoEvent.value = null
         settings.clearNutzapInfo()
@@ -1182,7 +1182,7 @@ class CashuWalletState(
     suspend fun deleteWallet() {
         check(started) { NOT_STARTED_MESSAGE }
         val wallet = walletEventInternal ?: return
-        ops.deleteWallet(wallet)
+        ops.deleteWallet(wallet, nutzapInfoEventInternal)
 
         walletEventInternal = null
         _walletEvent.value = null
@@ -1216,6 +1216,8 @@ class CashuWalletState(
             // events. We listen on a wider set (inbox + DM + these tags), but
             // the kind:10019 default copies the inbox relay list, not outbox.
             nutzapRelays = inboxRelaysFlow.value.toList(),
+            currentWallet = walletEventInternal,
+            currentInfo = nutzapInfoEventInternal,
         )
         // The NUT-13 seed (derived from the P2PK key) is invalidated by
         // applyEvents when the new kind:17375 round-trips in, so it re-derives
@@ -1504,6 +1506,8 @@ class CashuWalletState(
                 mints = config.mints,
                 p2pkPrivkeyHex = config.privkeyHex,
                 nutzapRelays = inboxRelaysFlow.value.toList(),
+                currentWallet = walletEventInternal,
+                currentInfo = nutzapInfoEventInternal,
             )
         } else {
             // Couldn't decrypt (shouldn't happen for a wallet the wizard

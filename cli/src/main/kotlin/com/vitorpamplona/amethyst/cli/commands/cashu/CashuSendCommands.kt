@@ -64,6 +64,8 @@ object CashuSendCommands {
         |        [--mint URL] [--dry-run]                  attributes the zap to an event)
         |
         |  `payment_unconfirmed` (exit 124) means the mint may still pay: never send again.
+        |  `paid_undelivered` means a nutzap is spent but no relay took it: send that event again
+        |  with `amy notes broadcast`, not another nutzap.
         """.trimMargin()
 
     suspend fun dispatch(
@@ -303,11 +305,15 @@ object CashuSendCommands {
                         "amount_sats" to sent.amount,
                         "history_event_id" to sent.historyEvent.id,
                     )
-                // The sats are locked to the recipient by now: when no relay took the nutzap they
-                // can't see it, so say so. It is in the local store, to be sent again as it is.
-                val ack = ctx.cashu.nutzapAck.orEmpty()
-                RawEventSupport.publishGuard(ack, sent.nutzapEvent.id, fields)?.let { return it }
-                Output.emit(fields + RawEventSupport.ackFields(ack))
+                undelivered(ctx, fields)?.let { return it }
+                Output.emit(
+                    fields +
+                        RawEventSupport.ackFields(
+                            ctx.cashu.nutzap
+                                ?.ack
+                                .orEmpty(),
+                        ),
+                )
                 0
             } catch (e: CancellationException) {
                 throw e
@@ -319,11 +325,29 @@ object CashuSendCommands {
                         "unrecoverable_sats" to e.notice.unrecoverableSats,
                         "recoverable_from_seed_sats" to e.notice.recoverableFromSeedSats,
                     )
+                if (e.notice.sent) undelivered(ctx, salvage + mapOf("recipient_pubkey" to recipient, "mint_url" to mint))?.let { return it }
                 Output.error(if (e.notice.sent) "paid_unrecorded" else "payment_failed", describe(e), salvage)
             } catch (e: Exception) {
                 Output.error("mint_unreachable", describe(e))
             }
         }
+    }
+
+    /**
+     * The error for a nutzap no relay took, null when one did. Its sats are locked to the recipient
+     * by now, so a second `nutzap` would spend as much again: what is missing is only the event,
+     * which is in the local store to be sent as it is.
+     */
+    private fun undelivered(
+        ctx: Context,
+        fields: Map<String, Any?>,
+    ): Int? {
+        val sent = ctx.cashu.nutzap?.takeIf { it.undelivered } ?: return null
+        return Output.error(
+            "paid_undelivered",
+            "the sats are spent and locked to the recipient, but no relay took the nutzap; send the same event again with `amy notes broadcast ${sent.event.id}`, not another nutzap",
+            fields + mapOf("nutzap_event_id" to sent.event.id) + RawEventSupport.ackFields(sent.ack),
+        )
     }
 
     /**

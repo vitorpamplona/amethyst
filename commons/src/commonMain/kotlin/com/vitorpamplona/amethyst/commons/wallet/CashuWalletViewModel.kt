@@ -600,6 +600,8 @@ class CashuWalletViewModel : ViewModel() {
                             nutzapRelays =
                                 acc.notificationRelays.flow.value
                                     .toList(),
+                            currentWallet = state.walletEvent.value,
+                            currentInfo = state.nutzapInfoEvent.value,
                         )
                     sessionPrivkeyHex = created.p2pkPrivkeyHex
                     _createState.value = CashuWalletCreateState.Idle

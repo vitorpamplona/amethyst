@@ -66,6 +66,7 @@ import com.vitorpamplona.quartz.nip87Ecash.cashu.CashuMintEvent
 import com.vitorpamplona.quartz.nip87Ecash.recommendation.MintRecommendationEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.Secp256k1InstanceKotlin
+import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentMap
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.async
@@ -163,6 +164,16 @@ class CashuWalletOps(
      * a machine on the recipient's own network.
      */
     private val publishAlsoTo: suspend (Event, List<NormalizedRelayUrl>) -> Unit = { event, _ -> publish(event) },
+    /**
+     * Publishes a wallet definition (kind:17375, kind:10019 or their deletion) and says whether it
+     * is safe to build on: false stops the edit with a [WalletNotPublishedException]. A host that
+     * can end before a relay took the event waits for that. The default is for one that keeps the
+     * event itself and goes on sending it, as the app does (its cache, its on-disk backup, the pool).
+     */
+    private val publishConfirmed: suspend (Event) -> Boolean = {
+        publish(it)
+        true
+    },
 ) {
     private val opsCache = ConcurrentMap<String, CashuMintOperations>()
 
@@ -181,17 +192,23 @@ class CashuWalletOps(
      * accept and which P2PK pubkey to lock against. If [p2pkPrivkeyHex] is
      * null, a fresh key is generated.
      *
+     * The kind:17375 goes first: it holds the only copy of the key, so a key it did not
+     * publish is never advertised. [currentWallet] and [currentInfo] are the versions these
+     * replace, null when there is none; see [dateOver].
+     *
      * Returns the generated/used P2PK private key so the caller can persist it
      * across the wallet save flow.
      */
     suspend fun publishWalletEvents(
         mints: List<String>,
         p2pkPrivkeyHex: String?,
-        nutzapRelays: List<NormalizedRelayUrl> = emptyList(),
+        nutzapRelays: List<NormalizedRelayUrl>,
+        currentWallet: CashuWalletEvent?,
+        currentInfo: NutzapInfoEvent?,
     ): CreatedWallet {
         val priv = (p2pkPrivkeyHex?.takeIf { it.isNotBlank() } ?: Bdhke.randomScalar().toHexKey())
-        val walletEvent = publishWallet(mints, priv)
-        val nutzapInfoEvent = publishNutzapInfo(mints, priv, nutzapRelays)
+        val walletEvent = publishWallet(mints, priv, currentWallet)
+        val nutzapInfoEvent = publishNutzapInfo(mints, priv, nutzapRelays, currentInfo)
 
         return CreatedWallet(
             walletEvent = walletEvent,
@@ -202,26 +219,39 @@ class CashuWalletOps(
     }
 
     /**
-     * Publishes only the kind:17375: the wallet's [mints] and its key. For a wallet that does
+     * The date of what replaces [current]: after it, even when another device's clock put it ahead
+     * of ours. Relays and caches keep the newest version, so one dated "now" would be dropped, and
+     * with it the only copy of a new key.
+     */
+    private fun dateOver(current: Event?): Long = maxOf(TimeUtils.now(), (current?.createdAt ?: 0L) + 1)
+
+    private suspend fun publishOrThrow(event: Event) {
+        if (!publishConfirmed(event)) throw WalletNotPublishedException(event)
+    }
+
+    /**
+     * Publishes only the kind:17375, over [current]: the wallet's [mints] and its key. For a wallet that does
      * not take nutzaps, which a new kind:10019 would start advertising again.
      */
     suspend fun publishWallet(
         mints: List<String>,
         p2pkPrivkeyHex: String,
+        current: CashuWalletEvent?,
     ): CashuWalletEvent {
         require(mints.isNotEmpty()) { "Wallet must have at least one mint" }
         // Checked before anything is published: a wallet whose key is unusable can't be spent from.
         val _ = Secp256k1InstanceKotlin.compressedPubKeyFor(p2pkPrivkeyHex.hexToByteArray())
-        val walletEvent = signer.sign(CashuWalletEvent.build(mints, p2pkPrivkeyHex, signer))
-        publish(walletEvent)
+        val walletEvent = signer.sign(CashuWalletEvent.build(mints, p2pkPrivkeyHex, signer, createdAt = dateOver(current)))
+        publishOrThrow(walletEvent)
         return walletEvent
     }
 
-    /** Publishes only the kind:10019: nutzaps are accepted at [mints], locked to the wallet's key, sent to [nutzapRelays]. */
+    /** Publishes only the kind:10019, over [current]: nutzaps are accepted at [mints], locked to the wallet's key, sent to [nutzapRelays]. */
     suspend fun publishNutzapInfo(
         mints: List<String>,
         p2pkPrivkeyHex: String,
         nutzapRelays: List<NormalizedRelayUrl>,
+        current: NutzapInfoEvent?,
     ): NutzapInfoEvent {
         // Populate `relay` tags so senders know where to publish nutzaps.
         // Per NIP-61 these are the relays where the recipient reads incoming
@@ -233,9 +263,10 @@ class CashuWalletOps(
                 mints = mints.map { NutzapMintTag(it, listOf("sat")) },
                 relays = nutzapRelays,
                 p2pkPubkey = Secp256k1InstanceKotlin.compressedPubKeyFor(p2pkPrivkeyHex.hexToByteArray()).toHexKey(),
+                createdAt = dateOver(current),
             )
         val nutzapInfoEvent = signer.sign(nutzapInfoTemplate)
-        publish(nutzapInfoEvent)
+        publishOrThrow(nutzapInfoEvent)
         return nutzapInfoEvent
     }
 
@@ -258,13 +289,16 @@ class CashuWalletOps(
      * Leaves the kind:17375 wallet and the user's proofs untouched — only the
      * inbound-nutzap advertisement goes away; the wallet still sends and holds
      * ecash. Use [deleteWallet] for a full teardown.
+     *
+     * [current] is the version to withdraw. The deletion is dated no earlier than the empty one:
+     * an `a` tag deletes only what is at least as old as itself.
      */
-    suspend fun stopNutzaps() {
-        val emptyTemplate = NutzapInfoEvent.buildEmpty()
+    suspend fun stopNutzaps(current: NutzapInfoEvent?) {
+        val emptyTemplate = NutzapInfoEvent.buildEmpty(dateOver(current))
         val emptyEvent = signer.sign(emptyTemplate)
-        publish(emptyEvent)
+        publishOrThrow(emptyEvent)
 
-        val delTemplate = DeletionRequestEvent.build(listOf(emptyEvent))
+        val delTemplate = DeletionRequestEvent.build(listOf(emptyEvent), maxOf(TimeUtils.now(), emptyEvent.createdAt))
         val delEvent = signer.sign(delTemplate)
         publish(delEvent)
     }
@@ -282,12 +316,15 @@ class CashuWalletOps(
      * and any inbound nutzaps locked to the discarded P2PK key that haven't
      * been redeemed yet, may become unrecoverable once the key is gone.
      */
-    suspend fun deleteWallet(walletEvent: CashuWalletEvent) {
-        stopNutzaps()
+    suspend fun deleteWallet(
+        walletEvent: CashuWalletEvent,
+        currentInfo: NutzapInfoEvent?,
+    ) {
+        stopNutzaps(currentInfo)
 
-        val delTemplate = DeletionRequestEvent.build(listOf(walletEvent))
+        val delTemplate = DeletionRequestEvent.build(listOf(walletEvent), maxOf(TimeUtils.now(), walletEvent.createdAt))
         val delEvent = signer.sign(delTemplate)
-        publish(delEvent)
+        publishOrThrow(delEvent)
     }
 
     /**
@@ -2428,6 +2465,11 @@ private class NutzapRedemptionBuilder {
 
     fun build() = NutzapRedemption(redeemed, unredeemable, belowFee, notSaved, failed)
 }
+
+/** No relay took [event], a wallet definition: the edit stopped there, so nothing after it went out. */
+class WalletNotPublishedException(
+    val event: Event,
+) : Exception("no relay took the wallet's kind:${event.kind}")
 
 data class RedeemCompleted(
     val amount: Long,
