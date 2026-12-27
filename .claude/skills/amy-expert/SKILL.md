@@ -23,7 +23,7 @@ codes are a public API that the interop harnesses depend on. The long-form contr
    - `return Output.error("code", "detail")`: the return value is the exit code (`bad_args` 2,
      `timeout` 124, anything else 1). Errors go to stderr (`error: code: detail`, or a JSON object
      under `--json`).
-   - Exit codes `0` ok, `1` runtime, `2` bad args, `124` await timeout. `runCli` in `Main.kt` also
+   - Exit codes `0` ok, `1` runtime, `2` bad args, `124` await timeout, `141` stdout closed. `runCli` in `Main.kt` also
      maps a thrown `IllegalArgumentException` to 2 and `AwaitTimeout` to 124.
    - Never `println` results; `System.err.println` is for progress logs only.
    - Adding a `--json` key is safe. Renaming or removing one is breaking: say so in the commit, and
@@ -48,7 +48,9 @@ codes are a public API that the interop harnesses depend on. The long-form contr
 ## Adding a command
 
 Copy the shape of a real one, e.g. `commands/FollowCommand.kt`: a `USAGE` constant, parse with
-`Args` (`positional`, `flag`, `longFlag`, …, then `args.rejectUnknown()`),
+`Args` (read every flag and positional, then `args.rejectUnknown()`, then act: whatever was not
+read is `bad_args`; accessors, lists, times, many inputs, `--jsonl` and the `ArgNames` registry are in
+`cli/DEVELOPMENT.md`, "Reading arguments"),
 `Context.open(dataDir).use { ctx -> ctx.prepare(); … }`, call into commons/quartz, publish with
 `ctx.publish` or read with `ctx.drain`, emit one map. Commands are `suspend fun`; `main` already
 runs `runBlocking`. Multi-verb groups dispatch through `route(...)` in `commands/Router.kt`.

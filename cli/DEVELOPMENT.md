@@ -22,10 +22,23 @@ What every caller — user, script, agent, CI — can rely on:
   underlying result map. Friendly at a terminal; no shape promises.
 - **`--json` is the machine contract. One line. One object.** Stable
   snake_case keys. Pipe it into `jq`, parse it from Python, hand it to
-  an agent. Pass `--json` anywhere before the subcommand.
+  an agent. `--json` and the other global options may stand anywhere
+  before a `--`. A verb that takes several inputs prints one object per
+  input (see [Reading arguments](#reading-arguments)).
+- **`--jsonl` prints bare events**, one per line on stdout, for the verbs
+  whose result is events (`event`, `fetch`, `subscribe`), so they can be
+  piped into `amy publish` or `nak`. The rest of the result goes to stderr
+  as one JSON object. Other verbs refuse it.
 - **stderr is for humans.** Progress, warnings, per-relay ACK traces.
   Safe to discard. Errors land here too: `error: <code>: <detail>` by
-  default, or JSON `{"error":"…","detail":"…"}` under `--json`.
+  default, or JSON `{"error":"…","detail":"…"}` under `--json`, with
+  `did_you_mean` when a name is a typo away from a known one.
+- **Requested help is output**: `--help`, `-h` or `amy help CMD` prints the
+  usage to stdout and exits 0 (`{"usage":"…"}` under `--json`). Usage shown
+  because of a mistake goes to stderr with the error.
+- **Nothing in argv is ignored.** An unknown flag, an argument no one
+  reads, a value flag left bare or given twice, a number or time that does
+  not parse: each is `bad_args`, before anything is signed or sent.
 - **Exit codes are the real signal.** The exit code is *derived from the
   error-code string* — `Output.error(code, …)` returns the exit code, so
   `return Output.error(…)` always honours the contract with no per-site
@@ -35,7 +48,10 @@ What every caller — user, script, agent, CI — can rely on:
     flags and malformed numeric/relay/`--author`/`--id` values)
   - `124` — the code is `timeout` (every timeout: `await` verbs,
     `pow mine`, offer/debit round-trips)
-  - `1` — every other code (runtime errors, `rejected`, `not_member`, …)
+  - `1` — every other code (runtime errors, `rejected`, `not_member`, …),
+    and a batch in which any input failed
+  - `141` — nobody reads stdout any more (`amy subscribe | head -1`); no
+    error is printed, as for any program SIGPIPE ends
 - **No interactive prompts** — passwords, names, keys are all flags — with
   exactly two deliberate, opt-in exceptions: the ncryptsec secret-backend
   passphrase falls back to a TTY prompt when neither `--passphrase-file`
@@ -246,17 +262,78 @@ echoes the expected verb list) and answers `--help` / `-h` / `help` with the
 group's `USAGE` text — so each `dispatch` is just the verb→handler map plus
 a `USAGE` constant. This is the pattern for every new command group.
 
-Inside a handler, the `Args` contract does the policing for you:
+#### Reading arguments
 
-- Read every supported flag through an accessor (`flag`, `bool`, `intFlag`,
-  `longFlag`, `requireFlag`), then call **`args.rejectUnknown()`** — any
-  leftover `--typo` becomes `bad_args` (exit 2) instead of a silent no-op.
-- `intFlag`/`longFlag` throw `bad_args` on non-numeric values; use
-  `RawEventSupport.relayFlag` / `Output.invalidRelayUrl` for relay URLs so
-  malformed inputs fail the same way everywhere.
-- After a publish, call **`RawEventSupport.publishGuard(ack, id)`** — it
-  returns the `rejected` (exit 1) error when *every* targeted relay refused
-  the event, and `null` otherwise.
+`Args` refuses what the verb did not read, so the order inside a handler is
+fixed: read every flag and positional, call the end check, then open a
+`Context` and act.
+
+| To read | Call | Notes |
+|---|---|---|
+| one value | `flag("d")`, `requireFlag("name")` | bare or given twice is `bad_args` |
+| one flag with two spellings | `flagOf("d", "identifier")` | both at once is `bad_args` |
+| a switch | `bool("force")` | `--force=true` / `=false` work too |
+| a number | `intFlag("limit", 50, min = 0)`, `longFlagOrNull(…)`, `doubleFlagOrNull(…)`, `timeoutMs(8)` | never `flag("limit")?.toIntOrNull() ?: 50`: it hides a typo |
+| a kind, or kinds | `kindFlag()`, `kindListFlag()` | 0 to 65535 |
+| a time | `sinceFlag()`, `untilFlag()`, `futureFlag("expiration")`, `timeFlag("created-at")` | unix seconds, `2024-03-01`, `yesterday`, `2h`, `3 days ago`. A date alone is the start of that local day, and its end in `untilFlag` and `futureFlag`, where a span also points forward |
+| a list | `listFlag("author")` | repeated or comma-separated; blank is `bad_args`. `listFlagOrNull` where an empty list clears something |
+| a list of URLs | `urlListFlag("server")` | splits only before another `scheme://`, since a URL may hold commas |
+| values kept whole | `flagAll("tag")` | repeats only |
+| relays | `RawEventSupport.relayFlag(args)`, or `targetRelays(args, from = 1)` to also take them as arguments | `schemeRequired = true` when naming a relay publishes |
+| filter flags | `RawEventSupport.filterArgs(rest)` then `buildFilter(args)` | with nak's `-k -a -e -p -t …` |
+| positionals | `positional(0, "text")`, `positionalOrNull(1)`, `firstPositionals(2, USAGE)`, `allPositionals(1, USAGE)` | any past the highest one read is `bad_args` |
+| the end | `args.rejectUnknown()`, or `RawEventSupport.rejectUnknown(args)` when `--relay` is read later | before any side effect |
+
+Traps:
+
+- The parser must know the switches before a verb runs: add a new one to
+  `ArgNames.BOOLEANS`, and a new list flag to `ArgNames.LISTS`. A name that is
+  a switch in one verb and takes a value in another goes in
+  `ArgNames.DUAL_USE`, and the verb that reads it as a switch says
+  `Args(rest, booleanFlags = setOf("root"))`. `ArgSourcesTest` fails until the
+  sets match the sources.
+- Never read `rest` itself, and never read a positional after the end check.
+- `Args(rest, sensitive = true)` where a stray argument may be a key: errors
+  then only count it.
+- Throw `BadArgs(message)` (or `return Output.error("bad_args", …)`) for
+  anything the accessors can't judge.
+
+#### Many inputs, stdin and streams
+
+A verb that works on one thing should take a list of them:
+
+```kotlin
+suspend fun run(rest: Array<String>): Int {
+    val args = Args(rest)
+    val inputs = InputReader.jsonValues(args, "event")   // or .lines(args, "entity")
+    args.rejectUnknown()
+    return forEachInput(inputs) { json -> verify(json) } // verify() emits its result and returns 0, or Output.error(…)
+}
+```
+
+- **Where inputs come from:** the positionals; stdin when there are none; `-`
+  puts stdin among them. A verb that has something else to do without input
+  reads stdin only for a `-`, never because something is piped: an agent or a
+  CI job may hold a pipe open forever. On a terminal a missing input is
+  `bad_args`, not a wait for typing.
+- `lines` takes one input per line; `jsonValues` takes NDJSON, pretty-printed
+  JSON, or amy's own `{"event": …}` and `{"events": […]}` results.
+- **The batch rule:** each input prints its own result; one that fails prints
+  its error with `input_index` (from 0) and the rest still run; the exit code
+  is 1 when any failed. A single input keeps its own exit code.
+- For one blob of text or JSON, `RawEventSupport.readArgOrStdin(args, "patch")`
+  or `ActionSupport.text(args, index)`. Every other read of stdin goes through
+  `Stdin`.
+- **Events as the result:** `Output.event(event, rest)`,
+  `Output.events(head, events, tail)` and, in a live stream,
+  `Output.streamed(event)` print the `--json` envelope or, under `--jsonl`, the
+  bare events. A verb that uses them joins `JSONL_COMMANDS` in `Main.kt`.
+- **A loop that streams** runs inside `Output.whileOpen { … }`: null means
+  stdout was closed, so return `Output.EXIT_CLOSED`.
+
+After a publish, call **`RawEventSupport.publishGuard(ack, id)`** — it
+returns the `rejected` (exit 1) error when *every* targeted relay refused
+the event, and `null` otherwise.
 
 Add a top-level branch in `Main.kt`'s `dispatch` and extend both
 `printUsage()` and `printVerbList()`. Keep the command tour in
@@ -305,7 +382,8 @@ contract.
   when every failure is transport-level the code is `timeout`/124 instead), `runtime` (uncaught exception),
   `invalid_event` (event/template fails id or signature checks),
   `http_error`, `bad_response`, `not_found`, `exists`, `read_only`,
-  `no_identity`, `bad_account`, `signer_error`, `decrypt_failed`.
+  `no_identity`, `no_account` (no account of that name; `did_you_mean` names the closest),
+  `bad_account`, `signer_error`, `decrypt_failed`.
 - **Relay routing:** `no_relays`, `no_dm_relays`, `nip17_off` (`dm send`: the
   account's synced NIP-17 switch is off), `no_inbox_relays`,
   `no_servers`, `servers_unreachable`, `relay_error`, `sync_error`,

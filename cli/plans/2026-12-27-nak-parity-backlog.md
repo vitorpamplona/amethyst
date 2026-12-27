@@ -4,7 +4,7 @@ _2026-12-27. Work items behind [2026-12-27-nak-parity.md](2026-12-27-nak-parity.
 
 215 items. P0: wrong or unsafe today. P1: common in nak use. P2: useful. P3: niche. Effort: S under a day, M a few days, L a week or more, XL several weeks (estimates).
 
-Nothing here is built yet. Efforts are estimates from reading the code.
+✅ marks what is built. Efforts are estimates from reading the code.
 
 ## Index
 
@@ -12,13 +12,13 @@ Nothing here is built yet. Efforts are estimates from reading the code.
 
 | Item | What changes | Type | Effort | Where |
 |---|---|---|---|---|
-| `args/strict-parser` | No argument is ever dropped silently: extra words, bare flags, repeats and -x all fail | bug | L | cli |
-| `args/repeatable-lists` | Repeat any list flag (--kind 1 --kind 7, --relay A --relay B) and every value counts | bug | M | cli |
-| `args/tag-filter-values` | Tag filters accept values with commas, and a malformed --tag is an error | bug | S | cli |
-| `args/positional-relays` | Relays can be plain arguments (`amy fetch --kind 1 wss://relay`) and are never ignored | bug | M | cli |
-| `args/global-flags` | A flag's value or text after -- is never taken as --json, --account, -v or --help | bug | M | cli |
-| `args/bad-numbers-and-times` | A garbage --created-at, --since, --kind, --limit or --timeout fails instead of using a default | bug | M | cli |
-| `args/account-dir` | A typo in --account or a failed login no longer creates an empty account that blocks later runs | bug | S | cli |
+| `args/strict-parser` | No argument is ever dropped silently: extra words, bare flags, repeats and -x all fail ✅ | bug | L | cli |
+| `args/repeatable-lists` | Repeat any list flag (--kind 1 --kind 7, --relay A --relay B) and every value counts ✅ | bug | M | cli |
+| `args/tag-filter-values` | Tag filters accept values with commas, and a malformed --tag is an error ✅ | bug | S | cli |
+| `args/positional-relays` | Relays can be plain arguments (`amy fetch --kind 1 wss://relay`) and are never ignored ✅ | bug | M | cli |
+| `args/global-flags` | A flag's value or text after -- is never taken as --json, --account, -v or --help ✅ | bug | M | cli |
+| `args/bad-numbers-and-times` | A garbage --created-at, --since, --kind, --limit or --timeout fails instead of using a default ✅ | bug | M | cli |
+| `args/account-dir` | A typo in --account or a failed login no longer creates an empty account that blocks later runs ✅ | bug | S | cli |
 | `pipes/text-from-stdin` | Post, reply, quote and file git issues with text piped in or read from a file | bug | S | cli |
 | `pipes/encrypt-exact-text` | encrypt keeps the text exactly, including leading and trailing spaces | bug | S | cli |
 | `pipes/filters-from-json` | Run fetch, subscribe, count and sync from filters piped in as JSON, merged with flags | bug | M | cli |
@@ -61,20 +61,20 @@ Nothing here is built yet. Efforts are estimates from reading the code.
 
 | Item | What changes | Type | Effort | Where |
 |---|---|---|---|---|
-| `args/comma-safe-urls` | Media URLs that contain a comma are no longer cut in two and published broken | bug | S | cli |
-| `args/short-flags` | nak's short flags work on the raw verbs: -k -a -i -t -s -u -l -e -p -d -h -c -r | bug | M | cli |
-| `args/natural-dates` | Every time flag takes '2 days ago', yesterday, 2h, 2024-03-01 or 'December 31 2023' | missing | M | cli, commons |
-| `args/help-stdout` | --help works everywhere, with no account and beside other flags, and prints to stdout | bug | S | cli |
+| `args/comma-safe-urls` | Media URLs that contain a comma are no longer cut in two and published broken ✅ | bug | S | cli |
+| `args/short-flags` | nak's short flags work on the raw verbs: -k -a -i -t -s -u -l -e -p -d -h -c -r ✅ | bug | M | cli |
+| `args/natural-dates` | Every time flag takes '2 days ago', yesterday, 2h, 2024-03-01 or 'December 31 2023' ✅ | missing | M | cli, commons |
+| `args/help-stdout` | --help works everywhere, with no account and beside other flags, and prints to stdout ✅ | bug | S | cli |
 | `args/verb-table` | Every subcommand has its own --help page with its flags, defaults and short names | partial | L | cli |
-| `pipes/input-reader` | Any list verb reads many inputs, from arguments or stdin, with one batch rule | missing | M | cli |
-| `pipes/jsonl-output` | Print bare events, one per line, so amy commands chain into each other | partial | S | cli |
+| `pipes/input-reader` | Any list verb reads many inputs, from arguments or stdin, with one batch rule ✅ | missing | M | cli |
+| `pipes/jsonl-output` | Print bare events, one per line, so amy commands chain into each other ✅ | partial | S | cli |
 | `pipes/fetch-incremental` | fetch streams each event as it arrives, for any limit, to stdout or a file | partial | M | cli |
 | `pipes/filter-match` | Filter a file or pipe of events locally and print the ones that match | missing | S | cli |
 | `pipes/publish-many` | Publish a stream of events to many relays, live, as each one arrives | partial | M | cli |
 | `pipes/verify-stream` | Check a whole file of events in one run and fail when any is invalid | partial | S | cli |
 | `pipes/decode-encode-many` | decode and encode take many values as arguments or stdin lines | missing | S | cli |
 | `pipes/encode-from-json` | encode turns an event or pointer JSON into the right nevent, naddr or nprofile | missing | M | quartz, cli |
-| `pipes/sigpipe` | Streaming commands stop when the reader of their output goes away | bug | S | cli |
+| `pipes/sigpipe` | Streaming commands stop when the reader of their output goes away ✅ | bug | S | cli |
 | `keys-signers/per-call-key` | Sign any command with a one-off key: --sec or an environment variable, nothing saved | missing | M | cli |
 | `keys-signers/secret-prompts` | Type keys and passwords at a hidden prompt, or read them from a file, even in a pipe | partial | S | cli |
 | `keys-signers/pre-auth` | Log in to a relay before the first query with --pre-auth, so results are not cut short | partial | M | quartz, cli |
@@ -153,7 +153,7 @@ Nothing here is built yet. Efforts are estimates from reading the code.
 
 | Item | What changes | Type | Effort | Where |
 |---|---|---|---|---|
-| `args/suggestions` | A mistyped command or flag suggests the closest one | partial | S | cli |
+| `args/suggestions` | A mistyped command or flag suggests the closest one ✅ | partial | S | cli |
 | `args/completion-man-version` | `amy completion bash\|zsh\|fish`, a man page and `amy --version` | missing | M | cli, release |
 | `pipes/jq` | Filter and reshape events with built-in --jq and --jq-raw, no jq installed | missing | M | cli, new-dependency |
 | `pipes/bare-field` | Print one result field bare, ready for $(...) or the next command | partial | S | cli |

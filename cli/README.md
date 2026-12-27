@@ -541,8 +541,7 @@ rules are the app's: a word is trimmed and lowercased, shorter than 3 characters
 refused, a set holds at most 1,000 words, and the sets you subscribe to apply at most
 5,000 words together, in list order. Every edit fetches the newest version from your
 relays first; amy keeps no saved copy. SET is your set's `d` tag, or any set as
-`naddr1…` or `<kind>:<pubkey>:<d>`. Every verb takes `--timeout SECS` (default 8)
-and refuses a flag given twice: several values go comma-separated in one.
+`naddr1…` or `<kind>:<pubkey>:<d>`. Every verb takes `--timeout SECS` (default 8).
 
 | Command | What it does |
 |---|---|
@@ -635,7 +634,7 @@ HTTP endpoint. Reuses quartz's `Nip86Client` and the shared `Nip86Retriever`
 
 | Command | What it does |
 |---|---|
-| `amy notes post TEXT [composer flags] [--relay URL]` | Publish a short note built by the app composer's `NotePostBuilder`. Composer flags (all optional): `--cw REASON` (NIP-36), `--expire WHEN` (NIP-40; unix seconds or `30m`/`12h`/`7d`), `--geohash HASH`, `--zap-split USER[:WEIGHT],…`, `--zapraiser SATS`, `--subject TEXT`, `--emoji CODE=URL,…` (tagged when the text uses `:CODE:`), `--imeta 'URL k=v …'\|…` (tagged when the text carries the URL), `--poll-option TEXT\|TEXT…` (2+ options make a NIP-88 kind:1068 poll; `--poll-closes WHEN`, default one day; `--poll-multi`), `--pow BITS [--pow-timeout SECS]` (NIP-13, all cores, blocks while mining; exit 124 on timeout with nothing published). `--json` echoes `tags` and `pow`, `pow_target`, `pow_millis`. |
+| `amy notes post TEXT [composer flags] [--relay URL]` | Publish a short note built by the app composer's `NotePostBuilder`. Composer flags (all optional): `--cw REASON` (NIP-36), `--expire WHEN` (NIP-40; a date, unix seconds or a span such as `30m`/`12h`/`7d`), `--geohash HASH`, `--zap-split USER[:WEIGHT],…`, `--zapraiser SATS`, `--subject TEXT`, `--emoji CODE=URL,…` (tagged when the text uses `:CODE:`), `--imeta 'URL k=v …'\|…` (tagged when the text carries the URL), `--poll-option TEXT\|TEXT…` (2+ options make a NIP-88 kind:1068 poll; `--poll-closes WHEN`, default one day; `--poll-multi`), `--pow BITS [--pow-timeout SECS]` (NIP-13, all cores, blocks while mining; exit 124 on timeout with nothing published), `--created-at WHEN` (dates the note by hand). `--json` echoes `tags` and `pow`, `pow_target`, `pow_millis`. |
 | `amy notes feed [--author USER \| --following \| --hashtag TAG] [--limit N]` | Read recent kind:1 notes (yours, one user's, your follow set, or anyone's under a hashtag). `--following` is the app's Home (commons `HomeFeedLoader`) over the account's All Follows (kind 3, follow sets, starter packs, followed hashtags, geohashes and communities, refreshed from your outbox first): each follow asked on their own write relays with Home's filters, followed hashtags on those relays, `notes` = Home's new threads (every kind Home shows), `conversations` = its replies, without what your mute and block lists, the words of your subscribed mute sets and the synced `max-hashtags` hide; `--hashtag` also drops hidden authors. Each note carries the shared renderer's `author_name`, `reply_to`, `root`, `mentions`, `quotes`, `hashtags`, `media`. |
 | `amy notes show EVENT [--raw] [--refresh]` | Render one event of any kind through the shared commons renderer: author (with cached/fetched profile), body split into spans (text, link, image, hashtag, user/event mention, payment tokens), reply/root refs, mentions, quotes, media, content warning, and kind-specific `details` (profile, follows, reaction, repost + verified embedded copy, zap, relay list, deletion, long-form). EVENT is a 64-hex id, `note1`, `nevent1` or `naddr1`; cache-first. `--raw` adds the signed event JSON. |
 | `amy notes thread EVENT [--limit N]` | The whole conversation EVENT belongs to: the root plus every NIP-10 reply and NIP-22 comment, loaded, ordered and indented by the app's own thread code (`depth`, `parent_ids`, `is_focus`; `missing` counts referenced notes no relay returned) and rendered. Notes your mute and block lists hide keep their slot as `{event_id, hidden: true}` (no author or text), as the app draws a hidden card; `hidden` counts them. |
@@ -722,8 +721,8 @@ kind:10040 out-of-band.
 | `amy dm delete EVENT_ID [--strict]` | Delete one of your DMs or DM reactions as the app does: a kind:5 gift-wrapped to everyone the DM went to. |
 | `amy dm send-file RECIPIENT[,…] --file PATH --server URL [--alt TEXT] [--cw REASON] [--keep-metadata]` | Encrypt a local file (metadata stripped unless `--keep-metadata`), upload to a Blossom server, publish the chat's kind:15 (alt, content warning, blurhash, thumbhash) to every recipient. |
 | `amy dm send-file RECIPIENT[,…] URL --key HEX --nonce HEX` | Reference-mode: file already uploaded; just publish the kind:15. |
-| `amy dm list [USER] [--peer USER] [--since TS] [--limit N] [--nip04]` | Drain and decrypt gift wraps (plus the ones already stored here). Deleted (gift-wrapped kind:5) and expired DMs are left out, as in the app. `--nip04` adds legacy kind:4 DMs (`type: nip04`). Positional USER is an alternative to `--peer` (the flag wins). Default `--limit 50`. |
-| `amy dm await [USER] --match TEXT [--peer USER] [--timeout SECS]` | Block until a matching DM arrives (positional USER or `--peer`; the flag wins). |
+| `amy dm list [USER] [--peer USER] [--since TS] [--limit N] [--nip04]` | Drain and decrypt gift wraps (plus the ones already stored here). Deleted (gift-wrapped kind:5) and expired DMs are left out, as in the app. `--nip04` adds legacy kind:4 DMs (`type: nip04`). Give USER or `--peer`, not both. Default `--limit 50`. |
+| `amy dm await [USER] --match TEXT [--peer USER] [--timeout SECS]` | Block until a matching DM arrives (USER or `--peer`, not both). |
 
 ### Groups (Marmot / MLS)
 
@@ -1266,6 +1265,14 @@ error: not_member: abc123        # exit 1
 
 Under `--json` the error goes to stderr as `{"error":"not_member","detail":"abc123"}`.
 
+Under `--jsonl`, the verbs whose result is events (`event`, `fetch`, `subscribe`)
+print the bare events, one per line, and the rest of the result as one JSON
+object on stderr:
+
+```bash
+$ amy --jsonl fetch --kind 1 --limit 5 wss://nos.lol | jq -r .content
+```
+
 Color auto-disables when stdout is a pipe; force it with `CLICOLOR_FORCE=1`,
 turn it off entirely with `NO_COLOR=1`.
 
@@ -1278,6 +1285,7 @@ the exit code**: `bad_args` → 2, `timeout` → 124, every other code → 1.
 | 1 | runtime error (network, permission, `rejected`, `not_member`, …) |
 | 2 | bad arguments — **any** `bad_args`, including unknown flags and malformed values |
 | 124 | timed out — `await` verbs, `pow mine`, offer/debit round-trips |
+| 141 | nobody reads stdout any more (`amy subscribe \| head -1`); no error is printed |
 
 Notable error codes (the full canonical list is in
 [DEVELOPMENT.md](./DEVELOPMENT.md)):
@@ -1312,18 +1320,47 @@ Notable error codes (the full canonical list is in
     - relay:  wss://nostr.wine/
       reason: blocked: not on the allowlist
   ```
-- **`bad_args`** (exit 2) — also raised for **unknown flags** (`--limt 5`
-  fails instead of silently no-oping) and malformed numeric / relay-URL /
-  `--author` / `--id` values.
+- **`bad_args`** (exit 2) — **nothing you type is ignored.** Unknown flags
+  (`--limt 5`), extra arguments (`amy notes post hello world` without
+  quotes), a flag left without its value or given twice when it takes one,
+  and malformed numbers, times, kinds, relay URLs, `--author` and `--id`
+  values all fail before anything is signed or sent. A name one typo away
+  from a known one is suggested (`did_you_mean` under `--json`).
+- **`no_account`** (exit 1) — `--account NAME` or `amy use NAME` with no
+  such account. Only `init`, `create` and `login` make one.
 - **`timeout`** (exit 124) — every timeout error, not just `await`.
 
-**Argument-parsing conveniences:**
+**How arguments are read:**
 
-- `amy <cmd> --help` prints that command group's usage (and an unknown
-  sub-verb echoes the expected verb list). An unknown top-level verb prints
-  a one-screen verb list; `amy --help` remains the full reference.
-- A literal `--` ends flag parsing — everything after it is positional even
-  if it starts with `--` (`amy notes post -- "--good morning"`).
+- `amy <cmd> --help` (or `amy help <cmd>`) prints that command's usage on
+  stdout, so `amy fetch --help | less` works. An unknown verb prints a
+  one-screen verb list on stderr; `amy --help` is the full reference.
+- `--json`, `--jsonl`, `--account NAME`, `--secret-backend`,
+  `--passphrase-file` and `-v` may stand anywhere in the command.
+- **Lists** repeat or take commas: `--kind 1 --kind 7` is `--kind 1,7`, and the
+  same goes for `--relay`, `--author`, `--id` and the others that take several.
+  Lists of URLs split only where a new URL starts, so a URL may hold commas.
+- **Relays may be plain arguments** of `fetch`, `subscribe`, `count`, `sync`,
+  `event` and `publish`: `amy fetch --kind 1 wss://nos.lol wss://relay.damus.io`.
+  Where naming a relay publishes, the `wss://` is required.
+- **Times** (`--since`, `--until`, `--expiration`, `--created-at`, …) take unix
+  seconds, `2024-03-01`, `"2024-03-01 15:30"`, `yesterday`, `2h` or `"3 days
+  ago"`. In `--until` and an expiration a date means the end of that day, in
+  your time zone.
+- **Tag filters**: `--tag t=nostr`, repeated for more. A value may hold commas;
+  `--tag e=ID,p=PK` is two tags because each piece has the form `X=`. `-t`
+  never splits.
+- **nak's short flags** work on `fetch`, `subscribe`, `count`, `filter` and
+  `sync`: `-k` kind, `-a` author, `-i` id, `-e` `-p` `-d` `-h` that tag, `-t`
+  any tag, `-s` since, `-u` until, `-l` limit. `event` has `-k -c -t -e -p -d
+  -h` and `--ts`. There `-h` with a value is the `h` tag; alone it is help.
+- A switch takes no value, but `--flag=true` and `--flag=false` work.
+- A literal `--` ends flag parsing: everything after it is text even if it
+  starts with a dash (`amy notes post -- "--good morning"`).
+- `decode` and `verify` take several inputs, or read them from stdin
+  (`amy --json fetch --kind 1 | amy verify`). Each gets its own result; a bad
+  one is an error with its `input_index`, the rest still run, and the exit
+  code is 1.
 
 ---
 
@@ -1387,7 +1424,8 @@ public-contract guarantees) see [DEVELOPMENT.md](./DEVELOPMENT.md).
 
 Three contracts keep amy machine-safe:
 
-1. **One JSON object per success on stdout** under `--json`. Stable
+1. **One JSON object per result on stdout** under `--json` (one per input for
+   a verb given several). Stable
    snake_case keys; keys never disappear silently.
 2. **Errors as JSON on stderr** under `--json`: `{"error":"...","detail":"..."}`.
 3. **Exit codes mean specific things** (table above) — `124` for a
