@@ -287,6 +287,7 @@ class Args(
                 "key-stdin",
                 "known",
                 "last-resort",
+                "lift",
                 "legacy",
                 "listing",
                 "local",
