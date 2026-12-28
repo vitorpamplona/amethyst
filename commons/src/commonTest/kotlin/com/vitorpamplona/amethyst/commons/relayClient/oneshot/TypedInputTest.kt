@@ -170,6 +170,14 @@ class TypedInputTest {
         }
 
     @Test
+    fun aTagWithAnAmpersandAsksForEveryValue() =
+        runTest {
+            val filter = FilterInput(tags = listOf("&t" to "a", "&t" to "b", "&p" to npub, "t" to "c")).offline()
+            assertEquals(mapOf("t" to listOf("a", "b"), "p" to listOf(pubKey)), filter.tagsAll)
+            assertEquals(mapOf("t" to listOf("c")), filter.tags)
+        }
+
+    @Test
     fun aValueNoEventCouldMatchIsRefused() {
         for (id in listOf("ab", npub, "~${NNote.create(id)}")) assertFailsWith<IllegalArgumentException>(id) { FilterInput(ids = listOf(id)) }
         for (tag in listOf("e" to "ab", "e" to npub, "a" to "30023:ab:x", "a" to id, "q" to npub, "p" to "")) {

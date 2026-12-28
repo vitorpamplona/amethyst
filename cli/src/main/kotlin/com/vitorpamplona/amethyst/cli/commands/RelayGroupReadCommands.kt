@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.BadArgs
+import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -32,24 +33,50 @@ import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupRead
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupSigners
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupState
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayReadFailure
+import com.vitorpamplona.amethyst.commons.model.pendingRelayGroupRequests
+import com.vitorpamplona.amethyst.commons.model.relayGroupShareLink
+import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.RELAY_GROUP_DIRECTORY_LIMIT
 import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.buildRelayGroupAuxFilter
+import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.buildRelayGroupDirectoryFilter
 import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.buildRelayGroupHistoryFilters
 import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.buildRelayGroupOpenChatTailFilter
+import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.filterRelayGroupsByAuthors
+import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.filterRelayGroupsByGeohashes
+import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.filterRelayGroupsByHashtag
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotRelayAccess
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.ProfileLoader
 import com.vitorpamplona.amethyst.commons.rendering.RenderContext
+import com.vitorpamplona.quartz.buzz.workspace.BuzzChannelLabels
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.FetchAllResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.SubscriptionListener
 import com.vitorpamplona.quartz.nip01Core.relay.client.single.newSubId
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.tags.dTag.dTag
+import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
+import com.vitorpamplona.quartz.nip29RelayGroups.GroupTreeNode
+import com.vitorpamplona.quartz.nip29RelayGroups.SubgroupTree
+import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupAdminsEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMembersEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupParticipantsEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.moderation.CreateGroupEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.moderation.DeleteGroupEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupCreateInviteEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupDeleteEventEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupEditMetadataEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupPutUserEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupRemoveUserEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupUpdatePinListEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.request.GroupJoinRequestEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.request.GroupLeaveRequestEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupIdTag
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.SimpleGroupListEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
@@ -64,89 +91,367 @@ import java.io.IOException
  * relay is commons' [RelayGroupSigners].
  */
 object RelayGroupReadCommands {
-    /** `relaygroup list`: the caller's joined groups from their kind-10009 list (public + private). */
-    suspend fun list(
-        dataDir: DataDir,
-        rest: Array<String>,
-    ): Int {
-        val args = Args(rest)
-        val timeoutMs = args.timeoutMs(8)
-        args.rejectUnknown()
-        Context.open(dataDir).use { ctx ->
-            ctx.prepare()
-            val relays = ctx.outboxRelays()
-            if (relays.isEmpty()) return Output.error("no_relays", "no relays configured; run `amy relay add`")
-
-            val list = readGroupList(ctx, timeoutMs)
-            if (list.unknown) {
-                val why = if (list.unanswered.isEmpty()) "no relay answered for your relay list (kind 10002)" else "not every relay answered (${list.whoDidNotAnswer()})"
-                return Output.error("fetch_failed", "no group list found, but $why, so there may be one", mapOf("queried_relays" to relays.map { it.url }))
-            }
-            val groups =
-                list.latest?.let { event ->
-                    val pub = event.publicGroups()
-                    val priv = event.privateGroups(ctx.signer) ?: emptyList()
-                    (pub + priv).distinctBy { it.groupId to it.relayUrl }
-                } ?: emptyList()
-
-            Output.emit(
-                mapOf(
-                    "count" to groups.size,
-                    "groups" to
-                        groups.map {
-                            mapOf("group_id" to it.groupId, "relay" to it.relayUrl, "name" to it.name)
-                        },
-                ),
-            )
-            return 0
-        }
-    }
-
     /** The caller's kind-10009. */
     internal suspend fun readGroupList(
         ctx: Context,
         timeoutMs: Long,
     ): OwnListRead<SimpleGroupListEvent> = OwnLists.read(ctx, SimpleGroupListEvent.KIND, timeoutMs)
 
-    /** `relaygroup browse RELAY [--timeout S]`: every group the relay hosts (its 39000 directory). */
+    /**
+     * `relaygroup browse RELAY`: every group the relay hosts (its 39000 directory), and
+     * `relaygroup tree RELAY`: the same, nested as NIP-29 subgroups.
+     */
     suspend fun browse(
         dataDir: DataDir,
         rest: Array<String>,
+        tree: Boolean,
     ): Int {
         val args = Args(rest)
-        val relayUrl = args.positionalOrNull(0) ?: throw BadArgs("relaygroup browse RELAY [--timeout S]")
-        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val relay = RelayGroupSupport.relay(args.positionalOrNull(0) ?: throw BadArgs("relaygroup ${if (tree) "tree" else "browse"} RELAY [--timeout S]"))
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
 
-        Context.openOrAnonymous(dataDir).use { ctx ->
+        return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val info = ctx.relayInfo(relay)
             // The unscoped filter counts strays; the scoped ones keep them from crowding out the relay's own.
-            val base = Filter(kinds = listOf(GroupMetadataEvent.KIND), limit = DIRECTORY_LIMIT)
+            val base = Filter(kinds = listOf(GroupMetadataEvent.KIND), limit = RELAY_GROUP_DIRECTORY_LIMIT)
             val filters = (RelayGroupSigners(info).filters(base) + base).distinctBy { it.authors }
-            val result = ctx.drainResult(mapOf(relay to filters), timeoutMs)
-            RelayReadFailure.of(result, relay)?.let { return it.report(relay, "the group directory") }
-            val directory = RelayGroupDirectory.of(result.events.map { it.second }, info)
+            val directory = directory(ctx, mapOf(relay to filters), timeoutMs, mapOf(relay to info))
+            RelayReadFailure.of(directory.result, relay)?.let { return@use it.report(relay, "the group directory") }
             if (info == null && directory.dropped > 0) {
-                return Output.error(
+                return@use Output.error(
                     "fetch_failed",
                     "${relay.url} sent ${directory.dropped} groups but not its NIP-11 document, so they can't be told from groups its users made up; `relaygroup info ${relay.url} GID` reads one of them",
                     mapOf("reason" to "no_relay_info", "unverified_dropped" to directory.dropped),
                 )
             }
-
+            val joined = joinedIds(ctx)
+            val rows = directory.groups.associate { it.metadata.groupId() to it.summary(joined) }
+            val shown =
+                if (!tree) {
+                    rows.values.toList()
+                } else {
+                    fun nest(node: GroupTreeNode): Map<String, Any?> = rows.getValue(node.metadata.groupId()) + mapOf("subgroups" to node.children.map(::nest))
+                    SubgroupTree.build(directory.groups.map { it.metadata }).map(::nest)
+                }
             Output.emit(
                 mapOf(
                     "relay" to relay.url,
                     "count" to directory.groups.size,
                     "verified" to directory.verified,
                     "unverified_dropped" to directory.dropped,
-                    "groups" to directory.groups.map(::metaSummary),
+                    "groups" to shown,
                 ),
             )
-            return 0
+            0
         }
+    }
+
+    /** `relaygroup discover`: the app's Discovery screen: groups of several relays by topic, place, or who is in them. */
+    suspend fun discover(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val hashtags = args.listFlagOrNull("hashtag")?.let { RelayGroupSupport.topics(it).ifEmpty { throw BadArgs("--hashtag needs a tag") } }
+        val geohashes =
+            args.listFlagOrNull("geohash")?.map { ChatSupport.geohash(it) ?: throw BadArgs("--geohash is not a geohash: $it") }?.ifEmpty { throw BadArgs("--geohash needs a geohash") }
+        val following = args.bool("following")
+        if (listOf(hashtags != null, geohashes != null, following).count { it } > 1) throw BadArgs("pass at most one of --hashtag, --geohash and --following")
+        val override = RawEventSupport.relayFlag(args)
+        val timeoutMs = args.timeoutMs(8)
+        args.rejectUnknown()
+
+        return Context.openOrAnonymous(dataDir).use { ctx ->
+            ctx.prepare()
+            if (following && ctx.anonymous) return@use Output.error("no_account", "--following needs an account (amy login)")
+            val joined = joinedIds(ctx)
+            // As the app: the account's own relays and the ones its groups live on.
+            val relays = override.ifEmpty { RawEventSupport.queryTargets(ctx, args) + joined.map { it.relayUrl } }
+            if (relays.isEmpty()) return@use RawEventSupport.noRelays()
+
+            val follows =
+                if (following) {
+                    val account = ctx.account()
+                    AccountSync.refreshHomeLists(ctx, account, timeoutMs)
+                    account.allFollows.flow
+                        .settled()
+                        .authors
+                } else {
+                    emptySet()
+                }
+            if (following && follows.isEmpty()) return@use Output.error("no_follows", "you follow no one")
+            val filters =
+                relays.associateWith { relay ->
+                    val wanted =
+                        when {
+                            hashtags != null -> filterRelayGroupsByHashtag(relay, hashtags.toSet())
+                            geohashes != null -> filterRelayGroupsByGeohashes(relay, geohashes.toSet(), null)
+                            following -> filterRelayGroupsByAuthors(relay, follows, null, emptyList())
+                            else -> listOf(buildRelayGroupDirectoryFilter(relay, null))
+                        }
+                    wanted.map { it.filter }
+                }
+            val listings = directory(ctx, filters, timeoutMs)
+            val groups = listings.groups.filter { !following || it.metadata.pubKey in follows || it.people.any { person -> person in follows } }
+            emitWithRelayErrors(
+                mapOf(
+                    "queried_relays" to relays.map { it.url },
+                    "count" to groups.size,
+                    "unverified_dropped" to listings.dropped,
+                    "groups" to
+                        groups.sortedByDescending { it.people.size }.map { group ->
+                            group.summary(joined) + if (following) mapOf("follows" to group.people.filter { it in follows }) else emptyMap()
+                        },
+                ),
+                relays,
+                relayErrorsOf(listings.result),
+            )
+        }
+    }
+
+    /** One group of a relay's directory. */
+    private class Listing(
+        val relay: NormalizedRelayUrl,
+        val metadata: GroupMetadataEvent,
+        /** Null when the relay served no roster for it (a private or hidden one). */
+        val roster: Set<HexKey>?,
+    ) {
+        val people: Set<HexKey> get() = roster.orEmpty()
+
+        fun summary(joined: Set<GroupId>) = metaSummary(relay, metadata) + mapOf("member_count" to roster?.size, "joined" to (GroupId(metadata.groupId(), relay) in joined))
+    }
+
+    private class Directory(
+        val groups: List<Listing>,
+        /** How many 39000s were left out because the relay's own key didn't sign them. */
+        val dropped: Int,
+        val verified: Boolean,
+        /** How the relays answered the first question. */
+        val result: FetchAllResult,
+    )
+
+    /**
+     * The groups [filters] bring from each relay, with their rosters. NIP-29 requires the 39000 to be
+     * signed by the relay's own key: [RelayGroupDirectory] checks each against the relay's NIP-11
+     * document ([infos], read here when null), so user-published ones on a general relay are only counted.
+     */
+    private suspend fun directory(
+        ctx: Context,
+        filters: Map<NormalizedRelayUrl, List<Filter>>,
+        timeoutMs: Long,
+        infos: Map<NormalizedRelayUrl, Nip11RelayInformation?>? = null,
+    ): Directory {
+        val result = ctx.drainResult(filters, timeoutMs)
+        val first = result.events
+
+        fun ids(relay: NormalizedRelayUrl) =
+            first
+                .filter { it.first == relay }
+                .map { it.second }
+                .filter { it is GroupMetadataEvent || it is GroupAdminsEvent || it is GroupMembersEvent }
+                .mapNotNull { it.tags.dTag() }
+                .distinct()
+
+        // The second pass brings the roster of each group found, and the metadata of one found by its roster.
+        val second =
+            filters.keys
+                .associateWith { relay ->
+                    ids(relay).chunked(IDS_PER_FILTER).map { Filter(kinds = listOf(GroupMetadataEvent.KIND, GroupAdminsEvent.KIND, GroupMembersEvent.KIND), tags = mapOf("d" to it)) }
+                }.filterValues { it.isNotEmpty() }
+        val all = first + if (second.isEmpty()) emptyList() else ctx.drain(second, timeoutMs)
+
+        var dropped = 0
+        var verified = true
+        val groups =
+            all.groupBy({ it.first }, { it.second }).flatMap { (relay, events) ->
+                val info = if (infos != null) infos[relay] else ctx.relayInfo(relay)
+                val signers = RelayGroupSigners(info)
+                val own = RelayGroupDirectory.of(events, info)
+                dropped += own.dropped
+                verified = verified && own.verified
+                val admins = events.filterIsInstance<GroupAdminsEvent>().groupBy { it.groupId() }
+                val members = events.filterIsInstance<GroupMembersEvent>().groupBy { it.groupId() }
+                own.groups.map { metadata ->
+                    val newestAdmins = signers.best(admins[metadata.groupId()].orEmpty())
+                    val newestMembers = signers.best(members[metadata.groupId()].orEmpty())
+                    val roster =
+                        if (newestAdmins == null && newestMembers == null) {
+                            null
+                        } else {
+                            newestMembers?.members().orEmpty().toSet() + newestAdmins?.admins().orEmpty().map { it.pubKey }
+                        }
+                    Listing(relay, metadata, roster)
+                }
+            }
+        // An empty answer proves a directory empty only when the relay said who it is.
+        val told = all.isNotEmpty() || (infos != null && infos.values.all { it != null })
+        return Directory(groups, dropped, verified && told, result)
+    }
+
+    /** The groups the account's list names, as last read: marking them must not cost another round trip. */
+    private suspend fun joinedIds(ctx: Context): Set<GroupId> {
+        if (ctx.anonymous) return emptySet()
+        (ctx.latestReplaceable(ctx.identity.pubKeyHex, SimpleGroupListEvent.KIND) as? SimpleGroupListEvent)?.let { ctx.account().cache.justConsumeMyOwnEvent(it) }
+        return RelayGroupSupport.joinedIds(ctx.account())
+    }
+
+    /** `relaygroup share ADDRESS`: the group's NIP-29 identifier, an naddr of its 39000 with the relay as hint. */
+    suspend fun share(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val group = GroupArg.read(args, "relaygroup share ${GroupArg.USAGE} [--timeout S]")
+        val timeoutMs = args.timeoutMs(8)
+        args.rejectUnknown()
+        return Context.openOrAnonymous(dataDir).use { ctx ->
+            ctx.prepare()
+            val target = RelayGroupSupport.target(ctx, group)
+            val groupId = target.groupId
+            val state = RelayGroupSupport.state(ctx, target, timeoutMs).requireFound()
+            val naddr = state.channel.toNAddr() ?: return@use Output.error("not_found", "${groupId.relayUrl.url} shows no metadata for ${groupId.id}, so there is no link to it")
+            Output.emit(
+                mapOf(
+                    "group_id" to groupId.id,
+                    "relay" to groupId.relayUrl.url,
+                    "name" to state.metadata?.name(),
+                    "naddr" to naddr,
+                    "link" to relayGroupShareLink(naddr),
+                ),
+            )
+            0
+        }
+    }
+
+    /** `relaygroup requests ADDRESS`: the join requests (9021) no moderator has answered yet. */
+    suspend fun requests(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val group = GroupArg.read(args, "relaygroup requests ${GroupArg.USAGE} [--timeout S]")
+        val timeoutMs = args.timeoutMs(8)
+        args.rejectUnknown()
+        return Context.openOrAnonymous(dataDir).use { ctx ->
+            ctx.prepare()
+            val target = RelayGroupSupport.target(ctx, group)
+            val groupId = target.groupId
+            val state = RelayGroupSupport.state(ctx, target, timeoutMs).requireFound()
+            val kinds = listOf(GroupJoinRequestEvent.KIND, GroupLeaveRequestEvent.KIND, GroupPutUserEvent.KIND, GroupRemoveUserEvent.KIND)
+            val events = readGroupEvents(ctx, groupId, Filter(kinds = kinds, tags = mapOf(GroupIdTag.TAG_NAME to listOf(groupId.id)), limit = 500), timeoutMs)
+            val pending =
+                pendingRelayGroupRequests(
+                    requests = events.filterIsInstance<GroupJoinRequestEvent>(),
+                    members = state.people,
+                    leaves = events.filterIsInstance<GroupLeaveRequestEvent>(),
+                    decisions = events.filter { it is GroupPutUserEvent || it is GroupRemoveUserEvent },
+                )
+            Output.emit(
+                mapOf(
+                    "group_id" to groupId.id,
+                    "relay" to groupId.relayUrl.url,
+                    "count" to pending.size,
+                    "requests" to
+                        pending.map {
+                            mapOf("event_id" to it.id, "pubkey" to it.pubKey, "reason" to it.content.ifBlank { null }, "code" to it.inviteCode(), "created_at" to it.createdAt)
+                        },
+                ),
+            )
+            0
+        }
+    }
+
+    /** `relaygroup log ADDRESS`: the group's moderation events (9000-9010), newest first. */
+    suspend fun log(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val group = GroupArg.read(args, "relaygroup log ${GroupArg.USAGE} [--limit N] [--timeout S]")
+        val limit = args.intFlag("limit", 50, min = 1)
+        val timeoutMs = args.timeoutMs(8)
+        args.rejectUnknown()
+        return Context.openOrAnonymous(dataDir).use { ctx ->
+            ctx.prepare()
+            val target = RelayGroupSupport.target(ctx, group)
+            val groupId = target.groupId
+            val events = readGroupEvents(ctx, groupId, Filter(kinds = MODERATION_ACTIONS.keys.toList(), tags = mapOf(GroupIdTag.TAG_NAME to listOf(groupId.id)), limit = limit), timeoutMs)
+            val shown = events.sortedByDescending { it.createdAt }.take(limit)
+            Output.emit(
+                mapOf(
+                    "group_id" to groupId.id,
+                    "relay" to groupId.relayUrl.url,
+                    "count" to shown.size,
+                    "actions" to
+                        shown.map { event ->
+                            mapOf(
+                                "event_id" to event.id,
+                                "kind" to event.kind,
+                                "action" to MODERATION_ACTIONS[event.kind],
+                                "author" to event.pubKey,
+                                "created_at" to event.createdAt,
+                                "reason" to event.content.ifBlank { null },
+                                "users" to
+                                    event.tags
+                                        .filter { it.size > 1 && it[0] == "p" }
+                                        .map { mapOf("pubkey" to it[1], "roles" to it.drop(2).filter { role -> role.isNotEmpty() }) },
+                                "events" to event.tags.filter { it.size > 1 && it[0] == "e" }.map { it[1] },
+                            )
+                        },
+                ),
+            )
+            0
+        }
+    }
+
+    /** `relaygroup participants ADDRESS`: who the relay says is in the group's audio room (39004). */
+    suspend fun participants(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val group = GroupArg.read(args, "relaygroup participants ${GroupArg.USAGE} [--timeout S]")
+        val timeoutMs = args.timeoutMs(8)
+        args.rejectUnknown()
+        return Context.openOrAnonymous(dataDir).use { ctx ->
+            ctx.prepare()
+            val target = RelayGroupSupport.target(ctx, group)
+            val groupId = target.groupId
+            val state = RelayGroupSupport.state(ctx, target, timeoutMs).requireFound()
+            val newest =
+                readGroupEvents(ctx, groupId, Filter(kinds = listOf(GroupParticipantsEvent.KIND), tags = mapOf("d" to listOf(groupId.id)), limit = 1), timeoutMs)
+                    .filterIsInstance<GroupParticipantsEvent>()
+                    .let { RelayGroupSigners(target.relayInfo(), target.addressKey).best(it) }
+            val participants = newest?.participants().orEmpty()
+            Output.emit(
+                mapOf(
+                    "group_id" to groupId.id,
+                    "relay" to groupId.relayUrl.url,
+                    "audio" to state.channel.hasLivekit(),
+                    "count" to participants.size,
+                    "participants" to participants,
+                    "updated_at" to newest?.createdAt,
+                ),
+            )
+            0
+        }
+    }
+
+    /** What the group's relay answers to [filter]; an error when it doesn't answer in full. */
+    private suspend fun readGroupEvents(
+        ctx: Context,
+        groupId: GroupId,
+        filter: Filter,
+        timeoutMs: Long,
+    ): List<Event> {
+        val result = ctx.drainResult(mapOf(groupId.relayUrl to listOf(filter)), timeoutMs)
+        RelayReadFailure.of(result, groupId.relayUrl)?.let { why ->
+            val code = if (why.reason == RelayReadFailure.Reason.TIMEOUT) "timeout" else "fetch_failed"
+            throw CliFailure(code, "${groupId.relayUrl.url} did not answer in full (${why.reason.code}${if (why.message.isBlank()) "" else ": ${why.message}"})", mapOf("reason" to why.reason.code))
+        }
+        return result.events.map { it.second }.distinctBy { it.id }
     }
 
     /**
@@ -217,7 +522,7 @@ object RelayGroupReadCommands {
     private fun messageJson(
         note: Note,
         profiles: RenderContext,
-    ) = ChatSupport.messageJson(note) + mapOf("author_name" to note.event?.let { profiles.profileOf(it.pubKey)?.bestName() })
+    ): Map<String, Any?> = ChatSupport.messageJson(note, profiles) + mapOf("author_name" to note.event?.let { profiles.profileOf(it.pubKey)?.bestName() })
 
     /** One thing the live subscription said. */
     private sealed interface Heard {
@@ -292,11 +597,9 @@ object RelayGroupReadCommands {
             suspend fun print(messages: List<Note>) {
                 val fresh = messages.filter { printed.add(it.idHex) }
                 val unknown = fresh.mapNotNull { it.event?.pubKey }.distinct().filterNot { it in profiles }
-                if (names && unknown.isNotEmpty()) {
-                    val found = profiles(ctx, unknown, true, NAME_TIMEOUT_MS, access)
-                    unknown.forEach { profiles[it] = found.profileOf(it)?.bestName() }
-                }
-                fresh.forEach { Output.emit(ChatSupport.messageJson(it) + mapOf("author_name" to it.event?.let { event -> profiles[event.pubKey] })) }
+                val found = if (names && unknown.isNotEmpty()) profiles(ctx, unknown, true, NAME_TIMEOUT_MS, access) else RenderContext.EMPTY
+                if (names) unknown.forEach { profiles[it] = found.profileOf(it)?.bestName() }
+                fresh.forEach { Output.emit(ChatSupport.messageJson(it, found) + mapOf("author_name" to it.event?.let { event -> profiles[event.pubKey] })) }
             }
 
             return Output.whileOpen {
@@ -379,25 +682,30 @@ object RelayGroupReadCommands {
         rest: Array<String>,
     ): Int =
         withGroup(dataDir, rest, "info") { ctx, target, state, names, timeoutMs ->
-            val meta = state.metadata
-            Output.emit(
-                target.fields() +
+            val known = RelayGroupSupport.stateOf(ctx, target, RelayGroupRead.Found(state), OneShotNoteCache(NoteSupport.access(ctx), timeoutMs))
+            val me = ctx.identity.pubKeyHex
+            val mine =
+                if (ctx.anonymous) {
+                    emptyMap()
+                } else {
                     mapOf(
-                        "verified" to state.verified,
-                        "name" to meta?.name(),
-                        "about" to meta?.about(),
-                        "picture" to meta?.picture(),
-                        "banner" to meta?.banner(),
-                        "private" to (meta?.isPrivate() ?: false),
-                        "closed" to (meta?.isClosed() ?: false),
-                        "restricted" to (meta?.isRestricted() ?: false),
-                        "hidden" to (meta?.isHidden() ?: false),
-                        "livekit" to (meta?.hasLivekit() ?: false),
-                        // null: the group doesn't say, so any kind; []: none.
-                        "supported_kinds" to meta?.supportedKinds(),
-                        "parent" to meta?.parent(),
-                        "children" to meta?.children().orEmpty(),
-                    ) + roster(ctx, state, names, timeoutMs, ROSTER) + buzzSummary(meta, state.members),
+                        "my_membership" to
+                            known.channel
+                                .membershipOf(me)
+                                .name
+                                .lowercase(),
+                        "my_roles" to
+                            known.admins
+                                .firstOrNull { it.pubKey == me }
+                                ?.roles
+                                .orEmpty(),
+                        "can_post" to known.channel.canPost(me),
+                        "listed" to (target.groupId in joinedIds(ctx)),
+                    )
+                }
+            Output.emit(
+                target.fields() + mapOf("verified" to state.verified) + metadataFields(target.relay, state.metadata) + mapOf("naddr" to known.channel.toNAddr()) +
+                    roster(ctx, state, names, timeoutMs, ROSTER) + mine + buzzSummary(state.metadata, state.members),
             )
             0
         }
@@ -549,6 +857,34 @@ object RelayGroupReadCommands {
         }
     }
 
+    /** A group's 39000, field by field. */
+    fun metadataFields(
+        relay: NormalizedRelayUrl,
+        meta: GroupMetadataEvent?,
+    ): Map<String, Any?> =
+        (if (meta == null) emptyMap() else mapOf("group_id" to meta.groupId(), "relay" to relay.url)) +
+            mapOf(
+                "name" to meta?.name(),
+                "about" to meta?.about(),
+                "picture" to meta?.picture(),
+                "banner" to meta?.banner(),
+                "private" to (meta?.isPrivate() ?: false),
+                "closed" to (meta?.isClosed() ?: false),
+                "hidden" to (meta?.isHidden() ?: false),
+                "restricted" to (meta?.isRestricted() ?: false),
+                "archived" to (meta?.isArchived() ?: false),
+                "parent" to meta?.parent(),
+                "children" to meta?.children().orEmpty(),
+                "topics" to topicsOf(meta),
+                "geohash" to meta?.geohashes()?.maxByOrNull { it.length },
+                "livekit" to (meta?.hasLivekit() ?: false),
+                // null: the group doesn't say, so any kind; []: none.
+                "supported_kinds" to meta?.supportedKinds(),
+            )
+
+    /** The group's topics; on Buzz a 39000's `t` tags are its channel type and labels instead. */
+    private fun topicsOf(meta: GroupMetadataEvent?): List<String> = if (meta == null || BuzzChannelLabels.looksLikeBuzzGroupStateOfAnyVersion(meta)) emptyList() else meta.hashtags().distinct()
+
     /**
      * The Buzz channel settings of a 39000 and the Buzz roles of its 39002, when the relay is Buzz
      * (its metadata names a channel type): the type (`stream`, `forum`, `dm`, `group`, …), `join_role`,
@@ -574,21 +910,28 @@ object RelayGroupReadCommands {
         )
     }
 
-    private fun metaSummary(meta: GroupMetadataEvent) =
-        mapOf(
-            "group_id" to meta.groupId(),
-            "name" to meta.name(),
-            "about" to meta.about(),
-            "private" to meta.isPrivate(),
-            "closed" to meta.isClosed(),
-            "restricted" to meta.isRestricted(),
-            "hidden" to meta.isHidden(),
-        ) + buzzSummary(meta, null).filterKeys { it == "channel_type" || it == "unlisted" }
+    private fun metaSummary(
+        relay: NormalizedRelayUrl,
+        meta: GroupMetadataEvent,
+    ) = metadataFields(relay, meta) - setOf("banner", "children", "livekit", "supported_kinds") +
+        buzzSummary(meta, null).filterKeys { it == "channel_type" || it == "unlisted" }
 
-    private const val DIRECTORY_LIMIT = 500
+    private const val IDS_PER_FILTER = 100
     private const val DEFAULT_TIMEOUT_MS = 8_000L
     private const val MAX_WAITING = 50
     private const val NAME_TIMEOUT_MS = 5_000L
     private const val AUTH_GRACE_MS = 10_000L
     private val ROSTER = setOf("member_count", "admins", "members", "member_profiles", "roles")
+
+    private val MODERATION_ACTIONS =
+        mapOf(
+            GroupPutUserEvent.KIND to "put-user",
+            GroupRemoveUserEvent.KIND to "remove-user",
+            GroupEditMetadataEvent.KIND to "edit-metadata",
+            GroupDeleteEventEvent.KIND to "delete-event",
+            CreateGroupEvent.KIND to "create-group",
+            DeleteGroupEvent.KIND to "delete-group",
+            GroupCreateInviteEvent.KIND to "create-invite",
+            GroupUpdatePinListEvent.KIND to "update-pin-list",
+        )
 }

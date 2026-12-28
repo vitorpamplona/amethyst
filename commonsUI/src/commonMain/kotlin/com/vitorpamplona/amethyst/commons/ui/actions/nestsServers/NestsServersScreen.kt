@@ -45,6 +45,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.nests.actions.DEFAULT_NEST_SERVER
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.nests_servers_add_auth_field
 import com.vitorpamplona.amethyst.commons.resources.nests_servers_add_pair_button
@@ -308,7 +309,7 @@ val DEFAULT_NESTS_SERVERS: List<NestsServerEntry> =
     listOf(
         NestsServerEntry(
             name = "nostrnests.com",
-            relay = "https://moq.nostrnests.com:4443",
-            auth = "https://moq-auth.nostrnests.com",
+            relay = DEFAULT_NEST_SERVER.relay,
+            auth = DEFAULT_NEST_SERVER.auth,
         ),
     )

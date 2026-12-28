@@ -304,30 +304,38 @@ object MarmotDevicesCommands {
             ctx.syncIncoming(4_000)
             val id = ctx.resolveGroupId(group)
             if (!ctx.marmot.isMember(id)) return@withDevices Output.error("not_member", "not a member of $group")
-            val epochs = ctx.marmot.storedEpochs(id)
-            // An edit names no read position (`account-sync.md` "Read positions").
-            val newest =
-                ctx.marmot
-                    .loadStoredMessages(id)
-                    .mapNotNull { Event.fromJsonOrNull(it) }
-                    .filter { it.kind != 1009 }
-                    .mapNotNull { e -> epochs[e.id]?.let { Triple(it, e.createdAt, e.id) } }
-                    .maxWithOrNull(compareBy<Triple<Long, Long, String>> { it.first }.thenBy { it.second }.thenBy { it.third })
-                    ?: return@withDevices Output.error("no_messages", "no message of $group to mark read")
+            val newest = newestPosition(ctx, id) ?: return@withDevices Output.error("no_messages", "no message of $group to mark read")
             devices.markRead(id, newest.first, newest.second, newest.third)
             Output.emit(mapOf("group_id" to id, "epoch" to newest.first, "read_at" to newest.second, "read_id" to newest.third))
             0
         } ?: disabled()
     }
 
+    /** The newest message of [groupId] as a read position: its epoch, time and id. */
+    internal suspend fun newestPosition(
+        ctx: Context,
+        groupId: String,
+    ): Triple<Long, Long, String>? {
+        val epochs = ctx.marmot.storedEpochs(groupId)
+        // An edit names no read position (`account-sync.md` "Read positions").
+        return ctx.marmot
+            .loadStoredMessages(groupId)
+            .mapNotNull { Event.fromJsonOrNull(it) }
+            .filter { it.kind != 1009 }
+            .mapNotNull { e -> epochs[e.id]?.let { Triple(it, e.createdAt, e.id) } }
+            .maxWithOrNull(compareBy<Triple<Long, Long, String>> { it.first }.thenBy { it.second }.thenBy { it.third })
+    }
+
     /** `pin|mute|archive GROUP [on|off]`: here, and on the account's linked devices when this one is linked. */
-    private suspend fun chatSetting(
+    internal suspend fun chatSetting(
         dataDir: DataDir,
         setting: MarmotChatSetting,
         rest: Array<String>,
+        /** How the caller spells the verb, for its usage line. */
+        verb: String = "devices ${setting.wireName}",
     ): Int {
         val args = Args(rest)
-        val group = args.positionalOrNull(0) ?: return Output.error("bad_args", "marmot devices ${setting.wireName} GROUP [on|off]")
+        val group = args.positionalOrNull(0) ?: return Output.error("bad_args", "marmot $verb GROUP [on|off]")
         val on =
             when (args.positionalOrNull(1) ?: "on") {
                 "on", "yes", "true" -> true

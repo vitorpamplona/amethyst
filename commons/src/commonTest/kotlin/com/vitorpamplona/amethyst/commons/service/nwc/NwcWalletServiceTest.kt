@@ -28,6 +28,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.GetBalanceSuccessResponse
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.ListTransactionsSuccessResponse
+import com.vitorpamplona.quartz.nip47WalletConnect.rpc.LookupInvoiceMethod
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcError
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcErrorCode
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcErrorResponse
@@ -158,5 +159,28 @@ class NwcWalletServiceTest {
         assertNull(NwcWalletService.sanitizeAlias("  "))
         assertNull(NwcWalletService.sanitizeAlias("N/A"))
         assertEquals("Alby", NwcWalletService.sanitizeAlias(" Alby "))
+    }
+
+    @Test
+    fun aPaymentReportsItsFee() =
+        runTest {
+            val paid = PayInvoiceSuccessResponse(PayInvoiceSuccessResponse.PayInvoiceResultParams("aa", 1_500L))
+            assertEquals(NwcResult.Ok(NwcPayment("aa", 1_500L)), NwcWalletService(answering(paid)).pay(wallet, "lnbc1"))
+        }
+
+    @Test
+    fun aLookupByHashAndByInvoiceAreDifferentRequests() {
+        val hash = "AB".repeat(32)
+        assertEquals("ab".repeat(32), (NwcWalletService.lookupRequest(hash) as LookupInvoiceMethod).params?.payment_hash)
+        assertEquals("lnbc1", (NwcWalletService.lookupRequest("lnbc1") as LookupInvoiceMethod).params?.invoice)
+    }
+
+    @Test
+    fun onlyAnAnswerNobodyCouldReadLeavesAPaymentOpen() {
+        assertTrue(NwcResult.TimedOut.isUnconfirmedPayment)
+        assertTrue(NwcResult.Unreadable.isUnconfirmedPayment)
+        assertFalse(NwcResult.NotSent("no relay").isUnconfirmedPayment)
+        assertFalse(NwcResult.WalletError("broke", "INSUFFICIENT_BALANCE").isUnconfirmedPayment)
+        assertFalse(NwcResult.Ok("aa").isUnconfirmedPayment)
     }
 }

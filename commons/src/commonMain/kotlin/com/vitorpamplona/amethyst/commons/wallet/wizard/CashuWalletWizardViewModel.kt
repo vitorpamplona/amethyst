@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.cashu.CashuWalletDiscovery
 import com.vitorpamplona.amethyst.commons.cashu.ops.describeMintError
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.nip60Cashu.CashuWalletState
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip60Cashu.wallet.CashuWalletEvent
@@ -260,6 +261,9 @@ class CashuWalletWizardViewModel : ViewModel() {
                         0L
                     }
                 _adoptState.value = AdoptState.Done(recovered)
+            } catch (e: UserNoticeException) {
+                _adoptState.value = AdoptState.Idle
+                throw e
             } catch (e: Exception) {
                 _adoptState.value = AdoptState.Error(describeMintError(e))
             }

@@ -71,6 +71,7 @@ import com.vitorpamplona.amethyst.commons.cordn.CordnMediaService
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.ChatLayoutType
+import com.vitorpamplona.amethyst.commons.model.cordn.CordnAnswerOutbound
 import com.vitorpamplona.amethyst.commons.model.cordn.CordnReactionOutbound
 import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnGroupChatroom
 import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnStickers
@@ -691,26 +692,16 @@ private fun CordnGroupChat(
                                             scope.launch { queue(reaction.kind, reaction.content, reaction.tags) }
                                         },
                                         onVote = { optionIds ->
-                                            // A vote is the whole selection, built by CordnPolls as cordn-web
-                                            // builds it, with the "Voted: …" text a client without polls shows.
-                                            val definition = CordnPolls.definition(message.envelope.kind, message.envelope.content, message.envelope.tags)
+                                            // The whole selection, with the "Voted: …" text a client without polls shows.
                                             scope.launch {
-                                                queue(
-                                                    kind = CordnMessageKinds.POLL_RESPONSE,
-                                                    content = CordnPolls.describe(definition, optionIds),
-                                                    tags = CordnPolls.voteTags(message.target(), optionIds),
-                                                )
+                                                CordnAnswerOutbound.vote(message.envelope, optionIds)?.let { queue(it.kind, it.content, it.tags) }
                                             }
                                         },
                                         // Any member answers; the newest RSVP per account counts (calendar-events.md §7).
                                         // A cancelled event offers no answer (CordnCalendarCard).
                                         onRsvp = { status ->
                                             scope.launch {
-                                                queue(
-                                                    kind = CordnMessageKinds.CALENDAR_RSVP,
-                                                    content = CordnCalendar.rsvpLabel(status),
-                                                    tags = CordnCalendar.rsvpTags(message.envelope, status),
-                                                )
+                                                CordnAnswerOutbound.rsvp(message.envelope, status).let { queue(it.kind, it.content, it.tags) }
                                             }
                                         },
                                         // A cancellation is a kind 5 with the event's `a` and `e`, as

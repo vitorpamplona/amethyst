@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.create.myGraspServers
 import com.vitorpamplona.amethyst.commons.nip34Git.merge.GitMergeLoad
 import com.vitorpamplona.amethyst.commons.nip34Git.merge.GitMergeLoader
 import com.vitorpamplona.amethyst.commons.nip34Git.pr.GitPullRequestRevisions
+import com.vitorpamplona.amethyst.commons.nip34Git.repository.GitRepositoryReference
 import com.vitorpamplona.amethyst.commons.nip34Git.settings.GitRepositorySettings
 import com.vitorpamplona.amethyst.commons.nip34Git.state.GitRepositoryRefs
 import com.vitorpamplona.amethyst.commons.nip34Git.status.GitStatuses
@@ -40,10 +41,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithH
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCollectResults
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
-import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
-import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
@@ -417,21 +415,8 @@ class NostrActions(
 
         /** The repository [reference] names, and the relays it says to ask. */
         internal fun repositoryOf(reference: String): Pair<Address, List<NormalizedRelayUrl>>? {
-            val text = reference.trim()
-            (Nip19Parser.uriToRoute(text.substringAfterLast('/'))?.entity as? NAddress)?.let { naddr ->
-                return if (naddr.kind == GitRepositoryEvent.KIND) Address(naddr.kind, naddr.author, naddr.dTag) to naddr.relay else null
-            }
-            val named = NostrRepoRef.fromNostrUrl(text) ?: NostrRepoRef.fromConfig(text) ?: return null
-            if (named.kind != GitRepositoryEvent.KIND || !PUBKEY.matches(named.pubKeyHex) || named.identifier.isBlank()) return null
-            return Address(named.kind, named.pubKeyHex, named.identifier) to relayIn(text)
-        }
-
-        private val PUBKEY = Regex("[0-9a-f]{64}")
-
-        /** The relay host in `nostr://<npub>/<relay>/<identifier>`. */
-        private fun relayIn(url: String): List<NormalizedRelayUrl> {
-            val parts = if (url.startsWith("nostr://")) url.removePrefix("nostr://").trimEnd('/').split('/') else emptyList()
-            return if (parts.size == 3) listOfNotNull(RelayUrlNormalizer.normalizeOrNull("wss://${parts[1]}")) else emptyList()
+            val named = GitRepositoryReference.parse(reference) ?: return null
+            return named.address to named.relays
         }
 
         /** Each tag of [now] that [before] doesn't have, and the other way round, as the card shows them. */

@@ -22,14 +22,20 @@ package com.vitorpamplona.amethyst.cli.stores
 
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.SecureFileIO
+import com.vitorpamplona.amethyst.cli.readStoredOrNull
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordDirectInviteInbox
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import java.io.File
 
-/** amy's bookkeeping for Concord Direct Invites (CORD-05 §6): the wrap ids the user declined. */
+/** amy's bookkeeping for Concord Direct Invites (CORD-05 §6): the wrap ids the user declined and the communities they blocked. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class StoredInviteInbox(
     val declined: List<String> = emptyList(),
+    // Left out while empty, so a file nobody blocked anything in stays as it was.
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val blocked: List<String> = emptyList(),
 )
 
 /**
@@ -40,14 +46,26 @@ data class StoredInviteInbox(
 class ConcordInviteInboxStore(
     private val file: File,
 ) {
-    fun load(): StoredInviteInbox =
-        if (file.exists()) {
-            runCatching { CliJson.files.decodeFromString<StoredInviteInbox>(file.readText()) }.getOrDefault(StoredInviteInbox())
-        } else {
-            StoredInviteInbox()
-        }
+    /** Fails with `unreadable_file` when the file is there but cannot be read. */
+    fun load(): StoredInviteInbox = readStoredOrNull(file, "the Concord invites you declined and blocked") ?: StoredInviteInbox()
 
     fun declined(): Set<String> = load().declined.toSet()
+
+    /** The community ids whose Direct Invites never surface. */
+    fun blocked(): Set<String> = load().blocked.toSet()
+
+    /** Blocks or unblocks [communityId]; false when it already was. */
+    fun setBlocked(
+        communityId: String,
+        blocked: Boolean,
+    ): Boolean {
+        val current = load()
+        val id = communityId.lowercase()
+        if ((id in current.blocked) == blocked) return false
+        val next = if (blocked) current.blocked + id else current.blocked - id
+        SecureFileIO.writeTextAtomic(file, CliJson.files.encodeToString(current.copy(blocked = next)))
+        return true
+    }
 
     fun decline(wrapId: String) {
         val current = load()

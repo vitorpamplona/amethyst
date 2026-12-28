@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.customEmojiTag
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomAuth
 import com.vitorpamplona.marmot.OutboundGroupEvent
+import com.vitorpamplona.marmot.foundation.appEvents.MarmotCustomEmoji
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -58,8 +59,8 @@ object MarmotSendSupport {
     ): OneShotNoteCache.Tagged = OneShotNoteCache(NoteSupport.access(ctx)).tag(text)
 
     /**
-     * [rumor] with the custom emoji of [text] attached, built into the group's envelope, published
-     * to the group's relays and persisted as our own message.
+     * [rumor] with the custom emoji of [text] attached, sealed for the group, published to its relays
+     * and persisted as our own message. [maxTotalTags] as [MarmotCustomEmojiAttacher.attach] takes it.
      */
     suspend fun send(
         ctx: Context,
@@ -67,22 +68,56 @@ object MarmotSendSupport {
         rumor: Event,
         text: String,
         timeoutMs: Long = 4_000,
+        maxTotalTags: Int? = null,
     ): Sent {
         var notAttached = false
-        val pinned =
-            if (CustomEmoji.findAllEmojiCodes(text).isEmpty()) {
-                PinnedRumor(rumor, null)
-            } else {
-                val emojis = customEmojiTagsIn(text, ChatSupport.selectedEmojis(ctx, timeoutMs))
-                if (emojis.isEmpty()) PinnedRumor(rumor, null) else attacher(ctx).attach(gid, rumor, emojis) { notAttached = true }
-            }
+        val emojis = emojisIn(ctx, text, timeoutMs)
+        val pinned = if (emojis.isEmpty()) PinnedRumor(rumor, null) else attacher(ctx).attach(gid, rumor, emojis, maxTotalTags) { notAttached = true }
+        return deliver(ctx, gid, pinned, notAttached)
+    }
+
+    /**
+     * The app's reaction to [target]: a custom emoji of the account's packs (`:name:`, or the
+     * `:name:url` a chip carries) goes as an encrypted picture of the reaction, and as its bare
+     * shortcode when it can't be attached; anything else is a plain kind 7.
+     */
+    suspend fun react(
+        ctx: Context,
+        gid: String,
+        target: Event,
+        reaction: String,
+        timeoutMs: Long = 4_000,
+    ): Sent {
+        val shortcode = MarmotCustomEmoji.reactionShortcode(reaction) ?: return deliver(ctx, gid, PinnedRumor(ctx.marmot.buildReactionRumor(target, reaction), null), keepUnsent = false)
+        val attached = emojisIn(ctx, shortcode, timeoutMs).firstOrNull()?.let { attacher(ctx).reaction(gid, target.id, it) }
+        return deliver(ctx, gid, attached ?: PinnedRumor(ctx.marmot.buildReactionRumor(target, shortcode), null), attached == null, keepUnsent = false)
+    }
+
+    private suspend fun emojisIn(
+        ctx: Context,
+        text: String,
+        timeoutMs: Long,
+    ) = if (CustomEmoji.findAllEmojiCodes(text).isEmpty()) emptyList() else customEmojiTagsIn(text, ChatSupport.selectedEmojis(ctx, timeoutMs))
+
+    /**
+     * [pinned] sealed for the group in its epoch, published to the group's relays and kept as our own
+     * message. With [keepUnsent] false it is kept only once a relay took it: a reaction or a
+     * retraction on file counts as made, so running the command again would send nothing.
+     */
+    suspend fun deliver(
+        ctx: Context,
+        gid: String,
+        pinned: PinnedRumor,
+        emojiNotAttached: Boolean = false,
+        keepUnsent: Boolean = true,
+    ): Sent {
         val outbound = ctx.marmot.buildGroupMessage(gid, pinned.rumor, pinned.epoch)
         val targets = ctx.marmotGroupRelays(gid).ifEmpty { ctx.outboxRelays() }
         val ack = ctx.publish(outbound.signedEvent, targets)
         // As the manager's own text builder: our message is in the stored log whatever the relays said.
-        ctx.marmot.persistDecryptedMessage(gid, pinned.rumor.toJson(), outbound.epoch)
-        if (notAttached) Output.warn("a custom emoji could not be attached and goes as text")
-        return Sent(pinned.rumor, outbound, ack, notAttached)
+        if (keepUnsent || ack.values.any { it.accepted }) ctx.marmot.persistDecryptedMessage(gid, pinned.rumor.toJson(), outbound.epoch)
+        if (emojiNotAttached) Output.warn("a custom emoji could not be attached and goes as text")
+        return Sent(pinned.rumor, outbound, ack, emojiNotAttached)
     }
 
     /** The shared attacher over amy's HTTP client and the account's first Blossom server (kind 10063). */

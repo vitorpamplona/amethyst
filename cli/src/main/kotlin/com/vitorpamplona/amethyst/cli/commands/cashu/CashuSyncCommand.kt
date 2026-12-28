@@ -43,6 +43,9 @@ import com.vitorpamplona.amethyst.commons.cashu.ops.CounterSettlement
  * that was set up again, or shares the wallet with a phone, isn't refused for
  * re-deriving outputs the mint signed already.
  *
+ * `--scrub` then asks each mint which of the proofs were spent and drops those, as the app's
+ * own refresh does.
+ *
  * Reports both the balance and the proof/history counts so a caller can tell a
  * genuinely empty wallet from an unsynced one.
  */
@@ -52,10 +55,13 @@ object CashuSyncCommand {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
+        val scrub = args.bool("scrub")
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
-            val downloaded = ctx.cashu.sync()
+            val downloaded = ctx.cashu.sync().events
             val settled = ctx.cashu.settleCounters()
+            // A relay that ignores deletions hands spent proofs back, which only the mint can tell.
+            val scrubbed = if (scrub) CashuMaintenanceCommands.scrubAll(ctx) else null
             val snap = ctx.cashuSnapshot()
             Output.emit(
                 mapOf(
@@ -66,7 +72,7 @@ object CashuSyncCommand {
                     "proofs_count" to snap.tokenEntries.sumOf { it.content.proofs.size },
                     "token_events" to snap.tokenEntries.size,
                     "history_events" to snap.history.size,
-                ),
+                ) + (scrubbed?.let { mapOf("scrubbed" to it.scrubbed, "scrub_failed" to it.failed) }.orEmpty()),
             )
         }
         return 0

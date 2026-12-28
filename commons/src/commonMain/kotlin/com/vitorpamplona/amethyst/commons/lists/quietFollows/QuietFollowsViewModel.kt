@@ -148,10 +148,10 @@ data class QuietFollowsUiState(
     val quietCount: Int get() = groups.sumOf { it.people.size }
 }
 
-private const val SECONDS_PER_MONTH = 2_629_746L // 30.44 days
+const val SECONDS_PER_MONTH = 2_629_746L // 30.44 days
 
 /** How long someone has to be silent to be listed. */
-internal const val QUIET_AFTER_MONTHS = 6
+const val QUIET_AFTER_MONTHS = 6
 
 /** How long activity results gather before the screen hears of them. */
 private const val ACTIVITY_FLUSH_MS = 200L
@@ -529,7 +529,7 @@ private fun FollowActivity.withCached(cachedAt: Long?): FollowActivity =
     }
 
 /** The block someone silent since [lastEventAt] falls in, or null if they posted recently. */
-internal fun quietBucketFor(
+fun quietBucketFor(
     lastEventAt: Long,
     now: Long,
 ): QuietBucket? {

@@ -41,7 +41,10 @@ class GitRepositoryNameTest {
         listOf(
             naddr,
             "nostr:$naddr",
+            "https://gitworkshop.dev/$naddr",
+            "https://gitworkshop.dev/$naddr/?tab=issues",
             "30617:$hex:app",
+            "30617:$npub:app",
             "$hex:app",
             "$npub:app",
             "$npub/app",

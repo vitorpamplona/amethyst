@@ -127,27 +127,103 @@ object ConcordPinCommands {
                 },
         )
 
-    /** `concord pins COMMUNITY CHANNEL` — the verified Pin List. */
+    /** Everything [ConcordPinning] weighs before it writes one edition of [channelIdHex]'s Pin List. */
+    private fun contextFor(
+        ctx: Context,
+        loaded: ConcordModCommands.LoadedControl,
+        state: ConcordCommunityState,
+        channelIdHex: String,
+        isPrivate: Boolean,
+        view: ChannelView,
+    ): ConcordPinContext {
+        val sc = loaded.community
+        val me = ctx.signer.pubKey
+        return ConcordPinContext(
+            actor = ctx.signer,
+            controlPlane = loaded.keys,
+            communityId = sc.communityId.hexToByteArray(),
+            owner = sc.owner,
+            current = loaded.editions,
+            channelIdHex = channelIdHex,
+            channelIsPrivate = isPrivate,
+            currentPlane = ConcordActions.currentChannelPlane(ConcordCommands.entryFor(sc), state, channelIdHex),
+            pins = read(sc, loaded.editions, channelIdHex, view),
+            authorized = sc.owner.equals(me, ignoreCase = true) || state.authority.hasPermission(me, ConcordPermissions.PIN_MESSAGES),
+        )
+    }
+
+    /**
+     * After a delete of our own [rumorIds] in [channel]: publishes the Pin List without them when it
+     * carries one and this account may write pins, as the app does (CORD-04 §7: a member who joins
+     * later learns of the erasure only through an omitting edition). Best effort: true when it landed.
+     */
+    internal suspend fun omitDeleted(
+        ctx: Context,
+        dataDir: DataDir,
+        channel: ConcordOpenChannel,
+        rumorIds: Set<String>,
+    ): Boolean {
+        val loaded = ConcordModCommands.load(ctx, channel.community, dataDir)
+        val definition = channel.state.channels[channel.channelId]?.definition ?: return false
+        if (ConcordPinning.headFor(loaded.editions, channel.community.communityId, channel.community.owner, channel.channelId) == null) return false
+        val view = ChannelView(channel.readPlanes, channel.wraps, ConcordPinEvidence(channel.rumors))
+        val pinCtx = contextFor(ctx, loaded, channel.state, channel.channelId, definition.private, view)
+        if (pinCtx.pins.rumorIds.none { it in rumorIds }) return false
+        val wrap = ConcordPinning.omit(pinCtx, rumorIds, TimeUtils.now()).wrap
+        val landed = wrap != null && ctx.publish(wrap, channel.relays).values.any { it.accepted }
+        if (!landed) System.err.println("[concord] a deleted message is still in the channel's Pin List: whoever may pin has to `amy concord unpin` it")
+        return landed
+    }
+
+    /** `concord pins COMMUNITY CHANNEL [--settle]` — the verified Pin List, or the edition that settles what it owes. */
     suspend fun pins(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
+        val args = Args(rest, booleanFlags = setOf("settle"))
         val handle = args.positional(0, "community")
         val channelRef = args.positional(1, "channel")
+        val settle = args.bool("settle")
         args.rejectUnknown()
         val sc = ConcordStore(dataDir.concordFile).find(handle) ?: return ConcordCommands.notFound(handle)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val loaded = ConcordModCommands.load(ctx, sc)
-            val state = ConcordCommunityState.fold(loaded.editions, sc.communityId.hexToByteArray(), sc.owner)
+            val loaded = ConcordModCommands.load(ctx, sc, dataDir)
+            val state = loaded.state()
             val channelId = ConcordChannelCommands.resolve(ctx, sc, channelRef) ?: return Output.error("not_found", "no channel '$channelRef'")
             if (channelId !in state.channels) return Output.error("not_found", "channel '$channelRef' is not folded")
             val view = drainChannel(ctx, sc, state, channelId)
+            if (settle) return settle(ctx, loaded, state, channelId, view)
             Output.emit(render(read(sc, loaded.editions, channelId, view)))
             return 0
         }
+    }
+
+    /**
+     * `pins --settle`: one edition that drops the entries their authors erased and attaches the newest
+     * provable edit to the ones behind it (CORD-04 §7), for readers who hold no key to see either.
+     */
+    private suspend fun settle(
+        ctx: Context,
+        loaded: ConcordModCommands.LoadedControl,
+        state: ConcordCommunityState,
+        channelId: String,
+        view: ChannelView,
+    ): Int {
+        ConcordModCommands.writeGuard(loaded.keys)?.let { return it }
+        val pinCtx = contextFor(ctx, loaded, state, channelId, state.channels[channelId]?.definition?.private == true, view)
+        val result = ConcordPinning.settle(pinCtx, { pinned -> pinned.newerEdit?.let { ConcordPinning.sourceFrom(view.wraps, view.planes, it.rumorId) } }, TimeUtils.now())
+        val wrap = result.wrap
+        if (wrap == null) {
+            if (result.outcome != ConcordPinOutcome.NOTHING_TO_DO) return Output.error(result.outcome.name.lowercase(), refusalDetail(result.outcome))
+            Output.emit(mapOf("channel" to channelId, "settled" to false, "entries" to pinCtx.pins.count))
+            return 0
+        }
+        val ack = ctx.publish(wrap, ConcordCommands.relaysFor(ctx, loaded.community))
+        RawEventSupport.publishGuard(ack, wrap.id)?.let { return it }
+        Output.emit(mapOf("channel" to channelId, "settled" to true, "entries" to result.entries.size, "event_id" to wrap.id) + RawEventSupport.ackFields(ack))
+        return 0
     }
 
     /** `concord pin COMMUNITY CHANNEL RUMOR_ID` */
@@ -183,25 +259,11 @@ object ConcordPinCommands {
             val loaded = ConcordModCommands.load(ctx, stored, dataDir)
             val sc = loaded.community
             ConcordModCommands.writeGuard(loaded.keys)?.let { return it }
-            val communityId = sc.communityId.hexToByteArray()
-            val state = ConcordCommunityState.fold(loaded.editions, communityId, sc.owner)
+            val state = loaded.state()
             val channelId = ConcordChannelCommands.resolve(ctx, sc, channelRef) ?: return Output.error("not_found", "no channel '$channelRef'")
             val definition = state.channels[channelId]?.definition ?: return Output.error("not_found", "channel '$channelRef' is not folded")
             val view = drainChannel(ctx, sc, state, channelId)
-            val me = ctx.signer.pubKey
-            val pinCtx =
-                ConcordPinContext(
-                    actor = ctx.signer,
-                    controlPlane = loaded.keys,
-                    communityId = communityId,
-                    owner = sc.owner,
-                    current = loaded.editions,
-                    channelIdHex = channelId,
-                    channelIsPrivate = definition.private,
-                    currentPlane = ConcordActions.currentChannelPlane(ConcordCommands.entryFor(sc), state, channelId),
-                    pins = read(sc, loaded.editions, channelId, view),
-                    authorized = sc.owner.equals(me, ignoreCase = true) || state.authority.hasPermission(me, ConcordPermissions.PIN_MESSAGES),
-                )
+            val pinCtx = contextFor(ctx, loaded, state, channelId, definition.private, view)
             val result =
                 if (pin) {
                     val refused = ConcordPinning.refusal(pinCtx)

@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
 import com.vitorpamplona.amethyst.cli.commands.trust.readOwnProviderList
 import com.vitorpamplona.amethyst.cli.commands.trust.refuseProviderList
 import com.vitorpamplona.amethyst.commons.defaults.Constants
+import com.vitorpamplona.amethyst.commons.model.trustedAssertions.rankProvider
 import com.vitorpamplona.quartz.experimental.graperank.GrapeRankUpdater
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -387,7 +388,7 @@ object GrapeRankOperator {
                     ?: return Output.error("no_relays", "no relay hint; pass --relay URL or configure outbox relays")
 
             val list = readOwnProviderList(ctx, timeoutMs)
-            if (list.unknown) return list.refuseProviderList()
+            if (list.unsafeToEdit) return list.refuseProviderList()
             val latest = list.latest
             val alreadyListed =
                 latest?.serviceProviders()?.any {
@@ -415,14 +416,20 @@ object GrapeRankOperator {
                     TrustProviderListEvent.add(latest, tag, isPrivate = isPrivate, signer = ctx.signer)
                 }
 
+            // Readers take the first rank row, so one added after another provider's is not used yet.
+            val inForce = event.rankProvider(ctx.signer)?.pubkey
             val ack = ctx.publish(event, outbox)
             RawEventSupport.publishGuard(ack, event.id)?.let { return it }
+            if (service == ProviderTypes.rank && inForce != provider) {
+                System.err.println("[amy] $inForce stays the score provider in force; `amy trust provider set $provider --relay ${relay.url}` replaces it")
+            }
             Output.emit(
                 mapOf(
                     "service" to service.toValue(),
                     "provider" to provider,
                     "relay" to relay.url,
                     "private" to isPrivate,
+                    "rank_provider_in_force" to inForce,
                     "changed" to true,
                     "event_id" to event.id,
                     "based_on" to latest?.id,
@@ -468,8 +475,10 @@ object GrapeRankOperator {
             val provider = ctx.requireUserHex(providerArg)
             val outbox = ctx.outboxRelays()
 
+            val list = readOwnProviderList(ctx, timeoutMs)
+            if (list.unsafeToEdit) return list.refuseProviderList()
             val latest =
-                fetchLatestProviderList(ctx, ctx.identity.pubKeyHex, outbox, timeoutMs)
+                list.latest
                     ?: return Output.error("not_found", "no kind:10040 provider list found for this account")
 
             fun matches(tag: ServiceProviderTag) =

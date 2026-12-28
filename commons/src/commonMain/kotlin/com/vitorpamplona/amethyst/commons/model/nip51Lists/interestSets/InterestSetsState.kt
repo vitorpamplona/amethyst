@@ -29,12 +29,15 @@ import com.vitorpamplona.amethyst.commons.model.cache.filter
 import com.vitorpamplona.amethyst.commons.model.eventIdSet
 import com.vitorpamplona.amethyst.commons.model.events
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.interestSets.InterestSet
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.privateTagsForEdit
 import com.vitorpamplona.amethyst.commons.model.updateFlow
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip01Core.tags.hashtags.HashtagTag
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip51Lists.interestSet.InterestSetEvent
 import com.vitorpamplona.quartz.nip51Lists.tags.TitleTag
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -162,15 +165,19 @@ class InterestSetsState(
         set: InterestSet,
         account: Account,
     ) {
-        val template =
-            InterestSetEvent.build(
-                title = newName,
-                publicHashtags = set.publicHashtags.toList(),
-                privateHashtags = set.privateHashtags.toList(),
-                dTag = set.identifier,
+        // The published set, not [set]: that one lacks the private hashtags the signer didn't decrypt.
+        val event = getInterestSetEvent(set.identifier)
+        val renamed =
+            InterestSetEvent.resign(
+                content = event.content,
+                tags =
+                    event.tags
+                        .filter { TitleTag.parse(it) == null }
+                        .toTypedArray()
+                        .plusElement(TitleTag.assemble(newName)),
                 signer = account.signer,
+                createdAt = TimeUtils.nextCreatedAt(event.createdAt),
             )
-        val renamed = account.signer.sign(template)
         account.sendMyPublicAndPrivateOutbox(renamed)
     }
 
@@ -189,11 +196,12 @@ class InterestSetsState(
         customName: String?,
         account: Account,
     ) {
+        val privateTags = getInterestSetEvent(source.identifier).privateTagsForEdit(account.signer)
         val cloned =
             InterestSetEvent.create(
                 title = customName ?: source.title,
                 publicHashtags = source.publicHashtags.toList(),
-                privateHashtags = source.privateHashtags.toList(),
+                privateHashtags = privateTags.mapNotNull(HashtagTag::parse),
                 signer = account.signer,
             )
         account.sendMyPublicAndPrivateOutbox(cloned)

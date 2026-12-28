@@ -74,9 +74,12 @@ class TrustedRelayListState(
                 settings.backupTrustedRelayList?.let { decryptionCache.cachedRelays(it) } ?: emptySet(),
             )
 
+    /** Every relay of the user's own list, private ones too. Throws when the signer can't read those. */
+    suspend fun listedRelays(): Set<NormalizedRelayUrl> = decryptionCache.listedRelays(getTrustedRelayList() ?: settings.backupTrustedRelayList)
+
     /** The list with [relay] added, or null when it is already there. */
     suspend fun addRelay(relay: NormalizedRelayUrl): TrustedRelayListEvent? {
-        val current = normalizeTrustedRelayListWithBackup(trustedListNote)
+        val current = listedRelays()
         if (relay in current) return null
         return saveRelayList(current.toList() + relay)
     }
@@ -84,7 +87,8 @@ class TrustedRelayListState(
     suspend fun saveRelayList(trustedRelays: List<NormalizedRelayUrl>): TrustedRelayListEvent {
         val relayListForTrusted = getTrustedRelayList()
 
-        return if (relayListForTrusted != null && relayListForTrusted.tags.isNotEmpty()) {
+        // An all-private list has no tags: built from scratch, one the signer could not decrypt would lose its relays.
+        return if (relayListForTrusted != null) {
             TrustedRelayListEvent.updateRelayList(
                 earlierVersion = relayListForTrusted,
                 relays = trustedRelays,

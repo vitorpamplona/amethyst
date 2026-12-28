@@ -25,25 +25,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.Volatile
 
 enum class KindSamplerPhase {
@@ -65,8 +55,8 @@ data class KindSamplerState(
 )
 
 /**
- * Kind Lookup's engine: samples recent events of one kind from the account's relays and folds
- * them into the ways the kind is written ([KindVariantCollector]).
+ * Kind Lookup's state: samples recent events of one kind from the account's relays with
+ * [KindSampler].
  *
  * [relays] is read on every [start] (the connected pool plus the search relays), so a lookup asks
  * the relays the app is using right now, never a list of strangers.
@@ -85,7 +75,7 @@ class KindSamplerViewModel(
     private var job: Job? = null
 
     /**
-     * The run allowed to write [state]. Cancelling a run does not stop a [publish] it is already
+     * The run allowed to write [state]. Cancelling a run does not stop an update it is already
      * inside, so without this a stopped sample could flip back to running, or a re-run of the same
      * kind could show the old run's counts.
      */
@@ -105,7 +95,7 @@ class KindSamplerViewModel(
             viewModelScope.launch(Dispatchers.IO) {
                 val client = clientBuilder()
                 try {
-                    run(kind, client, targets, run)
+                    KindSampler.sample(kind, client, targets) { next -> _state.update { if (currentRun === run) next else it } }
                 } finally {
                     client.close()
                 }
@@ -121,92 +111,5 @@ class KindSamplerViewModel(
     override fun onCleared() {
         job?.cancel()
         super.onCleared()
-    }
-
-    private suspend fun run(
-        kind: Int,
-        client: INostrClient,
-        relays: List<NormalizedRelayUrl>,
-        run: Any,
-    ) {
-        val collector = KindVariantCollector()
-        val lock = Mutex()
-        var answered = 0
-        var withEvents = 0
-        var lastPublish = 0L
-
-        val filter = Filter(kinds = listOf(kind), limit = PER_RELAY)
-        val permits = Semaphore(RelayProbeViewModel.PARALLEL_RELAYS)
-        coroutineScope {
-            relays.forEach { relay ->
-                launch {
-                    permits.withPermit {
-                        if (lock.withLock { collector.total } >= MAX_EVENTS) return@withPermit
-                        var got = 0
-                        try {
-                            withTimeoutOrNull(RelayProbeViewModel.RELAY_DEADLINE_MS) {
-                                client.fetchAllWithHooks(mapOf(relay to listOf(filter)), idleTimeoutMs = RelayProbeViewModel.IDLE_MS) { _, event ->
-                                    if (event.kind == kind) {
-                                        lock.withLock { collector.add(event) }
-                                        got++
-                                    }
-                                    true
-                                }
-                            }
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
-                            // An unreachable relay is just one fewer sample.
-                        }
-                        lock.withLock {
-                            answered++
-                            if (got > 0) withEvents++
-                            // Folding every group is the expensive part; a few times a second is
-                            // all the screen can show, so most relay answers only count.
-                            val now = TimeUtils.nowMillis()
-                            if (now - lastPublish >= PUBLISH_EVERY_MS) {
-                                lastPublish = now
-                                publish(run, kind, collector, answered, withEvents, relays.size, KindSamplerPhase.SAMPLING)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        lock.withLock { publish(run, kind, collector, answered, withEvents, relays.size, KindSamplerPhase.DONE) }
-    }
-
-    private fun publish(
-        run: Any,
-        kind: Int,
-        collector: KindVariantCollector,
-        answered: Int,
-        withEvents: Int,
-        total: Int,
-        phase: KindSamplerPhase,
-    ) {
-        val next =
-            KindSamplerState(
-                kind = kind,
-                phase = phase,
-                relaysTotal = total,
-                relaysAnswered = answered,
-                relaysWithEvents = withEvents,
-                events = collector.total,
-                byClient = collector.variants(KindVariantGrouping.CLIENT),
-                byShape = collector.variants(KindVariantGrouping.SHAPE),
-            )
-        _state.update { if (currentRun === run) next else it }
-    }
-
-    companion object {
-        /** Recent events asked of each relay: a few dozen relays, so each is asked for a real sample. */
-        const val PER_RELAY = 200
-
-        /** Enough to see every common encoding; past this the screen stops asking new relays. */
-        const val MAX_EVENTS = 5_000
-
-        const val PUBLISH_EVERY_MS = 300L
     }
 }

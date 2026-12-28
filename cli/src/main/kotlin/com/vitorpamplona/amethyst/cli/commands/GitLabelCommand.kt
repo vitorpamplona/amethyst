@@ -24,8 +24,10 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.actions.DeletionActions
 import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
 
 /**
@@ -33,14 +35,17 @@ import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
  * patch, pull request, or issue (the `ngit pr label` / `issue label` surface).
  * Without `--namespace` each label is its own hashtag label (gitworkshop's, what the app's
  * triage bar writes); `--namespace N` puts them all in one event in that namespace.
+ *
+ * `amy git label remove TARGET LABEL[,LABEL]` takes back the ones this account added.
  */
 object GitLabelCommand {
     suspend fun label(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
+        if (rest.firstOrNull() == "remove") return remove(dataDir, rest.drop(1).toTypedArray())
         val args = Args(rest)
-        val targetRef = args.positional(0, "target-event-id")
+        val ref = GitItemRef.of(args, args.positional(0, "target-event-id"))
         // No --namespace: the app's labels (gitworkshop's), one hashtag label event each.
         val namespace = args.flag("namespace")
         val labels =
@@ -52,21 +57,20 @@ object GitLabelCommand {
                 .distinct()
         if (labels.isEmpty()) return Output.error("bad_args", "git label requires at least one label")
         val content = args.flag("content") ?: ""
-        val item = GitItemRef.of(args, targetRef)
         RawEventSupport.rejectUnknown(args)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val target = item.fetch(ctx, args)
+            val target = ref.fetch(ctx, args)
             val templates =
                 if (namespace == null) {
                     labels.map { GitTemplates.label(EventHintBundle(target), it) }
                 } else {
                     listOf(GitTemplates.labelInNamespace(target, labels, namespace, content))
                 }
-            val targets = GitSupport.deliveryTargets(ctx, GitSupport.repositoryFor(ctx, target, args)?.lead, args)
+            val targets = GitSupport.deliveryTargets(ctx, GitSupport.repositoryFor(ctx, target, args, ref.hints), args, ref.hints)
             val signed = templates.map { ctx.signer.sign(it) }
-            val acks = signed.map { ctx.publish(it, targets) }
+            val acks = ctx.publishAll(signed.map { it to targets })
             signed.zip(acks).forEach { (event, ack) -> RawEventSupport.publishGuard(ack, event.id)?.let { return it } }
             val ack = acks.first()
             Output.emit(
@@ -77,6 +81,74 @@ object GitLabelCommand {
                     "target" to target.id,
                     "namespace" to (namespace ?: LabelEvent.HASHTAG_NAMESPACE),
                     "labels" to labels,
+                ) + RawEventSupport.ackFields(ack),
+            )
+            return 0
+        }
+    }
+
+    /**
+     * Deletes this account's label events that carry any of the named labels, then publishes again
+     * the other labels those events held, as the app's label chips do.
+     */
+    private suspend fun remove(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val ref = GitItemRef.of(args, args.positional(0, "target-event-id"))
+        // As written, and as `git label` would have written it: "Good First" was stored either way.
+        val named =
+            args
+                .positional(1, "label[,label]")
+                .split(',')
+                .map { it.trim().removePrefix("#").lowercase() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+        if (named.isEmpty()) return Output.error("bad_args", "git label remove requires at least one label")
+        RawEventSupport.rejectUnknown(args)
+
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val target = ref.fetch(ctx, args)
+            val loaded = GitReadCommands.loadItem(ctx, target, args, ref.hints)
+            val filter = Filter(kinds = listOf(LabelEvent.KIND), authors = listOf(ctx.signer.pubKey), tags = mapOf("e" to listOf(target.id)))
+            val labels = ctx.store.query<LabelEvent>(filter)
+            val wanted = named.flatMapTo(LinkedHashSet()) { listOf(it, GitTemplates.normalizeLabel(it)) }
+            val mine = GitTemplates.labelEventsToDelete(target, labels, wanted, ctx.signer.pubKey)
+            val removed =
+                mine
+                    .flatMap { it.hashtagAssociations() }
+                    .map { it.lowercase() }
+                    .filter { it in wanted }
+                    .distinct()
+            val missing = named.filter { it !in removed && GitTemplates.normalizeLabel(it) !in removed }
+            if (missing.isNotEmpty()) {
+                val shown = missing.filter { name -> loaded.details.labels.any { it.equals(name, ignoreCase = true) } }
+                return if (shown.isEmpty()) {
+                    Output.error("not_found", "${ref.text} has no label ${missing.joinToString(", ")}")
+                } else {
+                    Output.error("forbidden", "${shown.joinToString(", ")} came with ${ref.text} or was added by someone else; only labels you added can be removed")
+                }
+            }
+
+            val targets = GitSupport.deletionTargets(ctx, loaded.repo, args, ref.hints)
+            val deletions = DeletionActions.delete(mine, ctx.signer)
+            val ack = deletions.map { ctx.publish(it, targets) }.first()
+            RawEventSupport.publishGuard(ack, deletions.first().id)?.let { return it }
+            val kept = GitTemplates.labelsKeptAfterRemoving(mine, wanted)
+            val hint = ActionSupport.hinted(ctx, target)
+            val again = kept.map { ctx.signer.sign(GitTemplates.relabel(hint, it)) }
+            val delivery = GitSupport.deliveryTargets(ctx, loaded.repo, args, ref.hints)
+            again.forEach { event -> RawEventSupport.publishGuard(ctx.publish(event, delivery), event.id, mapOf("deleted" to mine.map { it.id }))?.let { return it } }
+            Output.emit(
+                mapOf(
+                    "event_id" to deletions.first().id,
+                    "target" to target.id,
+                    "removed" to removed,
+                    "deleted" to mine.map { it.id },
+                    "kept" to kept,
+                    "kept_event_ids" to again.map { it.id },
                 ) + RawEventSupport.ackFields(ack),
             )
             return 0

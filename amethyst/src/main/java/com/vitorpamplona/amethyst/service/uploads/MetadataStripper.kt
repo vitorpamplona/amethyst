@@ -27,6 +27,8 @@ import androidx.exifinterface.media.ExifInterface
 import com.davotoula.lightcompressor.sanitizer.Mp4Sanitizer
 import com.davotoula.lightcompressor.sanitizer.SanitizeResult
 import com.vitorpamplona.amethyst.commons.service.uploads.isAvif
+import com.vitorpamplona.amethyst.commons.service.uploads.metadata.ImageMetadataStripper
+import com.vitorpamplona.amethyst.commons.service.uploads.metadata.ImageStrip
 import com.vitorpamplona.amethyst.commons.util.deleteOrWarn
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
@@ -35,7 +37,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
 import java.io.File
-import java.io.InputStream
 import java.io.RandomAccessFile
 
 data class StrippingResult(
@@ -44,37 +45,20 @@ data class StrippingResult(
 )
 
 /**
- * Raised when an AVIF file's EXIF metadata could not be confirmed safe.
- *
- * AVIF uses an HEIF/ISOBMFF container that `ExifInterface` cannot reliably rewrite,
- * so we choose between (a) verifying the file is already clean (no sensitive tags)
- * and passing it through unchanged, or (b) failing the upload. This exception
- * signals case (b) and must bubble up past the generic image-stripping try/catch
- * — callers should surface it to the user as an upload error.
+ * Raised when an AVIF's metadata could not be removed, so its upload fails with an error of its
+ * own. Must bubble up past the generic image-stripping try/catch.
  */
 class AvifMetadataNotVerifiableException(
     message: String,
-    cause: Throwable? = null,
-) : RuntimeException(message, cause)
-
-/**
- * Reader of EXIF tags from an AVIF input stream. Tests substitute a fake to avoid
- * mockkConstructor(ExifInterface) which fails under JDK 23 (native methods cannot
- * be retransformed).
- */
-fun interface AvifExifReader {
-    /**
-     * Consumes [stream] (the caller wraps it in `.use { }`) and returns a function
-     * that maps an EXIF tag name to its string value (or null if absent).
-     */
-    fun open(stream: InputStream): (String) -> String?
-}
+) : RuntimeException(message)
 
 /**
  * Removes location and device metadata from media before upload.
  *
- * - Images: EXIF tags in [SENSITIVE_EXIF_TAGS] are cleared on a copy. AVIF is inspected only, and
- *   refused ([AvifMetadataNotVerifiableException]) when it carries one of them.
+ * - PNG, WebP, GIF, HEIC and AVIF: the shared [ImageMetadataStripper], which copies the picture bit
+ *   for bit without its Exif, XMP, text and trailing data. An AVIF it can't read is refused
+ *   ([AvifMetadataNotVerifiableException]).
+ * - Other images: EXIF tags in [SENSITIVE_EXIF_TAGS] are cleared on a copy.
  * - Video and MP4 audio (`.m4a`, AAC): a container rewrite by LightCompressor-enhanced's
  *   [Mp4Sanitizer]. Only the audio and video tracks are copied, sample by sample, into a fresh
  *   MPEG-4 file: `udta`, `meta`/`ilst` (location, `com.android.*` / `com.apple.*` tags) and `uuid`
@@ -151,48 +135,15 @@ object MetadataStripper {
     fun stripImageMetadata(
         uri: Uri,
         context: Context,
-    ): StrippingResult =
-        stripImageMetadata(uri, context) { stream ->
-            val exif = ExifInterface(stream)
-            exif::getAttribute
-        }
-
-    /**
-     * Internal overload used by production code (via the public single-arity wrapper) and by
-     * unit tests to substitute a fake [openAvifExif] without needing bytecode instrumentation
-     * of [ExifInterface].
-     *
-     * [openAvifExif] receives an already-opened input stream and must return a function that
-     * maps an EXIF tag name to its string value (or null if absent). The stream is consumed
-     * inside the factory call. For non-AVIF images this factory is never invoked.
-     */
-    internal fun stripImageMetadata(
-        uri: Uri,
-        context: Context,
-        openAvifExif: AvifExifReader,
     ): StrippingResult {
         val mimeType = context.contentResolver.getType(uri) ?: ""
 
-        // AVIF takes a different path: ExifInterface cannot reliably rewrite AVIF
-        // containers, so we inspect-only. Clean AVIFs pass through unchanged;
-        // AVIFs with sensitive tags or unreadable EXIF throw fail-closed.
-        if (isAvif(mimeType)) {
-            return inspectAvifMetadata(uri, context, openAvifExif)
-        }
+        stripSharedFormat(uri, mimeType, context)?.let { return it }
 
         var tempFile: File? = null
         return try {
-            val extension =
-                when {
-                    mimeType.endsWith("jpeg", ignoreCase = true) ||
-                        mimeType.endsWith("jpg", ignoreCase = true) -> ".jpg"
-
-                    mimeType.endsWith("png", ignoreCase = true) -> ".png"
-
-                    mimeType.endsWith("webp", ignoreCase = true) -> ".webp"
-
-                    else -> ".tmp"
-                }
+            val isJpeg = mimeType.endsWith("jpeg", ignoreCase = true) || mimeType.endsWith("jpg", ignoreCase = true)
+            val extension = if (isJpeg) ".jpg" else ".tmp"
             tempFile = File.createTempFile("stripped_", extension, context.cacheDir)
 
             val inputStream =
@@ -223,32 +174,58 @@ object MetadataStripper {
         }
     }
 
-    private fun inspectAvifMetadata(
+    /** [ImageMetadataStripper] on the picture at [uri], or null when it is of a kind that doesn't clean. */
+    private fun stripSharedFormat(
         uri: Uri,
+        mimeType: String,
         context: Context,
-        openAvifExif: AvifExifReader,
-    ): StrippingResult {
-        val stream =
-            context.contentResolver.openInputStream(uri)
-                ?: throw AvifMetadataNotVerifiableException("Cannot open AVIF input stream to inspect metadata")
-
-        val getAttribute =
+    ): StrippingResult? {
+        val result =
             try {
-                stream.use { openAvifExif.open(it) }
+                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                if (bytes == null) ImageStrip.Failed("cannot open it") else ImageMetadataStripper.strip(bytes)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                throw AvifMetadataNotVerifiableException("Could not parse AVIF EXIF for inspection: ${e.message}", e)
+                Log.w(TAG, "Failed to read an image to strip its metadata", e)
+                ImageStrip.Failed("cannot read it")
+            }
+        return when (result) {
+            is ImageStrip.Clean -> {
+                StrippingResult(uri, true)
             }
 
-        val present = SENSITIVE_EXIF_TAGS.firstOrNull { tag -> getAttribute(tag) != null }
-        if (present != null) {
-            throw AvifMetadataNotVerifiableException(
-                "AVIF contains sensitive EXIF tag '$present' that cannot be safely stripped; upload refused",
-            )
-        }
+            is ImageStrip.Stripped -> {
+                writeStripped(result.bytes, mimeType, context)?.let { StrippingResult(it, true) } ?: StrippingResult(uri, false)
+            }
 
-        Log.d(TAG, "AVIF EXIF inspection: no sensitive tags found, passing through")
-        return StrippingResult(uri, true)
+            is ImageStrip.Failed -> {
+                Log.d(TAG) { "Failed to strip image metadata: ${result.reason}" }
+                if (isAvif(mimeType)) throw AvifMetadataNotVerifiableException(result.reason)
+                StrippingResult(uri, false)
+            }
+
+            is ImageStrip.NotSupported -> {
+                if (isAvif(mimeType)) throw AvifMetadataNotVerifiableException("not an AVIF file")
+                null
+            }
+        }
+    }
+
+    private fun writeStripped(
+        bytes: ByteArray,
+        mimeType: String,
+        context: Context,
+    ): Uri? {
+        var tempFile: File? = null
+        return try {
+            tempFile = File.createTempFile("stripped_", ".${mimeType.substringAfter('/', "tmp")}", context.cacheDir)
+            tempFile.writeBytes(bytes)
+            tempFile.toUri()
+        } catch (e: Exception) {
+            tempFile?.deleteOrWarn(TAG, TEMP_FILE_LABEL)
+            Log.w(TAG, "Failed to write a stripped image", e)
+            null
+        }
     }
 
     suspend fun stripVideoMetadata(

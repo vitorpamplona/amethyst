@@ -37,9 +37,11 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.isAddressable
 import com.vitorpamplona.quartz.nip01Core.core.isReplaceable
+import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
+import com.vitorpamplona.quartz.nip19Bech32.entities.NEmbed
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip19Bech32.entities.NProfile
@@ -59,6 +61,7 @@ import kotlinx.serialization.json.JsonPrimitive
  *   encode nsec HEX…
  *   encode note|nevent ID…
  *   encode naddr D… --kind K --pubkey USER
+ *   encode nembed EVENT-JSON…
  *   encode [JSON…]
  *
  * Every form takes several values, or `-` for one per line of stdin, and gives one result each. JSON is
@@ -83,6 +86,8 @@ object EncodeCommand {
         |                                and has an identifier, with its `r` relays as hints; or
         |                                a pointer: {"id":…}, {"pubkey":…}, {"kind":…,"pubkey":…,
         |                                "identifier":…}, or what `amy --json decode` prints
+        |  encode nembed EVENT-JSON…    whole signed events, each as one code; one whose signature is
+        |                                wrong is refused
         |
         |  Several values give one result each; `-`, or none where only values are missing, reads
         |  them from stdin, one per line. The flags count for all of them. A value may be JSON too:
@@ -96,7 +101,7 @@ object EncodeCommand {
         """.trimMargin()
 
     private const val LONGEST_TYPO = 12
-    private val TYPES = listOf("npub", "nsec", "note", "nevent", "nprofile", "naddr")
+    private val TYPES = listOf("npub", "nsec", "note", "nevent", "nprofile", "naddr", "nembed")
 
     suspend fun run(
         dataDir: () -> DataDir,
@@ -109,7 +114,7 @@ object EncodeCommand {
         val type = args.positional.firstOrNull()?.takeUnless(RawEventSupport::isJsonOrStdin)
         // A long word is a value without its type, which may be a private key: not repeated.
         val word = if (type != null && type.length > LONGEST_TYPO) "<a ${type.length}-character value>" else type
-        if (type != null && type !in TYPES) return Output.error("bad_args", "encode $word (expected npub|nsec|note|nevent|nprofile|naddr, or JSON)")
+        if (type != null && type !in TYPES) return Output.error("bad_args", "encode $word (expected ${TYPES.joinToString("|")}, or JSON)")
         val values = if (type == null) args.positional else args.positional.drop(1)
 
         val hinted = type == null || type in listOf("nevent", "nprofile", "naddr")
@@ -131,6 +136,7 @@ object EncodeCommand {
 
         return Network(dataDir).use { network ->
             if (type == null) return forEachInput(InputReader.jsonValues(values, "a type (npub|nsec|note|nevent|nprofile|naddr) and its value, or JSON")) { fromJson(it, flags, network) }
+            if (type == "nembed") return forEachInput(InputReader.jsonValues(values, "event JSON")) { nembed(it) }
             // An empty identifier given as `''` is one, where an empty line of stdin is nothing.
             if (type == "naddr" && flags.identifier == null && values.singleOrNull() == "") return naddr(flags, "", network)
             if (type == "naddr" && values.isEmpty()) return naddr(flags, null, network)
@@ -184,6 +190,13 @@ object EncodeCommand {
                 naddr(flags, value, network)
             }
         }
+
+    /** The whole event as a code. It is passed on as the author's own, so its signature has to hold. */
+    private fun nembed(json: String): Int {
+        val event = parse(json)
+        if (!event.verify()) return Output.error("invalid_event", "event id/signature does not verify, so it is not embedded")
+        return emit("nembed", NEmbed.create(event))
+    }
 
     private suspend fun nevent(
         event: EventParts,
@@ -269,16 +282,18 @@ object EncodeCommand {
         flags: Flags,
         network: Network,
     ): String {
-        val event =
-            try {
-                Event.fromJson(json)
-            } catch (e: Exception) {
-                throw BadArgs("could not parse event JSON: ${e.message}")
-            }
+        val event = parse(json)
         val own = event.tags.filter { it.size > 1 && it[0] == "r" && RELAY.containsMatchIn(it[1]) }.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it[1]) }
         hex32(event.id)
         return EventReferences.code(event, network.hints(event.pubKey, flags, own.toSet()), neventAlways = flags.type == "nevent")
     }
+
+    private fun parse(json: String): Event =
+        try {
+            Event.fromJson(json)
+        } catch (e: Exception) {
+            throw BadArgs("could not parse event JSON: ${e.message}")
+        }
 
     private suspend fun pointerCode(
         fields: JsonObject,

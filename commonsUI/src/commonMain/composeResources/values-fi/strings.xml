@@ -942,7 +942,7 @@
     <string name="media_compression_quality_medium">Keski</string>
     <string name="media_compression_quality_high">Korkea</string>
     <string name="media_compression_quality_uncompressed">Pakkaamaton</string>
-    <string name="metadata_strip_failed_body">Tämä tiedostomuoto ei tue metatietojen poistamista. Yksityisiä tietoja, kuten sijaintitieto ja laitetieto, saattaa sisältyä tiedostoon. Ladataanko silti?</string>
+    <string name="metadata_strip_failed_body">Yksityisiä tietoja, kuten sijaintitieto ja laitetieto, saattaa sisältyä tiedostoon. Ladataanko silti?</string>
     <string name="metadata_strip_failed_upload">Lataa silti</string>
     <string name="edit_draft">Muokkaa luonnosta</string>
     <string name="login_with_qr_code">Kirjaudu QR-koodilla</string>
@@ -5058,6 +5058,10 @@
     <string name="nip46_signer_rotate_confirm_title">Luodaanko uusi osoite?</string>
     <string name="nip46_signer_rotate_confirm_message">Tämä luo uuden bunker-osoitteen ja katkaisee yhteyden kaikkiin nyt yhdistettyihin sovelluksiin. Kukaan, jolla on vanha osoite — roskapostittaja mukaan lukien — ei enää tavoita sinua. Yhdistä omat sovelluksesi uudelleen skannaamalla uusi koodi.</string>
     <string name="nip46_signer_rotate_confirm_button">Luo</string>
+    <string name="nip46_signer_new_secret">Uusi parituksen salaisuus</string>
+    <string name="nip46_signer_new_secret_confirm_title">Luodaanko uusi parituksen salaisuus?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Tässä näkyvä linkki ja koodi vaihtuvat. Yhdistetyt sovellukset pysyvät yhdistettyinä. Vanhan linkin kopio, jota mikään sovellus ei ole vielä käyttänyt, lakkaa toimimasta, eikä unohtamasi sovellus voi palata sillä. Jos haluat katkaista kaikkien sovellusten yhteyden, käytä toimintoa ”%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Uusi parituksen salaisuus luotu</string>
     <string name="nip46_signer_cancel">Peruuta</string>
     <string name="nip46_signer_connect_label">Yhdistä sovellus</string>
     <string name="nip46_signer_connect_hint">Liitä nostrconnect://-linkki</string>

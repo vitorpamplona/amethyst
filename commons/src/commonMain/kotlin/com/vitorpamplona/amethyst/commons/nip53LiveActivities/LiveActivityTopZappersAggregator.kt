@@ -21,7 +21,12 @@
 package com.vitorpamplona.amethyst.commons.nip53LiveActivities
 
 import androidx.compose.runtime.Immutable
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
+import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
+import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
+import com.vitorpamplona.quartz.utils.toLongValue
 
 /**
  * A single entry on a stream's top-zappers leaderboard.
@@ -54,7 +59,31 @@ data class ZapContribution(
     val zapperPubKey: HexKey,
     val isAnonymous: Boolean,
     val sats: Long,
-)
+) {
+    companion object {
+        /** What the zap [note] adds to a stream's leaderboard; null when it is no zap, or carries no amount. */
+        fun of(note: Note): ZapContribution? =
+            when (val ev = note.event) {
+                is ZapReceiptEvent -> {
+                    val request = ev.zapRequest ?: return null
+                    val sats = ev.amount()?.toLongValue() ?: return null
+                    ZapContribution(note.idHex, request.pubKey, request.isAnonymousOrPrivate(), sats)
+                }
+
+                is Bolt12ZapEvent -> {
+                    val sats = ev.amount()?.div(1000) ?: return null
+                    ZapContribution(note.idHex, ev.payer() ?: ev.pubKey, ev.isAnonymous(), sats)
+                }
+
+                else -> {
+                    null
+                }
+            }
+    }
+}
+
+/** True for both public anonymous and NIP-57 private zaps (any `anon` tag, empty or encrypted). */
+fun ZapRequestEvent.isAnonymousOrPrivate(): Boolean = tags.any { it.isNotEmpty() && it[0] == "anon" }
 
 /**
  * Computes a top-N zap leaderboard for a live stream.

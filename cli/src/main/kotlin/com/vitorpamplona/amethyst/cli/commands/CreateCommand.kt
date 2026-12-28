@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.Aliases
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
@@ -57,7 +58,7 @@ object CreateCommand {
         |                          events (kind:0/3/10002/10050/10051/…) to the default NIP-65
         |                          relay set (profile and relay lists also to the default
         |                          indexers). Use `init` instead for a bare identity that
-        |                          publishes nothing.
+        |                          publishes nothing. Back the new key up with `key export`.
         """.trimMargin()
 
     suspend fun run(
@@ -67,12 +68,13 @@ object CreateCommand {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
             return Output.help(USAGE)
         }
-        if (dataDir.identityExists()) {
-            return Output.error("exists", "identity already exists at ${dataDir.identityFile}")
-        }
         val args = Args(rest)
         val name = args.flag("name")
         args.rejectUnknown()
+        args.rejectExtraPositionals(0)
+        if (dataDir.identityExists()) {
+            return Output.error("exists", "identity already exists at ${dataDir.identityFile}")
+        }
         // An offline harness names its relays in AMY_BOOTSTRAP_RELAYS: the new account then
         // advertises those, and only those, in every list it publishes. Read (and refused when it
         // names no valid relay) before anything is written.
@@ -83,6 +85,7 @@ object CreateCommand {
         // 1. Mint identity.
         val identity = Identity.create()
         dataDir.saveIdentity(identity)
+        Aliases.setSelf(dataDir, identity.npub)
 
         // 2. Build the nine signed bootstrap events via the shared helper.
         val signer = NostrSignerSync(identity.keyPair())
@@ -110,6 +113,7 @@ object CreateCommand {
                 "hex" to identity.pubKeyHex,
                 "name" to (name ?: ""),
                 "data_dir" to dataDir.root.absolutePath,
+                "backup" to "amy --account ${dataDir.accountName} key export --password …",
                 "published_kinds" to bootstrap.all().map { it.kind },
                 "published_to" to accepted,
                 "relays" to

@@ -25,6 +25,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import okio.IOException
@@ -138,12 +140,21 @@ class LatestEventCacheStore(
      * Writes every slot in one edit. A null value removes the key, so an event
      * the account no longer has stops being served from cache instead of
      * lingering as a stale copy.
+     *
+     * Except a wallet that is there and does not parse: the caller has none because it could not read it,
+     * and this may be the last copy of its key.
      */
     suspend fun saveAll(values: Map<LatestEventSlot, String?>) {
         store.edit { prefs ->
             values.forEach { (slot, json) ->
-                if (json != null) prefs[slot.key] = json else prefs.removeIfPresent(slot.key)
+                when {
+                    json != null -> prefs[slot.key] = json
+                    slot == LatestEventSlot.CASHU_WALLET && prefs[slot.key]?.let { isDamaged(it) } == true -> Log.w("LatestEventCacheStore") { "Kept a wallet backup that does not parse" }
+                    else -> prefs.removeIfPresent(slot.key)
+                }
             }
         }
     }
+
+    private fun isDamaged(json: String): Boolean = json.isNotEmpty() && json != "null" && runCatching { Event.fromJson(json) }.isFailure
 }

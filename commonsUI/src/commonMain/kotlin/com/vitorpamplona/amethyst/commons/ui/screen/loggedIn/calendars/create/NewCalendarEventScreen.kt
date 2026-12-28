@@ -74,6 +74,7 @@ import com.vitorpamplona.amethyst.commons.resources.calendar_event_start
 import com.vitorpamplona.amethyst.commons.resources.calendar_event_summary
 import com.vitorpamplona.amethyst.commons.resources.calendar_event_title
 import com.vitorpamplona.amethyst.commons.resources.calendar_event_when_section
+import com.vitorpamplona.amethyst.commons.resources.calendar_time_zone
 import com.vitorpamplona.amethyst.commons.resources.composer_option_expiration
 import com.vitorpamplona.amethyst.commons.resources.composer_options_section_reach
 import com.vitorpamplona.amethyst.commons.resources.composer_section_details
@@ -83,6 +84,7 @@ import com.vitorpamplona.amethyst.commons.resources.feed_group_hashtags
 import com.vitorpamplona.amethyst.commons.resources.new_calendar_event
 import com.vitorpamplona.amethyst.commons.resources.publish
 import com.vitorpamplona.amethyst.commons.resources.save
+import com.vitorpamplona.amethyst.commons.search.calendar.WallClock
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.GallerySelectSingle
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
@@ -231,9 +233,22 @@ private fun AppointmentOptionsButton(vm: NewCalendarEventViewModel) {
     }
 }
 
+/** Whose clock the time above is on, when an edited event brings a time zone other than the device's. */
+@Composable
+private fun TimeZoneNote(clock: WallClock) {
+    val zoneId = clock.zoneId ?: return
+    Text(
+        text = stringRes(Res.string.calendar_time_zone, zoneId),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 4.dp),
+    )
+}
+
 @Composable
 private fun WhenCard(vm: NewCalendarEventViewModel) {
     val isAllDay by vm.isAllDay
+    val zones by vm.zones
 
     ComposerOptionCard(
         icon = MaterialSymbols.Schedule,
@@ -257,7 +272,9 @@ private fun WhenCard(vm: NewCalendarEventViewModel) {
             placeholder = stringRes(Res.string.calendar_event_pick_date),
             includeTime = !isAllDay,
             onChange = { vm.startSeconds.value = it },
+            clock = zones.startClock,
         )
+        if (!isAllDay) TimeZoneNote(zones.startClock)
 
         CalendarDateTimePickerButton(
             label = stringRes(Res.string.calendar_event_end),
@@ -265,7 +282,9 @@ private fun WhenCard(vm: NewCalendarEventViewModel) {
             placeholder = stringRes(Res.string.calendar_event_pick_date),
             includeTime = !isAllDay,
             onChange = { vm.endSeconds.value = it },
+            clock = zones.endClock,
         )
+        if (!isAllDay) TimeZoneNote(zones.endClock)
 
         if (!vm.isEndAfterStart()) {
             Text(

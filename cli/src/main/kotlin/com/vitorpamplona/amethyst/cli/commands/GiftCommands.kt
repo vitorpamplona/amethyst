@@ -35,6 +35,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.Rumor
 import com.vitorpamplona.quartz.nip59Giftwrap.seals.SealEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
+import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.withoutClientTag
 import com.vitorpamplona.quartz.utils.EventFactory
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlin.coroutines.cancellation.CancellationException
@@ -132,8 +133,8 @@ object GiftCommands {
             Output.warn("the inner event is by ${inner.pubKey}, but a gift wrap says its sealer wrote it: wrapping it as your own")
         }
 
-        // Not ctx.signer: its client tag on the seal would tell the recipient the app, and nothing reads it there.
-        val seal = SealEvent.create(rumor = ownRumor(ctx.identity.pubKeyHex, inner, kind), encryptTo = peer, signer = ctx.baseSigner, createdAt = layerCreatedAt(backdate))
+        // NIP-59: a seal has no tags, so not the signer that adds the client tag, which would tell the recipient the app.
+        val seal = SealEvent.create(rumor = ownRumor(ctx.identity.pubKeyHex, inner, kind), encryptTo = peer, signer = ctx.signer.withoutClientTag(), createdAt = layerCreatedAt(backdate))
         val giftWrap = GiftWrapEvent.create(event = seal, recipientPubKey = peer, createdAt = layerCreatedAt(backdate))
 
         if (targets.isEmpty()) {

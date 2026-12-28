@@ -34,6 +34,8 @@ class BunkerRestart(
     private val interactive: Boolean,
     private val oneTime: Boolean,
     authorized: Set<HexKey>,
+    /** `--trust`, as typed. */
+    private val trust: String? = null,
 ) {
     private val clients = LinkedHashSet(authorized)
 
@@ -48,6 +50,7 @@ class BunkerRestart(
             relays.forEach { add(quoted(it.url)) }
             // Left out, the next run would allow more than this one does.
             perms?.let { add("--perms ${quoted(it)}") }
+            trust?.let { add("--trust $it") }
             if (interactive) add("--interactive")
             if (oneTime) add("--one-time")
             clients.forEach { add("-k $it") }

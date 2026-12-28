@@ -35,10 +35,13 @@ import com.vitorpamplona.amethyst.commons.model.topNavFeeds.noteBased.community.
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.noteBased.muted.MutedAuthorsByOutboxTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.noteBased.muted.MutedAuthorsByProxyTopNavFilter
 import com.vitorpamplona.amethyst.commons.service.OnlineStatusCache
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingRoomEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.tags.StatusTag
+import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.tags.StatusTag as MeetingSpaceStatusTag
 
 class LiveStreamsFeedFilter(
     val account: Account,
@@ -96,85 +99,92 @@ class LiveStreamsFeedFilter(
                 else -> null
             }
 
-        val followingKeySet =
-            liveStreamsTopFilterAuthors ?: account.kind3FollowList.flow.value.authors
-
-        val counter = ParticipantListBuilder()
-        val participantCounts =
-            items.associate { it to counter.countFollowsThatParticipateOn(it, followingKeySet) }
-
-        val allParticipants =
-            items.associate { it to counter.countFollowsThatParticipateOn(it, null) }
-
-        // Snapshots the status order once per item. convertStatusToOrder reads the
-        // OnlineStatusCache and the moving five-minute window, both of which can change
-        // mid-sort (a background online check can update the cache). Reading it lazily inside
-        // the comparator makes the ordering unstable and TimSort throws
-        // "Comparison method violates its general contract!".
-        val statusOrders = items.associateWith { convertStatusToOrder(it.event) }
-
-        return items
-            .sortedWith(
-                compareBy(
-                    { statusOrders[it] },
-                    { participantCounts[it] },
-                    { allParticipants[it] },
-                    {
-                        when (val e = it.event) {
-                            is LiveActivitiesEvent -> e.starts() ?: it.createdAt()
-                            is MeetingRoomEvent -> e.starts() ?: it.createdAt()
-                            else -> it.createdAt()
-                        }
-                    },
-                    { it.idHex },
-                ),
-            ).reversed()
+        return sortStreams(items, liveStreamsTopFilterAuthors ?: account.kind3FollowList.flow.value.authors)
     }
 
-    fun convertStatusToOrder(event: com.vitorpamplona.quartz.nip01Core.core.Event?): Int {
-        if (event == null) return 0
-        return when (event) {
-            is LiveActivitiesEvent -> {
-                val url = event.streaming() ?: return 0
-                when (event.status()) {
-                    StatusTag.STATUS.LIVE -> {
-                        if (OnlineStatusCache.isCachedAndOffline(url)) 0 else 2
-                    }
+    companion object {
+        /** Live first, then planned, then ended; in each, the ones most of [followingKeySet] takes part in come first. */
+        fun sortStreams(
+            items: Set<Note>,
+            followingKeySet: Set<HexKey>,
+        ): List<Note> {
+            val counter = ParticipantListBuilder()
+            val participantCounts =
+                items.associate { it to counter.countFollowsThatParticipateOn(it, followingKeySet) }
 
-                    StatusTag.STATUS.PLANNED -> {
-                        1
-                    }
+            val allParticipants =
+                items.associate { it to counter.countFollowsThatParticipateOn(it, null) }
 
-                    StatusTag.STATUS.ENDED -> {
-                        0
-                    }
+            // Snapshots the status order once per item. convertStatusToOrder reads the
+            // OnlineStatusCache and the moving five-minute window, both of which can change
+            // mid-sort (a background online check can update the cache). Reading it lazily inside
+            // the comparator makes the ordering unstable and TimSort throws
+            // "Comparison method violates its general contract!".
+            val statusOrders = items.associateWith { convertStatusToOrder(it.event) }
 
-                    else -> {
-                        0
+            return items
+                .sortedWith(
+                    compareBy(
+                        { statusOrders[it] },
+                        { participantCounts[it] },
+                        { allParticipants[it] },
+                        {
+                            when (val e = it.event) {
+                                is LiveActivitiesEvent -> e.starts() ?: it.createdAt()
+                                is MeetingRoomEvent -> e.starts() ?: it.createdAt()
+                                else -> it.createdAt()
+                            }
+                        },
+                        { it.idHex },
+                    ),
+                ).reversed()
+        }
+
+        fun convertStatusToOrder(event: Event?): Int {
+            if (event == null) return 0
+            return when (event) {
+                is LiveActivitiesEvent -> {
+                    val url = event.streaming() ?: return 0
+                    when (event.status()) {
+                        StatusTag.STATUS.LIVE -> {
+                            if (OnlineStatusCache.isCachedAndOffline(url)) 0 else 2
+                        }
+
+                        StatusTag.STATUS.PLANNED -> {
+                            1
+                        }
+
+                        StatusTag.STATUS.ENDED -> {
+                            0
+                        }
+
+                        else -> {
+                            0
+                        }
                     }
                 }
-            }
 
-            is MeetingRoomEvent -> {
-                when (event.status()) {
-                    StatusTag.STATUS.LIVE -> 2
-                    StatusTag.STATUS.PLANNED -> 1
-                    StatusTag.STATUS.ENDED -> 0
-                    else -> 0
+                is MeetingRoomEvent -> {
+                    when (event.status()) {
+                        StatusTag.STATUS.LIVE -> 2
+                        StatusTag.STATUS.PLANNED -> 1
+                        StatusTag.STATUS.ENDED -> 0
+                        else -> 0
+                    }
                 }
-            }
 
-            is MeetingSpaceEvent -> {
-                when (event.status()) {
-                    com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.tags.StatusTag.STATUS.LIVE -> 2
-                    com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.tags.StatusTag.STATUS.PRIVATE -> 1
-                    com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.tags.StatusTag.STATUS.ENDED -> 0
-                    else -> 0
+                is MeetingSpaceEvent -> {
+                    when (event.status()) {
+                        MeetingSpaceStatusTag.STATUS.LIVE -> 2
+                        MeetingSpaceStatusTag.STATUS.PRIVATE -> 1
+                        MeetingSpaceStatusTag.STATUS.ENDED -> 0
+                        else -> 0
+                    }
                 }
-            }
 
-            else -> {
-                0
+                else -> {
+                    0
+                }
             }
         }
     }

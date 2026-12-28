@@ -25,6 +25,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.composer.EditedEvent
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.podcasts.PodcastTemplates
 import com.vitorpamplona.amethyst.commons.podcasts.V4VSplitEditorState
@@ -96,8 +97,7 @@ class NewPodcastEpisodeViewModel : ViewModel() {
     val mediaQualitySlider = mutableStateOf(CompressorQuality.defaultSliderPosition)
     val stripMetadata = mutableStateOf(true)
 
-    private var dTag: String? = null
-    private var loadedEvent: Podcasting20EpisodeEvent? = null
+    private val edited = EditedEvent({ it as? Podcasting20EpisodeEvent })
 
     /** Editable value-for-value split for this episode (overrides the show's split). */
     val splitEditor = V4VSplitEditorState()
@@ -106,7 +106,7 @@ class NewPodcastEpisodeViewModel : ViewModel() {
     private var preservedPubDate: String? = null
 
     val isEditing: Boolean
-        get() = loadedEvent != null
+        get() = edited.isEditing
 
     fun init(
         accountViewModel: AccountViewModel,
@@ -118,10 +118,8 @@ class NewPodcastEpisodeViewModel : ViewModel() {
         this.stripMetadata.value = account.settings.stripLocationOnUpload
 
         if (editDTag != null) {
-            val address = Address(Podcasting20EpisodeEvent.KIND, account.userProfile().pubkeyHex, editDTag)
-            (LocalCache.addressables.get(address)?.event as? Podcasting20EpisodeEvent)?.let { existing ->
-                dTag = editDTag
-                loadedEvent = existing
+            // Not here to load: the form stays an edit that can't be saved, or it would publish a second one.
+            edited.open(Address(Podcasting20EpisodeEvent.KIND, account.userProfile().pubkeyHex, editDTag))?.let { existing ->
                 preservedPubDate = existing.pubDate()
                 splitEditor.load(existing.value())
                 title.value = existing.title().orEmpty()
@@ -180,7 +178,9 @@ class NewPodcastEpisodeViewModel : ViewModel() {
     }
 
     /** Valid with a title and a resolvable audio source (picked file or a pasted URL). */
-    fun isValid(): Boolean = title.value.isNotBlank() && (audioMedia.value != null || audioUrl.value.isNotBlank())
+    fun isValid(): Boolean =
+        !edited.isMissing &&
+            title.value.isNotBlank() && (audioMedia.value != null || audioUrl.value.isNotBlank())
 
     fun saveAndPublish(accountViewModel: AccountViewModel) {
         if (isSending.value) return
@@ -313,6 +313,7 @@ class NewPodcastEpisodeViewModel : ViewModel() {
         // Audio/video MIME isn't tracked once uploaded (the URL is enough; the player sniffs the
         // type). The summary lives in the `description` tag; `content` stays empty so the episode
         // renderer doesn't show the same text twice (it renders the tag and the markdown body apart).
+        val existing = edited.newest()
         val template =
             PodcastTemplates.episode(
                 PodcastTemplates.EpisodeDraft(
@@ -328,16 +329,16 @@ class NewPodcastEpisodeViewModel : ViewModel() {
                     chaptersUrl = snapshot.chaptersUrl,
                     value = snapshot.value,
                     topics = snapshot.topics,
-                    dTag = dTag,
+                    dTag = existing?.dTag(),
                     pubdate = preservedPubDate,
                 ),
-                existing = loadedEvent,
+                existing = existing,
             )
         account.signAndComputeBroadcast(template)
     }
 
     suspend fun deleteLoaded(): Boolean {
-        val target = loadedEvent ?: return false
+        val target = edited.newest() ?: return false
         val note = LocalCache.getOrCreateAddressableNote(target.address())
         account.delete(note)
         return true

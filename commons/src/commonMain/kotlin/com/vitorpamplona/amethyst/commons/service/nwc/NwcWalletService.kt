@@ -26,11 +26,15 @@ import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import com.vitorpamplona.quartz.nip47WalletConnect.events.NwcInfoEvent
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.GetBalanceMethod
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.GetBalanceSuccessResponse
+import com.vitorpamplona.quartz.nip47WalletConnect.rpc.GetBudgetMethod
+import com.vitorpamplona.quartz.nip47WalletConnect.rpc.GetBudgetSuccessResponse
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.GetInfoMethod
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.GetInfoSuccessResponse
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.IErrorResponseLike
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.ListTransactionsMethod
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.ListTransactionsSuccessResponse
+import com.vitorpamplona.quartz.nip47WalletConnect.rpc.LookupInvoiceMethod
+import com.vitorpamplona.quartz.nip47WalletConnect.rpc.LookupInvoiceSuccessResponse
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.MakeInvoiceMethod
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.MakeInvoiceSuccessResponse
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcErrorResponse
@@ -38,9 +42,13 @@ import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcMethod
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcTransaction
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayInvoiceErrorResponse
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayInvoiceMethod
+import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayInvoiceParams
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayInvoiceSuccessResponse
+import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayKeysendMethod
+import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayKeysendSuccessResponse
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Request
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Response
+import com.vitorpamplona.quartz.utils.Hex
 
 /**
  * One NIP-47 round-trip to one wallet: send [request] and wait for its decrypted answer
@@ -96,7 +104,28 @@ sealed interface NwcResult<out T> {
 
     /** The wallet does not offer the method. */
     data object NotSupported : NwcResult<Nothing>
+
+    /**
+     * For a payment: true when it may have gone through although nothing says so, because the
+     * wallet did not answer or its answer could not be read. Never pay again on one of these.
+     */
+    val isUnconfirmedPayment: Boolean get() = this is TimedOut || this is Unreadable || this is Unrecognized
 }
+
+/** What a wallet reports of a payment it made. */
+data class NwcPayment(
+    val preimage: String?,
+    val feesPaidMillisats: Long?,
+)
+
+/** Which transactions a history page asks for; null fields are not sent. */
+data class NwcHistoryQuery(
+    val type: String? = null,
+    val since: Long? = null,
+    val until: Long? = null,
+    /** Also the invoices nobody paid. */
+    val unpaid: Boolean = false,
+)
 
 /**
  * The NWC wallet operations behind the Wallet screen and `amy nwc`: balance, info, the
@@ -122,9 +151,10 @@ class NwcWalletService(
         wallet: Nip47WalletConnect.Nip47URINorm,
         offset: Int = 0,
         limit: Int = PAGE_SIZE,
+        query: NwcHistoryQuery = NwcHistoryQuery(),
     ): NwcResult<TransactionPage> {
         if (!mayListTransactions(transport.info(wallet))) return NwcResult.NotSupported
-        return request(wallet, transactionsRequest(offset, limit)) { parseTransactions(it, offset, limit) }
+        return request(wallet, transactionsRequest(offset, limit, query)) { parseTransactions(it, offset, limit) }
     }
 
     /** Pays [bolt11]; the value is the preimage when the wallet returned one. */
@@ -134,12 +164,52 @@ class NwcWalletService(
         metadata: Map<String, Any?>? = null,
     ): NwcResult<String?> = request(wallet, PayInvoiceMethod.create(bolt11, metadata), ::parsePayment)
 
+    /** [payInvoice] with the fee the wallet reports. [amountMillisats] only for an invoice that names no amount. */
+    suspend fun pay(
+        wallet: Nip47WalletConnect.Nip47URINorm,
+        bolt11: String,
+        amountMillisats: Long? = null,
+        metadata: Map<String, Any?>? = null,
+    ): NwcResult<NwcPayment> = request(wallet, PayInvoiceMethod(PayInvoiceParams(bolt11, amountMillisats, metadata)), ::parsePaymentDetails)
+
+    /** Pays a node directly, with no invoice (NWC-04). */
+    suspend fun keysend(
+        wallet: Nip47WalletConnect.Nip47URINorm,
+        keysend: PayKeysendMethod,
+    ): NwcResult<NwcPayment> {
+        if (transport.info(wallet)?.mayUseExtensionMethod(NwcMethod.PAY_KEYSEND) == false) return NwcResult.NotSupported
+        return request(wallet, keysend, ::parseKeysend)
+    }
+
+    /** The wallet's record of an invoice, named by the invoice or its payment hash. The value is null when it sent none. */
+    suspend fun lookup(
+        wallet: Nip47WalletConnect.Nip47URINorm,
+        invoiceOrHash: String,
+    ): NwcResult<NwcTransaction?> = request(wallet, lookupRequest(invoiceOrHash), ::parseLookup)
+
+    /** Everything `get_info` says. */
+    suspend fun info(wallet: Nip47WalletConnect.Nip47URINorm): NwcResult<GetInfoSuccessResponse.GetInfoResult?> = request(wallet, infoRequest(), ::parseInfo)
+
+    /** What the connection may still spend. */
+    suspend fun budget(wallet: Nip47WalletConnect.Nip47URINorm): NwcResult<GetBudgetSuccessResponse.GetBudgetResult?> = request(wallet, GetBudgetMethod.create(), ::parseBudget)
+
+    /** The capabilities the wallet publishes (kind 13194), or null when it published none. */
+    suspend fun capabilities(wallet: Nip47WalletConnect.Nip47URINorm): NwcInfoEvent? = transport.info(wallet)
+
     /** Asks the wallet for an invoice of [amountSats]; the value is null when it sent none. */
     suspend fun makeInvoice(
         wallet: Nip47WalletConnect.Nip47URINorm,
         amountSats: Long,
         description: String? = null,
     ): NwcResult<String?> = request(wallet, invoiceRequest(amountSats, description), ::parseInvoice)
+
+    /** [makeInvoice] with what else the wallet says of it: the payment hash and when it expires. */
+    suspend fun makeInvoiceDetails(
+        wallet: Nip47WalletConnect.Nip47URINorm,
+        amountSats: Long,
+        description: String? = null,
+        expirySeconds: Long? = null,
+    ): NwcResult<NwcTransaction?> = request(wallet, invoiceRequest(amountSats, description, expirySeconds), ::parseInvoiceDetails)
 
     private suspend inline fun <T> request(
         wallet: Nip47WalletConnect.Nip47URINorm,
@@ -182,12 +252,24 @@ class NwcWalletService(
         fun transactionsRequest(
             offset: Int,
             limit: Int = PAGE_SIZE,
-        ): Request = ListTransactionsMethod.create(limit = limit, offset = offset, unpaid = false)
+            query: NwcHistoryQuery = NwcHistoryQuery(),
+        ): Request =
+            ListTransactionsMethod.create(
+                from = query.since,
+                until = query.until,
+                limit = limit,
+                offset = offset,
+                unpaid = query.unpaid,
+                type = query.type,
+            )
+
+        fun lookupRequest(invoiceOrHash: String): Request = if (invoiceOrHash.length == 64 && Hex.isHex64(invoiceOrHash)) LookupInvoiceMethod.createByHash(invoiceOrHash.lowercase()) else LookupInvoiceMethod.createByInvoice(invoiceOrHash)
 
         fun invoiceRequest(
             amountSats: Long,
             description: String?,
-        ): Request = MakeInvoiceMethod.create(amount = amountSats * 1000L, description = description)
+            expirySeconds: Long? = null,
+        ): Request = MakeInvoiceMethod.create(amount = amountSats * 1000L, description = description, expiry = expirySeconds)
 
         /**
          * list_transactions lives in the NWC-05 extension. Only a wallet that publishes an
@@ -228,6 +310,18 @@ class NwcWalletService(
             val hasMore = if (total != null) offset + txs.size < total else txs.size >= limit
             return NwcResult.Ok(TransactionPage(txs, total, hasMore))
         }
+
+        fun parseInfo(response: Response?): NwcResult<GetInfoSuccessResponse.GetInfoResult?> = if (response is GetInfoSuccessResponse) NwcResult.Ok(response.result) else failure(response)
+
+        fun parseBudget(response: Response?): NwcResult<GetBudgetSuccessResponse.GetBudgetResult?> = if (response is GetBudgetSuccessResponse) NwcResult.Ok(response.result) else failure(response)
+
+        fun parseLookup(response: Response?): NwcResult<NwcTransaction?> = if (response is LookupInvoiceSuccessResponse) NwcResult.Ok(response.result) else failure(response)
+
+        fun parsePaymentDetails(response: Response?): NwcResult<NwcPayment> = if (response is PayInvoiceSuccessResponse) NwcResult.Ok(NwcPayment(response.result?.preimage, response.result?.fees_paid)) else failure(response)
+
+        fun parseKeysend(response: Response?): NwcResult<NwcPayment> = if (response is PayKeysendSuccessResponse) NwcResult.Ok(NwcPayment(response.result?.preimage, response.result?.fees_paid)) else failure(response)
+
+        fun parseInvoiceDetails(response: Response?): NwcResult<NwcTransaction?> = if (response is MakeInvoiceSuccessResponse) NwcResult.Ok(response.result) else failure(response)
 
         fun parsePayment(response: Response?): NwcResult<String?> = if (response is PayInvoiceSuccessResponse) NwcResult.Ok(response.result?.preimage) else failure(response)
 

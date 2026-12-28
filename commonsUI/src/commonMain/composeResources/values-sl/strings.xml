@@ -1063,6 +1063,10 @@
     <string name="nip46_signer_rotate_confirm_title">Ustvarim nov naslov?</string>
     <string name="nip46_signer_rotate_confirm_message">S tem ustvarite nov bunker naslov in prekinete povezavo z vsemi trenutno povezanimi aplikacijami. Nihče s starim naslovom – vključno s pošiljatelji neželene pošte – vas ne more več doseči. Svoje aplikacije znova povežite s skeniranjem nove kode.</string>
     <string name="nip46_signer_rotate_confirm_button">Generiraj</string>
+    <string name="nip46_signer_new_secret">Nova skrivnost za seznanitev</string>
+    <string name="nip46_signer_new_secret_confirm_title">Ustvarim novo skrivnost za seznanitev?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Tukaj prikazana povezava in koda se spremenita. Povezane aplikacije ostanejo povezane. Kopija stare povezave, ki je še ni uporabila nobena aplikacija, preneha delovati, pozabljena aplikacija pa se z njo ne more vrniti. Če želite prekiniti povezavo z vsemi aplikacijami, uporabite »%1$s«.</string>
+    <string name="nip46_signer_new_secret_done">Ustvarjena nova skrivnost za seznanitev</string>
     <string name="nip46_signer_cancel">Prekliči</string>
     <string name="nip46_signer_connect_label">Poveži aplikacijo</string>
     <string name="nip46_signer_connect_hint">prilepi nostrconnect:// povezavo</string>
@@ -2053,7 +2057,7 @@
     <string name="video_compression_hdr_message">Stisnjen HDR video je videti bled. Izberi Nestisnjeno, da obdržiš izvirne barve.</string>
     <string name="video_compression_not_smaller_title">Obdržan izvirni video</string>
     <string name="video_compression_not_smaller_message">S stiskanjem video ni postal manjši, zato se naloži izvirnik brez metapodatkov. Že tako je za svojo velikost kompakten.</string>
-    <string name="metadata_strip_failed_body">Ta oblika zapisa ne podpira odstranjevanja metapodatkov. Datoteka lahko vsebuje zasebne podatke, kot sta lokacija in podatki o napravi. Želite vseeno naložiti?</string>
+    <string name="metadata_strip_failed_body">Datoteka lahko vsebuje zasebne podatke, kot sta lokacija in podatki o napravi. Želite vseeno naložiti?</string>
     <string name="metadata_strip_failed_upload">Vseeno naloži</string>
     <string name="edit_draft">Uredi osnutek</string>
     <string name="login_with_qr_code">Vpiši se z QR kodo</string>

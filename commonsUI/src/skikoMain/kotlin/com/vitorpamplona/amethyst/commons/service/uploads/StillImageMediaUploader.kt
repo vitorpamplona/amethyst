@@ -29,6 +29,8 @@ import com.vitorpamplona.amethyst.commons.service.image.BlurhashWrapper
 import com.vitorpamplona.amethyst.commons.service.image.ThumbhashWrapper
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
+import com.vitorpamplona.amethyst.commons.service.uploads.metadata.ImageMetadataStripper
+import com.vitorpamplona.amethyst.commons.service.uploads.metadata.ImageStrip
 import com.vitorpamplona.amethyst.commons.service.uploads.video.VideoHdrInfo
 import com.vitorpamplona.amethyst.commons.service.uploads.video.VideoInfo
 import com.vitorpamplona.amethyst.commons.ui.uploads.uploadFailureText
@@ -51,7 +53,8 @@ import kotlin.random.Random
  * Uploads where Skia or the system re-encodes still pictures (iOS, the web): the shared
  * [ServerUploader] (Blossom with fallback servers, `/media`, the served-file check, mirrors, Buzz
  * workspaces, NIP-96), as Android and the desktop run it. Pictures are re-encoded by [transcoder],
- * which applies the quality slider and drops location and camera metadata.
+ * which applies the quality slider and drops location and camera metadata; the ones it can't write
+ * (GIF, WebP, AVIF) are cleaned by [ImageMetadataStripper].
  *
  * Videos and audio go through [videos] where there is one (the web): compressed, trimmed, or
  * rewritten without their metadata. Without one (iOS), or when it can't, they go up as they are:
@@ -113,7 +116,7 @@ class StillImageMediaUploader(
     /**
      * Reads [uri] and gets it ready to send: a still re-encoded when the slider or [stripMetadata]
      * asks for it. Null when the user declined to send a file whose metadata this platform cannot
-     * strip: a video or audio without [videos], or a picture it can't write again (HEIC in a browser, AVIF).
+     * strip: a video or audio without [videos], or a picture neither [transcoder] nor [ImageMetadataStripper] can clean.
      */
     private suspend fun prepare(
         uri: MediaUri,
@@ -154,9 +157,11 @@ class StillImageMediaUploader(
                 return Prepared(image.bytes, image.mimeType, DimensionTag(image.width, image.height), image.blurhash, image.thumbhash)
             }
         }
-        val stripped = if (stripMetadata && type.equals(WEBP, ignoreCase = true)) webpWithoutMetadata(bytes) else null
-        if (stripMetadata && stripped == null && mayHoldMetadata(type) && !onStrippingFailed()) return null
-        val sent = stripped ?: bytes
+        // A picture this can't write again is cleaned as it is.
+        val strip = if (stripMetadata && !transcoder.reencodes(type)) withContext(Dispatchers.Default) { ImageMetadataStripper.strip(bytes) } else null
+        val mayTell = strip is ImageStrip.Failed || (strip is ImageStrip.NotSupported && mayHoldMetadata(type))
+        if (mayTell && !onStrippingFailed()) return null
+        val sent = (strip as? ImageStrip.Stripped)?.bytes ?: bytes
         val described = if (type.startsWith("image")) withContext(Dispatchers.Default) { transcoder.describe(sent, type) } else null
         return Prepared(sent, type, described?.let { DimensionTag(it.width, it.height) }, described?.blurhash, described?.thumbhash)
     }
@@ -342,7 +347,7 @@ class StillImageMediaUploader(
         return MediaCompressorResult(written, image.mimeType, image.bytes.size.toLong())
     }
 
-    override fun canStripMetadata(mimeType: String?): Boolean = mimeType.equals(WEBP, ignoreCase = true) || !mayHoldMetadata(mimeType ?: OCTET_STREAM) || (videos != null && isPlayed(mimeType))
+    override fun canStripMetadata(mimeType: String?): Boolean = mimeType?.lowercase() in CLEANED_AS_THEY_ARE || !mayHoldMetadata(mimeType ?: OCTET_STREAM) || (videos != null && isPlayed(mimeType))
 
     override suspend fun stripMetadata(
         uri: MediaUri,
@@ -352,13 +357,15 @@ class StillImageMediaUploader(
             val source = pathOf(uri)
             if (source in clean) return uri
             // Never the original: its caller was told it would be clean (canStripMetadata).
-            return cleanResult(videos.strip(source) ?: error("The location and camera details of this file could not be removed")).uri
+            return cleanResult(videos.strip(source) ?: error(NOT_CLEANED)).uri
         }
-        if (mimeType.equals(WEBP, ignoreCase = true)) {
-            val bytes = files.read(pathOf(uri))
-            return webpWithoutMetadata(bytes)?.let { writeTemp(it, WEBP) } ?: uri
+        if (!transcoder.reencodes(mimeType)) {
+            return when (val strip = withContext(Dispatchers.Default) { ImageMetadataStripper.strip(files.read(pathOf(uri))) }) {
+                is ImageStrip.Stripped -> writeTemp(strip.bytes, mimeType ?: mimeType(uri) ?: OCTET_STREAM)
+                ImageStrip.Clean -> uri
+                else -> if (mimeType?.lowercase() in CLEANED_AS_THEY_ARE) error(NOT_CLEANED) else uri
+            }
         }
-        if (!transcoder.reencodes(mimeType)) return uri
         val image =
             withContext(Dispatchers.Default) {
                 transcoder.reencode(files.read(pathOf(uri)), mimeType, null, LOSSLESS_ENOUGH)
@@ -451,7 +458,6 @@ class StillImageMediaUploader(
 
     companion object {
         private const val TAG = "StillImageMediaUploader"
-        private const val WEBP = "image/webp"
         private const val JPEG = "image/jpeg"
 
         // The frame a video's preview hashes are read from: they hold a few colors.
@@ -460,6 +466,10 @@ class StillImageMediaUploader(
         // The upload's own part of the bar starts at COMPRESSING_END, as on the desktop.
         private const val COMPRESSING_START = 0.02
         private const val COMPRESSING_END = 0.2
+        private const val NOT_CLEANED = "The location and camera details of this file could not be removed"
+
+        /** What [ImageMetadataStripper] cleans where it can't be re-encoded. */
+        private val CLEANED_AS_THEY_ARE = setOf("image/webp", "image/gif", "image/heic", "image/heif", "image/avif")
         private val WITHOUT_LOCATION = setOf("image/gif", "image/svg+xml")
         private const val OCTET_STREAM = "application/octet-stream"
 

@@ -23,10 +23,13 @@ package com.vitorpamplona.amethyst.commons.chats.geohashChat
 import com.vitorpamplona.amethyst.commons.model.GeohashChatIdentityState
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip13Pow.miner.PoWMiner
+import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -96,3 +99,14 @@ suspend fun <T : Event> mineGeohashChatPost(
         }
     return GeohashChatPost(signer, mined)
 }
+
+/**
+ * A location-chat reaction under the per-cell key: a kind 7 on [target], or the NIP-09 deletion of
+ * [mine], the reactions that key already sent with the same [reaction], when there are any (the app's
+ * tap toggles). The caller signs it with the cell's key and sends it to the cell's relays.
+ */
+fun geohashReactionTemplate(
+    target: EventHintBundle<Event>,
+    reaction: String,
+    mine: List<Event>,
+): EventTemplate<out Event> = if (mine.isNotEmpty()) DeletionRequestEvent.build(mine) else ReactionEvent.build(reaction, target)

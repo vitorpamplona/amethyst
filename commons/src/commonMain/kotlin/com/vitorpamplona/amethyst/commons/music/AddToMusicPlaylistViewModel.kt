@@ -27,6 +27,7 @@ import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
+import com.vitorpamplona.amethyst.commons.music.actions.MusicPlaylistTemplates
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.experimental.music.playlist.MusicPlaylistEvent
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -131,7 +132,7 @@ class AddToMusicPlaylistViewModel : ViewModel() {
 
     /**
      * Toggle membership: if the playlist already contains the track, drop it; otherwise append
-     * to the end. Uses [MusicPlaylistEvent.addTrack] / [MusicPlaylistEvent.removeTrack] so every
+     * to the end. Uses [MusicPlaylistTemplates.addTrack] / [MusicPlaylistTemplates.removeTrack] so every
      * non-`a` tag the original event carried (custom `t` tags, description, image, etc) is
      * preserved. Returns false if no track was supplied or the playlist isn't in cache.
      */
@@ -145,9 +146,9 @@ class AddToMusicPlaylistViewModel : ViewModel() {
 
                 val template =
                     if (existing.trackAddresses().any { it == targetTrack }) {
-                        MusicPlaylistEvent.removeTrack(existing, targetTrack)
+                        MusicPlaylistTemplates.removeTrack(existing, targetTrack)
                     } else {
-                        MusicPlaylistEvent.addTrack(existing, targetTrack)
+                        MusicPlaylistTemplates.addTrack(existing, targetTrack)
                     }
 
                 account.signAndComputeBroadcast(template)
@@ -169,10 +170,7 @@ class AddToMusicPlaylistViewModel : ViewModel() {
             try {
                 val event =
                     account.signAndComputeBroadcast(
-                        MusicPlaylistEvent.build(
-                            title = title.trim(),
-                            tracks = listOf(targetTrack),
-                        ),
+                        MusicPlaylistTemplates.playlist(MusicPlaylistTemplates.Playlist(title = title, tracks = listOf(targetTrack))),
                     )
                 rescan()
                 event.address()

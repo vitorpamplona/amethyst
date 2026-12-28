@@ -97,6 +97,31 @@ object FrontPageParams {
      */
     const val PLACE = "place"
 
+    /**
+     * Whether [values] mean something as the Observer's param [name]. One that doesn't would stop
+     * every device from printing (an unknown name) or be read as a choice nobody made.
+     */
+    fun accepts(
+        name: String,
+        values: List<String>,
+    ): Boolean {
+        val probe = ScheduledTask().withParam(name, values)
+        return when (name) {
+            ObserverParams.MODEL -> values.size == 1 && ObserverParams.model(probe) != null
+
+            // Only the end of a key, never the key: a runner reads this param.
+            ObserverParams.KEY -> values.size in 1..2 && ObserverParams.keyChoice(probe) != null && values.getOrNull(1).orEmpty().length <= ObserverParams.KEY_SUFFIX_LENGTH
+
+            EFFORT -> values.size == 1 && effort(probe) != WritingEffort.STANDARD
+
+            PUBLISH -> values.size == 1 && values[0] in setOf(PUBLISH_YES, PUBLISH_NO)
+
+            PLACE -> values.size in 3..4 && ObserverWeather.place(probe) != null
+
+            else -> false
+        }
+    }
+
     /** The params of [task] this app doesn't understand, in order, each once. */
     fun unknownParams(task: ScheduledTask): List<String> = ObserverParams.unknownParams(task).filter { it != EFFORT && it != PUBLISH && it != PLACE }
 

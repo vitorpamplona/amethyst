@@ -31,12 +31,15 @@ import kotlinx.coroutines.job
 import java.io.BufferedInputStream
 import java.io.BufferedReader
 import java.io.File
+import java.io.Writer
 import java.nio.file.Files
+import java.nio.file.OpenOption
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.PosixFileAttributeView
 import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 
 /**
  * Events as NDJSON, one per line: a file, gzipped or not, or `-` for stdin. [open] reads it to the
@@ -121,31 +124,58 @@ class EventsFile private constructor(
             )
 
         /**
-         * Writes every event of [store] to [target]. A file is replaced only once the whole of it is
+         * Writes the events of [store] that [filters] match to [target], gzipped when it ends in `.gz`. A file is replaced only once the whole of it is
          * written, and keeps its permissions; through a link, the file it points to. Anything else (a
          * fifo, `/dev/null`, `>(gzip)`) is written to as it is.
          */
         suspend fun export(
             store: IEventStore,
             target: File,
+            filters: List<Filter> = listOf(Filter()),
         ): Long {
+            val gzip = target.name.endsWith(".gz")
             if (target.isDirectory) throw BadArgs("$target is a directory")
             val path = target.absoluteFile.toPath()
             val exists = Files.exists(path)
             if (Files.isSymbolicLink(path) && !exists) throw BadArgs("$target is a link to a file that does not exist")
-            if (exists && !Files.isRegularFile(path)) return Files.newBufferedWriter(path, StandardOpenOption.WRITE).use { NdjsonImportExport.export(store, it) }
+            if (exists && !Files.isRegularFile(path)) return writer(path, gzip, StandardOpenOption.WRITE).use { write(store, filters, it) }
             val file = if (exists) path.toRealPath() else path
             val folder = file.parent
             if (folder == null || !Files.isDirectory(folder)) throw BadArgs("no such directory: $folder")
             val temp = Files.createTempFile(folder, ".${file.fileName}.", ".tmp")
             try {
-                val count = Files.newBufferedWriter(temp).use { NdjsonImportExport.export(store, it) }
+                val count = writer(temp, gzip).use { write(store, filters, it) }
                 if (exists) copyPermissions(file, temp)
                 Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING)
                 return count
             } finally {
                 val _ = Files.deleteIfExists(temp)
             }
+        }
+
+        private fun writer(
+            path: Path,
+            gzip: Boolean,
+            vararg options: OpenOption,
+        ): Writer {
+            val out = Files.newOutputStream(path, *options)
+            return (if (gzip) GZIPOutputStream(out, BUFFER) else out).bufferedWriter()
+        }
+
+        private suspend fun write(
+            store: IEventStore,
+            filters: List<Filter>,
+            out: Appendable,
+        ): Long {
+            var count = 0L
+            val line = StringBuilder()
+            store.rawQuery(filters) { event ->
+                line.clear()
+                event.appendJsonObjectTo(line)
+                out.append(line).append('\n')
+                count++
+            }
+            return count
         }
 
         private fun copyPermissions(
@@ -157,13 +187,16 @@ class EventsFile private constructor(
             val _ = Files.setPosixFilePermissions(to, existing.readAttributes().permissions())
         }
 
-        /** Writes every event of [store] to stdout, as bare events, until its reader leaves. Returns how many. */
-        suspend fun exportToStdout(store: IEventStore): Long {
+        /** The same to stdout, as bare events, until its reader leaves. Returns how many. */
+        suspend fun exportToStdout(
+            store: IEventStore,
+            filters: List<Filter> = listOf(Filter()),
+        ): Long {
             var count = 0L
             val _ =
                 Output.whileOpen {
                     val running = currentCoroutineContext().job
-                    store.query<Event>(Filter()) { event ->
+                    store.query<Event>(filters) { event ->
                         running.ensureActive()
                         Output.bare(event)
                         if (!Output.isClosed) count++

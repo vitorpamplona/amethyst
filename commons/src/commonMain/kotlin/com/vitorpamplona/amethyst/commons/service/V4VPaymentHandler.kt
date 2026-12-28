@@ -33,13 +33,10 @@ import com.vitorpamplona.amethyst.commons.notices.V4VNotice
 import com.vitorpamplona.amethyst.commons.notices.nwcFailure
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
 import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
+import com.vitorpamplona.amethyst.commons.service.zaps.V4VPlanner
 import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
 import com.vitorpamplona.amethyst.commons.util.IO
-import com.vitorpamplona.quartz.nip01Core.core.toHexKey
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcMethod
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayKeysendMethod
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Response
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.TlvRecord
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlForm
 import com.vitorpamplona.quartz.podcasts.PodcastBoostagram
@@ -137,44 +134,19 @@ class V4VPaymentHandler(
         onProgress(1f)
     }
 
-    /**
-     * `pay_keysend` lives in the NWC-04 extension. Only a wallet whose info event publishes an
-     * `extensions` tag without 04 (and doesn't list `pay_keysend` in its content) is skipped;
-     * a legacy wallet, or one whose info is unknown, is still asked, as before extensions
-     * existed. See [com.vitorpamplona.quartz.nip47WalletConnect.events.NwcInfoEvent.mayUseExtensionMethod].
-     */
     private suspend fun defaultWalletMayKeysend(): Boolean {
         val walletUri = account.nip47SignerState.defaultWalletUri.value ?: return true
         val info = withTimeoutOrNull(NwcSignerState.NIP44_NEGOTIATION_WAIT_MS) { account.nwcInfoCache.currentOrFetch(walletUri) }
-        return info?.mayUseExtensionMethod(NwcMethod.PAY_KEYSEND) != false
+        return V4VPlanner.mayKeysend(info)
     }
-
-    /** Hex-encodes a TLV value string as NIP-47 `pay_keysend` requires (UTF-8 bytes → hex). */
-    private suspend fun hexTlv(value: String): String = value.encodeToByteArray().toHexKey()
 
     private suspend fun payNodeSharesViaKeysend(
         shares: List<PodcastValueShare>,
         boostagram: PodcastBoostagram,
         onError: (UserNotice) -> Unit,
     ) {
-        val metadataTlv = TlvRecord(PodcastValue.PODCAST_TLV_RECORD, hexTlv(boostagram.toJson()))
-
         shares.forEach { share ->
-            val pubkey = share.recipient.address ?: return@forEach
-
-            val tlvRecords = mutableListOf(metadataTlv)
-            val customType = share.recipient.customKey?.toLongOrNull()
-            val customValue = share.recipient.customValue
-            if (customType != null && customValue != null) {
-                tlvRecords.add(TlvRecord(customType, hexTlv(customValue)))
-            }
-
-            val request =
-                PayKeysendMethod.create(
-                    amount = share.amountMilliSats,
-                    pubkey = pubkey,
-                    tlvRecords = tlvRecords,
-                )
+            val request = V4VPlanner.keysend(share, boostagram) ?: return@forEach
 
             account.zaps.sendNwcRequest(
                 request = request,

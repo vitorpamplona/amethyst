@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.claudecode
 import com.vitorpamplona.agents.HostTool
 import com.vitorpamplona.agents.HostToolResult
 import com.vitorpamplona.agents.HostToolServer
+import com.vitorpamplona.amethyst.commons.nip34Git.state.GitRefNames
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -351,13 +352,7 @@ class RepositoryToolServer(
             "When the user asks you to close or review a pull request, run CI, publish a release or tag, delete a branch, or create a " +
                 "repository, call the $NAME tools: the app asks them and does it once they approve. Never unasked, and never with a command."
 
-        private val BRANCH = Regex("[A-Za-z0-9_][A-Za-z0-9_./+-]*")
-
         /** [name] as a branch or tag that is safe in a URL and on a command line; others are left to the user. */
-        internal fun refName(name: String): String {
-            val short = name.removePrefix("refs/heads/").removePrefix("refs/tags/")
-            val ok = BRANCH.matches(short) && ".." !in short && "//" !in short && !short.endsWith("/") && !short.endsWith(".") && !short.endsWith(".lock") && "/." !in short
-            return if (ok) short else throw ActionRefused("$name is not a branch or tag name this tool takes.")
-        }
+        internal fun refName(name: String): String = GitRefNames.shortOrNull(name) ?: throw ActionRefused("$name is not a branch or tag name this tool takes.")
     }
 }

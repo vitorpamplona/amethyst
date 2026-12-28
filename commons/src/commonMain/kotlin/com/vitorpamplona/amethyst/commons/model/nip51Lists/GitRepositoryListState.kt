@@ -25,14 +25,16 @@ import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
+import com.vitorpamplona.amethyst.commons.nip34Git.follow.GitRepositoryFollows
+import com.vitorpamplona.amethyst.commons.nip34Git.repository.repositoryRelays
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.throttleLatest
 import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.gitRepositoryList.GitRepositoryListEvent
-import com.vitorpamplona.quartz.nip51Lists.remove
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -77,19 +79,40 @@ class GitRepositoryListState(
             .flowOn(Dispatchers.IO)
             .stateIn(scope, SharingStarted.Eagerly, emptySet())
 
-    /** The private section's repositories (decrypted with the user's own key): where private repositories are followed. */
+    /** The private section's repositories (decrypted with the user's own key) and the relays each was saved with. */
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-    val privateRepositoryAddressSet: StateFlow<Set<Address>> =
+    private val privateRepositoryHints: StateFlow<Map<Address, Set<NormalizedRelayUrl>>> =
         getListFlow()
             .throttleLatest(100)
-            .mapLatest { state -> privateAddresses(state.note) }
+            .mapLatest { state -> privateHints(state.note) }
             .flowOn(Dispatchers.IO)
+            .stateIn(scope, SharingStarted.Eagerly, emptyMap())
+
+    /**
+     * Where private repositories are followed. Read off [privateRepositoryHints], so whoever sees an
+     * address here already finds its [privatelyFollowedRelays].
+     */
+    val privateRepositoryAddressSet: StateFlow<Set<Address>> =
+        privateRepositoryHints
+            .map { it.keys }
             .stateIn(scope, SharingStarted.Eagerly, emptySet())
 
-    private suspend fun privateAddresses(note: Note): Set<Address> =
+    private suspend fun privateHints(note: Note): Map<Address, Set<NormalizedRelayUrl>> =
         (note.event as? GitRepositoryListEvent)?.let { list ->
-            runCatching { list.privateRepositories(signer) }.getOrNull()?.map { it.address }?.toSet()
-        } ?: emptySet()
+            runCatching { list.privateRepositories(signer) }.getOrNull()?.groupBy({ it.address }, { it.relayHint })?.mapValues { (_, hints) -> hints.filterNotNull().toSet() }
+        } ?: emptyMap()
+
+    /**
+     * The only relays that may be asked about [address] when it is followed privately: the one it was
+     * saved with and those its announcement names, once loaded. Null when it is followed publicly or
+     * not at all.
+     */
+    fun privatelyFollowedRelays(address: Address): Set<NormalizedRelayUrl>? {
+        if (address.kind != GitRepositoryEvent.KIND) return null
+        val hints = privateRepositoryHints.value[address] ?: return null
+        if (address in publicRepositoryAddressSet.value) return null
+        return hints + (cache.getOrCreateAddressableNote(address).event as? GitRepositoryEvent)?.repositoryRelays().orEmpty()
+    }
 
     /** Every followed repository, public and private: what the star and the dashboard show. */
     val repositoryAddressSet: StateFlow<Set<Address>> =
@@ -103,29 +126,20 @@ class GitRepositoryListState(
      * private repository (GRASP-08), whose coordinate must not appear in public tags, else publicly.
      */
     suspend fun addRepository(note: AddressableNote): GitRepositoryListEvent {
-        val list = getList()
-        val bookmark = AddressBookmark(note.address, note.relayHintUrl())
-        val private = (note.event as? GitRepositoryEvent)?.isPrivate() == true
-        return if (list == null) {
-            if (private) {
-                GitRepositoryListEvent.create(privateRepositories = listOf(bookmark), signer = signer)
-            } else {
-                GitRepositoryListEvent.create(publicRepositories = listOf(bookmark), signer = signer)
-            }
-        } else {
-            GitRepositoryListEvent.add(earlierVersion = list, repository = bookmark, isPrivate = private, signer = signer)
-        }
+        // A private repository is only ever read from the relay saved with it: one of its own.
+        val privateRelays = note.privateGitRelays()
+        val hint = if (privateRelays != null) privateRelays.firstOrNull() else note.relayHintUrl()
+        return GitRepositoryFollows.follow(getList(), AddressBookmark(note.address, hint), privateRelays != null, signer)
     }
 
     /** Removes [note]'s address from the list: from the private section too when it is followed there. */
     suspend fun removeRepository(note: AddressableNote): GitRepositoryListEvent? {
         val list = getList() ?: return null
-        if (note.address in privateRepositoryAddressSet.value) {
-            return GitRepositoryListEvent.remove(list, AddressBookmark(note.address, note.relayHintUrl()), signer)
-        }
-        val idTag = AddressBookmark(note.address, note.relayHintUrl()).toTagIdOnly()
-        val newTags = list.tags.remove(idTag)
-        if (newTags.size == list.tags.size) return null
-        return GitRepositoryListEvent.resign(content = list.content, tags = newTags, signer = signer)
+        val bookmark = AddressBookmark(note.address, note.relayHintUrl())
+        // Not known as followed at all: it may be in the private section the signer didn't let us read.
+        val followedPrivately =
+            note.address in privateRepositoryAddressSet.value ||
+                (list.publicRepositories().none { it.address == note.address } && list.privateTagsForEdit(signer).any { AddressBookmark.parse(it)?.address == note.address })
+        return GitRepositoryFollows.unfollow(list, bookmark, followedPrivately, signer)
     }
 }

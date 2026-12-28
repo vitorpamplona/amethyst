@@ -70,6 +70,22 @@ fun Account.relaysIn(list: MyRelayList): List<NormalizedRelayUrl> =
         MyRelayList.TRUSTED -> trustedRelayList.flow.value.toList()
     }
 
+/**
+ * [relaysIn] for an edit that saves the whole list. Throws when the signer can't read the list's
+ * private relays, which [relaysIn] shows as if they weren't there.
+ */
+suspend fun Account.listedRelaysIn(list: MyRelayList): List<NormalizedRelayUrl> =
+    when (list) {
+        MyRelayList.OUTBOX, MyRelayList.INBOX, MyRelayList.DM_INBOX -> relaysIn(list)
+        MyRelayList.SEARCH -> searchRelayList.listedRelays().toList()
+        MyRelayList.RELAY_FEEDS -> favoriteRelayList.listedRelays().toList()
+        MyRelayList.INDEXER -> indexerRelayList.listedRelays().toList()
+        MyRelayList.BROADCAST -> broadcastRelayList.listedRelays().toList()
+        MyRelayList.PRIVATE_HOME -> privateStorageRelayList.listedRelays().toList()
+        MyRelayList.PROXY -> proxyRelayList.listedRelays().toList()
+        MyRelayList.TRUSTED -> trustedRelayList.listedRelays().toList()
+    }
+
 /** Every list of [MyRelayList] that already holds [relay]. */
 fun Account.listsContaining(relay: NormalizedRelayUrl): Set<MyRelayList> = MyRelayList.entries.filterTo(mutableSetOf()) { relay in relaysIn(it) }
 
@@ -77,7 +93,7 @@ fun Account.listsContaining(relay: NormalizedRelayUrl): Set<MyRelayList> = MyRel
  * Appends [relay] to [list] and publishes the list through the same save its settings screen uses,
  * so the side effects (republishing account events to new outboxes, key packages to new key
  * package relays) match. Does nothing when the relay is already there or [list] does not
- * [MyRelayList.accepts] it.
+ * [MyRelayList.accepts] it. Throws when the signer can't read the list's private relays.
  */
 suspend fun Account.addRelayTo(
     list: MyRelayList,
@@ -99,7 +115,7 @@ suspend fun Account.addRelayTo(
         else -> {}
     }
 
-    val current = relaysIn(list)
+    val current = listedRelaysIn(list)
     if (relay in current) return
     val updated = current + relay
 

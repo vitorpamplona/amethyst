@@ -1083,6 +1083,10 @@
     <string name="nip46_signer_rotate_confirm_title">Generate a new address?</string>
     <string name="nip46_signer_rotate_confirm_message">This mints a fresh bunker address and disconnects every app currently connected. Anyone who has the old address — a spammer included — can no longer reach you. Reconnect your own apps by scanning the new code.</string>
     <string name="nip46_signer_rotate_confirm_button">Generate</string>
+    <string name="nip46_signer_new_secret">New pairing secret</string>
+    <string name="nip46_signer_new_secret_confirm_title">Generate a new pairing secret?</string>
+    <string name="nip46_signer_new_secret_confirm_message">The link and code shown here change. Connected apps stay connected. A copy of the old link that no app has used yet stops working, and an app you forgot can't come back with it. To disconnect every app instead, use “%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Generated a new pairing secret</string>
     <string name="nip46_signer_cancel">Cancel</string>
     <string name="nip46_signer_connect_label">Connect an app</string>
     <string name="nip46_signer_connect_hint">Paste a nostrconnect:// link</string>
@@ -2537,7 +2541,7 @@
     <string name="upload_other_server_title">Uploaded to a different server</string>
     <string name="upload_other_server_message">%1$s refused the file, so it went to %2$s instead.</string>
     <string name="upload_other_server_message_with_reason">%1$s refused the file, so it went to %2$s instead. The reason given: %3$s</string>
-    <string name="metadata_strip_failed_body">This file format does not support metadata stripping. Private information such as location and device info may be included. Upload anyway?</string>
+    <string name="metadata_strip_failed_body">Private information such as location and device info may be included. Upload anyway?</string>
     <string name="metadata_strip_failed_upload">Upload anyway</string>
     <string name="edit_draft">Edit draft</string>
     <string name="login_with_qr_code">Login with QR Code</string>

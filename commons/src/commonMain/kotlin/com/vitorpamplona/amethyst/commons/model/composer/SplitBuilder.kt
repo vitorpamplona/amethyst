@@ -52,6 +52,49 @@ class SplitBuilder<T> {
         return items.lastIndex
     }
 
+    /** The share the composer gave its own author without being asked, which an anonymous post must not name. */
+    private var ownDefault: SplitItem<T>? = null
+
+    /**
+     * What a quote or a fork starts with: [authorShare] to [author], the rest to [me]. Whoever was
+     * added by hand before stays.
+     */
+    fun addDefaults(
+        author: T,
+        authorShare: Float,
+        me: T,
+    ) {
+        if (items.none { it.key == author }) addItem(author)
+        if (items.none { it.key == me }) ownDefault = addItem(me).let { items[it] }
+        updatePercentage(items.indexOfFirst { it.key == author }, authorShare)
+    }
+
+    /** [me]'s share, back from a draft that doesn't tell who added it, is the default one. */
+    fun assumeDefault(me: T) {
+        ownDefault = items.firstOrNull { it.key == me }?.takeIf { items.size > 1 }
+    }
+
+    /** Takes the default share of [addDefaults] away and gives it to the others; one added by hand stays. */
+    fun withdrawOwnDefault() {
+        val mine = ownDefault ?: return
+        if (mine !in items) return
+        items = items - mine
+        val rest = items.sumOf { it.percentage.toDouble() }.toFloat()
+        if (rest > 0f) {
+            items.forEach { it.percentage /= rest }
+        } else if (items.isNotEmpty()) {
+            forceEqualSplit()
+        }
+    }
+
+    /** Undoes [withdrawOwnDefault]. */
+    fun restoreOwnDefault() {
+        val mine = ownDefault ?: return
+        if (items.any { it.key == mine.key }) return
+        items.forEach { it.percentage *= 1f - mine.percentage }
+        items = items + mine
+    }
+
     fun equalSplit() = 1f / items.size
 
     fun isEqualSplit(): Boolean {

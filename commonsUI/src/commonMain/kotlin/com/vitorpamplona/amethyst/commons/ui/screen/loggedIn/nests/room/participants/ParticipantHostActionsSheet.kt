@@ -92,11 +92,9 @@ import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.NestViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.RoomSpeakerCatalog
-import com.vitorpamplona.quartz.experimental.nests.admin.AdminCommandEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
-import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.tags.ROLE
 import kotlinx.coroutines.CancellationException
@@ -196,14 +194,13 @@ internal fun ParticipantHostActionsSheet(
                 confirmLabel = stringRes(Res.string.nest_confirm_kick_confirm),
                 onConfirm = {
                     openDialog = null
-                    val roomATag = ATag(event.kind, event.pubKey, event.dTag(), null)
                     // Two-step kick mirroring nostrnests' ProfileCard.tsx:
                     //   1. ephemeral kind-4312 ["action","kick"] kicks the
                     //      user off the audio plane
                     //   2. re-published kind-30312 with the target's p-tag
                     //      dropped removes them from the participant grid
                     //      so future presence events don't re-render them
-                    broadcast(accountViewModel, AdminCommandEvent.kick(roomATag, target))
+                    broadcast(accountViewModel, RoomParticipantActions.kick(event, target))
                     broadcast(accountViewModel, RoomParticipantActions.removeParticipant(event, target))
                     onDismiss()
                 },
@@ -218,8 +215,7 @@ internal fun ParticipantHostActionsSheet(
                 confirmLabel = stringRes(Res.string.nest_confirm_force_mute_confirm),
                 onConfirm = {
                     openDialog = null
-                    val roomATag = ATag(event.kind, event.pubKey, event.dTag(), null)
-                    broadcast(accountViewModel, AdminCommandEvent.forceMute(roomATag, target))
+                    broadcast(accountViewModel, RoomParticipantActions.forceMute(event, target))
                     onDismiss()
                 },
                 onDismiss = { openDialog = null },

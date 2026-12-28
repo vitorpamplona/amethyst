@@ -24,7 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.Account
-import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.composer.EditedEvent
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.music.actions.MusicTrackTemplates
 import com.vitorpamplona.amethyst.commons.music.musicFormatTagFor
@@ -123,15 +123,10 @@ class NewMusicTrackViewModel : ViewModel() {
     val mediaQualitySlider = mutableStateOf(CompressorQuality.defaultSliderPosition)
     val stripMetadata = mutableStateOf(true)
 
-    /** Stable d-tag for the addressable: null = create-new, non-null = edit-existing. */
-    private var dTag: String? = null
+    private val edited = EditedEvent({ it as? MusicTrackEvent })
 
-    /** The loaded event in edit mode; needed for `edit()` + NIP-09 deletion. */
-    private var loadedEvent: MusicTrackEvent? = null
-
-    /** Only `true` once an existing event has been resolved from cache. */
     val isEditing: Boolean
-        get() = loadedEvent != null
+        get() = edited.isEditing
 
     fun init(
         accountViewModel: AccountViewModel,
@@ -143,11 +138,8 @@ class NewMusicTrackViewModel : ViewModel() {
         this.stripMetadata.value = account.settings.stripLocationOnUpload
 
         if (editDTag != null) {
-            val existingAddress = Address(MusicTrackEvent.KIND, account.userProfile().pubkeyHex, editDTag)
-            val existingNote = LocalCache.addressables.get(existingAddress)
-            (existingNote?.event as? MusicTrackEvent)?.let { existing ->
-                dTag = editDTag
-                loadedEvent = existing
+            // Not here to load: the form stays an edit that can't be saved, or it would publish a second one.
+            edited.open(Address(MusicTrackEvent.KIND, account.userProfile().pubkeyHex, editDTag))?.let { existing ->
                 title.value = existing.title().orEmpty()
                 artist.value = existing.artist().orEmpty()
                 audioUrl.value = existing.url().orEmpty()
@@ -156,7 +148,6 @@ class NewMusicTrackViewModel : ViewModel() {
                 durationSeconds.value = existing.duration()?.toString().orEmpty()
                 description.value = existing.content
             }
-            // If the lookup fails, dTag stays null and the screen renders as create-mode.
         }
     }
 
@@ -212,7 +203,8 @@ class NewMusicTrackViewModel : ViewModel() {
      * picked file ready to upload, or a non-blank URL in the text field.
      */
     fun isValid(): Boolean =
-        title.value.isNotBlank() &&
+        !edited.isMissing &&
+            title.value.isNotBlank() &&
             artist.value.isNotBlank() &&
             (audioMedia.value != null || audioUrl.value.isNotBlank())
 
@@ -256,7 +248,7 @@ class NewMusicTrackViewModel : ViewModel() {
                 server = server,
                 quality = CompressorQuality.fromSlider(mediaQualitySlider.value),
                 stripMetadata = stripMetadata.value,
-                loadedEvent = loadedEvent,
+                loadedEvent = edited.newest(),
                 uploader = accountViewModel.mediaUploader,
             )
 
@@ -432,7 +424,7 @@ class NewMusicTrackViewModel : ViewModel() {
     }
 
     suspend fun deleteLoaded(): Boolean {
-        val target = loadedEvent ?: return false
+        val target = edited.newest() ?: return false
         account.delete(target, emptySet())
         return true
     }

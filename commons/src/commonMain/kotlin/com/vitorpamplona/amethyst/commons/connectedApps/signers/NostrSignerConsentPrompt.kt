@@ -33,6 +33,11 @@ sealed interface AppConnectResult {
     /** The user accepted and chose a trust level. */
     data class Connected(
         val policy: AppSignerPolicy,
+        /**
+         * Whether the operations a `nostrconnect://` offer declares are allowed for good, as when the
+         * user read them in the dialog. False when nobody did (`amy bunker connect --trust`).
+         */
+        val grantsRequestedOps: Boolean = true,
     ) : AppConnectResult
 
     /** The user chose to block this app permanently. */

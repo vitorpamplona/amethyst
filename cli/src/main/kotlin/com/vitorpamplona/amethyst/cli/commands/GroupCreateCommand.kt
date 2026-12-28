@@ -21,16 +21,20 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.crypto.random.RandomInstance
+import com.vitorpamplona.marmot.OutboundGroupEvent
 import com.vitorpamplona.marmot.appComponents.GroupProfileV1
 import com.vitorpamplona.marmot.appComponents.MessageRetentionV1
 import com.vitorpamplona.marmot.mip01Groups.MarmotGroupData
 import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
+import kotlinx.coroutines.CancellationException
+import java.io.File
 
 object GroupCreateCommand {
     suspend fun run(
@@ -39,7 +43,12 @@ object GroupCreateCommand {
     ): Int {
         val args = Args(rest)
         val name = args.flag("name", "")!!
+        val description = args.flag("description", "")!!
         val legacy = args.bool("legacy")
+        val imagePath = args.flag("image")
+        val server = BlossomArgs.server(args)
+        val withMedia = args.bool("media")
+        val invite = args.listFlag("invite")
         // Disappearing messages (`marmot.group.message-retention.v1`, 0x8005).
         // Fixed at creation: promoting a component to required later needs its
         // state installed first, which is a second commit this command does not
@@ -66,6 +75,11 @@ object GroupCreateCommand {
                     ?: return Output.error("bad_args", "--ciphersuite must be one ciphersuite id, such as 0x0020")
             }
         args.rejectUnknown()
+        val image = imagePath?.let { File(it) }
+        if (image != null && !image.isFile) return Output.error("bad_args", "no such file: $imagePath")
+        if (image != null && server == null) return Output.error("bad_args", "--image needs --server URL: nobody could download the avatar otherwise")
+        if (image == null && server != null) return Output.error("bad_args", "--server is where --image is uploaded; give both")
+        if (legacy && withMedia) return Output.error("bad_args", "a --legacy group has no media policy")
         if (legacy && requested != null && requested != MlsCiphersuite.DEFAULT) return Output.error("bad_args", "a --legacy group runs only 0x0001")
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -97,6 +111,10 @@ object GroupCreateCommand {
             if (ciphersuite.id !in ctx.marmot.supportedCiphersuites) {
                 return Output.error("bad_args", "ciphersuite ${ciphersuite.code} is not turned on: set ${Context.CIPHERSUITES_ENV}")
             }
+            // Everything that can fail on its input is checked before the group exists.
+            val invitees = invite.map { ctx.requireUserHex(it) }.distinct()
+            val policy = if (withMedia) MarmotMediaCommands.accountPolicy(ctx) ?: return Output.error("no_endpoint", "you have no Blossom server a media policy can name") else null
+            val profile = if (name.isEmpty() && description.isEmpty()) null else GroupProfileV1(name, description)
             val gid = RandomInstance.bytes(32).toHexKey()
             val outboxUrls = ctx.outboxRelays().map { it.url }
 
@@ -120,6 +138,7 @@ object GroupCreateCommand {
                             creatorPubKey = ctx.identity.pubKeyHex,
                             outboxRelays = outboxUrls,
                             name = name,
+                            description = description,
                         ).let {
                             if (disappearingSecs == null) {
                                 it
@@ -138,16 +157,44 @@ object GroupCreateCommand {
                 val devices = ctx.marmotDevices
                 if (devices != null && disappearingSecs == null) {
                     // Device groups on: the chat starts with this account's linked devices in it.
-                    devices.createChat(gid, outboxUrls, if (name.isEmpty()) null else GroupProfileV1(name, ""), ciphersuite = ciphersuite)
+                    devices.createChat(gid, outboxUrls, profile, ciphersuite = ciphersuite)
                 } else {
                     ctx.marmot.createCurrentProfileGroup(
                         nostrGroupId = gid,
                         relays = outboxUrls,
-                        profile = if (name.isEmpty()) null else GroupProfileV1(name, ""),
+                        profile = profile,
                         retention = disappearingSecs?.let { MessageRetentionV1(it) },
                         ciphersuite = ciphersuite,
                     )
                 }
+            }
+
+            // Commits its creator makes while alone in it: joiners learn them from the Welcome.
+            val extras = mutableMapOf<String, Any?>()
+            if (image != null) {
+                try {
+                    val commit = GroupMetadataCommands.buildImageCommit(ctx, gid, MediaUploads.cleanBytes(image).bytes, GroupMetadataCommands.imageType(image), server, extras)
+                    publishCommit(ctx, gid, commit)
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    // The chat exists either way; `group set-image` tries again.
+                    extras["image_error"] = e.message ?: e::class.simpleName
+                }
+            }
+            try {
+                if (policy != null) {
+                    publishCommit(ctx, gid, ctx.marmot.setEncryptedMediaPolicy(gid, policy))
+                    extras["media_servers"] = policy.defaultBlobEndpoints.map { it.baseUrl }
+                }
+                if (invitees.isNotEmpty()) extras["invited"] = GroupAddMemberCommand.invite(ctx, gid, invitees)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                // The group exists: running this again would make another one.
+                return Output.error(
+                    (e as? CliFailure)?.code ?: "runtime",
+                    "the group was created, but not all of it: ${e.message ?: e::class.simpleName}; go on with `marmot group add $gid USER`",
+                    mapOf("group_id" to gid, "name" to name) + extras,
+                )
             }
 
             Output.emit(
@@ -155,6 +202,7 @@ object GroupCreateCommand {
                     "group_id" to gid,
                     "mls_group_id" to ctx.marmot.mlsGroupIdHex(gid),
                     "name" to name,
+                    "description" to description,
                     "profile" to if (legacy) "legacy" else "current",
                     "ciphersuite" to
                         ctx.marmot.groupManager
@@ -166,9 +214,15 @@ object GroupCreateCommand {
                                         .padStart(4, '0')
                             },
                     "epoch" to ctx.marmot.groupEpoch(gid),
-                ),
+                ) + extras,
             )
             return 0
         }
     }
+
+    private suspend fun publishCommit(
+        ctx: Context,
+        gid: String,
+        commit: OutboundGroupEvent,
+    ) = ctx.publish(commit.signedEvent, ctx.marmotGroupRelays(gid).ifEmpty { ctx.outboxRelays() })
 }

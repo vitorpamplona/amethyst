@@ -963,7 +963,7 @@
     <string name="media_compression_quality_medium">Середня</string>
     <string name="media_compression_quality_high">Висока</string>
     <string name="media_compression_quality_uncompressed">Без стиснення</string>
-    <string name="metadata_strip_failed_body">Цей формат файлу не підтримує видалення метаданих. Приватна інформація, така як місцезнаходження та дані пристрою, може бути включена. Все одно вивантажити?</string>
+    <string name="metadata_strip_failed_body">Приватна інформація, така як місцезнаходження та дані пристрою, може бути включена. Все одно вивантажити?</string>
     <string name="metadata_strip_failed_upload">Все одно вивантажити</string>
     <string name="edit_draft">Редагувати чернетку</string>
     <string name="login_with_qr_code">Увійти за допомогою QR-коду</string>
@@ -5476,6 +5476,10 @@
     <string name="nip46_signer_rotate_confirm_title">Згенерувати нову адресу?</string>
     <string name="nip46_signer_rotate_confirm_message">Буде створено нову адресу bunker і від'єднано всі підключені зараз застосунки. Той, хто має стару адресу, — зокрема спамери — більше не зможе до вас звернутися. Підключіть свої застосунки знову, відсканувавши новий код.</string>
     <string name="nip46_signer_rotate_confirm_button">Згенерувати</string>
+    <string name="nip46_signer_new_secret">Новий секрет сполучення</string>
+    <string name="nip46_signer_new_secret_confirm_title">Створити новий секрет сполучення?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Показані тут посилання й код зміняться. Під'єднані застосунки залишаться під'єднаними. Копія старого посилання, якою ще не скористався жоден застосунок, перестане працювати, і забутий застосунок не зможе повернутися з нею. Щоб натомість від'єднати всі застосунки, скористайтеся «%1$s».</string>
+    <string name="nip46_signer_new_secret_done">Створено новий секрет сполучення</string>
     <string name="nip46_signer_cancel">Скасувати</string>
     <string name="nip46_signer_connect_label">Підключити застосунок</string>
     <string name="nip46_signer_connect_hint">Вставте посилання nostrconnect://</string>

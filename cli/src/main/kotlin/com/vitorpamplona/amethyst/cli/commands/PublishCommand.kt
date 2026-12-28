@@ -21,10 +21,14 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.InputReader
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.forEachInput
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -56,6 +60,9 @@ object PublishCommand {
         |                                                the terminal first
         |       [--timeout SECS] [--pre-auth]          wait this long for OKs (15) | log in to
         |                                                the relays (NIP-42) before sending
+        |  publish EVENT… [same flags]                 send events again, by their code (note, nevent,
+        |                                                naddr, 64-hex): to --relay, or everywhere the
+        |                                                app's Broadcast would
         |  publish --file PATH|- [--relay URL…]        stream many events to every relay at once, with
         |       [--in-flight N] [--skip N] [--take N]  N per relay awaiting their OK (default 512).
         |       [--no-verify] [--progress SECS]        PATH is JSON lines (.gz read gzipped), a fifo or
@@ -84,9 +91,16 @@ object PublishCommand {
         val args = Args(rest, booleanFlags = setOf("confirm"))
         if (args.flag("file") != null) return PublishFileCommand.run(dataDir, args)
         val (words, events) = args.positional.partition { RawEventSupport.relayArgument(it, schemeRequired = true) != null }
-        val inputs = InputReader.jsonValues(events, "event JSON")
         val relays = RawEventSupport.targetRelays(args, words, schemeRequired = true)
         val sending = RawPublish(args)
+        val refs = events.mapNotNull(::refOrNull)
+        if (refs.isNotEmpty()) {
+            if (refs.size < events.size) throw BadArgs("give event codes or event JSON, not both")
+            val locateMs = args.timeoutMs(8)
+            args.rejectUnknown()
+            return broadcast(dataDir, refs, relays, sending, locateMs)
+        }
+        val inputs = InputReader.jsonValues(events, "event JSON")
         args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
@@ -125,5 +139,54 @@ object PublishCommand {
     private fun report(result: Map<String, Any?>): Int {
         Output.emit(result)
         return 0
+    }
+
+    /** An event named by its code; null when the argument is an event's JSON (or `-`). */
+    private fun refOrNull(arg: String): EventRef? = if (RawEventSupport.isJsonOrStdin(arg)) null else EventRef.parse(arg)
+
+    /**
+     * Sends events somebody already published again, as the app's Broadcast does: found in the
+     * store or on relays, then to `--relay` or everywhere the app would route it.
+     */
+    private suspend fun broadcast(
+        dataDir: DataDir,
+        refs: List<EventRef>,
+        named: Set<NormalizedRelayUrl>,
+        sending: RawPublish,
+        locateMs: Long,
+    ): Int {
+        Context.openOrAnonymous(dataDir).use { ctx ->
+            if (ctx.anonymous && named.isEmpty() && !sending.toOutbox) throw BadArgs("with no account there is no relay to pick: pass --relay URL")
+            ctx.prepare()
+            val byCode = refs.associateBy { it.input }
+            return forEachInput(InputReader.lines(byCode.keys.toList(), "event")) { code ->
+                broadcastOne(ctx, byCode[code] ?: EventRef.parse(code), named, sending, locateMs)
+            }
+        }
+    }
+
+    private suspend fun broadcastOne(
+        ctx: Context,
+        ref: EventRef,
+        named: Set<NormalizedRelayUrl>,
+        sending: RawPublish,
+        locateMs: Long,
+    ): Int {
+        val found = PrivateNotes.locatePublic(ctx, ref, refresh = false, locateMs) ?: return Output.error("not_found", "event not found: ${ref.input}")
+        val event = found.event
+        val targets =
+            if (named.isNotEmpty() || sending.toOutbox) {
+                sending.targets(ctx, event, named)
+            } else {
+                val notes = OneShotNoteCache(NoteSupport.access(ctx), locateMs)
+                val note = notes.add(event, found.seenOn) ?: return Output.error("not_found", "event was deleted: ${ref.input}")
+                NoteSupport.requireGroupHost(notes, event, emptySet())?.let { return it }
+                notes.addUsers(NoteSupport.addressedPeople(event) + event.pubKey, fetchMissing = true, alsoAsk = found.seenOn)
+                NoteSupport.route(ctx, notes) { it.computeRelayListToBroadcast(note) }
+            }
+        val fields = mapOf("event_id" to event.id, "kind" to event.kind, "source" to found.source)
+        if (sending.dryRun) return report(fields + sending.preview(ctx, event, targets))
+        val sent = sending.send(ctx, event, targets)
+        return sent.failure() ?: report(fields + sent.fields)
     }
 }

@@ -31,16 +31,14 @@ import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip28PublicChats.PublicChatChannel
+import com.vitorpamplona.amethyst.commons.publicChats.actions.PublicChatTemplates
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.BasicRelaySetupInfo
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.relaySetupInfoBuilder
 import com.vitorpamplona.amethyst.commons.ui.uploads.uploadToDefaultServer
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
-import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
-import com.vitorpamplona.quartz.nip28PublicChat.admin.ChannelCreateEvent
-import com.vitorpamplona.quartz.nip28PublicChat.admin.ChannelMetadataEvent
+import com.vitorpamplona.quartz.nip28PublicChat.base.ChannelDataNorm
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -96,60 +94,30 @@ class ChannelMetadataViewModel : ViewModel() {
     fun createOrUpdate(onDone: (PublicChatChannel) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             accountViewModel.reportSignerErrors {
-                account.let { account ->
-                    val channel = originalChannel
-                    if (channel == null) {
-                        val template =
-                            ChannelCreateEvent.build(
-                                channelName.value.text,
-                                channelDescription.value.text,
-                                channelPicture.value.text,
-                                channelRelays.value.map { it.relay },
-                            )
-
-                        val signedResult =
-                            account.signAndSendPrivatelyOrBroadcast(
-                                template,
-                                relayList = { it.channelInfo().relays },
-                            )
-                        val channel = LocalCache.getOrCreatePublicChatChannel(signedResult.id)
-                        // follows the channel
-                        account.follow(channel)
-                        onDone(channel)
-                    } else {
-                        val event = channel.event
-
-                        val template =
-                            if (event != null) {
-                                val hint = EventHintBundle(event, channel.relays().firstOrNull())
-
-                                ChannelMetadataEvent.build(
-                                    channelName.value.text,
-                                    channelDescription.value.text,
-                                    channelPicture.value.text,
-                                    channelRelays.value.map { it.relay },
-                                    hint,
-                                )
-                            } else {
-                                val eTag = ETag(channel.idHex, channel.relays().firstOrNull())
-
-                                ChannelMetadataEvent.build(
-                                    channelName.value.text,
-                                    channelDescription.value.text,
-                                    channelPicture.value.text,
-                                    channelRelays.value.map { it.relay },
-                                    eTag,
-                                )
-                            }
-
-                        val signedResult =
-                            account.signAndSendPrivatelyOrBroadcast(
-                                template,
-                                relayList = { it.channelInfo().relays },
-                            )
-                        val channel = LocalCache.getOrCreatePublicChatChannel(signedResult.id)
-                        onDone(channel)
-                    }
+                val channel = originalChannel
+                val info =
+                    ChannelDataNorm(
+                        name = channelName.value.text,
+                        about = channelDescription.value.text,
+                        picture = channelPicture.value.text,
+                        relays = channelRelays.value.map { it.relay },
+                    )
+                if (channel == null) {
+                    val signedResult =
+                        account.signAndSendPrivatelyOrBroadcast(
+                            PublicChatTemplates.create(info),
+                            relayList = { it.channelInfo().relays },
+                        )
+                    val newChannel = LocalCache.getOrCreatePublicChatChannel(signedResult.id)
+                    // follows the channel
+                    account.follow(newChannel)
+                    onDone(newChannel)
+                } else {
+                    account.signAndSendPrivatelyOrBroadcast(
+                        PublicChatTemplates.edit(channel, info),
+                        relayList = { it.channelInfo().relays },
+                    )
+                    onDone(channel)
                 }
 
                 clear()

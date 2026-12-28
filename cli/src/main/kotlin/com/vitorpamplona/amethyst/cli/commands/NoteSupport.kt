@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.model.BroadcastRelaySource
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.LocatedEvent
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotRelayAccess
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.withoutDeletions
 import com.vitorpamplona.amethyst.commons.rendering.EventRendererRegistry
 import com.vitorpamplona.amethyst.commons.rendering.RenderContext
 import com.vitorpamplona.amethyst.commons.rendering.json.JsonEventFormatter
@@ -90,6 +91,17 @@ object NoteSupport {
             override suspend fun indexRelays() = index ?: ctx.indexRelays().also { index = it }
         }
 
+    /** What [filter] matches on [relays] and in the store, less what its authors deleted since. */
+    suspend fun read(
+        ctx: Context,
+        filter: Filter,
+        relays: Set<NormalizedRelayUrl>,
+        timeoutMs: Long,
+    ): List<Event> {
+        ctx.drain(relays.associateWith { listOf(filter) }, timeoutMs)
+        return access(ctx).withoutDeletions(ctx.store.query<Event>(filter), relays, timeoutMs)
+    }
+
     /** Whom [event] is addressed to ([BroadcastRelayPlanner.addressedPeople], the planner's rule). */
     fun addressedPeople(event: Event): List<HexKey> = BroadcastRelayPlanner.addressedPeople(event)
 
@@ -106,7 +118,9 @@ object NoteSupport {
         extraRelays: Set<NormalizedRelayUrl>,
     ): Int? {
         if (!target.isGroupScoped() || notes.cache.relayGroupHostsFor(target).isNotEmpty()) return null
-        if (extraRelays.isNotEmpty()) notes.add(target, extraRelays)
+        // One not signed yet (a draft) was seen on no relay, and answers itself.
+        if (extraRelays.isNotEmpty() && target.sig.isNotEmpty()) notes.add(target, extraRelays)
+        target.groupId()?.let { group -> extraRelays.forEach { notes.cache.getOrCreateRelayGroupChannel(GroupId(group, it)) } }
         if (notes.cache.relayGroupHostsFor(target).isNotEmpty()) return null
         // Only a kind the cache files into its room (a chat message) names the host by being seen
         // there; a reaction or repost doesn't. `--relay HOST` is the caller naming the host.
@@ -117,7 +131,7 @@ object NoteSupport {
         }
         return Output.error(
             "bad_args",
-            "event ${target.id} belongs to NIP-29 group '${target.groupId()}' and its host relay is unknown; pass --relay HOST",
+            "${if (target.sig.isEmpty()) "this draft" else "event ${target.id}"} belongs to NIP-29 group '${target.groupId()}' and its host relay is unknown; pass --relay HOST",
         )
     }
 
@@ -167,7 +181,7 @@ object NoteSupport {
         notes.user(me)
         val account = ctx.account()
         AccountSync.awaitRoutingLists(ctx, account, everywhere)
-        val source = AccountBroadcastRelaySource(account) { notes.user(me) }
+        val source = overrideStockRelays(ctx, AccountBroadcastRelaySource(account) { notes.user(me) })
         // With no kind:10086 the account indexes on the apps' default set, which
         // `AMY_BOOTSTRAP_RELAYS` replaces in amy, as everywhere amy falls back to a public set.
         val ownIndex = account.indexerRelayList.getIndexerRelayList() != null
@@ -183,6 +197,27 @@ object NoteSupport {
                 }
             },
         )
+    }
+
+    /** [source] with `AMY_BOOTSTRAP_RELAYS` in place of the stock relays, or as it is when that is not set. */
+    private suspend fun overrideStockRelays(
+        ctx: Context,
+        source: BroadcastRelaySource,
+    ): BroadcastRelaySource {
+        if (Context.bootstrapOverride() == null) return source
+        val notification = ctx.withoutStockRelays(source.notificationRelays())
+        val outbox = ctx.withoutStockRelays(source.outboxRelays())
+        val personal = ctx.withoutStockRelays(source.personalOutboxRelays())
+        val everywhere = ctx.withoutStockRelays(source.everywhereRelays())
+        return object : BroadcastRelaySource by source {
+            override fun notificationRelays() = notification
+
+            override fun outboxRelays() = outbox
+
+            override fun personalOutboxRelays() = personal
+
+            override fun everywhereRelays() = everywhere
+        }
     }
 
     fun render(

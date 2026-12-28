@@ -124,14 +124,21 @@ internal object StaticSiteServe {
     ) {
         val target = file.toOkioPath()
         var resolution = runBlocking { servers.resolveInto(blossom, requestPath, paths, target) }
+        var status = 200
+        // NIP-5A: an unknown path is answered with the site's own /404.html when it ships one.
+        if (resolution is SiteFileResult.PathNotInManifest && paths.any { it.path == NOT_FOUND_PAGE }) {
+            resolution = runBlocking { servers.resolveInto(blossom, NOT_FOUND_PAGE, paths, target) }
+            status = 404
+        }
         // SPA fallback: an unknown route falls back to the verified index.html (browsers send Accept: text/html).
         if (resolution !is SiteFileResult.Found && requestPath != "/" && acceptsHtml(exchange)) {
             resolution = runBlocking { servers.resolveInto(blossom, "/", paths, target) }
+            status = 200
         }
 
         if (resolution is SiteFileResult.Found) {
             exchange.responseHeaders.set("Content-Type", resolution.contentType)
-            exchange.sendResponseHeaders(200, if (resolution.size == 0L) -1 else resolution.size)
+            exchange.sendResponseHeaders(status, if (resolution.size == 0L) -1 else resolution.size)
             if (resolution.size > 0) exchange.responseBody.use { out -> file.inputStream().use { it.copyTo(out) } }
         } else {
             val body = "Not found: $requestPath".encodeToByteArray()
@@ -143,5 +150,6 @@ internal object StaticSiteServe {
 
     private fun acceptsHtml(exchange: HttpExchange): Boolean = exchange.requestHeaders.getFirst("Accept")?.contains("text/html", ignoreCase = true) == true
 
+    private const val NOT_FOUND_PAGE = "/404.html"
     private const val TAG = "StaticSiteServe"
 }

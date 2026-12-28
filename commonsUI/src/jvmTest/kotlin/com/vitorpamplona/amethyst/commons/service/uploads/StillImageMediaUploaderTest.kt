@@ -33,6 +33,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -59,8 +60,8 @@ class StillImageMediaUploaderTest {
 
     @Test
     fun asksAboutWhatMayStillSayWhereItWasTaken() {
-        for (type in listOf("image/heic", "image/heif", "image/avif", "image/tiff", "video/mp4", "audio/mp4")) assertFalse(uploader.canStripMetadata(type), type)
-        for (type in listOf("image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf")) assertTrue(uploader.canStripMetadata(type), type)
+        for (type in listOf("image/tiff", "video/mp4", "audio/mp4")) assertFalse(uploader.canStripMetadata(type), type)
+        for (type in listOf("image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif", "image/avif", "application/pdf")) assertTrue(uploader.canStripMetadata(type), type)
     }
 
     @Test
@@ -83,5 +84,13 @@ class StillImageMediaUploaderTest {
             uploader.discardTempFile(sent)
             uploader.discardTempFile(uri)
             assertEquals(listOf(picked), folder.walk().filter { it.isFile }.toList())
+        }
+
+    @Test
+    fun aPictureThatCannotBeCleanedIsNotPassedOffAsClean() =
+        runTest {
+            val picked = File(folder, "cut.webp").apply { writeBytes("RIFF".encodeToByteArray() + byteArrayOf(40, 0, 0, 0) + "WEBPEXIF".encodeToByteArray() + byteArrayOf(20, 0, 0, 0, 1)) }
+
+            assertFailsWith<IllegalStateException> { uploader.stripMetadata(mediaUriOfFile(picked.toOkioPath()), "image/webp") }
         }
 }

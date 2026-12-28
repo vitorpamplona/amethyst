@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.topNavFeeds.noteBased.author
 
 import androidx.compose.runtime.Immutable
+import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.OutboxRelayLoader
@@ -36,6 +37,8 @@ import kotlinx.coroutines.flow.combine
 class AuthorsByOutboxTopNavFilter(
     val authors: Set<String>,
     val blockedRelays: StateFlow<Set<NormalizedRelayUrl>>,
+    /** Where to look for an author with no usable relay list (see [OutboxRelayLoader.fallbackRelays]). */
+    val fallbackRelays: Set<NormalizedRelayUrl> = Constants.eventFinderRelays,
 ) : IFeedTopNavFilter {
     override fun matchAuthor(pubkey: HexKey) = pubkey in authors
 
@@ -54,7 +57,7 @@ class AuthorsByOutboxTopNavFilter(
         )
 
     override fun toPerRelayFlow(cache: ICacheProvider): Flow<AuthorsTopNavPerRelayFilterSet> {
-        val authorsPerRelay = OutboxRelayLoader().toAuthorsPerRelayFlow(authors, cache) { it }
+        val authorsPerRelay = OutboxRelayLoader(fallbackRelays = fallbackRelays).toAuthorsPerRelayFlow(authors, cache) { it }
 
         return combine(authorsPerRelay, blockedRelays) { authors, blocked ->
             convert(authors.minus(blocked))
@@ -62,7 +65,7 @@ class AuthorsByOutboxTopNavFilter(
     }
 
     override fun startValue(cache: ICacheProvider): AuthorsTopNavPerRelayFilterSet {
-        val authorsPerRelay = OutboxRelayLoader().authorsPerRelaySnapshot(authors, cache) { it }
+        val authorsPerRelay = OutboxRelayLoader(fallbackRelays = fallbackRelays).authorsPerRelaySnapshot(authors, cache) { it }
 
         return convert(authorsPerRelay.minus(blockedRelays.value))
     }

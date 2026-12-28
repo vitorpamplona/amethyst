@@ -46,6 +46,7 @@ class AddressableAuthorRelayLoaderSubAssemblerTest {
      */
     private fun stubKeys(count: Int): Set<EventFinderQueryState> {
         val account = mockk<Account>()
+        every { account.privatelyFollowedRepositoryRelays(any()) } returns null
         return (1..count).mapTo(mutableSetOf()) { i ->
             val address = Address(30023, "ad04%060x".format(i), "d$i")
             EventFinderQueryState(LocalCache.getOrCreateAddressableNoteInternal(address), account)
@@ -116,6 +117,30 @@ class AddressableAuthorRelayLoaderSubAssemblerTest {
             verify(timeout = 3000) {
                 userFinder.subscribe(
                     match<List<UserFinderQueryState>> { it.size == 3 },
+                )
+            }
+        } finally {
+            assembler.destroy()
+        }
+    }
+
+    /** A privately followed repository names its own relays: asking for its author would tell others about the follow. */
+    @Test
+    fun leavesOutAuthorsOfPrivatelyFollowedRepositories() {
+        val userFinder = mockk<UserFinderFilterAssembler>(relaxed = true)
+        val public = stubKeys(2)
+        val account = mockk<Account>()
+        every { account.privatelyFollowedRepositoryRelays(any()) } returns emptySet()
+        val repository = LocalCache.getOrCreateAddressableNoteInternal(Address(30617, "ad05%060x".format(1), "secret"))
+        val keys = public + EventFinderQueryState(repository, account)
+        val assembler = AddressableAuthorRelayLoaderSubAssembler(LocalCache, { keys }, userFinder)
+
+        try {
+            assembler.invalidateFilters()
+
+            verify(timeout = 3000) {
+                userFinder.subscribe(
+                    match<List<UserFinderQueryState>> { it.size == 2 },
                 )
             }
         } finally {

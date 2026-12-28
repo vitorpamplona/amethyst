@@ -74,6 +74,8 @@ import com.vitorpamplona.amethyst.commons.resources.profile_app_recommendations_
 import com.vitorpamplona.amethyst.commons.resources.profile_app_recommendations_search
 import com.vitorpamplona.amethyst.commons.resources.profile_app_recommendations_search_empty
 import com.vitorpamplona.amethyst.commons.resources.select_list_to_filter
+import com.vitorpamplona.amethyst.commons.softwareapps.matchesAppName
+import com.vitorpamplona.amethyst.commons.softwareapps.rankAppHandlers
 import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashAsyncImage
@@ -165,22 +167,7 @@ fun ProfileAppRecommendationsScreen(
         remember(appDefinitionNotes, pinnedRecommended, pinnedFollows) {
             appDefinitionNotes
                 .filterIsInstance<AddressableNote>()
-                .filter { note ->
-                    val event = note.event as? AppDefinitionEvent ?: return@filter false
-                    // Unnamed apps are poor recommendation candidates; keep them
-                    // only when already recommended, so they can be turned off.
-                    note.address in pinnedRecommended ||
-                        event
-                            .appMetaData()
-                            ?.anyName()
-                            ?.isNotBlank() == true
-                }.sortedWith(
-                    // Apps I recommend on top, then apps authored by people I
-                    // follow, then the rest; most recent first within each tier.
-                    compareByDescending<AddressableNote> { it.address in pinnedRecommended }
-                        .thenByDescending { it.address.pubKeyHex in pinnedFollows }
-                        .thenByDescending { it.event?.createdAt ?: 0 },
-                )
+                .rankAppHandlers(pinnedRecommended, pinnedFollows) { it.event as? AppDefinitionEvent }
         }
 
     // Apps I recommend whose kind 31990 definition hasn't arrived yet: still
@@ -224,10 +211,7 @@ fun ProfileAppRecommendationsScreen(
             if (query.isEmpty()) {
                 allApps
             } else {
-                allApps.filter { note ->
-                    val event = note.event as? AppDefinitionEvent
-                    event?.appMetaData()?.anyName()?.contains(query, ignoreCase = true) == true
-                }
+                allApps.filter { note -> (note.event as? AppDefinitionEvent)?.matchesAppName(query) == true }
             }
         }
 

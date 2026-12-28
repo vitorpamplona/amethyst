@@ -130,19 +130,23 @@ class SearchRelayListState(
                 emptySet(),
             )
 
+    /** Every relay of the user's own list, private ones too. Throws when the signer can't read those. */
+    suspend fun listedRelays(): Set<NormalizedRelayUrl> = decryptionCache.listedRelays(searchListEvent(searchListNote))
+
     /**
      * The relays to save to add [relay], or null when it is already there. Starts from the
      * defaults when the user has no list, so adding one keeps the search the user had.
      */
     suspend fun withRelay(relay: NormalizedRelayUrl): List<NormalizedRelayUrl>? {
-        val current = normalizeSearchRelayListWithBackup(searchListNote)
+        val current = if (searchListEvent(searchListNote) == null) DefaultSearchRelayList else listedRelays()
         return if (relay in current) null else current.toList() + relay
     }
 
     suspend fun saveRelayList(searchRelays: List<NormalizedRelayUrl>): SearchRelayListEvent {
         val relayListForSearch = getSearchRelayList()
 
-        return if (relayListForSearch != null && relayListForSearch.tags.isNotEmpty()) {
+        // An all-private list has no tags: built from scratch, one the signer could not decrypt would lose its relays.
+        return if (relayListForSearch != null) {
             SearchRelayListEvent.updateRelayList(
                 earlierVersion = relayListForSearch,
                 relays = searchRelays,

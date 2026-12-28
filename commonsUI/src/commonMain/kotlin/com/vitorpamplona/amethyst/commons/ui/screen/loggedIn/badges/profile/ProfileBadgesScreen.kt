@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.vitorpamplona.amethyst.commons.badges.actions.ProfileBadges
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
@@ -101,10 +102,7 @@ fun ProfileBadgesScreen(
 
     val acceptedAwardIds =
         remember(newState, oldState) {
-            val newEvent = newState.note.event as? ProfileBadgesEvent
-            val oldEvent = oldState.note.event as? AcceptedBadgeSetEvent
-            (newEvent?.badgeAwardEvents()?.map { it.eventId } ?: oldEvent?.badgeAwardEvents()?.map { it.eventId } ?: emptyList())
-                .toSet()
+            ProfileBadges.acceptedAwardIds(newState.note.event as? ProfileBadgesEvent, oldState.note.event as? AcceptedBadgeSetEvent)
         }
 
     // Tick whenever LocalCache emits a bundle that contains an award addressed
@@ -135,16 +133,14 @@ fun ProfileBadgesScreen(
             // recomputation point; it is NOT part of the remember key, so
             // subsequent toggles don't re-run this sort.
             val initialAccepted = acceptedAwardIds
-            LocalCache.notes
-                .filterIntoSet { _, it ->
-                    val event = it.event
-                    event is BadgeAwardEvent && event.awardeeIds().contains(myPubkey)
-                }.mapNotNull { it.event as? BadgeAwardEvent }
-                .sortedWith(
-                    // Accepted badges on top (at load time), then most recent first.
-                    compareByDescending<BadgeAwardEvent> { initialAccepted.contains(it.id) }
-                        .thenByDescending { it.createdAt },
-                )
+            val awards =
+                LocalCache.notes
+                    .filterIntoSet { _, it ->
+                        val event = it.event
+                        event is BadgeAwardEvent && event.awardeeIds().contains(myPubkey)
+                    }.mapNotNull { it.event as? BadgeAwardEvent }
+            // Accepted badges on top (at load time), then most recent first.
+            ProfileBadges.received(awards, myPubkey, initialAccepted)
         }
 
     Scaffold(

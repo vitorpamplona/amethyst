@@ -29,11 +29,14 @@ import com.vitorpamplona.amethyst.commons.util.sibling
 import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageBundleStore
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path
+import kotlin.concurrent.Volatile
 
 /**
  * File-backed [KeyPackageBundleStore], encrypted at rest.
@@ -71,6 +74,7 @@ class EncryptedKeyPackageBundleStore(
                 try {
                     file.parent?.let { fileSystem.createDirectories(it) }
                     val encrypted = encryption.encrypt(snapshot)
+                    if (unreadable) keepAside(file)
                     atomicWrite(file, encrypted)
                     Log.d(TAG) {
                         "save(): wrote ${encrypted.size} encrypted bytes (${snapshot.size} plain)"
@@ -95,12 +99,32 @@ class EncryptedKeyPackageBundleStore(
                 Log.d(TAG) {
                     "load(): read ${encrypted.size} encrypted bytes → ${decrypted?.size ?: -1} plain"
                 }
+                unreadable = decrypted == null
                 decrypted
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 Log.e(TAG, "load() FAILED: ${e.message}", e)
+                unreadable = true
                 null
             }
         }
+
+    /**
+     * Whether [load] found a file it could not open. marmot-kmp then starts over with new
+     * KeyPackages, whatever [load] throws, and its next [save] would replace private keys that
+     * invites already sent still need: that file is moved aside instead.
+     */
+    @Volatile
+    private var unreadable = false
+
+    private fun keepAside(file: Path) {
+        if (fileSystem.exists(file)) {
+            val aside = generateSequence(1) { it + 1 }.map { file.sibling("${file.name}.unreadable-$it") }.first { !fileSystem.exists(it) }
+            fileSystem.atomicMove(file, aside)
+            Log.w(TAG) { "the unreadable KeyPackage file is kept as $aside" }
+        }
+        unreadable = false
+    }
 
     override suspend fun delete() {
         withContext(Dispatchers.IO) {

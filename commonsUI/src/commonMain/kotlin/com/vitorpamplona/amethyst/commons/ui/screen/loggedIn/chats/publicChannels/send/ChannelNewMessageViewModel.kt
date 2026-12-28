@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.chats.geohashChat.prepareGeohashChatPost
+import com.vitorpamplona.amethyst.commons.chats.publicChannels.buzzEditTemplate
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.channelMessageTemplate
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.tagChannelMessage
 import com.vitorpamplona.amethyst.commons.model.Account
@@ -83,7 +84,6 @@ import com.vitorpamplona.amethyst.commons.viewmodels.ReplyMode
 import com.vitorpamplona.quartz.buzz.media.BuzzImeta
 import com.vitorpamplona.quartz.buzz.stream.BuzzEditTagOverlay
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageEditEvent
-import com.vitorpamplona.quartz.buzz.stream.mentions
 import com.vitorpamplona.quartz.buzz.workspace.isBuzzDm
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -690,26 +690,17 @@ open class ChannelNewMessageViewModel :
 
         val buzzEdit = editingBuzzMessage.value
         if (channel is RelayGroupChannel && BuzzRelayDialect.isBuzz(channel.groupId.relayUrl) && buzzEdit != null) {
-            // Buzz edit (kind 40003): replaces the text of an existing Buzz message.
-            // build() sets the group's `h` tag plus the `e` tag pointing at the edited
-            // message; content is the replacement text. Kept minimal to mirror Buzz's own
-            // `build_edit` (buzz-sdk builders.rs) — the relay validates edits and the author
-            // match. LocalCache overlays the newest edit last-write-wins, so the edited row
-            // re-renders with this content.
-            // Buzz's clients render an edit with the original's tags overlaid by the edit's
-            // (BuzzEditTagOverlay): attachments come ONLY from the edit, and custom emoji from
-            // the edit whenever it has any. So the edit carries every attachment and emoji the
-            // new text still uses, like Buzz's own `build_message_edit`, or they would vanish.
-            val editEmojis =
-                (emojis + editingBuzzEmojis.filter { tagger.message.contains(":${it.code}:") })
-                    .distinctBy { it.code }
-            return StreamMessageEditEvent.build(channel.groupId.id, buzzEdit.idHex, tagger.message) {
-                // Carry `p` mentions for anyone cited in the edited text, so a mention added
-                // (or kept) by an edit still notifies the member and resolves its `nostr:` ref.
-                mentions(tagger.pTags?.map { it.pubkeyHex }.orEmpty())
-                imetas(usedAttachments)
-                emojis(editEmojis)
-            }
+            // LocalCache overlays the newest edit last-write-wins, so the edited row re-renders
+            // with this content.
+            return buzzEditTemplate(
+                channelId = channel.groupId.id,
+                messageId = buzzEdit.idHex,
+                message = tagger.message,
+                mentions = tagger.pTags?.map { it.pubkeyHex }.orEmpty(),
+                attachments = usedAttachments,
+                emojis = emojis,
+                originalEmojis = editingBuzzEmojis,
+            )
         }
 
         // The inline message, built where the assistant's send_message builds it too. On Buzz an

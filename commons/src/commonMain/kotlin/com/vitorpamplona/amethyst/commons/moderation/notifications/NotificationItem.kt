@@ -109,6 +109,13 @@ sealed class NotificationItem(
         override val type = "dm"
     }
 
+    /** Anything else that names the user: a badge, a highlight, a git event… [type] says which. */
+    data class Activity(
+        override val event: Event,
+        override val timestamp: Long,
+        override val type: String,
+    ) : NotificationItem(event, timestamp)
+
     companion object {
         /**
          * Route a raw Nostr event to its [NotificationItem] variant based on kind.

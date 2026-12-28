@@ -42,7 +42,8 @@ import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 class GitItemRef private constructor(
     val text: String,
     private val id: HexKey?,
-    private val hints: Set<NormalizedRelayUrl>,
+    /** The relays a nevent says it is on. */
+    val hints: Set<NormalizedRelayUrl>,
     private val author: HexKey?,
     private val repository: GitRepoArg?,
 ) {
@@ -73,7 +74,9 @@ class GitItemRef private constructor(
     ): CommentEvent {
         val event =
             if (id != null) {
-                fetch(ctx, args)
+                // A comment lives where its thread does, which may be none of the usual relays.
+                val there = GitSupport.repositoryFor(ctx, item, args)?.relays.orEmpty()
+                GitSupport.fetchEvent(ctx, id, args, hints + there, author) ?: throw GitFailure("not_found", "no comment (kind 1111) found for $text")
             } else {
                 val filter = Filter(kinds = listOf(CommentEvent.KIND), tags = mapOf("E" to listOf(item.id)))
                 val relays = GitSupport.repositoryFor(ctx, item, args)?.relays ?: RawEventSupport.queryTargets(ctx, args)

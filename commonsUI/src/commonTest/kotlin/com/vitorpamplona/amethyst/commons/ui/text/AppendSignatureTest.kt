@@ -57,4 +57,15 @@ class AppendSignatureTest {
 
         assertEquals("\n\n— me", state.text.toString())
     }
+
+    @Test
+    fun removesOnlyWhatItAppended() {
+        val state = TextFieldState("hello")
+        state.appendSignature("— me")
+
+        assertEquals(true, state.removeSignature("— me"))
+        assertEquals("hello", state.text.toString())
+        assertEquals(false, state.removeSignature("— me"))
+        assertEquals("hello", state.text.toString())
+    }
 }

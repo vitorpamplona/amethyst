@@ -29,6 +29,7 @@ import com.vitorpamplona.geode.RequestLogEntry
 import com.vitorpamplona.geode.RequestLogPolicy
 import com.vitorpamplona.geode.ServedAddresses
 import com.vitorpamplona.geode.SignInPolicy
+import com.vitorpamplona.geode.config.RelayIdentity
 import com.vitorpamplona.geode.config.RuntimeConfig
 import com.vitorpamplona.geode.config.RuntimeConfigData
 import com.vitorpamplona.geode.config.StaticConfig
@@ -43,7 +44,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.server.policies.IRelayPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.VerifyPolicy
 import com.vitorpamplona.quartz.nip01Core.store.IEventStore
 import com.vitorpamplona.quartz.nip01Core.store.NdjsonImportExport
-import com.vitorpamplona.quartz.nip01Core.store.sqlite.EventStore
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation.RelayInformationLimitation
 import com.vitorpamplona.quartz.utils.Log
@@ -133,24 +133,30 @@ class ServedRelay private constructor(
             val addresses = ServedAddresses.of(options.host, port, options.path, options.urls)
             val rules = if (options.servesGit && !options.anyRepository) GraspRules(addresses) else null
             val policies = policies(options, addresses, members, rules, onRequest)
-            val config = RuntimeConfig(file = null, seed = RuntimeConfigData(info = info(options, addresses)))
+            val config = runtimeConfig(options, info(options, addresses))
             val url = addresses.primary
             // Without a SQLite library even the in-memory store is out, so a temporary folder stands in for it.
             val hasSqlite = NativeLibrary.SQLITE.isBundled()
             val scratch = if (hasSqlite || options.db != null) null else Files.createTempDirectory("amy-serve").toFile()
             val temporary = listOfNotNull(scratch).toMutableList()
+            val relayKey = RelayIdentity.resolve(StaticConfig.IdentitySection(), needed = options.membership, stateFile = options.stateFile)
             val store =
-                when {
-                    !hasSqlite -> fileStore(url, options.db?.let(::File) ?: checkNotNull(scratch))
-                    options.db != null -> EventStore(dbName = options.db, relay = url)
-                    else -> null
+                if (hasSqlite) {
+                    // In memory without --db.
+                    RelayStoreFactory.open(StaticConfig(), url, options.search, dbOverride = options.db)
+                } else {
+                    fileStore(url, options.db?.let(::File) ?: checkNotNull(scratch), options.search)
                 }
             val engine =
-                if (store != null) {
-                    RelayEngine(url, store = store, runtimeConfig = config, policyBuilder = policies, adminPubkeys = admins)
-                } else {
-                    RelayEngine(url, runtimeConfig = config, policyBuilder = policies, adminPubkeys = admins)
-                }
+                RelayEngine(
+                    url,
+                    store = store,
+                    runtimeConfig = config,
+                    policyBuilder = policies,
+                    adminPubkeys = admins,
+                    relayKey = relayKey,
+                    membership = options.membership,
+                )
             try {
                 val imported = events?.importInto(engine.store, options.verifyEvents)
                 if (imported != null && imported.failed > 0) {
@@ -213,12 +219,47 @@ class ServedRelay private constructor(
                 policy
             }
 
-        /** The NIP-11 document: geode's own, plus what these options change about the relay. */
+        /**
+         * What admins changed in earlier runs, from the state file, else [info]. The NIP-11 document kept
+         * there is the one of the last run, so what this run decides about it is written over.
+         */
+        private fun runtimeConfig(
+            options: ServeOptions,
+            info: Nip11RelayInformation,
+        ): RuntimeConfig {
+            val config = RuntimeConfig(file = options.stateFile?.let(::File), seed = RuntimeConfigData(info = info))
+            val saved = config.load() ?: return config
+            val document = saved.info
+            val now =
+                if (document == null || options.infoFile != null) {
+                    info
+                } else {
+                    val limitation = document.limitation ?: RelayInformationLimitation()
+                    document.copy(
+                        limitation =
+                            limitation.copy(
+                                max_message_length = options.maxMessageLength ?: limitation.max_message_length,
+                                auth_required = info.limitation?.auth_required,
+                            ),
+                        supported_nips = info.supported_nips,
+                        supported_grasps = info.supported_grasps,
+                    )
+                }
+            if (now != document) config.save(saved.copy(info = now))
+            return config
+        }
+
+        /** The NIP-11 document: `--info`'s or geode's own, plus what these options change about the relay. */
         private fun info(
             options: ServeOptions,
             addresses: ServedAddresses,
         ): Nip11RelayInformation {
-            val base = RelayInfo.default(addresses.primary).document
+            val base =
+                if (options.infoFile != null) {
+                    RelayInfo.fromFile(File(options.infoFile)).document
+                } else {
+                    RelayInfo.default(addresses.primary).document.let { if (options.search) it else it.copy(supported_nips = it.supported_nips?.minus("50")) }
+                }
             val requiresAuth = options.auth == ServeAuth.REQUIRED && !options.buzz
             val limitation =
                 if (options.maxMessageLength == null && !requiresAuth) {
@@ -263,6 +304,7 @@ class ServedRelay private constructor(
         private fun fileStore(
             url: NormalizedRelayUrl,
             folder: File,
+            fullTextSearch: Boolean,
         ): IEventStore {
             if (folder.isFile) {
                 throw UnsupportedPlatform("SQLite has no build for ${NativeLibrary.platform()}, so amy can't open $folder; give --db a folder to keep the events as files")
@@ -271,7 +313,7 @@ class ServedRelay private constructor(
             return RelayStoreFactory.open(
                 config = StaticConfig(database = StaticConfig.DatabaseSection(backend = "fs")),
                 relay = url,
-                fullTextSearch = true,
+                fullTextSearch = fullTextSearch,
                 dbOverride = folder.absolutePath,
             )
         }

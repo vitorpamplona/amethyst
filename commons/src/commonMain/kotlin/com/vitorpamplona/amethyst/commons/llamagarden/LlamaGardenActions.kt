@@ -23,9 +23,6 @@ package com.vitorpamplona.amethyst.commons.llamagarden
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.service.pow.PoWReplay
-import com.vitorpamplona.quartz.llamagarden.curation.LlamaGardenCuration
-import com.vitorpamplona.quartz.llamagarden.modelRequest.ModelRequestEvent
-import com.vitorpamplona.quartz.llamagarden.seederRequest.SeederRequestEvent
 import com.vitorpamplona.quartz.llamagarden.torrent.ModelTorrentEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -47,7 +44,7 @@ object LlamaGardenActions {
     ) {
         if (!account.signer.isWriteable()) return
         val hint = listing.toEventHint<ModelTorrentEvent>() ?: return
-        account.sendMinedLikeTheViewer(SeederRequestEvent.build(hint, account.signer.pubKey))
+        account.sendMinedLikeTheViewer(LlamaGardenTemplates.seederRequest(hint, account.signer.pubKey))
     }
 
     /** Asks for [name] in the catalog. The viewer keeps one open request per user: this replaces the last. */
@@ -59,7 +56,7 @@ object LlamaGardenActions {
         vramGb: Int?,
     ) {
         if (!account.signer.isWriteable() || name.isBlank()) return
-        account.sendMinedLikeTheViewer(ModelRequestEvent.build(account.signer.pubKey, name.trim(), links, type, vramGb))
+        account.sendMinedLikeTheViewer(LlamaGardenTemplates.modelRequest(account.signer.pubKey, name, links, type, vramGb))
     }
 
     /**
@@ -81,7 +78,7 @@ object LlamaGardenActions {
     ) {
         if (!account.signer.isWriteable()) return
         val hint = listing.toEventHint<ModelTorrentEvent>() ?: return
-        account.signAndComputeBroadcast(LlamaGardenCuration.buildApproval(hint))
+        account.signAndComputeBroadcast(LlamaGardenTemplates.verdict(hint, approve = true))
     }
 
     /** A curator's rejection of [listing]. */
@@ -91,6 +88,6 @@ object LlamaGardenActions {
     ) {
         if (!account.signer.isWriteable()) return
         val hint = listing.toEventHint<ModelTorrentEvent>() ?: return
-        account.signAndComputeBroadcast(LlamaGardenCuration.buildRejection(hint))
+        account.signAndComputeBroadcast(LlamaGardenTemplates.verdict(hint, approve = false))
     }
 }

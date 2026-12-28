@@ -107,7 +107,7 @@ object GitPullRequestDiffs {
                 inFlight.getOrPut(key) {
                     scope.async {
                         try {
-                            compute(http, account, candidateUrls(cloneUrls), headCommit, mergeBase).also { put(headCommit, mergeBase, it) }
+                            compute(GitHttpClient(http.gitHttpTransport(), GitPrivateRepositoryAuth(account.signer)), cloneUrls, headCommit, mergeBase).also { put(headCommit, mergeBase, it) }
                         } finally {
                             lock.withLock { inFlight.remove(key) }
                         }
@@ -117,17 +117,16 @@ object GitPullRequestDiffs {
         return loading.await()
     }
 
-    private suspend fun compute(
-        http: IRoleBasedHttpClientBuilder,
-        account: Account,
-        candidates: List<String>,
+    /** The diff from the first of [cloneUrls] that serves it, over [client]. Throws the last server's error when none does. */
+    suspend fun compute(
+        client: GitHttpClient,
+        cloneUrls: List<String>,
         headCommit: String,
         mergeBase: String?,
     ): ParsedPatch =
         withContext(Dispatchers.IO) {
-            val client = GitHttpClient(http.gitHttpTransport(), GitPrivateRepositoryAuth(account.signer))
             var lastError: Exception? = null
-            for (url in candidates) {
+            for (url in candidateUrls(cloneUrls)) {
                 try {
                     return@withContext client.computeDiff(url, headCommit, mergeBase?.takeIf { it.isNotBlank() })
                 } catch (e: CancellationException) {

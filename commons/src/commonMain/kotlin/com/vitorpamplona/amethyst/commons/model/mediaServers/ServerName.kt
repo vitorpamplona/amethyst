@@ -46,13 +46,14 @@ enum class ServerType {
     BuzzWorkspace,
 }
 
-/** The media server of the Buzz workspace served at [relayUrl] (`wss://host` → `https://host`). */
+/** The media server of the Buzz workspace served at [relayUrl]: `wss://host` → `https://host`, `ws://host` → `http://host`. */
 fun buzzWorkspaceServer(relayUrl: String): ServerName {
     val host =
         relayUrl
             .substringAfter("://")
             .substringBefore("/")
-    return ServerName(host, "https://$host", ServerType.BuzzWorkspace)
+    val scheme = if (relayUrl.startsWith("ws://", ignoreCase = true)) "http" else "https"
+    return ServerName(host, "$scheme://$host", ServerType.BuzzWorkspace)
 }
 
 val DEFAULT_MEDIA_SERVERS: List<ServerName> =

@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.InputReader
+import com.vitorpamplona.amethyst.cli.KindInput
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.cli.forEachInput
@@ -44,6 +45,7 @@ import com.vitorpamplona.quartz.nip13Pow.pow
 import com.vitorpamplona.quartz.nip13Pow.tags.PoWTag
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.Rumor
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.NostrSignerWithClientTag
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -53,7 +55,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.longOrNull
 
 /**
  * `amy event`: build and sign any Nostr event (nak's `event`), from flags, from JSON, or from both.
@@ -71,7 +76,8 @@ import kotlinx.serialization.json.JsonPrimitive
  *
  * An event given as JSON (an argument, or `-` for any number on stdin) may lack any field: the flags
  * replace or add to what it has and the rest gets its default. One that is complete, signed and left
- * as it is passes through untouched, whoever signed it.
+ * as it is passes through untouched, whoever signed it. `--template` is the strict reading of the same:
+ * a kind it must have, an author it may only name when it is this account, and nothing changed.
  *
  * Thin assembly only: what an event becomes is commons' [RawEventActions]; this file parses flags.
  */
@@ -86,7 +92,7 @@ object EventCommand {
         |        [--relay URL[,URL…]] [wss://RELAY…]
         |        [--content-file PATH|-]                the content from a file or stdin
         |        [--pow BITS [--pow-timeout SECS]]      mine a NIP-13 proof of work first, any kind
-        |        [--client-tag]                         add amy's NIP-89 client tag (else never added)
+        |        [--client-tag | --no-client-tag]       add amy's NIP-89 client tag | don't (default)
         |        [--outbox]                             also send it to your outbox and to the read
         |                                                relays of everyone it tags (p, P), unless
         |                                                it is a list of people (kind 3, a mute list)
@@ -106,6 +112,9 @@ object EventCommand {
         |                                                default is the JSON's pubkey, then yours);
         |                                                works without an account
         |        [--envelope]                           print ["EVENT",{…}], the websocket message
+        |  event --template JSON|- [--pow BITS]         signs unsigned events exactly as written, such as
+        |        [--publish] [--relay URL[,URL…]]       `pow mine`'s template_json: each must have a kind
+        |                                                and may name no author but this account.
         |
         |  Without any flag about the event, the JSON is read from stdin; with one, that takes the
         |  `-`: `echo '{"tags":[["t","a"]]}' | amy event - --content hi`.
@@ -152,6 +161,8 @@ object EventCommand {
         val decoded = typedTags.map { TagInput.decodeOrNull(it[0], it[1]) }
         val relays = RawEventSupport.targetRelays(args, words, schemeRequired = true)
         val clientTag = args.bool("client-tag")
+        if (args.bool("no-client-tag") && clientTag) throw BadArgs("--client-tag and --no-client-tag can't be used together")
+        val template = args.flag("template")
         val pow = NotePostFlags.parsePow(args)
         val sending = RawPublish(args)
         val wantPublish = args.bool("publish") || relays.isNotEmpty() || sending.toOutbox
@@ -166,13 +177,26 @@ object EventCommand {
         if (envelope && sending.dryRun) throw BadArgs("--envelope and --dry-run each print the event their way: use one")
         if (envelope && wantPublish) throw BadArgs("--envelope prints the message instead of sending it: leave --publish and the relays out")
         if ("-" in json && contentFile == "-") throw BadArgs("the content and the events can't both come from stdin")
-        if (json.isEmpty() && fromFlags) {
+        if (template != null) {
+            val both = EVENT_FLAGS.filter(args::given)
+            if (both.isNotEmpty() || addresses.isNotEmpty()) throw BadArgs("--template is the whole event: drop ${both.ifEmpty { listOf("author") }.joinToString(", ") { "--$it" }}")
+            if (json.isNotEmpty()) throw BadArgs("give the event once: as an argument or as --template")
+            if (clientTag || noSign) throw BadArgs("--template signs the event as it is written: it can't go with --client-tag or --no-sign")
+            // Read before the account is opened, so that a bad one fails without it.
+            if (template != "-") parseTemplate(template)
+        }
+        if (template == null && json.isEmpty() && fromFlags) {
             if (kind == null) throw BadArgs("event requires --kind N, or an event as JSON to change")
             if (contentFile != "-") Stdin.warnUnread("add a `-` to build on the events there")
         }
 
         val text = content.orNull()
-        val inputs = if (json.isEmpty() && fromFlags) null else InputReader.jsonValues(json, "--kind N, or event JSON")
+        val inputs =
+            when {
+                template != null -> InputReader.jsonValues(listOf(template), "template JSON")
+                json.isEmpty() && fromFlags -> null
+                else -> InputReader.jsonValues(json, "--kind N, or event JSON")
+            }
 
         (if (noSign) Context.openOrAnonymous(dataDir) else Context.open(dataDir)).use { ctx ->
             val author = if (noSign) authors.singleOrNull()?.let { ctx.requireUserHex(it) } else null
@@ -194,7 +218,10 @@ object EventCommand {
 
             // Makes and sends the event, and returns how to report it.
             suspend fun one(json: String?): suspend () -> Int {
-                val given = json?.let(Rumor::fromJson)
+                val given = json?.let { if (template != null) parseTemplate(it) else Rumor.fromJson(it) }
+                if (template != null && given?.pubKey != null && given.pubKey != ctx.identity.pubKeyHex) {
+                    throw BadArgs("the template names ${given.pubKey} as its author, not this account")
+                }
                 val tags = jsonTags + EventTags.additions((given?.tags ?: emptyArray()) + jsonTags, typed)
                 val draft = RawEventActions.merge(given, RawEventActions.Overrides(kind, text, createdAt, tags))
                 if (noSign) {
@@ -207,7 +234,7 @@ object EventCommand {
                     throw BadArgs("--pow writes the nonce tag itself: leave out the one in your tags, or --pow to keep it")
                 }
                 val original = json?.let { runCatching { Event.fromJson(it) }.getOrNull() }
-                val untouched = original?.takeIf { !forceSign && !mining && !clientTag && RawEventActions.stands(it, draft) }
+                val untouched = original?.takeIf { template == null && !forceSign && !mining && !clientTag && RawEventActions.stands(it, draft) }
                 val startedAt = System.nanoTime()
                 val event =
                     untouched
@@ -282,7 +309,27 @@ object EventCommand {
 internal fun parseTag(raw: String): Array<String> {
     val name = raw.substringBefore('=', "").trim()
     if (name.isEmpty()) throw BadArgs("--tag expects NAME=VALUE, got '$raw'")
+    if (name.startsWith("&")) throw BadArgs("--tag takes NAME=VALUE here: `&` belongs to a filter")
     return arrayOf(name) + raw.substringAfter('=').split(';')
+}
+
+/**
+ * An unsigned event's JSON, read strictly: it needs a kind, and a field of the wrong type fails. A missing
+ * `created_at` is now; quartz's own reader makes it 1970.
+ */
+internal fun parseTemplate(raw: String): Rumor {
+    val json = CliJson.parseOrNull(raw.trim()) as? JsonObject ?: throw BadArgs("the template must be a JSON object with a kind")
+    val kind = (json["kind"] as? JsonPrimitive)?.let { KindInput.numberOrNull(it.content) } ?: throw BadArgs("the template needs a kind from 0 to 65535")
+    val createdAt = json["created_at"]?.let { (it as? JsonPrimitive)?.longOrNull?.takeIf { at -> at >= 0 } ?: throw BadArgs("the template's created_at must be unix seconds") }
+    val content = json["content"]?.let { (it as? JsonPrimitive)?.takeIf { text -> text.isString }?.content ?: throw BadArgs("the template's content must be a string") }
+    val tags =
+        try {
+            json["tags"]?.let { parseTags(it.toString()) }
+        } catch (e: IllegalArgumentException) {
+            throw BadArgs("the template's tags must be an array of string arrays: ${e.message}")
+        }
+    val pubKey = (json["pubkey"] as? JsonPrimitive)?.contentOrNull?.lowercase()
+    return Rumor(null, pubKey, createdAt ?: TimeUtils.now(), kind, tags ?: emptyArray(), content.orEmpty())
 }
 
 /**

@@ -122,11 +122,11 @@ class FilterInputs private constructor(
             more: List<String> = emptyList(),
         ): FilterInputs {
             val given = more + args.flagAll("filter")
-            if (given.isNotEmpty()) return FilterInputs(flags, InputReader.jsonValues(given, "filter JSON"), implicit = false, readsStdin = "-" in given)
+            if (given.isNotEmpty()) return FilterInputs(flags, InputReader.jsonValues(given, "filter JSON").elements(), implicit = false, readsStdin = "-" in given)
             val selecting = SELECTING.any(args::given)
             if (stdin && selecting) Stdin.warnUnread("add --filter - to use the filters there")
             return if (stdin && !selecting && !Stdin.isTerminal()) {
-                FilterInputs(flags, InputReader.jsonValues(emptyList(), "filter JSON"), implicit = true, readsStdin = true)
+                FilterInputs(flags, InputReader.jsonValues(emptyList(), "filter JSON").elements(), implicit = true, readsStdin = true)
             } else {
                 FilterInputs(flags, json = null, implicit = false, readsStdin = false)
             }

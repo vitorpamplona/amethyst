@@ -64,6 +64,16 @@ object ReleasesCommands {
     val USAGE: String =
         """
         |Releases (NIP-82: the desktop app's updater, Zapstore and Orchard):
+        |  releases apps [SCOPE] [--limit N]             apps published on Nostr, newest first. SCOPE:
+        |                                                --global (default), --mine, --following,
+        |                                                --author USER or --hashtag T
+        |  releases list APP [--limit N]                 an app's releases, highest version first; only
+        |                                                those its publisher, or someone it credits,
+        |                                                signed. APP: naddr1… or 32267:pubkey:id
+        |  releases latest APP [--version V]             the current release, its notes and files
+        |  releases download APP [--version V]           the file for this machine, or the one --asset
+        |    [--asset ID|FILENAME|PLATFORM]              names; refused when its SHA-256 is not the
+        |    [--out FILE|DIR] [--force]                  signed one. --force replaces an existing file
         |  releases publish DIR --version X.Y.Z          sign and publish the release of every app
         |        [--only desktop|android|flatpak]        whose files are in DIR: one kind:3063 asset
         |        [--notes-file F] [--listing]            per file and the kind:30063 release naming
@@ -100,7 +110,20 @@ object ReleasesCommands {
     suspend fun dispatch(
         dataDir: DataDir,
         tail: Array<String>,
-    ): Int = route("releases", tail, "releases publish DIR --version X.Y.Z …", mapOf("publish" to { publish(dataDir, it) }), USAGE)
+    ): Int =
+        route(
+            "releases",
+            tail,
+            "releases <apps|list|latest|download|publish>",
+            mapOf(
+                "apps" to { ReleaseReadCommands.apps(dataDir, it) },
+                "list" to { ReleaseReadCommands.list(dataDir, it) },
+                "latest" to { ReleaseReadCommands.latest(dataDir, it) },
+                "download" to { ReleaseReadCommands.download(dataDir, it) },
+                "publish" to { publish(dataDir, it) },
+            ),
+            USAGE,
+        )
 
     private suspend fun publish(
         dataDir: DataDir,
@@ -124,6 +147,7 @@ object ReleasesCommands {
         val newListing = args.bool("new-listing")
         val minCheckedSdk = args.intFlagOrNull("min-checked-sdk", min = 1)
         args.rejectUnknown()
+        args.rejectExtraPositionals(1)
 
         if (!dir.isDirectory) return Output.error("bad_args", "not a directory: $dir")
         if (only != null && only !in APPS) return Output.error("bad_args", "--only takes ${APPS.joinToString(", ")}")

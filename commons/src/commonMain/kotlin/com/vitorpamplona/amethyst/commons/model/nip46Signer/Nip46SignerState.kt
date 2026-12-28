@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppConnectResult
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppSignerPolicy
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrOpDecision
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionLedger
+import com.vitorpamplona.amethyst.commons.connectedApps.signers.SignerOpGrant
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ActivityEntry
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ActivityLog
@@ -293,6 +294,8 @@ class Nip46SignerState(
         val oneTimeSecret: String? = null,
         val extraSecrets: Set<String> = emptySet(),
         val trustedClients: Set<HexKey> = emptySet(),
+        /** What a trusted client without a record may do; null for all the ledger does not deny. */
+        val trustedLevel: AppSignerPolicy? = null,
     )
 
     private val runPairing = MutableStateFlow(RunPairing())
@@ -316,14 +319,16 @@ class Nip46SignerState(
     /**
      * Also accepts, for this run, anyone who presents one of [secrets] (as often as they like) and the
      * [clients] by their key alone. [runGate] holds them like everyone else, and [clients] are not
-     * recorded as paired. An empty secret would let everybody in, so it is refused.
+     * recorded as paired: [level] says what those without a record may do, null for everything the ledger
+     * does not deny. An empty secret would let everybody in, so it is refused.
      */
     fun acceptForRun(
         secrets: Set<String>,
         clients: Set<HexKey>,
+        level: AppSignerPolicy? = null,
     ) {
         require(secrets.none { it.isBlank() }) { "a pairing secret can't be empty" }
-        runPairing.update { it.copy(extraSecrets = secrets, trustedClients = clients) }
+        runPairing.update { it.copy(extraSecrets = secrets, trustedClients = clients, trustedLevel = level) }
     }
 
     /** The secret in the address right now; empty when the account has none yet. */
@@ -390,6 +395,7 @@ class Nip46SignerState(
                     )
             },
             trustedThisRun = { it in runPairing.value.trustedClients },
+            levelThisRun = { runPairing.value.trustedLevel },
             onAccepted = { _, offered -> spend(offered) },
             onConnected = { clientPubKey, request ->
                 // A bunker-flow client talks to us on the inbox relays we always listen on, so we
@@ -415,7 +421,9 @@ class Nip46SignerState(
             // BEFORE the prompt — the dialog shows the actual plaintext instead of an opaque
             // "wants to read your private messages". Local only; nothing is disclosed until approval.
             opConsent = { coordinate, clientPubKey, op, request ->
-                consent.requestOp(coordinate, clientPubKey, op, request, signer)
+                val answer = consent.requestOp(coordinate, clientPubKey, op, request, signer)
+                // A yes given after the run ended allows nothing.
+                if (runGate === Nip46RunGate.DENY_ALL) SignerOpGrant.DenyOnce else answer
             },
             runGate = ::askRunGate,
         )
@@ -591,8 +599,10 @@ class Nip46SignerState(
     }
 
     /**
-     * Replaces the pairing secret with a fresh one, revoking the ability of not-yet-connected apps to use
-     * the old one. In a run with [useOneTimeSecrets], both the saved secret and the one-time one go.
+     * Replaces the pairing secret and keeps the address key: paired apps go on, since they are known
+     * by their key ([isPaired]) whatever secret they send, while the old link pairs no one any more,
+     * a client forgotten earlier ([forgetClient]) included. In a run with [useOneTimeSecrets], both the
+     * saved secret and the one-time one go.
      */
     fun regenerateSecret(): String {
         val fresh = RandomInstance.randomChars(32)
@@ -632,7 +642,8 @@ class Nip46SignerState(
     /**
      * Forgets a connected client (the user's "Forget" action): revokes its grant, drops its stored
      * metadata/relays, and stops listening on relays that only it used. Same path as a client-sent
-     * `logout`, so both are consistent.
+     * `logout`, so both are consistent. The pairing secret stays, since other apps may still be about to
+     * use it: the client can pair again with it until [regenerateSecret].
      */
     suspend fun forgetClient(clientPubKey: HexKey) = authorizer.forget(clientPubKey)
 
@@ -698,10 +709,10 @@ class Nip46SignerState(
         // First contact: get informed consent — the app's identity, the perms it declared, and a trust
         // level — BEFORE we publish the ack or grant anything. A re-pair keeps the existing trust and
         // per-op decisions the user may have since changed (e.g. an op set to DENY), so it skips the prompt.
-        val grantedPolicy: AppSignerPolicy? =
+        val granted: AppConnectResult.Connected? =
             if (firstContact) {
                 when (val result = consent.requestNostrConnectConsent(coordinate, offer.name, offer.url, offer.image, requestedOps)) {
-                    is AppConnectResult.Connected -> result.policy
+                    is AppConnectResult.Connected -> result
                     AppConnectResult.Blocked, AppConnectResult.Cancelled -> return ConnectResult.Declined
                 }
             } else {
@@ -709,11 +720,12 @@ class Nip46SignerState(
             }
 
         return try {
-            if (grantedPolicy != null) {
-                ledger.setPolicy(coordinate, grantedPolicy)
+            if (granted != null) {
+                ledger.setPolicy(coordinate, granted.policy)
                 // The user just reviewed and approved these declared perms, so honor them — including
-                // sensitive ones — unless they chose PARANOID (ask every time, pre-grant nothing).
-                if (grantedPolicy != AppSignerPolicy.PARANOID) {
+                // sensitive ones — unless they chose PARANOID (ask every time, pre-grant nothing) or the
+                // front end showed them to nobody.
+                if (granted.grantsRequestedOps && granted.policy != AppSignerPolicy.PARANOID) {
                     requestedOps.forEach { ledger.setOpDecision(coordinate, it, NostrOpDecision.ALLOW) }
                 }
             }

@@ -6,9 +6,9 @@ Manual interop test script for Amethyst's audio-rooms feature against
 NIP-53 / kind:30312 + moq-lite Lite-03 stack end-to-end, prompting the
 operator at every step.
 
-This harness is **fully manual** — `amy` does not currently ship
-`amy nests <verb>` subcommands, so every action runs through the
-production UIs on each side. The script's job is to walk the operator
+This harness is **fully manual**: `amy nest` can publish a room's events
+(create, presence, hands, roles) but does not join its audio, so every
+action runs through the production UIs on each side. The script's job is to walk the operator
 through every feature + edge case and record pass / fail / skip per
 test, the same way `marmot/marmot-interop.sh` does for MLS.
 

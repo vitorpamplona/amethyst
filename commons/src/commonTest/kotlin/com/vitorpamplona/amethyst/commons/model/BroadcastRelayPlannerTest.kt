@@ -22,6 +22,11 @@ package com.vitorpamplona.amethyst.commons.model
 
 import com.vitorpamplona.amethyst.commons.actions.DeletionActions
 import com.vitorpamplona.amethyst.commons.actions.ReplyActions
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePoll
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePollOption
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePostBuilder
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
+import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -31,16 +36,21 @@ import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip10Notes.content.findNostrUris
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
+import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
+import com.vitorpamplona.quartz.nip19Bech32.entities.NProfile
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.nip29RelayGroups.groupId
 import com.vitorpamplona.quartz.nip29RelayGroups.hTag
+import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
@@ -461,6 +471,59 @@ class BroadcastRelayPlannerTest {
             val relays = planner(cache, listOf(ban)).computeRelayListToBroadcast(inGroup)
 
             assertFalse(relay("bot-host") in relays || bobInbox in relays, "sent to $relays")
+        }
+
+    /** What [event] and its text give away about us: our key, and every relay only we would have named. */
+    private fun tracesOfUs(template: EventTemplate<*>): List<String> {
+        val hints = findNostrUris(template.content).flatMap { ((it as? NEvent)?.relay ?: (it as? NProfile)?.relay).orEmpty() }.map { it.url }
+        val values = template.tags.flatMap { it.toList() } + hints
+        return values.filter { value -> me.pubKey in value || (myOutbox + myInbox + myBroadcast).any { it.url == value } }
+    }
+
+    @Test
+    fun anAnonymousPollReadsItsAnswersFromNoRelayOfOurs() =
+        runTest {
+            val cache = EventCache()
+            val poll = NotePoll.Choice(listOf(NotePollOption("a", "yes"), NotePollOption("b", "no")), null, myOutbox.toList())
+            val template = NotePostBuilder(cache).build(NotePostOptions("who?", poll = poll))!!
+
+            val anonymous = planner(cache).anonymous(template)
+
+            assertEquals(emptyList(), tracesOfUs(anonymous))
+            assertEquals(DefaultNIP65RelaySet.map { it.url }, anonymous.tags.filter { it[0] == "relay" }.map { it[1] })
+            assertEquals(anonymous.tags.map { it.toList() }, planner(cache).anonymous(anonymous).tags.map { it.toList() })
+        }
+
+    @Test
+    fun anAnonymousReplyDoesNotHintAtOurRelays() =
+        runTest {
+            val (cache, _) = cacheWithBob()
+            // Seen only on our inbox, so that is the hint the composer writes.
+            val seenHere = bob.sign(TextNoteEvent.build("seen here"))
+            cache.justConsume(seenHere, null, true)
+            val note = cache.getNoteIfExists(seenHere.id)!!
+            note.addRelay(myInbox.first())
+            val ownPack = "30030:${me.pubKey}:mine"
+            val template =
+                NotePostBuilder(cache, emojiTags = { listOf(EmojiUrlTag("wave", "https://example.com/w.png", Address.parse(ownPack))) })
+                    .build(NotePostOptions(":wave: nostr:${NEvent.create(seenHere.id, bob.pubKey, 1, myInbox.first())}", replyingTo = note, threadNotes = listOf(note), audience = listOf(note.author!!)))!!
+            assertTrue(tracesOfUs(template).size >= 3, "the composer's own: ${template.tags.map { it.toList() }}")
+
+            val anonymous = planner(cache).anonymous(template)
+
+            assertEquals(emptyList(), tracesOfUs(anonymous))
+            assertTrue(anonymous.tags.any { it[0] == "e" && it[1] == seenHere.id && it[3] == "root" }, "still a reply: ${anonymous.tags.map { it.toList() }}")
+            assertEquals(seenHere.id, (findNostrUris(anonymous.content).single() as NEvent).hex)
+            assertEquals(listOf("emoji", "wave", "https://example.com/w.png"), anonymous.tags.single { it[0] == "emoji" }.toList())
+        }
+
+    @Test
+    fun anAnonymousPostKeepsAHintToWhereItsAuthorWrites() =
+        runTest {
+            val (cache, bobNote) = cacheWithBob()
+            val template = NotePostBuilder(cache).build(NotePostOptions("hi", replyingTo = bobNote, threadNotes = listOf(bobNote), audience = listOf(bobNote.author!!)))!!
+
+            assertEquals(template.tags.map { it.toList() }, planner(cache).anonymous(template).tags.map { it.toList() })
         }
 
     private val groupHost = relay("group-host")

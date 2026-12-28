@@ -33,11 +33,14 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.isDialableFromOthers
+import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
+import com.vitorpamplona.quartz.nip19Bech32.entities.Entity
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip19Bech32.entities.NProfile
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
+import com.vitorpamplona.quartz.nip5aStaticWebsites.RootSiteEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 
 /**
@@ -49,34 +52,32 @@ internal class SiteRef(
     val identifier: String?,
     val eventId: HexKey? = null,
     val hints: Set<NormalizedRelayUrl> = emptySet(),
-    /** What the found manifest must be, when a NIP-19 pointer said so. */
-    val target: NsiteTarget? = null,
+    /** The kind of the manifest, when an event pointer or `--snapshot` said so. */
+    val kind: Int? = null,
 )
 
 /** Shared by the `nsite` and `napplet` verbs that read someone's manifest. */
 internal object SiteLocator {
     /**
-     * [input] as a site: an alias, npub, nprofile, hex or name@domain with [identifier] from `--d`; an
-     * naddr, nevent or note of a manifest; or a gateway URL whose host starts with an npub. A `--d` that
-     * disagrees with what the pointer names is `bad_args`.
+     * [input] as a site or napplet of [kinds]: an alias, npub, nprofile, hex or name@domain with
+     * [identifier] from `--d`; the naddr, nevent or note of a manifest; or, for a site, a gateway URL
+     * whose host starts with an npub. A `--d` that disagrees with what the pointer names is `bad_args`.
      */
     suspend fun site(
         ctx: Context,
         input: String,
         identifier: String?,
+        kinds: StaticSiteManifests.Kinds,
     ): SiteRef {
-        val target =
+        pointer(input)?.let { return pointed(input, it, identifier, kinds) }
+        if (kinds.root != RootSiteEvent.KIND) return author(ctx, input).let { SiteRef(it.pubKey, identifier, hints = it.hints) }
+        val entity =
             when (val parsed = NsiteTarget.parseSite(input)) {
-                is NsiteTargetParseResult.Parsed -> parsed.target
+                is NsiteTargetParseResult.Parsed -> parsed.target.entity
                 NsiteTargetParseResult.Invalid -> throw BadArgs("'${input.take(80)}' names no NIP-5A site")
                 NsiteTargetParseResult.NotNsite -> null
             }
-        if (target == null) {
-            if (NsiteTarget.isBase36SiteLabel(input)) throw BadArgs("named-site host labels are not read yet: give the site's naddr, or its author with --d")
-            if (BlossomArgs.isUrl(input)) throw BadArgs("'${input.take(80)}' is not a gateway URL of a site (https://npub1….HOST)")
-            return SiteRef(ctx.requireUserHex(input), identifier)
-        }
-        return when (val entity = target.entity) {
+        return when (entity) {
             is NPub -> {
                 SiteRef(entity.hex, identifier)
             }
@@ -85,24 +86,61 @@ internal object SiteLocator {
                 SiteRef(entity.hex, identifier, hints = entity.relay.toSet())
             }
 
+            else -> {
+                if (NsiteTarget.isBase36SiteLabel(input)) throw BadArgs("named-site host labels are not read yet: give the site's naddr, or its author with --d")
+                if (BlossomArgs.isUrl(input)) throw BadArgs("'${input.take(80)}' is not a gateway URL of a site (https://npub1….HOST)")
+                SiteRef(ctx.requireUserHex(input), identifier)
+            }
+        }
+    }
+
+    /** The version `--snapshot` names: the event id of an immutable manifest, as hex, note or nevent. */
+    fun snapshot(
+        input: String,
+        kinds: StaticSiteManifests.Kinds,
+    ): SiteRef {
+        val id = RawEventSupport.eventIdOrNull(input) ?: throw BadArgs("--snapshot expects an event id (hex, note1 or nevent1), got '${input.take(80)}'")
+        val entity = pointer(input) as? NEvent
+        return SiteRef(entity?.author, null, id, entity?.relay?.toSet().orEmpty(), kinds.snapshot)
+    }
+
+    /** The naddr, nevent or note [input] is, with nothing around it; null when it is something else. */
+    private fun pointer(input: String): Entity? {
+        val bare = input.trim().removePrefix("nostr:")
+        if (POINTERS.none { bare.startsWith(it, ignoreCase = true) }) return null
+        val route = if (bare.length <= MAX_POINTER_LENGTH) Nip19Parser.uriToRoute(bare) else null
+        if (route == null || route.additionalChars != null || !bare.equals(route.nip19raw, ignoreCase = true)) throw BadArgs("'${input.take(80)}' is not a valid naddr, nevent or note")
+        return route.entity
+    }
+
+    private fun pointed(
+        input: String,
+        entity: Entity,
+        identifier: String?,
+        kinds: StaticSiteManifests.Kinds,
+    ): SiteRef {
+        fun wrongKind(kind: Int): Nothing = throw BadArgs("'${input.take(80)}' names a kind $kind event, not one of ${kinds.all.joinToString("/")}")
+        return when (entity) {
             is NAddress -> {
                 val named = entity.dTag.ifEmpty { null }
-                if (identifier != null && identifier != named) throw BadArgs("--d $identifier is not the site the naddr names" + (named?.let { " ($it)" } ?: " (the root site)"))
-                SiteRef(entity.author, named, hints = entity.relay.toSet(), target = target)
+                if (entity.kind != if (named == null) kinds.root else kinds.named) wrongKind(entity.kind)
+                if (identifier != null && identifier != named) throw BadArgs("--d $identifier is not what the naddr names" + (named?.let { " ($it)" } ?: " (the root one)"))
+                SiteRef(entity.author, named, hints = entity.relay.toSet(), kind = entity.kind)
             }
 
             is NEvent -> {
+                entity.kind?.let { if (it !in kinds.all) wrongKind(it) }
                 if (identifier != null) throw BadArgs("--d does not go with an nevent, which names one manifest")
-                SiteRef(entity.author, null, entity.hex, entity.relay.toSet(), target)
+                SiteRef(entity.author, null, entity.hex, entity.relay.toSet(), entity.kind)
             }
 
             is NNote -> {
                 if (identifier != null) throw BadArgs("--d does not go with a note, which names one manifest")
-                SiteRef(null, null, entity.hex, target = target)
+                SiteRef(null, null, entity.hex)
             }
 
             else -> {
-                throw BadArgs("'${input.take(80)}' names no NIP-5A site")
+                throw BadArgs("'${input.take(80)}' names no manifest")
             }
         }
     }
@@ -144,7 +182,7 @@ internal object SiteLocator {
                 else -> {
                     if (ctx.relaysOf(author) == null) {
                         val filter = Filter(authors = listOf(author), kinds = listOf(AdvertisedRelayListEvent.KIND), limit = 1)
-                        ctx.drain((hints + seeds).associateWith { listOf(filter) }, timeoutMs)
+                        ctx.drain((hints + seeds + ctx.indexRelays()).associateWith { listOf(filter) }, timeoutMs)
                     }
                     ctx
                         .relaysOf(author)
@@ -188,10 +226,12 @@ internal object SiteLocator {
         val (usable, refused) = urls.partition { it in named || isPublicBlossomServer(it) }
         if (refused.isNotEmpty()) {
             val shown = refused.take(MAX_WARNED).joinToString { it.take(80) } + if (refused.size > MAX_WARNED) ", …" else ""
-            Output.warn("not asking servers off the public internet that the site names: $shown (--server URL does)")
+            Output.warn("not asking servers off the public internet that someone else names: $shown (--server URL does)")
         }
         return usable
     }
 
     private const val MAX_WARNED = 3
+    private const val MAX_POINTER_LENGTH = 5000
+    private val POINTERS = listOf("naddr1", "nevent1", "note1")
 }

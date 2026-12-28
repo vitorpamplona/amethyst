@@ -80,9 +80,7 @@ object NostrConnect {
         dataDir: DataDir,
         args: Args,
     ): Int {
-        if (dataDir.identityExists()) {
-            return Output.error("exists", "identity already exists at ${dataDir.identityFile}; choose another name with --account, or `amy logoff` first")
-        }
+        LoginCommand.requireRoom(dataDir, args.bool("replace"))?.let { return it }
         val relays = RawEventSupport.relayFlag(args).ifEmpty { Context.fallbackRelays(DefaultNIP65RelaySet) }
         if (relays.isEmpty()) return Output.error("bad_args", "no relays; pass --relay URL[,URL…]")
         val timeoutMs = args.timeoutMs(120)
@@ -149,9 +147,8 @@ object NostrConnect {
                     clientPrivKeyHex = clientKey.privKey!!.toHexKey(),
                     userPubkey = login.pubKeyHex,
                 )
-            dataDir.saveIdentity(identity, storedKey)
+            LoginCommand.save(dataDir, identity, storedKey)
             saved = true
-            PendingLogin.discard(dataDir, keep = storedKey)
             Output.emit(
                 mapOf(
                     "npub" to identity.npub,
@@ -166,7 +163,7 @@ object NostrConnect {
             return 0
         } finally {
             // Nothing to come back to: the next offer has a secret of its own.
-            if (!saved) dataDir.deleteClientKey(storedKey)
+            if (!saved) PendingLogin.dropKey(dataDir, storedKey)
             client.close()
         }
     }

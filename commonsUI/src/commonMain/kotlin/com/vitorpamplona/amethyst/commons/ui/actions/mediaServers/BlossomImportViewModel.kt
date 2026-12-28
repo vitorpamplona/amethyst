@@ -24,6 +24,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.amethyst.commons.mediaServers.BlossomBlobScan
+import com.vitorpamplona.amethyst.commons.mediaServers.ImportCandidate
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.mediaServers.DEFAULT_MEDIA_SERVERS
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerType
@@ -31,22 +33,15 @@ import com.vitorpamplona.amethyst.commons.service.AppServices
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomMirrorQueue
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServerUrl
-import com.vitorpamplona.quartz.nipB7Blossom.BlossomUploadResult
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.Rfc3986
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlin.coroutines.cancellation.CancellationException
 
 /** Per-source outcome of the last scan, so each row can report what it found. */
@@ -94,22 +89,6 @@ sealed interface ImportStart {
 
     data object Empty : ImportStart
 }
-
-/**
- * A blob found on a source server that at least one of the user's own servers is
- * missing — i.e. something worth importing. [sourceUrl] is the absolute URL the
- * user's servers will mirror (BUD-04) from.
- */
-@Immutable
-data class ImportCandidate(
-    val hash: HexKey,
-    val sourceUrl: String,
-    val sourceHost: String,
-    val url: String?,
-    val size: Long?,
-    val type: String?,
-    val missingTargets: List<String>,
-)
 
 /**
  * Backs the "import files from other Blossom servers" screen. The user picks a set of
@@ -270,114 +249,18 @@ class BlossomImportViewModel : ViewModel() {
         sources: List<String>,
         targets: List<String>,
     ) {
-        val pubkey = account.signer.pubKey
         // A BUD-02 `t=list` token with no `server` tag is generic, so one signature covers
         // every source AND target list call. Signing once (instead of per server) avoids a
         // round-trip storm with remote NIP-46 signers.
         val listAuth = account.createBlossomListAuth("List blobs").toAuthorizationHeader()
-
-        // Phase 1 — /list each enabled source. Collect the user's blobs and remember the
-        // first source that can serve each hash (its descriptor URL is the mirror source).
-        val listings =
-            coroutineScope {
-                sources
-                    .map { source ->
-                        async {
-                            val listed =
-                                try {
-                                    clientFor(source).list(source, pubkey, listAuth)
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    Log.w("BlossomImport", "list failed on $source", e)
-                                    setScanState(source, SourceScanState.Failed(e.shortReason()))
-                                    return@async null
-                                }
-                            setScanState(source, SourceScanState.Found(listed.count { it.sha256 != null }))
-                            source to listed
-                        }
-                    }.awaitAll()
-            }
-
-        // Merged after every list returns, in source order, so the first enabled source that
-        // holds a hash is the one it is mirrored from.
-        val meta = HashMap<HexKey, CandidateMeta>()
-        listings.filterNotNull().forEach { (source, listed) ->
-            listed.forEach { d ->
-                val hash = d.sha256 ?: return@forEach
-                if (hash !in meta) {
-                    meta[hash] = CandidateMeta(sourceUrlFor(source, d, hash), BlossomServerUrl.domain(source), d.url, d.size, d.type)
-                }
-            }
-        }
-
-        val allHashes = meta.keys.toList()
-        if (allHashes.isEmpty()) {
-            _candidates.value = emptyList()
-            return
-        }
-
-        // Phase 2 — which of the user's own servers already hold each hash? /list where the
-        // server supports it, HEAD-probe (bounded) the rest, so we only offer the true gaps.
-        val holders = targetHolders(allHashes, targets, listAuth)
-
         _candidates.value =
-            allHashes
-                .mapNotNull { hash ->
-                    val missing = targets.filter { hash !in holders.getOrElse(it) { emptySet() } }
-                    if (missing.isEmpty()) return@mapNotNull null
-                    val m = meta.getValue(hash)
-                    ImportCandidate(hash, m.sourceUrl, m.sourceHost, m.url, m.size, m.type, missing)
-                }.sortedByDescending { it.missingTargets.size }
-    }
-
-    /** For each target server, the set of hashes it already holds. */
-    private suspend fun targetHolders(
-        hashes: List<HexKey>,
-        targets: List<String>,
-        listAuth: String,
-    ): Map<String, Set<HexKey>> {
-        val pubkey = account.signer.pubKey
-        val listed: List<Pair<String, Set<HexKey>?>> =
-            coroutineScope {
-                targets
-                    .map { target ->
-                        async {
-                            target to
-                                try {
-                                    clientFor(target).list(target, pubkey, listAuth).mapNotNull { it.sha256 }.toSet()
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    null
-                                }
-                        }
-                    }.awaitAll()
+            BlossomBlobScan(account.signer.pubKey, { listAuth }, ::clientFor).importCandidates(sources, targets) { listing ->
+                val blobs = listing.blobs
+                setScanState(
+                    listing.server,
+                    if (blobs == null) SourceScanState.Failed(listing.error.orEmpty()) else SourceScanState.Found(blobs.count { it.sha256 != null }),
+                )
             }
-
-        val holders = HashMap<String, MutableSet<HexKey>>()
-        val nonListTargets = ArrayList<String>()
-        listed.forEach { (target, set) ->
-            if (set != null) holders[target] = set.toMutableSet() else nonListTargets.add(target)
-        }
-
-        // Servers without /list: HEAD-probe each hash, bounded so a big library doesn't fan out unbounded.
-        if (nonListTargets.isNotEmpty()) {
-            val limiter = Semaphore(MAX_HEAD_PROBES)
-            val probes =
-                coroutineScope {
-                    nonListTargets
-                        .flatMap { target ->
-                            hashes.map { hash ->
-                                async { limiter.withPermit { Triple(target, hash, clientFor(target).has(hash, target)) } }
-                            }
-                        }.awaitAll()
-                }
-            probes.forEach { (target, hash, present) ->
-                if (present) holders.getOrPut(target) { HashSet() }.add(hash)
-            }
-        }
-        return holders
     }
 
     /**
@@ -418,25 +301,4 @@ class BlossomImportViewModel : ViewModel() {
     }
 
     fun hostOf(serverBaseUrl: String): String = BlossomServerUrl.domain(serverBaseUrl)
-
-    private fun sourceUrlFor(
-        server: String,
-        descriptor: BlossomUploadResult,
-        hash: HexKey,
-    ): String = descriptor.url?.takeIf { it.isNotBlank() } ?: BlossomServerUrl.blob(server, hash)
-
-    private fun Exception.shortReason(): String = message?.ifBlank { null } ?: this::class.simpleName ?: "Exception"
-
-    private data class CandidateMeta(
-        val sourceUrl: String,
-        val sourceHost: String,
-        val url: String?,
-        val size: Long?,
-        val type: String?,
-    )
-
-    companion object {
-        /** Cap on concurrent HEAD probes when checking non-/list target servers. */
-        private const val MAX_HEAD_PROBES = 8
-    }
 }

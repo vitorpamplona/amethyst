@@ -70,10 +70,14 @@ class ProxyRelayListState(
                 emptySet(),
             )
 
+    /** Every relay of the user's own list, private ones too. Throws when the signer can't read those. */
+    suspend fun listedRelays(): Set<NormalizedRelayUrl> = decryptionCache.listedRelays(getProxyRelayList())
+
     suspend fun saveRelayList(proxyRelays: List<NormalizedRelayUrl>): ProxyRelayListEvent {
         val relayListForProxy = getProxyRelayList()
 
-        return if (relayListForProxy != null && relayListForProxy.tags.isNotEmpty()) {
+        // An all-private list has no tags: built from scratch, one the signer could not decrypt would lose its relays.
+        return if (relayListForProxy != null) {
             ProxyRelayListEvent.updateRelayList(
                 earlierVersion = relayListForProxy,
                 relays = proxyRelays,

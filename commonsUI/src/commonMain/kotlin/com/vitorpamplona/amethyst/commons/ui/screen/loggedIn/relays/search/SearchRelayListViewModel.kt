@@ -26,11 +26,15 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 @Stable
 class SearchRelayListViewModel : BasicRelaySetupInfoModel() {
-    override fun getRelayList(): List<NormalizedRelayUrl> =
-        account.searchRelayList.flowNoDefaults.value
-            .toList()
+    /** What the user's list held when the screen loaded it, private relays only if they were decrypted. */
+    private var shown: Set<NormalizedRelayUrl> = emptySet()
+
+    override fun getRelayList(): List<NormalizedRelayUrl> {
+        shown = account.searchRelayList.flowNoDefaults.value
+        return shown.toList()
+    }
 
     override suspend fun saveRelayList(urlList: List<NormalizedRelayUrl>) {
-        account.saveSearchRelayList(urlList)
+        account.saveSearchRelayList(urlList, shown)
     }
 }

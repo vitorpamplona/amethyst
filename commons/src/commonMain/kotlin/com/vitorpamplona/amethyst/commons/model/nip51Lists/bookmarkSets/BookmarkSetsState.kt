@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.filter
 import com.vitorpamplona.amethyst.commons.model.eventIdSet
 import com.vitorpamplona.amethyst.commons.model.events
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.bookmarkSets.BookmarkSet
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.privateTagsForEdit
 import com.vitorpamplona.amethyst.commons.model.updateFlow
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -232,12 +233,13 @@ class BookmarkSetsState(
         customCloneDescription: String?,
         account: Account,
     ) {
+        val privateTags = getBookmarkSetEvent(currentBookmarkList.identifier).privateTagsForEdit(account.signer)
         val clonedList =
             BookmarkSetEvent.create(
                 title = customCloneName ?: currentBookmarkList.title,
                 description = customCloneDescription ?: currentBookmarkList.description,
                 publicBookmarks = currentBookmarkList.publicBookmarks.toList(),
-                privateBookmarks = currentBookmarkList.privateBookmarks.toList(),
+                privateBookmarks = privateTags.mapNotNull(BookmarkIdTag::parse),
                 signer = account.signer,
             )
         account.sendMyPublicAndPrivateOutbox(clonedList)

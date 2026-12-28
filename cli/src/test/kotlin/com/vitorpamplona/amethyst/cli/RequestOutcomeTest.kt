@@ -28,8 +28,10 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -121,5 +123,35 @@ class RequestOutcomeTest {
     fun noAcksAtAllWaits() =
         runTest {
             assertSame(RequestOutcome.TimedOut, settle(emptyMap()))
+        }
+
+    // An NWC reply that came in 1 s was reported after 20: the request also went to a dead relay.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aReplyEndsTheWaitForTheOtherRelays() =
+        runTest {
+            val reply = CompletableDeferred<Event>()
+            val outcome =
+                RequestOutcome.exchange(setOf(a, b), reply, timeoutMs = 5_000, { true }) { relay ->
+                    if (relay == a) {
+                        delay(100)
+                        reply.complete(answer)
+                    } else {
+                        delay(20_000)
+                    }
+                    mapOf(relay to accepted())
+                }
+            assertSame(answer, assertIs<RequestOutcome.Reply>(outcome).event)
+            assertEquals(100, currentTime)
+        }
+
+    @Test
+    fun withoutAReplyEveryRelaysAnswerCounts() =
+        runTest {
+            val outcome =
+                RequestOutcome.exchange(setOf(a, b), CompletableDeferred(), timeoutMs = 50, { true }) { relay ->
+                    mapOf(relay to if (relay == a) refused() else unreachable())
+                }
+            assertEquals(setOf(a, b), assertIs<RequestOutcome.NotSent>(outcome).acks.keys)
         }
 }

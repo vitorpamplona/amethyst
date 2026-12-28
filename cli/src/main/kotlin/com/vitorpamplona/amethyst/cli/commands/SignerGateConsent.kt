@@ -35,22 +35,22 @@ import kotlin.concurrent.Volatile
 
 /**
  * The app's NIP-46 consent dialogs, answered by `amy bunker`'s [SignerGate] (`--perms`,
- * `--interactive`): the account's [Nip46SignerState][com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46SignerState]
+ * `--interactive`, `--trust`): the account's [Nip46SignerState][com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46SignerState]
  * asks here what the app would ask its user. Declines everything while no gate is set, so an
  * account loaded by any other verb never answers a client.
  *
  * A first connect is granted [AppSignerPolicy.FULL_TRUST] by an ungated run (amy's default:
  * approve everything) and [AppSignerPolicy.PARANOID] by a gated one, so every operation of that
- * client comes back to the gate. Both are kept in the account's Connected Apps ledger, as the app
- * keeps them; each operation the gate answers is allowed or denied once. That record is not what
- * holds a gated run to its gate: a client an earlier open run trusted is held by
- * [Nip46SignerState.runGate][com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46SignerState.runGate].
+ * client comes back to the gate; `--trust` names the level itself. It is kept in the account's
+ * Connected Apps ledger, as the app keeps it; each operation the gate answers is allowed or denied
+ * once. That record is not what holds a gated run to its gate: a client an earlier open run trusted is
+ * held by [Nip46SignerState.runGate][com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46SignerState.runGate].
  */
 class SignerGateConsent : Nip46ConsentPrompter {
     @Volatile
     var gate: SignerGate? = null
 
-    private fun policy(gate: SignerGate) = if (gate.gated) AppSignerPolicy.PARANOID else AppSignerPolicy.FULL_TRUST
+    private fun policy(gate: SignerGate) = gate.trust ?: if (gate.gated) AppSignerPolicy.PARANOID else AppSignerPolicy.FULL_TRUST
 
     override suspend fun requestConnect(
         coordinate: String,
@@ -71,7 +71,9 @@ class SignerGateConsent : Nip46ConsentPrompter {
         val gate = gate ?: return AppConnectResult.Cancelled
         val clientPubKey = Nip46PermissionAuthorizer.clientPubKeyOf(coordinate)
         val who = if (clientPubKey == null) printable(name).ifEmpty { "a client" } else BunkerLog.nameOf(clientPubKey, name)
-        return if (gate.confirm("$who wants to connect")) AppConnectResult.Connected(policy(gate)) else AppConnectResult.Cancelled
+        if (!gate.confirm("$who wants to connect")) return AppConnectResult.Cancelled
+        // The client wrote its own list: a `--trust` run grants none of it beyond the level.
+        return AppConnectResult.Connected(policy(gate), grantsRequestedOps = gate.trust == null)
     }
 
     override suspend fun requestOp(

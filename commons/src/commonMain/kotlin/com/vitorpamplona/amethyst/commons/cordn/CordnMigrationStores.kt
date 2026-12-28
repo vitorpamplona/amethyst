@@ -78,7 +78,7 @@ object CordnMigrationStores {
         return snapshot.coordinatorConfigs()
     }
 
-    private fun storesFor(
+    internal fun storesFor(
         root: Path,
         accountPubKey: HexKey,
         cipher: CordnBlobCipher,

@@ -36,7 +36,6 @@ import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import com.vitorpamplona.quartz.utils.BigDecimal
-import com.vitorpamplona.quartz.utils.compareToValue
 import com.vitorpamplona.quartz.utils.plus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -64,34 +63,11 @@ class UserProfileZapsViewModel(
             tags = mapOf("p" to listOf(user.pubkeyHex)),
         )
 
-    // Largest amount first, then by pubkey so equal amounts keep a stable order.
-    val sortingModel: Comparator<ZapAmount> =
-        Comparator<ZapAmount> { a, b -> b.amount.compareToValue(a.amount) }.thenBy { it.user.pubkeyHex }
-
-    /** A private zap's real sender can only be opened when this is the logged-in user's profile. */
-    suspend fun mapRequest(zapEvent: ZapReceiptEvent): ZapAmount? = zapSenderOf(zapEvent, account, canDecrypt = user.pubkeyHex == account.pubKey).toAmount()
-
-    private fun ZapSender.toAmount() = ZapAmount(LocalCache.getOrCreateUser(sender), amount)
-
-    suspend fun List<Event>.sumAmountsByUser(): List<ZapAmount> {
-        val results = mutableMapOf<User, BigDecimal>()
-
-        this.forEach { zapEvent ->
-            val zapAmount =
-                when (zapEvent) {
-                    is ZapReceiptEvent -> mapRequest(zapEvent)
-                    is OnchainZapEvent -> zapSenderOf(zapEvent).toAmount()
-                    is Bolt12ZapEvent -> zapSenderOf(zapEvent).toAmount()
-                    else -> null
-                }
-            if (zapAmount != null) {
-                val existingAmount = results[zapAmount.user] ?: BigDecimal(0)
-                results[zapAmount.user] = existingAmount + zapAmount.amount
-            }
-        }
-
-        return results.map { (user, amount) -> ZapAmount(user, amount) }.sortedWith(sortingModel)
-    }
+    /** Largest first. A private zap's real sender can only be opened when this is the logged-in user's profile. */
+    suspend fun List<Event>.sumAmountsByUser(): List<ZapAmount> =
+        mapNotNull { zapSenderOf(it, account, canDecrypt = user.pubkeyHex == account.pubKey) }
+            .totalsBySender()
+            .map { ZapAmount(LocalCache.getOrCreateUser(it.sender), it.amount) }
 
     @OptIn(kotlinx.coroutines.FlowPreview::class)
     val receivedZapAmountsByUser: StateFlow<List<ZapAmount>> =

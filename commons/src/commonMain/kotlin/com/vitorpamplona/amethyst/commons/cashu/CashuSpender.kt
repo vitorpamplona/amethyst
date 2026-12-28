@@ -21,12 +21,18 @@
 package com.vitorpamplona.amethyst.commons.cashu
 
 import com.vitorpamplona.amethyst.commons.cashu.ops.CashuWalletOps
+import com.vitorpamplona.amethyst.commons.cashu.ops.MeltCompleted
 import com.vitorpamplona.amethyst.commons.cashu.ops.MeltNotPaidException
+import com.vitorpamplona.amethyst.commons.cashu.ops.MeltRecordAbortedException
+import com.vitorpamplona.amethyst.commons.cashu.ops.MeltUnconfirmedException
+import com.vitorpamplona.amethyst.commons.cashu.ops.MintQuoteStarted
 import com.vitorpamplona.amethyst.commons.cashu.ops.TokenEntry
 import com.vitorpamplona.amethyst.commons.model.nip60Cashu.NutzapFunding
 import com.vitorpamplona.amethyst.commons.model.nip60Cashu.NutzapTarget
+import com.vitorpamplona.amethyst.commons.model.nip60Cashu.RebalanceCompleted
 import com.vitorpamplona.amethyst.commons.notices.CashuMeltNotice
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
+import com.vitorpamplona.quartz.nip60Cashu.mintApi.MeltQuoteBolt11ResponseDto
 import com.vitorpamplona.quartz.nip61Nutzaps.info.NutzapInfoEvent
 import com.vitorpamplona.quartz.utils.BigDecimal
 import com.vitorpamplona.quartz.utils.Log
@@ -35,6 +41,7 @@ import com.vitorpamplona.quartz.utils.concurrent.ConcurrentMap
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import com.vitorpamplona.quartz.utils.toLongValue
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -116,6 +123,99 @@ class CashuSpender(
         return atMint.filter { it.event.id !in stale }
     }
 
+    /**
+     * Moves [sats] from [sourceMintUrl] to [targetMintUrl]: a mint quote at the target, its
+     * invoice paid with a melt at the source, the proofs issued at the target. No new sats enter
+     * the wallet.
+     *
+     * [balanceAtSource] heals and sums what the source holds; [melt] spends it under its lock.
+     * [onQuote] hands over the target's quote, which a move cut short after the melt is finished
+     * from. [onFundsMoved] fires once the melt paid, or may have: from there on a retry would pay
+     * a second time, and the kind:7374 is what finishes the move instead.
+     */
+    suspend fun rebalance(
+        sourceMintUrl: String,
+        targetMintUrl: String,
+        sats: Long,
+        balanceAtSource: suspend () -> Long,
+        melt: suspend (MeltQuoteBolt11ResponseDto) -> MeltCompleted,
+        onProgress: ((Float) -> Unit)? = null,
+        onQuote: (MintQuoteStarted) -> Unit = {},
+        onFundsMoved: () -> Unit = {},
+        /** Issues the ecash at the target. amy holds its cross-process lock around it. */
+        issue: suspend (MintQuoteStarted) -> Unit = { val _ = ops.completeMintFromLightning(targetMintUrl, it.quoteEvent, sats) },
+    ): RebalanceCompleted {
+        require(sats > 0) { "Amount must be positive" }
+        require(sourceMintUrl != targetMintUrl) { "Source and target mints must differ" }
+
+        // 1. Mint quote at the destination — publishes a resumable kind:7374.
+        onProgress?.invoke(0.1f)
+        val mintFlow = ops.startMintFromLightning(targetMintUrl, sats)
+        onQuote(mintFlow)
+
+        // 2. Quote the melt at the source and make sure it covers amount + fee
+        //    BEFORE spending. Abandon the unpaid mint quote otherwise so it
+        //    doesn't linger in the pending banner.
+        onProgress?.invoke(0.25f)
+        val meltQuote = ops.requestMeltQuote(sourceMintUrl, mintFlow.invoice)
+        val sourceBalance = balanceAtSource()
+        val required = meltQuote.amount + meltQuote.feeReserve
+        if (sourceBalance < required) {
+            val _ = runCatchingCancellable { ops.cancelMintQuote(mintFlow.quoteEvent) }
+            throw IllegalStateException("$sourceMintUrl has $sourceBalance sat — needs $required to move $sats")
+        }
+
+        // 3. Pay the destination invoice by melting at the source.
+        onProgress?.invoke(0.5f)
+        try {
+            val _ = melt(meltQuote)
+        } catch (e: MeltRecordAbortedException) {
+            // The destination invoice IS paid; only the source's records failed (the
+            // exception already salvaged what it could). Carry on and issue at the target.
+            Log.w("CashuSpender", "Rebalance melt paid $targetMintUrl but its records at $sourceMintUrl failed", e)
+        } catch (e: MeltUnconfirmedException) {
+            // May still pay. Never melt again on a retry: the kind:7374 lets the pending-quote
+            // banner finish the mint if it lands.
+            onFundsMoved()
+            throw e
+        }
+        // Funds have now LEFT the source. Signal the caller immediately so a
+        // failure in the steps below (slow confirmation, completeMint error)
+        // never causes a retry to melt a second time — the destination quote is
+        // paid and resumable via the pending-quote banner instead.
+        onFundsMoved()
+
+        // 4. The melt paid the invoice; confirm + issue proofs at the target.
+        //    The melt settled synchronously, but a healthy mint can still lag a
+        //    while before flipping the quote to PAID, so give it a generous
+        //    ~60s steady budget rather than a tight escalating one — a merely
+        //    slow mint shouldn't strand funds that have already left the source.
+        onProgress?.invoke(0.75f)
+        var paid = false
+        var attempt = 0
+        while (!paid && attempt < SETTLE_ATTEMPTS) {
+            paid = ops.checkMintQuote(targetMintUrl, mintFlow.mintQuote.quote).isSettled()
+            if (!paid) {
+                delay(SETTLE_DELAY_MS)
+                attempt++
+            }
+        }
+        if (!paid) {
+            // Funds already left the source; the destination invoice is paid or
+            // will be. Leave the kind:7374 so the pending banner can finish it.
+            throw IllegalStateException("Paid $targetMintUrl but it hasn't confirmed yet — finish from the pending quote banner")
+        }
+        issue(mintFlow)
+        onProgress?.invoke(1.0f)
+
+        return RebalanceCompleted(
+            sourceMintUrl = sourceMintUrl,
+            targetMintUrl = targetMintUrl,
+            movedSats = sats,
+            feeSats = meltQuote.feeReserve,
+        )
+    }
+
     /** Why a mint the user named cannot fund a nutzap ([nutzapMintRefusal]). */
     enum class NutzapMintRefusal {
         /** Not a mint of our wallet. */
@@ -126,6 +226,10 @@ class CashuSpender(
     }
 
     companion object {
+        /** How long [rebalance] waits for the target mint to see its invoice paid. */
+        private const val SETTLE_ATTEMPTS = 30
+        private const val SETTLE_DELAY_MS = 2_000L
+
         /**
          * Why [mintUrl], which the user named, cannot fund a nutzap to the owner of [info]: null
          * when it can. [nutzapFunding] alone falls back to the best shared mint; a front end
@@ -215,7 +319,7 @@ class CashuSpender(
             val chosen = preferredMint?.takeIf { it in sharedMints } ?: bestMint
 
             return NutzapFunding(
-                target = NutzapTarget(mintUrl = chosen, recipientP2pkPubkeyHex = p2pk),
+                target = NutzapTarget(mintUrl = chosen, recipientP2pkPubkeyHex = p2pk, recipientRelays = info.relays()),
                 bestSingleMintSats = satsPerMint[chosen] ?: 0L,
                 totalWalletSats = totalWalletSats,
             )

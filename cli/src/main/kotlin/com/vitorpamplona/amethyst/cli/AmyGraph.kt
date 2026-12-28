@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.cli
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import com.vitorpamplona.amethyst.cli.secrets.AmyPqSeedStore
 import com.vitorpamplona.amethyst.cli.stores.AmyMarmotStores
 import com.vitorpamplona.amethyst.cli.stores.FileCashuKeysetCounterStore
@@ -47,6 +49,7 @@ import com.vitorpamplona.amethyst.commons.service.UsageCounter
 import com.vitorpamplona.amethyst.commons.service.georelay.GeoRelay
 import com.vitorpamplona.amethyst.commons.service.georelay.GeoRelayCsvLoader
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
+import com.vitorpamplona.amethyst.commons.service.http.SendOnceMintTransport
 import com.vitorpamplona.amethyst.commons.service.lnurl.OkHttpLnurlTransport
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.tor.TorRelayState
@@ -59,7 +62,6 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip03Timestamp.EmptyOtsResolverBuilder
 import com.vitorpamplona.quartz.nip03Timestamp.OtsResolver
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerClientMetadata
-import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OkHttpEsploraTransport
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -144,7 +146,7 @@ class AmyPlatformFactories(
 
     override fun geolocation(): StateFlow<LocationResult> = noLocation
 
-    override val cashuMintTransport = OkHttpMintTransport { _ -> ctx.okhttp }
+    override val cashuMintTransport = SendOnceMintTransport { _ -> ctx.okhttp }
 
     override fun externalSigner(
         pubKey: HexKey,
@@ -172,7 +174,7 @@ class AmyPlatformFactories(
 
     // The apps' Marmot stores, under amy's key, publishing only on command (see AmyMarmotStores).
     override val accountStores: AccountStoreFactory by lazy {
-        AmyMarmotStores(ctx.dataDir, stores.encryption) { event ->
+        AmyMarmotStores(ctx.dataDir, stores.encryption, ctx.marmotLock) { event ->
             ctx.commitBarrier?.let { if (event.kind == GroupEvent.KIND) CommitBarrier.await(it) }
         }
     }
@@ -270,6 +272,9 @@ class AmyPlatformFactories(
 
         /** How amy introduces itself to a NIP-46 signer it logs in through. */
         val CLIENT_METADATA = BunkerClientMetadata(name = "amy", url = "https://github.com/vitorpamplona/amethyst")
+
+        /** The shared settings under [dataDir], the file the account's stores use: for a verb that needs one of them and no account. */
+        fun sharedSettings(dataDir: DataDir): DataStore<Preferences> = Stores.forDir(dataDir).appStores.sharedSettings()
     }
 }
 

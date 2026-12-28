@@ -36,7 +36,6 @@ import com.vitorpamplona.quartz.nip85TrustedAssertions.list.serviceProviderSet
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ProviderTypes
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ServiceProviderTag
 import com.vitorpamplona.quartz.utils.Log
-import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -116,7 +115,7 @@ class TrustProviderListState(
      */
     suspend fun withoutScoreProvider(): TrustProviderListEvent? {
         val own = getTrustProviderList() ?: settings.backupTrustProviderList
-        if (own == null) return if (getHouseList() != null) signer.sign(TimeUtils.now(), TrustProviderListEvent.KIND, emptyArray(), "") else null
+        if (own == null) return if (getHouseList() != null) emptyProviderList(signer) else null
         return withoutScoreProvider(own, signer)
     }
 

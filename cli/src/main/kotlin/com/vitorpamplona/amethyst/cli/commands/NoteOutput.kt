@@ -31,7 +31,7 @@ internal object NoteOutput {
     /**
      * Publishes [signed] to [relays] and prints it with [fields]. A [dryRun] prints the same event with
      * the relays it would go to, and keeps it out of the local store too: a later read must not show a
-     * note that was never sent.
+     * note that was never sent. [after] runs once a relay took it, and adds to the report.
      */
     suspend fun send(
         ctx: Context,
@@ -39,6 +39,7 @@ internal object NoteOutput {
         relays: Set<NormalizedRelayUrl>,
         dryRun: Boolean,
         fields: Map<String, Any?>,
+        after: suspend () -> Map<String, Any?> = { emptyMap() },
     ): Int {
         if (dryRun) {
             Output.emit(fields + event(signed) + EventReferences.field(signed, emptyList()) + mapOf("dry_run" to true, "target_relays" to relays.map { it.url }.sorted()))
@@ -46,7 +47,7 @@ internal object NoteOutput {
         }
         val ack = ctx.publish(signed, relays)
         RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-        Output.emit(fields + event(signed) + EventReferences.field(signed, ack) + RawEventSupport.ackFields(ack))
+        Output.emit(fields + event(signed) + EventReferences.field(signed, ack) + RawEventSupport.ackFields(ack) + after())
         return 0
     }
 

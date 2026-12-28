@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.nip60Cashu
 
 import com.vitorpamplona.amethyst.commons.cashu.CashuSpender
+import com.vitorpamplona.amethyst.commons.cashu.CashuUnsavedClaims
 import com.vitorpamplona.amethyst.commons.cashu.CashuWalletReader
 import com.vitorpamplona.amethyst.commons.cashu.MeltFunding
 import com.vitorpamplona.amethyst.commons.cashu.MeltPlanner
@@ -30,9 +31,8 @@ import com.vitorpamplona.amethyst.commons.cashu.ops.CashuWalletOps
 import com.vitorpamplona.amethyst.commons.cashu.ops.CounterSettlement
 import com.vitorpamplona.amethyst.commons.cashu.ops.MeltCompleted
 import com.vitorpamplona.amethyst.commons.cashu.ops.MeltNotPaidException
-import com.vitorpamplona.amethyst.commons.cashu.ops.MeltRecordAbortedException
-import com.vitorpamplona.amethyst.commons.cashu.ops.MeltUnconfirmedException
 import com.vitorpamplona.amethyst.commons.cashu.ops.NutzapSent
+import com.vitorpamplona.amethyst.commons.cashu.ops.RecoverableProofs
 import com.vitorpamplona.amethyst.commons.cashu.ops.RestoreOutcome
 import com.vitorpamplona.amethyst.commons.cashu.ops.SendTokenCompleted
 import com.vitorpamplona.amethyst.commons.cashu.ops.TokenEntry
@@ -45,6 +45,8 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.localPrivKeyOrNull
 import com.vitorpamplona.amethyst.commons.notices.CashuMeltNotice
 import com.vitorpamplona.amethyst.commons.notices.CashuMeltOutcome
+import com.vitorpamplona.amethyst.commons.notices.CashuUnsavedEcash
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.cashuProofBackfillFilters
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
@@ -90,6 +92,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -140,6 +143,7 @@ class CashuWalletState(
         CashuWalletOps(
             signer = signer,
             publish = ::publishEvent,
+            publishAlsoTo = { event, relays -> publish(event, relays) },
             // Events this wallet builds are already decrypted here, so relays echoing them
             // back never costs a signer round-trip.
             onTokenBuilt = { id, content -> tokenContents[id] = content },
@@ -175,6 +179,7 @@ class CashuWalletState(
             isCashuCounterSettled = { keysetId -> settings.isCashuCounterSettled(keysetId) },
             markCashuCounterSettled = { keysetId -> settings.markCashuCounterSettled(keysetId) },
             rememberMint = ::rememberMint,
+            unsaved = CashuUnsavedClaims(settings.cashuCounters),
         )
 
     /** Mints recorded this session, so a spend costs no store read for a mint already on the list. */
@@ -468,30 +473,10 @@ class CashuWalletState(
      * inside the state's own `init { }` would race: the collectors could
      * publish via a half-built Account.
      */
-    fun start(publish: suspend (Event) -> Unit) {
+    fun start(publish: suspend (Event, alsoTo: List<NormalizedRelayUrl>) -> Unit) {
         if (started) return
         started = true
         this.publish = publish
-
-        // Restore previously-seen wallet / nutzap-info events from the
-        // on-disk backup (sibling of `backupContactList`, `backupNIP65RelayList`,
-        // etc. in AccountSettings). Pushing them into LocalCache means the
-        // wallet screen renders the user's existing wallet immediately on
-        // launch, before any relay round-trip — important since kind:17375
-        // is replaceable and relays may be slow or unreachable. The events
-        // we just consumed will flow through `cache.live.newEventBundles`
-        // and be re-indexed by `applyEvents()` like any other arrival.
-        @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
-        scope.launch(Dispatchers.IO) {
-            settings.backupCashuWallet?.let {
-                Log.d("CashuWallet") { "Restoring cached kind:17375 from settings (id=${it.id.take(8)})" }
-                LocalCache.justConsumeMyOwnEvent(it)
-            }
-            settings.backupNutzapInfo?.let {
-                Log.d("CashuWallet") { "Restoring cached kind:10019 from settings (id=${it.id.take(8)})" }
-                LocalCache.justConsumeMyOwnEvent(it)
-            }
-        }
 
         // Show the "discovering" state until either a wallet event lands
         // (set inside applyEvents()) or the timeout below fires. Without
@@ -506,19 +491,6 @@ class CashuWalletState(
                     kotlinx.coroutines.delay(DISCOVERY_TIMEOUT_MS)
                     _discovering.value = false
                 }
-        }
-
-        // Backfill from cache once. Stale-proof healing is deferred
-        // until the user actually sends/zaps ([scrubLocallyStaleProofs]
-        // is called inline from [sendNutzap] / [sendAsToken]) — running
-        // it here races against kind:7375 events that arrive from
-        // relays after start() returns, so the sweep would find
-        // _tokenEntries empty and no-op.
-        scope.launch(Dispatchers.IO) {
-            val initial = scanCacheForOwnEvents()
-            applyEvents(initial)
-            recomputePending()
-            triggerAutoRedeem()
         }
 
         // Keep the wallet subscription in sync with the relay sets it reads
@@ -542,7 +514,10 @@ class CashuWalletState(
         // pubkey + the NIP-60/61 kinds we care about gets indexed.
         jobs +=
             scope.launch(Dispatchers.IO) {
-                cache.live.newEventBundles.collect { notes ->
+                // Restored only once this listens: the stream replays nothing, so a backup that
+                // reached the cache after the scan and before the collector was never shown.
+                val bundles = cache.live.newEventBundles.onSubscription { scope.launch(Dispatchers.IO) { restoreAndScan() } }
+                bundles.collect { notes ->
                     val all = notes.mapNotNull { it.event }
 
                     // Process our own NIP-09 deletions inline rather than
@@ -611,6 +586,30 @@ class CashuWalletState(
                     if (proofBackfillDone) settleCounters()
                 }
             }
+    }
+
+    /**
+     * Puts the wallet and nutzap-info events of the on-disk backup (sibling of `backupContactList`,
+     * `backupNIP65RelayList`, etc. in AccountSettings) into the cache, then indexes what the cache
+     * holds. The wallet screen then renders the user's wallet on launch, before any relay round-trip:
+     * kind:17375 is replaceable and relays may be slow or unreachable.
+     *
+     * Stale-proof healing is deferred until the user actually sends/zaps ([scrubLocallyStaleProofs] is
+     * called inline from [sendNutzap] / [sendAsToken]): here it would race against kind:7375 events
+     * that arrive from relays after start() returns, find _tokenEntries empty and no-op.
+     */
+    private suspend fun restoreAndScan() {
+        settings.backupCashuWallet?.let {
+            Log.d("CashuWallet") { "Restoring cached kind:17375 from settings (id=${it.id.take(8)})" }
+            LocalCache.justConsumeMyOwnEvent(it)
+        }
+        settings.backupNutzapInfo?.let {
+            Log.d("CashuWallet") { "Restoring cached kind:10019 from settings (id=${it.id.take(8)})" }
+            LocalCache.justConsumeMyOwnEvent(it)
+        }
+        applyEvents(scanCacheForOwnEvents())
+        recomputePending()
+        triggerAutoRedeem()
     }
 
     /**
@@ -1164,7 +1163,7 @@ class CashuWalletState(
      */
     suspend fun stopNutzaps() {
         check(started) { NOT_STARTED_MESSAGE }
-        ops.stopNutzaps()
+        ops.stopNutzaps(nutzapInfoEventInternal)
         nutzapInfoEventInternal = null
         _nutzapInfoEvent.value = null
         settings.clearNutzapInfo()
@@ -1177,13 +1176,15 @@ class CashuWalletState(
      * but with the P2PK key gone any unredeemed inbound nutzaps and any
      * remaining balance may become unrecoverable. The UI must warn first.
      *
+     * Refused with a [CashuUnsavedEcash] while only this wallet's key gets some ecash back.
+     *
      * No-op when no wallet is loaded. Clears local indexes + backups inline so
      * the wallet screen drops straight to its empty/create state.
      */
     suspend fun deleteWallet() {
         check(started) { NOT_STARTED_MESSAGE }
         val wallet = walletEventInternal ?: return
-        ops.deleteWallet(wallet)
+        givingUpKey { ops.deleteWallet(wallet, nutzapInfoEventInternal) }
 
         walletEventInternal = null
         _walletEvent.value = null
@@ -1204,23 +1205,47 @@ class CashuWalletState(
      *
      * [manualPrivkeyHex] null/blank → generate a fresh random key; otherwise
      * adopt the supplied hex key (e.g. importing a backup).
+     *
+     * Refused with a [CashuUnsavedEcash] while only the current key gets some ecash back.
      */
     suspend fun recreateNutzapKey(manualPrivkeyHex: String? = null) {
         check(started) { NOT_STARTED_MESSAGE }
         val currentMints = _mints.value
         require(currentMints.isNotEmpty()) { "Wallet has no mints to re-publish" }
-        ops.publishWalletEvents(
-            mints = currentMints,
-            p2pkPrivkeyHex = manualPrivkeyHex?.takeIf { it.isNotBlank() },
-            // Advertise our NIP-65 inbox relays as the nutzap relays (NIP-65
-            // outbox model): senders publish kind:9321 where we read inbound
-            // events. We listen on a wider set (inbox + DM + these tags), but
-            // the kind:10019 default copies the inbox relay list, not outbox.
-            nutzapRelays = inboxRelaysFlow.value.toList(),
+        givingUpKey(newKey = manualPrivkeyHex) {
+            val created =
+                ops.publishWalletEvents(
+                    mints = currentMints,
+                    p2pkPrivkeyHex = manualPrivkeyHex?.takeIf { it.isNotBlank() },
+                    // Advertise our NIP-65 inbox relays as the nutzap relays (NIP-65
+                    // outbox model): senders publish kind:9321 where we read inbound
+                    // events. We listen on a wider set (inbox + DM + these tags), but
+                    // the kind:10019 default copies the inbox relay list, not outbox.
+                    nutzapRelays = inboxRelaysFlow.value.toList(),
+                    currentWallet = walletEventInternal,
+                    currentInfo = nutzapInfoEventInternal,
+                )
+            // Drops the NUT-13 seed of the old key now rather than when the event comes back
+            // round: what is minted in between would come from a seed no wallet event has.
+            applyEvents(listOf(created.walletEvent))
+        }
+    }
+
+    /**
+     * Runs [change], which gives up the wallet's key for [newKey], unless a mint may have signed ecash
+     * that is not saved: the key is then the only way to it ([CashuUnsavedClaims]).
+     */
+    private suspend fun givingUpKey(
+        newKey: String? = null,
+        change: suspend () -> Unit,
+    ) {
+        if (newKey != null && newKey.equals(walletPrivkeyHex(), ignoreCase = true)) return change()
+        // Redeemed and recorded, by this or another device: nothing is owed for these.
+        ops.unsaved.drop(historyEvents.asMap().values.flatMap { history -> history.redeemedReferences().map { it.eventId } })
+        ops.unsaved.changeKey(
+            refusal = { owed -> UserNoticeException(CashuUnsavedEcash(owed.groupBy { it.mint }.mapValues { (_, claims) -> claims.sumOf { it.amount ?: 0L } })) },
+            change = change,
         )
-        // The NUT-13 seed (derived from the P2PK key) is invalidated by
-        // applyEvents when the new kind:17375 round-trips in, so it re-derives
-        // from the rotated key. No need to reset it here.
     }
 
     // ============================================================
@@ -1450,8 +1475,12 @@ class CashuWalletState(
                     .mapTo(HashSet()) { it.secret }
             val outcome =
                 runCatchingCancellable {
-                    val recoverable = ops.scanRecoverableProofs(mint, seed, existingSecrets = existingSecrets)
-                    val published = ops.publishRecoveredProofs(recoverable)
+                    val scan: suspend () -> Pair<RecoverableProofs, RestoreOutcome> = {
+                        val found = ops.scanRecoverableProofs(mint, seed, existingSecrets = existingSecrets)
+                        found to ops.publishRecoveredProofs(found)
+                    }
+                    // The wallet's own key: what was unsaved there is back.
+                    val (recoverable, published) = if (bumpCounter) ops.unsaved.restoring(mint, { it.second.missedNothing }, scan) else scan()
                     if (bumpCounter) {
                         // Advance past EVERY slot the mint signed, even when all
                         // recovered proofs were already spent (recoverable.proofs
@@ -1501,11 +1530,19 @@ class CashuWalletState(
         check(started) { NOT_STARTED_MESSAGE }
         val config = decryptDiscoveredWallet(wallet)
         if (config != null && config.mints.isNotEmpty()) {
-            ops.publishWalletEvents(
-                mints = config.mints,
-                p2pkPrivkeyHex = config.privkeyHex,
-                nutzapRelays = inboxRelaysFlow.value.toList(),
-            )
+            val adopt: suspend () -> Unit = {
+                val created =
+                    ops.publishWalletEvents(
+                        mints = config.mints,
+                        p2pkPrivkeyHex = config.privkeyHex,
+                        nutzapRelays = inboxRelaysFlow.value.toList(),
+                        currentWallet = walletEventInternal,
+                        currentInfo = nutzapInfoEventInternal,
+                    )
+                applyEvents(listOf(created.walletEvent))
+            }
+            // With no wallet in place there is no key to give up, and this one may be what unsaved ecash waits for.
+            if (walletEventInternal == null) adopt() else givingUpKey(config.privkeyHex, adopt)
         } else {
             // Couldn't decrypt (shouldn't happen for a wallet the wizard
             // surfaced as valid) — fall back to rebroadcasting the raw event so
@@ -1740,7 +1777,7 @@ class CashuWalletState(
         val target =
             preferredMintUrl
                 ?.takeIf { it == resolved.mintUrl || sharedNutzapMint(recipientPubKey, it) }
-                ?.let { NutzapTarget(mintUrl = it, recipientP2pkPubkeyHex = resolved.recipientP2pkPubkeyHex) }
+                ?.let { resolved.copy(mintUrl = it) }
                 ?: resolved
 
         // NUT-07 check + immediate state cleanup before selecting.
@@ -1770,6 +1807,7 @@ class CashuWalletState(
                 message = message,
                 available = available,
                 onProgress = onProgress,
+                recipientRelays = target.recipientRelays,
             )
         }
     }
@@ -1930,81 +1968,20 @@ class CashuWalletState(
         onFundsMoved: () -> Unit = {},
     ): RebalanceCompleted {
         check(started) { NOT_STARTED_MESSAGE }
-        require(sats > 0) { "Amount must be positive" }
-        require(sourceMintUrl != targetMintUrl) { "Source and target mints must differ" }
-
-        // 1. Mint quote at the destination — publishes a resumable kind:7374.
-        onProgress?.invoke(0.1f)
-        val mintFlow = ops.startMintFromLightning(targetMintUrl, sats)
-
-        // 2. Quote the melt at the source and make sure it covers amount + fee
-        //    BEFORE spending. Abandon the unpaid mint quote otherwise so it
-        //    doesn't linger in the pending banner.
-        onProgress?.invoke(0.25f)
-        val meltQuote = ops.requestMeltQuote(sourceMintUrl, mintFlow.invoice)
-        scrubLocallyStaleProofs(sourceMintUrl)
-        val sourceBalance =
-            _tokenEntries.value
-                .filter { it.content.mint == sourceMintUrl }
-                .sumOf { it.content.totalAmount() }
-        val required = meltQuote.amount + meltQuote.feeReserve
-        if (sourceBalance < required) {
-            val _ = runCatching { ops.cancelMintQuote(mintFlow.quoteEvent) }
-            throw IllegalStateException("$sourceMintUrl has $sourceBalance sat — needs $required to move $sats")
-        }
-
-        // 3. Pay the destination invoice by melting at the source. We already
-        //    scrubbed sourceMintUrl above for the coverage check, so skip the
-        //    redundant second scrub inside meltToLightning.
-        onProgress?.invoke(0.5f)
-        try {
-            meltToLightning(sourceMintUrl, meltQuote, skipScrub = true)
-        } catch (e: MeltRecordAbortedException) {
-            // The destination invoice IS paid; only the source's records failed (the
-            // exception already salvaged what it could). Carry on and issue at the target.
-            Log.w("CashuWallet", "Rebalance melt paid $targetMintUrl but its records at $sourceMintUrl failed", e)
-        } catch (e: MeltUnconfirmedException) {
-            // May still pay. Never melt again on a retry: the kind:7374 lets the pending-quote
-            // banner finish the mint if it lands.
-            onFundsMoved()
-            throw e
-        }
-        // Funds have now LEFT the source. Signal the caller immediately so a
-        // failure in the steps below (slow confirmation, completeMint error)
-        // never causes a retry to melt a second time — the destination quote is
-        // paid and resumable via the pending-quote banner instead.
-        onFundsMoved()
-
-        // 4. The melt paid the invoice; confirm + issue proofs at the target.
-        //    The melt settled synchronously, but a healthy mint can still lag a
-        //    while before flipping the quote to PAID, so give it a generous
-        //    ~60s steady budget rather than a tight escalating one — a merely
-        //    slow mint shouldn't strand funds that have already left the source.
-        onProgress?.invoke(0.75f)
-        val pollAttempts = 30
-        val pollDelayMs = 2_000L
-        var paid = false
-        var attempt = 0
-        while (!paid && attempt < pollAttempts) {
-            paid = ops.checkMintQuote(targetMintUrl, mintFlow.mintQuote.quote).isSettled()
-            if (!paid) {
-                delay(pollDelayMs)
-                attempt++
-            }
-        }
-        if (!paid) {
-            // Funds already left the source; the destination invoice is paid or
-            // will be. Leave the kind:7374 so the pending banner can finish it.
-            throw IllegalStateException("Paid $targetMintUrl but it hasn't confirmed yet — finish from the pending quote banner")
-        }
-        ops.completeMintFromLightning(targetMintUrl, mintFlow.quoteEvent, sats)
-        onProgress?.invoke(1.0f)
-
-        return RebalanceCompleted(
+        return spender.rebalance(
             sourceMintUrl = sourceMintUrl,
             targetMintUrl = targetMintUrl,
-            movedSats = sats,
-            feeSats = meltQuote.feeReserve,
+            sats = sats,
+            balanceAtSource = {
+                scrubLocallyStaleProofs(sourceMintUrl)
+                _tokenEntries.value
+                    .filter { it.content.mint == sourceMintUrl }
+                    .sumOf { it.content.totalAmount() }
+            },
+            // Scrubbed just above for the coverage check: skip the second scrub.
+            melt = { quote -> meltToLightning(sourceMintUrl, quote, skipScrub = true) },
+            onProgress = onProgress,
+            onFundsMoved = onFundsMoved,
         )
     }
 
@@ -2017,10 +1994,10 @@ class CashuWalletState(
      * call [publishEvent] is gated behind `started` so the no-op default is
      * never observed by produced events.
      */
-    private var publish: suspend (Event) -> Unit = { error(NOT_STARTED_MESSAGE) }
+    private var publish: suspend (Event, List<NormalizedRelayUrl>) -> Unit = { _, _ -> error(NOT_STARTED_MESSAGE) }
 
     private suspend fun publishEvent(event: Event) {
-        publish(event)
+        publish(event, emptyList())
     }
 
     private companion object {
@@ -2072,6 +2049,8 @@ data class DiscoveredWalletConfig(
 data class NutzapTarget(
     val mintUrl: String,
     val recipientP2pkPubkeyHex: String,
+    /** Where their kind:10019 asks for nutzaps, as published: whoever dials them filters. */
+    val recipientRelays: List<NormalizedRelayUrl> = emptyList(),
 )
 
 /**

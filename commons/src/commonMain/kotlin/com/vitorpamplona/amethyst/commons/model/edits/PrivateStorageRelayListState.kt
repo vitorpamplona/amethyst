@@ -74,6 +74,9 @@ class PrivateStorageRelayListState(
                 emptySet(),
             )
 
+    /** Every relay of the user's own list, private ones too. Throws when the signer can't read those. */
+    suspend fun listedRelays(): Set<NormalizedRelayUrl> = decryptionCache.listedRelays(getPrivateOutboxRelayList() ?: settings.backupPrivateHomeRelayList)
+
     suspend fun saveRelayList(relays: List<NormalizedRelayUrl>): PrivateOutboxRelayListEvent {
         val relayListForPrivateOutbox = getPrivateOutboxRelayList()
 

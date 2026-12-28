@@ -36,7 +36,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip64Chess.jester.JesterEvent
-import com.vitorpamplona.quartz.nip64Chess.jester.JesterProtocol
 
 /**
  * The lobby's account-scoped part: the user's own games, the moves of the games on screen
@@ -95,53 +94,7 @@ class ChessLobbyGamesSubAssembler(
         val outbox = key.account.outboxRelays.flow.value
         val inbox = key.account.notificationRelays.flow.value
 
-        val authored =
-            outbox.map {
-                RelayBasedFilter(
-                    relay = it,
-                    filter =
-                        ExplainedFilter(
-                            purpose = SubPurpose.GAMES,
-                            purposeDetail = "My chess games",
-                            authors = listOf(me),
-                            kinds = listOf(JesterEvent.KIND),
-                            limit = 500,
-                            since = since?.get(it)?.time,
-                        ),
-                )
-            }
-
-        val challenged =
-            inbox.map {
-                RelayBasedFilter(
-                    relay = it,
-                    filter =
-                        ExplainedFilter(
-                            purpose = SubPurpose.GAMES,
-                            purposeDetail = "Chess games with me",
-                            kinds = listOf(JesterEvent.KIND),
-                            tags = mapOf("p" to listOf(me)),
-                            limit = 500,
-                            since = since?.get(it)?.time,
-                        ),
-                )
-            } +
-                inbox.map {
-                    RelayBasedFilter(
-                        relay = it,
-                        filter =
-                            ExplainedFilter(
-                                purpose = SubPurpose.GAMES,
-                                purposeDetail = "Chess challenges to me",
-                                kinds = listOf(JesterEvent.KIND),
-                                tags = mapOf("e" to listOf(JesterProtocol.privateStartRef(me))),
-                                limit = 100,
-                                since = since?.get(it)?.time,
-                            ),
-                    )
-                }
-
-        return authored + challenged + watchedMoves(key, outbox + inbox) + missingStarts(key, outbox + inbox)
+        return filterMyChessGames(me, outbox, inbox, since) + watchedMoves(key, outbox + inbox) + missingStarts(key, outbox + inbox)
     }
 
     // A game's challenge is wherever its moves were seen, or on the user's own relays.

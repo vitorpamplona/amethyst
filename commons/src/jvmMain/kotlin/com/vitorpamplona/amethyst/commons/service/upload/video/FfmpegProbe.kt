@@ -129,6 +129,13 @@ class FfmpegProbe(
         return FfprobeOutputParser.parse(json)
     }
 
+    /** Whether [file] has a subtitle track; false when it can't be read. */
+    suspend fun hasSubtitles(file: File): Boolean {
+        val binary = ffprobe ?: return false
+        val command = listOf(binary, "-v", "error", "-select_streams", "s", "-show_entries", "stream=index", "-of", "csv=p=0", file.absolutePath)
+        return !FfmpegProcesses.captureStdout(command, stallTimeoutMs, TAG, "ffprobe on ${file.name}").isNullOrBlank()
+    }
+
     private companion object {
         const val TAG = "FfmpegProbe"
     }

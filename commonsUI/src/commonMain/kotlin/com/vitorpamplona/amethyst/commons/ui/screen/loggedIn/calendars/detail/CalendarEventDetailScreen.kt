@@ -112,6 +112,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.Size35dp
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip52Calendar.appt.day.CalendarDateSlotEvent
@@ -272,6 +273,7 @@ fun CalendarEventDetailScreen(
                 -> {
                     EventBody(
                         note = targetNote,
+                        event = event,
                         accountViewModel = accountViewModel,
                         nav = nav,
                         targetAddress = targetAddress,
@@ -281,6 +283,7 @@ fun CalendarEventDetailScreen(
                 is CalendarCollectionEvent -> {
                     CollectionBody(
                         note = targetNote,
+                        event = event,
                         accountViewModel = accountViewModel,
                         nav = nav,
                         targetAddress = targetAddress,
@@ -309,18 +312,19 @@ private fun LoadingPlaceholder() {
     }
 }
 
+/** [event] is a parameter of its own: [note] stays the same object when a new version arrives, which would skip this. */
 @Composable
 private fun EventBody(
     note: Note,
+    event: Event,
     accountViewModel: AccountViewModel,
     nav: INav,
     targetAddress: Address,
 ) {
     val view = note.appointmentView() ?: return
-    val event = note.event ?: return
 
     val participants =
-        remember(note.idHex) {
+        remember(event.id) {
             when (val e = event) {
                 is CalendarTimeSlotEvent -> e.participants()
                 is CalendarDateSlotEvent -> e.participants()
@@ -431,13 +435,13 @@ private fun EventBody(
 @Composable
 private fun CollectionBody(
     note: Note,
+    event: CalendarCollectionEvent,
     accountViewModel: AccountViewModel,
     nav: INav,
     targetAddress: Address,
 ) {
-    val event = note.event as? CalendarCollectionEvent ?: return
-    val title = remember(note.idHex) { event.title() }
-    val memberAddresses = remember(note.idHex) { event.calendarEventAddresses() }
+    val title = remember(event.id) { event.title() }
+    val memberAddresses = remember(event.id) { event.calendarEventAddresses() }
 
     Spacer(modifier = Modifier.height(12.dp))
 

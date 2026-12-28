@@ -99,6 +99,23 @@ class GitRepositorySettingsTest {
         assertTrue(!GitRepositorySettings.isUnchanged(saved, save(saved, "Other")))
     }
 
+    @Test
+    fun aLoginInAUrlIsNotAnnounced() {
+        val template =
+            GitRepositorySettings.edit(
+                previous,
+                name = "Repo",
+                description = "",
+                webUrls = "https://SECRET@host/r",
+                cloneUrls = "https://user:SECRET@host/r.git",
+                relays = "wss://relay.one",
+                maintainers = "",
+                topics = emptyList(),
+            )
+        assertTrue(template.tags.none { tag -> tag.any { "SECRET" in it } })
+        assertTrue(template.tags.any { it[0] == "clone" && "https://host/r.git" in it })
+    }
+
     private val npub = Hex.decode(owner).toNpub()
 
     private val hosted =
@@ -151,6 +168,13 @@ class GitRepositorySettingsTest {
         assertEquals(listOf("https://codeberg.org/x/repo.git", "https://grasp.one/$npub/repo.git"), after.clones())
         assertEquals(listOf(owner), after.maintainers())
         assertEquals(setOf("nostr", "personal-fork"), after.hashtags().toSet())
+    }
+
+    @Test
+    fun aLoginInAChangedUrlIsNotAnnounced() {
+        val after = edited(GitRepositorySettings.Changes(webUrls = listOf("https://SECRET@host/r"), cloneUrls = listOf("https://user:SECRET@host/r.git")))
+        assertTrue(after.tags.none { tag -> tag.any { "SECRET" in it } })
+        assertTrue("https://host/r.git" in after.clones())
     }
 
     @Test

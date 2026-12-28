@@ -20,10 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet
 
-import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.onchain.OnchainTxView
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.onchain_transactions_load_failed
 import com.vitorpamplona.amethyst.commons.resources.onchain_transactions_load_more_failed
@@ -51,32 +51,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * One row in the on-chain transactions list. Combines the chain-level view of
- * a transaction ([tx]) with an optional [OnchainZapEvent] from `LocalCache`
- * that references the same txid — the zap event is what lets us identify the
- * Nostr counterparty (sender for incoming, recipient for outgoing) the same
- * way [WalletTransactionsScreen] does for NWC zaps via embedded zap requests.
- */
-@Immutable
-data class OnchainTxView(
-    val tx: BitcoinAddressTx,
-    val zap: OnchainZapEvent?,
-) {
-    val isIncoming: Boolean get() = tx.netValueSats >= 0L
-
-    /**
-     * Nostr pubkey of the counterparty if known. For an incoming transaction
-     * the zap event is signed by the sender (so [OnchainZapEvent.pubKey] is
-     * the sender). For an outgoing transaction the counterparty is the zap's
-     * `p`-tagged recipient.
-     */
-    fun counterpartyPubkeyHex(): String? =
-        zap?.let { z ->
-            if (isIncoming) z.pubKey else z.recipient()
-        }
-}
-
 private const val SAMPLE_MILLIS = 500L
 
 class OnchainTransactionsViewModel : ViewModel() {
@@ -103,7 +77,7 @@ class OnchainTransactionsViewModel : ViewModel() {
 
     val filteredTransactions =
         combine(chainTxs, zapsByTxid, _transactionFilter) { txs, zaps, filter ->
-            val views = txs.map { OnchainTxView(it, zaps[it.txid]) }
+            val views = OnchainTxView.join(txs, zaps)
             when (filter) {
                 TransactionFilter.ALL -> views
                 TransactionFilter.ZAPS -> views.filter { it.zap != null }
@@ -173,12 +147,7 @@ class OnchainTransactionsViewModel : ViewModel() {
                 LocalCache.observeEvents<OnchainZapEvent>(incoming),
                 LocalCache.observeEvents<OnchainZapEvent>(outgoing),
             ) { incomingZaps, outgoingZaps ->
-                val merged = HashMap<String, OnchainZapEvent>(incomingZaps.size + outgoingZaps.size)
-                (incomingZaps.asSequence() + outgoingZaps.asSequence()).forEach { z ->
-                    val txid = z.txid() ?: return@forEach
-                    merged[txid] = z
-                }
-                merged
+                OnchainTxView.byTxid(incomingZaps.asSequence() + outgoingZaps.asSequence())
             }.sample(SAMPLE_MILLIS).collect { zapsByTxid.value = it }
         }
     }

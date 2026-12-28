@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.InputReader
@@ -67,8 +68,10 @@ object PowCommands {
         |  pow mine --target N [--pubkey HEX] [--timeout SECS] [--threads N] [TEMPLATE-JSON…|-]
         |                               mine an UNSIGNED template (delegated PoW:
         |                                ids don't commit to sigs, so amy can mine
-        |                                for any pubkey); exit 124 on timeout, which is
-        |                                per template. With --jsonl, the unsigned event
+        |                                for any pubkey: --pubkey, else the template's own,
+        |                                else yours); exit 124 on timeout, which is per
+        |                                template. Sign its template_json with
+        |                                `amy event --template -`. With --jsonl, the unsigned event
         |                                alone: `… | amy pow mine --target 20 --jsonl | amy event -`
         |  pow bench                    hash rate + expected seconds at 16/20/24/28 bits
         """.trimMargin()
@@ -145,44 +148,39 @@ object PowCommands {
         if (threads < 1) {
             return Output.error("bad_args", "--threads must be >= 1")
         }
-
         val pubKeyFlag = args.flag("pubkey")
         val timeoutSec = args.longFlagOrNull("timeout", min = 0)
         val inputs = InputReader.jsonValues(args, "template JSON")
         args.rejectUnknown()
 
-        // normalized to lowercase: the pubkey is serialized verbatim into the
-        // id preimage, and NIP-01 ids/keys are lowercase hex — an uppercase
-        // pubkey would mine an id that never matches the signed event.
-        val pubKey =
-            (
-                pubKeyFlag
-                    ?: try {
-                        Context.open(dataDir).use { it.signer.pubKey }
-                    } catch (e: Exception) {
-                        return Output.error("bad_args", "no account available; pass --pubkey (${e.message})")
-                    }
-            ).lowercase()
-        if (pubKey.length != 64 || !Hex.isHex(pubKey)) {
-            return Output.error("bad_args", "--pubkey must be 64 hex characters")
+        var own: HexKey? = null
+        return forEachInput(inputs) { json ->
+            val draft = parseTemplate(json)
+            // normalized to lowercase: the pubkey is serialized verbatim into the
+            // id preimage, and NIP-01 ids/keys are lowercase hex — an uppercase
+            // pubkey would mine an id that never matches the signed event.
+            val pubKey = (pubKeyFlag ?: draft.pubKey ?: own ?: accountKey(dataDir).also { own = it }).lowercase()
+            if (pubKey.length != 64 || !Hex.isHex(pubKey)) throw BadArgs("the pubkey to mine for must be 64 hex characters")
+            mineOne(EventTemplate(draft.createdAt!!, draft.kind!!, draft.tags!!, draft.content!!), pubKey, target, threads, timeoutSec)
         }
-
-        return forEachInput(inputs) { mineOne(it, pubKey, target, threads, timeoutSec) }
     }
 
+    private suspend fun accountKey(dataDir: DataDir): HexKey =
+        try {
+            Context.open(dataDir).use { it.signer.pubKey }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw BadArgs("no account available; pass --pubkey (${e.message})")
+        }
+
     private suspend fun mineOne(
-        json: String,
+        template: EventTemplate<Event>,
         pubKey: HexKey,
         target: Int,
         threads: Int,
         timeoutSec: Long?,
     ): Int {
-        val template =
-            try {
-                EventTemplate.fromJson(json)
-            } catch (e: Exception) {
-                return Output.error("invalid_event", e.message)
-            }
         val deadlineNanos = timeoutSec?.let { System.nanoTime() + it * 1_000_000_000L }
 
         System.err.println("mining $target bits for ${pubKey.take(8)}… ($threads threads)")

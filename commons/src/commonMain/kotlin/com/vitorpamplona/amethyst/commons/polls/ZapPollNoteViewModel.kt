@@ -34,12 +34,9 @@ import com.vitorpamplona.quartz.experimental.zapPolls.ZapPollEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import com.vitorpamplona.quartz.utils.BigDecimal
-import com.vitorpamplona.quartz.utils.TimeUtils
-import com.vitorpamplona.quartz.utils.plus
 import com.vitorpamplona.quartz.utils.toDoubleValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlin.math.roundToLong
 
 private val ZERO = BigDecimal(0)
 
@@ -58,13 +55,9 @@ class PollNoteViewModel : ViewModel() {
     private lateinit var account: Account
     private var pollNote: Note? = null
 
-    private var pollEvent: ZapPollEvent? = null
-    private var pollOptions: Map<Int, String>? = null
-    private var valueMaximum: Long? = null
-    private var valueMinimum: Long? = null
-
-    private var closedAt: Long? = null
-    private var consensusThreshold: Double? = null
+    private var rules: ZapPollRules? = null
+    private val valueMaximum: Long? get() = rules?.maximum
+    private val valueMinimum: Long? get() = rules?.minimum
 
     private var totalZapped: BigDecimal = ZERO
     private var wasZappedByLoggedInAccount: Boolean = false
@@ -79,48 +72,38 @@ class PollNoteViewModel : ViewModel() {
     fun load(note: Note?) {
         if (pollNote != note) {
             pollNote = note
-            pollEvent = pollNote?.event as ZapPollEvent
-            pollOptions = pollEvent?.pollOptions()
-            valueMaximum = pollEvent?.maxAmount()
-            valueMinimum = pollEvent?.minAmount()
-            consensusThreshold = pollEvent?.consensusThreshold()
-            closedAt = pollEvent?.closedAt()
+            rules = ZapPollRules(pollNote?.event as ZapPollEvent)
 
             totalZapped = ZERO
             wasZappedByLoggedInAccount = false
 
             canZap.value = checkIfCanZap()
 
-            tallies = pollOptions?.keys?.map { option ->
-                PollOption(
-                    option,
-                    pollOptions?.get(option) ?: "",
-                )
-            } ?: emptyList()
+            tallies = rules?.options?.map { (option, text) -> PollOption(option, text) } ?: emptyList()
         }
     }
 
     fun refreshTallies() {
         viewModelScope.launch(Dispatchers.IO) {
-            totalZapped = totalZapped()
+            val rules = rules ?: return@launch
+            val receipts =
+                pollNote
+                    ?.zaps
+                    ?.values
+                    ?.mapNotNull { it?.event as? ZapReceiptEvent }
+                    .orEmpty()
+            totalZapped = rules.totalSats(receipts)
             wasZappedByLoggedInAccount = false
             wasZappedByLoggedInAccount = account.zaps.calculateIfNoteWasZappedByAccount(pollNote, 0)
             canZap.value = checkIfCanZap()
 
             tallies.forEach {
-                val zappedValue = zappedPollOptionAmount(it.option)
-                val total = totalZapped.toDoubleValue()
-                // The share, rounded to two decimals.
-                val tallyValue =
-                    if (total > 0) {
-                        (zappedValue.toDoubleValue() / total * 100).roundToLong() / 100.0
-                    } else {
-                        0.0
-                    }
+                val zappedValue = rules.satsOn(it.option, receipts)
+                val share = rules.share(zappedValue, totalZapped)
 
                 it.zappedValue.value = zappedValue
-                it.tally.value = tallyValue.toFloat()
-                it.consensusThreadhold.value = consensusThreshold?.let { threshold -> tallyValue >= threshold } == true
+                it.tally.value = share.toFloat()
+                it.consensusThreadhold.value = rules.reachesConsensus(share)
                 it.zappedByLoggedIn.value = account.userProfile().let { it1 -> cachedIsPollOptionZappedBy(it.option, it1) }
             }
         }
@@ -132,13 +115,9 @@ class PollNoteViewModel : ViewModel() {
         return account.userProfile() != note.author && !wasZappedByLoggedInAccount
     }
 
-    fun isVoteAmountAtomic() = valueMaximum != null && valueMinimum != null && valueMinimum == valueMaximum
+    fun isVoteAmountAtomic() = rules?.isFixedPrice() == true
 
-    fun isPollClosed(): Boolean {
-        val closes = closedAt ?: return false
-        val createdAt = pollNote?.createdAt() ?: return false
-        return isZapPollClosed(closes, createdAt, TimeUtils.now())
-    }
+    fun isPollClosed(): Boolean = rules?.isClosed() == true
 
     fun voteAmountPlaceHolderText(sats: String): String =
         when {
@@ -159,51 +138,9 @@ class PollNoteViewModel : ViewModel() {
             }
         }
 
-    fun isValidInputVoteAmount(amount: BigDecimal?): Boolean {
-        if (amount == null) return false
-        val sats = amount.toDoubleValue()
-        val min = valueMinimum
-        val max = valueMaximum
-        return when {
-            min == null && max == null -> sats > 0
-            min == null -> sats > 0 && sats <= max!!
-            max == null -> sats >= min
-            else -> min <= sats && sats <= max
-        }
-    }
+    fun isValidInputVoteAmount(amount: BigDecimal?): Boolean = amount != null && rules?.isValidAmount(amount.toDoubleValue()) != false
 
-    fun isValidInputVoteAmount(amount: Long?): Boolean {
-        when {
-            amount == null -> {
-                return false
-            }
-
-            valueMinimum == null && valueMaximum == null -> {
-                if (amount > 0) {
-                    return true
-                }
-            }
-
-            valueMinimum == null -> {
-                if (amount > 0 && amount <= valueMaximum!!) {
-                    return true
-                }
-            }
-
-            valueMaximum == null -> {
-                if (amount >= valueMinimum!!) {
-                    return true
-                }
-            }
-
-            else -> {
-                if ((valueMinimum!! <= amount) && (amount <= valueMaximum!!)) {
-                    return true
-                }
-            }
-        }
-        return false
-    }
+    fun isValidInputVoteAmount(amount: Long?): Boolean = amount != null && rules?.isValidAmount(amount.toDouble()) != false
 
     suspend fun isPollOptionZappedBy(
         option: Int,
@@ -224,34 +161,6 @@ class PollNoteViewModel : ViewModel() {
             zapEvent?.zappedPollOption() == option &&
                 (it.key.author?.pubkeyHex == user.pubkeyHex || privateZapAuthor?.pubKey == user.pubkeyHex)
         }
-
-    private fun zappedPollOptionAmount(option: Int): BigDecimal =
-        pollNote?.zaps?.values?.fold(ZERO) { acc, it ->
-            val event = it?.event as? ZapReceiptEvent
-            val zapAmount = event?.amount ?: ZERO
-            val isValidAmount = isValidInputVoteAmount(event?.amount)
-
-            if (isValidAmount && event?.zappedPollOption() == option) {
-                acc + zapAmount
-            } else {
-                acc
-            }
-        }
-            ?: ZERO
-
-    private fun totalZapped(): BigDecimal =
-        pollNote?.zaps?.values?.fold(ZERO) { acc, it ->
-            val zapEvent = (it?.event as? ZapReceiptEvent)
-            val zapAmount = zapEvent?.amount ?: ZERO
-            val isValidAmount = isValidInputVoteAmount(zapEvent?.amount)
-
-            if (isValidAmount && zapEvent?.zappedPollOption() != null) {
-                acc + zapAmount
-            } else {
-                acc
-            }
-        }
-            ?: ZERO
 
     fun createZapOptionsThatMatchThePollingParameters(zapPaymentChoices: List<Long>): List<Long> {
         val options =

@@ -614,7 +614,7 @@ class NappletBroker(
      * ([NappletRelayCleartext]) asks before it decrypts an event for the app. Never prompts: a relay
      * read is not a decrypt request the user can see, so only a grant the user already gave counts —
      * the broad decrypt grant (standing, for this session, or a FULL_TRUST policy) or the narrow one
-     * for [peer]. A standing denial of the broad grant, or of the app's relay access, wins. Under
+     * for [peer]. A standing denial of either grant, or of the app's relay access, wins. Under
      * REASONABLE and PARANOID, where decryption always asks, encrypted events are withheld.
      */
     suspend fun mayDecrypt(
@@ -624,6 +624,7 @@ class NappletBroker(
         val sl = signerLedger ?: return false
         if (ledger.decide(identity, NappletCapability.RELAY) == PermissionDecision.DENY) return false
         val coordinate = signerCoordinateFor(identity)
+        if (sl.decide(coordinate, NostrSignerOp.DecryptFrom(peer)) == NostrOpDecision.DENY) return false
         if (hasSessionGrant(sessionKey(coordinate, NostrSignerOp.Decrypt))) return true
         return when (sl.decide(coordinate, NostrSignerOp.Decrypt)) {
             NostrOpDecision.ALLOW -> true
@@ -845,8 +846,10 @@ class NappletBroker(
             val sl = signerLedger ?: return@withLock true
             val coordinate = signerCoordinateFor(identity)
             // A decrypt request also carries a narrower op ("decrypt messages from THIS
-            // counterparty"). A standing narrow grant satisfies it without widening the broad one.
+            // counterparty"). A standing narrow grant satisfies it without widening the broad one,
+            // and a standing narrow deny refuses it whatever the broad one says.
             val narrowOp = request.toNarrowSignerOp()
+            if (narrowOp != null && sl.decide(coordinate, narrowOp) == NostrOpDecision.DENY) return@withLock false
 
             // Session grants win immediately without touching storage. Scoped to this applet: a
             // grant made for one app never authorizes another.

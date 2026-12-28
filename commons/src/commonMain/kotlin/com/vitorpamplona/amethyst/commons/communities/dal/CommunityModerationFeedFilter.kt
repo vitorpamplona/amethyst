@@ -28,17 +28,8 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
-import com.vitorpamplona.amethyst.commons.model.nip72Communities.latestCommunityRules
-import com.vitorpamplona.amethyst.commons.model.nip72Communities.violatesCommunityRules
 import com.vitorpamplona.amethyst.commons.model.observables.CandidateSet
-import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
-import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
-import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
-import com.vitorpamplona.quartz.nip22Comments.CommentEvent
-import com.vitorpamplona.quartz.nip72ModCommunities.approval.CommunityPostApprovalEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
-import com.vitorpamplona.quartz.nip72ModCommunities.isForCommunity
-import com.vitorpamplona.quartz.nip72ModCommunities.rules.CommunityRulesValidator
 
 class CommunityModerationFeedFilter(
     val communityDefNote: AddressableNote,
@@ -60,21 +51,16 @@ class CommunityModerationFeedFilter(
 
     override var candidates: CandidateSet? = null
 
-    /** See [CommunityFeedFilter.rulesValidator]. */
-    private fun rulesValidator(): CommunityRulesValidator? {
-        if (!hideRulesViolations) return null
-        val def = communityDefEvent ?: return null
-        return latestCommunityRules(def)?.let { CommunityRulesValidator(it) }
-    }
+    /** Built per `feed()` / `applyFilter()`: the community's rules may arrive or change in between. */
+    private fun selector(): CommunityPostSelector? = communityDefEvent?.let { CommunityPostSelector.of(it, hideRulesViolations) }
 
     override fun feed(): List<Note> {
-        if (communityDefEvent == null) return emptyList()
+        val selector = selector() ?: return emptyList()
 
-        val validator = rulesValidator()
         val result =
-            rebuildFeedMapping("community/moderation", candidates, rows = { filterMap(it, validator) }) {
+            rebuildFeedMapping("community/moderation", candidates, rows = { selector.pending(it) }) {
                 LocalCache.notes.mapFlattenIntoSet { _, it ->
-                    filterMap(it, validator)
+                    selector.pending(it)
                 }
             }
 
@@ -106,55 +92,14 @@ class CommunityModerationFeedFilter(
     override fun applyFilter(newItems: Set<Note>): Set<Note> = innerApplyFilter(newItems)
 
     private fun innerApplyFilter(collection: Collection<Note>): Set<Note> {
-        if (communityDefEvent == null) return emptySet()
+        val selector = selector() ?: return emptySet()
 
-        val validator = rulesValidator()
         return collection
             .mapNotNull {
-                filterMap(it, validator)
+                selector.pending(it)
             }.flatten()
             .toSet()
     }
-
-    private fun wasApprovedByCommunity(note: Note): Boolean =
-        note.boosts.any {
-            val approvalEvent = it.event
-            (approvalEvent is CommunityPostApprovalEvent || approvalEvent is RepostEvent || approvalEvent is GenericRepostEvent) &&
-                approvalEvent.pubKey in moderators &&
-                approvalEvent.isForCommunity(this.communityDefNote.idHex)
-        }
-
-    private fun filterMap(
-        note: Note,
-        validator: CommunityRulesValidator?,
-    ): List<Note>? {
-        val noteEvent = note.event ?: return null
-
-        return if (
-            (noteEvent is TextNoteEvent || noteEvent is CommentEvent || noteEvent is CommunityPostApprovalEvent) &&
-            noteEvent.isForCommunity(this.communityDefNote.idHex) &&
-            noteEvent.pubKey !in moderators
-        ) {
-            if (noteEvent is CommunityPostApprovalEvent) {
-                note.replyTo?.filter {
-                    it.isNewThread() && !wasApprovedByCommunity(it) && passesRules(it, validator)
-                }
-            } else {
-                if (note.isNewThread() && !wasApprovedByCommunity(note) && passesRules(note, validator)) {
-                    listOf(note)
-                } else {
-                    null
-                }
-            }
-        } else {
-            null
-        }
-    }
-
-    private fun passesRules(
-        candidate: Note,
-        validator: CommunityRulesValidator?,
-    ): Boolean = validator == null || !violatesCommunityRules(validator, candidate)
 
     override fun sort(items: Set<Note>): List<Note> = items.sortedByDefaultFeedOrder()
 }

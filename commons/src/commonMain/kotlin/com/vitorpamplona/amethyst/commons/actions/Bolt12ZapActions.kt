@@ -134,4 +134,14 @@ object Bolt12ZapActions {
         signer: NostrSigner,
         offers: List<String>,
     ): Bolt12OfferListEvent = Bolt12OfferListEvent.create(offers, signer)
+
+    /**
+     * The next kind:10058 list with exactly [offers]: over [current], the author's newest list, it
+     * keeps every other tag and is dated after it, so relays take it. Null [current] starts one.
+     */
+    suspend fun replaceOffers(
+        signer: NostrSigner,
+        current: Bolt12OfferListEvent?,
+        offers: List<String>,
+    ): Bolt12OfferListEvent = if (current == null) buildOfferList(signer, offers) else Bolt12OfferListEvent.updateOffers(current, offers, signer)
 }

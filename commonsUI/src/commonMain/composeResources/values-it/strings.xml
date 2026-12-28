@@ -929,7 +929,7 @@
     <string name="media_compression_quality_medium">Media</string>
     <string name="media_compression_quality_high">Alta</string>
     <string name="media_compression_quality_uncompressed">Non compresso</string>
-    <string name="metadata_strip_failed_body">Questo formato di file non supporta la rimozione dei metadati. Informazioni private come posizione e dati del dispositivo potrebbero essere incluse. Caricare comunque?</string>
+    <string name="metadata_strip_failed_body">Informazioni private come posizione e dati del dispositivo potrebbero essere incluse. Caricare comunque?</string>
     <string name="metadata_strip_failed_upload">Carica comunque</string>
     <string name="edit_draft">Modifica bozza</string>
     <string name="login_with_qr_code">Accedi con codice QR</string>
@@ -5042,6 +5042,10 @@
     <string name="nip46_signer_rotate_confirm_title">Generare un nuovo indirizzo?</string>
     <string name="nip46_signer_rotate_confirm_message">Crea un nuovo indirizzo bunker e scollega tutte le app attualmente collegate. Chi ha il vecchio indirizzo, spammer compresi, non potrà più raggiungerti. Ricollega le tue app scansionando il nuovo codice.</string>
     <string name="nip46_signer_rotate_confirm_button">Genera</string>
+    <string name="nip46_signer_new_secret">Nuovo segreto di associazione</string>
+    <string name="nip46_signer_new_secret_confirm_title">Generare un nuovo segreto di associazione?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Il link e il codice mostrati qui cambiano. Le app connesse restano connesse. Una copia del vecchio link che nessuna app ha ancora usato smette di funzionare e un'app che hai dimenticato non può tornare con essa. Per disconnettere tutte le app, usa “%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Generato un nuovo segreto di associazione</string>
     <string name="nip46_signer_cancel">Annulla</string>
     <string name="nip46_signer_connect_label">Collega un'app</string>
     <string name="nip46_signer_connect_hint">Incolla un link nostrconnect://</string>
