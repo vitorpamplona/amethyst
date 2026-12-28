@@ -26,8 +26,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.vitorpamplona.amethyst.commons.ui.playback.composable.MediaControllerState
 import com.vitorpamplona.amethyst.commons.ui.playback.player.AmethystPlayer
 import com.vitorpamplona.amethyst.commons.ui.playback.player.PlaybackState
+import io.mockk.Runs
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
 import org.junit.Rule
-import java.lang.reflect.Proxy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -43,16 +46,14 @@ class RenderCenterButtonsTest {
 
     /** A player that is set to play, as far as the transport asks. */
     private val playingPlayer =
-        Proxy.newProxyInstance(javaClass.classLoader, arrayOf(AmethystPlayer::class.java)) { _, method, _ ->
-            when (method.name) {
-                "getPlayWhenReady" -> true
-                "getPlaybackState" -> PlaybackState.READY
-                "isPlaybackSuppressed" -> false
-                "getMediaId" -> "https://example.com/media"
-                "addListener", "removeListener" -> Unit
-                else -> error("the transport is not expected to ask for ${method.name}")
-            }
-        } as AmethystPlayer
+        mockk<AmethystPlayer> {
+            every { playWhenReady } returns true
+            every { playbackState } returns PlaybackState.READY
+            every { isPlaybackSuppressed } returns false
+            every { mediaId } returns "https://example.com/media"
+            every { addListener(any()) } just Runs
+            every { removeListener(any()) } just Runs
+        }
 
     private fun playing(isAudio: Boolean) {
         val controllerState = MediaControllerState(controller = playingPlayer)

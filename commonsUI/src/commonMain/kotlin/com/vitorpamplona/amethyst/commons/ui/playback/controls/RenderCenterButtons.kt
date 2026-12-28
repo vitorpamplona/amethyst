@@ -43,8 +43,8 @@ fun RenderCenterButtons(
     controllerVisible: MutableState<Boolean>,
     videoUri: String,
     modifier: Modifier,
+    isAudio: Boolean,
     isLiveStream: Boolean = false,
-    isAudio: Boolean = false,
 ) {
     val state = rememberPlayPauseButtonState(controllerState.controller)
 

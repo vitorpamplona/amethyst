@@ -50,16 +50,16 @@ private const val CONTROLS_AUTO_HIDE_MILLIS = 3000L
 @Stable
 class ControlsAutoHideState {
     private var fingerDown by mutableStateOf(false)
-    private var touches by mutableIntStateOf(0)
     private var holds by mutableIntStateOf(0)
 
     internal val isHeld: Boolean get() = fingerDown || holds > 0
 
     /** Changes with every touch, so that one too short for [isHeld] to be seen still counts. */
-    internal val touchCount: Int get() = touches
+    internal var touchCount by mutableIntStateOf(0)
+        private set
 
     internal fun onPointers(anyDown: Boolean) {
-        if (anyDown && !fingerDown) touches++
+        if (anyDown && !fingerDown) touchCount++
         fingerDown = anyDown
     }
 
@@ -122,9 +122,8 @@ fun AutoHideControls(
     isPlaying: State<Boolean>,
     isCasting: Boolean,
 ) {
-    // The effect outlives recompositions, and the caller can hand in new state objects.
+    // The effect outlives recompositions, and the caller can hand in a new state object.
     val currentControllerVisible by rememberUpdatedState(controllerVisible)
-    val currentIsPlaying by rememberUpdatedState(isPlaying)
     val currentIsCasting by rememberUpdatedState(isCasting)
     val delayMillis =
         LocalAccessibilityManager.current?.calculateRecommendedTimeoutMillis(
@@ -133,9 +132,9 @@ fun AutoHideControls(
             containsControls = true,
         ) ?: CONTROLS_AUTO_HIDE_MILLIS
 
-    LaunchedEffect(autoHide, delayMillis) {
+    LaunchedEffect(autoHide, isPlaying, delayMillis) {
         snapshotFlow {
-            val canHide = currentControllerVisible.value && currentIsPlaying.value && !currentIsCasting && !autoHide.isHeld
+            val canHide = currentControllerVisible.value && isPlaying.value && !currentIsCasting && !autoHide.isHeld
             if (canHide) autoHide.touchCount else null
         }.collectLatest { countdown ->
             if (countdown != null) {

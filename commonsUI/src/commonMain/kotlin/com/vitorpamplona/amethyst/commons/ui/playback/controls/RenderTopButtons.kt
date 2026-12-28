@@ -242,7 +242,6 @@ fun RenderTopButtons(
     )
 
     if (captionsPopupOpen.value) {
-        HoldControls()
         CaptionLanguagePopup(
             choices = captionChoices,
             captionsEnabled = captionsEnabled,
@@ -262,7 +261,6 @@ fun RenderTopButtons(
     }
 
     if (overflowQualityOpen.value && videoGroup != null) {
-        HoldControls()
         VideoQualityPopup(
             player = player,
             videoGroup = videoGroup,

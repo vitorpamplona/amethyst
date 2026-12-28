@@ -98,6 +98,27 @@ private fun getVideoSizeDp(player: AmethystPlayer): Size? {
     return videoSize
 }
 
+/**
+ * [AutoHideControls] for a video, in a scope of its own: a cast session changing recomposes this
+ * and not the player, and a player whose controls are down (most of a feed) listens to nothing.
+ */
+@Composable
+private fun AutoHideVideoControls(
+    autoHide: ControlsAutoHideState,
+    controllerVisible: MutableState<Boolean>,
+    player: AmethystPlayer,
+    videoUri: String,
+) {
+    if (!controllerVisible.value) return
+
+    AutoHideControls(
+        autoHide = autoHide,
+        controllerVisible = controllerVisible,
+        isPlaying = rememberIsPlaying(player),
+        isCasting = LocalPlaybackPlatform.current.isPlayingExternally(videoUri),
+    )
+}
+
 @Composable
 fun RenderVideoPlayer(
     mediaItem: MediaItemData,
@@ -270,40 +291,36 @@ fun RenderVideoPlayer(
 
         if (showControls && controllerState.playbackError.value == null) {
             if (!isAudioContent) {
-                AutoHideControls(
-                    autoHide = autoHide,
+                AutoHideVideoControls(autoHide, controllerVisible, controllerState.controller, mediaItem.videoUri)
+            }
+
+            // A loaded-but-paused video (autoplay off, manual pause, scrolled away and back) looks
+            // like a still image until tapped. The center play button, shown on its own, says video.
+            // Only where the feed does not autoplay: with autoplay on, paused videos are just
+            // waiting for the viewport and the center one would flash the button while it spins up.
+            if (showPausedOverlay) {
+                PausedPlayOverlay(
+                    controllerState = controllerState,
                     controllerVisible = controllerVisible,
-                    isPlaying = rememberIsPlaying(controllerState.controller),
-                    isCasting = platform.isPlayingExternally(mediaItem.videoUri),
+                    isFullscreen = isFullscreen,
+                    isAudio = isAudioContent,
+                    videoUri = mediaItem.videoUri,
+                    modifier = Modifier.align(Alignment.Center),
                 )
             }
 
+            TopGradientOverlay(
+                controllerVisible = controllerVisible,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+
+            BottomGradientOverlay(
+                controllerVisible = controllerVisible,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+
+            // These two open menus, which hold the controls.
             CompositionLocalProvider(LocalControlsAutoHide provides autoHide) {
-                // A loaded-but-paused video (autoplay off, manual pause, scrolled away and back) looks
-                // like a still image until tapped. The center play button, shown on its own, says video.
-                // Only where the feed does not autoplay: with autoplay on, paused videos are just
-                // waiting for the viewport and the center one would flash the button while it spins up.
-                if (showPausedOverlay) {
-                    PausedPlayOverlay(
-                        controllerState = controllerState,
-                        controllerVisible = controllerVisible,
-                        isFullscreen = isFullscreen,
-                        isAudio = isAudioContent,
-                        videoUri = mediaItem.videoUri,
-                        modifier = Modifier.align(Alignment.Center),
-                    )
-                }
-
-                TopGradientOverlay(
-                    controllerVisible = controllerVisible,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
-
-                BottomGradientOverlay(
-                    controllerVisible = controllerVisible,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
-
                 RenderTopButtons(
                     mediaData = mediaItem,
                     controllerState = controllerState,
@@ -314,16 +331,16 @@ fun RenderVideoPlayer(
                 )
 
                 RenderAnimatedBottomInfo(controllerState, controllerVisible, Modifier.align(Alignment.BottomCenter))
-
-                RenderCenterButtons(
-                    controllerState = controllerState,
-                    controllerVisible = controllerVisible,
-                    videoUri = mediaItem.videoUri,
-                    modifier = Modifier.align(Alignment.Center),
-                    isLiveStream = isLive,
-                    isAudio = isAudioContent,
-                )
             }
+
+            RenderCenterButtons(
+                controllerState = controllerState,
+                controllerVisible = controllerVisible,
+                videoUri = mediaItem.videoUri,
+                modifier = Modifier.align(Alignment.Center),
+                isLiveStream = isLive,
+                isAudio = isAudioContent,
+            )
         }
 
         if (isFullscreen) {

@@ -117,7 +117,6 @@ fun VideoQualityButton(
     }
 
     if (openDialog) {
-        HoldControls()
         VideoQualityPopup(
             player = player,
             videoGroup = videoGroup,
@@ -132,6 +131,8 @@ fun VideoQualityPopup(
     videoGroup: List<VideoTrack>,
     onDismiss: () -> Unit,
 ) {
+    HoldControls()
+
     // Scope videoSize tracking to the open popup: HLS ABR fires onVideoSizeChanged on every
     // rung switch, and we don't want to pay recomposition cost on cards whose menu isn't open.
     var videoSize by remember(player) { mutableStateOf(player.videoSize) }
