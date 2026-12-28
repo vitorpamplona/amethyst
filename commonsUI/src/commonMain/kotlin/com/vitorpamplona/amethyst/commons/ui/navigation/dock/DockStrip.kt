@@ -31,10 +31,12 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -102,6 +104,7 @@ import com.vitorpamplona.amethyst.commons.resources.dock_toggle_panel
 import com.vitorpamplona.amethyst.commons.resources.open_in_window
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.layouts.DockStripWidth
+import com.vitorpamplona.amethyst.commons.ui.layouts.LocalTitleBarOverlay
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavItemIcon
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -340,7 +343,11 @@ internal fun DockOverlayLayer(
     val placement = if (controller.maximized == id) PanelPlacement.MAXIMIZED else PanelPlacement.OVERLAY
     val scope = remember(id, placement, accountViewModel, panelNav) { DockPanelScope(id, placement, accountViewModel, panelNav, controller) }
     val width = layout.locate(id)?.let { layout.columns[it.column].width } ?: spec.defaultWidth
-    Box(Modifier.fillMaxSize()) {
+    // This layer sits beside the screen's content, not inside the box where the content takes back
+    // the inset of window controls drawn over the app (macOS's traffic lights), and it never reaches
+    // under them. Taken back here as the docked columns do, or a panel that pads its top with the
+    // system bars (the notification feed) grows a blank band under its header.
+    Box(Modifier.fillMaxSize().consumeWindowInsets(PaddingValues(top = LocalTitleBarOverlay.current))) {
         if (placement == PanelPlacement.OVERLAY) {
             Box(
                 Modifier
