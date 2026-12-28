@@ -383,7 +383,7 @@ open class ShortNotePostViewModel :
 
     // NSFW, Sensitive
     override var wantsToMarkAsSensitive by mutableStateOf(false)
-    var contentWarningDescription by mutableStateOf("")
+    override var contentWarningDescription by mutableStateOf("")
 
     // Expiration Date (NIP-40)
     override var wantsExpirationDate by mutableStateOf(false)
@@ -495,6 +495,9 @@ open class ShortNotePostViewModel :
     // appropriate default (account settings when identified, off when anonymous),
     // 0 = don't mine this post, >0 = mine at that difficulty.
     var powOverride by mutableStateOf<Int?>(null)
+
+    /** Whether the proof-of-work card is open under the text (the options sheet's PoW tile). */
+    var wantsPowOptions by mutableStateOf(false)
 
     // Private notes and group threads take precedence over anonymous publishing,
     // so their PoW policy stays on the identified account path as well.
@@ -703,7 +706,7 @@ open class ShortNotePostViewModel :
         lastComputedText = ""
     }
 
-    fun lnAddress(): String? = account.userProfile().lnAddress()
+    override fun lnAddress(): String? = account.userProfile().lnAddress()
 
     override fun hasLnAddress(): Boolean = account.userProfile().lnAddress() != null
 
@@ -1689,6 +1692,7 @@ open class ShortNotePostViewModel :
         anonymousSignerCache = null
         scheduledForSec = null
         powOverride = null
+        wantsPowOptions = false
         wantsPrivateNote = false
         privateNoteLocked = false
         resetAudienceEditor()
@@ -1819,7 +1823,7 @@ open class ShortNotePostViewModel :
             multiOrchestrator == null
     }
 
-    fun insertAtCursor(newElement: String) {
+    override fun insertAtCursor(newElement: String) {
         message.insertUrlAtCursor(newElement)
     }
 
@@ -2061,10 +2065,16 @@ open class ShortNotePostViewModel :
      */
     private fun pollClosesAt(): Long? = pollDeadline.closesAt(scheduledForSec ?: TimeUtils.now())
 
+    /**
+     * Now, as the poll card's clock last ticked. [isPollDeadlinePassed] reads it so that [canPost],
+     * and the Post button with it, turns off once a picked closing time goes by.
+     */
+    var pollClockSec by mutableLongStateOf(TimeUtils.now())
+
     /** A deadline the poll would reach before or as it goes out: voting would be closed from the start. */
     fun isPollDeadlinePassed(): Boolean {
         val closesAt = pollClosesAt() ?: return false
-        return closesAt < (scheduledForSec ?: TimeUtils.now()) + TimeUtils.ONE_MINUTE
+        return closesAt < (scheduledForSec ?: maxOf(pollClockSec, TimeUtils.now())) + TimeUtils.ONE_MINUTE
     }
 
     /** The options as they are sent: in order, trimmed, without the empty ones. */

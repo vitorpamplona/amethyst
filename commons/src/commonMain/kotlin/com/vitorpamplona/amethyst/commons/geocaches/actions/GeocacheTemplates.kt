@@ -30,6 +30,8 @@ import com.vitorpamplona.quartz.nip01Core.tags.dTag.DTag
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.GeoHashTag
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip23LongContent.tags.ImageTag
+import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
+import com.vitorpamplona.quartz.nip40Expiration.expiration
 import com.vitorpamplona.quartz.nipCCGeocaching.comment.GeocacheLogComment
 import com.vitorpamplona.quartz.nipCCGeocaching.firstToFind.FirstToFindResolver
 import com.vitorpamplona.quartz.nipCCGeocaching.foundLog.GeocacheFoundLogEvent
@@ -236,7 +238,8 @@ object GeocacheTemplates {
     /**
      * A find (kind 7516) of [listing]. The answer to its mission has no tag in NIP-CC, so it is
      * appended to the text every client renders. [verification] is what [GeocacheFindProof] made
-     * from the code in the box.
+     * from the code in the box. A non-null [contentWarning] marks it sensitive (NIP-36; blank for no
+     * reason) and a non-null [expiration] asks relays to drop it at that unix time (NIP-40).
      */
     fun found(
         listing: GeocacheListingEvent,
@@ -244,6 +247,8 @@ object GeocacheTemplates {
         missionAnswer: String = "",
         verification: GeocacheVerificationEvent? = null,
         images: List<String> = emptyList(),
+        contentWarning: String? = null,
+        expiration: Long? = null,
     ): EventTemplate<GeocacheFoundLogEvent> =
         GeocacheFoundLogEvent.build(
             message = listOf(message.trim(), missionAnswer.trim()).filter { it.isNotEmpty() }.joinToString("\n\n"),
@@ -251,5 +256,8 @@ object GeocacheTemplates {
             relayHint = listing.logRelays().firstOrNull(),
             verification = verification,
             images = images.ifEmpty { null },
-        )
+        ) {
+            contentWarning?.let { contentWarning(it) }
+            expiration?.let { expiration(it) }
+        }
 }

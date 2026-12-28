@@ -21,17 +21,14 @@
 package com.vitorpamplona.amethyst.commons.ui.actions
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -49,7 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment.Companion.CenterVertically
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -63,24 +60,17 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
-import com.vitorpamplona.amethyst.commons.drawing.ui.DrawingButton
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.add_bitcoin_invoice
-import com.vitorpamplona.amethyst.commons.resources.cancel_bitcoin_invoice
-import com.vitorpamplona.amethyst.commons.resources.lightning_create_and_add_invoice
-import com.vitorpamplona.amethyst.commons.resources.lightning_invoice
+import com.vitorpamplona.amethyst.commons.resources.composer_option_invoice
+import com.vitorpamplona.amethyst.commons.resources.composer_options_section_zaps
 import com.vitorpamplona.amethyst.commons.resources.what_s_on_your_mind
 import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.ui.actions.UrlUserTagOutputTransformation
-import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromFiles
-import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
 import com.vitorpamplona.amethyst.commons.ui.components.BechLink
-import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.OutlinedThinPaddingTextField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
@@ -89,10 +79,15 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.host.ComposerSize
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.PostingTopBar
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
-import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.AddLnInvoiceButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.InvoiceRequest
+import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.InvoiceOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptions
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsSection
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.RefocusOn
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.rememberMediaMarkerField
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerMediaTools
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerToolbar
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.composerBody
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.AttachedMediaFailureBanner
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.AttachedMediaStudioDialogs
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.rememberAttachedMediaBlocks
@@ -103,7 +98,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.ReplyRenderType
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.text.MentionPreservingInputTransformation
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
-import com.vitorpamplona.amethyst.commons.ui.theme.BitcoinOrange
 import com.vitorpamplona.amethyst.commons.ui.theme.QuoteBorder
 import com.vitorpamplona.amethyst.commons.ui.theme.Size10dp
 import com.vitorpamplona.amethyst.commons.ui.theme.Size5dp
@@ -188,7 +182,7 @@ fun EditPostView(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .weight(1f),
+                                    .then(composerBody()),
                         ) {
                             Column(
                                 modifier =
@@ -276,29 +270,20 @@ fun EditPostView(
 
                                 AttachedMediaStudioDialogs(postViewModel.media, postViewModel.mediaUploadTracker.isUploading, accountViewModel)
 
-                                if (postViewModel.wantsInvoice) {
-                                    val user = postViewModel.account.userProfile()
-                                    val info by observeUserInfo(user, accountViewModel)
-                                    val lud16 = info?.info?.lnAddress()
-
-                                    if (lud16 != null) {
-                                        Row(
-                                            verticalAlignment = CenterVertically,
-                                            modifier = Modifier.padding(vertical = Size5dp, horizontal = Size10dp),
-                                        ) {
-                                            InvoiceRequest(
-                                                lud16,
-                                                user,
-                                                accountViewModel,
-                                                stringRes(id = Res.string.lightning_invoice),
-                                                stringRes(id = Res.string.lightning_create_and_add_invoice),
-                                                onNewInvoice = {
+                                if (postViewModel.wantsInvoice && postViewModel.canAddInvoice) {
+                                    val info by observeUserInfo(postViewModel.account.userProfile(), accountViewModel)
+                                    info?.info?.lnAddress()?.let { lud16 ->
+                                        Column(Modifier.padding(vertical = Size10dp)) {
+                                            InvoiceOptionCard(
+                                                lud16 = lud16,
+                                                accountViewModel = accountViewModel,
+                                                onAdd = {
                                                     postViewModel.message.setTextAndPlaceCursorAtEnd(
                                                         postViewModel.message.text.toString() + "\n\n" + it,
                                                     )
                                                     postViewModel.wantsInvoice = false
                                                 },
-                                                onError = { title, message -> accountViewModel.toastManager.toast(title, message) },
+                                                onRemove = { postViewModel.wantsInvoice = false },
                                             )
                                         }
                                     }
@@ -325,43 +310,20 @@ fun EditPostView(
 
 @Composable
 private fun BottomRowActions(postViewModel: EditPostViewModel) {
-    val scrollState = rememberScrollState()
-
-    Row(
-        modifier =
-            Modifier
-                .horizontalScroll(scrollState)
-                .fillMaxWidth()
-                .height(50.dp),
-        verticalAlignment = CenterVertically,
-    ) {
-        // The picked files show their upload on their cards: the buttons spin only for a drawing.
-        val busy = postViewModel.mediaUploadTracker.isUploading
-        SelectFromGallery(
-            isUploading = postViewModel.mediaUploadTracker.isUploadingDrawing,
-            enabled = !busy,
-            tint = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier,
-        ) {
-            postViewModel.selectImage(it)
-        }
-
-        SelectFromFiles(
-            isUploading = false,
-            enabled = !busy,
-            tint = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier,
-        ) {
-            postViewModel.selectImage(it)
-        }
-
-        DrawingButton(postViewModel.accountViewModel, enabled = !busy) { drawing, alt ->
-            postViewModel.uploadDrawing(drawing, alt, postViewModel.accountViewModel.toastManager::toast)
-        }
+    // An edit's text sits on the dialog's own side padding, with no avatar beside it.
+    ComposerToolbar(startPadding = 0.dp) { _ ->
+        ComposerMediaTools(postViewModel)
 
         if (postViewModel.canAddInvoice) {
-            AddLnInvoiceButton(postViewModel.wantsInvoice) {
-                postViewModel.wantsInvoice = !postViewModel.wantsInvoice
+            ComposerOptions(activeCount = if (postViewModel.wantsInvoice) 1 else 0) {
+                ComposerOptionsSection(stringRes(Res.string.composer_options_section_zaps)) {
+                    ComposerOptionTile(
+                        label = stringRes(Res.string.composer_option_invoice),
+                        icon = MaterialSymbols.CurrencyBitcoin,
+                        active = postViewModel.wantsInvoice,
+                        onToggle = { postViewModel.wantsInvoice = !postViewModel.wantsInvoice },
+                    )
+                }
             }
         }
     }
@@ -426,30 +388,4 @@ private fun MessageField(
             ),
         textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
     )
-}
-
-@Composable
-private fun AddLnInvoiceButton(
-    isLnInvoiceActive: Boolean,
-    onClick: () -> Unit,
-) {
-    IconButton(
-        onClick = { onClick() },
-    ) {
-        if (!isLnInvoiceActive) {
-            Icon(
-                symbol = MaterialSymbols.CurrencyBitcoin,
-                contentDescription = stringRes(id = Res.string.add_bitcoin_invoice),
-                modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onBackground,
-            )
-        } else {
-            Icon(
-                symbol = MaterialSymbols.CurrencyBitcoin,
-                contentDescription = stringRes(id = Res.string.cancel_bitcoin_invoice),
-                modifier = Modifier.size(20.dp),
-                tint = BitcoinOrange,
-            )
-        }
-    }
 }

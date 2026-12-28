@@ -182,7 +182,6 @@
     <string name="geocache_log_type_note">Anteckning</string>
     <string name="geocache_log_type_maintenance">Behöver underhåll</string>
     <string name="geocache_log_cache_label">Cache</string>
-    <string name="geocache_log_your_log">Din logg</string>
     <string name="geocache_log_placeholder">Hur gick det?</string>
     <string name="geocache_log_add_photo">Lägg till ett foto</string>
     <string name="geocache_log_mission_answer">Ditt Key Quest-svar</string>
@@ -437,15 +436,11 @@
     <string name="send_payment_onchain_fee">Nätverksavgift</string>
     <string name="lightning_tips">Lightning Dricks</string>
     <string name="note_to_receiver">Notering till mottagaren</string>
-    <string name="thank_you_so_much">Tack så mycket!</string>
     <string name="amount_in_sats">Summa i Sats</string>
     <string name="send_sats">Skicka Sats</string>
-    <string name="secret_emoji_maker">Hemlig emoji-skapare</string>
     <string name="secret_emoji_maker_explainer">Lägg till en emoji med dolt meddelande</string>
-    <string name="secret_note_to_receiver">Hemlig anteckning till mottagaren</string>
     <string name="secret_note_to_receiver_placeholder">Mitt dolda inlägg</string>
     <string name="secret_visible_text">Synligt Prefix</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="secret_add_to_text">Lägg till inlägg</string>
     <string name="article">Artikel</string>
     <string name="channel_name">Kanal Namn</string>
@@ -734,7 +729,6 @@
     <string name="old_bookmarks_explainer">Dina gamla bokmärken</string>
     <string name="migrate_bookmarks_button">Flytta allt till nya bokmärken</string>
     <string name="schedule_post">Schemalägg</string>
-    <string name="schedule_post_time_label">Schemalagd tid</string>
     <string name="schedule_post_helper">Inlägg publiceras inom ~15 minuter från den schemalagda tiden.</string>
     <string name="schedule_post_pick_time">Välj schemalagd tid</string>
     <string name="schedule_post_pick_label">Schemalägg för…</string>
@@ -1626,7 +1620,6 @@
     <string name="security_unlimited">∞</string>
     <string name="zapraiser">Zap insamling</string>
     <string name="zapraiser_explainer">Lägger till en målsumma av sats för detta inlägg. Stödjande klienter kan visa detta som en framstegsindikator för att stimulera donationer</string>
-    <string name="zapraiser_target_amount_in_sats">Målsumma i sats</string>
     <string name="sats_to_complete">Zapraiser på %1$s. %2$s sats kvar till målet</string>
     <string name="relay_event_count">Lagrade händelser</string>
     <string name="owner">Ägare</string>
@@ -1742,7 +1735,6 @@
     <string name="nip05_checking">Kontrollerar Nostr-adress</string>
     <string name="default_relays">Standard</string>
     <string name="default_relays_longer">Återställ till standardinställningar</string>
-    <string name="geohash_title">Exponera plats som </string>
     <string name="geohash_explainer">Lägger till en Geohash av din plats i inlägget. Allmänheten kommer att veta att du befinner dig inom 5 km från nuvarande plats</string>
     <string name="geohash_teleport_title">Teleportera</string>
     <string name="geohash_teleport_action">✈  Teleportera hit</string>
@@ -1932,7 +1924,6 @@
     <string name="error_dialog_button_ok">Ok</string>
     <string name="zap_split_title">Dela och vidarebefordra Zaps</string>
     <string name="zap_split_explainer">Stödjande klienter kommer att dela och vidarebefordra zaps till användarna som har lagts till här istället för dig</string>
-    <string name="zap_split_search_and_add_user">Sök och lägg till användare</string>
     <string name="zap_split_search_and_add_user_placeholder">Användarnamn eller visningsnamn</string>
     <string name="paid">Betald</string>
     <string name="wallet_number">Plånbok %1$s</string>
@@ -2678,7 +2669,6 @@
     <string name="accessibility_scan_qr_code">Skanna QR-kod</string>
     <string name="draft">Utkast</string>
     <string name="bounty_label">Belöning</string>
-    <string name="load_from_text">Från meddelande</string>
     <string name="dvm_looking_for_app">Letar efter applikation</string>
     <string name="dvm_waiting_status">Jobb begärt, väntar på svar</string>
     <string name="dvm_requesting_job">Begär jobb från DVM</string>
@@ -3452,7 +3442,6 @@
     <string name="add_a_nip96_server">Lägg till en NIP-96 Server</string>
     <string name="add_client_tag_explainer">När det är aktiverat lägger Amethyst till en NIP-89-klient-tagg i händelser du publicerar.</string>
     <string name="add_client_tag_title">Lägg till klient-tagg i mina händelser</string>
-    <string name="add_sensitive_content_label">Känsligt innehåll</string>
     <string name="add_to_messages">Lägg till i Meddelanden</string>
     <string name="add_to_public_bookmarks">Lägg till i Publika Bokmärken</string>
     <string name="ai_writing_setting_description">Använder en AI-modell på enheten för att föreslå textkorrigeringar och tonändringar.</string>
@@ -8187,14 +8176,12 @@
     <string name="group_poll_options">Alternativ</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">Ta bort alternativ</string>
-    <string name="group_poll_multiple_answers">Flera svar</string>
     <string name="group_poll_pick_one">Varje medlem väljer ett svar</string>
     <string name="group_poll_pick_many">Varje medlem kan välja flera</string>
     <string name="group_poll_closes_at">Stänger %1$s</string>
     <string name="group_poll_stays_open">Förblir öppen för röster</string>
     <string name="group_poll_duplicate_option">Två alternativ säger samma sak.</string>
     <string name="group_poll_invalid_text">Texten är för lång eller innehåller tecken som en omröstning inte kan visa.</string>
-    <string name="group_poll_has_deadline">Stäng efter</string>
     <string name="group_poll_no_deadline">Aldrig</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="one">%1$d timme</item>
@@ -8255,17 +8242,12 @@
         <item quantity="one">Tar bort ditt enda relä</item>
         <item quantity="other">Tar bort alla %1$d av dina reläer</item>
     </plurals>
-    <string name="poll_remove">Ta bort omröstning</string>
-    <string name="poll_zap_votes">Rösta med zaps</string>
     <string name="poll_zap_votes_on">Varje röst är en zap, viktad efter antalet skickade sats</string>
     <string name="poll_zap_votes_off">Fria röster, en per person</string>
     <string name="poll_pick_one">Varje röstande väljer ett svar</string>
     <string name="poll_pick_many">Varje röstande kan välja flera</string>
-    <string name="poll_zap_value_range">Röstbelopp</string>
     <string name="poll_zap_value_range_explainer">Gränser håller borta spam och hindrar en enskild storzappare från att ta över. Lämna tomt för att acceptera alla belopp.</string>
     <string name="poll_zap_value_range_invalid">Minimum är högre än maximum.</string>
-    <string name="poll_zap_value_any">Valfritt</string>
-    <string name="poll_deadline_custom">Anpassad</string>
     <string name="poll_deadline_passed">Den tiden har redan passerat. Välj en senare.</string>
     <string name="note_layout">Inläggslayout</string>
     <string name="note_layout_description">Dra in inlägg förbi författarens bild, placera bilden ovanför så att inläggen använder hela bredden, eller låt även bilder och videor gå ut till skärmkanterna</string>
@@ -12871,4 +12853,49 @@
     <string name="relay_auth_prompt_always">Logga in på alla reläer</string>
     <string name="relay_auth_prompt_only_this">Bara det här reläet</string>
     <string name="relay_auth_prompt_all_accounts">Alla konton</string>
+    <string name="composer_options">Alternativ</string>
+    <string name="composer_options_title">Inläggsalternativ</string>
+    <plurals name="composer_options_active">
+        <item quantity="one">%1$d på</item>
+        <item quantity="other">%1$d på</item>
+    </plurals>
+    <string name="composer_options_section_zaps">Zaps</string>
+    <string name="composer_options_section_reach">Räckvidd och synlighet</string>
+    <string name="composer_options_section_extras">Extra</string>
+    <string name="composer_option_zap_split">Zap-delning</string>
+    <string name="composer_option_expiration">Går ut</string>
+    <string name="composer_option_secret_emoji">Hemlig emoji</string>
+    <string name="composer_option_invoice">Faktura</string>
+    <string name="composer_option_pow">Bevis på arbete</string>
+    <string name="zap_split_you">Du</string>
+    <string name="zap_split_keep_share">Behåll en andel själv</string>
+    <string name="zap_split_keep_share_subtitle">Av: varje zap går till personerna i listan</string>
+    <string name="zap_split_add_mentioned">Lägg till alla som nämns i texten</string>
+    <string name="zap_split_summary_empty">Lägg till vem zaps går till</string>
+    <string name="zap_split_summary_you">Du %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="one">Du %1$s · %2$d annan</item>
+        <item quantity="other">Du %1$s · %2$d andra</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="one">Allt till %1$d person</item>
+        <item quantity="other">Allt till %1$d personer</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">Mål: %1$s sats</string>
+    <string name="invoice_summary_to">Betalas till %1$s</string>
+    <string name="invoice_create_and_add">Skapa och lägg till faktura</string>
+    <string name="composer_content_warning_spoiler">Spoiler</string>
+    <string name="poll_composer_info">Inläggets text är frågan. Röstande väljer bland alternativen nedan.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="one">%1$d alternativ</item>
+        <item quantity="other">%1$d alternativ</item>
+    </plurals>
+    <string name="secret_emoji_summary">Dold bakom %1$s</string>
+    <string name="composer_section_details">Detaljer</string>
+    <string name="composer_section_sharing">Delning</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="one">En gruppomröstning stänger inom %1$d dag. Välj en tidigare tid.</item>
+        <item quantity="other">En gruppomröstning stänger inom %1$d dagar. Välj en tidigare tid.</item>
+    </plurals>
+    <string name="calendar_event_when_section">När</string>
 </resources>

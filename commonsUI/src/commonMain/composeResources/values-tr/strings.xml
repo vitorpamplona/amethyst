@@ -163,12 +163,9 @@
     <string name="send_payment_onchain_fee">Ağ ücreti</string>
     <string name="lightning_tips">Yıldırım Bahşişleri</string>
     <string name="note_to_receiver">Alıcıya Mesaj</string>
-    <string name="thank_you_so_much">Çok teşekkürler!</string>
     <string name="amount_in_sats">Satlarda Miktar</string>
     <string name="send_sats">Satlar Gönder</string>
-    <string name="secret_emoji_maker">Gizli Emoji Yapıcı</string>
     <string name="secret_emoji_maker_explainer">Gönderiye gizli mesajlı emoji ekle</string>
-    <string name="secret_note_to_receiver">Alıcıya Gizli Not</string>
     <string name="secret_note_to_receiver_placeholder">Gizli mesajım</string>
     <string name="secret_visible_text">Görünür Ön Ek</string>
     <string name="secret_add_to_text">Gönderiye Ekle</string>
@@ -310,7 +307,6 @@
     <string name="old_bookmarks_explainer">Eski yer imleriniz</string>
     <string name="migrate_bookmarks_button">Tümünü Yeni Yer İmlerine Taşı</string>
     <string name="schedule_post">Zamanla</string>
-    <string name="schedule_post_time_label">Zamanlanmış saat</string>
     <string name="schedule_post_helper">Gönderiler, zamanlanmış saatten yaklaşık 15 dakika içinde yayımlanır.</string>
     <string name="schedule_post_pick_time">Zamanlanmış saati seçin</string>
     <string name="schedule_post_pick_label">Şu tarih için zamanla…</string>
@@ -756,7 +752,6 @@
     <string name="max_hashtag_limit_title">Gönderi başına maksimum hashtag</string>
     <string name="max_hashtag_limit_explainer">Bu sınırdan fazla hashtag içeren gönderileri gizler. Devre dışı bırakmak için 0 olarak ayarlayın</string>
     <string name="zapraiser_explainer">Bu gönderi için toplanacak hedef sat miktarı ekler. Destekleyen istemciler bağışları teşvik etmek için bunu bir ilerleme çubuğu olarak gösterebilir</string>
-    <string name="zapraiser_target_amount_in_sats">Sat Cinsinden Hedef Miktar</string>
     <string name="sats_to_complete">Zapraiser: %1$s. Hedefe %2$s sat kaldı</string>
     <string name="relay_event_count">Depolanan etkinlikler</string>
     <string name="owner">Sahip</string>
@@ -856,7 +851,6 @@
     <string name="nip05_checking">Nostr adresi kontrol ediliyor</string>
     <string name="default_relays">Varsayılan</string>
     <string name="default_relays_longer">Varsayılanlara Sıfırla</string>
-    <string name="geohash_title">Konumu Şu Şekilde Paylaş: </string>
     <string name="geohash_explainer">Gönderiye konumunuzun Coğrafi Karmasını ekler. Halk, geçerli konumun 5 km (3 mil) yakınında olduğunuzu bilecektir</string>
     <string name="hashtag_exclusive">Yalnızca Hashtag'e Özel Gönderi</string>
     <string name="external_url_scope">Bir web sitesine yorum yap</string>
@@ -908,7 +902,6 @@
     <string name="error_dialog_button_ok">Tamam</string>
     <string name="zap_split_title">Zapları Böl ve İlet</string>
     <string name="zap_split_explainer">Destekleyen istemciler, zapları sizin yerinize burada eklenen kullanıcılara bölerek iletecektir</string>
-    <string name="zap_split_search_and_add_user">Kullanıcı Ara ve Ekle</string>
     <string name="zap_split_search_and_add_user_placeholder">Kullanıcı adı veya görünen ad</string>
     <string name="paid">Ödendi</string>
     <string name="wallet_number">Cüzdan %1$s</string>
@@ -1337,7 +1330,6 @@
     <string name="accessibility_play_username">Kullanıcı adını ses olarak çal</string>
     <string name="accessibility_pushpin">Raptiye</string>
     <string name="accessibility_scan_qr_code">QR kodu tara</string>
-    <string name="load_from_text">Mesajdan</string>
     <string name="dvm_looking_for_app">Uygulama Aranıyor</string>
     <string name="dvm_waiting_status">İş Talep Edildi, yanıt bekleniyor</string>
     <string name="dvm_requesting_job">DVM'den İş Talep Ediliyor</string>
@@ -1819,7 +1811,6 @@
     <string name="add_a_nip96_server">NIP-96 Sunucusu Ekle</string>
     <string name="add_client_tag_explainer">Etkinleştirildiğinde, Amethyst yayımladığınız etkinliklere bir NIP-89 istemci etiketi ekler.</string>
     <string name="add_client_tag_title">Etkinliklerime istemci etiketi ekle</string>
-    <string name="add_sensitive_content_label">Hassas İçerik</string>
     <string name="add_to_public_bookmarks">Herkese Açık Yer İşaretlerine Ekle</string>
     <string name="ai_writing_setting_description">Metin düzeltmeleri ve ton değişiklikleri önermek için cihaz üzerindeki bir yapay zeka modeli kullanır.</string>
     <string name="ai_writing_setting_title">Metin iyileştirmeleri öner</string>
@@ -2952,7 +2943,6 @@
     <string name="fork">Fork</string>
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_cashu">Cashu</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="my_awesome_name">Ostrich McAwesome</string>
     <string name="platform_web">Web</string>
     <string name="platform_android">Android</string>
@@ -4620,7 +4610,6 @@
     <string name="geocache_log_type_note">Not</string>
     <string name="geocache_log_type_maintenance">Bakım gerekiyor</string>
     <string name="geocache_log_cache_label">Geocache</string>
-    <string name="geocache_log_your_log">Kaydınız</string>
     <string name="geocache_log_placeholder">Nasıl geçti?</string>
     <string name="geocache_log_add_photo">Fotoğraf ekle</string>
     <string name="geocache_log_mission_answer">Anahtar Görevi yanıtınız</string>
@@ -7531,17 +7520,12 @@
         <item quantity="one">%1$d oy ›</item>
         <item quantity="other">%1$d oy ›</item>
     </plurals>
-    <string name="poll_remove">Anketi kaldır</string>
-    <string name="poll_zap_votes">Zap'larla oy verme</string>
     <string name="poll_zap_votes_on">Her oy bir zap'tır ve gönderilen sat miktarına göre ağırlıklandırılır</string>
     <string name="poll_zap_votes_off">Ücretsiz oylar, kişi başına bir tane</string>
     <string name="poll_pick_one">Herkes tek bir yanıt seçer</string>
     <string name="poll_pick_many">Herkes birden fazla yanıt seçebilir</string>
-    <string name="poll_zap_value_range">Oy tutarı</string>
     <string name="poll_zap_value_range_explainer">Sınırlar spam'i engeller ve tek bir büyük zap'ın sonucu ele geçirmesini önler. Her tutarı kabul etmek için boş bırakın.</string>
     <string name="poll_zap_value_range_invalid">Minimum, maksimumdan yüksek.</string>
-    <string name="poll_zap_value_any">Herhangi biri</string>
-    <string name="poll_deadline_custom">Özel</string>
     <string name="poll_deadline_passed">Bu zaman zaten geçti. Daha sonraki bir zaman seçin.</string>
     <string name="publish">Yayınla</string>
     <string name="composer_pop_out">Ayrı pencerede aç</string>
@@ -12849,14 +12833,12 @@
     <string name="group_poll_options">Seçenekler</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">Seçeneği kaldır</string>
-    <string name="group_poll_multiple_answers">Birden fazla yanıt</string>
     <string name="group_poll_pick_one">Her üye tek bir yanıt seçer</string>
     <string name="group_poll_pick_many">Her üye birden fazla yanıt seçebilir</string>
     <string name="group_poll_closes_at">Kapanış: %1$s</string>
     <string name="group_poll_stays_open">Oylamaya açık kalır</string>
     <string name="group_poll_duplicate_option">İki seçenek aynı şeyi söylüyor.</string>
     <string name="group_poll_invalid_text">Bu metin çok uzun veya anketin gösteremediği karakterler içeriyor.</string>
-    <string name="group_poll_has_deadline">Kapanma süresi</string>
     <string name="group_poll_no_deadline">Hiçbir zaman</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="one">%1$d saat</item>
@@ -12871,4 +12853,49 @@
     <string name="relay_auth_prompt_always">Tüm relaylara giriş yap</string>
     <string name="relay_auth_prompt_only_this">Yalnızca bu relay</string>
     <string name="relay_auth_prompt_all_accounts">Tüm hesaplar</string>
+    <string name="composer_options">Seçenekler</string>
+    <string name="composer_options_title">Gönderi seçenekleri</string>
+    <plurals name="composer_options_active">
+        <item quantity="one">%1$d açık</item>
+        <item quantity="other">%1$d açık</item>
+    </plurals>
+    <string name="composer_options_section_zaps">Zapler</string>
+    <string name="composer_options_section_reach">Erişim ve görünürlük</string>
+    <string name="composer_options_section_extras">Ekstralar</string>
+    <string name="composer_option_zap_split">Zap bölme</string>
+    <string name="composer_option_expiration">Sona erer</string>
+    <string name="composer_option_secret_emoji">Gizli emoji</string>
+    <string name="composer_option_invoice">Fatura</string>
+    <string name="composer_option_pow">İş kanıtı</string>
+    <string name="zap_split_you">Sen</string>
+    <string name="zap_split_keep_share">Kendine bir pay ayır</string>
+    <string name="zap_split_keep_share_subtitle">Kapalı: her zap listelenen kişilere gider</string>
+    <string name="zap_split_add_mentioned">Metinde bahsedilen herkesi ekle</string>
+    <string name="zap_split_summary_empty">Zaplerin kime gideceğini ekle</string>
+    <string name="zap_split_summary_you">Sen %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="one">Sen %1$s · %2$d kişi daha</item>
+        <item quantity="other">Sen %1$s · %2$d kişi daha</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="one">Tümü %1$d kişiye</item>
+        <item quantity="other">Tümü %1$d kişiye</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">Hedef: %1$s sats</string>
+    <string name="invoice_summary_to">%1$s adresine ödenir</string>
+    <string name="invoice_create_and_add">Fatura oluştur ve ekle</string>
+    <string name="composer_content_warning_spoiler">Spoiler</string>
+    <string name="poll_composer_info">Gönderinin metni sorudur. Oy verenler aşağıdaki seçeneklerden seçer.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="one">%1$d seçenek</item>
+        <item quantity="other">%1$d seçenek</item>
+    </plurals>
+    <string name="secret_emoji_summary">%1$s arkasında gizli</string>
+    <string name="composer_section_details">Ayrıntılar</string>
+    <string name="composer_section_sharing">Paylaşım</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="one">Grup anketi en geç %1$d gün içinde kapanır. Daha erken bir zaman seçin.</item>
+        <item quantity="other">Grup anketi en geç %1$d gün içinde kapanır. Daha erken bir zaman seçin.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Ne zaman</string>
 </resources>

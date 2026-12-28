@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.buzz.actions.ForumPostTemplates
 import com.vitorpamplona.quartz.buzz.forum.ForumCommentEvent
 import com.vitorpamplona.quartz.buzz.forum.ForumPostEvent
 import com.vitorpamplona.quartz.buzz.forum.ForumVoteEvent
@@ -94,7 +95,7 @@ object BuzzForumCommands {
         val usage = "buzz forum post RELAY GID <text> [--mention P,P]"
         val text = Args(rest).positionalOrNull(2)?.takeIf { it.isNotBlank() } ?: return Output.error("bad_args", usage)
         val mentions = BuzzComposer.mentionsOf(Args(rest).flag("mention")) ?: return Output.error("bad_args", "--mention takes pubkeys (hex or npub), comma separated")
-        return publishToBuzz(dataDir, rest, usage, words = 3, allowedFlags = arrayOf("mention")) { _, groupId, _ -> ForumPostEvent.build(groupId, text.trim(), mentions) }
+        return publishToBuzz(dataDir, rest, usage, words = 3, allowedFlags = arrayOf("mention")) { _, groupId, _ -> ForumPostTemplates.forumPost(groupId, text, mentions)!! }
     }
 
     private suspend fun comment(

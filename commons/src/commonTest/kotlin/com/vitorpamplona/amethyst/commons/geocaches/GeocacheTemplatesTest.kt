@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.geocaches.actions.GeocacheHuntTemplate
 import com.vitorpamplona.amethyst.commons.geocaches.actions.GeocacheTemplates
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nipCCGeocaching.curation.GeocacheCurationListEvent
+import com.vitorpamplona.quartz.nipCCGeocaching.foundLog.GeocacheFoundLogEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -125,5 +126,28 @@ class GeocacheTemplatesTest {
             moved.tags.filter { it[0] == "a" }.map { it.toList() },
         )
         assertEquals(listOf(cache("b").toValue()), assertNotNull(GeocacheHuntTemplates.withoutCache(hunt, cache("a"))).tags.filter { it[0] == "a" && it[1].startsWith("37516") }.map { it[1] })
+    }
+
+    @Test
+    fun aFoundLogAppendsTheAnswerAndCarriesItsWarningAndExpiration() {
+        val cache = listing()
+        val template =
+            GeocacheTemplates.found(
+                listing = cache,
+                message = " Found it ",
+                missionAnswer = " 42 ",
+                images = listOf("https://img.example/a.jpg"),
+                contentWarning = "spoiler",
+                expiration = 1_900_000_000L,
+            )
+        assertEquals(GeocacheFoundLogEvent.KIND, template.kind)
+        assertEquals("Found it\n\n42", template.content)
+        assertTrue(template.tags.any { it[0] == "a" && it[1] == cache.address().toValue() }, template.tags.joinToString { it.toList().toString() })
+        assertEquals("spoiler", template.tags.first { it[0] == "content-warning" }[1])
+        assertEquals("1900000000", template.tags.first { it[0] == "expiration" }[1])
+
+        val plain = GeocacheTemplates.found(cache, "", missionAnswer = "42")
+        assertEquals("42", plain.content)
+        assertTrue(plain.tags.none { it[0] == "content-warning" || it[0] == "expiration" })
     }
 }

@@ -40,6 +40,10 @@ import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip23LongContent.tags.ImageTag
 import com.vitorpamplona.quartz.nip23LongContent.tags.SummaryTag
 import com.vitorpamplona.quartz.nip23LongContent.tags.TitleTag
+import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
+import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarningReason
+import com.vitorpamplona.quartz.nip36SensitiveContent.isSensitive
+import com.vitorpamplona.quartz.nip40Expiration.expiration
 import com.vitorpamplona.quartz.nip52Calendar.appt.day.CalendarDateSlotEvent
 import com.vitorpamplona.quartz.nip52Calendar.appt.tags.DayIndexTag
 import com.vitorpamplona.quartz.nip52Calendar.appt.tags.LocationTag
@@ -108,6 +112,10 @@ object CalendarTemplates {
         val participants: List<HexKey> = emptyList(),
         /** Null leaves the location code of an edited event alone. */
         val geohash: String? = null,
+        /** Marks it sensitive (NIP-36), blank for no reason; null for no warning. */
+        val contentWarning: String? = null,
+        /** When relays drop it (NIP-40), which is not when it ends; null for never. */
+        val expiration: Long? = null,
     )
 
     /** When a calendar event is, which also decides its kind. */
@@ -177,6 +185,11 @@ object CalendarTemplates {
                         remove(GeoHashTag.TAG_NAME)
                         if (code.isNotEmpty()) addAll(GeoHashTag.assemble(code).toList())
                     }
+
+                    remove(ContentWarningTag.TAG_NAME)
+                    details.contentWarning?.let { contentWarning(it.trim()) }
+                    remove(ExpirationTag.TAG_NAME)
+                    details.expiration?.let { expiration(it) }
                 },
             content = body(details.description, summary, original),
         )
@@ -226,19 +239,18 @@ object CalendarTemplates {
      */
     fun detailsOf(event: Event): Appointment? =
         when (event) {
-            is CalendarTimeSlotEvent -> details(event.title(), event.summary(), event.image(), event.locations(), event.hashtags(), event.participantKeys(), event.content)
-            is CalendarDateSlotEvent -> details(event.title(), event.summary(), event.image(), event.locations(), event.hashtags(), event.participantKeys(), event.content)
+            is CalendarTimeSlotEvent -> event.details(event.title(), event.summary(), event.image(), event.locations(), event.hashtags(), event.participantKeys())
+            is CalendarDateSlotEvent -> event.details(event.title(), event.summary(), event.image(), event.locations(), event.hashtags(), event.participantKeys())
             else -> null
         }
 
-    private fun details(
+    private fun Event.details(
         title: String?,
         summary: String?,
         image: String?,
         locations: List<String>,
         hashtags: List<String>,
         participants: List<HexKey>,
-        content: String,
     ) = Appointment(
         title = title.orEmpty(),
         summary = summary.orEmpty(),
@@ -247,6 +259,8 @@ object CalendarTemplates {
         locations = locations,
         hashtags = hashtags,
         participants = participants,
+        contentWarning = if (isSensitive()) contentWarningReason().orEmpty() else null,
+        expiration = expiration(),
     )
 
     /** When [event] is, to edit; null for any other kind or an event without a valid start. */

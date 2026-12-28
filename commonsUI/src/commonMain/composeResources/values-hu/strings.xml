@@ -182,7 +182,6 @@
     <string name="geocache_log_type_note">Megjegyzés</string>
     <string name="geocache_log_type_maintenance">Karbantartást igényel</string>
     <string name="geocache_log_cache_label">Láda</string>
-    <string name="geocache_log_your_log">Saját napló</string>
     <string name="geocache_log_placeholder">Hogy ment?</string>
     <string name="geocache_log_add_photo">Fénykép hozzáadása</string>
     <string name="geocache_log_mission_answer">Saját kulcsküldetés-válasz</string>
@@ -439,15 +438,11 @@
     <string name="send_payment_onchain_fee">Hálózati díj</string>
     <string name="lightning_tips">Lightning-borravaló</string>
     <string name="note_to_receiver">Bejegyzés a kedvezményezettnek</string>
-    <string name="thank_you_so_much">Nagyon szépen köszönöm!</string>
     <string name="amount_in_sats">Összeg satoshiban</string>
     <string name="send_sats">Satoshi küldése</string>
-    <string name="secret_emoji_maker">Titkos emodzsikészítő</string>
     <string name="secret_emoji_maker_explainer">Emodzsi hozzáadása rejtett üzenettel a bejegyzéshez</string>
-    <string name="secret_note_to_receiver">Titkos jegyzet a kedvezményezettnek</string>
     <string name="secret_note_to_receiver_placeholder">Saját rejtett üzenet</string>
     <string name="secret_visible_text">Látható előtag</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="secret_add_to_text">Hozzáadás a bejegyzéshez</string>
     <string name="article">Cikk</string>
     <string name="channel_name">Csatornanév</string>
@@ -737,7 +732,6 @@
     <string name="old_bookmarks_explainer">Saját régi könyvjelzők</string>
     <string name="migrate_bookmarks_button">Összes átköltöztetése az új könyvjelzőkbe</string>
     <string name="schedule_post">Ütemezés</string>
-    <string name="schedule_post_time_label">Ütemezés ideje</string>
     <string name="schedule_post_helper">A bejegyzések a tervezett időponttól számított körülbelül 15 percen belül jelennek meg.</string>
     <string name="schedule_post_pick_time">Válasszon ki egy időpontot</string>
     <string name="schedule_post_pick_label">Ütemezés…</string>
@@ -1629,7 +1623,6 @@
     <string name="security_unlimited">∞</string>
     <string name="zapraiser">Zapgyűjtés</string>
     <string name="zapraiser_explainer">Hozzáadja a bejegyzéshez a satoshi célösszeget, hogy megemelje a bejegyzést. Az ezt támogató kliensek ezt egy előrehaladási sávval jeleníthetik meg, hogy adományozásra ösztönözzenek</string>
-    <string name="zapraiser_target_amount_in_sats">Célösszeg satoshiban</string>
     <string name="sats_to_complete">A zapgyűjtés jelenleg: %1$s. %2$s satoshi kell még a célig</string>
     <string name="relay_event_count">Tárolt események</string>
     <string name="owner">Tulajdonos</string>
@@ -1745,7 +1738,6 @@
     <string name="nip05_checking">Nostr-cím ellenőrzése</string>
     <string name="default_relays">Alapértelmezett</string>
     <string name="default_relays_longer">Visszaállítás alapértelmezettre</string>
-    <string name="geohash_title">Helyszín megjelenítése mint </string>
     <string name="geohash_explainer">Hozzáadja a helyszínének geokivonatát a bejegyzéséhez. A nyilvánosság tudni fogja, hogy a jelenlegi helytől 5 km-en (3 mi) belül tertózkodik</string>
     <string name="geohash_teleport_title">Teleportálás</string>
     <string name="geohash_teleport_action">✈  Teleportálás ide</string>
@@ -1935,7 +1927,6 @@
     <string name="error_dialog_button_ok">OK</string>
     <string name="zap_split_title">Zapek megosztása és továbbítása</string>
     <string name="zap_split_explainer">A funkciót támogató kliensek megosztják és továbbítják a zapeket az itt hozzáadott felhasználóknak az Ön felhasználói helyett</string>
-    <string name="zap_split_search_and_add_user">Felhasználó keresése és hozzáadása</string>
     <string name="zap_split_search_and_add_user_placeholder">Felhasználónév vagy megjelenítendő név</string>
     <string name="paid">Fizetve</string>
     <string name="wallet_number">Pénztárca: %1$s</string>
@@ -2681,7 +2672,6 @@
     <string name="accessibility_scan_qr_code">QR-kód beolvasása</string>
     <string name="draft">Piszkozat</string>
     <string name="bounty_label">Fejpénz</string>
-    <string name="load_from_text">Üzenet tőle</string>
     <string name="dvm_looking_for_app">Alkalmazás keresése</string>
     <string name="dvm_waiting_status">Feladat kérve, várakozás a válaszra</string>
     <string name="dvm_requesting_job">Feladat kérése a DVM-től</string>
@@ -3476,7 +3466,6 @@
     <string name="add_a_nip96_server">Egy NIP-96-kiszolgáló hozzáadása</string>
     <string name="add_client_tag_explainer">Ha engedélyezve van, az Amethyst egy NIP-89 klienscímkét fűz hozzá a közzétett eseményekhez.</string>
     <string name="add_client_tag_title">Klienscímke hozzáadása a saját eseményekhez</string>
-    <string name="add_sensitive_content_label">Érzékeny tartalom</string>
     <string name="add_to_messages">Hozzáadás az Üzenetekhez</string>
     <string name="add_to_public_bookmarks">Hozzáadás a nyilvános könyvjelzőkhöz</string>
     <string name="ai_writing_setting_description">Az eszközön futó LLM-modell segítségével szövegjavításokkal és hangnemváltoztatásokkal kapcsolatos javaslatokat kaphat.</string>
@@ -8216,14 +8205,12 @@
     <string name="group_poll_options">Válaszlehetőségek</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">Válaszlehetőség eltávolítása</string>
-    <string name="group_poll_multiple_answers">Több válaszlehetőség</string>
     <string name="group_poll_pick_one">Minden tag egy választ adhat</string>
     <string name="group_poll_pick_many">Minden tag többet is választhat</string>
     <string name="group_poll_closes_at">Lezárul ekkor: %1$s</string>
     <string name="group_poll_stays_open">Nyitva hagyás a szavazásra</string>
     <string name="group_poll_duplicate_option">Két válaszlehetőség ugyanazt jelenti.</string>
     <string name="group_poll_invalid_text">Ez a szöveg túl hosszú, vagy olyan karaktereket tartalmaz, amelyeket a szavazás nem tud megjeleníteni.</string>
-    <string name="group_poll_has_deadline">Lezárás ennyi idő után</string>
     <string name="group_poll_no_deadline">Soha</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="one">%1$d óra</item>
@@ -8929,17 +8916,12 @@
         <item quantity="one">Eltávolítja az egyetlen átjátszóját</item>
         <item quantity="other">Eltávolítja mind a(z) %1$d átjátszóját</item>
     </plurals>
-    <string name="poll_remove">Szavazás eltávolítása</string>
-    <string name="poll_zap_votes">Szavazás zapekkel</string>
     <string name="poll_zap_votes_on">Minden szavazat egy zap, az elküldött satoshik szerint súlyozva</string>
     <string name="poll_zap_votes_off">Ingyenes szavazatok, személyenként egy</string>
     <string name="poll_pick_one">Minden szavazó egy választ jelölhet meg</string>
     <string name="poll_pick_many">Minden szavazó többet is választhat</string>
-    <string name="poll_zap_value_range">Szavazat összege</string>
     <string name="poll_zap_value_range_explainer">A korlátok kiszűrik a spamet, és megakadályozzák, hogy egyetlen nagy zapelő átvegye az irányítást. Hagyja üresen, ha bármilyen összeget elfogad.</string>
     <string name="poll_zap_value_range_invalid">A minimum nagyobb, mint a maximum.</string>
-    <string name="poll_zap_value_any">Bármennyi</string>
-    <string name="poll_deadline_custom">Egyéni</string>
     <string name="poll_deadline_passed">Ez az időpont már elmúlt. Válasszon egy későbbit.</string>
     <string name="publish">Közzététel</string>
     <string name="composer_pop_out">Megnyitás külön ablakban</string>
@@ -12871,4 +12853,49 @@
     <string name="relay_auth_prompt_always">Bejelentkezés az összes átjátszóra</string>
     <string name="relay_auth_prompt_only_this">Csak ez az átjátszó</string>
     <string name="relay_auth_prompt_all_accounts">Összes fiók</string>
+    <string name="composer_options">Opciók</string>
+    <string name="composer_options_title">Bejegyzés beállításai</string>
+    <plurals name="composer_options_active">
+        <item quantity="one">%1$d bekapcsolva</item>
+        <item quantity="other">%1$d bekapcsolva</item>
+    </plurals>
+    <string name="composer_options_section_zaps">Zapek</string>
+    <string name="composer_options_section_reach">Elérés és láthatóság</string>
+    <string name="composer_options_section_extras">Extrák</string>
+    <string name="composer_option_zap_split">Zapmegosztás</string>
+    <string name="composer_option_expiration">Lejárat</string>
+    <string name="composer_option_secret_emoji">Titkos emodzsi</string>
+    <string name="composer_option_invoice">Számla</string>
+    <string name="composer_option_pow">Munkabizonyítás</string>
+    <string name="zap_split_you">Te</string>
+    <string name="zap_split_keep_share">Tarts meg egy részt magadnak</string>
+    <string name="zap_split_keep_share_subtitle">Ki: minden zap a felsorolt személyekhez kerül</string>
+    <string name="zap_split_add_mentioned">A szövegben említettek hozzáadása</string>
+    <string name="zap_split_summary_empty">Add meg, kik kapják a zapeket</string>
+    <string name="zap_split_summary_you">Te %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="one">Te %1$s · további %2$d</item>
+        <item quantity="other">Te %1$s · további %2$d</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="one">Mind %1$d személynek</item>
+        <item quantity="other">Mind %1$d személynek</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">Cél: %1$s sat</string>
+    <string name="invoice_summary_to">Fizetve ide: %1$s</string>
+    <string name="invoice_create_and_add">Számla létrehozása és hozzáadása</string>
+    <string name="composer_content_warning_spoiler">Spoiler</string>
+    <string name="poll_composer_info">A bejegyzés szövege a kérdés. A szavazók az alábbi lehetőségek közül választanak.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="one">%1$d lehetőség</item>
+        <item quantity="other">%1$d lehetőség</item>
+    </plurals>
+    <string name="secret_emoji_summary">Elrejtve e mögé: %1$s</string>
+    <string name="composer_section_details">Részletek</string>
+    <string name="composer_section_sharing">Megosztás</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="one">A csoportos szavazás legfeljebb %1$d napon belül zárul. Válassz korábbi időpontot.</item>
+        <item quantity="other">A csoportos szavazás legfeljebb %1$d napon belül zárul. Válassz korábbi időpontot.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Mikor</string>
 </resources>

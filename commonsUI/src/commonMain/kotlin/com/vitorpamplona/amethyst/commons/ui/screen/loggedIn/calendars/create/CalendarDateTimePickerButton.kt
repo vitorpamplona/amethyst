@@ -20,11 +20,9 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.create
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -37,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.calendar_event_pick_time
 import com.vitorpamplona.amethyst.commons.resources.cancel
@@ -46,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.search.calendar.SearchDate
 import com.vitorpamplona.amethyst.commons.search.calendar.WallClock
 import com.vitorpamplona.amethyst.commons.search.calendar.fromPickerMillis
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerActionTile
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTimeInZone
 import com.vitorpamplona.amethyst.commons.ui.note.rememberIs24HourClock
@@ -53,7 +53,7 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
- * Tap-to-edit button that opens a Material3 DatePicker (and, when [includeTime] is true,
+ * A picker tile ([label], the chosen moment, a chevron) that opens a Material3 DatePicker (and, when [includeTime] is true,
  * chains into a TimePicker). The resolved instant is converted to UTC epoch seconds using
  * [clock]'s zone offset *at the picked moment*, so DST transitions are handled correctly.
  *
@@ -65,12 +65,14 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarDateTimePickerButton(
+    label: String,
     unixSeconds: Long,
     placeholder: String,
     includeTime: Boolean,
     onChange: (Long) -> Unit,
     modifier: Modifier = Modifier,
     clock: WallClock = WallClock.DEVICE,
+    icon: MaterialSymbol? = null,
 ) {
     var showDate by remember { mutableStateOf(false) }
     var showTime by remember { mutableStateOf(false) }
@@ -109,12 +111,13 @@ fun CalendarDateTimePickerButton(
         timePickerState.minute = initialMinute
     }
 
-    OutlinedButton(
+    ComposerActionTile(
+        label = label,
+        value = pretty,
+        icon = icon,
         onClick = { showDate = true },
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Text(pretty)
-    }
+        modifier = modifier,
+    )
 
     if (showDate) {
         DatePickerDialog(

@@ -26,19 +26,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -54,6 +55,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -92,23 +95,27 @@ import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDial
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.GallerySelect
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.ShowImageUploadGallery
 import com.vitorpamplona.amethyst.commons.ui.components.BannerImageTileMaxWidth
-import com.vitorpamplona.amethyst.commons.ui.components.FormCard
-import com.vitorpamplona.amethyst.commons.ui.components.FormCardShape
-import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
 import com.vitorpamplona.amethyst.commons.ui.components.FormImageTile
-import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
-import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
-import com.vitorpamplona.amethyst.commons.ui.components.FormSection
-import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenPadding
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.Nip05OrPubkeyLine
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ActionTopBar
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.CreatingTopBar
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerCardShape
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerChoiceRow
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerChoiceTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerHelpText
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileShape
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileSpacing
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.composerCardColor
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.composerTileColor
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserSuggestionState
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
@@ -122,8 +129,6 @@ import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.tags.RelayTag
 import kotlinx.collections.immutable.persistentListOf
-
-private val MarkerChipShape = RoundedCornerShape(50)
 
 @Composable
 fun NewCommunityScreen(
@@ -225,46 +230,59 @@ private fun CommunityFormScreen(
                     .consumeWindowInsets(pad)
                     .imePaddingSafe(),
         ) {
-            FormScreenColumn {
-                FormSection {
-                    CommunityImagePicker(
-                        model = model,
-                        accountViewModel = accountViewModel,
-                        onPickImage = { wantsToPickImage = true },
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .keyboardVerticalScroll(rememberScrollState())
+                        .padding(FormScreenPadding),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                CommunityImagePicker(
+                    model = model,
+                    accountViewModel = accountViewModel,
+                    onPickImage = { wantsToPickImage = true },
+                )
+
+                val nameLabel = stringRes(Res.string.new_community_name)
+                ComposerOptionCard(icon = MaterialSymbols.Groups, title = nameLabel) {
+                    ComposerTextTile(
+                        value = model.name,
+                        onValueChange = { model.name = it },
+                        placeholder = nameLabel,
+                        prose = false,
+                        keyboardOptions =
+                            KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Sentences,
+                                imeAction = ImeAction.Next,
+                            ),
                     )
-
-                    LabeledField(Res.string.new_community_name) {
-                        FormTextField(
-                            value = model.name,
-                            onValueChange = { model.name = it },
-                            keyboardOptions =
-                                KeyboardOptions(
-                                    capitalization = KeyboardCapitalization.Sentences,
-                                    imeAction = ImeAction.Next,
-                                ),
-                        )
-                    }
-
-                    LabeledField(Res.string.new_community_description) {
-                        FormProseField(
-                            value = model.description,
-                            onValueChange = { model.description = it },
-                            minLines = 3,
-                            maxLines = 8,
-                        )
-                    }
-
-                    LabeledField(Res.string.new_community_rules) {
-                        FormProseField(
-                            value = model.rules,
-                            onValueChange = { model.rules = it },
-                            minLines = 2,
-                            maxLines = 8,
-                        )
-                    }
                 }
 
-                FormSection(Res.string.new_community_moderators_section, Res.string.new_community_moderators_hint) {
+                val descriptionLabel = stringRes(Res.string.new_community_description)
+                ComposerOptionCard(icon = MaterialSymbols.Description, title = descriptionLabel) {
+                    ComposerTextTile(
+                        value = model.description,
+                        onValueChange = { model.description = it },
+                        placeholder = descriptionLabel,
+                        minLines = 3,
+                        maxLines = 8,
+                    )
+                }
+
+                val rulesLabel = stringRes(Res.string.new_community_rules)
+                ComposerOptionCard(icon = MaterialSymbols.Gavel, title = rulesLabel) {
+                    ComposerTextTile(
+                        value = model.rules,
+                        onValueChange = { model.rules = it },
+                        placeholder = rulesLabel,
+                        minLines = 2,
+                        maxLines = 8,
+                    )
+                }
+
+                ComposerOptionCard(icon = MaterialSymbols.Shield, title = stringRes(Res.string.new_community_moderators_section)) {
+                    ComposerHelpText(stringRes(Res.string.new_community_moderators_hint))
                     ModeratorsSection(
                         model = model,
                         accountViewModel = accountViewModel,
@@ -272,7 +290,8 @@ private fun CommunityFormScreen(
                     )
                 }
 
-                FormSection(Res.string.new_community_relays_section, Res.string.new_community_relays_hint) {
+                ComposerOptionCard(icon = MaterialSymbols.Dns, title = stringRes(Res.string.new_community_relays_section)) {
+                    ComposerHelpText(stringRes(Res.string.new_community_relays_hint))
                     RelaysSection(
                         model = model,
                         accountViewModel = accountViewModel,
@@ -280,7 +299,8 @@ private fun CommunityFormScreen(
                     )
                 }
 
-                FormSection(Res.string.new_community_rules_section, Res.string.new_community_rules_hint) {
+                ComposerOptionCard(icon = MaterialSymbols.Checklist, title = stringRes(Res.string.new_community_rules_section)) {
+                    ComposerHelpText(stringRes(Res.string.new_community_rules_hint))
                     CommunityRulesEditorSection(
                         model = model,
                         accountViewModel = accountViewModel,
@@ -339,7 +359,7 @@ private fun ExistingCommunityCover(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(FormCardShape)
+                .clip(ComposerCardShape)
                 .clickable(onClick = onClick),
         contentAlignment = Alignment.TopEnd,
     ) {
@@ -369,8 +389,8 @@ private fun CommunityImagePlaceholder(onClick: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(FormCardShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .clip(ComposerCardShape)
+                .background(composerCardColor())
                 .clickable(onClick = onClick)
                 .padding(24.dp),
         contentAlignment = Alignment.Center,
@@ -385,7 +405,7 @@ private fun CommunityImagePlaceholder(onClick: () -> Unit) {
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringRes(Res.string.new_community_pick_cover),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
             )
@@ -409,6 +429,7 @@ private fun ModeratorsSection(
     nav: INav,
 ) {
     var search by remember { mutableStateOf("") }
+    val addModerator = stringRes(Res.string.new_community_add_moderator)
 
     val userSuggestions =
         remember {
@@ -419,29 +440,26 @@ private fun ModeratorsSection(
         onDispose { userSuggestions.reset() }
     }
 
-    FormCard {
-        // Current user is always a moderator (creator)
+    // Current user is always a moderator (creator)
+    SelectedModeratorRow(
+        user = accountViewModel.account.userProfile(),
+        accountViewModel = accountViewModel,
+        nav = nav,
+        isOwner = true,
+        onRemove = null,
+    )
+
+    model.moderators.toList().forEach { user ->
         SelectedModeratorRow(
-            user = accountViewModel.account.userProfile(),
+            user = user,
             accountViewModel = accountViewModel,
             nav = nav,
-            isOwner = true,
-            onRemove = null,
+            isOwner = false,
+            onRemove = { model.removeModerator(user) },
         )
-
-        model.moderators.toList().forEach { user ->
-            FormDivider(startIndent = ModeratorDividerIndent)
-            SelectedModeratorRow(
-                user = user,
-                accountViewModel = accountViewModel,
-                nav = nav,
-                isOwner = false,
-                onRemove = { model.removeModerator(user) },
-            )
-        }
     }
 
-    FormTextField(
+    ComposerTextTile(
         value = search,
         onValueChange = {
             search = it
@@ -452,13 +470,9 @@ private fun ModeratorsSection(
             }
         },
         placeholder = stringRes(Res.string.new_community_add_moderator_placeholder),
-        leadingContent = {
-            Icon(
-                symbol = MaterialSymbols.PersonAdd,
-                contentDescription = stringRes(Res.string.new_community_add_moderator),
-                modifier = Modifier.size(20.dp),
-            )
-        },
+        prose = false,
+        leadingIcon = MaterialSymbols.PersonAdd,
+        modifier = Modifier.semantics { contentDescription = addModerator },
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
     )
 
@@ -478,9 +492,6 @@ private fun ModeratorsSection(
     }
 }
 
-/** Lines a divider up with the name, past the 40dp picture and the row's 16 + 12dp insets. */
-private val ModeratorDividerIndent = 68.dp
-
 @Composable
 private fun SelectedModeratorRow(
     user: User,
@@ -490,7 +501,12 @@ private fun SelectedModeratorRow(
     onRemove: (() -> Unit)?,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(ComposerTileShape)
+                .background(composerTileColor())
+                .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         UserPicture(
@@ -504,8 +520,8 @@ private fun SelectedModeratorRow(
         ) {
             Text(
                 text = user.toBestDisplayName(),
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -542,11 +558,11 @@ private fun RelaysSection(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(ComposerTileSpacing)) {
         model.relays.toList().forEach { entry ->
             val info = remember(entry.url) { relaySetupInfoBuilder(entry.url) }
 
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 BasicRelaySetupInfoClickableRow(
                     item = info,
                     loadProfilePicture = LocalDisplaySettings.current.showProfilePictures,
@@ -579,10 +595,7 @@ private fun RelayMarkerChips(
     current: String?,
     onSelect: (String?) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 56.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    ComposerChoiceRow {
         RelayMarkerOption(
             label = stringRes(Res.string.new_community_relay_marker_none),
             selected = current == null,
@@ -607,15 +620,15 @@ private fun RelayMarkerChips(
 }
 
 @Composable
-private fun RelayMarkerOption(
+private fun RowScope.RelayMarkerOption(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    FilterChip(
+    ComposerChoiceTile(
+        title = label,
         selected = selected,
         onClick = onClick,
-        label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-        shape = MarkerChipShape,
+        modifier = Modifier.weight(1f),
     )
 }

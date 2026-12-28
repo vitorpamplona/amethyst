@@ -61,6 +61,8 @@ import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.resources.composer_section_details
+import com.vitorpamplona.amethyst.commons.resources.composer_section_sharing
 import com.vitorpamplona.amethyst.commons.resources.edit_music_playlist
 import com.vitorpamplona.amethyst.commons.resources.music_playlist_collaborative
 import com.vitorpamplona.amethyst.commons.resources.music_playlist_collaborative_hint
@@ -87,15 +89,7 @@ import com.vitorpamplona.amethyst.commons.resources.publish
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.GallerySelectSingle
-import com.vitorpamplona.amethyst.commons.ui.components.FormCard
-import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
-import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
-import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
-import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
-import com.vitorpamplona.amethyst.commons.ui.components.FormSection
-import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.MyAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
@@ -103,6 +97,15 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ActionTopBar
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerFormColumn
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerHelpText
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerLabeledTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerSwitchTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileShape
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.composerCardColor
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.composerTileColor
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
@@ -170,7 +173,7 @@ fun NewMusicPlaylistScreen(
                     .consumeWindowInsets(pad)
                     .imePaddingSafe(),
         ) {
-            FormScreenColumn {
+            ComposerFormColumn {
                 if (isBusy) UploadInProgressBanner(Res.string.music_playlist_uploading_banner)
 
                 CoverImagePicker(
@@ -184,56 +187,54 @@ fun NewMusicPlaylistScreen(
                     hintRes = Res.string.music_playlist_cover_upload_hint,
                 )
 
-                FormSection {
-                    LabeledField(Res.string.music_playlist_title_label) {
-                        FormProseField(
+                ComposerOptionCard(icon = MaterialSymbols.MusicNote, title = stringRes(Res.string.composer_section_details)) {
+                    ComposerLabeledTile(stringRes(Res.string.music_playlist_title_label), isError = vm.title.value.isBlank()) {
+                        ComposerTextTile(
                             value = vm.title.value,
                             onValueChange = { vm.title.value = it },
                             placeholder = stringRes(Res.string.music_playlist_new_title_placeholder),
-                            minLines = 1,
-                            maxLines = 1,
                             isError = vm.title.value.isBlank(),
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
                         )
                     }
 
-                    LabeledField(Res.string.music_playlist_description_label) {
-                        FormProseField(
+                    ComposerLabeledTile(stringRes(Res.string.music_playlist_description_label)) {
+                        ComposerTextTile(
                             value = vm.description.value,
                             onValueChange = { vm.description.value = it },
-                            minLines = 1,
-                            maxLines = 1,
+                            placeholder = "",
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
                         )
                     }
 
-                    LabeledField(Res.string.music_playlist_notes_label) {
-                        FormProseField(
+                    ComposerLabeledTile(stringRes(Res.string.music_playlist_notes_label)) {
+                        ComposerTextTile(
                             value = vm.notes.value,
                             onValueChange = { vm.notes.value = it },
+                            placeholder = "",
                             minLines = 4,
+                            maxLines = 8,
                         )
                     }
+                }
 
-                    FormCard {
-                        FormSwitchRow(
-                            title = stringRes(Res.string.music_playlist_private),
-                            subtitle = stringRes(Res.string.music_playlist_private_hint),
-                            checked = vm.isPrivate.value,
-                            onCheckedChange = { vm.isPrivate.value = it },
-                            icon = if (vm.isPrivate.value) MaterialSymbols.Lock else MaterialSymbols.Public,
-                            enabled = !isBusy,
-                        )
-                        FormDivider(FormDividerIconIndent)
-                        FormSwitchRow(
-                            title = stringRes(Res.string.music_playlist_collaborative),
-                            subtitle = stringRes(Res.string.music_playlist_collaborative_hint),
-                            checked = vm.isCollaborative.value,
-                            onCheckedChange = { vm.isCollaborative.value = it },
-                            icon = MaterialSymbols.Groups,
-                            enabled = !isBusy,
-                        )
-                    }
+                ComposerOptionCard(icon = MaterialSymbols.Share, title = stringRes(Res.string.composer_section_sharing)) {
+                    ComposerSwitchTile(
+                        title = stringRes(Res.string.music_playlist_private),
+                        subtitle = stringRes(Res.string.music_playlist_private_hint),
+                        checked = vm.isPrivate.value,
+                        onChange = { vm.isPrivate.value = it },
+                        icon = if (vm.isPrivate.value) MaterialSymbols.Lock else MaterialSymbols.Public,
+                        enabled = !isBusy,
+                    )
+                    ComposerSwitchTile(
+                        title = stringRes(Res.string.music_playlist_collaborative),
+                        subtitle = stringRes(Res.string.music_playlist_collaborative_hint),
+                        checked = vm.isCollaborative.value,
+                        onChange = { vm.isCollaborative.value = it },
+                        icon = MaterialSymbols.Groups,
+                        enabled = !isBusy,
+                    )
                 }
 
                 TrackManagementSection(
@@ -269,39 +270,28 @@ private fun TrackManagementSection(
     val tracks = vm.tracks.value
     val count = tracks.size
 
-    FormSection(pluralStringRes(Res.plurals.music_playlist_track_count, count, count)) {
+    ComposerOptionCard(icon = MaterialSymbols.MusicNote, title = pluralStringRes(Res.plurals.music_playlist_track_count, count, count)) {
         if (tracks.isEmpty()) {
-            Text(
-                text = stringRes(Res.string.music_playlist_no_tracks_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
+            ComposerHelpText(stringRes(Res.string.music_playlist_no_tracks_hint))
         } else {
-            FormCard {
-                tracks.forEachIndexed { index, address ->
-                    if (index > 0) FormDivider(TrackDividerIndent)
-                    LoadAddressableNote(address) { trackNote ->
-                        EditableTrackRow(
-                            position = index + 1,
-                            trackNote = trackNote,
-                            isFirst = index == 0,
-                            isLast = index == tracks.lastIndex,
-                            enabled = enabled,
-                            onMoveUp = { vm.moveTrackUp(index) },
-                            onMoveDown = { vm.moveTrackDown(index) },
-                            onRemove = { vm.removeTrackAt(index) },
-                            accountViewModel = accountViewModel,
-                        )
-                    }
+            tracks.forEachIndexed { index, address ->
+                LoadAddressableNote(address) { trackNote ->
+                    EditableTrackRow(
+                        position = index + 1,
+                        trackNote = trackNote,
+                        isFirst = index == 0,
+                        isLast = index == tracks.lastIndex,
+                        enabled = enabled,
+                        onMoveUp = { vm.moveTrackUp(index) },
+                        onMoveDown = { vm.moveTrackDown(index) },
+                        onRemove = { vm.removeTrackAt(index) },
+                        accountViewModel = accountViewModel,
+                    )
                 }
             }
         }
     }
 }
-
-/** Lines a divider up with the track title: row padding + position column + artwork + gap. */
-private val TrackDividerIndent = 90.dp
 
 @Composable
 private fun EditableTrackRow(
@@ -368,7 +358,12 @@ private fun TrackRow(
     accountViewModel: AccountViewModel,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(ComposerTileShape)
+                .background(composerTileColor())
+                .padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -446,7 +441,7 @@ private fun TrackArtworkPlaceholder() {
             Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)),
+                .background(composerCardColor()),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

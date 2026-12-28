@@ -182,7 +182,6 @@
     <string name="geocache_log_type_note">टीका</string>
     <string name="geocache_log_type_maintenance">देखरेख आवश्यक</string>
     <string name="geocache_log_cache_label">कोष</string>
-    <string name="geocache_log_your_log">आपका घटनाक्रम अभिलेख</string>
     <string name="geocache_log_placeholder">कैसे चला।</string>
     <string name="geocache_log_add_photo">चित्र जोडें</string>
     <string name="geocache_log_mission_answer">आपका मुख्य खोज उत्तर</string>
@@ -439,15 +438,11 @@
     <string name="send_payment_onchain_fee">जाल शुल्क</string>
     <string name="lightning_tips">Lightning दान</string>
     <string name="note_to_receiver">ग्राहक के लिए सूचना</string>
-    <string name="thank_you_so_much">बहुत धन्यवाद!</string>
     <string name="amount_in_sats">मात्रा साट्स में</string>
     <string name="send_sats">साट्स भेजें</string>
-    <string name="secret_emoji_maker">रहस्य भावचिह्न कर्ता</string>
     <string name="secret_emoji_maker_explainer">गुप्त सन्देश युक्त भावचिह्न जोडें पत्र के साथ</string>
-    <string name="secret_note_to_receiver">गुप्त टीका ग्राहक के लिए</string>
     <string name="secret_note_to_receiver_placeholder">मेरा गुप्त सन्देश</string>
     <string name="secret_visible_text">दृश्यमान उपसर्ग</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="secret_add_to_text">पत्र के साथ जोडें</string>
     <string name="article">लेख</string>
     <string name="channel_name">प्रणाली नाम</string>
@@ -737,7 +732,6 @@
     <string name="old_bookmarks_explainer">आपके पुराने स्मर्त्तव्यचिह्न</string>
     <string name="migrate_bookmarks_button">सभी को नए स्मर्त्तव्यचिह्न में ले जाएँ</string>
     <string name="schedule_post">कार्यसमय</string>
-    <string name="schedule_post_time_label">निर्धारित कार्यसमय</string>
     <string name="schedule_post_helper">निर्धारित कार्यसमय से लगभग १५ मिनटों के भीतर पत्र प्रकाशन होगा।</string>
     <string name="schedule_post_pick_time">निर्धारित कार्यसमय का चयन</string>
     <string name="schedule_post_pick_label">के लिए कार्यसमय…</string>
@@ -1629,7 +1623,6 @@
     <string name="security_unlimited">असीमित</string>
     <string name="zapraiser">ज्सापोपार्जन योजना</string>
     <string name="zapraiser_explainer">इस पत्र प्रकाशन के साथ साट्स उपार्जन मात्रा का लक्ष्य जोडता है। अवलम्बन करनेवाले ग्राहक एक प्रगतिमान पट्टी के रूप में इसे दिखा सकते हैं दान प्रोत्साहन हेतु</string>
-    <string name="zapraiser_target_amount_in_sats">लक्ष्य मात्रा साट्स में</string>
     <string name="sats_to_complete">ज्सापोपार्जन योजना %1$s पर। %2$s साट्स का लक्ष्य</string>
     <string name="relay_event_count">घटनाएँ रखे गए</string>
     <string name="owner">स्वत्वधारी</string>
@@ -1745,7 +1738,6 @@
     <string name="nip05_checking">Nostr पता की जाँच चल रही है</string>
     <string name="default_relays">मूलविकल्प</string>
     <string name="default_relays_longer">मूलविकल्प पुनःस्थापित करें</string>
-    <string name="geohash_title">स्थान अनावृत करें ऐसे </string>
     <string name="geohash_explainer">आपका भूभागसूचक जोडता है पत्र में। जनता जान जाएँगे कि आप वर्तमान स्थान से पाँच सहस्रमीटर (तीन मील) की दूरी के अन्दर हैं</string>
     <string name="geohash_teleport_title">स्थानान्तरण</string>
     <string name="geohash_teleport_action">यहाँ तक स्थानान्तरण</string>
@@ -1935,7 +1927,6 @@
     <string name="error_dialog_button_ok">ठीक है</string>
     <string name="zap_split_title">ज्साप विभाजन करें तथा आगे भेजें</string>
     <string name="zap_split_explainer">अवलम्बन करनेवाले ग्राहक ज्सापों का विभाजन करेंगे तथा यहाँ जोडे गये उपयोगकर्ताओं को आगे भेजेंगे आप तक के स्थान पर</string>
-    <string name="zap_split_search_and_add_user">खोजें तथा उपयोगकर्ता जोडें</string>
     <string name="zap_split_search_and_add_user_placeholder">उपयोगकर्ता नाम अथवा प्रदर्शन नाम</string>
     <string name="paid">भुगतान किया गया</string>
     <string name="wallet_number">धनकोष %1$s</string>
@@ -2681,7 +2672,6 @@
     <string name="accessibility_scan_qr_code">क्यूआर चित्र अक्षरराशि परखें</string>
     <string name="draft">पाण्डुलिपि</string>
     <string name="bounty_label">पुरस्कार</string>
-    <string name="load_from_text">संदेश से</string>
     <string name="dvm_looking_for_app">क्रमक ढूँढना चालू</string>
     <string name="dvm_waiting_status">कार्य का अनुरोध किया गया। उत्तर की प्रतीक्षा में</string>
     <string name="dvm_requesting_job">डीवीएम से कार्य का अनुरोध किया जा रहा है</string>
@@ -3474,7 +3464,6 @@
     <string name="add_a_nip96_server">निप॰छियानवे सेवासंगणक जोडें</string>
     <string name="add_client_tag_explainer">जब सक्षम Amethyst निप॰नवासी ग्राहक सूचक जोडेगा आपके द्वारा प्रकाशित घटनाओं में।</string>
     <string name="add_client_tag_title">मेरे घटनाओं में ग्राहक सूचक जोडें</string>
-    <string name="add_sensitive_content_label">संवेदनशील विषयवस्तु</string>
     <string name="add_to_messages">सन्देशों में जोडें</string>
     <string name="add_to_public_bookmarks">सार्वजनिक स्मर्तव्य सूची में जोडें</string>
     <string name="ai_writing_setting_description">यन्त्र स्थित तर्कणयन्त्र प्रतिरूप का प्रयोग करता है लेख सुधार तथा स्वर परिवर्तन प्रस्तावों के लिए।</string>
@@ -8214,14 +8203,12 @@
     <string name="group_poll_options">विकल्प</string>
     <string name="group_poll_option_count">%2$d में से %1$d</string>
     <string name="group_poll_remove_option">विकल्प हटाएँ</string>
-    <string name="group_poll_multiple_answers">अनेक उत्तर</string>
     <string name="group_poll_pick_one">प्रत्येक सदस्य एक उत्तर का चयन करता है</string>
     <string name="group_poll_pick_many">प्रत्येक सदस्य अनेक का चयन कर सकता है</string>
     <string name="group_poll_closes_at">आवृत %1$s</string>
     <string name="group_poll_stays_open">मतदान के लिए खुला रहता है</string>
     <string name="group_poll_duplicate_option">दो विकल्प एक ही बात कहते हैं।</string>
     <string name="group_poll_invalid_text">लेख अतिदीर्घ। अथवा इसमें कुछ अक्षर हैं जो एक मतदान दिखा नहीं सकता।</string>
-    <string name="group_poll_has_deadline">इसके पश्चात समाप्त करें</string>
     <string name="group_poll_no_deadline">कभी नहीं</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="one">%1$d घण्टा</item>
@@ -8825,17 +8812,12 @@
         <item quantity="one">आपका एकमात्र पुनःप्रसारक (%1$d) हटाता है</item>
         <item quantity="other">आपके सभी %1$d पुनःप्रसारक हटाता है</item>
     </plurals>
-    <string name="poll_remove">मतदान हटाएँ</string>
-    <string name="poll_zap_votes">ज्साप से मतदान</string>
     <string name="poll_zap_votes_on">प्रत्येक मत एक ज्साप है जिसका भार भेजे गए साट्स पर निर्भर है</string>
     <string name="poll_zap_votes_off">निःशुल्क मत प्रति व्यक्ति एक</string>
     <string name="poll_pick_one">प्रत्येक मतदाता एक उत्तर चुनता है</string>
     <string name="poll_pick_many">प्रत्येक मतदाता अनेक चुन सकता है</string>
-    <string name="poll_zap_value_range">मत मात्रा</string>
     <string name="poll_zap_value_range_explainer">सीमाएँ अवाञ्छित सन्देशों को रोकती हैं तथा किसी एक बडे ज्साप दाता को नियन्त्रण लेने से रोकती हैं। कोई भी मात्रा स्वीकार करने के लिए रिक्त छोडें।</string>
     <string name="poll_zap_value_range_invalid">न्यूनतम अधिकतम से अधिक है।</string>
-    <string name="poll_zap_value_any">कोई भी</string>
-    <string name="poll_deadline_custom">स्वनिर्धारित</string>
     <string name="poll_deadline_passed">वह समय पहले ही बीत चुका है। कोई बाद का समय चुनें।</string>
     <string name="publish">प्रकाशन</string>
     <string name="composer_pop_out">एक पृथक गवाक्ष में खोलें</string>
@@ -12871,4 +12853,49 @@
     <string name="relay_auth_prompt_always">सभी पुनःप्रसारकों में प्रवेशांकन करें</string>
     <string name="relay_auth_prompt_only_this">केवल यह पुनःप्रसारक</string>
     <string name="relay_auth_prompt_all_accounts">सभी खाते</string>
+    <string name="composer_options">विकल्प</string>
+    <string name="composer_options_title">पोस्ट विकल्प</string>
+    <plurals name="composer_options_active">
+        <item quantity="one">%1$d चालू</item>
+        <item quantity="other">%1$d चालू</item>
+    </plurals>
+    <string name="composer_options_section_zaps">ज्साप</string>
+    <string name="composer_options_section_reach">पहुँच और दृश्यता</string>
+    <string name="composer_options_section_extras">अतिरिक्त</string>
+    <string name="composer_option_zap_split">ज्साप विभाजन</string>
+    <string name="composer_option_expiration">समाप्ति</string>
+    <string name="composer_option_secret_emoji">गुप्त भावचिह्न</string>
+    <string name="composer_option_invoice">चालान</string>
+    <string name="composer_option_pow">श्रमप्रमाण</string>
+    <string name="zap_split_you">आप</string>
+    <string name="zap_split_keep_share">अपने लिए एक हिस्सा रखें</string>
+    <string name="zap_split_keep_share_subtitle">बंद: हर ज्साप सूचीबद्ध लोगों को जाता है</string>
+    <string name="zap_split_add_mentioned">पाठ में उल्लिखित सभी को जोड़ें</string>
+    <string name="zap_split_summary_empty">जोड़ें कि ज्साप किसे जाएँ</string>
+    <string name="zap_split_summary_you">आप %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="one">आप %1$s · %2$d अन्य</item>
+        <item quantity="other">आप %1$s · %2$d अन्य</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="one">सब %1$d व्यक्ति को</item>
+        <item quantity="other">सब %1$d व्यक्तियों को</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">लक्ष्य: %1$s sats</string>
+    <string name="invoice_summary_to">%1$s को भुगतान</string>
+    <string name="invoice_create_and_add">चालान बनाएँ और जोड़ें</string>
+    <string name="composer_content_warning_spoiler">स्पॉइलर</string>
+    <string name="poll_composer_info">पोस्ट का पाठ ही प्रश्न है। मतदाता नीचे दिए विकल्पों में से चुनते हैं।</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="one">%1$d विकल्प</item>
+        <item quantity="other">%1$d विकल्प</item>
+    </plurals>
+    <string name="secret_emoji_summary">%1$s के पीछे छिपा</string>
+    <string name="composer_section_details">विवरण</string>
+    <string name="composer_section_sharing">साझाकरण</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="one">समूह पोल %1$d दिन के भीतर बंद होता है। पहले का समय चुनें।</item>
+        <item quantity="other">समूह पोल %1$d दिन के भीतर बंद होता है। पहले का समय चुनें।</item>
+    </plurals>
+    <string name="calendar_event_when_section">कब</string>
 </resources>

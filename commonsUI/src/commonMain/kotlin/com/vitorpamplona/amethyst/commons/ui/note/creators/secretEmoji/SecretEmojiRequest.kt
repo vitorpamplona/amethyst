@@ -20,111 +20,48 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note.creators.secretEmoji
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.emojicoder.EmojiCoder
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.secret_add_to_text
-import com.vitorpamplona.amethyst.commons.resources.secret_emoji_maker
-import com.vitorpamplona.amethyst.commons.resources.secret_emoji_maker_explainer
-import com.vitorpamplona.amethyst.commons.resources.secret_note_to_receiver
 import com.vitorpamplona.amethyst.commons.resources.secret_note_to_receiver_placeholder
 import com.vitorpamplona.amethyst.commons.resources.secret_visible_text
-import com.vitorpamplona.amethyst.commons.resources.secret_visible_text_placeholder
-import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
-import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
-import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerButton
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
-import com.vitorpamplona.amethyst.commons.ui.theme.Size20Modifier
-import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 
+/**
+ * The secret emoji option's tiles: the hidden message, the visible text it hides behind (an
+ * emoji), and the button that encodes the two and hands the result to [onSuccess].
+ */
 @Composable
-fun SecretEmojiRequest(onSuccess: (String) -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(
-                symbol = MaterialSymbols.Assistant,
-                null,
-                modifier = Size20Modifier,
-                tint = MaterialTheme.colorScheme.onBackground,
-            )
-
-            Column {
-                Text(
-                    text = stringRes(Res.string.secret_emoji_maker),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = stringRes(Res.string.secret_emoji_maker_explainer),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.grayText,
-                )
-            }
-        }
-
-        var secretMessage by remember { mutableStateOf("") }
-        var publicPrefix by remember { mutableStateOf("") }
-
-        LabeledField(Res.string.secret_note_to_receiver) {
-            FormProseField(
-                value = secretMessage,
-                onValueChange = { secretMessage = it },
-                placeholder = stringRes(Res.string.secret_note_to_receiver_placeholder),
-                minLines = 1,
-                maxLines = 1,
-                keyboardOptions =
-                    KeyboardOptions.Default.copy(
-                        capitalization = KeyboardCapitalization.Sentences,
-                    ),
-            )
-        }
-
-        LabeledField(Res.string.secret_visible_text) {
-            FormProseField(
-                value = publicPrefix,
-                onValueChange = { publicPrefix = it },
-                placeholder = stringRes(Res.string.secret_visible_text_placeholder),
-                minLines = 1,
-                maxLines = 1,
-                keyboardOptions = KeyboardOptions.Default,
-            )
-        }
-
-        Button(
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            onClick = {
-                onSuccess(EmojiCoder.encode(publicPrefix, secretMessage))
-            },
-            shape = ButtonBorder,
-        ) {
-            Text(text = stringRes(Res.string.secret_add_to_text))
-        }
-    }
+fun SecretEmojiRequest(
+    secretMessage: String,
+    onSecretMessageChange: (String) -> Unit,
+    publicPrefix: String,
+    onPublicPrefixChange: (String) -> Unit,
+    onSuccess: (String) -> Unit,
+) {
+    ComposerTextTile(
+        value = secretMessage,
+        onValueChange = onSecretMessageChange,
+        placeholder = stringRes(Res.string.secret_note_to_receiver_placeholder),
+        leadingIcon = MaterialSymbols.Lock,
+    )
+    ComposerTextTile(
+        value = publicPrefix,
+        onValueChange = onPublicPrefixChange,
+        placeholder = stringRes(Res.string.secret_visible_text),
+        leadingIcon = MaterialSymbols.Visibility,
+        // An emoji, not a sentence: nothing to capitalise or spell-check.
+        prose = false,
+        keyboardOptions = KeyboardOptions.Default,
+    )
+    ComposerButton(
+        text = stringRes(Res.string.secret_add_to_text),
+        icon = MaterialSymbols.Add,
+        onClick = { onSuccess(EmojiCoder.encode(publicPrefix, secretMessage)) },
+    )
 }

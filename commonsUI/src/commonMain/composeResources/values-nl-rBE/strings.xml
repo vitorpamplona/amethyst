@@ -10,7 +10,6 @@
     <string name="chat_clip_created_a_clip">created a clip</string>
     <string name="replying_to">reageert op</string>
     <string name="send_payment_source_cashu_wallet">Cashu-portemonnee</string>
-    <string name="secret_note_to_receiver">Geheime notitie voor ontvanger</string>
     <string name="notes">Notities</string>
     <string name="reports">Rapporten</string>
     <string name="number_reports">%1$s rapporten</string>

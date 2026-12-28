@@ -28,7 +28,9 @@ import com.vitorpamplona.quartz.nip52Calendar.calendar.CalendarCollectionEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** The RSVPs and calendar edits the app's RSVP row / "Add to calendar" sheet and `amy calendar` both build. */
 class CalendarTemplatesTest {
@@ -144,5 +146,52 @@ class CalendarTemplatesTest {
         assertEquals(listOf(listOf("Ours")), tags(template.tags, "title"))
         assertEquals(listOf(listOf(appointment.toValue(), "wss://hint.example.com"), listOf(added.toValue())), tags(template.tags, "a"))
         assertEquals(listOf(listOf("red")), tags(template.tags, "color"))
+    }
+
+    @Test
+    fun anAppointmentCarriesItsWarningAndExpirationApartFromItsEnd() {
+        val details =
+            CalendarTemplates.Appointment(
+                title = " Meetup ",
+                summary = " bring snacks ",
+                locations = listOf(" "),
+                hashtags = listOf("nostr"),
+                participants = listOf(me),
+                contentWarning = "spoilers",
+                expiration = 1_900_000_000L,
+            )
+        val timed = CalendarTemplates.appointment(details, CalendarTemplates.Schedule.Timed(1_800_000_000L, 1_800_003_600L, "UTC"))
+        assertEquals(31923, timed.kind)
+        assertEquals(listOf(listOf("Meetup")), tags(timed.tags, "title"))
+        assertEquals("bring snacks", timed.content)
+        assertEquals(listOf(listOf("1800003600")), tags(timed.tags, "end"))
+        assertEquals(listOf(listOf("spoilers")), tags(timed.tags, "content-warning"))
+        assertEquals(listOf(listOf("1900000000")), tags(timed.tags, "expiration"))
+        assertEquals(emptyList(), tags(timed.tags, "location"), "a blank location is not set")
+        assertEquals(listOf(listOf(me)), tags(timed.tags, "p"))
+
+        val day = CalendarTemplates.appointment(details.copy(contentWarning = "", expiration = null), CalendarTemplates.Schedule.AllDay("2027-01-02", "2027-01-03"))
+        assertEquals(31922, day.kind)
+        assertEquals(listOf(listOf("2027-01-02")), tags(day.tags, "start"))
+        assertEquals(1, tags(day.tags, "content-warning").size, "a blank reason still marks it sensitive")
+        assertEquals(emptyList(), tags(day.tags, "expiration"))
+        assertNotEquals(tags(timed.tags, "d"), tags(day.tags, "d"), "no original: a new appointment")
+
+        val plain = CalendarTemplates.appointment(CalendarTemplates.Appointment(title = "x"), CalendarTemplates.Schedule.Timed(1, null, null))
+        assertTrue(plain.tags.none { it[0] == "content-warning" || it[0] == "expiration" })
+    }
+
+    @Test
+    fun anEditKeepsTheWarningAndExpirationUntilTheyAreTakenOut() {
+        val warned = CalendarTimeSlotEvent("d".repeat(64), me, 500, dinner.tags + arrayOf(arrayOf("content-warning", "spicy"), arrayOf("expiration", "1900000000")), "Long menu", "0".repeat(128))
+        val details = CalendarTemplates.detailsOf(warned)!!
+        val schedule = CalendarTemplates.scheduleOf(warned)!!
+
+        val kept = CalendarTemplates.appointment(details.copy(title = "Supper"), schedule, warned).tags
+        assertEquals(listOf(listOf("spicy")), tags(kept, "content-warning"))
+        assertEquals(listOf(listOf("1900000000")), tags(kept, "expiration"))
+
+        val cleared = CalendarTemplates.appointment(details.copy(contentWarning = null, expiration = null), schedule, warned).tags
+        assertTrue(cleared.none { it[0] == "content-warning" || it[0] == "expiration" })
     }
 }
