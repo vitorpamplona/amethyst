@@ -45,6 +45,7 @@ class LocalGitRepositoryTest {
 
     @AfterTest
     fun cleanUp() {
+        letReadOnlyFilesGo(scratch)
         assertTrue(scratch.deleteRecursively())
     }
 
@@ -55,6 +56,8 @@ class LocalGitRepositoryTest {
         run(dir, "config", "user.name", "Test")
         run(dir, "config", "user.email", "test@example.com")
         run(dir, "config", "commit.gpgsign", "false")
+        // On by default in Git for Windows, which then changes the files these tests compare.
+        run(dir, "config", "core.autocrlf", "false")
         return repository
     }
 
@@ -104,19 +107,20 @@ class LocalGitRepositoryTest {
 
     @Test
     fun gitDoesNotSeeTheHiddenVariables() {
-        val program =
-            File(scratch, "printing-git").apply {
-                writeText("#!/bin/sh\n[ \"$1\" = --version ] && { echo git version 2.40.0; exit; }\nenv\n")
-                assertTrue(setExecutable(true))
-            }
-        assertTrue("PATH=" in LocalGit(program.path).run(scratch, "status").stdout)
-        val names =
-            LocalGit(program.path, hidden = setOf("HOME"))
-                .run(scratch, "status")
+        val repository = repository()
+        // Not HOME, PATH or anything else Git for Windows sets for itself.
+        val name = listOf("USERNAME", "JAVA_HOME", "LOGNAME", "USER", "HOME").first { it in System.getenv() }
+        run(repository.dir, "config", "alias.variables", "!env")
+
+        fun names(git: LocalGit) =
+            git
+                .run(repository.dir, "variables")
+                .orThrow("env")
                 .stdout
                 .lines()
                 .map { it.substringBefore('=') }
-        assertTrue("HOME" in System.getenv() && "HOME" !in names, names.toString())
+        assertTrue(name in names(git))
+        assertTrue(name !in names(LocalGit(hidden = setOf(name))))
     }
 
     @Test

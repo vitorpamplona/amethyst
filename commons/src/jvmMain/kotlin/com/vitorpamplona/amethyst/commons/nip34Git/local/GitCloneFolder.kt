@@ -22,10 +22,13 @@ package com.vitorpamplona.amethyst.commons.nip34Git.local
 
 import com.vitorpamplona.amethyst.commons.util.deleteContentsQuietly
 import com.vitorpamplona.amethyst.commons.util.deleteQuietly
+import com.vitorpamplona.quartz.utils.Log
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.LinkOption
 
 /**
  * The folder a clone goes into. Unless [keep] is called, [undo] takes back what the clone put there
@@ -60,6 +63,7 @@ class GitCloneFolder private constructor(
         if (!settle()) return true
         // okio reads a backslash in a folder's name as a separator, and would be deleting in another folder.
         if (path.toFile() != dir) return false
+        letReadOnlyFilesGo(dir, except = before.mapTo(HashSet()) { it.toFile() })
         val emptied = FileSystem.SYSTEM.deleteContentsQuietly(path, except = before)
         return if (isNew) FileSystem.SYSTEM.deleteQuietly(path) && emptied else emptied
     }
@@ -89,6 +93,25 @@ class GitCloneFolder private constructor(
             val isNew = !dir.exists()
             if (isNew && !dir.mkdirs()) throw IOException("could not create $dir")
             return GitCloneFolder(dir, isNew, git).also { Runtime.getRuntime().addShutdownHook(it.onExit) }
+        }
+    }
+}
+
+/**
+ * Git makes the files of its object store read-only, and Windows deletes no such file: clears the
+ * mark under [dir], but for what is in [except]. Links are not followed. Elsewhere there is nothing to do.
+ */
+internal fun letReadOnlyFilesGo(
+    dir: File,
+    except: Set<File> = emptySet(),
+) {
+    if (File.separatorChar != '\\') return
+    dir.listFiles().orEmpty().filter { it !in except }.forEach {
+        val path = it.toPath()
+        if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
+            letReadOnlyFilesGo(it)
+        } else if (Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) && !it.canWrite() && !it.setWritable(true)) {
+            Log.w("GitCloneFolder") { "could not make $it writable" }
         }
     }
 }

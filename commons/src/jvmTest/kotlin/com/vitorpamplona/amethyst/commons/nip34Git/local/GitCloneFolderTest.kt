@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.nip34Git.local
 
+import org.junit.Assume.assumeTrue
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -70,6 +71,16 @@ class GitCloneFolderTest {
         assertEquals("mine", victim.readText())
     }
 
+    /** As git leaves the files of its object store, which Windows then refuses to delete. */
+    @Test
+    fun undoingDeletesReadOnlyFiles() {
+        val folder = GitCloneFolder.open(File(box, "dst"), LocalGit())
+        fill(folder.dir)
+        assertTrue(File(folder.dir, ".git/objects/pack").apply { writeText("1") }.setReadOnly())
+        assertTrue(folder.undo())
+        assertFalse(folder.dir.exists())
+    }
+
     @Test
     fun aCloneThatIsKeptIsNotUndone() {
         val folder = GitCloneFolder.open(File(box, "dst"), LocalGit())
@@ -81,6 +92,7 @@ class GitCloneFolderTest {
 
     @Test
     fun aStoppedGitWritesNoMore() {
+        assumeTrue("Windows can't run the shell script that stands in for git", File.separatorChar == '/')
         val program =
             File(scratch, "slow-git").apply {
                 writeText("#!/bin/sh\n[ \"$1\" = --version ] && { echo git version 2.40.0; exit; }\nsleep 30 &\nwait\necho late > late\n")
@@ -89,8 +101,9 @@ class GitCloneFolderTest {
         val git = LocalGit(program.path)
         var output: GitOutput? = null
         val running = thread { output = git.run(box, "fetch") }
-        // Until it is there to be stopped.
-        while (ProcessHandle.current().descendants().noneMatch {
+        // Until it is there to be stopped; it never will be when it could not start.
+        while (running.isAlive &&
+            ProcessHandle.current().descendants().noneMatch {
                 it
                     .info()
                     .commandLine()
