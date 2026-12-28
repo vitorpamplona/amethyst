@@ -117,6 +117,7 @@ fun VideoQualityButton(
     }
 
     if (openDialog) {
+        HoldControls()
         VideoQualityPopup(
             player = player,
             videoGroup = videoGroup,

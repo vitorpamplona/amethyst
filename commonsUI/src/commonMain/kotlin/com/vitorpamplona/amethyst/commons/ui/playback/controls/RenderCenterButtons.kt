@@ -44,6 +44,7 @@ fun RenderCenterButtons(
     videoUri: String,
     modifier: Modifier,
     isLiveStream: Boolean = false,
+    isAudio: Boolean = false,
 ) {
     val state = rememberPlayPauseButtonState(controllerState.controller)
 
@@ -84,13 +85,14 @@ fun RenderCenterButtons(
         }
     }
 
-    // Auto-hide controls 3s after playback begins — but stay visible while
-    // casting so the user can see the disabled transport controls and find
-    // the cast-stop button in the top bar without tapping the screen first.
+    // Audio only: a video's controls are hidden by AutoHideControls instead. Auto-hide 3s after
+    // playback begins — but stay visible while casting so the user can see the disabled
+    // transport controls and find the cast-stop button in the top bar without tapping the
+    // screen first.
     // Read through rememberUpdatedState: the effect outlives recompositions, and hiding a
     // controllerVisible the caller has since replaced would leave the drawn controls up.
     val currentControllerVisible by rememberUpdatedState(controllerVisible)
-    if (!state.showPlay && !isCastingThisVideo) {
+    if (isAudio && !state.showPlay && !isCastingThisVideo) {
         LaunchedEffect(state.showPlay) {
             delay(3000)
             currentControllerVisible.value = false

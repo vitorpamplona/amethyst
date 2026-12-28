@@ -242,6 +242,7 @@ fun RenderTopButtons(
     )
 
     if (captionsPopupOpen.value) {
+        HoldControls()
         CaptionLanguagePopup(
             choices = captionChoices,
             captionsEnabled = captionsEnabled,
@@ -261,6 +262,7 @@ fun RenderTopButtons(
     }
 
     if (overflowQualityOpen.value && videoGroup != null) {
+        HoldControls()
         VideoQualityPopup(
             player = player,
             videoGroup = videoGroup,
@@ -462,6 +464,7 @@ fun RenderTopButtons(
         externalPlayback?.Content()
 
         if (shareDialogVisible.value) {
+            HoldControls()
             platform.ShareMediaAction(
                 popupExpanded = shareDialogVisible,
                 videoUri = mediaData.videoUri,

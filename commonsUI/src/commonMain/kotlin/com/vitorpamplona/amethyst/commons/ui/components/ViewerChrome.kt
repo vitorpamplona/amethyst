@@ -97,6 +97,9 @@ private const val CONTROLS_AUTO_HIDE_DELAY_MS = 2000L
  * stay until tapped away. That is why the countdown races the controls going away rather than just
  * sleeping -- a timer left over from an earlier show would otherwise wipe controls the user tapped
  * back up in the meantime.
+ *
+ * A playing video is the exception: its player hides the same state again after the last touch
+ * (`AutoHideControls` in `RenderVideoPlayer`). Both only ever hide, so the earlier one wins.
  */
 @Composable
 fun rememberViewerControlsVisibility(
