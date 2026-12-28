@@ -36,16 +36,20 @@ fun typedRelayUrlOrNull(text: String): NormalizedRelayUrl? {
     val typed = text.trim()
     val schemeEnd = typed.indexOf("://")
     val url = if (schemeEnd > 0) typed.substring(0, schemeEnd).lowercase() + typed.substring(schemeEnd) else typed
+    // Quartz 2.42.0 drops an empty label with all before it: `relay..example.com` would add example.com.
+    if (".." in authorityOf(url)) return null
     return RelayUrlNormalizer.normalizeOrNull(url)?.takeIf { hasResolvableHost(it.url) }
 }
 
+private fun authorityOf(url: String): String =
+    url
+        .substringAfter("://")
+        .substringBefore('/')
+        .substringBefore('?')
+        .substringBefore('#')
+
 private fun hasResolvableHost(url: String): Boolean {
-    val authority =
-        url
-            .substringAfter("://")
-            .substringBefore('/')
-            .substringBefore('?')
-            .substringBefore('#')
+    val authority = authorityOf(url)
     // An IPv6 address: the normalizer parsed it already.
     if (authority.startsWith('[')) return true
     val host = authority.substringBefore(':').removeSuffix(".")
