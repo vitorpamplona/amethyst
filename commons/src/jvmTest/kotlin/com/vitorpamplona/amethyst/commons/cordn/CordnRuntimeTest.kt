@@ -350,9 +350,11 @@ class CordnRuntimeTest {
             runtime.session(configFor(keyA))
             repeat(21) { runtime.openChat(keyA, "g$it") }
             val leases = runtime.liveLeases(keyA)!!
-            awaitUntil("twenty chats to hold presence") { leases.presenceHeld().size == 20 }
-            assertFalse("the one opened longest ago falls off", "g0" in leases.presenceHeld())
-            assertTrue("g20" in leases.presenceHeld())
+            // The leases take each change in turn, so they also hold twenty just before g20 joins and
+            // g0 falls off: wait for which twenty, not how many.
+            awaitUntil("the twenty opened last, and not the first, to hold presence") {
+                leases.presenceHeld() == (1..20).map { "g$it" }.toSet()
+            }
             assertEquals(keyA to "g20", runtime.recentChats().first())
 
             // Leaving the chat screen does not let it go: it stays among the recent ones.
