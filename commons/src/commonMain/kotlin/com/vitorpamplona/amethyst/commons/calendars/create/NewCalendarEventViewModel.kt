@@ -165,7 +165,7 @@ class NewCalendarEventViewModel :
     fun toggleExpirationDate() {
         wantsExpirationDate = !wantsExpirationDate
         if (wantsExpirationDate) {
-            expirationDate = TimeUtils.oneDayAhead()
+            expirationDate = defaultExpiration(TimeUtils.now(), startSeconds.value, endSeconds.value)
         }
     }
 
@@ -264,6 +264,19 @@ class NewCalendarEventViewModel :
         } finally {
             isPublishing.value = false
         }
+    }
+
+    companion object {
+        /**
+         * Where expiration starts when turned on: a day after the appointment ends (or starts, with
+         * no end), so relays don't drop it before it happens, and never sooner than a day from [now].
+         * 0 is an unset [start] or [end].
+         */
+        fun defaultExpiration(
+            now: Long,
+            start: Long,
+            end: Long,
+        ): Long = maxOf(now, start, end) + TimeUtils.ONE_DAY
     }
 }
 

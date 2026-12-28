@@ -63,6 +63,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.nests.room.activity.NestBridge
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.composer_section_details
+import com.vitorpamplona.amethyst.commons.resources.confirm
 import com.vitorpamplona.amethyst.commons.resources.nest_create_cancel
 import com.vitorpamplona.amethyst.commons.resources.nest_create_field_cover
 import com.vitorpamplona.amethyst.commons.resources.nest_create_field_endpoint
@@ -146,105 +147,111 @@ fun CreateNestSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
     ) {
+        // The fields scroll; Cancel and Start space stay pinned under them, so a sheet taller than
+        // the window (a desktop one with the schedule open) never pushes them out of reach.
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .imePaddingSafe()
-                    .padding(horizontal = 20.dp, vertical = 8.dp)
-                    .keyboardVerticalScroll(rememberScrollState()),
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
-                text = stringRes(Res.string.nest_create_title),
-                style = MaterialTheme.typography.titleLarge,
-            )
+            Column(
+                modifier = Modifier.weight(1f, fill = false).keyboardVerticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = stringRes(Res.string.nest_create_title),
+                    style = MaterialTheme.typography.titleLarge,
+                )
 
-            ComposerOptionCard(icon = MaterialSymbols.Mic, title = stringRes(Res.string.composer_section_details)) {
-                val roomError = state.error != null && state.roomName.isBlank()
-                ComposerLabeledTile(stringRes(Res.string.nest_create_field_room), isError = roomError) {
-                    ComposerTextTile(
-                        value = state.roomName,
-                        onValueChange = viewModel::onRoomNameChange,
-                        placeholder = "",
-                        isError = roomError,
-                    )
-                }
-
-                ComposerLabeledTile(stringRes(Res.string.nest_create_field_summary)) {
-                    ComposerTextTile(
-                        value = state.summary,
-                        onValueChange = viewModel::onSummaryChange,
-                        placeholder = "",
-                        minLines = 2,
-                        maxLines = 6,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    )
-                }
-
-                ComposerLabeledTile(stringRes(Res.string.nest_create_field_cover)) {
-                    // The gallery button uploads a picture and fills the URL in; the field takes a pasted one.
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ComposerTileSpacing)) {
-                        Box(
-                            modifier = Modifier.size(48.dp).clip(ComposerTileShape).background(composerTileColor()),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            SelectSingleFromGallery(
-                                isUploading = state.isUploadingImage,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier,
-                            ) { media ->
-                                viewModel.uploadForImage(
-                                    uri = media,
-                                    uploader = accountViewModel.mediaUploader,
-                                    onError = accountViewModel.toastManager::toast,
-                                )
-                            }
-                        }
+                ComposerOptionCard(icon = MaterialSymbols.Mic, title = stringRes(Res.string.composer_section_details)) {
+                    val roomError = state.error != null && state.roomName.isBlank()
+                    ComposerLabeledTile(stringRes(Res.string.nest_create_field_room), isError = roomError) {
                         ComposerTextTile(
-                            value = state.imageUrl,
-                            onValueChange = viewModel::onImageUrlChange,
-                            placeholder = NEST_IMAGE_URL_EXAMPLE,
-                            prose = false,
-                            keyboardOptions = NestUrlKeyboard,
-                            modifier = Modifier.weight(1f),
+                            value = state.roomName,
+                            onValueChange = viewModel::onRoomNameChange,
+                            placeholder = "",
+                            isError = roomError,
+                        )
+                    }
+
+                    ComposerLabeledTile(stringRes(Res.string.nest_create_field_summary)) {
+                        ComposerTextTile(
+                            value = state.summary,
+                            onValueChange = viewModel::onSummaryChange,
+                            placeholder = "",
+                            minLines = 2,
+                            maxLines = 6,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        )
+                    }
+
+                    ComposerLabeledTile(stringRes(Res.string.nest_create_field_cover)) {
+                        // The gallery button uploads a picture and fills the URL in; the field takes a pasted one.
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ComposerTileSpacing)) {
+                            Box(
+                                modifier = Modifier.size(48.dp).clip(ComposerTileShape).background(composerTileColor()),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                SelectSingleFromGallery(
+                                    isUploading = state.isUploadingImage,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier,
+                                ) { media ->
+                                    viewModel.uploadForImage(
+                                        uri = media,
+                                        uploader = accountViewModel.mediaUploader,
+                                        onError = accountViewModel.toastManager::toast,
+                                    )
+                                }
+                            }
+                            ComposerTextTile(
+                                value = state.imageUrl,
+                                onValueChange = viewModel::onImageUrlChange,
+                                placeholder = NEST_IMAGE_URL_EXAMPLE,
+                                prose = false,
+                                keyboardOptions = NestUrlKeyboard,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+
+                // Schedule toggle + start-time picker, one card. The picker tile only shows when the
+                // toggle is on, so a "Start now" room doesn't spend space on a date it doesn't use.
+                ComposerOptionCard(icon = MaterialSymbols.Schedule, title = stringRes(Res.string.schedule_post)) {
+                    ComposerSwitchTile(
+                        title = stringRes(Res.string.nest_create_schedule_toggle),
+                        subtitle = null,
+                        checked = state.scheduled,
+                        onChange = viewModel::onScheduledToggle,
+                    )
+                    if (state.scheduled) {
+                        ScheduleStartPicker(
+                            unixSeconds = state.scheduledStartUnix,
+                            onChange = viewModel::onScheduledStartChange,
                         )
                     }
                 }
-            }
 
-            // Schedule toggle + start-time picker, one card. The picker tile only shows when the
-            // toggle is on, so a "Start now" room doesn't spend space on a date it doesn't use.
-            ComposerOptionCard(icon = MaterialSymbols.Schedule, title = stringRes(Res.string.schedule_post)) {
-                ComposerSwitchTile(
-                    title = stringRes(Res.string.nest_create_schedule_toggle),
-                    subtitle = null,
-                    checked = state.scheduled,
-                    onChange = viewModel::onScheduledToggle,
+                NestServerFields(
+                    serviceUrl = state.serviceUrl,
+                    onServiceUrlChange = viewModel::onServiceUrlChange,
+                    serviceError = state.error != null && state.serviceUrl.isBlank(),
+                    endpointUrl = state.endpointUrl,
+                    onEndpointUrlChange = viewModel::onEndpointUrlChange,
+                    endpointError = state.error != null && state.endpointUrl.isBlank(),
                 )
-                if (state.scheduled) {
-                    ScheduleStartPicker(
-                        unixSeconds = state.scheduledStartUnix,
-                        onChange = viewModel::onScheduledStartChange,
+
+                state.error?.let { error ->
+                    Text(
+                        text = error,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
-            }
-
-            NestServerFields(
-                serviceUrl = state.serviceUrl,
-                onServiceUrlChange = viewModel::onServiceUrlChange,
-                serviceError = state.error != null && state.serviceUrl.isBlank(),
-                endpointUrl = state.endpointUrl,
-                onEndpointUrlChange = viewModel::onEndpointUrlChange,
-                endpointError = state.error != null && state.endpointUrl.isBlank(),
-            )
-
-            state.error?.let { error ->
-                Text(
-                    text = error,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                )
             }
 
             Row(
@@ -431,7 +438,7 @@ private fun ScheduleStartPicker(
                         onChange(LocalClock.atTime(localDate, timePickerState.hour, timePickerState.minute))
                     }
                     showTime = false
-                }) { Text(stringRes(Res.string.nest_create_submit)) }
+                }) { Text(stringRes(Res.string.confirm)) }
             },
             dismissButton = {
                 TextButton(onClick = {
