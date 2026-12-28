@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.cli
 
+import com.vitorpamplona.amethyst.cli.commands.BunkerSocket
+import com.vitorpamplona.amethyst.cli.secrets.SecretStore
 import com.vitorpamplona.geode.KtorRelay
 import com.vitorpamplona.geode.RelayEngine
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -44,7 +46,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
+import java.io.File
 import java.nio.file.Files
+import java.nio.file.Path
 import kotlin.test.assertEquals
 
 /** `amy bunker` as a process with an account of its own, relays on this machine, and a NIP-46 app to talk to it. */
@@ -105,6 +109,15 @@ class BunkerRig : AutoCloseable {
         env: Map<String, String> = emptyMap(),
         keptIn: String = "plaintext",
     ) = AmyProcess(home, "--json", "--secret-backend", keptIn, *(if (account == null) emptyArray() else arrayOf("--account", account)), *argv, env = env).also { processes += it }
+
+    /**
+     * Where [account]'s bunker keeps its control socket: beside the account, or in a temp folder when that
+     * path is too long to bind, as a deep temp folder on macOS makes it. [AmyProcess] clears `XDG_RUNTIME_DIR`.
+     */
+    fun socket(account: String = "alice"): Path {
+        val root = File(home.absolutePath, ".amy/$account")
+        return BunkerSocket.pathFor(DataDir(root, root.resolve("events"), account, SecretStore.from("plaintext", null)), env = { null })
+    }
 
     /** Runs a verb that ends by itself, successfully, and returns its JSON. */
     fun run(

@@ -177,6 +177,7 @@ fun OverflowMenuButton(
     }
 
     if (menuExpanded.value) {
+        HoldControls()
         M3ActionDialog(
             title = stringRes(Res.string.playback_actions_dialog_title),
             onDismiss = { menuExpanded.value = false },
