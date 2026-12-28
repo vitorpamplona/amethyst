@@ -4206,7 +4206,6 @@
         <item quantity="other">%1$d elem</item>
     </plurals>
     <string name="git_repositories">Git-tárolók</string>
-    <string name="goal_progress">%1$s gyűlt össze a(z) %2$s satoshis célból</string>
     <string name="h">ó</string>
     <string name="hash_verification_failed">Ez a tartalom megváltozott. Lehet, hogy a szerző nem látta vagy nem hagyta jóvá a változtatást</string>
     <string name="hash_verification_info_title">Mit jelent ez?</string>
@@ -13193,4 +13192,15 @@
         <item quantity="other">A csoportos szavazás legfeljebb %1$d napon belül zárul. Válassz korábbi időpontot.</item>
     </plurals>
     <string name="calendar_event_when_section">Mikor</string>
+    <string name="goal_raised_progress">%1$s / %2$s sats összegyűlt (%3$s)</string>
+    <string name="catallax_task_requirements">Követelmények</string>
+    <string name="catallax_task_due">Határidő: %1$s</string>
+    <string name="catallax_task_arbiter">Döntőbíró</string>
+    <string name="catallax_task_crowdfunded">Közösségi finanszírozás</string>
+    <string name="catallax_task_status_proposed">Javasolt</string>
+    <string name="catallax_task_status_funded">Finanszírozott</string>
+    <string name="catallax_task_status_in_progress">Folyamatban</string>
+    <string name="catallax_task_status_submitted">Beküldve</string>
+    <string name="catallax_task_status_concluded">Lezárva</string>
+    <string name="catallax_task_status_open">Nyitott</string>
 </resources>

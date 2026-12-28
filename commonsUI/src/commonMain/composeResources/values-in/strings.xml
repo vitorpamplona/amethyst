@@ -2099,7 +2099,6 @@
     <string name="gallery_type_classic">Klasik</string>
     <string name="geohash_exclusive">Postingan Eksklusif Lokasi</string>
     <string name="geohash_exclusive_explainer">Hanya pengikut lokasi yang akan melihatnya. Pengikut umum Anda tidak akan melihatnya.</string>
-    <string name="goal_progress">%1$s didanai dari target %2$s sats</string>
     <string name="h">j</string>
     <string name="hash_verification_failed">Konten ini telah diubah. Pemilik mungkin tidak melihat atau menyetujui perubahan tersebut</string>
     <string name="hash_verification_info_title">Apa artinya?</string>
@@ -12660,4 +12659,15 @@
         <item quantity="other">Polling grup ditutup dalam %1$d hari. Pilih waktu yang lebih awal.</item>
     </plurals>
     <string name="calendar_event_when_section">Kapan</string>
+    <string name="goal_raised_progress">%1$s dari %2$s sats terkumpul (%3$s)</string>
+    <string name="catallax_task_requirements">Persyaratan</string>
+    <string name="catallax_task_due">Tenggat %1$s</string>
+    <string name="catallax_task_arbiter">Arbiter</string>
+    <string name="catallax_task_crowdfunded">Didanai bersama</string>
+    <string name="catallax_task_status_proposed">Diusulkan</string>
+    <string name="catallax_task_status_funded">Didanai</string>
+    <string name="catallax_task_status_in_progress">Sedang berjalan</string>
+    <string name="catallax_task_status_submitted">Diserahkan</string>
+    <string name="catallax_task_status_concluded">Selesai</string>
+    <string name="catallax_task_status_open">Terbuka</string>
 </resources>

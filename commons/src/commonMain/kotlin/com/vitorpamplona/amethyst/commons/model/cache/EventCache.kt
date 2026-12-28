@@ -168,6 +168,7 @@ import com.vitorpamplona.quartz.buzz.workflow.WorkflowStepStartedEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowTriggerEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowTriggeredEvent
 import com.vitorpamplona.quartz.buzz.wpWorkspaceProfile.SetWorkspaceProfileEvent
+import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListFragmentEvent
 import com.vitorpamplona.quartz.concord.cord03Channels.ChannelChat
@@ -5013,6 +5014,7 @@ open class EventCache :
                 is VideoCurationSetEvent,
                 is WebBookmarkEvent,
                 is ExerciseTemplateEvent,
+                is CatallaxTaskEvent,
                 is PublicationIndexEvent,
                 is WikiRedirectEvent,
                 is LearningResourceEvent,

@@ -4392,7 +4392,6 @@
         <item quantity="other">%1$d elementov</item>
     </plurals>
     <string name="git_repositories">Git repozitoriji</string>
-    <string name="goal_progress">Zbranih %1$s od ciljnih %2$s satov</string>
     <string name="h">h</string>
     <string name="hash_verification_failed">Ta vsebina je bila spremenjena. Avtor morda ni videl ali dovolil spremembe</string>
     <string name="hash_verification_info_title">Kaj to pomeni?</string>
@@ -14259,4 +14258,15 @@
         <item quantity="other">Skupinska anketa se zapre v %1$d dneh. Izberite zgodnejši čas.</item>
     </plurals>
     <string name="calendar_event_when_section">Kdaj</string>
+    <string name="goal_raised_progress">Zbranih %1$s od %2$s sats (%3$s)</string>
+    <string name="catallax_task_requirements">Zahteve</string>
+    <string name="catallax_task_due">Rok %1$s</string>
+    <string name="catallax_task_arbiter">Razsodnik</string>
+    <string name="catallax_task_crowdfunded">Množično financirano</string>
+    <string name="catallax_task_status_proposed">Predlagano</string>
+    <string name="catallax_task_status_funded">Financirano</string>
+    <string name="catallax_task_status_in_progress">V teku</string>
+    <string name="catallax_task_status_submitted">Oddano</string>
+    <string name="catallax_task_status_concluded">Zaključeno</string>
+    <string name="catallax_task_status_open">Odprto</string>
 </resources>

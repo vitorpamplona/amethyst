@@ -2333,7 +2333,6 @@
     <string name="gallery_type_modern">حديث</string>
     <string name="geohash_exclusive">منشور حصري للموقع</string>
     <string name="geohash_exclusive_explainer">سيراه فقط متابعو الموقع. لن يراه متابعوك العامون.</string>
-    <string name="goal_progress">%1$s ممولة من هدف %2$s sat</string>
     <string name="h">س</string>
     <string name="hash_verification_failed">لقد تغير هذا المحتوى. ربما لم يشاهد مؤلفه التغيير أو يوافق عليه بعد.</string>
     <string name="hash_verification_info_title">ماذا يعني هذا؟</string>
@@ -15325,4 +15324,15 @@
         <item quantity="other">يُغلق استطلاع المجموعة في غضون %1$d يوم. اختر وقتًا أقرب.</item>
     </plurals>
     <string name="calendar_event_when_section">الموعد</string>
+    <string name="goal_raised_progress">تم جمع %1$s من %2$s ساتس (%3$s)</string>
+    <string name="catallax_task_requirements">المتطلبات</string>
+    <string name="catallax_task_due">الموعد النهائي %1$s</string>
+    <string name="catallax_task_arbiter">المحكّم</string>
+    <string name="catallax_task_crowdfunded">تمويل جماعي</string>
+    <string name="catallax_task_status_proposed">مقترحة</string>
+    <string name="catallax_task_status_funded">ممولة</string>
+    <string name="catallax_task_status_in_progress">قيد التنفيذ</string>
+    <string name="catallax_task_status_submitted">مُسلَّمة</string>
+    <string name="catallax_task_status_concluded">مُنجزة</string>
+    <string name="catallax_task_status_open">مفتوحة</string>
 </resources>

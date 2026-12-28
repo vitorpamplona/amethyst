@@ -4182,7 +4182,6 @@
         <item quantity="other">%1$d objekt</item>
     </plurals>
     <string name="git_repositories">Git-repositories</string>
-    <string name="goal_progress">%1$s finansierat av %2$s sats mål</string>
     <string name="h">t</string>
     <string name="hash_verification_failed">Bilden har ändrats. Användaren kanske inte har sett förändringen</string>
     <string name="hash_verification_info_title">Vad betyder detta?</string>
@@ -13193,4 +13192,15 @@
         <item quantity="other">En gruppomröstning stänger inom %1$d dagar. Välj en tidigare tid.</item>
     </plurals>
     <string name="calendar_event_when_section">När</string>
+    <string name="goal_raised_progress">%1$s av %2$s sats insamlat (%3$s)</string>
+    <string name="catallax_task_requirements">Krav</string>
+    <string name="catallax_task_due">Senast %1$s</string>
+    <string name="catallax_task_arbiter">Skiljedomare</string>
+    <string name="catallax_task_crowdfunded">Gräsrotsfinansierad</string>
+    <string name="catallax_task_status_proposed">Föreslagen</string>
+    <string name="catallax_task_status_funded">Finansierad</string>
+    <string name="catallax_task_status_in_progress">Pågår</string>
+    <string name="catallax_task_status_submitted">Inlämnad</string>
+    <string name="catallax_task_status_concluded">Avslutad</string>
+    <string name="catallax_task_status_open">Öppen</string>
 </resources>

@@ -2258,7 +2258,6 @@
     <string name="gallery_type_modern">Современный</string>
     <string name="geohash_exclusive">Публикация только для местоположения</string>
     <string name="geohash_exclusive_explainer">Её увидят только подписчики этого местоположения. Ваши обычные подписчики не увидят её.</string>
-    <string name="goal_progress">%1$s собрано из %2$s sat</string>
     <string name="h">ч</string>
     <string name="hash_verification_failed">Фото изменено. Автор мог не заметить изменение</string>
     <string name="hash_verification_info_title">Что это значит?</string>
@@ -14259,4 +14258,15 @@
         <item quantity="other">Групповой опрос закрывается в течение %1$d дня. Выберите более раннее время.</item>
     </plurals>
     <string name="calendar_event_when_section">Когда</string>
+    <string name="goal_raised_progress">Собрано %1$s из %2$s sats (%3$s)</string>
+    <string name="catallax_task_requirements">Требования</string>
+    <string name="catallax_task_due">Срок: %1$s</string>
+    <string name="catallax_task_arbiter">Арбитр</string>
+    <string name="catallax_task_crowdfunded">Краудфандинг</string>
+    <string name="catallax_task_status_proposed">Предложено</string>
+    <string name="catallax_task_status_funded">Профинансировано</string>
+    <string name="catallax_task_status_in_progress">В работе</string>
+    <string name="catallax_task_status_submitted">Сдано</string>
+    <string name="catallax_task_status_concluded">Завершено</string>
+    <string name="catallax_task_status_open">Открыто</string>
 </resources>

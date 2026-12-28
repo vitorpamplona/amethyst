@@ -4204,7 +4204,6 @@
         <item quantity="other">%1$d वस्तुएँ</item>
     </plurals>
     <string name="git_repositories">git क्रमलेखकोश</string>
-    <string name="goal_progress">%1$s वित्तपोषित %2$s साट्स उद्देश्य में से</string>
     <string name="h">घं॰</string>
     <string name="hash_verification_failed">यह विषयवस्तु परिवर्तित हुआ है। हो सकता है लेखक ने परिवर्तन देखा नहीं अथवा अनुमति दिया नहीं।</string>
     <string name="hash_verification_info_title">इसका अर्थ क्या है?</string>
@@ -13193,4 +13192,15 @@
         <item quantity="other">समूह पोल %1$d दिन के भीतर बंद होता है। पहले का समय चुनें।</item>
     </plurals>
     <string name="calendar_event_when_section">कब</string>
+    <string name="goal_raised_progress">%2$s sats में से %1$s जुटाए (%3$s)</string>
+    <string name="catallax_task_requirements">आवश्यकताएँ</string>
+    <string name="catallax_task_due">अंतिम तिथि %1$s</string>
+    <string name="catallax_task_arbiter">मध्यस्थ</string>
+    <string name="catallax_task_crowdfunded">क्राउडफ़ंडेड</string>
+    <string name="catallax_task_status_proposed">प्रस्तावित</string>
+    <string name="catallax_task_status_funded">वित्तपोषित</string>
+    <string name="catallax_task_status_in_progress">प्रगति में</string>
+    <string name="catallax_task_status_submitted">जमा किया गया</string>
+    <string name="catallax_task_status_concluded">संपन्न</string>
+    <string name="catallax_task_status_open">खुला</string>
 </resources>

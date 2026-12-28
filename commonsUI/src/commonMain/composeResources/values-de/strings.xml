@@ -4182,7 +4182,6 @@
         <item quantity="other">%1$d Elemente</item>
     </plurals>
     <string name="git_repositories">Git Repositories</string>
-    <string name="goal_progress">%1$s finanziert von %2$s Sats Ziel</string>
     <string name="h">s</string>
     <string name="hash_verification_failed">Das Bild hat sich geändert. Der Autor hat die Änderung möglicherweise nicht bemerkt.</string>
     <string name="hash_verification_info_title">Was bedeutet das?</string>
@@ -13232,4 +13231,15 @@
         <item quantity="other">Eine Gruppenumfrage endet innerhalb von %1$d Tagen. Wähle einen früheren Zeitpunkt.</item>
     </plurals>
     <string name="calendar_event_when_section">Wann</string>
+    <string name="goal_raised_progress">%1$s von %2$s Sats gesammelt (%3$s)</string>
+    <string name="catallax_task_requirements">Anforderungen</string>
+    <string name="catallax_task_due">Fällig am %1$s</string>
+    <string name="catallax_task_arbiter">Schiedsrichter</string>
+    <string name="catallax_task_crowdfunded">Crowdfunding</string>
+    <string name="catallax_task_status_proposed">Vorgeschlagen</string>
+    <string name="catallax_task_status_funded">Finanziert</string>
+    <string name="catallax_task_status_in_progress">In Arbeit</string>
+    <string name="catallax_task_status_submitted">Eingereicht</string>
+    <string name="catallax_task_status_concluded">Abgeschlossen</string>
+    <string name="catallax_task_status_open">Offen</string>
 </resources>

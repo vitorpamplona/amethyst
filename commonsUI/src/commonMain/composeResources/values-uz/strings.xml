@@ -2161,7 +2161,6 @@
     <string name="gallery_type_modern">Zamonaviy</string>
     <string name="geohash_exclusive">Faqat joylashuv uchun post</string>
     <string name="geohash_exclusive_explainer">Uni faqat joylashuv kuzatuvchilari ko'radi. Umumiy kuzatuvchilaringiz uni ko'rmaydi.</string>
-    <string name="goal_progress">%2$s sats maqsadidan %1$s moliyalashtirildi</string>
     <string name="h">s</string>
     <string name="hash_verification_failed">Bu kontent o'zgargan. Muallif o'zgarishni ko'rmagan yoki ma'qullamagan bo'lishi mumkin</string>
     <string name="hash_verification_info_title">Bu nima degani?</string>
@@ -13193,4 +13192,15 @@
         <item quantity="other">Guruh so'rovnomasi %1$d kun ichida yopiladi. Ertaroq vaqtni tanlang.</item>
     </plurals>
     <string name="calendar_event_when_section">Qachon</string>
+    <string name="goal_raised_progress">%2$s sats dan %1$s yig‘ildi (%3$s)</string>
+    <string name="catallax_task_requirements">Talablar</string>
+    <string name="catallax_task_due">Muddat %1$s</string>
+    <string name="catallax_task_arbiter">Hakam</string>
+    <string name="catallax_task_crowdfunded">Ommaviy moliyalashtirilgan</string>
+    <string name="catallax_task_status_proposed">Taklif qilingan</string>
+    <string name="catallax_task_status_funded">Moliyalashtirilgan</string>
+    <string name="catallax_task_status_in_progress">Jarayonda</string>
+    <string name="catallax_task_status_submitted">Topshirilgan</string>
+    <string name="catallax_task_status_concluded">Yakunlangan</string>
+    <string name="catallax_task_status_open">Ochiq</string>
 </resources>

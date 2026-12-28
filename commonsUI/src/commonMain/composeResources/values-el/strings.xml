@@ -2148,7 +2148,6 @@
     <string name="gallery_type_modern">Σύγχρονη</string>
     <string name="geohash_exclusive">Ανάρτηση αποκλειστικά τοποθεσίας</string>
     <string name="geohash_exclusive_explainer">Μόνο οι ακόλουθοι της τοποθεσίας θα τη δουν. Οι γενικοί ακόλουθοί σας δεν θα τη δουν.</string>
-    <string name="goal_progress">%1$s χρηματοδοτήθηκαν από στόχο %2$s sats</string>
     <string name="h">ω</string>
     <string name="hash_verification_failed">Το περιεχόμενο έχει αλλάξει. Ο συντάκτης μπορεί να μην έχει δει ή εγκρίνει την αλλαγή</string>
     <string name="hash_verification_info_title">Τι σημαίνει αυτό;</string>
@@ -13193,4 +13192,15 @@
         <item quantity="other">Μια ομαδική δημοσκόπηση κλείνει εντός %1$d ημερών. Επιλέξτε νωρίτερη ώρα.</item>
     </plurals>
     <string name="calendar_event_when_section">Πότε</string>
+    <string name="goal_raised_progress">Συγκεντρώθηκαν %1$s από %2$s sats (%3$s)</string>
+    <string name="catallax_task_requirements">Απαιτήσεις</string>
+    <string name="catallax_task_due">Προθεσμία %1$s</string>
+    <string name="catallax_task_arbiter">Διαιτητής</string>
+    <string name="catallax_task_crowdfunded">Χρηματοδότηση από το πλήθος</string>
+    <string name="catallax_task_status_proposed">Προτεινόμενη</string>
+    <string name="catallax_task_status_funded">Χρηματοδοτημένη</string>
+    <string name="catallax_task_status_in_progress">Σε εξέλιξη</string>
+    <string name="catallax_task_status_submitted">Υποβλήθηκε</string>
+    <string name="catallax_task_status_concluded">Ολοκληρώθηκε</string>
+    <string name="catallax_task_status_open">Ανοιχτή</string>
 </resources>

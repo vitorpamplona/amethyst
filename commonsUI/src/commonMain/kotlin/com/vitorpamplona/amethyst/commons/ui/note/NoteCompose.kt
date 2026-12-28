@@ -264,6 +264,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCalendarTimeSlotEv
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCapabilityDiscovery
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCashuMintQuote
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCashuSpendingHistory
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCatallaxTask
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChannelHideMessage
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChannelInvite
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChannelMessage
@@ -635,6 +636,7 @@ import com.vitorpamplona.quartz.buzz.workflow.WorkflowStepStartedEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowTriggerEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowTriggeredEvent
 import com.vitorpamplona.quartz.buzz.wpWorkspaceProfile.SetWorkspaceProfileEvent
+import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListFragmentEvent
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatEditEvent
@@ -2470,7 +2472,7 @@ internal fun RenderNoteRow(
             }
 
             is ZapGoalEvent -> {
-                RenderGoal(baseNote, accountViewModel, nav)
+                RenderGoal(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
             }
 
             is FundraiserEvent -> {
@@ -2666,6 +2668,10 @@ internal fun RenderNoteRow(
 
             is WorkoutRecordEvent -> {
                 WorkoutDisplay(baseNote, backgroundColor, canPreview, quotesLeft, accountViewModel, nav)
+            }
+
+            is CatallaxTaskEvent -> {
+                RenderCatallaxTask(baseNote, makeItShort, accountViewModel, nav)
             }
 
             is ExerciseTemplateEvent -> {

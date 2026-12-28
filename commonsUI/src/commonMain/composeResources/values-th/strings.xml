@@ -2104,7 +2104,6 @@
     <string name="gallery_type_modern">ทันสมัย</string>
     <string name="geohash_exclusive">โพสต์เฉพาะตำแหน่งที่ตั้ง</string>
     <string name="geohash_exclusive_explainer">เฉพาะผู้ติดตามตำแหน่งนั้นเท่านั้นที่จะเห็น ผู้ติดตามทั่วไปของคุณจะไม่เห็น</string>
-    <string name="goal_progress">ได้รับทุน %1$s จากเป้าหมาย %2$s sats</string>
     <string name="h">ชม.</string>
     <string name="hash_verification_failed">เนื้อหามีการเปลี่ยนแปลง ผู้เขียนอาจไม่เห็นหรืออนุมัติการเปลี่ยนแปลง</string>
     <string name="hash_verification_info_title">หมายถึงอะไร?</string>
@@ -12660,4 +12659,15 @@
         <item quantity="other">โพลกลุ่มจะปิดภายใน %1$d วัน เลือกเวลาที่เร็วกว่านี้</item>
     </plurals>
     <string name="calendar_event_when_section">เมื่อไร</string>
+    <string name="goal_raised_progress">ระดมได้ %1$s จาก %2$s sats (%3$s)</string>
+    <string name="catallax_task_requirements">ข้อกำหนด</string>
+    <string name="catallax_task_due">ครบกำหนด %1$s</string>
+    <string name="catallax_task_arbiter">ผู้ชี้ขาด</string>
+    <string name="catallax_task_crowdfunded">ระดมทุน</string>
+    <string name="catallax_task_status_proposed">เสนอแล้ว</string>
+    <string name="catallax_task_status_funded">ได้รับทุนแล้ว</string>
+    <string name="catallax_task_status_in_progress">กำลังดำเนินการ</string>
+    <string name="catallax_task_status_submitted">ส่งแล้ว</string>
+    <string name="catallax_task_status_concluded">เสร็จสิ้น</string>
+    <string name="catallax_task_status_open">เปิดรับ</string>
 </resources>

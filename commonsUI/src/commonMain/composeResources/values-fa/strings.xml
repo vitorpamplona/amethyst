@@ -2183,7 +2183,6 @@
     <string name="gallery_type_modern">مدرن</string>
     <string name="geohash_exclusive">پست اختصاصی مکان</string>
     <string name="geohash_exclusive_explainer">فقط دنبال کنندگان این مکان می توانند آن را ببینند. دنبال کنندگان معمولی شما آن را نمی بینند.</string>
-    <string name="goal_progress">%1$s از هدف %2$s sat تأمین شده</string>
     <string name="h">ساعت</string>
     <string name="hash_verification_failed">تصویر تغییر کرده است. ممکن است نویسنده تغییر را ندیده باشد.</string>
     <string name="hash_verification_info_title">این به چه معناست؟</string>
@@ -13193,4 +13192,15 @@
         <item quantity="other">نظرسنجی گروهی ظرف %1$d روز بسته می\u200Cشود. زمان زودتری انتخاب کنید.</item>
     </plurals>
     <string name="calendar_event_when_section">زمان</string>
+    <string name="goal_raised_progress">%1$s از %2$s ساتس جمع‌آوری شد (%3$s)</string>
+    <string name="catallax_task_requirements">الزامات</string>
+    <string name="catallax_task_due">مهلت %1$s</string>
+    <string name="catallax_task_arbiter">داور</string>
+    <string name="catallax_task_crowdfunded">تأمین مالی جمعی</string>
+    <string name="catallax_task_status_proposed">پیشنهادشده</string>
+    <string name="catallax_task_status_funded">تأمین‌شده</string>
+    <string name="catallax_task_status_in_progress">در حال انجام</string>
+    <string name="catallax_task_status_submitted">ارسال‌شده</string>
+    <string name="catallax_task_status_concluded">پایان‌یافته</string>
+    <string name="catallax_task_status_open">باز</string>
 </resources>

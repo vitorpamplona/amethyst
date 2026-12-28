@@ -2196,7 +2196,6 @@
     <string name="gallery_type_modern">Moderno</string>
     <string name="geohash_exclusive">Objava isključivo za lokaciju</string>
     <string name="geohash_exclusive_explainer">Videće je samo pratioci te lokacije. Vaši opšti pratioci je neće videti.</string>
-    <string name="goal_progress">%1$s prikupljeno od cilja od %2$s sats</string>
     <string name="h">č</string>
     <string name="hash_verification_failed">Ovaj sadržaj se promenio. Autor možda nije video ili odobrio promenu</string>
     <string name="hash_verification_info_title">Šta ovo znači?</string>
@@ -13726,4 +13725,15 @@
         <item quantity="other">Grupna anketa se zatvara u roku od %1$d dana. Izaberite raniji termin.</item>
     </plurals>
     <string name="calendar_event_when_section">Kada</string>
+    <string name="goal_raised_progress">Prikupljeno %1$s od %2$s sats (%3$s)</string>
+    <string name="catallax_task_requirements">Zahtevi</string>
+    <string name="catallax_task_due">Rok %1$s</string>
+    <string name="catallax_task_arbiter">Arbitar</string>
+    <string name="catallax_task_crowdfunded">Grupno finansiranje</string>
+    <string name="catallax_task_status_proposed">Predloženo</string>
+    <string name="catallax_task_status_funded">Finansirano</string>
+    <string name="catallax_task_status_in_progress">U toku</string>
+    <string name="catallax_task_status_submitted">Predato</string>
+    <string name="catallax_task_status_concluded">Završeno</string>
+    <string name="catallax_task_status_open">Otvoreno</string>
 </resources>

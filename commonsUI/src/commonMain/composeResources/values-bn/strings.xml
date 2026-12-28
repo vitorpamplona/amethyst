@@ -2172,7 +2172,6 @@
     <string name="gallery_type_modern">আধুনিক</string>
     <string name="geohash_exclusive">লোকেশন-এক্সক্লুসিভ পোস্ট</string>
     <string name="geohash_exclusive_explainer">শুধুমাত্র লোকেশনের ফলোয়াররা এটি দেখতে পাবেন। আপনার সাধারণ ফলোয়াররা এটি দেখতে পাবেন না।</string>
-    <string name="goal_progress">%2$s sats লক্ষ্যমাত্রার মধ্যে %1$s সংগ্রহ হয়েছে</string>
     <string name="h">h</string>
     <string name="hash_verification_failed">এই আধেয়র বিষয়বস্তু পরিবর্তিত হয়েছে। লেখক হয়তো পরিবর্তনটি দেখেন নি বা অনুমোদন করেন নি</string>
     <string name="hash_verification_info_title">এটি কী বোঝায়?</string>
@@ -13193,4 +13192,15 @@
         <item quantity="other">গ্রুপ পোল %1$d দিনের মধ্যে বন্ধ হয়। আরও আগের সময় বেছে নিন।</item>
     </plurals>
     <string name="calendar_event_when_section">কখন</string>
+    <string name="goal_raised_progress">%2$s sats-এর মধ্যে %1$s সংগৃহীত (%3$s)</string>
+    <string name="catallax_task_requirements">প্রয়োজনীয়তা</string>
+    <string name="catallax_task_due">শেষ তারিখ %1$s</string>
+    <string name="catallax_task_arbiter">সালিশকারী</string>
+    <string name="catallax_task_crowdfunded">গণঅর্থায়িত</string>
+    <string name="catallax_task_status_proposed">প্রস্তাবিত</string>
+    <string name="catallax_task_status_funded">অর্থায়িত</string>
+    <string name="catallax_task_status_in_progress">চলমান</string>
+    <string name="catallax_task_status_submitted">জমা দেওয়া হয়েছে</string>
+    <string name="catallax_task_status_concluded">সমাপ্ত</string>
+    <string name="catallax_task_status_open">উন্মুক্ত</string>
 </resources>

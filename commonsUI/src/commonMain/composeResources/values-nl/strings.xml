@@ -4206,7 +4206,6 @@
         <item quantity="other">%1$d items</item>
     </plurals>
     <string name="git_repositories">Git-repositories</string>
-    <string name="goal_progress">%1$s gefinancierd van %2$s sats doel</string>
     <string name="h">u</string>
     <string name="hash_verification_failed">De afbeelding is gewijzigd. De auteur heeft de wijziging mogelijk niet gezien.</string>
     <string name="hash_verification_info_title">Wat betekent dit?</string>
@@ -13193,4 +13192,15 @@
         <item quantity="other">Een groepspeiling sluit binnen %1$d dagen. Kies een eerder tijdstip.</item>
     </plurals>
     <string name="calendar_event_when_section">Wanneer</string>
+    <string name="goal_raised_progress">%1$s van %2$s sats opgehaald (%3$s)</string>
+    <string name="catallax_task_requirements">Vereisten</string>
+    <string name="catallax_task_due">Deadline %1$s</string>
+    <string name="catallax_task_arbiter">Arbiter</string>
+    <string name="catallax_task_crowdfunded">Crowdfunding</string>
+    <string name="catallax_task_status_proposed">Voorgesteld</string>
+    <string name="catallax_task_status_funded">Gefinancierd</string>
+    <string name="catallax_task_status_in_progress">Bezig</string>
+    <string name="catallax_task_status_submitted">Ingediend</string>
+    <string name="catallax_task_status_concluded">Afgerond</string>
+    <string name="catallax_task_status_open">Open</string>
 </resources>

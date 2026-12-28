@@ -2133,7 +2133,6 @@
     <string name="gallery_type_modern">モダン</string>
     <string name="geohash_exclusive">位置情報限定投稿</string>
     <string name="geohash_exclusive_explainer">その位置のフォロワーのみに表示されます。一般のフォロワーには表示されません。</string>
-    <string name="goal_progress">%2$s sats のゴールに対して %1$s を達成</string>
     <string name="h">時間</string>
     <string name="hash_verification_failed">画像が変更されています。作者は変更に気づいていないかもしれません</string>
     <string name="hash_verification_info_title">これはどういう意味ですか？</string>
@@ -12660,4 +12659,15 @@
         <item quantity="other">グループ投票は%1$d日以内に締め切られます。もっと早い日時を選んでください。</item>
     </plurals>
     <string name="calendar_event_when_section">日時</string>
+    <string name="goal_raised_progress">%2$s sats中 %1$s 集まりました（%3$s）</string>
+    <string name="catallax_task_requirements">要件</string>
+    <string name="catallax_task_due">期限 %1$s</string>
+    <string name="catallax_task_arbiter">仲裁者</string>
+    <string name="catallax_task_crowdfunded">クラウドファンディング</string>
+    <string name="catallax_task_status_proposed">提案中</string>
+    <string name="catallax_task_status_funded">資金調達済み</string>
+    <string name="catallax_task_status_in_progress">進行中</string>
+    <string name="catallax_task_status_submitted">提出済み</string>
+    <string name="catallax_task_status_concluded">完了</string>
+    <string name="catallax_task_status_open">募集中</string>
 </resources>

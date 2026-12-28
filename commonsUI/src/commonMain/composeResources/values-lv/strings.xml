@@ -2215,7 +2215,6 @@
     <string name="gallery_type_modern">Modernais</string>
     <string name="geohash_exclusive">Atrašanās vietai ekskluzīvs ieraksts</string>
     <string name="geohash_exclusive_explainer">To redzēs tikai atrašanās vietas sekotāji. Jūsu vispārējie sekotāji to neredzēs.</string>
-    <string name="goal_progress">%1$s finansēts no %2$s sats mērķa</string>
     <string name="hash_verification_failed">Šis saturs ir mainīts. Iespējams, autors nav redzējis vai apstiprinājis izmaiņas</string>
     <string name="hash_verification_info_title">Ko tas nozīmē?</string>
     <string name="hash_verification_passed">Šis saturs nav mainījies kopš ieraksta</string>
@@ -13723,4 +13722,15 @@
         <item quantity="other">Grupas aptauja tiek slēgta %1$d dienu laikā. Izvēlieties agrāku laiku.</item>
     </plurals>
     <string name="calendar_event_when_section">Kad</string>
+    <string name="goal_raised_progress">Savākti %1$s no %2$s sats (%3$s)</string>
+    <string name="catallax_task_requirements">Prasības</string>
+    <string name="catallax_task_due">Termiņš %1$s</string>
+    <string name="catallax_task_arbiter">Šķīrējs</string>
+    <string name="catallax_task_crowdfunded">Kolektīvi finansēts</string>
+    <string name="catallax_task_status_proposed">Ierosināts</string>
+    <string name="catallax_task_status_funded">Finansēts</string>
+    <string name="catallax_task_status_in_progress">Notiek</string>
+    <string name="catallax_task_status_submitted">Iesniegts</string>
+    <string name="catallax_task_status_concluded">Noslēgts</string>
+    <string name="catallax_task_status_open">Atvērts</string>
 </resources>

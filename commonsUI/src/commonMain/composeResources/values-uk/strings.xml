@@ -2250,7 +2250,6 @@
     <string name="gallery_type_modern">Сучасний</string>
     <string name="geohash_exclusive">Публікація лише для цього місця</string>
     <string name="geohash_exclusive_explainer">Її побачать лише підписники цього місця. Ваші звичайні підписники її не побачать.</string>
-    <string name="goal_progress">%1$s зібрано з %2$s sats мети</string>
     <string name="h">год</string>
     <string name="hash_verification_failed">Фото змінено. Автор міг не помітити зміну</string>
     <string name="hash_verification_info_title">Що це значить?</string>
@@ -14259,4 +14258,15 @@
         <item quantity="other">Групове опитування закривається протягом %1$d дня. Виберіть раніший час.</item>
     </plurals>
     <string name="calendar_event_when_section">Коли</string>
+    <string name="goal_raised_progress">Зібрано %1$s з %2$s sats (%3$s)</string>
+    <string name="catallax_task_requirements">Вимоги</string>
+    <string name="catallax_task_due">Термін: %1$s</string>
+    <string name="catallax_task_arbiter">Арбітр</string>
+    <string name="catallax_task_crowdfunded">Краудфандинг</string>
+    <string name="catallax_task_status_proposed">Запропоновано</string>
+    <string name="catallax_task_status_funded">Профінансовано</string>
+    <string name="catallax_task_status_in_progress">У роботі</string>
+    <string name="catallax_task_status_submitted">Здано</string>
+    <string name="catallax_task_status_concluded">Завершено</string>
+    <string name="catallax_task_status_open">Відкрито</string>
 </resources>

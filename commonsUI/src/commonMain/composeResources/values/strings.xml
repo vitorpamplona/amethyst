@@ -5356,7 +5356,6 @@
     </plurals>
     <string name="git_repositories">Git Repositories</string>
     <string name="github" translatable="false">Github Gist w/ Proof</string>
-    <string name="goal_progress">%1$s funded of %2$s sats goal</string>
     <string name="h">h</string>
     <string name="hash_verification_failed">This content has changed. The author might not have seen or approved the change</string>
     <string name="hash_verification_info_title">What does this mean?</string>
@@ -13333,4 +13332,15 @@
         <item quantity="other">A group poll closes within %1$d days. Pick an earlier time.</item>
     </plurals>
     <string name="calendar_event_when_section">When</string>
+    <string name="goal_raised_progress">%1$s of %2$s sats raised (%3$s)</string>
+    <string name="catallax_task_requirements">Requirements</string>
+    <string name="catallax_task_due">Due %1$s</string>
+    <string name="catallax_task_arbiter">Arbiter</string>
+    <string name="catallax_task_crowdfunded">Crowdfunded</string>
+    <string name="catallax_task_status_proposed">Proposed</string>
+    <string name="catallax_task_status_funded">Funded</string>
+    <string name="catallax_task_status_in_progress">In progress</string>
+    <string name="catallax_task_status_submitted">Submitted</string>
+    <string name="catallax_task_status_concluded">Concluded</string>
+    <string name="catallax_task_status_open">Open</string>
 </resources>

@@ -2161,7 +2161,6 @@
     <string name="gallery_type_modern">Ya Kisasa</string>
     <string name="geohash_exclusive">Chapisho la Mahali Peke Yake</string>
     <string name="geohash_exclusive_explainer">Wafuasi wa mahali hilo tu ndio watakaokiona. Wafuasi wako wa kawaida hawataiona.</string>
-    <string name="goal_progress">%1$s imefadhiliwa kati ya lengo la %2$s sats</string>
     <string name="h">s</string>
     <string name="hash_verification_failed">Yaliyomo haya yamebadilika. Mwandishi huenda hakuyapata au kuyaidhinisha mabadiliko</string>
     <string name="hash_verification_info_title">Hii inamaanisha nini?</string>
@@ -13193,4 +13192,15 @@
         <item quantity="other">Kura ya maoni ya kikundi hufungwa ndani ya siku %1$d. Chagua muda wa mapema zaidi.</item>
     </plurals>
     <string name="calendar_event_when_section">Lini</string>
+    <string name="goal_raised_progress">%1$s kati ya sats %2$s zimekusanywa (%3$s)</string>
+    <string name="catallax_task_requirements">Mahitaji</string>
+    <string name="catallax_task_due">Mwisho %1$s</string>
+    <string name="catallax_task_arbiter">Msuluhishi</string>
+    <string name="catallax_task_crowdfunded">Imefadhiliwa na umma</string>
+    <string name="catallax_task_status_proposed">Imependekezwa</string>
+    <string name="catallax_task_status_funded">Imefadhiliwa</string>
+    <string name="catallax_task_status_in_progress">Inaendelea</string>
+    <string name="catallax_task_status_submitted">Imewasilishwa</string>
+    <string name="catallax_task_status_concluded">Imekamilika</string>
+    <string name="catallax_task_status_open">Wazi</string>
 </resources>

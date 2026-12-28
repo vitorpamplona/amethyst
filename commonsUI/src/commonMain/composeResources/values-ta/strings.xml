@@ -2159,7 +2159,6 @@
     <string name="gallery_type_modern">நவீன</string>
     <string name="geohash_exclusive">இடம்-மட்டுமான இடுகை</string>
     <string name="geohash_exclusive_explainer">இடத்தை பின்தொடர்பவர்கள் மட்டுமே அதை பார்ப்பார்கள். உங்கள் பொது பின்தொடர்பவர்கள் அதை பார்க்கமாட்டார்கள்.</string>
-    <string name="goal_progress">%2$s sats இலக்கில் %1$s நிதியளிக்கப்பட்டது</string>
     <string name="h">ம</string>
     <string name="hash_verification_failed">படம் மாறிவிட்டது. மாற்றத்தை பயனர் பார்த்திருக்க மாட்டார்</string>
     <string name="hash_verification_info_title">இது என்ன அர்த்தம்?</string>
@@ -13193,4 +13192,15 @@
         <item quantity="other">குழு வாக்கெடுப்பு %1$d நாட்களுக்குள் முடிவடையும். முந்தைய நேரத்தைத் தேர்ந்தெடுக்கவும்.</item>
     </plurals>
     <string name="calendar_event_when_section">எப்போது</string>
+    <string name="goal_raised_progress">%2$s sats-இல் %1$s திரட்டப்பட்டது (%3$s)</string>
+    <string name="catallax_task_requirements">தேவைகள்</string>
+    <string name="catallax_task_due">கடைசி நாள் %1$s</string>
+    <string name="catallax_task_arbiter">நடுவர்</string>
+    <string name="catallax_task_crowdfunded">கூட்ட நிதியளிப்பு</string>
+    <string name="catallax_task_status_proposed">முன்மொழியப்பட்டது</string>
+    <string name="catallax_task_status_funded">நிதியளிக்கப்பட்டது</string>
+    <string name="catallax_task_status_in_progress">நடைபெறுகிறது</string>
+    <string name="catallax_task_status_submitted">சமர்ப்பிக்கப்பட்டது</string>
+    <string name="catallax_task_status_concluded">நிறைவடைந்தது</string>
+    <string name="catallax_task_status_open">திறந்துள்ளது</string>
 </resources>

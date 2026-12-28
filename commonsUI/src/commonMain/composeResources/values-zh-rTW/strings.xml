@@ -2139,7 +2139,6 @@
     <string name="gallery_type_modern">現代</string>
     <string name="geohash_exclusive">僅限特定位置的貼文</string>
     <string name="geohash_exclusive_explainer">只有關注該地點的人才會看到此內容。您的一般追蹤者不會看到。</string>
-    <string name="goal_progress">%2$s sats 目標中已籌得 %1$s</string>
     <string name="h">小時</string>
     <string name="hash_verification_failed">此內容已更改。作者可能沒有看到或批准更改</string>
     <string name="hash_verification_info_title">這是什麼意思？</string>
@@ -12660,4 +12659,15 @@
         <item quantity="other">群組投票須在 %1$d 天內結束。請選擇更早的時間。</item>
     </plurals>
     <string name="calendar_event_when_section">時間</string>
+    <string name="goal_raised_progress">已募得 %1$s / %2$s sats（%3$s）</string>
+    <string name="catallax_task_requirements">要求</string>
+    <string name="catallax_task_due">截止日期 %1$s</string>
+    <string name="catallax_task_arbiter">仲裁人</string>
+    <string name="catallax_task_crowdfunded">群眾募資</string>
+    <string name="catallax_task_status_proposed">已提議</string>
+    <string name="catallax_task_status_funded">已獲資助</string>
+    <string name="catallax_task_status_in_progress">進行中</string>
+    <string name="catallax_task_status_submitted">已提交</string>
+    <string name="catallax_task_status_concluded">已結束</string>
+    <string name="catallax_task_status_open">開放中</string>
 </resources>

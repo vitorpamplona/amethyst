@@ -2116,7 +2116,6 @@
     <string name="gallery_type_modern">Hiện đại</string>
     <string name="geohash_exclusive">Bài đăng giới hạn theo vị trí</string>
     <string name="geohash_exclusive_explainer">Chỉ người theo dõi vị trí mới thấy được. Người theo dõi thông thường của bạn sẽ không thấy.</string>
-    <string name="goal_progress">%1$s đã được tài trợ trong mục tiêu %2$s sats</string>
     <string name="h">g</string>
     <string name="hash_verification_failed">Nội dung này đã thay đổi. Tác giả có thể chưa thấy hoặc chưa phê duyệt thay đổi</string>
     <string name="hash_verification_info_title">Điều này có nghĩa là gì?</string>
@@ -13111,4 +13110,15 @@
         <item quantity="other">Cuộc thăm dò nhóm đóng trong vòng %1$d ngày. Hãy chọn thời điểm sớm hơn.</item>
     </plurals>
     <string name="calendar_event_when_section">Thời gian</string>
+    <string name="goal_raised_progress">Đã gây quỹ %1$s / %2$s sats (%3$s)</string>
+    <string name="catallax_task_requirements">Yêu cầu</string>
+    <string name="catallax_task_due">Hạn chót %1$s</string>
+    <string name="catallax_task_arbiter">Trọng tài</string>
+    <string name="catallax_task_crowdfunded">Gây quỹ cộng đồng</string>
+    <string name="catallax_task_status_proposed">Đã đề xuất</string>
+    <string name="catallax_task_status_funded">Đã được tài trợ</string>
+    <string name="catallax_task_status_in_progress">Đang thực hiện</string>
+    <string name="catallax_task_status_submitted">Đã nộp</string>
+    <string name="catallax_task_status_concluded">Đã kết thúc</string>
+    <string name="catallax_task_status_open">Đang mở</string>
 </resources>

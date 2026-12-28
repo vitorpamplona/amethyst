@@ -2124,7 +2124,6 @@
     <string name="gallery_type_modern">모던</string>
     <string name="geohash_exclusive">위치 전용 게시물</string>
     <string name="geohash_exclusive_explainer">해당 위치의 팔로워만 볼 수 있습니다. 일반 팔로워에게는 표시되지 않습니다.</string>
-    <string name="goal_progress">%2$s sats 목표 중 %1$s 달성</string>
     <string name="h">시간</string>
     <string name="hash_verification_failed">이 콘텐츠가 변경되었습니다. 작성자가 변경 사항을 확인하거나 승인하지 않았을 수 있습니다</string>
     <string name="hash_verification_info_title">이것이 무슨 의미인가요?</string>
@@ -12660,4 +12659,15 @@
         <item quantity="other">그룹 투표는 %1$d일 이내에 마감됩니다. 더 이른 시간을 선택하세요.</item>
     </plurals>
     <string name="calendar_event_when_section">일시</string>
+    <string name="goal_raised_progress">%2$s sats 중 %1$s 모금 (%3$s)</string>
+    <string name="catallax_task_requirements">요구 사항</string>
+    <string name="catallax_task_due">마감 %1$s</string>
+    <string name="catallax_task_arbiter">중재자</string>
+    <string name="catallax_task_crowdfunded">크라우드펀딩</string>
+    <string name="catallax_task_status_proposed">제안됨</string>
+    <string name="catallax_task_status_funded">자금 확보됨</string>
+    <string name="catallax_task_status_in_progress">진행 중</string>
+    <string name="catallax_task_status_submitted">제출됨</string>
+    <string name="catallax_task_status_concluded">완료됨</string>
+    <string name="catallax_task_status_open">모집 중</string>
 </resources>

@@ -2181,7 +2181,6 @@
     <string name="gallery_type_modern">Moderna</string>
     <string name="geohash_exclusive">Loko-ekskluziva Afiŝo</string>
     <string name="geohash_exclusive_explainer">Nur sekvantoj de la loko vidos ĝin. Viaj ĝeneralaj sekvantoj ne vidos ĝin.</string>
-    <string name="goal_progress">%1$s financita el %2$s sats celo</string>
     <string name="hash_verification_failed">Ĉi tiu enhavo ŝanĝiĝis. La aŭtoro eble ne vidis aŭ jesis la ŝanĝo</string>
     <string name="hash_verification_info_title">Kion tio signifas?</string>
     <string name="hash_verification_passed">Ĉi tiu enhavo estas la sama ĝis la afiŝo</string>
@@ -13193,4 +13192,15 @@
         <item quantity="other">Grupa enketo fermiĝas ene de %1$d tagoj. Elektu pli fruan tempon.</item>
     </plurals>
     <string name="calendar_event_when_section">Kiam</string>
+    <string name="goal_raised_progress">%1$s el %2$s sats kolektitaj (%3$s)</string>
+    <string name="catallax_task_requirements">Postuloj</string>
+    <string name="catallax_task_due">Limdato %1$s</string>
+    <string name="catallax_task_arbiter">Arbitracianto</string>
+    <string name="catallax_task_crowdfunded">Amasfinancita</string>
+    <string name="catallax_task_status_proposed">Proponita</string>
+    <string name="catallax_task_status_funded">Financita</string>
+    <string name="catallax_task_status_in_progress">Okazanta</string>
+    <string name="catallax_task_status_submitted">Submetita</string>
+    <string name="catallax_task_status_concluded">Finita</string>
+    <string name="catallax_task_status_open">Malfermita</string>
 </resources>

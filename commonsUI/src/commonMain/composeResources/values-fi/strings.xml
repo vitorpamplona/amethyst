@@ -2163,7 +2163,6 @@
     <string name="gallery_type_modern">Moderni</string>
     <string name="geohash_exclusive">Sijaintiin rajattu julkaisu</string>
     <string name="geohash_exclusive_explainer">Vain sijainnin seuraajat näkevät sen. Yleiset seuraajasi eivät näe sitä.</string>
-    <string name="goal_progress">%1$s rahoitettu tavoitteesta %2$s sat</string>
     <string name="h">t</string>
     <string name="hash_verification_failed">Tämä sisältö on muuttunut. Kirjoittaja ei ehkä ole nähnyt tai hyväksynyt muutosta</string>
     <string name="hash_verification_info_title">Mitä tämä tarkoittaa?</string>
@@ -13193,4 +13192,15 @@
         <item quantity="other">Ryhmäkysely sulkeutuu %1$d päivän kuluessa. Valitse aiempi ajankohta.</item>
     </plurals>
     <string name="calendar_event_when_section">Milloin</string>
+    <string name="goal_raised_progress">%1$s / %2$s satsia kerätty (%3$s)</string>
+    <string name="catallax_task_requirements">Vaatimukset</string>
+    <string name="catallax_task_due">Määräaika %1$s</string>
+    <string name="catallax_task_arbiter">Välimies</string>
+    <string name="catallax_task_crowdfunded">Joukkorahoitettu</string>
+    <string name="catallax_task_status_proposed">Ehdotettu</string>
+    <string name="catallax_task_status_funded">Rahoitettu</string>
+    <string name="catallax_task_status_in_progress">Käynnissä</string>
+    <string name="catallax_task_status_submitted">Lähetetty</string>
+    <string name="catallax_task_status_concluded">Päättynyt</string>
+    <string name="catallax_task_status_open">Avoin</string>
 </resources>

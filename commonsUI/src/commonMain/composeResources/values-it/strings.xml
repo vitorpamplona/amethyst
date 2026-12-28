@@ -2134,7 +2134,6 @@
     <string name="gallery_type_modern">Moderno</string>
     <string name="geohash_exclusive">Post esclusivo per posizione</string>
     <string name="geohash_exclusive_explainer">Solo i follower della posizione lo vedranno. I tuoi follower generali non lo vedranno.</string>
-    <string name="goal_progress">%1$s finanziati su un obiettivo di %2$s sats</string>
     <string name="hash_verification_failed">Questo contenuto è cambiato. L'autore potrebbe non aver visto o approvato la modifica</string>
     <string name="hash_verification_info_title">Cosa significa questo?</string>
     <string name="hash_verification_passed">Questo contenuto è lo stesso da quando è stato pubblicato</string>
@@ -13205,4 +13204,15 @@
         <item quantity="other">Un sondaggio di gruppo si chiude entro %1$d giorni. Scegli un orario precedente.</item>
     </plurals>
     <string name="calendar_event_when_section">Quando</string>
+    <string name="goal_raised_progress">%1$s su %2$s sats raccolti (%3$s)</string>
+    <string name="catallax_task_requirements">Requisiti</string>
+    <string name="catallax_task_due">Scadenza %1$s</string>
+    <string name="catallax_task_arbiter">Arbitro</string>
+    <string name="catallax_task_crowdfunded">Crowdfunding</string>
+    <string name="catallax_task_status_proposed">Proposta</string>
+    <string name="catallax_task_status_funded">Finanziata</string>
+    <string name="catallax_task_status_in_progress">In corso</string>
+    <string name="catallax_task_status_submitted">Consegnata</string>
+    <string name="catallax_task_status_concluded">Conclusa</string>
+    <string name="catallax_task_status_open">Aperta</string>
 </resources>

@@ -2171,7 +2171,6 @@
     <string name="gallery_type_classic">Klasik</string>
     <string name="geohash_exclusive">Yalnızca Konuma Özel Gönderi</string>
     <string name="geohash_exclusive_explainer">Yalnızca konumu takip edenler görecektir. Genel takipçileriniz görmeyecektir.</string>
-    <string name="goal_progress">%2$s sats hedefinin %1$s'i finanse edildi</string>
     <string name="h">s</string>
     <string name="hash_verification_failed">Bu içerik değişti. Yazar değişikliği görmemiş veya onaylamamış olabilir</string>
     <string name="hash_verification_info_title">Bu ne anlama geliyor?</string>
@@ -13193,4 +13192,15 @@
         <item quantity="other">Grup anketi en geç %1$d gün içinde kapanır. Daha erken bir zaman seçin.</item>
     </plurals>
     <string name="calendar_event_when_section">Ne zaman</string>
+    <string name="goal_raised_progress">%2$s sats hedefin %1$s kadarı toplandı (%3$s)</string>
+    <string name="catallax_task_requirements">Gereksinimler</string>
+    <string name="catallax_task_due">Son tarih %1$s</string>
+    <string name="catallax_task_arbiter">Hakem</string>
+    <string name="catallax_task_crowdfunded">Kitle fonlaması</string>
+    <string name="catallax_task_status_proposed">Önerildi</string>
+    <string name="catallax_task_status_funded">Fonlandı</string>
+    <string name="catallax_task_status_in_progress">Devam ediyor</string>
+    <string name="catallax_task_status_submitted">Teslim edildi</string>
+    <string name="catallax_task_status_concluded">Tamamlandı</string>
+    <string name="catallax_task_status_open">Açık</string>
 </resources>
