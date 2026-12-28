@@ -147,4 +147,11 @@ class CashuUnsavedKeyChangeTest {
             assertFailsWith<IllegalStateException> { state.deleteWallet() }
             assertEquals(oldKey, state.exportP2pkPrivkeyHex())
         }
+
+    /** The saved wallet has no relay to fall back on here, so a start that misses it never shows one. */
+    @Test
+    fun theSavedWalletIsThereOnEveryStart() =
+        repeat(300) {
+            CashuUnsavedKeyChangeTest().withWallet { state -> assertEquals(listOf(mint), state.mints.value) }
+        }
 }

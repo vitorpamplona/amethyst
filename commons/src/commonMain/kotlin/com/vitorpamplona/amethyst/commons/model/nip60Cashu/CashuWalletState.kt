@@ -92,6 +92,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -477,26 +478,6 @@ class CashuWalletState(
         started = true
         this.publish = publish
 
-        // Restore previously-seen wallet / nutzap-info events from the
-        // on-disk backup (sibling of `backupContactList`, `backupNIP65RelayList`,
-        // etc. in AccountSettings). Pushing them into LocalCache means the
-        // wallet screen renders the user's existing wallet immediately on
-        // launch, before any relay round-trip — important since kind:17375
-        // is replaceable and relays may be slow or unreachable. The events
-        // we just consumed will flow through `cache.live.newEventBundles`
-        // and be re-indexed by `applyEvents()` like any other arrival.
-        @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
-        scope.launch(Dispatchers.IO) {
-            settings.backupCashuWallet?.let {
-                Log.d("CashuWallet") { "Restoring cached kind:17375 from settings (id=${it.id.take(8)})" }
-                LocalCache.justConsumeMyOwnEvent(it)
-            }
-            settings.backupNutzapInfo?.let {
-                Log.d("CashuWallet") { "Restoring cached kind:10019 from settings (id=${it.id.take(8)})" }
-                LocalCache.justConsumeMyOwnEvent(it)
-            }
-        }
-
         // Show the "discovering" state until either a wallet event lands
         // (set inside applyEvents()) or the timeout below fires. Without
         // this the UI would render the empty-wallet CTA the moment the
@@ -510,19 +491,6 @@ class CashuWalletState(
                     kotlinx.coroutines.delay(DISCOVERY_TIMEOUT_MS)
                     _discovering.value = false
                 }
-        }
-
-        // Backfill from cache once. Stale-proof healing is deferred
-        // until the user actually sends/zaps ([scrubLocallyStaleProofs]
-        // is called inline from [sendNutzap] / [sendAsToken]) — running
-        // it here races against kind:7375 events that arrive from
-        // relays after start() returns, so the sweep would find
-        // _tokenEntries empty and no-op.
-        scope.launch(Dispatchers.IO) {
-            val initial = scanCacheForOwnEvents()
-            applyEvents(initial)
-            recomputePending()
-            triggerAutoRedeem()
         }
 
         // Keep the wallet subscription in sync with the relay sets it reads
@@ -546,7 +514,10 @@ class CashuWalletState(
         // pubkey + the NIP-60/61 kinds we care about gets indexed.
         jobs +=
             scope.launch(Dispatchers.IO) {
-                cache.live.newEventBundles.collect { notes ->
+                // Restored only once this listens: the stream replays nothing, so a backup that
+                // reached the cache after the scan and before the collector was never shown.
+                val bundles = cache.live.newEventBundles.onSubscription { scope.launch(Dispatchers.IO) { restoreAndScan() } }
+                bundles.collect { notes ->
                     val all = notes.mapNotNull { it.event }
 
                     // Process our own NIP-09 deletions inline rather than
@@ -615,6 +586,30 @@ class CashuWalletState(
                     if (proofBackfillDone) settleCounters()
                 }
             }
+    }
+
+    /**
+     * Puts the wallet and nutzap-info events of the on-disk backup (sibling of `backupContactList`,
+     * `backupNIP65RelayList`, etc. in AccountSettings) into the cache, then indexes what the cache
+     * holds. The wallet screen then renders the user's wallet on launch, before any relay round-trip:
+     * kind:17375 is replaceable and relays may be slow or unreachable.
+     *
+     * Stale-proof healing is deferred until the user actually sends/zaps ([scrubLocallyStaleProofs] is
+     * called inline from [sendNutzap] / [sendAsToken]): here it would race against kind:7375 events
+     * that arrive from relays after start() returns, find _tokenEntries empty and no-op.
+     */
+    private suspend fun restoreAndScan() {
+        settings.backupCashuWallet?.let {
+            Log.d("CashuWallet") { "Restoring cached kind:17375 from settings (id=${it.id.take(8)})" }
+            LocalCache.justConsumeMyOwnEvent(it)
+        }
+        settings.backupNutzapInfo?.let {
+            Log.d("CashuWallet") { "Restoring cached kind:10019 from settings (id=${it.id.take(8)})" }
+            LocalCache.justConsumeMyOwnEvent(it)
+        }
+        applyEvents(scanCacheForOwnEvents())
+        recomputePending()
+        triggerAutoRedeem()
     }
 
     /**
