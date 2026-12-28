@@ -18,47 +18,34 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.commons.ui.note.creators.expiration
+package com.vitorpamplona.amethyst.commons.ui.note.creators.zapsplits
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
-import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.add_expiration_date
-import com.vitorpamplona.amethyst.commons.resources.remove_expiration_date
-import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
-import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.resources.zap_split_explainer
+import com.vitorpamplona.amethyst.commons.resources.zap_split_title
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
+/** The zap split option's card: who the zaps on this post go to, and in what share. */
 @Composable
-fun ExpirationDateButton(
-    isActive: Boolean,
-    onClick: () -> Unit,
+fun ZapSplitOptionCard(
+    model: IZapField,
+    accountViewModel: AccountViewModel,
+    onRemove: () -> Unit,
 ) {
-    HoverTooltip(stringRes(if (isActive) Res.string.remove_expiration_date else Res.string.add_expiration_date)) {
-        IconButton(
-            onClick = { onClick() },
-        ) {
-            if (!isActive) {
-                Icon(
-                    symbol = MaterialSymbols.Timer,
-                    contentDescription = stringRes(Res.string.add_expiration_date),
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onBackground,
-                )
-            } else {
-                Icon(
-                    symbol = MaterialSymbols.TimerOff,
-                    contentDescription = stringRes(Res.string.remove_expiration_date),
-                    modifier = Modifier.size(20.dp),
-                    tint = Color(0xFFFF6600),
-                )
-            }
-        }
+    ComposerOptionCard(
+        icon = { ZapSplitIcon(modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer) },
+        title = stringRes(Res.string.zap_split_title),
+        summary = zapSplitSummary(model, accountViewModel),
+        info = stringRes(Res.string.zap_split_explainer),
+        onRemove = onRemove,
+    ) {
+        ZapSplitTiles(model, accountViewModel)
     }
 }

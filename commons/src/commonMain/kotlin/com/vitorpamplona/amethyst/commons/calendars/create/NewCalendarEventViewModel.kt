@@ -20,10 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.calendars.create
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.vitorpamplona.amethyst.commons.calendars.actions.CalendarTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.composer.IExpiration
 import com.vitorpamplona.amethyst.commons.model.nip52Calendar.parseIsoDateToUnixSeconds
 import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
 import com.vitorpamplona.amethyst.commons.search.calendar.SearchDate
@@ -33,20 +39,18 @@ import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
 import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
+import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarningReason
+import com.vitorpamplona.quartz.nip36SensitiveContent.isSensitive
+import com.vitorpamplona.quartz.nip40Expiration.expiration
 import com.vitorpamplona.quartz.nip52Calendar.appt.day.CalendarDateSlotEvent
 import com.vitorpamplona.quartz.nip52Calendar.appt.time.CalendarTimeSlotEvent
-import com.vitorpamplona.quartz.nip52Calendar.appt.day.image as dayImage
-import com.vitorpamplona.quartz.nip52Calendar.appt.day.locations as dayLocations
-import com.vitorpamplona.quartz.nip52Calendar.appt.day.participants as dayParticipants
-import com.vitorpamplona.quartz.nip52Calendar.appt.day.summary as daySummary
-import com.vitorpamplona.quartz.nip52Calendar.appt.time.image as timeImage
-import com.vitorpamplona.quartz.nip52Calendar.appt.time.locations as timeLocations
-import com.vitorpamplona.quartz.nip52Calendar.appt.time.participants as timeParticipants
-import com.vitorpamplona.quartz.nip52Calendar.appt.time.summary as timeSummary
+import com.vitorpamplona.quartz.utils.TimeUtils
 
-class NewCalendarEventViewModel : ViewModel() {
+class NewCalendarEventViewModel :
+    ViewModel(),
+    IExpiration {
     private lateinit var account: Account
 
     val isAllDay = mutableStateOf(false)
@@ -64,7 +68,18 @@ class NewCalendarEventViewModel : ViewModel() {
     val isUploadingImage = mutableStateOf(false)
 
     /** Participant pubkeys to embed as `p` tags on the published event. */
-    val participants = androidx.compose.runtime.mutableStateListOf<String>()
+    val participants = mutableStateListOf<String>()
+
+    /** Content warning (NIP-36): on, readers see [contentWarningDescription] before the appointment opens. */
+    var wantsToMarkAsSensitive by mutableStateOf(false)
+    var contentWarningDescription by mutableStateOf("")
+
+    /**
+     * Expiration (NIP-40): on, relays drop the appointment at [expirationDate]. Not the
+     * appointment's own end ([endSeconds]): an event can end tonight and stay listed.
+     */
+    var wantsExpirationDate by mutableStateOf(false)
+    override var expirationDate by mutableLongStateOf(TimeUtils.oneDayAhead())
 
     /**
      * When non-null, [publish] preserves this d-tag and kind so the broadcast replaces an
@@ -128,7 +143,33 @@ class NewCalendarEventViewModel : ViewModel() {
                 participants.addAll(existing.participants().map { it.pubKey })
             }
         }
+        loadOptions(existing)
     }
+
+    /** An edit keeps the appointment's content warning and expiration unless the user turns them off. */
+    private fun loadOptions(existing: Event) {
+        if (existing.isSensitive()) {
+            wantsToMarkAsSensitive = true
+            contentWarningDescription = existing.contentWarningReason().orEmpty()
+        }
+        existing.expiration()?.let {
+            wantsExpirationDate = true
+            expirationDate = it
+        }
+    }
+
+    fun toggleMarkAsSensitive() {
+        wantsToMarkAsSensitive = !wantsToMarkAsSensitive
+    }
+
+    fun toggleExpirationDate() {
+        wantsExpirationDate = !wantsExpirationDate
+        if (wantsExpirationDate) {
+            expirationDate = defaultExpiration(TimeUtils.now(), startSeconds.value, endSeconds.value)
+        }
+    }
+
+    fun activeOptionCount(): Int = listOf(wantsToMarkAsSensitive, wantsExpirationDate).count { it }
 
     fun isValid(): Boolean = title.value.isNotBlank() && startSeconds.value > 0L
 
@@ -188,84 +229,54 @@ class NewCalendarEventViewModel : ViewModel() {
                     .split(',', '\n', ' ')
                     .map { it.trim().trimStart('#') }
                     .filter { it.isNotBlank() }
-            val parsedSummary = summary.value.trim().takeIf { it.isNotBlank() }
-            val parsedImage = imageUrl.value.trim().takeIf { it.isNotBlank() }
-            val parsedLocation = location.value.trim().takeIf { it.isNotBlank() }
-            val parsedParticipants = participants.map { PTag(it) }
-            val tzId = LocalClock.zoneId()
+            val details =
+                CalendarTemplates.AppointmentDetails(
+                    title = title.value,
+                    summary = summary.value,
+                    location = location.value,
+                    image = imageUrl.value,
+                    hashtags = parsedHashtags,
+                    participants = participants.map { PTag(it) },
+                    contentWarning = if (wantsToMarkAsSensitive) contentWarningDescription else null,
+                    expiration = if (wantsExpirationDate) expirationDate else null,
+                )
             val targetDTag = editAddress?.dTag
 
-            if (isAllDay.value) {
-                account.signAndComputeBroadcast(
-                    if (targetDTag != null) {
-                        CalendarDateSlotEvent.build(
-                            title = title.value.trim(),
-                            start = toIsoDate(startSeconds.value),
-                            end = endSeconds.value.takeIf { it > 0L }?.let { toIsoDate(it) },
-                            content = parsedSummary.orEmpty(),
-                            dTag = targetDTag,
-                        ) {
-                            parsedSummary?.let { daySummary(it) }
-                            parsedImage?.let { dayImage(it) }
-                            parsedLocation?.let { dayLocations(listOf(it)) }
-                            if (parsedHashtags.isNotEmpty()) hashtags(parsedHashtags)
-                            if (parsedParticipants.isNotEmpty()) dayParticipants(parsedParticipants)
-                        }
-                    } else {
-                        CalendarDateSlotEvent.build(
-                            title = title.value.trim(),
-                            start = toIsoDate(startSeconds.value),
-                            end = endSeconds.value.takeIf { it > 0L }?.let { toIsoDate(it) },
-                            content = parsedSummary.orEmpty(),
-                        ) {
-                            parsedSummary?.let { daySummary(it) }
-                            parsedImage?.let { dayImage(it) }
-                            parsedLocation?.let { dayLocations(listOf(it)) }
-                            if (parsedHashtags.isNotEmpty()) hashtags(parsedHashtags)
-                            if (parsedParticipants.isNotEmpty()) dayParticipants(parsedParticipants)
-                        }
-                    },
-                )
-            } else {
-                account.signAndComputeBroadcast(
-                    if (targetDTag != null) {
-                        CalendarTimeSlotEvent.build(
-                            title = title.value.trim(),
-                            start = startSeconds.value,
-                            end = endSeconds.value.takeIf { it > 0L },
-                            startTzId = tzId,
-                            endTzId = tzId,
-                            content = parsedSummary.orEmpty(),
-                            dTag = targetDTag,
-                        ) {
-                            parsedSummary?.let { timeSummary(it) }
-                            parsedImage?.let { timeImage(it) }
-                            parsedLocation?.let { timeLocations(listOf(it)) }
-                            if (parsedHashtags.isNotEmpty()) hashtags(parsedHashtags)
-                            if (parsedParticipants.isNotEmpty()) timeParticipants(parsedParticipants)
-                        }
-                    } else {
-                        CalendarTimeSlotEvent.build(
-                            title = title.value.trim(),
-                            start = startSeconds.value,
-                            end = endSeconds.value.takeIf { it > 0L },
-                            startTzId = tzId,
-                            endTzId = tzId,
-                            content = parsedSummary.orEmpty(),
-                        ) {
-                            parsedSummary?.let { timeSummary(it) }
-                            parsedImage?.let { timeImage(it) }
-                            parsedLocation?.let { timeLocations(listOf(it)) }
-                            if (parsedHashtags.isNotEmpty()) hashtags(parsedHashtags)
-                            if (parsedParticipants.isNotEmpty()) timeParticipants(parsedParticipants)
-                        }
-                    },
-                )
-            }
+            account.signAndComputeBroadcast(
+                if (isAllDay.value) {
+                    CalendarTemplates.dayAppointment(
+                        details = details,
+                        startDate = toIsoDate(startSeconds.value),
+                        endDate = endSeconds.value.takeIf { it > 0L }?.let { toIsoDate(it) },
+                        dTag = targetDTag,
+                    )
+                } else {
+                    CalendarTemplates.timeAppointment(
+                        details = details,
+                        start = startSeconds.value,
+                        end = endSeconds.value.takeIf { it > 0L },
+                        tzId = LocalClock.zoneId(),
+                        dTag = targetDTag,
+                    )
+                },
+            )
             return true
         } finally {
             isPublishing.value = false
         }
+    }
+
+    companion object {
+        /**
+         * Where expiration starts when turned on: a day after the appointment ends (or starts, with
+         * no end), so relays don't drop it before it happens, and never sooner than a day from [now].
+         * 0 is an unset [start] or [end].
+         */
+        fun defaultExpiration(
+            now: Long,
+            start: Long,
+            end: Long,
+        ): Long = maxOf(now, start, end) + TimeUtils.ONE_DAY
     }
 }
 

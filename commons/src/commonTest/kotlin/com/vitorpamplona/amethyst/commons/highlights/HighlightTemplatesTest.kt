@@ -57,4 +57,19 @@ class HighlightTemplatesTest {
         assertTrue(template.tags.none { it[0] == "comment" })
         assertTrue(template.tags.any { it[0] == "r" && it[1] == "https://site.example/page" })
     }
+
+    @Test
+    fun aHighlightCarriesItsContentWarningAndExpiration() {
+        val template =
+            HighlightTemplates.highlight(
+                HighlightTemplates.Source(quote = "q", url = "https://site.example/page"),
+                contentWarning = "spoiler",
+                expiration = 1_900_000_000L,
+            )!!
+        assertTrue(template.tags.any { it[0] == "content-warning" && it[1] == "spoiler" })
+        assertTrue(template.tags.any { it[0] == "expiration" && it[1] == "1900000000" })
+
+        val plain = HighlightTemplates.highlight(HighlightTemplates.Source(quote = "q"))!!
+        assertTrue(plain.tags.none { it[0] == "content-warning" || it[0] == "expiration" })
+    }
 }

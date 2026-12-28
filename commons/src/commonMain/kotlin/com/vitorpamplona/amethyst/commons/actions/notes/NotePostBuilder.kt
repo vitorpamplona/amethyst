@@ -50,6 +50,7 @@ import com.vitorpamplona.quartz.nip10Notes.tags.MarkedETag
 import com.vitorpamplona.quartz.nip10Notes.tags.markedETags
 import com.vitorpamplona.quartz.nip10Notes.tags.notify
 import com.vitorpamplona.quartz.nip10Notes.tags.prepareETagsAsReplyTo
+import com.vitorpamplona.quartz.nip14Subject.SubjectTag
 import com.vitorpamplona.quartz.nip14Subject.subject
 import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
@@ -245,6 +246,9 @@ class NotePostBuilder(
                 quotes(pollQuotes(tagger, tagged))
                 hashtags(findHashtags(tagger.message))
 
+                // Quartz's subject() builder takes only text notes; the tag itself fits any kind.
+                options.subject?.takeIf { it.isNotBlank() }?.let { addUnique(SubjectTag.assemble(it)) }
+
                 options.geohash?.let { geohash(it) }
                 options.zapRaiser?.let { zapraiser(it) }
                 options.zapSplits?.let { zapSplits(it) }
@@ -267,6 +271,9 @@ class NotePostBuilder(
                 pTags(pollMentions(tagger, tagged).map { it.toPTag() })
                 quotes(pollQuotes(tagger, tagged))
                 hashtags(findHashtags(tagger.message))
+
+                // Quartz's subject() builder takes only text notes; the tag itself fits any kind.
+                options.subject?.takeIf { it.isNotBlank() }?.let { addUnique(SubjectTag.assemble(it)) }
 
                 options.geohash?.let { geohash(it) }
                 options.zapRaiser?.let { zapraiser(it) }

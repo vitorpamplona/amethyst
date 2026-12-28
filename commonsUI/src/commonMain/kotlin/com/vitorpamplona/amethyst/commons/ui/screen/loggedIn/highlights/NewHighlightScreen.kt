@@ -49,6 +49,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,6 +67,9 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.ShowEmojiSuggestionList
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.composer_option_expiration
+import com.vitorpamplona.amethyst.commons.resources.composer_options_section_reach
+import com.vitorpamplona.amethyst.commons.resources.content_warning
 import com.vitorpamplona.amethyst.commons.resources.new_highlight_note_label
 import com.vitorpamplona.amethyst.commons.resources.new_highlight_note_placeholder
 import com.vitorpamplona.amethyst.commons.resources.new_highlight_passage_placeholder
@@ -78,8 +83,16 @@ import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.PostingTopBar
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
+import com.vitorpamplona.amethyst.commons.ui.note.creators.contentWarning.ContentWarningOptionCard
 import com.vitorpamplona.amethyst.commons.ui.note.creators.emojiSuggestions.WatchAndLoadMyEmojiList
+import com.vitorpamplona.amethyst.commons.ui.note.creators.expiration.ExpirationOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptions
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsSection
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.MessageField
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerToolbar
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerToolsFormStartPadding
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.composerBody
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
 import com.vitorpamplona.amethyst.commons.ui.note.types.ReplyRenderType
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -153,7 +166,7 @@ fun NewHighlightScreen(
             Column(
                 modifier =
                     Modifier
-                        .weight(1f)
+                        .then(composerBody())
                         .fillMaxWidth()
                         .keyboardVerticalScroll(rememberScrollState())
                         .padding(horizontal = 20.dp, vertical = 16.dp),
@@ -196,6 +209,9 @@ fun NewHighlightScreen(
                         requestFocus = false,
                     )
                 }
+
+                // Every option that is on, as a card under the note: set it up there, × turns it off.
+                HighlightOptionCards(postViewModel)
             }
 
             postViewModel.userSuggestions?.let {
@@ -215,6 +231,52 @@ fun NewHighlightScreen(
                     modifier = SuggestionListDefaultHeightPage,
                 )
             }
+
+            ComposerToolbar(startPadding = ComposerToolsFormStartPadding) { _ ->
+                HighlightOptionsButton(postViewModel)
+            }
+        }
+    }
+}
+
+/** The highlight's options (content warning, expiration), one tap away in the options sheet. */
+@Composable
+private fun HighlightOptionsButton(postViewModel: NewHighlightPostViewModel) {
+    ComposerOptions(activeCount = postViewModel.activeOptionCount()) {
+        ComposerOptionsSection(stringRes(Res.string.composer_options_section_reach)) {
+            ComposerOptionTile(
+                label = stringRes(Res.string.content_warning),
+                icon = MaterialSymbols.VisibilityOff,
+                active = postViewModel.wantsToMarkAsSensitive,
+                onToggle = { postViewModel.toggleMarkAsSensitive() },
+            )
+            ComposerOptionTile(
+                label = stringRes(Res.string.composer_option_expiration),
+                icon = MaterialSymbols.Timer,
+                active = postViewModel.wantsExpirationDate,
+                onToggle = { postViewModel.toggleExpirationDate() },
+            )
+        }
+    }
+}
+
+@Composable
+private fun HighlightOptionCards(postViewModel: NewHighlightPostViewModel) {
+    if (postViewModel.activeOptionCount() == 0) return
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (postViewModel.wantsToMarkAsSensitive) {
+            ContentWarningOptionCard(
+                description = postViewModel.contentWarningDescription,
+                onDescriptionChange = { postViewModel.contentWarningDescription = it },
+                onRemove = { postViewModel.toggleMarkAsSensitive() },
+            )
+        }
+
+        if (postViewModel.wantsExpirationDate) {
+            ExpirationOptionCard(postViewModel, onRemove = { postViewModel.toggleExpirationDate() })
         }
     }
 }

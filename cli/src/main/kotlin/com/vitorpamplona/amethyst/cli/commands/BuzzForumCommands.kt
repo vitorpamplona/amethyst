@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.buzz.actions.ForumPostTemplates
 import com.vitorpamplona.quartz.buzz.forum.ForumCommentEvent
 import com.vitorpamplona.quartz.buzz.forum.ForumPostEvent
 import com.vitorpamplona.quartz.buzz.forum.ForumVoteEvent
@@ -92,7 +93,7 @@ object BuzzForumCommands {
         val usage = "buzz forum post RELAY GID <text>"
         val args = Args(rest)
         val text = args.positionalOrNull(2)?.takeIf { it.isNotBlank() } ?: return Output.error("bad_args", usage)
-        return publishScoped(dataDir, args, usage) { _, groupId -> ForumPostEvent.build(groupId, text.trim()) }
+        return publishScoped(dataDir, args, usage) { _, groupId -> ForumPostTemplates.forumPost(groupId, text)!! }
     }
 
     private suspend fun comment(

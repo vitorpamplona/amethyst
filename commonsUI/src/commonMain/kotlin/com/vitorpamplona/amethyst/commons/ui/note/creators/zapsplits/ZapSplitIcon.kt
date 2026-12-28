@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,29 +37,9 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.zap_split_title
 import com.vitorpamplona.amethyst.commons.resources.zaps
-import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
-import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.BitcoinOrange
 import com.vitorpamplona.amethyst.commons.ui.theme.Size20Modifier
-
-@Composable
-fun ForwardZapToButton(
-    isActive: Boolean,
-    onClick: () -> Unit,
-) {
-    HoverTooltip(stringRes(Res.string.zap_split_title)) {
-        IconButton(
-            onClick = { onClick() },
-        ) {
-            if (!isActive) {
-                ZapSplitIcon(tint = MaterialTheme.colorScheme.onBackground)
-            } else {
-                ZapSplitIcon(tint = BitcoinOrange)
-            }
-        }
-    }
-}
 
 @Composable
 fun ZapSplitIcon(

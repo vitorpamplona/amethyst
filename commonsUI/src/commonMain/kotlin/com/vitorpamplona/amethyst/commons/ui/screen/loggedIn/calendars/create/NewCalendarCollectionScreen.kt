@@ -20,10 +20,15 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.create
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -64,28 +69,26 @@ import com.vitorpamplona.amethyst.commons.resources.danger_zone
 import com.vitorpamplona.amethyst.commons.resources.edit_calendar_collection
 import com.vitorpamplona.amethyst.commons.resources.new_calendar_collection
 import com.vitorpamplona.amethyst.commons.resources.save
-import com.vitorpamplona.amethyst.commons.ui.components.FormCard
-import com.vitorpamplona.amethyst.commons.ui.components.FormCheckboxRow
-import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
-import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
-import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
-import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
-import com.vitorpamplona.amethyst.commons.ui.components.FormSection
-import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenPadding
 import com.vitorpamplona.amethyst.commons.ui.components.formDangerButtonColors
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ActionTopBar
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerHelpText
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerSwitchTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileShape
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.formatLongDate
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 /**
- * Creates or edits a kind-31924 calendar: a name and a description up top, then the user's own
- * events as a card of checkbox rows (tap the whole row to include one), and, when editing, a
- * danger section with the delete button.
+ * Creates or edits a kind-31924 calendar: a card for its name and one for its description, then
+ * a card of the user's own events as switch tiles (tap a tile to include one), and, when editing,
+ * a danger card with the delete button.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -121,43 +124,60 @@ fun NewCalendarCollectionScreen(
                     .consumeWindowInsets(pad)
                     .imePaddingSafe(),
         ) {
-            FormScreenColumn {
-                FormSection {
-                    // The title is required; say so in red only once the user has been in the field,
-                    // not on a form they have just opened.
-                    var titleTouched by rememberSaveable { mutableStateOf(false) }
-                    val invalid = !vm.isValid()
-                    LabeledField(
-                        label = Res.string.calendar_collection_title,
-                        helper = if (invalid) stringRes(Res.string.calendar_collection_invalid) else null,
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .keyboardVerticalScroll(rememberScrollState())
+                        .padding(FormScreenPadding),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                // The title is required; say so in red only once the user has been in the field,
+                // not on a form they have just opened.
+                var titleTouched by rememberSaveable { mutableStateOf(false) }
+                val invalid = !vm.isValid()
+                val titleLabel = stringRes(Res.string.calendar_collection_title)
+                ComposerOptionCard(icon = MaterialSymbols.Edit, title = titleLabel) {
+                    ComposerTextTile(
+                        value = vm.title.value,
+                        onValueChange = {
+                            titleTouched = true
+                            vm.title.value = it
+                        },
+                        placeholder = titleLabel,
                         isError = invalid && titleTouched,
-                    ) {
-                        FormProseField(
-                            value = vm.title.value,
-                            onValueChange = {
-                                titleTouched = true
-                                vm.title.value = it
-                            },
-                            minLines = 1,
-                            maxLines = 1,
-                            isError = invalid && titleTouched,
-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                        )
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    )
+                    if (invalid) {
+                        val message = stringRes(Res.string.calendar_collection_invalid)
+                        if (titleTouched) {
+                            Text(
+                                text = message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(horizontal = 4.dp),
+                            )
+                        } else {
+                            ComposerHelpText(message)
+                        }
                     }
+                }
 
-                    LabeledField(Res.string.calendar_collection_description) {
-                        FormProseField(
-                            value = vm.description.value,
-                            onValueChange = { vm.description.value = it },
-                            minLines = 4,
-                        )
-                    }
+                val descriptionLabel = stringRes(Res.string.calendar_collection_description)
+                ComposerOptionCard(icon = MaterialSymbols.Description, title = descriptionLabel) {
+                    ComposerTextTile(
+                        value = vm.description.value,
+                        onValueChange = { vm.description.value = it },
+                        placeholder = descriptionLabel,
+                        minLines = 4,
+                        maxLines = 8,
+                    )
                 }
 
                 AppointmentPickerSection(vm)
 
                 if (vm.isEditing) {
-                    FormSection(title = stringRes(Res.string.danger_zone), isDanger = true) {
+                    ComposerOptionCard(icon = MaterialSymbols.Warning, title = stringRes(Res.string.danger_zone)) {
                         DeleteCalendarButton(vm = vm, onDeleted = { nav.popBack() }, accountViewModel = accountViewModel)
                     }
                 }
@@ -176,7 +196,8 @@ private fun DeleteCalendarButton(
 
     Button(
         onClick = { confirming = true },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        shape = ComposerTileShape,
         colors = formDangerButtonColors(),
     ) {
         Icon(MaterialSymbols.Delete, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
@@ -216,24 +237,19 @@ private fun AppointmentPickerSection(vm: NewCalendarCollectionViewModel) {
     val available by vm.availableAppointments
     val selectedCount = vm.selectedAddresses.size
 
-    FormSection(title = stringRes(Res.string.calendar_collection_events_section, selectedCount)) {
+    ComposerOptionCard(
+        icon = MaterialSymbols.EventAvailable,
+        title = stringRes(Res.string.calendar_collection_events_section, selectedCount),
+    ) {
         if (available.isEmpty()) {
-            Text(
-                text = stringRes(Res.string.calendar_collection_no_events_yet),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.grayText,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
+            ComposerHelpText(stringRes(Res.string.calendar_collection_no_events_yet))
         } else {
-            FormCard {
-                available.forEachIndexed { index, summary ->
-                    if (index > 0) FormDivider(FormDividerIconIndent)
-                    AppointmentPickerRow(
-                        summary = summary,
-                        isSelected = vm.selectedAddresses.contains(summary.address),
-                        onToggle = { vm.toggle(summary.address) },
-                    )
-                }
+            available.forEach { summary ->
+                AppointmentPickerRow(
+                    summary = summary,
+                    isSelected = vm.selectedAddresses.contains(summary.address),
+                    onToggle = { vm.toggle(summary.address) },
+                )
             }
         }
     }
@@ -258,11 +274,11 @@ private fun AppointmentPickerRow(
             }
         }
 
-    FormCheckboxRow(
+    ComposerSwitchTile(
         title = summary.title.ifBlank { stringRes(Res.string.calendar_untitled) },
         subtitle = whenLabel,
         icon = MaterialSymbols.CalendarMonth,
         checked = isSelected,
-        onCheckedChange = { onToggle() },
+        onChange = { onToggle() },
     )
 }

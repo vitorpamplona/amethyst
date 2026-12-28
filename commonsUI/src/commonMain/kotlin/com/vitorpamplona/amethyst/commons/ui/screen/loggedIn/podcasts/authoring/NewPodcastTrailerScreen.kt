@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.composer_section_details
 import com.vitorpamplona.amethyst.commons.resources.podcast_episode_audio_picked
 import com.vitorpamplona.amethyst.commons.resources.podcast_episode_audio_url_placeholder
 import com.vitorpamplona.amethyst.commons.resources.podcast_episode_season_label
@@ -51,15 +52,14 @@ import com.vitorpamplona.amethyst.commons.resources.podcast_trailer_url_label
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.DocumentSelectSingle
-import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
-import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
-import com.vitorpamplona.amethyst.commons.ui.components.FormSection
-import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
-import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.PublishingTopBar
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerFormColumn
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerLabeledTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.PickedMediaFileCard
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.UploadInProgressBanner
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.UploadPlaceholder
@@ -109,7 +109,7 @@ fun NewPodcastTrailerScreen(
                     .consumeWindowInsets(pad)
                     .imePaddingSafe(),
         ) {
-            FormScreenColumn {
+            ComposerFormColumn {
                 if (isBusy) UploadInProgressBanner(Res.string.podcast_publishing_banner)
 
                 val pickedName = vm.pickedName.value
@@ -132,34 +132,34 @@ fun NewPodcastTrailerScreen(
                     )
                 }
 
-                FormSection {
-                    LabeledField(Res.string.podcast_episode_title_label) {
-                        FormProseField(
+                ComposerOptionCard(icon = MaterialSymbols.Podcasts, title = stringRes(Res.string.composer_section_details)) {
+                    ComposerLabeledTile(stringRes(Res.string.podcast_episode_title_label), isError = vm.title.value.isBlank()) {
+                        ComposerTextTile(
                             value = vm.title.value,
                             onValueChange = { vm.title.value = it },
                             placeholder = stringRes(Res.string.podcast_trailer_title_placeholder),
-                            minLines = 1,
-                            maxLines = 1,
                             isError = vm.title.value.isBlank(),
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
                         )
                     }
 
-                    LabeledField(Res.string.podcast_trailer_url_label) {
-                        FormTextField(
+                    ComposerLabeledTile(stringRes(Res.string.podcast_trailer_url_label)) {
+                        ComposerTextTile(
                             value = vm.url.value,
                             onValueChange = { vm.url.value = it },
                             placeholder = stringRes(Res.string.podcast_episode_audio_url_placeholder),
+                            prose = false,
                             leadingIcon = MaterialSymbols.Link,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
                         )
                     }
 
-                    LabeledField(Res.string.podcast_episode_season_label) {
-                        FormTextField(
+                    ComposerLabeledTile(stringRes(Res.string.podcast_episode_season_label)) {
+                        ComposerTextTile(
                             value = vm.season.value,
                             onValueChange = { input -> vm.season.value = input.filter { it.isDigit() } },
                             placeholder = "1",
+                            prose = false,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                         )
                     }

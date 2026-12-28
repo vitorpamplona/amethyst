@@ -183,7 +183,7 @@ class OffscreenHost(
             "/key" -> {
                 val key = query["name"]?.let { DeviceKey.named(it) } ?: return reply(exchange, 400, "name")
                 val code = AWT_KEYS[key] ?: return reply(exchange, 400, "a desktop window has no ${key.name.lowercase()} key")
-                onUi { pressKey(code, if (key in CTRL_KEYS) AwtKeyEvent.CTRL_DOWN_MASK else 0) }
+                onUi { pressKey(code, if (key in CTRL_KEYS) SHORTCUT_MASK else 0) }
                 reply(exchange, 200, "ok")
             }
 
@@ -206,8 +206,9 @@ class OffscreenHost(
         modifiers: Int,
     ) {
         val ctrl = modifiers and AwtKeyEvent.CTRL_DOWN_MASK != 0
-        send(code, KeyEventType.KeyDown, 0, ctrl, AwtKeyEvent.KEY_PRESSED, AwtKeyEvent.CHAR_UNDEFINED, modifiers)
-        send(code, KeyEventType.KeyUp, 0, ctrl, AwtKeyEvent.KEY_RELEASED, AwtKeyEvent.CHAR_UNDEFINED, modifiers)
+        val meta = modifiers and AwtKeyEvent.META_DOWN_MASK != 0
+        send(code, KeyEventType.KeyDown, 0, ctrl, AwtKeyEvent.KEY_PRESSED, AwtKeyEvent.CHAR_UNDEFINED, modifiers, meta)
+        send(code, KeyEventType.KeyUp, 0, ctrl, AwtKeyEvent.KEY_RELEASED, AwtKeyEvent.CHAR_UNDEFINED, modifiers, meta)
     }
 
     /**
@@ -231,9 +232,10 @@ class OffscreenHost(
         awtId: Int,
         awtChar: Char,
         awtModifiers: Int,
+        meta: Boolean = false,
     ) {
         val native = AwtKeyEvent(source, awtId, System.currentTimeMillis(), awtModifiers, code, awtChar)
-        scene.sendKeyEvent(KeyEvent(Key(code, AwtKeyEvent.KEY_LOCATION_STANDARD), type, codePoint, isCtrlPressed = ctrl, nativeEvent = native))
+        scene.sendKeyEvent(KeyEvent(Key(code, AwtKeyEvent.KEY_LOCATION_STANDARD), type, codePoint, isCtrlPressed = ctrl, isMetaPressed = meta, nativeEvent = native))
     }
 
     /** Runs [block] on the UI thread, where the scene lives, and waits for it. */
@@ -285,5 +287,8 @@ class OffscreenHost(
 
         /** The ones pressed with Ctrl. */
         val CTRL_KEYS = setOf(DeviceKey.COPY, DeviceKey.CUT, DeviceKey.PASTE)
+
+        /** The shortcut modifier the window's text fields listen for: Cmd on macOS, Ctrl elsewhere. */
+        val SHORTCUT_MASK = if (PlatformInfo.host == Platform.MACOS) AwtKeyEvent.META_DOWN_MASK else AwtKeyEvent.CTRL_DOWN_MASK
     }
 }
