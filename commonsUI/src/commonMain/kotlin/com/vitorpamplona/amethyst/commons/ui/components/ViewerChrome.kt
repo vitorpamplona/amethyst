@@ -98,8 +98,8 @@ private const val CONTROLS_AUTO_HIDE_DELAY_MS = 2000L
  * sleeping -- a timer left over from an earlier show would otherwise wipe controls the user tapped
  * back up in the meantime.
  *
- * A playing video is the exception: its player hides the same state again after the last touch
- * (`AutoHideControls` in `RenderVideoPlayer`). Both only ever hide, so the earlier one wins.
+ * A video is the exception: its player hides this same state after the last touch, every time
+ * (`AutoHideControls` in `RenderVideoPlayer`), so a viewer leaves this unarmed over one.
  */
 @Composable
 fun rememberViewerControlsVisibility(
