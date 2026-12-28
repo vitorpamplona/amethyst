@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,6 +52,8 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.service.uploads.MultiOrchestrator
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.ShowImageUploadGallery
 import com.vitorpamplona.amethyst.commons.ui.components.FormImageTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileShape
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.composerTileColor
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import org.jetbrains.compose.resources.StringResource
@@ -166,7 +167,7 @@ private fun ExistingCoverPreview(
 }
 
 /**
- * Shared upload-placeholder card. The cover pickers use a 1:1 aspect ratio (square upload tile);
+ * Shared upload-placeholder tile, filled like the composer kit's tiles. The cover pickers use a 1:1 aspect ratio (square upload tile);
  * the audio picker leaves [aspectRatio] null so the row hugs the icon + text content.
  */
 @Composable
@@ -181,11 +182,9 @@ fun UploadPlaceholder(
     val baseModifier =
         Modifier
             .fillMaxWidth()
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outline,
-                shape = RoundedCornerShape(12.dp),
-            ).let { if (enabled) it.clickable(onClick = onClick) else it }
+            .clip(ComposerTileShape)
+            .background(composerTileColor())
+            .let { if (enabled) it.clickable(onClick = onClick) else it }
             .padding(24.dp)
 
     val finalModifier =
@@ -205,7 +204,7 @@ fun UploadPlaceholder(
             Box(modifier = Modifier.height(12.dp))
             Text(
                 text = stringRes(ctaRes),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
             )

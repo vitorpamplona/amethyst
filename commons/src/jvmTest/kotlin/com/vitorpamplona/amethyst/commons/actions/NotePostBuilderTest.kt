@@ -20,17 +20,22 @@
  */
 package com.vitorpamplona.amethyst.commons.actions
 
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePoll
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePollOption
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostBuilder
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
 import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.model.nipCDSlashCommands.SlashCommandTarget
+import com.vitorpamplona.quartz.experimental.zapPolls.ZapPollEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip14Subject.subject
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.hTag
+import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.client
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -84,5 +89,24 @@ class NotePostBuilderTest {
             sameAsBuilt(amethystThread, TextNoteEvent.KIND, private = true)
             sameAsBuilt(author.sign(TextNoteEvent.build("in a group") { hTag("room") }), TextNoteEvent.KIND)
             assertEquals(TextNoteEvent.KIND, SlashCommandTarget.ofPost(null).kind)
+        }
+
+    /** The composer shows the Subject row while a poll is on, so both poll kinds carry it. */
+    @Test
+    fun aPollKeepsItsSubject() =
+        runBlocking<Unit> {
+            val builder = NotePostBuilder(EventCache())
+            val options = listOf(NotePollOption("0", "Purple"), NotePollOption("1", "Green"))
+
+            val choice = assertNotNull(builder.build(NotePostOptions(message = "Which color?", subject = "Colors", poll = NotePoll.Choice(options, null, emptyList()))))
+            assertEquals(PollEvent.KIND, choice.kind)
+            assertEquals("Colors", choice.tags.subject())
+
+            val zap = assertNotNull(builder.build(NotePostOptions(message = "Which color?", subject = "Colors", poll = NotePoll.Zap(options, null))))
+            assertEquals(ZapPollEvent.KIND, zap.kind)
+            assertEquals("Colors", zap.tags.subject())
+
+            val blank = assertNotNull(builder.build(NotePostOptions(message = "Which color?", subject = " ", poll = NotePoll.Choice(options, null, emptyList()))))
+            assertEquals(null, blank.tags.subject())
         }
 }

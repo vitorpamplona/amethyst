@@ -20,18 +20,17 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -54,6 +53,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.resources.composer_section_details
 import com.vitorpamplona.amethyst.commons.resources.edit_music_track
 import com.vitorpamplona.amethyst.commons.resources.media_seconds_suffix
 import com.vitorpamplona.amethyst.commons.resources.music_track_album_label
@@ -78,18 +78,18 @@ import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDial
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.DocumentSelectSingle
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.GallerySelectSingle
-import com.vitorpamplona.amethyst.commons.ui.components.FormCard
-import com.vitorpamplona.amethyst.commons.ui.components.FormControlRow
-import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
-import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
-import com.vitorpamplona.amethyst.commons.ui.components.FormSection
-import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
-import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ActionTopBar
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerActionTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerFormColumn
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerLabeledTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileShape
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.composerTileColor
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -172,7 +172,7 @@ fun NewMusicTrackScreen(
                     .consumeWindowInsets(pad)
                     .imePaddingSafe(),
         ) {
-            FormScreenColumn {
+            ComposerFormColumn {
                 // Inline send banner — only shown while the upload+publish is in flight. Both
                 // the cover and the audio remain visible in their tiles for the whole operation
                 // (so the user doesn't think one phase is done while the other is still running),
@@ -200,55 +200,59 @@ fun NewMusicTrackScreen(
                 // source of truth for both. When editing an existing track the ViewModel still
                 // threads the previous `image` / `url` through to MusicTrackEvent.edit, so we
                 // don't drop them on save when the user keeps the existing files.
-                FormSection {
-                    LabeledField(Res.string.music_track_title_label) {
-                        FormProseField(
+                ComposerOptionCard(icon = MaterialSymbols.MusicNote, title = stringRes(Res.string.composer_section_details)) {
+                    ComposerLabeledTile(stringRes(Res.string.music_track_title_label), isError = vm.title.value.isBlank()) {
+                        ComposerTextTile(
                             value = vm.title.value,
                             onValueChange = { vm.title.value = it },
                             placeholder = stringRes(Res.string.music_track_title_placeholder),
-                            minLines = 1,
-                            maxLines = 1,
                             isError = vm.title.value.isBlank(),
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
                         )
                     }
 
-                    LabeledField(Res.string.music_track_artist_label) {
-                        FormTextField(
+                    ComposerLabeledTile(stringRes(Res.string.music_track_artist_label), isError = vm.artist.value.isBlank()) {
+                        ComposerTextTile(
                             value = vm.artist.value,
                             onValueChange = { vm.artist.value = it },
                             placeholder = stringRes(Res.string.music_track_artist_placeholder),
+                            prose = false,
                             leadingIcon = MaterialSymbols.Person,
                             isError = vm.artist.value.isBlank(),
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
                         )
                     }
 
-                    LabeledField(Res.string.music_track_album_label) {
-                        FormTextField(
+                    ComposerLabeledTile(stringRes(Res.string.music_track_album_label)) {
+                        ComposerTextTile(
                             value = vm.album.value,
                             onValueChange = { vm.album.value = it },
+                            placeholder = "",
+                            prose = false,
                             leadingIcon = MaterialSymbols.Collections,
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
                         )
                     }
 
-                    LabeledField(Res.string.workout_duration) {
-                        FormTextField(
+                    ComposerLabeledTile(stringRes(Res.string.workout_duration)) {
+                        ComposerTextTile(
                             value = vm.durationSeconds.value,
                             onValueChange = { input -> vm.durationSeconds.value = input.filter { it.isDigit() } },
                             placeholder = "215",
+                            prose = false,
                             leadingIcon = MaterialSymbols.Timer,
                             suffix = stringRes(Res.string.media_seconds_suffix),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
                         )
                     }
 
-                    LabeledField(Res.string.music_track_description_label) {
-                        FormProseField(
+                    ComposerLabeledTile(stringRes(Res.string.music_track_description_label)) {
+                        ComposerTextTile(
                             value = vm.description.value,
                             onValueChange = { vm.description.value = it },
+                            placeholder = "",
                             minLines = 4,
+                            maxLines = 8,
                         )
                     }
                 }
@@ -293,8 +297,8 @@ private fun AudioFilePicker(
 }
 
 /**
- * A picked audio (or video) file waiting to upload, in the form look: a tonal card with a music
- * tile, the file [name] over its [status], and a cancel button. Tapping the card picks another file.
+ * A picked audio (or video) file waiting to upload, as a composer tile: a music icon, its
+ * [status] over the file [name], and a cancel button. Tapping the tile picks another file.
  * Shared by the music track and podcast episode / trailer composers.
  */
 @Composable
@@ -305,31 +309,31 @@ internal fun PickedMediaFileCard(
     onClear: () -> Unit,
     enabled: Boolean,
 ) {
-    FormCard {
-        FormControlRow(
-            title = name,
-            subtitle = status,
-            icon = MaterialSymbols.MusicNote,
-            modifier = if (enabled) Modifier.clickable(onClick = onPick) else Modifier,
-        ) {
+    ComposerActionTile(
+        label = status,
+        value = name,
+        icon = MaterialSymbols.MusicNote,
+        onClick = onPick,
+        enabled = enabled,
+        trailing = {
             if (enabled) {
                 TextButton(onClick = onClear) { Text(stringRes(Res.string.cancel)) }
             }
-        }
-    }
+        },
+    )
 }
 
-/** A full-width outlined button in the error color, for a composer's delete action. */
+/** A full-width filled tile in the error colour, for a composer's delete action. */
 @Composable
 internal fun DeleteOutlinedButton(
     text: String,
     onClick: () -> Unit,
 ) {
-    OutlinedButton(
+    Button(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        shape = ComposerTileShape,
+        colors = ButtonDefaults.buttonColors(containerColor = composerTileColor(), contentColor = MaterialTheme.colorScheme.error),
     ) {
         Icon(symbol = MaterialSymbols.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
         Text(text = text, modifier = Modifier.padding(start = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)

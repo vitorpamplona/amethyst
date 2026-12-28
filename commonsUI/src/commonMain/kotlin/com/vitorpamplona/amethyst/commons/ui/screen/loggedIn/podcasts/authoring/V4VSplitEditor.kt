@@ -24,14 +24,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,13 +58,17 @@ import com.vitorpamplona.amethyst.commons.resources.podcast_value_type_lnaddress
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_type_node
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_user_no_lnaddress
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_weight
-import com.vitorpamplona.amethyst.commons.ui.components.FormCard
-import com.vitorpamplona.amethyst.commons.ui.components.FormSection
-import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.note.BaseUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerActionTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerChoiceRow
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerChoiceTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerLabeledTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerSwitchTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileSpacing
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserSuggestionState
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -78,11 +78,11 @@ import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 /**
- * Editor for a Podcasting-2.0 value-for-value split, as a form section. Recipients are added the
+ * Editor for a Podcasting-2.0 value-for-value split, as a composer section card. Recipients are added the
  * Amethyst-native way — search for a Nostr user and they're rendered with avatar + name, their
  * lightning address resolved automatically — with a manual "add address" fallback for raw lightning
- * addresses or node keysend destinations. Each recipient is a tonal card showing its live share of
- * incoming sats as a percentage of the total weight. Drives a [V4VSplitEditorState]; the owning
+ * addresses or node keysend destinations. Each recipient shows its live share of incoming sats as
+ * a percentage of the total weight over its tiles. Drives a [V4VSplitEditorState]; the owning
  * composer reads [V4VSplitEditorState.toPodcastValue].
  */
 @Composable
@@ -95,9 +95,10 @@ fun V4VSplitEditor(
         remember { UserSuggestionState(accountViewModel.account, accountViewModel.nip05ClientBuilder()) }
     var search by remember { mutableStateOf("") }
 
-    FormSection(
+    ComposerOptionCard(
+        icon = MaterialSymbols.Bolt,
         title = stringRes(Res.string.podcast_value_for_value),
-        subtitle = if (state.recipients.isEmpty()) stringRes(Res.string.podcast_value_editor_hint) else null,
+        summary = if (state.recipients.isEmpty()) stringRes(Res.string.podcast_value_editor_hint) else null,
     ) {
         state.recipients.forEach { draft ->
             if (draft.user.value != null) {
@@ -108,43 +109,43 @@ fun V4VSplitEditor(
         }
 
         // Search a Nostr user to add (resolves their lightning address). The main path.
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FormTextField(
-                value = search,
-                onValueChange = { newValue ->
-                    search = newValue
-                    if (newValue.length > 2) userSuggestions.processCurrentWord(newValue) else userSuggestions.reset()
+        ComposerTextTile(
+            value = search,
+            onValueChange = { newValue ->
+                search = newValue
+                if (newValue.length > 2) userSuggestions.processCurrentWord(newValue) else userSuggestions.reset()
+            },
+            placeholder = stringRes(Res.string.podcast_value_search_user_hint),
+            prose = false,
+            leadingIcon = MaterialSymbols.PersonAdd,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+        )
+
+        if (search.length > 2) {
+            ShowUserSuggestionList(
+                userSuggestions = userSuggestions,
+                onSelect = { user ->
+                    val added = state.addUser(user)
+                    if (!added) {
+                        accountViewModel.toastManager.toast(
+                            Res.string.podcast_value_for_value,
+                            Res.string.podcast_value_user_no_lnaddress,
+                        )
+                    }
+                    search = ""
+                    userSuggestions.reset()
                 },
-                placeholder = stringRes(Res.string.podcast_value_search_user_hint),
-                leadingIcon = MaterialSymbols.PersonAdd,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+                accountViewModel = accountViewModel,
+                modifier = SuggestionListDefaultHeightPage,
             )
-
-            if (search.length > 2) {
-                ShowUserSuggestionList(
-                    userSuggestions = userSuggestions,
-                    onSelect = { user ->
-                        val added = state.addUser(user)
-                        if (!added) {
-                            accountViewModel.toastManager.toast(
-                                Res.string.podcast_value_for_value,
-                                Res.string.podcast_value_user_no_lnaddress,
-                            )
-                        }
-                        search = ""
-                        userSuggestions.reset()
-                    },
-                    accountViewModel = accountViewModel,
-                    modifier = SuggestionListDefaultHeightPage,
-                )
-            }
-
-            // Fallback for raw destinations (a node pubkey for keysend, or a non-Nostr lightning address).
-            TextButton(onClick = { state.addManual() }) {
-                Icon(symbol = MaterialSymbols.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(text = stringRes(Res.string.podcast_value_add_address), modifier = Modifier.padding(start = 6.dp))
-            }
         }
+
+        // Fallback for raw destinations (a node pubkey for keysend, or a non-Nostr lightning address).
+        ComposerActionTile(
+            label = stringRes(Res.string.podcast_value_add_address),
+            icon = MaterialSymbols.Add,
+            onClick = { state.addManual() },
+        )
     }
 }
 
@@ -160,7 +161,10 @@ private fun sharePercent(
     return weight to percent
 }
 
-/** A recipient's tonal card: [header] (who), then its share, a remove button and the weight / fee row. */
+/**
+ * A recipient in the card: [header] (who), its share and a remove button, then its tiles ([body],
+ * the weight and the fee).
+ */
 @Composable
 private fun RecipientCard(
     draft: RecipientDraft,
@@ -170,33 +174,26 @@ private fun RecipientCard(
     body: @Composable () -> Unit = {},
 ) {
     val (weight, percent) = sharePercent(draft, total)
-    FormCard {
-        Column(
-            modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                header()
-                Text(
-                    text = stringRes(Res.string.podcast_value_split_percent, percent),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
+    Column(verticalArrangement = Arrangement.spacedBy(ComposerTileSpacing)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            header()
+            Text(
+                text = stringRes(Res.string.podcast_value_split_percent, percent),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            IconButton(onClick = onRemove) {
+                Icon(
+                    symbol = MaterialSymbols.Delete,
+                    contentDescription = stringRes(Res.string.podcast_value_remove_recipient),
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.error,
                 )
-                IconButton(onClick = onRemove) {
-                    Icon(
-                        symbol = MaterialSymbols.Delete,
-                        contentDescription = stringRes(Res.string.podcast_value_remove_recipient),
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-            Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                body()
-                WeightAndFeeRow(draft, weight)
             }
         }
+        body()
+        WeightAndFeeRow(draft, weight)
     }
 }
 
@@ -233,25 +230,26 @@ private fun ManualRecipientCard(
 
     RecipientCard(draft, total, onRemove, header = {
         // Lightning address vs node keysend: the type picks which address the field below takes.
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
+        ComposerChoiceRow(Modifier.weight(1f)) {
+            ComposerChoiceTile(
+                title = stringRes(Res.string.podcast_value_type_lnaddress),
                 selected = !isNode,
                 onClick = { draft.isNode.value = false },
-                label = { Text(stringRes(Res.string.podcast_value_type_lnaddress)) },
-                shape = RoundedCornerShape(50),
+                modifier = Modifier.weight(1f),
             )
-            FilterChip(
+            ComposerChoiceTile(
+                title = stringRes(Res.string.podcast_value_type_node),
                 selected = isNode,
                 onClick = { draft.isNode.value = true },
-                label = { Text(stringRes(Res.string.podcast_value_type_node)) },
-                shape = RoundedCornerShape(50),
+                modifier = Modifier.weight(1f),
             )
         }
     }) {
-        FormTextField(
+        ComposerTextTile(
             value = draft.address.value,
             onValueChange = { draft.address.value = it },
             placeholder = stringRes(if (isNode) Res.string.podcast_value_node_pubkey_hint else Res.string.podcast_value_lnaddress_hint),
+            prose = false,
             leadingIcon = if (isNode) MaterialSymbols.Dns else MaterialSymbols.Bolt,
             isError = draft.address.value.isBlank(),
             keyboardOptions =
@@ -262,10 +260,11 @@ private fun ManualRecipientCard(
                 ),
         )
 
-        FormTextField(
+        ComposerTextTile(
             value = draft.name.value,
             onValueChange = { draft.name.value = it },
             placeholder = stringRes(Res.string.podcast_value_recipient_name),
+            prose = false,
             leadingIcon = MaterialSymbols.Person,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
         )
@@ -277,23 +276,23 @@ private fun WeightAndFeeRow(
     draft: RecipientDraft,
     weight: Int,
 ) {
-    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        LabeledField(Res.string.podcast_value_weight, modifier = Modifier.weight(1f)) {
-            FormTextField(
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(ComposerTileSpacing)) {
+        ComposerLabeledTile(stringRes(Res.string.podcast_value_weight), modifier = Modifier.weight(1f), isError = weight <= 0) {
+            ComposerTextTile(
                 value = draft.split.value,
                 onValueChange = { input -> draft.split.value = input.filter { it.isDigit() } },
                 placeholder = "50",
+                prose = false,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 isError = weight <= 0,
             )
         }
-        FilterChip(
-            selected = draft.fee.value,
-            onClick = { draft.fee.value = !draft.fee.value },
-            label = { Text(stringRes(Res.string.podcast_value_fee)) },
-            leadingIcon = if (draft.fee.value) ({ Icon(MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }) else null,
-            shape = RoundedCornerShape(50),
-            modifier = Modifier.padding(bottom = 12.dp),
+        ComposerSwitchTile(
+            title = stringRes(Res.string.podcast_value_fee),
+            subtitle = null,
+            checked = draft.fee.value,
+            onChange = { draft.fee.value = it },
+            modifier = Modifier.weight(1f),
         )
     }
 }

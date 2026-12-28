@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,11 +37,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.marmot.ui.MarmotRetentionChoice
-import com.vitorpamplona.amethyst.commons.marmot.ui.MarmotRetentionPicker
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.composer_section_details
 import com.vitorpamplona.amethyst.commons.resources.description
 import com.vitorpamplona.amethyst.commons.resources.form_optional
 import com.vitorpamplona.amethyst.commons.resources.marmot_create_group_footer
@@ -51,22 +50,29 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_failed_to_create_grou
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_name
 import com.vitorpamplona.amethyst.commons.resources.marmot_keypackage_relays_not_set_message
 import com.vitorpamplona.amethyst.commons.resources.marmot_keypackage_relays_not_set_title
+import com.vitorpamplona.amethyst.commons.resources.marmot_retention_1d
+import com.vitorpamplona.amethyst.commons.resources.marmot_retention_1h
+import com.vitorpamplona.amethyst.commons.resources.marmot_retention_1w
+import com.vitorpamplona.amethyst.commons.resources.marmot_retention_footer
+import com.vitorpamplona.amethyst.commons.resources.marmot_retention_off
+import com.vitorpamplona.amethyst.commons.resources.marmot_retention_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_skip_for_now
 import com.vitorpamplona.amethyst.commons.resources.marmot_use_outbox_relays
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
-import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
-import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
-import com.vitorpamplona.amethyst.commons.ui.components.FormSection
-import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
-import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberLongNotice
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.CreatingTopBar
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerChoiceRow
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerChoiceTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerFormColumn
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerHelpText
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerLabeledTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup.send.uploadMarmotGroupIcon
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.crypto.random.RandomInstance
@@ -161,9 +167,9 @@ fun CreateGroupScreen(
                     .imePaddingSafe(),
         ) {
             // The form is taller than the window once the IME is up, so `imePaddingSafe` alone
-            // just clips the retention picker and the footer off the bottom. FormScreenColumn
+            // just clips the retention picker and the footer off the bottom. ComposerFormColumn
             // scrolls, which is what makes them reachable while the keyboard covers half the screen.
-            FormScreenColumn {
+            ComposerFormColumn {
                 MarmotGroupIconEditor(
                     groupId = avatarSeed,
                     existingImage = null,
@@ -175,18 +181,20 @@ fun CreateGroupScreen(
                     onRemove = { pickedIcon = null },
                 )
 
-                FormSection {
-                    LabeledField(Res.string.marmot_group_name) {
-                        FormTextField(
+                ComposerOptionCard(icon = MaterialSymbols.Groups, title = stringRes(Res.string.composer_section_details)) {
+                    ComposerLabeledTile(stringRes(Res.string.marmot_group_name)) {
+                        ComposerTextTile(
                             value = groupName,
                             onValueChange = { groupName = it },
+                            placeholder = "",
+                            prose = false,
                             enabled = !isCreating,
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
                         )
                     }
 
-                    LabeledField(Res.string.description) {
-                        FormProseField(
+                    ComposerLabeledTile(stringRes(Res.string.description)) {
+                        ComposerTextTile(
                             value = groupDescription,
                             onValueChange = { groupDescription = it },
                             placeholder = stringRes(Res.string.form_optional),
@@ -197,20 +205,11 @@ fun CreateGroupScreen(
                     }
                 }
 
-                FormSection {
-                    MarmotRetentionPicker(
-                        selected = disappearing,
-                        onSelect = { disappearing = it },
-                        enabled = !isCreating,
-                    )
-
-                    Text(
-                        stringRes(Res.string.marmot_create_group_footer),
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.grayText,
-                    )
-                }
+                DisappearingMessagesCard(
+                    selected = disappearing,
+                    onSelect = { disappearing = it },
+                    enabled = !isCreating,
+                )
             }
         }
     }
@@ -256,3 +255,38 @@ private fun MissingKeyPackageRelayListDialog(
         },
     )
 }
+
+/**
+ * Disappearing messages (`0x8005`) as one-of-four choice tiles, then what the choice does and what
+ * creating the group does.
+ */
+@Composable
+private fun DisappearingMessagesCard(
+    selected: MarmotRetentionChoice,
+    onSelect: (MarmotRetentionChoice) -> Unit,
+    enabled: Boolean,
+) {
+    ComposerOptionCard(icon = MaterialSymbols.Timer, title = stringRes(Res.string.marmot_retention_title)) {
+        ComposerChoiceRow {
+            MarmotRetentionChoice.entries.forEach { choice ->
+                ComposerChoiceTile(
+                    title = stringRes(choice.label()),
+                    selected = choice == selected,
+                    onClick = { onSelect(choice) },
+                    enabled = enabled,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        ComposerHelpText(stringRes(Res.string.marmot_retention_footer))
+        ComposerHelpText(stringRes(Res.string.marmot_create_group_footer))
+    }
+}
+
+private fun MarmotRetentionChoice.label() =
+    when (this) {
+        MarmotRetentionChoice.OFF -> Res.string.marmot_retention_off
+        MarmotRetentionChoice.ONE_HOUR -> Res.string.marmot_retention_1h
+        MarmotRetentionChoice.ONE_DAY -> Res.string.marmot_retention_1d
+        MarmotRetentionChoice.ONE_WEEK -> Res.string.marmot_retention_1w
+    }

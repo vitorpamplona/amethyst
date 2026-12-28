@@ -117,15 +117,15 @@ fun CordnCalendarEventDialog(
                     Text(stringRes(Res.string.calendar_event_all_day), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                     Switch(checked = allDay, onCheckedChange = { allDay = it })
                 }
-                Text(stringRes(Res.string.calendar_event_start), style = MaterialTheme.typography.labelLarge)
                 CalendarDateTimePickerButton(
+                    label = stringRes(Res.string.calendar_event_start),
                     unixSeconds = start,
                     placeholder = stringRes(Res.string.calendar_event_pick_date),
                     includeTime = !allDay,
                     onChange = { start = it },
                 )
-                Text(stringRes(Res.string.calendar_event_end), style = MaterialTheme.typography.labelLarge)
                 CalendarDateTimePickerButton(
+                    label = stringRes(Res.string.calendar_event_end),
                     unixSeconds = end,
                     placeholder = stringRes(Res.string.calendar_event_pick_date),
                     includeTime = !allDay,

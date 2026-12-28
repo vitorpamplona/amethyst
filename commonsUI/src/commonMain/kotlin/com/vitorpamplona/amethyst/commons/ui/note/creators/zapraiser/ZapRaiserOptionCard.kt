@@ -18,38 +18,30 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.commons.ui.note.creators.scheduling
+package com.vitorpamplona.amethyst.commons.ui.note.creators.zapraiser
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.composer.IZapRaiser
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.schedule_post_button_add
-import com.vitorpamplona.amethyst.commons.resources.schedule_post_button_remove
-import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
-import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.resources.zapraiser
+import com.vitorpamplona.amethyst.commons.resources.zapraiser_explainer
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
+/** The zapraiser option's card: the amount this post is raising. */
 @Composable
-fun ScheduleAtButton(
-    isActive: Boolean,
-    onClick: () -> Unit,
+fun ZapRaiserOptionCard(
+    model: IZapRaiser,
+    onRemove: () -> Unit,
 ) {
-    HoverTooltip(stringRes(if (isActive) Res.string.schedule_post_button_remove else Res.string.schedule_post_button_add)) {
-        IconButton(onClick = onClick) {
-            Icon(
-                symbol = MaterialSymbols.Schedule,
-                contentDescription =
-                    stringRes(
-                        if (isActive) Res.string.schedule_post_button_remove else Res.string.schedule_post_button_add,
-                    ),
-                modifier = Modifier.size(20.dp),
-                tint = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
-            )
-        }
+    ComposerOptionCard(
+        icon = MaterialSymbols.Bolt,
+        title = stringRes(Res.string.zapraiser),
+        summary = zapRaiserSummary(model),
+        info = stringRes(Res.string.zapraiser_explainer),
+        onRemove = onRemove,
+    ) {
+        ZapRaiserTiles(model)
     }
 }

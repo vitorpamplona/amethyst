@@ -78,6 +78,7 @@ import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.client
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.CoroutineScope
@@ -101,6 +102,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -300,6 +302,25 @@ class ShortNoteTemplatePinTest {
             )
             // The poll names where its responses go: the account's outbox.
             assertTrue(tags.any { it.startsWith("[relay, ") }, tags.toString())
+        }
+
+    @Test
+    fun aPollTurnsOffPostOnceItsPickedClosingTimeGoesBy() =
+        runTest {
+            vm.load(replyingTo = null, quote = null, fork = null, version = null, draft = null)
+            vm.wantsPoll = true
+            vm.message.setTextAndPlaceCursorAtEnd("which one?")
+            vm.pollOptions.clear()
+            vm.pollOptions.add(PollOptionDraft("opt001", "first"))
+            vm.pollOptions.add(PollOptionDraft("opt002", "second"))
+            val closesAt = TimeUtils.now() + 3_600
+            vm.pollDeadline = PollDeadline.At(closesAt)
+            assertTrue(vm.canPost(), "an hour ahead is open")
+
+            // The poll card's clock ticks past it while the composer stays open.
+            vm.pollClockSec = closesAt
+            assertTrue(vm.isPollDeadlinePassed())
+            assertFalse(vm.canPost(), "Post turns off without the deadline being edited")
         }
 
     /** amy's `notes reply` (ReplyActions over the same cache) signs what the composer signs. */

@@ -21,91 +21,54 @@
 package com.vitorpamplona.amethyst.commons.ui.note.creators.contentWarning
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
-import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add_sensitive_content_description_placeholder
-import com.vitorpamplona.amethyst.commons.resources.add_sensitive_content_helper
-import com.vitorpamplona.amethyst.commons.resources.add_sensitive_content_label
-import com.vitorpamplona.amethyst.commons.resources.content_warning
-import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
-import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.resources.composer_content_warning_spoiler
+import com.vitorpamplona.amethyst.commons.resources.nudity
+import com.vitorpamplona.amethyst.commons.resources.violence
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerChoiceRow
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerChoiceTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileSpacing
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 
+/**
+ * The content warning option's tiles: a few common reasons to pick from, and the reason readers
+ * see before the post opens. No header: [ContentWarningOptionCard] gives it one.
+ */
 @Composable
 fun ContentSensitivityExplainer(
     description: String,
     onDescriptionChange: (String) -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Box(
-                Modifier
-                    .height(20.dp)
-                    .width(25.dp),
-            ) {
-                Icon(
-                    symbol = MaterialSymbols.VisibilityOff,
-                    contentDescription = stringRes(id = Res.string.content_warning),
-                    modifier =
-                        Modifier
-                            .size(18.dp)
-                            .align(Alignment.BottomStart),
-                    tint = Color.Red,
-                )
-                Icon(
-                    symbol = MaterialSymbols.Warning,
-                    contentDescription = stringRes(id = Res.string.content_warning),
-                    modifier =
-                        Modifier
-                            .size(10.dp)
-                            .align(Alignment.TopEnd),
-                    tint = Color.Yellow,
-                )
-            }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ComposerTileSpacing)) {
+        val reasons =
+            listOf(
+                stringRes(Res.string.nudity),
+                stringRes(Res.string.violence),
+                stringRes(Res.string.composer_content_warning_spoiler),
+            )
 
-            Column {
-                Text(
-                    text = stringRes(Res.string.add_sensitive_content_label),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = stringRes(Res.string.add_sensitive_content_helper),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.grayText,
+        ComposerChoiceRow {
+            reasons.forEach { reason ->
+                val selected = description.trim().equals(reason, ignoreCase = true)
+                ComposerChoiceTile(
+                    title = reason,
+                    selected = selected,
+                    onClick = { onDescriptionChange(if (selected) "" else reason) },
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
 
-        FormProseField(
+        ComposerTextTile(
             value = description,
             onValueChange = onDescriptionChange,
             placeholder = stringRes(Res.string.add_sensitive_content_description_placeholder),
-            minLines = 1,
-            maxLines = 1,
         )
     }
 }

@@ -166,12 +166,9 @@
     <string name="send_payment_onchain_fee">Tīkla maksa</string>
     <string name="lightning_tips">Lightning dzeramnaudas</string>
     <string name="note_to_receiver">Piezīme saņēmējam</string>
-    <string name="thank_you_so_much">Liels paldies!</string>
     <string name="amount_in_sats">Summa sats</string>
     <string name="send_sats">Sūtīt Sats</string>
-    <string name="secret_emoji_maker">Slepenais emodži veidotājs</string>
     <string name="secret_emoji_maker_explainer">Pievienot emodži ar slēptu ziņojumu ierakstam</string>
-    <string name="secret_note_to_receiver">Slepenā piezīme saņēmējam</string>
     <string name="secret_note_to_receiver_placeholder">Mans slēptais ziņojums</string>
     <string name="secret_visible_text">Redzamais prefikss</string>
     <string name="secret_add_to_text">Pievienot ierakstam</string>
@@ -317,7 +314,6 @@
     <string name="old_bookmarks_explainer">Jūsu vecās grāmatzīmes</string>
     <string name="migrate_bookmarks_button">Pārvietot visu uz jaunajām grāmatzīmēm</string>
     <string name="schedule_post">Ieplānot</string>
-    <string name="schedule_post_time_label">Ieplānotais laiks</string>
     <string name="schedule_post_helper">Ziņas publicējas aptuveni ~15 minūšu laikā no ieplānotā laika.</string>
     <string name="schedule_post_pick_time">Izvēlēties ieplānoto laiku</string>
     <string name="schedule_post_pick_label">Ieplānot uz…</string>
@@ -763,7 +759,6 @@
     <string name="max_hashtag_limit_title">Maks. hashtagus vienā ierakstā</string>
     <string name="max_hashtag_limit_explainer">Slēpj ierakstus ar vairāk hashtagiem nekā šis ierobežojums. Iestatiet 0, lai atspējotu</string>
     <string name="zapraiser_explainer">Pievieno mērķa sats summu šim ierakstam. Atbalstošie klienti var to rādīt kā progresa joslu, lai stimulētu ziedojumus</string>
-    <string name="zapraiser_target_amount_in_sats">Mērķa summa sats</string>
     <string name="sats_to_complete">Zapraiser pie %1$s. %2$s sats līdz mērķim</string>
     <string name="relay_event_count">Saglabātie notikumi</string>
     <string name="owner">Īpašnieks</string>
@@ -865,7 +860,6 @@
     <string name="nip05_checking">Pārbauda Nostr adresi</string>
     <string name="default_relays">Noklusējums</string>
     <string name="default_relays_longer">Atiestatīt uz noklusējumu</string>
-    <string name="geohash_title">Atklāt atrašanās vietu kā </string>
     <string name="geohash_explainer">Pievieno Geohash no jūsu atrašanās vietas ierakstam. Sabiedrība zinās, ka atrodaties 5 km (3 jūdžu) rādiusā no pašreizējās atrašanās vietas</string>
     <string name="hashtag_exclusive">Hashtagam ekskluzīvs ieraksts</string>
     <string name="external_url_scope">Komentēt vietni</string>
@@ -917,7 +911,6 @@
     <string name="error_dialog_button_ok">Labi</string>
     <string name="zap_split_title">Sadalīt un pārsūtīt Zaps</string>
     <string name="zap_split_explainer">Atbalstītie klienti sadalīs un pārsūtīs zaps šeit pievienotajiem lietotājiem, nevis jums</string>
-    <string name="zap_split_search_and_add_user">Meklēt un pievienot lietotāju</string>
     <string name="zap_split_search_and_add_user_placeholder">Lietotājvārds vai parādāmais vārds</string>
     <string name="paid">Apmaksāts</string>
     <string name="wallet_number">Maks %1$s</string>
@@ -1346,7 +1339,6 @@
     <string name="accessibility_play_username">Atskaņot lietotājvārdu ar skaņu</string>
     <string name="accessibility_pushpin">Piespraudne</string>
     <string name="accessibility_scan_qr_code">Skenēt QR kodu</string>
-    <string name="load_from_text">No ziņas</string>
     <string name="dvm_looking_for_app">Meklē lietojumprogrammu</string>
     <string name="dvm_waiting_status">Darbs pieprasīts, gaida atbildi</string>
     <string name="dvm_requesting_job">Pieprasa darbu no DVM</string>
@@ -1846,7 +1838,6 @@
     <string name="add_a_nip96_server">Pievienot NIP-96 serveri</string>
     <string name="add_client_tag_explainer">Ja iespējots, Amethyst pievieno NIP-89 klienta atzīmi jūsu publicētajiem notikumiem.</string>
     <string name="add_client_tag_title">Pievienot klienta atzīmi saviem notikumiem</string>
-    <string name="add_sensitive_content_label">Sensitīvs saturs</string>
     <string name="add_to_public_bookmarks">Pievienot publiskajām grāmatzīmēm</string>
     <string name="ai_writing_setting_description">Izmanto ierīcē esošu MI modeli, lai piedāvātu teksta labojumus un toņa izmaiņas.</string>
     <string name="ai_writing_setting_title">Piedāvāt teksta uzlabojumus</string>
@@ -4742,7 +4733,6 @@
     <string name="geocache_log_type_note">Piezīme</string>
     <string name="geocache_log_type_maintenance">Nepieciešama apkope</string>
     <string name="geocache_log_cache_label">Slēpnis</string>
-    <string name="geocache_log_your_log">Jūsu žurnāla ieraksts</string>
     <string name="geocache_log_placeholder">Kā gāja?</string>
     <string name="geocache_log_add_photo">Pievienot fotoattēlu</string>
     <string name="geocache_log_mission_answer">Jūsu atslēgas uzdevuma atbilde</string>
@@ -4886,7 +4876,6 @@
     <string name="bolt12_lightning_offer">BOLT12 piedāvājums</string>
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_cashu">Cashu</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="relay_url_not_valid">Nederīga relay adrese. Izmantojiet resursdatora nosaukumu vai IP adresi kvadrātiekavās (piemēram, [201:d0e:9ba5:8bbc::1]:8080).</string>
     <string name="my_awesome_name">Strauss Lieliskais</string>
     <string name="pinned_chat_no_messages_loaded">Nesenu ziņojumu nav ielādēts</string>
@@ -7836,17 +7825,12 @@
         <item quantity="one">%1$d balss ›</item>
         <item quantity="other">%1$d balsis ›</item>
     </plurals>
-    <string name="poll_remove">Noņemt aptauju</string>
-    <string name="poll_zap_votes">Balsot ar zap</string>
     <string name="poll_zap_votes_on">Katra balss ir zap, kura svars ir nosūtītie sats</string>
     <string name="poll_zap_votes_off">Bezmaksas balsis, katram cilvēkam viena</string>
     <string name="poll_pick_one">Katrs balsotājs izvēlas vienu atbildi</string>
     <string name="poll_pick_many">Katrs balsotājs var izvēlēties vairākas</string>
-    <string name="poll_zap_value_range">Balss summa</string>
     <string name="poll_zap_value_range_explainer">Ierobežojumi attur surogātpastu un neļauj vienam lielam zap sūtītājam noteikt visu. Atstājiet tukšu, lai pieņemtu jebkuru summu.</string>
     <string name="poll_zap_value_range_invalid">Minimums ir lielāks par maksimumu.</string>
-    <string name="poll_zap_value_any">Jebkura</string>
-    <string name="poll_deadline_custom">Pielāgots</string>
     <string name="poll_deadline_passed">Šis laiks jau ir pagājis. Izvēlieties vēlāku.</string>
     <string name="publish">Publicēt</string>
     <string name="composer_pop_out">Atvērt atsevišķā logā</string>
@@ -13412,14 +13396,12 @@
     <string name="group_poll_options">Iespējas</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">Noņemt iespēju</string>
-    <string name="group_poll_multiple_answers">Vairākas atbildes</string>
     <string name="group_poll_pick_one">Katrs dalībnieks izvēlas vienu atbildi</string>
     <string name="group_poll_pick_many">Katrs dalībnieks var izvēlēties vairākas</string>
     <string name="group_poll_closes_at">Slēgs %1$s</string>
     <string name="group_poll_stays_open">Paliek atvērta balsošanai</string>
     <string name="group_poll_duplicate_option">Divas iespējas ir vienādas.</string>
     <string name="group_poll_invalid_text">Šis teksts ir pārāk garš vai satur rakstzīmes, ko aptauja nevar parādīt.</string>
-    <string name="group_poll_has_deadline">Slēgt pēc</string>
     <string name="group_poll_no_deadline">Nekad</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="zero">%1$d stundām</item>
@@ -13436,4 +13418,54 @@
     <string name="relay_auth_prompt_always">Pieteikties visos relay</string>
     <string name="relay_auth_prompt_only_this">Tikai šis relay</string>
     <string name="relay_auth_prompt_all_accounts">Visi konti</string>
+    <string name="composer_options">Opcijas</string>
+    <string name="composer_options_title">Ieraksta opcijas</string>
+    <plurals name="composer_options_active">
+        <item quantity="zero">%1$d ieslēgtas</item>
+        <item quantity="one">%1$d ieslēgta</item>
+        <item quantity="other">%1$d ieslēgtas</item>
+    </plurals>
+    <string name="composer_options_section_zaps">Zaps</string>
+    <string name="composer_options_section_reach">Sasniedzamība un redzamība</string>
+    <string name="composer_options_section_extras">Papildu</string>
+    <string name="composer_option_zap_split">Zap sadalīšana</string>
+    <string name="composer_option_expiration">Beidzas</string>
+    <string name="composer_option_secret_emoji">Slepenā emodži</string>
+    <string name="composer_option_invoice">Rēķins</string>
+    <string name="composer_option_pow">Darba pierādījums</string>
+    <string name="zap_split_you">Tu</string>
+    <string name="zap_split_keep_share">Paturēt daļu sev</string>
+    <string name="zap_split_keep_share_subtitle">Izslēgts: katrs zap aiziet uzskaitītajām personām</string>
+    <string name="zap_split_add_mentioned">Pievienot visus tekstā pieminētos</string>
+    <string name="zap_split_summary_empty">Pievieno, kam aiziet zapi</string>
+    <string name="zap_split_summary_you">Tu %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="zero">Tu %1$s · vēl %2$d citi</item>
+        <item quantity="one">Tu %1$s · vēl %2$d cits</item>
+        <item quantity="other">Tu %1$s · vēl %2$d citi</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="zero">Viss %1$d personām</item>
+        <item quantity="one">Viss %1$d personai</item>
+        <item quantity="other">Viss %1$d personām</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">Mērķis: %1$s sat</string>
+    <string name="invoice_summary_to">Samaksāts uz %1$s</string>
+    <string name="invoice_create_and_add">Izveidot un pievienot rēķinu</string>
+    <string name="composer_content_warning_spoiler">Spoileris</string>
+    <string name="poll_composer_info">Ieraksta teksts ir jautājums. Balsotāji izvēlas no zemāk esošajām opcijām.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="zero">%1$d opcijas</item>
+        <item quantity="one">%1$d opcija</item>
+        <item quantity="other">%1$d opcijas</item>
+    </plurals>
+    <string name="secret_emoji_summary">Paslēpts aiz %1$s</string>
+    <string name="composer_section_details">Informācija</string>
+    <string name="composer_section_sharing">Kopīgošana</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="zero">Grupas aptauja tiek slēgta %1$d dienu laikā. Izvēlieties agrāku laiku.</item>
+        <item quantity="one">Grupas aptauja tiek slēgta %1$d dienas laikā. Izvēlieties agrāku laiku.</item>
+        <item quantity="other">Grupas aptauja tiek slēgta %1$d dienu laikā. Izvēlieties agrāku laiku.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Kad</string>
 </resources>

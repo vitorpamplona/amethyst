@@ -146,12 +146,9 @@
     <string name="send_payment_onchain_fee">網路手續費</string>
     <string name="lightning_tips">閃電小費</string>
     <string name="note_to_receiver">聰給收款方的留言</string>
-    <string name="thank_you_so_much">非常感謝！</string>
     <string name="amount_in_sats">聰數量</string>
     <string name="send_sats">發送聰</string>
-    <string name="secret_emoji_maker">秘密表情符號製作器</string>
     <string name="secret_emoji_maker_explainer">在貼文中加入含有隱藏訊息的表情符號</string>
-    <string name="secret_note_to_receiver">給收件人的秘密備註</string>
     <string name="secret_note_to_receiver_placeholder">我的隱藏訊息</string>
     <string name="secret_visible_text">可見前綴</string>
     <string name="secret_add_to_text">加入貼文</string>
@@ -293,7 +290,6 @@
     <string name="old_bookmarks_explainer">您的舊書籤</string>
     <string name="migrate_bookmarks_button">全部移至新書籤</string>
     <string name="schedule_post">排程</string>
-    <string name="schedule_post_time_label">排程時間</string>
     <string name="schedule_post_helper">貼文將在排程時間的 ~15 分鐘內發布。</string>
     <string name="schedule_post_pick_time">選擇排程時間</string>
     <string name="schedule_post_pick_label">排程至…</string>
@@ -733,7 +729,6 @@
     <string name="max_hashtag_limit_title">每篇貼文的最大主題標籤數</string>
     <string name="max_hashtag_limit_explainer">隱藏主題標籤數超過此限制的貼文。設為 0 可停用此功能</string>
     <string name="zapraiser_explainer">為這個帖子添加目標聰金額。支持的客戶端可以將此顯示為獎勵捐贈的進度條</string>
-    <string name="zapraiser_target_amount_in_sats">目標聰金額</string>
     <string name="sats_to_complete">Zapraiser 位於 %1$s。距離目標%2$s聰</string>
     <string name="relay_event_count">已儲存的事件數</string>
     <string name="owner">機主</string>
@@ -832,7 +827,6 @@
     <string name="nip05_checking">正在檢查 Nostr 地址</string>
     <string name="default_relays">默認</string>
     <string name="default_relays_longer">重置為預設值</string>
-    <string name="geohash_title">將位置顯示為 </string>
     <string name="geohash_explainer">將你所在位置的地理位置添加到帖子。公眾會知道你在當前位置的5公里之內（3英里）</string>
     <string name="hashtag_exclusive">主題標籤專屬貼文</string>
     <string name="external_url_scope">在網站上留言</string>
@@ -884,7 +878,6 @@
     <string name="error_dialog_button_ok">確定</string>
     <string name="zap_split_title">拆分及轉發打閃</string>
     <string name="zap_split_explainer">支持的客戶端將會把打閃拆分及轉發到在這裡添加的用戶，而不是你的</string>
-    <string name="zap_split_search_and_add_user">搜索並添加用戶</string>
     <string name="zap_split_search_and_add_user_placeholder">用戶名或顯示名</string>
     <string name="paid">已支付</string>
     <string name="wallet_number">錢包：%1$s</string>
@@ -1308,7 +1301,6 @@
     <string name="accessibility_play_username">作爲音頻播放用戶名</string>
     <string name="accessibility_pushpin">圖釘</string>
     <string name="accessibility_scan_qr_code">掃描二維碼</string>
-    <string name="load_from_text">來自消息</string>
     <string name="dvm_looking_for_app">正在查找應用程式</string>
     <string name="dvm_waiting_status">數據作業已申請，正在等待回覆</string>
     <string name="dvm_requesting_job">正在向 DVM 申請數據作業</string>
@@ -1770,7 +1762,6 @@
     <string name="add_a_nip96_server">添加 NIP-96 服務器</string>
     <string name="add_client_tag_explainer">啟用後，Amethyst 會在您發布的事件中附加 NIP-89 客戶端標籤。</string>
     <string name="add_client_tag_title">在我的事件中新增客戶端標籤</string>
-    <string name="add_sensitive_content_label">敏感內容</string>
     <string name="add_to_public_bookmarks">添加到公開書籤</string>
     <string name="ai_writing_setting_description">使用裝置上的 AI 模型提出文字修正和語氣變更建議。</string>
     <string name="ai_writing_setting_title">建議文字改進</string>
@@ -4397,7 +4388,6 @@
     <string name="geocache_log_type_note">筆記</string>
     <string name="geocache_log_type_maintenance">需要維護</string>
     <string name="geocache_log_cache_label">藏寶點</string>
-    <string name="geocache_log_your_log">你的記錄</string>
     <string name="geocache_log_placeholder">過程如何？</string>
     <string name="geocache_log_add_photo">新增照片</string>
     <string name="geocache_log_mission_answer">你的 Key Quest 答案</string>
@@ -4537,7 +4527,6 @@
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_clink">CLINK Offer</string>
     <string name="send_payment_method_cashu">Cashu</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="relay_url_not_valid">不是有效的中繼地址。請使用主機名，或用方括號括起的 IP 地址（例如 [201:d0e:9ba5:8bbc::1]:8080）。</string>
     <string name="my_awesome_name">鴕鳥超人</string>
     <string name="pinned_chat_no_messages_loaded">未載入最近的訊息</string>
@@ -7256,17 +7245,12 @@
     <plurals name="poll_results_vote_count_link">
         <item quantity="other">%1$d 票 ›</item>
     </plurals>
-    <string name="poll_remove">移除投票</string>
-    <string name="poll_zap_votes">用 zap 投票</string>
     <string name="poll_zap_votes_on">每一票都是一次 zap，按傳送的 sats 加權</string>
     <string name="poll_zap_votes_off">免費投票，每人一票</string>
     <string name="poll_pick_one">每位投票者選擇一個答案</string>
     <string name="poll_pick_many">每位投票者可以選擇多個</string>
-    <string name="poll_zap_value_range">投票金額</string>
     <string name="poll_zap_value_range_explainer">限額可以阻擋濫發，並防止單一大額 zap 主導結果。留空則接受任何金額。</string>
     <string name="poll_zap_value_range_invalid">最小值高於最大值。</string>
-    <string name="poll_zap_value_any">任何金額</string>
-    <string name="poll_deadline_custom">自訂</string>
     <string name="poll_deadline_passed">該時間已經過去。請選擇更晚的時間。</string>
     <string name="publish">發佈</string>
     <string name="composer_pop_out">在單獨的視窗中打開</string>
@@ -12326,14 +12310,12 @@
     <string name="group_poll_options">選項</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">移除選項</string>
-    <string name="group_poll_multiple_answers">多選</string>
     <string name="group_poll_pick_one">每位成員選擇一個答案</string>
     <string name="group_poll_pick_many">每位成員可以選擇多個</string>
     <string name="group_poll_closes_at">截止於 %1$s</string>
     <string name="group_poll_stays_open">一直開放投票</string>
     <string name="group_poll_duplicate_option">有兩個選項內容相同。</string>
     <string name="group_poll_invalid_text">此文字過長，或包含投票無法顯示的字元。</string>
-    <string name="group_poll_has_deadline">截止時間</string>
     <string name="group_poll_no_deadline">永不</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="other">%1$d 小時</item>
@@ -12346,4 +12328,44 @@
     <string name="relay_auth_prompt_always">登入所有中繼</string>
     <string name="relay_auth_prompt_only_this">僅此中繼</string>
     <string name="relay_auth_prompt_all_accounts">所有帳戶</string>
+    <string name="composer_options">選項</string>
+    <string name="composer_options_title">貼文選項</string>
+    <plurals name="composer_options_active">
+        <item quantity="other">已開啟 %1$d 項</item>
+    </plurals>
+    <string name="composer_options_section_zaps">打閃</string>
+    <string name="composer_options_section_reach">觸及範圍與可見度</string>
+    <string name="composer_options_section_extras">更多</string>
+    <string name="composer_option_zap_split">打閃拆分</string>
+    <string name="composer_option_expiration">到期</string>
+    <string name="composer_option_secret_emoji">秘密表情符號</string>
+    <string name="composer_option_invoice">發票</string>
+    <string name="composer_option_pow">工作量證明</string>
+    <string name="zap_split_you">你</string>
+    <string name="zap_split_keep_share">為自己保留一份</string>
+    <string name="zap_split_keep_share_subtitle">關閉：每筆打閃都會給列出的人</string>
+    <string name="zap_split_add_mentioned">加入內文中提到的所有人</string>
+    <string name="zap_split_summary_empty">加入打閃的接收者</string>
+    <string name="zap_split_summary_you">你 %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="other">你 %1$s · 另外 %2$d 人</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="other">全部給 %1$d 人</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">目標：%1$s 聰</string>
+    <string name="invoice_summary_to">支付給 %1$s</string>
+    <string name="invoice_create_and_add">建立並加入發票</string>
+    <string name="composer_content_warning_spoiler">劇透</string>
+    <string name="poll_composer_info">貼文內文就是問題。投票者從下方選項中選擇。</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="other">%1$d 個選項</item>
+    </plurals>
+    <string name="secret_emoji_summary">隱藏在 %1$s 後面</string>
+    <string name="composer_section_details">詳細資料</string>
+    <string name="composer_section_sharing">分享</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="other">群組投票須在 %1$d 天內結束。請選擇更早的時間。</item>
+    </plurals>
+    <string name="calendar_event_when_section">時間</string>
 </resources>

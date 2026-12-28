@@ -161,12 +161,9 @@
     <string name="send_payment_onchain_fee">Ada ya mtandao</string>
     <string name="lightning_tips">Vidokezo vya Umeme</string>
     <string name="note_to_receiver">Kumbuka kwa Mpokeaji</string>
-    <string name="thank_you_so_much">Asante sana!</string>
     <string name="amount_in_sats">Kiasi katika Sats</string>
     <string name="send_sats">Tuma Sats</string>
-    <string name="secret_emoji_maker">Kitengenezaji cha Emoji za Siri</string>
     <string name="secret_emoji_maker_explainer">Ongeza emoji yenye ujumbe wa siri kwenye chapisho</string>
-    <string name="secret_note_to_receiver">Kumbuka ya Siri kwa Mpokeaji</string>
     <string name="secret_note_to_receiver_placeholder">Ujumbe wangu wa siri</string>
     <string name="secret_visible_text">Kiambatisho Kinachoonekana</string>
     <string name="secret_add_to_text">Ongeza kwenye Chapisho</string>
@@ -306,7 +303,6 @@
     <string name="old_bookmarks_explainer">Alamisho zako za zamani</string>
     <string name="migrate_bookmarks_button">Hamisha Zote kwenye Alamisho Mpya</string>
     <string name="schedule_post">Panga</string>
-    <string name="schedule_post_time_label">Wakati uliopangwa</string>
     <string name="schedule_post_helper">Machapisho yanachapishwa ndani ya dakika ~15 za wakati uliopangwa.</string>
     <string name="schedule_post_pick_time">Chagua wakati uliopangwa</string>
     <string name="schedule_post_pick_label">Panga kwa…</string>
@@ -749,7 +745,6 @@
     <string name="max_hashtag_limit_explainer">Huficha machapisho yenye hashtag zaidi ya kikomo hiki. Weka 0 ili kuzima</string>
     <string name="zapraiser">Mzushi wa Zaps</string>
     <string name="zapraiser_explainer">Inaongeza kiasi lengwa cha sats kwa chapisho hili. Wateja wanaosaidia wanaweza kuonyesha hii kama bar ya maendeleo ili kuhimiza michango</string>
-    <string name="zapraiser_target_amount_in_sats">Kiasi Lengo katika Sats</string>
     <string name="sats_to_complete">Mzushi wa Zaps kwa %1$s. Sats %2$s hadi kufikia lengo</string>
     <string name="relay_event_count">Matukio yaliyohifadhiwa</string>
     <string name="owner">Mmiliki</string>
@@ -849,7 +844,6 @@
     <string name="nip05_checking">Kuthibitisha Anwani ya Nostr</string>
     <string name="default_relays">Chaguo-msingi</string>
     <string name="default_relays_longer">Rudisha Mipangilio ya Awali</string>
-    <string name="geohash_title">Tumia Mahali kama </string>
     <string name="geohash_explainer">Inaongeza Geohash ya eneo lako kwenye chapisho. Umma utajua kuwa uko ndani ya kilometa 5 (maili 3) ya eneo la sasa</string>
     <string name="hashtag_exclusive">Chapisho la Hashtag Peke Yake</string>
     <string name="external_url_scope">Toa maoni kwenye tovuti</string>
@@ -900,7 +894,6 @@
     <string name="error_dialog_button_ok">Sawa</string>
     <string name="zap_split_title">Gawanya na Peleka Zap</string>
     <string name="zap_split_explainer">Wateja wanaounga mkono wataugawanya na kupeleka zap kwa watumiaji walioongezwa hapa badala ya yako</string>
-    <string name="zap_split_search_and_add_user">Tafuta na Ongeza Mtumiaji</string>
     <string name="zap_split_search_and_add_user_placeholder">Jina la mtumiaji au jina linaloonyeshwa</string>
     <string name="paid">Imelipwa</string>
     <string name="wallet_number">Mkoba %1$s</string>
@@ -1325,7 +1318,6 @@
     <string name="accessibility_play_username">Cheza jina la mtumiaji kama sauti</string>
     <string name="accessibility_pushpin">Pini ya Kusimamisha</string>
     <string name="accessibility_scan_qr_code">Skani msimbo wa QR</string>
-    <string name="load_from_text">Kutoka kwa Ujumbe</string>
     <string name="dvm_looking_for_app">Inatafuta Programu</string>
     <string name="dvm_waiting_status">Kazi Imeombwa, inasubiri jibu</string>
     <string name="dvm_requesting_job">Inaomba Kazi kutoka DVM</string>
@@ -1804,7 +1796,6 @@
     <string name="add_a_nip96_server">Ongeza Seva ya NIP-96</string>
     <string name="add_client_tag_explainer">Inapowezesha, Amethyst inaambatanisha lebo ya mteja ya NIP-89 kwenye matukio unayochapisha.</string>
     <string name="add_client_tag_title">Ongeza lebo ya mteja kwenye matukio yangu</string>
-    <string name="add_sensitive_content_label">Yaliyomo Nyeti</string>
     <string name="add_to_public_bookmarks">Ongeza kwenye Vialamisho vya Umma</string>
     <string name="ai_writing_setting_description">Hutumia mfano wa AI uliopo kwenye kifaa kupendekeza marekebisho ya maandishi na mabadiliko ya sauti.</string>
     <string name="ai_writing_setting_title">Pendekeza maboresho ya maandishi</string>
@@ -4571,7 +4562,6 @@
     <string name="geocache_log_type_note">Dokezo</string>
     <string name="geocache_log_type_maintenance">Inahitaji matengenezo</string>
     <string name="geocache_log_cache_label">Geocache</string>
-    <string name="geocache_log_your_log">Kumbukumbu yako</string>
     <string name="geocache_log_placeholder">Ilikuwaje?</string>
     <string name="geocache_log_add_photo">Ongeza picha</string>
     <string name="geocache_log_mission_answer">Jibu lako la Key Quest</string>
@@ -4715,7 +4705,6 @@
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_onchain">On-chain</string>
     <string name="send_payment_method_cashu">Cashu</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="relay_url_not_valid">Si anwani sahihi ya relay. Tumia jina la mwenyeji, au anwani ya IP ndani ya mabano (kwa mfano [201:d0e:9ba5:8bbc::1]:8080).</string>
     <string name="my_awesome_name">Mbuni wa Ajabu</string>
     <string name="pinned_chat_no_messages_loaded">Hakuna ujumbe wa hivi karibuni uliopakiwa</string>
@@ -7562,17 +7551,12 @@
         <item quantity="one">kura %1$d ›</item>
         <item quantity="other">kura %1$d ›</item>
     </plurals>
-    <string name="poll_remove">Ondoa kura</string>
-    <string name="poll_zap_votes">Piga kura kwa zap</string>
     <string name="poll_zap_votes_on">Kila kura ni zap, yenye uzito wa sats zilizotumwa</string>
     <string name="poll_zap_votes_off">Kura za bure, moja kwa kila mtu</string>
     <string name="poll_pick_one">Kila mpiga kura huchagua jibu moja</string>
     <string name="poll_pick_many">Kila mpiga kura anaweza kuchagua kadhaa</string>
-    <string name="poll_zap_value_range">Kiasi cha kura</string>
     <string name="poll_zap_value_range_explainer">Vikomo huzuia barua taka na kumzuia mtu mmoja mwenye zap kubwa kutawala. Acha tupu ili kukubali kiasi chochote.</string>
     <string name="poll_zap_value_range_invalid">Kiwango cha chini ni kikubwa kuliko cha juu.</string>
-    <string name="poll_zap_value_any">Chochote</string>
-    <string name="poll_deadline_custom">Maalum</string>
     <string name="poll_deadline_passed">Wakati huo umeshapita. Chagua wa baadaye.</string>
     <string name="publish">Chapisha</string>
     <string name="composer_pop_out">Fungua kwenye dirisha tofauti</string>
@@ -12890,14 +12874,12 @@
     <string name="group_poll_options">Chaguo</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">Ondoa chaguo</string>
-    <string name="group_poll_multiple_answers">Majibu mengi</string>
     <string name="group_poll_pick_one">Kila mwanachama huchagua jibu moja</string>
     <string name="group_poll_pick_many">Kila mwanachama anaweza kuchagua kadhaa</string>
     <string name="group_poll_closes_at">Itafungwa %1$s</string>
     <string name="group_poll_stays_open">Inabaki wazi kwa kura</string>
     <string name="group_poll_duplicate_option">Chaguo mbili zinasema kitu kilekile.</string>
     <string name="group_poll_invalid_text">Maandishi haya ni marefu mno, au yana herufi ambazo kura haiwezi kuonyesha.</string>
-    <string name="group_poll_has_deadline">Funga baada ya</string>
     <string name="group_poll_no_deadline">Kamwe</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="one">saa %1$d</item>
@@ -12912,4 +12894,49 @@
     <string name="relay_auth_prompt_always">Ingia kwenye relay zote</string>
     <string name="relay_auth_prompt_only_this">Relay hii tu</string>
     <string name="relay_auth_prompt_all_accounts">Akaunti zote</string>
+    <string name="composer_options">Chaguo</string>
+    <string name="composer_options_title">Chaguo za chapisho</string>
+    <plurals name="composer_options_active">
+        <item quantity="one">%1$d imewashwa</item>
+        <item quantity="other">%1$d zimewashwa</item>
+    </plurals>
+    <string name="composer_options_section_zaps">Zap</string>
+    <string name="composer_options_section_reach">Ufikiaji na mwonekano</string>
+    <string name="composer_options_section_extras">Ziada</string>
+    <string name="composer_option_zap_split">Mgawanyo wa zap</string>
+    <string name="composer_option_expiration">Inaisha</string>
+    <string name="composer_option_secret_emoji">Emoji ya siri</string>
+    <string name="composer_option_invoice">Ankara</string>
+    <string name="composer_option_pow">Uthibitisho wa kazi</string>
+    <string name="zap_split_you">Wewe</string>
+    <string name="zap_split_keep_share">Baki na sehemu yako</string>
+    <string name="zap_split_keep_share_subtitle">Imezimwa: kila zap inaenda kwa watu walioorodheshwa</string>
+    <string name="zap_split_add_mentioned">Ongeza wote waliotajwa kwenye maandishi</string>
+    <string name="zap_split_summary_empty">Ongeza zap zinaenda kwa nani</string>
+    <string name="zap_split_summary_you">Wewe %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="one">Wewe %1$s · mwingine %2$d</item>
+        <item quantity="other">Wewe %1$s · wengine %2$d</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="one">Yote kwa mtu %1$d</item>
+        <item quantity="other">Yote kwa watu %1$d</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">Lengo: sats %1$s</string>
+    <string name="invoice_summary_to">Imelipwa kwa %1$s</string>
+    <string name="invoice_create_and_add">Unda na uongeze ankara</string>
+    <string name="composer_content_warning_spoiler">Kiharibu hadithi</string>
+    <string name="poll_composer_info">Maandishi ya chapisho ndiyo swali. Wapiga kura huchagua kutoka kwenye chaguo zilizo hapa chini.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="one">chaguo %1$d</item>
+        <item quantity="other">chaguo %1$d</item>
+    </plurals>
+    <string name="secret_emoji_summary">Imefichwa nyuma ya %1$s</string>
+    <string name="composer_section_details">Maelezo</string>
+    <string name="composer_section_sharing">Kushiriki</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="one">Kura ya maoni ya kikundi hufungwa ndani ya siku %1$d. Chagua muda wa mapema zaidi.</item>
+        <item quantity="other">Kura ya maoni ya kikundi hufungwa ndani ya siku %1$d. Chagua muda wa mapema zaidi.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Lini</string>
 </resources>

@@ -157,12 +157,9 @@
     <string name="send_payment_onchain_fee">네트워크 수수료</string>
     <string name="lightning_tips">Lightning 팁</string>
     <string name="note_to_receiver">수신자에게 메모</string>
-    <string name="thank_you_so_much">정말 감사합니다!</string>
     <string name="amount_in_sats">금액 (sats)</string>
     <string name="send_sats">Sats 보내기</string>
-    <string name="secret_emoji_maker">비밀 이모지 생성기</string>
     <string name="secret_emoji_maker_explainer">게시물에 숨겨진 메시지가 담긴 이모지 추가</string>
-    <string name="secret_note_to_receiver">수신자에게 비밀 메모</string>
     <string name="secret_note_to_receiver_placeholder">내 숨겨진 메시지</string>
     <string name="secret_visible_text">표시 접두사</string>
     <string name="secret_add_to_text">게시물에 추가</string>
@@ -304,7 +301,6 @@
     <string name="old_bookmarks_explainer">이전 북마크</string>
     <string name="migrate_bookmarks_button">새 북마크로 모두 이동</string>
     <string name="schedule_post">예약</string>
-    <string name="schedule_post_time_label">예약 시간</string>
     <string name="schedule_post_helper">게시물은 예약 시간으로부터 약 15분 이내에 게시됩니다.</string>
     <string name="schedule_post_pick_time">예약 시간 선택</string>
     <string name="schedule_post_pick_label">일정 예약…</string>
@@ -746,7 +742,6 @@
     <string name="max_hashtag_limit_title">게시물당 최대 해시태그 수</string>
     <string name="max_hashtag_limit_explainer">이 제한보다 많은 해시태그가 있는 게시물을 숨깁니다. 비활성화하려면 0으로 설정하세요</string>
     <string name="zapraiser_explainer">이 게시물에 모금할 목표 sats 금액을 추가합니다. 지원하는 클라이언트는 기부를 유도하기 위해 이를 진행 표시줄로 표시할 수 있습니다</string>
-    <string name="zapraiser_target_amount_in_sats">목표 금액 (sats)</string>
     <string name="sats_to_complete">Zapraiser: %1$s. 목표까지 %2$s sats 남음</string>
     <string name="relay_event_count">저장된 이벤트</string>
     <string name="owner">소유자</string>
@@ -844,7 +839,6 @@
     <string name="nip05_checking">Nostr 주소 확인 중</string>
     <string name="default_relays">기본값</string>
     <string name="default_relays_longer">기본값으로 재설정</string>
-    <string name="geohash_title">위치 공개 방식: </string>
     <string name="geohash_explainer">게시물에 위치의 Geohash를 추가합니다. 현재 위치에서 5km(3마일) 이내에 있음을 공개적으로 알립니다</string>
     <string name="hashtag_exclusive">해시태그 전용 게시물</string>
     <string name="external_url_scope">웹사이트에 댓글 달기</string>
@@ -895,7 +889,6 @@
     <string name="error_dialog_button_ok">확인</string>
     <string name="zap_split_title">Zap 분할 및 전달</string>
     <string name="zap_split_explainer">이를 지원하는 클라이언트는 zap을 여기에 추가된 사용자에게 분할하여 전달합니다</string>
-    <string name="zap_split_search_and_add_user">사용자 검색 및 추가</string>
     <string name="zap_split_search_and_add_user_placeholder">사용자 이름 또는 표시 이름</string>
     <string name="paid">결제됨</string>
     <string name="wallet_number">지갑 %1$s</string>
@@ -1315,7 +1308,6 @@
     <string name="accessibility_play_username">사용자 이름을 오디오로 재생</string>
     <string name="accessibility_pushpin">핀</string>
     <string name="accessibility_scan_qr_code">QR 코드 스캔</string>
-    <string name="load_from_text">메시지에서 불러오기</string>
     <string name="dvm_looking_for_app">애플리케이션 검색 중</string>
     <string name="dvm_waiting_status">작업 요청됨, 답변 대기 중</string>
     <string name="dvm_requesting_job">DVM에 작업 요청 중</string>
@@ -1779,7 +1771,6 @@
     <string name="add_a_nip96_server">NIP-96 서버 추가</string>
     <string name="add_client_tag_explainer">활성화하면 Amethyst가 게시하는 이벤트에 NIP-89 클라이언트 태그를 추가합니다.</string>
     <string name="add_client_tag_title">내 이벤트에 클라이언트 태그 추가</string>
-    <string name="add_sensitive_content_label">민감한 콘텐츠</string>
     <string name="add_to_public_bookmarks">공개 북마크에 추가</string>
     <string name="ai_writing_setting_description">기기 내 AI 모델을 사용하여 텍스트 수정 및 톤 변경을 제안합니다.</string>
     <string name="ai_writing_setting_title">텍스트 개선 제안</string>
@@ -4417,7 +4408,6 @@
     <string name="geocache_log_type_note">메모</string>
     <string name="geocache_log_type_maintenance">관리 필요</string>
     <string name="geocache_log_cache_label">캐시</string>
-    <string name="geocache_log_your_log">내 로그</string>
     <string name="geocache_log_placeholder">어땠나요?</string>
     <string name="geocache_log_add_photo">사진 추가</string>
     <string name="geocache_log_mission_answer">키 퀘스트 정답</string>
@@ -4560,7 +4550,6 @@
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_clink">CLINK 오퍼</string>
     <string name="send_payment_method_cashu">Cashu</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="relay_url_not_valid">올바른 relay 주소가 아닙니다. 호스트 이름 또는 대괄호로 묶은 IP 주소를 사용하세요(예: [201:d0e:9ba5:8bbc::1]:8080).</string>
     <string name="my_awesome_name">멋쟁이 타조</string>
     <string name="pinned_chat_no_messages_loaded">불러온 최근 메시지 없음</string>
@@ -7292,17 +7281,12 @@
     <plurals name="poll_results_vote_count_link">
         <item quantity="other">%1$d표 ›</item>
     </plurals>
-    <string name="poll_remove">투표 제거</string>
-    <string name="poll_zap_votes">zap으로 투표</string>
     <string name="poll_zap_votes_on">각 표는 zap이며, 보낸 sats에 따라 가중치가 적용됩니다</string>
     <string name="poll_zap_votes_off">무료 투표, 1인당 1표</string>
     <string name="poll_pick_one">투표자마다 답변 하나를 선택합니다</string>
     <string name="poll_pick_many">투표자마다 여러 개를 선택할 수 있습니다</string>
-    <string name="poll_zap_value_range">투표 금액</string>
     <string name="poll_zap_value_range_explainer">한도를 정하면 스팸을 막고 큰 금액을 보내는 한 사람이 결과를 좌우하지 못하게 합니다. 모든 금액을 받으려면 비워 두세요.</string>
     <string name="poll_zap_value_range_invalid">최소값이 최대값보다 큽니다.</string>
-    <string name="poll_zap_value_any">제한 없음</string>
-    <string name="poll_deadline_custom">사용자 지정</string>
     <string name="poll_deadline_passed">이미 지난 시간입니다. 더 나중 시간을 선택하세요.</string>
     <string name="publish">게시</string>
     <string name="composer_pop_out">별도 창에서 열기</string>
@@ -12365,14 +12349,12 @@
     <string name="group_poll_options">선택지</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">선택지 제거</string>
-    <string name="group_poll_multiple_answers">복수 선택</string>
     <string name="group_poll_pick_one">멤버마다 답변 하나를 선택합니다</string>
     <string name="group_poll_pick_many">멤버마다 여러 개를 선택할 수 있습니다</string>
     <string name="group_poll_closes_at">%1$s 마감</string>
     <string name="group_poll_stays_open">계속 투표를 받습니다</string>
     <string name="group_poll_duplicate_option">같은 내용의 선택지가 두 개 있습니다.</string>
     <string name="group_poll_invalid_text">텍스트가 너무 길거나 투표에 표시할 수 없는 문자가 있습니다.</string>
-    <string name="group_poll_has_deadline">마감 시점</string>
     <string name="group_poll_no_deadline">마감 없음</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="other">%1$d시간</item>
@@ -12385,4 +12367,44 @@
     <string name="relay_auth_prompt_always">모든 relay에 로그인</string>
     <string name="relay_auth_prompt_only_this">이 relay만</string>
     <string name="relay_auth_prompt_all_accounts">모든 계정</string>
+    <string name="composer_options">옵션</string>
+    <string name="composer_options_title">게시물 옵션</string>
+    <plurals name="composer_options_active">
+        <item quantity="other">%1$d개 켜짐</item>
+    </plurals>
+    <string name="composer_options_section_zaps">Zap</string>
+    <string name="composer_options_section_reach">도달 범위 및 공개 설정</string>
+    <string name="composer_options_section_extras">기타</string>
+    <string name="composer_option_zap_split">Zap 분할</string>
+    <string name="composer_option_expiration">만료</string>
+    <string name="composer_option_secret_emoji">비밀 이모지</string>
+    <string name="composer_option_invoice">인보이스</string>
+    <string name="composer_option_pow">작업 증명</string>
+    <string name="zap_split_you">나</string>
+    <string name="zap_split_keep_share">내 몫 남기기</string>
+    <string name="zap_split_keep_share_subtitle">끔: 모든 Zap이 목록의 사람들에게 갑니다</string>
+    <string name="zap_split_add_mentioned">본문에서 언급한 모든 사람 추가</string>
+    <string name="zap_split_summary_empty">Zap 받을 사람 추가</string>
+    <string name="zap_split_summary_you">나 %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="other">나 %1$s · 외 %2$d명</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="other">전부 %1$d명에게</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">목표: %1$s sats</string>
+    <string name="invoice_summary_to">%1$s(으)로 지급</string>
+    <string name="invoice_create_and_add">인보이스 생성 및 추가</string>
+    <string name="composer_content_warning_spoiler">스포일러</string>
+    <string name="poll_composer_info">게시물 본문이 질문이 됩니다. 투표자는 아래 선택지 중에서 고릅니다.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="other">선택지 %1$d개</item>
+    </plurals>
+    <string name="secret_emoji_summary">%1$s 뒤에 숨김</string>
+    <string name="composer_section_details">세부 정보</string>
+    <string name="composer_section_sharing">공유</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="other">그룹 투표는 %1$d일 이내에 마감됩니다. 더 이른 시간을 선택하세요.</item>
+    </plurals>
+    <string name="calendar_event_when_section">일시</string>
 </resources>

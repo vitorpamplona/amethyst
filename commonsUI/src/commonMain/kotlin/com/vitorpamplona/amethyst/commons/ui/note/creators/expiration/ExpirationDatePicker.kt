@@ -20,19 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note.creators.expiration
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,51 +38,129 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.composer.IExpiration
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.confirm
-import com.vitorpamplona.amethyst.commons.resources.expiration_date_explainer
-import com.vitorpamplona.amethyst.commons.resources.expiration_date_label
+import com.vitorpamplona.amethyst.commons.resources.duration_days
+import com.vitorpamplona.amethyst.commons.resources.duration_hours
+import com.vitorpamplona.amethyst.commons.resources.duration_months
+import com.vitorpamplona.amethyst.commons.resources.duration_weeks
 import com.vitorpamplona.amethyst.commons.resources.expiration_date_select
-import com.vitorpamplona.amethyst.commons.resources.expiration_expires_in
 import com.vitorpamplona.amethyst.commons.resources.expiration_time
 import com.vitorpamplona.amethyst.commons.resources.next
 import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
 import com.vitorpamplona.amethyst.commons.search.calendar.SearchDate
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerActionTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerChoiceRow
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerChoiceTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileSpacing
+import com.vitorpamplona.amethyst.commons.ui.note.dateAndTimeOfDay
 import com.vitorpamplona.amethyst.commons.ui.note.rememberIs24HourClock
-import com.vitorpamplona.amethyst.commons.ui.note.timeAheadNoDot
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.currentTimeMillis
+import kotlin.math.abs
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** The expiration presets, as seconds from now. */
+private val EXPIRATION_PRESETS =
+    listOf(
+        TimeUtils.ONE_HOUR.toLong(),
+        TimeUtils.ONE_DAY.toLong(),
+        TimeUtils.ONE_WEEK.toLong(),
+        TimeUtils.ONE_MONTH.toLong(),
+    )
+
+/** The preset [expiresAt] was set from, if it is within a few minutes of one. */
+private fun matchingPreset(expiresAt: Long): Long? {
+    val ahead = expiresAt - TimeUtils.now()
+    return EXPIRATION_PRESETS.firstOrNull { abs(it - ahead) <= TimeUtils.TEN_MINUTES }
+}
+
+/**
+ * The expiration option's tiles: presets (1 hour, 1 day, 1 week, 1 month) and a custom date and
+ * time, which opens the date then the time picker. No header: [ExpirationOptionCard] gives it one.
+ */
 @Composable
 fun ExpirationDatePicker(model: IExpiration) {
-    var showDatePicker by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ComposerTileSpacing)) {
+        var preset by remember { mutableStateOf(matchingPreset(model.expirationDate)) }
+        var showPicker by remember { mutableStateOf(false) }
+
+        ComposerChoiceRow {
+            EXPIRATION_PRESETS.forEach { seconds ->
+                ComposerChoiceTile(
+                    title = expirationPresetLabel(seconds),
+                    selected = preset == seconds,
+                    onClick = {
+                        preset = seconds
+                        model.expirationDate = TimeUtils.now() + seconds
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        ComposerActionTile(
+            label = stringRes(Res.string.expiration_date_select),
+            value = dateAndTimeOfDay(model.expirationDate),
+            icon = MaterialSymbols.CalendarMonth,
+            onClick = { showPicker = true },
+        )
+
+        if (showPicker) {
+            DateThenTimePickerDialogs(
+                initialSec = model.expirationDate,
+                timeTitle = stringRes(Res.string.expiration_time),
+                onDismiss = { showPicker = false },
+                onPicked = {
+                    preset = null
+                    model.expirationDate = it
+                    showPicker = false
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun expirationPresetLabel(seconds: Long): String =
+    when (seconds) {
+        TimeUtils.ONE_HOUR.toLong() -> pluralStringRes(Res.plurals.duration_hours, 1, 1)
+        TimeUtils.ONE_DAY.toLong() -> pluralStringRes(Res.plurals.duration_days, 1, 1)
+        TimeUtils.ONE_WEEK.toLong() -> pluralStringRes(Res.plurals.duration_weeks, 1, 1)
+        else -> pluralStringRes(Res.plurals.duration_months, 1, 1)
+    }
+
+/**
+ * The composer's custom date and time: Material's date picker, then its time picker, both in this
+ * device's zone. [onPicked] gets the chosen moment in epoch seconds. Shared by the expiration and
+ * the schedule options.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DateThenTimePickerDialogs(
+    initialSec: Long,
+    timeTitle: String,
+    onDismiss: () -> Unit,
+    onPicked: (Long) -> Unit,
+) {
     var showTimePicker by remember { mutableStateOf(false) }
 
-    // The expiration as a local wall-clock time: seconds since the epoch shifted by this zone's offset.
-    val localSeconds = model.expirationDate + LocalClock.utcOffsetSeconds(model.expirationDate)
+    // The initial moment as a local wall-clock time: seconds since the epoch shifted by this zone's offset.
+    val localSeconds = initialSec + LocalClock.utcOffsetSeconds(initialSec)
     val localSecondOfDay = localSeconds.mod(TimeUtils.ONE_DAY)
     val currentYear = SearchDate.civilFromDays(localSeconds.floorDiv(TimeUtils.ONE_DAY)).year
 
     val datePickerState =
         rememberDatePickerState(
-            initialSelectedDateMillis = model.expirationDate * 1000,
+            initialSelectedDateMillis = initialSec * 1000,
             yearRange = currentYear..2050,
             selectableDates =
                 object : SelectableDates {
-                    override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= currentTimeMillis() - 86400000
+                    override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= currentTimeMillis() - 86_400_000
                 },
         )
 
@@ -100,80 +171,19 @@ fun ExpirationDatePicker(model: IExpiration) {
             is24Hour = rememberIs24HourClock(),
         )
 
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 5.dp),
-        ) {
-            Icon(
-                symbol = MaterialSymbols.Timer,
-                contentDescription = stringRes(Res.string.expiration_date_label),
-                modifier = Modifier.size(20.dp),
-                tint = Color(0xFFFF6600),
-            )
-
-            Text(
-                text = stringRes(Res.string.expiration_date_label),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.W500,
-                modifier = Modifier.padding(start = 10.dp),
-            )
-        }
-
-        HorizontalDivider(thickness = DividerThickness)
-
-        Text(
-            text = stringRes(Res.string.expiration_date_explainer),
-            color = MaterialTheme.colorScheme.placeholderText,
-            modifier = Modifier.padding(vertical = 10.dp),
-        )
-
-        OutlinedCard(
-            onClick = { showDatePicker = true },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(MaterialSymbols.Timer, contentDescription = stringRes(Res.string.expiration_date_select))
-                Spacer(Modifier.width(12.dp))
-
-                if (model.expirationDate < TimeUtils.oneMinuteFromNow()) {
-                    Text(stringRes(Res.string.expiration_date_label) + " " + model.expirationDate, style = MaterialTheme.typography.bodyLarge)
-                } else {
-                    Text(
-                        text = stringRes(Res.string.expiration_expires_in, timeAheadNoDot(model.expirationDate)),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-            }
-        }
-    }
-
-    if (showDatePicker) {
+    if (!showTimePicker) {
         DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
+            onDismissRequest = onDismiss,
             confirmButton = {
-                TextButton(onClick = {
-                    showDatePicker = false
-                    showTimePicker = true
-                }) { Text(stringRes(Res.string.next)) }
+                TextButton(onClick = { showTimePicker = true }) { Text(stringRes(Res.string.next)) }
             },
         ) {
             DatePicker(state = datePickerState)
         }
-    }
-
-    if (showTimePicker) {
+    } else {
         TimePickerDialog(
-            title = {
-                Text(stringRes(Res.string.expiration_time))
-            },
-            onDismissRequest = { showTimePicker = false },
+            title = { Text(timeTitle) },
+            onDismissRequest = onDismiss,
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -184,9 +194,7 @@ fun ExpirationDatePicker(model: IExpiration) {
                                     (timePickerState.minute * TimeUtils.ONE_MINUTE)
                             } ?: TimeUtils.oneDayAhead()
 
-                        model.expirationDate = datetimeLocalTimeZone - LocalClock.utcOffsetSeconds(TimeUtils.now())
-
-                        showTimePicker = false
+                        onPicked(datetimeLocalTimeZone - LocalClock.utcOffsetSeconds(TimeUtils.now()))
                     },
                 ) { Text(stringRes(Res.string.confirm)) }
             },

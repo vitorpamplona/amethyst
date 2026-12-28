@@ -164,12 +164,9 @@
     <string name="send_payment_onchain_fee">کارمزد شبکه</string>
     <string name="lightning_tips">انعام لایتنینگ</string>
     <string name="note_to_receiver">یادداشت برای گیرنده</string>
-    <string name="thank_you_so_much">!خیلی ممنون</string>
     <string name="amount_in_sats">مبلغ به ساتوشی</string>
     <string name="send_sats">ارسال ساتوشی</string>
-    <string name="secret_emoji_maker">شکلک ساز مخفی</string>
     <string name="secret_emoji_maker_explainer">یک شکلک به همراه پیام مخفی به یادداشت اضافه کنید</string>
-    <string name="secret_note_to_receiver">پیام مخفی به گیرنده</string>
     <string name="secret_note_to_receiver_placeholder">پیام پنهان من</string>
     <string name="secret_visible_text">پیشوند نمایان</string>
     <string name="secret_add_to_text">افزودن به یادداشت</string>
@@ -312,7 +309,6 @@
     <string name="old_bookmarks_explainer">نشانک‌های قدیمی شما</string>
     <string name="migrate_bookmarks_button">انتقال همه به نشانک‌های جدید</string>
     <string name="schedule_post">زمان‌بندی</string>
-    <string name="schedule_post_time_label">زمان زمان‌بندی‌شده</string>
     <string name="schedule_post_helper">پست‌ها در حدود ۱۵ دقیقه از زمان زمان‌بندی‌شده منتشر می‌شوند.</string>
     <string name="schedule_post_pick_time">انتخاب زمان زمان‌بندی‌شده</string>
     <string name="schedule_post_pick_label">زمان‌بندی برای…</string>
@@ -761,7 +757,6 @@
     <string name="max_hashtag_limit_explainer">پست‌هایی با هشتگ بیشتر از این محدودیت را پنهان می‌کند. برای غیرفعال‌کردن ۰ قرار دهید</string>
     <string name="zapraiser">زپ گیری</string>
     <string name="zapraiser_explainer">یک مبلغ ساتوشی هدف به این یادداشت بیافزایید. کلاینت های سازگار ممکن احتمالا این ویژگی را به شکل نوار پیش رونده نشان می دهند تا مشوق کمک مالی باشد.</string>
-    <string name="zapraiser_target_amount_in_sats">مبلغ هدف به ساتوشی</string>
     <string name="sats_to_complete">زپ گیری تا %1$s. %2$s مانده تا هدف</string>
     <string name="relay_event_count">رویدادهای ذخیره شده</string>
     <string name="owner">مالک</string>
@@ -861,7 +856,6 @@
     <string name="nip05_checking">بررسی آدرس ناستر</string>
     <string name="default_relays">پیش‌فرض</string>
     <string name="default_relays_longer">بازگشت به حالت پیش فرض</string>
-    <string name="geohash_title">افشای مکان به عنوان </string>
     <string name="geohash_explainer">یک هش جغرافیایی از مکان شما به این یادداشت می افزاید. دیگران خواهند دانست که شما در فاصله 5 کیلومتری (3 مایلی) این مکان هستید.</string>
     <string name="hashtag_exclusive">پست انحصاری هشتگ</string>
     <string name="external_url_scope">نظر روی یک وبسایت</string>
@@ -913,7 +907,6 @@
     <string name="error_dialog_button_ok">قبول</string>
     <string name="zap_split_title">تقسیم و فرستادن زپ ها</string>
     <string name="zap_split_explainer">کلاینت هایی که این ویژگی را دارند زپ ها را تقسیم کرده و به جای شما کاربرانی که اینجا افزوده اید می فرستند</string>
-    <string name="zap_split_search_and_add_user">جستجو و افزودن کاربر</string>
     <string name="zap_split_search_and_add_user_placeholder">نام کاربری یا نام نمایشی</string>
     <string name="paid">پرداخت شد</string>
     <string name="wallet_number">کیف پول %1$s</string>
@@ -1343,7 +1336,6 @@
     <string name="accessibility_send">ارسال</string>
     <string name="accessibility_play_username">نام کاربری را به شکل صوتی بخوان.</string>
     <string name="accessibility_scan_qr_code">کد QR را اسکن کنید</string>
-    <string name="load_from_text">از پیام</string>
     <string name="dvm_looking_for_app">جستجوی اپلیکیشن</string>
     <string name="dvm_waiting_status">درخواست شغل ارسال شد، در انتظار پاسخ</string>
     <string name="dvm_requesting_job">درخواست شغل از DVM</string>
@@ -1826,7 +1818,6 @@
     <string name="add_a_nip96_server">یک سرور NIP-96 بیافزایید</string>
     <string name="add_client_tag_explainer">وقتی فعال باشد، Amethyst یک برچسب کلاینت NIP-89 به رویدادهایی که منتشر می‌کنید اضافه می‌کند.</string>
     <string name="add_client_tag_title">افزودن برچسب کلاینت به رویدادهایم</string>
-    <string name="add_sensitive_content_label">محتوای حساس</string>
     <string name="add_to_public_bookmarks">افزودن به علامت گذاشته های عمومی</string>
     <string name="ai_writing_setting_description">از یک مدل هوش مصنوعی روی دستگاه برای پیشنهاد اصلاحات متن و تغییر لحن استفاده می‌کند.</string>
     <string name="ai_writing_setting_title">پیشنهاد بهبود متن</string>
@@ -2984,7 +2975,6 @@
     <string name="post_not_found_short">👀</string>
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_cashu">Cashu</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="platform_android">Android</string>
     <string name="platform_ios">iOS</string>
     <string name="nip82_version_label">v%1$s</string>
@@ -4665,7 +4655,6 @@
     <string name="geocache_log_type_note">یادداشت</string>
     <string name="geocache_log_type_maintenance">نیازمند رسیدگی</string>
     <string name="geocache_log_cache_label">گنج</string>
-    <string name="geocache_log_your_log">ثبت شما</string>
     <string name="geocache_log_placeholder">چطور بود؟</string>
     <string name="geocache_log_add_photo">افزودن عکس</string>
     <string name="geocache_log_mission_answer">پاسخ شما به جستجوی کلید</string>
@@ -7572,17 +7561,12 @@
         <item quantity="one">%1$d رأی ›</item>
         <item quantity="other">%1$d رأی ›</item>
     </plurals>
-    <string name="poll_remove">حذف نظرسنجی</string>
-    <string name="poll_zap_votes">رأی با زپ</string>
     <string name="poll_zap_votes_on">هر رأی یک زپ است و بر اساس ساتوشی ارسالی وزن دارد</string>
     <string name="poll_zap_votes_off">رأی رایگان، برای هر نفر یکی</string>
     <string name="poll_pick_one">هر رأی\u200Cدهنده یک پاسخ انتخاب می\u200Cکند</string>
     <string name="poll_pick_many">هر رأی\u200Cدهنده می\u200Cتواند چند پاسخ انتخاب کند</string>
-    <string name="poll_zap_value_range">مبلغ رأی</string>
     <string name="poll_zap_value_range_explainer">محدودیت\u200Cها جلوی هرزنامه و چیره شدن یک زپ\u200Cزنندهٔ بزرگ را می\u200Cگیرند. برای پذیرش هر مبلغی خالی بگذارید.</string>
     <string name="poll_zap_value_range_invalid">حداقل از حداکثر بیشتر است.</string>
-    <string name="poll_zap_value_any">هر مقدار</string>
-    <string name="poll_deadline_custom">سفارشی</string>
     <string name="poll_deadline_passed">آن زمان گذشته است. زمان دیرتری انتخاب کنید.</string>
     <string name="publish">انتشار</string>
     <string name="composer_pop_out">باز کردن در پنجرهٔ جداگانه</string>
@@ -12890,14 +12874,12 @@
     <string name="group_poll_options">گزینه\u200Cها</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">حذف گزینه</string>
-    <string name="group_poll_multiple_answers">چند پاسخ</string>
     <string name="group_poll_pick_one">هر عضو یک پاسخ انتخاب می\u200Cکند</string>
     <string name="group_poll_pick_many">هر عضو می\u200Cتواند چند پاسخ انتخاب کند</string>
     <string name="group_poll_closes_at">%1$s بسته می\u200Cشود</string>
     <string name="group_poll_stays_open">برای رأی باز می\u200Cماند</string>
     <string name="group_poll_duplicate_option">دو گزینه یک چیز می\u200Cگویند.</string>
     <string name="group_poll_invalid_text">این متن بیش از حد طولانی است یا نویسه\u200Cهایی دارد که نظرسنجی نمی\u200Cتواند نشان دهد.</string>
-    <string name="group_poll_has_deadline">بستن پس از</string>
     <string name="group_poll_no_deadline">هرگز</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="one">%1$d ساعت</item>
@@ -12912,4 +12894,49 @@
     <string name="relay_auth_prompt_always">ورود به همه رله‌ها</string>
     <string name="relay_auth_prompt_only_this">فقط این رله</string>
     <string name="relay_auth_prompt_all_accounts">همه حساب‌ها</string>
+    <string name="composer_options">گزینه ها</string>
+    <string name="composer_options_title">گزینه های یادداشت</string>
+    <plurals name="composer_options_active">
+        <item quantity="one">%1$d فعال</item>
+        <item quantity="other">%1$d فعال</item>
+    </plurals>
+    <string name="composer_options_section_zaps">زپ</string>
+    <string name="composer_options_section_reach">دسترسی و نمایش</string>
+    <string name="composer_options_section_extras">موارد بیشتر</string>
+    <string name="composer_option_zap_split">تقسیم زپ</string>
+    <string name="composer_option_expiration">انقضا</string>
+    <string name="composer_option_secret_emoji">شکلک مخفی</string>
+    <string name="composer_option_invoice">صورتحساب</string>
+    <string name="composer_option_pow">اثبات کار</string>
+    <string name="zap_split_you">شما</string>
+    <string name="zap_split_keep_share">سهمی برای خودتان نگه دارید</string>
+    <string name="zap_split_keep_share_subtitle">خاموش: هر زپ به افراد فهرست شده می رسد</string>
+    <string name="zap_split_add_mentioned">افزودن همه افراد نام برده در متن</string>
+    <string name="zap_split_summary_empty">مشخص کنید زپ ها به چه کسی برسد</string>
+    <string name="zap_split_summary_you">شما %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="one">شما %1$s · %2$d نفر دیگر</item>
+        <item quantity="other">شما %1$s · %2$d نفر دیگر</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="one">همه به %1$d نفر</item>
+        <item quantity="other">همه به %1$d نفر</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">هدف: %1$s ساتوشی</string>
+    <string name="invoice_summary_to">پرداخت به %1$s</string>
+    <string name="invoice_create_and_add">ساخت و افزودن صورتحساب</string>
+    <string name="composer_content_warning_spoiler">اسپویلر</string>
+    <string name="poll_composer_info">متن یادداشت همان پرسش است. رأی دهندگان از گزینه های زیر انتخاب می کنند.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="one">%1$d گزینه</item>
+        <item quantity="other">%1$d گزینه</item>
+    </plurals>
+    <string name="secret_emoji_summary">پنهان پشت %1$s</string>
+    <string name="composer_section_details">جزئیات</string>
+    <string name="composer_section_sharing">اشتراک\u200Cگذاری</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="one">نظرسنجی گروهی ظرف %1$d روز بسته می\u200Cشود. زمان زودتری انتخاب کنید.</item>
+        <item quantity="other">نظرسنجی گروهی ظرف %1$d روز بسته می\u200Cشود. زمان زودتری انتخاب کنید.</item>
+    </plurals>
+    <string name="calendar_event_when_section">زمان</string>
 </resources>

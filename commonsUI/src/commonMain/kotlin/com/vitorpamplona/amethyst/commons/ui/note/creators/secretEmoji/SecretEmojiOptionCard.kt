@@ -20,42 +20,44 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note.creators.secretEmoji
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.composer_option_secret_emoji
 import com.vitorpamplona.amethyst.commons.resources.secret_emoji_maker_explainer
-import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
-import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.resources.secret_emoji_summary
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.BitcoinOrange
-import com.vitorpamplona.amethyst.commons.ui.theme.Size20Modifier
 
+/**
+ * The secret emoji option's card: a hidden message encoded into an emoji, added to the text.
+ * Its summary says what the message will hide behind once both are typed.
+ */
 @Composable
-fun AddSecretEmojiButton(
-    isSecretEmojiActive: Boolean,
-    onClick: () -> Unit,
+fun SecretEmojiOptionCard(
+    onAdd: (String) -> Unit,
+    onRemove: () -> Unit,
 ) {
-    HoverTooltip(stringRes(Res.string.secret_emoji_maker_explainer)) {
-        IconButton(
-            onClick = { onClick() },
-        ) {
-            if (!isSecretEmojiActive) {
-                Icon(
-                    symbol = MaterialSymbols.Assistant,
-                    contentDescription = stringRes(id = Res.string.secret_emoji_maker_explainer),
-                    modifier = Size20Modifier,
-                    tint = MaterialTheme.colorScheme.onBackground,
-                )
-            } else {
-                Icon(
-                    symbol = MaterialSymbols.Assistant,
-                    contentDescription = stringRes(id = Res.string.secret_emoji_maker_explainer),
-                    modifier = Size20Modifier,
-                    tint = BitcoinOrange,
-                )
-            }
-        }
+    var secretMessage by remember { mutableStateOf("") }
+    var publicPrefix by remember { mutableStateOf("") }
+
+    ComposerOptionCard(
+        icon = MaterialSymbols.Assistant,
+        title = stringRes(Res.string.composer_option_secret_emoji),
+        summary = if (secretMessage.isNotBlank() && publicPrefix.isNotBlank()) stringRes(Res.string.secret_emoji_summary, publicPrefix) else null,
+        info = stringRes(Res.string.secret_emoji_maker_explainer),
+        onRemove = onRemove,
+    ) {
+        SecretEmojiRequest(
+            secretMessage = secretMessage,
+            onSecretMessageChange = { secretMessage = it },
+            publicPrefix = publicPrefix,
+            onPublicPrefixChange = { publicPrefix = it },
+            onSuccess = onAdd,
+        )
     }
 }
