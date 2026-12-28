@@ -163,12 +163,9 @@
     <string name="send_payment_onchain_fee">Tarmoq to'lovi</string>
     <string name="lightning_tips">Lightning tavsiyanomalar</string>
     <string name="note_to_receiver">Qabul qiluvchiga eslatma</string>
-    <string name="thank_you_so_much">Juda katta rahmat!</string>
     <string name="amount_in_sats">Sats dagi miqdor</string>
     <string name="send_sats">Sats yuborish</string>
-    <string name="secret_emoji_maker">Maxfiy emoji yaratuvchi</string>
     <string name="secret_emoji_maker_explainer">Postga yashirin xabari bo'lgan emoji qo'shing</string>
-    <string name="secret_note_to_receiver">Qabul qiluvchiga maxfiy eslatma</string>
     <string name="secret_note_to_receiver_placeholder">Mening yashirin xabarim</string>
     <string name="secret_visible_text">Ko'rinadigan prefiks</string>
     <string name="secret_add_to_text">Postga qo'shish</string>
@@ -311,7 +308,6 @@
     <string name="old_bookmarks_explainer">Sizning eski xatchо'plaringiz</string>
     <string name="migrate_bookmarks_button">Barchasini yangi xatchо'plarga ko'chirish</string>
     <string name="schedule_post">Rejalashtirish</string>
-    <string name="schedule_post_time_label">Rejalashtirilgan vaqt</string>
     <string name="schedule_post_helper">Postlar rejalashtirilgan vaqtdan ~15 daqiqa ichida nashr etiladi.</string>
     <string name="schedule_post_pick_time">Rejalashtirilgan vaqtni tanlash</string>
     <string name="schedule_post_pick_label">Rejalashtirish…</string>
@@ -753,7 +749,6 @@
     <string name="max_hashtag_limit_title">Post uchun maksimal xeshteg soni</string>
     <string name="max_hashtag_limit_explainer">Bu chegaradan ko'proq xeshteg bo'lgan postlarni yashiradi. O'chirish uchun 0 ga o'rnating</string>
     <string name="zapraiser_explainer">Bu post uchun yig'ish maqsadidagi sats miqdorini qo'shadi. Qo'llab-quvvatlovchi mijozlar buni xayriya qilishni rag'batlantirish uchun progress paneli sifatida ko'rsatishi mumkin</string>
-    <string name="zapraiser_target_amount_in_sats">Maqsadli Miqdor (Sats)</string>
     <string name="sats_to_complete">Zapraiser: %1$s. Maqsadgacha %2$s sats qoldi</string>
     <string name="relay_event_count">Saqlangan voqealar</string>
     <string name="owner">Egasi</string>
@@ -853,7 +848,6 @@
     <string name="nip05_checking">Nostr manzili tekshirilmoqda</string>
     <string name="default_relays">Standart</string>
     <string name="default_relays_longer">Standartlarga qaytarish</string>
-    <string name="geohash_title">Joylashuvni oshkor qilish </string>
     <string name="geohash_explainer">Postga joylashuvingizning Geohashini qo'shadi. Ommaviy foydalanuvchilar siz joriy joylashuvdan 5 km (3 mil) ichida ekanligingizni biladi</string>
     <string name="hashtag_exclusive">Faqat xeshteg uchun post</string>
     <string name="external_url_scope">Veb-saytga izoh qoldirish</string>
@@ -904,7 +898,6 @@
     <string name="error_dialog_talk_to_user_name">%1$s ga xabar yuborish</string>
     <string name="zap_split_title">Zap larni bo'lish va yo'naltirish</string>
     <string name="zap_split_explainer">Qo'llab-quvvatlovchi mijozlar sizning o'rningizda bu yerga qo'shilgan foydalanuvchilarga Zap larni bo'lib yuboradi</string>
-    <string name="zap_split_search_and_add_user">Foydalanuvchini qidirish va qo'shish</string>
     <string name="zap_split_search_and_add_user_placeholder">Foydalanuvchi nomi yoki ko'rsatiladigan ism</string>
     <string name="paid">To'landi</string>
     <string name="wallet_number">Hamyon %1$s</string>
@@ -1329,7 +1322,6 @@
     <string name="accessibility_play_username">Foydalanuvchi nomini audio sifatida ijro etish</string>
     <string name="accessibility_pushpin">Mahkamlash</string>
     <string name="accessibility_scan_qr_code">QR kodni skanerlash</string>
-    <string name="load_from_text">Xabardan</string>
     <string name="dvm_looking_for_app">Ilova Qidirilmoqda</string>
     <string name="dvm_waiting_status">Ish so'raldi, javob kutilmoqda</string>
     <string name="dvm_requesting_job">DVM dan Ish So'rash</string>
@@ -1809,7 +1801,6 @@
     <string name="add_a_nip96_server">NIP-96 Serveri Qo'shish</string>
     <string name="add_client_tag_explainer">Yoqilganda, Amethyst siz nashr etgan voqealarga NIP-89 mijoz tegini qo'shadi.</string>
     <string name="add_client_tag_title">Voqealarimga mijoz tegi qo'shish</string>
-    <string name="add_sensitive_content_label">Sezgir kontent</string>
     <string name="add_to_public_bookmarks">Ommaviy Xatcho'plarga qo'shish</string>
     <string name="ai_writing_setting_description">Matn tuzatishlar va ohang o'zgarishlarini taklif qilish uchun qurilmadagi AI modelidan foydalanadi.</string>
     <string name="ai_writing_setting_title">Matn yaxshilanishlarini taklif qilish</string>
@@ -4533,7 +4524,6 @@
     <string name="geocache_log_type_note">Qayd</string>
     <string name="geocache_log_type_maintenance">Ta'mir kerak</string>
     <string name="geocache_log_cache_label">Kesh</string>
-    <string name="geocache_log_your_log">Yozuvingiz</string>
     <string name="geocache_log_placeholder">Qanday o'tdi?</string>
     <string name="geocache_log_add_photo">Rasm qo'shish</string>
     <string name="geocache_log_mission_answer">Kalit izlash javobingiz</string>
@@ -4675,7 +4665,6 @@
     <string name="bolt12_lightning_offer">BOLT12 taklifi</string>
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_cashu">Cashu</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="relay_url_not_valid">Relay manzili yaroqsiz. Xost nomidan yoki qavs ichidagi IP manzildan foydalaning (masalan, [201:d0e:9ba5:8bbc::1]:8080).</string>
     <string name="pinned_chat_no_messages_loaded">So'nggi xabarlar yuklanmagan</string>
     <string name="upload_media">Media yuklash</string>
@@ -7521,17 +7510,12 @@
         <item quantity="one">%1$d ta ovoz ›</item>
         <item quantity="other">%1$d ta ovoz ›</item>
     </plurals>
-    <string name="poll_remove">So'rovnomani olib tashlash</string>
-    <string name="poll_zap_votes">Zap bilan ovoz berish</string>
     <string name="poll_zap_votes_on">Har bir ovoz — zap, vazni yuborilgan satsga bog'liq</string>
     <string name="poll_zap_votes_off">Bepul ovozlar, har kishiga bittadan</string>
     <string name="poll_pick_one">Har bir ovoz beruvchi bitta javob tanlaydi</string>
     <string name="poll_pick_many">Har bir ovoz beruvchi bir nechtasini tanlashi mumkin</string>
-    <string name="poll_zap_value_range">Ovoz miqdori</string>
     <string name="poll_zap_value_range_explainer">Limitlar spamni to'sadi va bitta yirik zapchining ustun kelishiga yo'l qo'ymaydi. Istalgan miqdorni qabul qilish uchun bo'sh qoldiring.</string>
     <string name="poll_zap_value_range_invalid">Minimum maksimumdan katta.</string>
-    <string name="poll_zap_value_any">Istalgan</string>
-    <string name="poll_deadline_custom">Boshqa</string>
     <string name="poll_deadline_passed">Bu vaqt allaqachon o'tgan. Keyinroq vaqtni tanlang.</string>
     <string name="post">Joylash</string>
     <string name="publish">Nashr etish</string>
@@ -12845,14 +12829,12 @@
     <string name="group_poll_options">Variantlar</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">Variantni olib tashlash</string>
-    <string name="group_poll_multiple_answers">Bir nechta javob</string>
     <string name="group_poll_pick_one">Har bir a'zo bitta javob tanlaydi</string>
     <string name="group_poll_pick_many">Har bir a'zo bir nechtasini tanlashi mumkin</string>
     <string name="group_poll_closes_at">Yopilishi: %1$s</string>
     <string name="group_poll_stays_open">Ovozlar uchun ochiq qoladi</string>
     <string name="group_poll_duplicate_option">Ikki variant bir xil.</string>
     <string name="group_poll_invalid_text">Bu matn juda uzun yoki unda so'rovnoma ko'rsata olmaydigan belgilar bor.</string>
-    <string name="group_poll_has_deadline">Yopilish vaqti</string>
     <string name="group_poll_no_deadline">Hech qachon</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="one">%1$d soat</item>
@@ -12867,4 +12849,49 @@
     <string name="relay_auth_prompt_always">Barcha relaylarga kirish</string>
     <string name="relay_auth_prompt_only_this">Faqat shu relay</string>
     <string name="relay_auth_prompt_all_accounts">Barcha hisoblar</string>
+    <string name="composer_options">Parametrlar</string>
+    <string name="composer_options_title">Post parametrlari</string>
+    <plurals name="composer_options_active">
+        <item quantity="one">%1$d yoqilgan</item>
+        <item quantity="other">%1$d yoqilgan</item>
+    </plurals>
+    <string name="composer_options_section_zaps">Zeplar</string>
+    <string name="composer_options_section_reach">Qamrov va ko'rinish</string>
+    <string name="composer_options_section_extras">Qo'shimcha</string>
+    <string name="composer_option_zap_split">Zap bo'lish</string>
+    <string name="composer_option_expiration">Tugaydi</string>
+    <string name="composer_option_secret_emoji">Maxfiy emoji</string>
+    <string name="composer_option_invoice">Hisob-faktura</string>
+    <string name="composer_option_pow">Ish isboti</string>
+    <string name="zap_split_you">Siz</string>
+    <string name="zap_split_keep_share">O'zingizga ulush qoldiring</string>
+    <string name="zap_split_keep_share_subtitle">O'chiq: har bir zap ro'yxatdagi odamlarga boradi</string>
+    <string name="zap_split_add_mentioned">Matnda tilga olingan hammani qo'shish</string>
+    <string name="zap_split_summary_empty">Zaplar kimga borishini qo'shing</string>
+    <string name="zap_split_summary_you">Siz %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="one">Siz %1$s · yana %2$d kishi</item>
+        <item quantity="other">Siz %1$s · yana %2$d kishi</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="one">Hammasi %1$d kishiga</item>
+        <item quantity="other">Hammasi %1$d kishiga</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">Maqsad: %1$s sats</string>
+    <string name="invoice_summary_to">%1$s manziliga to'lanadi</string>
+    <string name="invoice_create_and_add">Hisob-faktura yaratish va qo'shish</string>
+    <string name="composer_content_warning_spoiler">Spoyler</string>
+    <string name="poll_composer_info">Post matni savol hisoblanadi. Ovoz beruvchilar quyidagi variantlardan tanlaydi.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="one">%1$d variant</item>
+        <item quantity="other">%1$d variant</item>
+    </plurals>
+    <string name="secret_emoji_summary">%1$s ortiga yashirilgan</string>
+    <string name="composer_section_details">Tafsilotlar</string>
+    <string name="composer_section_sharing">Ulashish</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="one">Guruh so'rovnomasi %1$d kun ichida yopiladi. Ertaroq vaqtni tanlang.</item>
+        <item quantity="other">Guruh so'rovnomasi %1$d kun ichida yopiladi. Ertaroq vaqtni tanlang.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Qachon</string>
 </resources>

@@ -21,25 +21,18 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.ephemChat.metadata
 
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
@@ -49,16 +42,15 @@ import com.vitorpamplona.amethyst.commons.resources.group_relay
 import com.vitorpamplona.amethyst.commons.resources.my_awesome_group
 import com.vitorpamplona.amethyst.commons.resources.relay_chat
 import com.vitorpamplona.amethyst.commons.resources.relay_chat_explainer
-import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
-import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
-import com.vitorpamplona.amethyst.commons.ui.components.FormSection
-import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
-import com.vitorpamplona.amethyst.commons.ui.components.formFieldColors
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.CreatingTopBar
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerFormColumn
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerLabeledTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -126,8 +118,14 @@ private fun ChannelMetadataScaffold(
                     .consumeWindowInsets(pad)
                     .imePaddingSafe(),
         ) {
-            FormScreenColumn {
-                FormSection {
+            ComposerFormColumn {
+                // The long "what is a relay chat" paragraph lives behind the card's info icon: the
+                // room is defined by its home relay, which the first field names.
+                ComposerOptionCard(
+                    icon = MaterialSymbols.Forum,
+                    title = stringRes(Res.string.relay_chat),
+                    info = stringRes(Res.string.relay_chat_explainer),
+                ) {
                     RelayUrl(postViewModel)
                     ChannelName(postViewModel)
                 }
@@ -136,45 +134,29 @@ private fun ChannelMetadataScaffold(
     }
 }
 
-// Both fields hold a TextFieldValue (the view model's), which FormTextField does not take, so they
-// are OutlinedTextFields dressed in the form kit's shape and colors.
+// Both fields hold a TextFieldValue (the view model's); the tiles edit its text.
 
 @Composable
 private fun ChannelName(postViewModel: NewEphemeralChatMetaViewModel) {
-    val textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content)
-    LabeledField(Res.string.channel_name) {
-        OutlinedTextField(
-            value = postViewModel.channelName.value,
-            onValueChange = { postViewModel.channelName.value = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(stringRes(Res.string.my_awesome_group), style = textStyle) },
-            singleLine = true,
-            shape = FormFieldShape,
-            colors = formFieldColors(),
+    ComposerLabeledTile(stringRes(Res.string.channel_name)) {
+        ComposerTextTile(
+            value = postViewModel.channelName.value.text,
+            onValueChange = { postViewModel.channelName.value = TextFieldValue(it) },
+            placeholder = stringRes(Res.string.my_awesome_group),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-            textStyle = textStyle,
         )
     }
 }
 
 @Composable
 private fun RelayUrl(postViewModel: NewEphemeralChatMetaViewModel) {
-    val textStyle = MaterialTheme.typography.bodyLarge
-    // The long "what is a relay chat" paragraph lives behind the label's info icon: the room is
-    // defined by its home relay, so this is the field it explains.
-    LabeledField(
-        label = Res.string.group_relay,
-        info = stringRes(Res.string.relay_chat_explainer),
-    ) {
-        OutlinedTextField(
-            value = postViewModel.relayUrl.value,
-            onValueChange = { postViewModel.relayUrl.value = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("nos.lol", style = textStyle) },
-            leadingIcon = { Icon(MaterialSymbols.Dns, contentDescription = null, modifier = Modifier.size(20.dp)) },
-            singleLine = true,
-            shape = FormFieldShape,
-            colors = formFieldColors(),
+    ComposerLabeledTile(stringRes(Res.string.group_relay)) {
+        ComposerTextTile(
+            value = postViewModel.relayUrl.value.text,
+            onValueChange = { postViewModel.relayUrl.value = TextFieldValue(it) },
+            placeholder = "nos.lol",
+            prose = false,
+            leadingIcon = MaterialSymbols.Dns,
             keyboardOptions =
                 KeyboardOptions(
                     capitalization = KeyboardCapitalization.None,
@@ -182,7 +164,6 @@ private fun RelayUrl(postViewModel: NewEphemeralChatMetaViewModel) {
                     keyboardType = KeyboardType.Uri,
                     imeAction = ImeAction.Next,
                 ),
-            textStyle = textStyle,
         )
     }
 }

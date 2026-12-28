@@ -164,12 +164,9 @@
     <string name="send_payment_onchain_fee">Комісія мережі</string>
     <string name="lightning_tips">Lightning чайові</string>
     <string name="note_to_receiver">Примітка для отримувача</string>
-    <string name="thank_you_so_much">Дуже дякуємо!</string>
     <string name="amount_in_sats">Сума в sat</string>
     <string name="send_sats">Надіслати</string>
-    <string name="secret_emoji_maker">Секретний творець емодзі</string>
     <string name="secret_emoji_maker_explainer">Додати емодзі з прихованим повідомленням до публікації</string>
-    <string name="secret_note_to_receiver">Секретна нотатка отримувачу</string>
     <string name="secret_note_to_receiver_placeholder">Моє приховане повідомлення</string>
     <string name="secret_visible_text">Видимий префікс</string>
     <string name="secret_add_to_text">Додати до публікації</string>
@@ -311,7 +308,6 @@
     <string name="old_bookmarks_explainer">Ваші старі закладки</string>
     <string name="migrate_bookmarks_button">Перемістити всі до нових закладок</string>
     <string name="schedule_post">Запланувати</string>
-    <string name="schedule_post_time_label">Запланований час</string>
     <string name="schedule_post_helper">Дописи публікуються протягом ~15 хвилин від запланованого часу.</string>
     <string name="schedule_post_pick_time">Вибрати запланований час</string>
     <string name="schedule_post_pick_label">Запланувати на…</string>
@@ -766,7 +762,6 @@
     <string name="max_hashtag_limit_title">Максимальна кількість хештегів у пості</string>
     <string name="max_hashtag_limit_explainer">Приховує пости з більшою кількістю хештегів, ніж цей ліміт. Встановіть 0, щоб вимкнути</string>
     <string name="zapraiser_explainer">Додає цільову суму сат, яку потрібно отримати для цієї посади. Клієнти, які підтримують, можуть відображати це як індикатор прогресу, щоб стимулювати пожертвування</string>
-    <string name="zapraiser_target_amount_in_sats">Цільова сума в sats</string>
     <string name="sats_to_complete">Zapraiser на %1$s. %2$s sats до мети</string>
     <string name="relay_event_count">Збережено подій</string>
     <string name="owner">Власник</string>
@@ -871,7 +866,6 @@
     <string name="nip05_checking">Перевірка адреси Nostr</string>
     <string name="default_relays">За замовчуванням</string>
     <string name="default_relays_longer">Скинути до стандартних</string>
-    <string name="geohash_title">Надати місцеперебування як </string>
     <string name="geohash_explainer">Додає геохеш вашого розташування до публікації. Публіка знатиме, що ви знаходитесь в межах 5 км (3 миль) від поточного місця</string>
     <string name="hashtag_exclusive">Публікація лише для цього хештегу</string>
     <string name="external_url_scope">Коментар до вебсайту</string>
@@ -922,7 +916,6 @@
     <string name="error_dialog_button_ok">ОК</string>
     <string name="zap_split_title">Розподіл та пересилання зап</string>
     <string name="zap_split_explainer">Підтримуючі клієнти розподілятимуть і пересилатимуть зап до доданих тут користувачів замість вас</string>
-    <string name="zap_split_search_and_add_user">Знайти та додати користувача</string>
     <string name="zap_split_search_and_add_user_placeholder">Ім'я користувача або ім'я для відображення</string>
     <string name="paid">Сплачено</string>
     <string name="wallet_number">Гаманець: %1$s</string>
@@ -1355,7 +1348,6 @@
     <string name="accessibility_play_username">Відтворити ім'я користувача як аудіо</string>
     <string name="accessibility_pushpin">Шпилька</string>
     <string name="accessibility_scan_qr_code">Сканувати QR-код</string>
-    <string name="load_from_text">З повідомлення</string>
     <string name="dvm_looking_for_app">Пошук застосунку</string>
     <string name="dvm_waiting_status">Завдання надіслано, очікування відповіді</string>
     <string name="dvm_requesting_job">Запит завдання від DVM</string>
@@ -1867,7 +1859,6 @@
     <string name="add_a_nip96_server">Додати сервер NIP-96</string>
     <string name="add_client_tag_explainer">Коли увімкнено, Amethyst додає NIP-89 клієнтський тег до подій, які ви публікуєте.</string>
     <string name="add_client_tag_title">Додавати клієнтський тег до моїх подій</string>
-    <string name="add_sensitive_content_label">Чутливий контент</string>
     <string name="add_to_public_bookmarks">Додати в Публічні закладки</string>
     <string name="ai_writing_setting_description">Використовує AI-модель на пристрої для пропозиції виправлень тексту та зміни тону.</string>
     <string name="ai_writing_setting_title">Пропонувати вдосконалення тексту</string>
@@ -3062,7 +3053,6 @@
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_clink">CLINK Offer</string>
     <string name="send_payment_method_cashu">Cashu</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="my_awesome_name">Ostrich McAwesome</string>
     <string name="platform_android">Android</string>
     <string name="platform_ios">iOS</string>
@@ -4938,7 +4928,6 @@
     <string name="geocache_log_type_note">Нотатка</string>
     <string name="geocache_log_type_maintenance">Потребує обслуговування</string>
     <string name="geocache_log_cache_label">Геокеш</string>
-    <string name="geocache_log_your_log">Ваш запис</string>
     <string name="geocache_log_placeholder">Як усе пройшло?</string>
     <string name="geocache_log_add_photo">Додати фото</string>
     <string name="geocache_log_mission_answer">Ваша відповідь на Key Quest</string>
@@ -8073,17 +8062,12 @@
         <item quantity="many">%1$d голосів ›</item>
         <item quantity="other">%1$d голосу ›</item>
     </plurals>
-    <string name="poll_remove">Вилучити опитування</string>
-    <string name="poll_zap_votes">Голосувати через zap</string>
     <string name="poll_zap_votes_on">Кожен голос — це zap, вага якого залежить від кількості sats</string>
     <string name="poll_zap_votes_off">Безкоштовні голоси, один на людину</string>
     <string name="poll_pick_one">Кожен вибирає одну відповідь</string>
     <string name="poll_pick_many">Кожен може вибрати кілька</string>
-    <string name="poll_zap_value_range">Сума голосу</string>
     <string name="poll_zap_value_range_explainer">Ліміти стримують спам і не дають одному великому zap визначити все. Залиште порожнім, щоб приймати будь-яку суму.</string>
     <string name="poll_zap_value_range_invalid">Мінімум більший за максимум.</string>
-    <string name="poll_zap_value_any">Будь-яка</string>
-    <string name="poll_deadline_custom">Власний</string>
     <string name="poll_deadline_passed">Цей час уже минув. Виберіть пізніший.</string>
     <string name="publish">Опублікувати</string>
     <string name="composer_pop_out">Відкрити в окремому вікні</string>
@@ -13895,14 +13879,12 @@
     <string name="group_poll_options">Варіанти</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">Вилучити варіант</string>
-    <string name="group_poll_multiple_answers">Кілька відповідей</string>
     <string name="group_poll_pick_one">Кожен учасник вибирає одну відповідь</string>
     <string name="group_poll_pick_many">Кожен учасник може вибрати кілька</string>
     <string name="group_poll_closes_at">Закривається %1$s</string>
     <string name="group_poll_stays_open">Лишається відкритим для голосів</string>
     <string name="group_poll_duplicate_option">Два варіанти однакові.</string>
     <string name="group_poll_invalid_text">Цей текст задовгий або містить символи, які не можна показати в опитуванні.</string>
-    <string name="group_poll_has_deadline">Закрити через</string>
     <string name="group_poll_no_deadline">Ніколи</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="one">%1$d годину</item>
@@ -13921,4 +13903,59 @@
     <string name="relay_auth_prompt_always">Увійти на всі relay</string>
     <string name="relay_auth_prompt_only_this">Лише цей relay</string>
     <string name="relay_auth_prompt_all_accounts">Усі облікові записи</string>
+    <string name="composer_options">Параметри</string>
+    <string name="composer_options_title">Параметри публікації</string>
+    <plurals name="composer_options_active">
+        <item quantity="one">%1$d увімкнена</item>
+        <item quantity="few">%1$d увімкнені</item>
+        <item quantity="many">%1$d увімкнених</item>
+        <item quantity="other">%1$d увімкненої</item>
+    </plurals>
+    <string name="composer_options_section_zaps">Запи</string>
+    <string name="composer_options_section_reach">Охоплення та видимість</string>
+    <string name="composer_options_section_extras">Додатково</string>
+    <string name="composer_option_zap_split">Розподіл запів</string>
+    <string name="composer_option_expiration">Закінчується</string>
+    <string name="composer_option_secret_emoji">Секретний емодзі</string>
+    <string name="composer_option_invoice">Інвойс</string>
+    <string name="composer_option_pow">Доказ роботи</string>
+    <string name="zap_split_you">Ви</string>
+    <string name="zap_split_keep_share">Залишити частку собі</string>
+    <string name="zap_split_keep_share_subtitle">Вимк.: кожен зап іде вказаним людям</string>
+    <string name="zap_split_add_mentioned">Додати всіх згаданих у тексті</string>
+    <string name="zap_split_summary_empty">Додайте, кому підуть запи</string>
+    <string name="zap_split_summary_you">Ви %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="one">Ви %1$s · ще %2$d особа</item>
+        <item quantity="few">Ви %1$s · ще %2$d особи</item>
+        <item quantity="many">Ви %1$s · ще %2$d осіб</item>
+        <item quantity="other">Ви %1$s · ще %2$d особи</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="one">Усе %1$d особі</item>
+        <item quantity="few">Усе %1$d особам</item>
+        <item quantity="many">Усе %1$d особам</item>
+        <item quantity="other">Усе %1$d особам</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">Ціль: %1$s сат</string>
+    <string name="invoice_summary_to">Оплата на %1$s</string>
+    <string name="invoice_create_and_add">Створити й додати інвойс</string>
+    <string name="composer_content_warning_spoiler">Спойлер</string>
+    <string name="poll_composer_info">Текст публікації — це питання. Учасники обирають із варіантів нижче.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="one">%1$d варіант</item>
+        <item quantity="few">%1$d варіанти</item>
+        <item quantity="many">%1$d варіантів</item>
+        <item quantity="other">%1$d варіанта</item>
+    </plurals>
+    <string name="secret_emoji_summary">Приховано за %1$s</string>
+    <string name="composer_section_details">Подробиці</string>
+    <string name="composer_section_sharing">Спільний доступ</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="one">Групове опитування закривається протягом %1$d дня. Виберіть раніший час.</item>
+        <item quantity="few">Групове опитування закривається протягом %1$d днів. Виберіть раніший час.</item>
+        <item quantity="many">Групове опитування закривається протягом %1$d днів. Виберіть раніший час.</item>
+        <item quantity="other">Групове опитування закривається протягом %1$d дня. Виберіть раніший час.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Коли</string>
 </resources>

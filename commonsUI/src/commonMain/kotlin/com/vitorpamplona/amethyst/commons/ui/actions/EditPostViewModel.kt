@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.service.upload.SuspendableConfirmation
 import com.vitorpamplona.amethyst.commons.service.uploads.MultiOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMediaProcessing
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.IComposerMediaTools
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.AttachedMediaState
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserSuggestionState
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.UserSuggestionAnchor
@@ -54,8 +55,10 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
 
 @Stable
-open class EditPostViewModel : ViewModel() {
-    lateinit var accountViewModel: AccountViewModel
+open class EditPostViewModel :
+    ViewModel(),
+    IComposerMediaTools {
+    override lateinit var accountViewModel: AccountViewModel
     lateinit var account: Account
 
     var editedFromNote: Note? = null
@@ -64,7 +67,7 @@ open class EditPostViewModel : ViewModel() {
 
     val message = TextFieldState()
     var urlPreview by mutableStateOf<String?>(null)
-    val mediaUploadTracker = MediaUploadTracker()
+    override val mediaUploadTracker = MediaUploadTracker()
     val isUploadingImage: Boolean get() = mediaUploadTracker.isUploadingImage
     val isUploadingFile: Boolean get() = mediaUploadTracker.isUploadingFile
 
@@ -157,7 +160,7 @@ open class EditPostViewModel : ViewModel() {
      * Uploads a hand drawing ([uploadDrawing]) and puts its GIF in the edited text. An edit carries
      * no tags (they are never replaced), so there is no `imeta` for the drawing's still preview.
      */
-    fun uploadDrawing(
+    override fun uploadDrawing(
         drawing: RenderedDrawing,
         alt: String?,
         onError: (title: String, message: String) -> Unit,
@@ -214,7 +217,7 @@ open class EditPostViewModel : ViewModel() {
 
     fun canPost() = message.text.isNotBlank() && !mediaUploadTracker.isUploading && !wantsInvoice && multiOrchestrator == null
 
-    fun selectImage(uris: ImmutableList<SelectedMedia>) = media.pick(uris, stripMetadata = account.settings.stripLocationOnUpload)
+    override fun selectImage(uris: ImmutableList<SelectedMedia>) = media.pick(uris, stripMetadata = account.settings.stripLocationOnUpload)
 
     fun deleteMediaToUpload(selected: SelectedMediaProcessing) = media.removePicked(selected)
 }

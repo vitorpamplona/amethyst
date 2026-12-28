@@ -200,7 +200,6 @@
     <string name="geocache_log_type_note">Note</string>
     <string name="geocache_log_type_maintenance">Needs maintenance</string>
     <string name="geocache_log_cache_label">Cache</string>
-    <string name="geocache_log_your_log">Your log</string>
     <string name="geocache_log_placeholder">How did it go?</string>
     <string name="geocache_log_add_photo">Add a photo</string>
     <string name="geocache_log_mission_answer">Your Key Quest answer</string>
@@ -461,15 +460,11 @@
     <string name="send_payment_onchain_fee">Network fee</string>
     <string name="lightning_tips">Lightning Tips</string>
     <string name="note_to_receiver">Note to Receiver</string>
-    <string name="thank_you_so_much">Thank you so much!</string>
     <string name="amount_in_sats">Amount in Sats</string>
     <string name="send_sats">Send Sats</string>
-    <string name="secret_emoji_maker">Secret Emoji Maker</string>
     <string name="secret_emoji_maker_explainer">Add an emoji with hidden message to post</string>
-    <string name="secret_note_to_receiver">Secret Note to Receiver</string>
     <string name="secret_note_to_receiver_placeholder">My hidden message</string>
     <string name="secret_visible_text">Visible Prefix</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="secret_add_to_text">Add to Post</string>
     <string name="article">Article</string>
     <string name="channel_name">Channel Name</string>
@@ -774,7 +769,6 @@
     <string name="old_bookmarks_explainer">Your old bookmarks</string>
     <string name="migrate_bookmarks_button">Move All to New Bookmarks</string>
     <string name="schedule_post">Schedule</string>
-    <string name="schedule_post_time_label">Scheduled time</string>
     <string name="schedule_post_helper">Posts publish within ~15 minutes of the scheduled time.</string>
     <string name="schedule_post_pick_time">Pick scheduled time</string>
     <string name="schedule_post_pick_label">Schedule for…</string>
@@ -2137,7 +2131,6 @@
     <string name="reply_hidden_as_bot">This reply was hidden as a likely bot</string>
     <string name="zapraiser">Zapraiser</string>
     <string name="zapraiser_explainer">Adds a target amount of sats to raise for this post. Supporting clients may show this as a progress bar to incentivize donations</string>
-    <string name="zapraiser_target_amount_in_sats">Target Amount in Sats</string>
     <string name="sats_to_complete">Zapraiser at %1$s. %2$s sats to goal</string>
     <string name="relay_event_count">Events stored</string>
     <string name="owner">Owner</string>
@@ -2255,7 +2248,6 @@
     <string name="nip05_checking">Checking Nostr address</string>
     <string name="default_relays">Default</string>
     <string name="default_relays_longer">Reset to Defaults</string>
-    <string name="geohash_title">Expose Location as </string>
     <string name="geohash_explainer">Adds a Geohash of your location to the post. The public will know you are within 5km (3mi) of the current location</string>
     <string name="geohash_teleport_title">Teleport</string>
     <string name="geohash_teleport_action">✈  Teleport here</string>
@@ -2452,7 +2444,6 @@
     <string name="error_dialog_button_ok">OK</string>
     <string name="zap_split_title">Split and Forward Zaps</string>
     <string name="zap_split_explainer">Supporting clients will split and forward zaps to the users added here instead of yours</string>
-    <string name="zap_split_search_and_add_user">Search and Add User</string>
     <string name="zap_split_search_and_add_user_placeholder">Username or display name</string>
     <string name="paid">Paid</string>
     <string name="wallet_number">Wallet %1$s</string>
@@ -3546,7 +3537,6 @@
     <string name="accessibility_scan_qr_code">Scan QR code</string>
     <string name="draft">Draft</string>
     <string name="bounty_label">Bounty</string>
-    <string name="load_from_text">From Msg</string>
     <string name="dvm_looking_for_app">Looking for Application</string>
     <string name="dvm_waiting_status">Job Requested, waiting for a reply</string>
     <string name="dvm_requesting_job">Requesting Job from DVM</string>
@@ -4398,7 +4388,6 @@
     <string name="add_a_nip96_server">Add a NIP-96 Server</string>
     <string name="add_client_tag_explainer">When enabled, Amethyst appends a NIP-89 client tag to events you publish.</string>
     <string name="add_client_tag_title">Add client tag to my events</string>
-    <string name="add_sensitive_content_label">Sensitive Content</string>
     <string name="add_to_messages">Add to Messages</string>
     <string name="add_to_public_bookmarks">Add to Public Bookmarks</string>
     <string name="ai_writing_setting_description">Uses an on-device AI model to propose text corrections and tone changes.</string>
@@ -6523,17 +6512,12 @@
     </plurals>
     <string name="poll_single_choice">Single choice</string>
     <string name="poll_unable_to_vote">Unable to vote</string>
-    <string name="poll_remove">Remove poll</string>
-    <string name="poll_zap_votes">Vote with zaps</string>
     <string name="poll_zap_votes_on">Each vote is a zap, weighted by the sats sent</string>
     <string name="poll_zap_votes_off">Free votes, one per person</string>
     <string name="poll_pick_one">Each voter picks one answer</string>
     <string name="poll_pick_many">Each voter can pick several</string>
-    <string name="poll_zap_value_range">Vote amount</string>
     <string name="poll_zap_value_range_explainer">Limits keep spam out and stop one big zapper from taking over. Leave empty to accept any amount.</string>
     <string name="poll_zap_value_range_invalid">The minimum is higher than the maximum.</string>
-    <string name="poll_zap_value_any">Any</string>
-    <string name="poll_deadline_custom">Custom</string>
     <string name="poll_deadline_passed">That time has already passed. Pick a later one.</string>
     <string name="polls">Polls</string>
     <string name="post">Post</string>
@@ -9837,14 +9821,12 @@
     <string name="group_poll_options">Options</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">Remove option</string>
-    <string name="group_poll_multiple_answers">Multiple answers</string>
     <string name="group_poll_pick_one">Each member picks one answer</string>
     <string name="group_poll_pick_many">Each member can pick several</string>
     <string name="group_poll_closes_at">Closes %1$s</string>
     <string name="group_poll_stays_open">Stays open for votes</string>
     <string name="group_poll_duplicate_option">Two options say the same thing.</string>
     <string name="group_poll_invalid_text">This text is too long, or has characters a poll can't show.</string>
-    <string name="group_poll_has_deadline">Close after</string>
     <string name="group_poll_no_deadline">Never</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="one">%1$d hour</item>
@@ -13007,4 +12989,49 @@
     <string name="relay_auth_prompt_always">Log in to all relays</string>
     <string name="relay_auth_prompt_only_this">Only this relay</string>
     <string name="relay_auth_prompt_all_accounts">All accounts</string>
+    <string name="composer_options">Options</string>
+    <string name="composer_options_title">Post options</string>
+    <plurals name="composer_options_active">
+        <item quantity="one">%1$d on</item>
+        <item quantity="other">%1$d on</item>
+    </plurals>
+    <string name="composer_options_section_zaps">Zaps</string>
+    <string name="composer_options_section_reach">Reach and visibility</string>
+    <string name="composer_options_section_extras">Extras</string>
+    <string name="composer_option_zap_split">Zap split</string>
+    <string name="composer_option_expiration">Expires</string>
+    <string name="composer_option_secret_emoji">Secret emoji</string>
+    <string name="composer_option_invoice">Invoice</string>
+    <string name="composer_option_pow">Proof of work</string>
+    <string name="zap_split_you">You</string>
+    <string name="zap_split_keep_share">Keep a share for yourself</string>
+    <string name="zap_split_keep_share_subtitle">Off: every zap goes to the people listed</string>
+    <string name="zap_split_add_mentioned">Add everyone mentioned in the text</string>
+    <string name="zap_split_summary_empty">Add who the zaps go to</string>
+    <string name="zap_split_summary_you">You %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="one">You %1$s · %2$d other</item>
+        <item quantity="other">You %1$s · %2$d others</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="one">All to %1$d person</item>
+        <item quantity="other">All to %1$d people</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">Goal: %1$s sats</string>
+    <string name="invoice_summary_to">Paid to %1$s</string>
+    <string name="invoice_create_and_add">Create and add invoice</string>
+    <string name="composer_content_warning_spoiler">Spoiler</string>
+    <string name="poll_composer_info">The post's text is the question. Voters pick from the options below.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="one">%1$d option</item>
+        <item quantity="other">%1$d options</item>
+    </plurals>
+    <string name="secret_emoji_summary">Hidden behind %1$s</string>
+    <string name="composer_section_details">Details</string>
+    <string name="composer_section_sharing">Sharing</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="one">A group poll closes within %1$d day. Pick an earlier time.</item>
+        <item quantity="other">A group poll closes within %1$d days. Pick an earlier time.</item>
+    </plurals>
+    <string name="calendar_event_when_section">When</string>
 </resources>
