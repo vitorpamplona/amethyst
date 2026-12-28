@@ -343,7 +343,9 @@ class LocalGitRepositoryTest {
     @Test
     fun theUsersPullSettingsChooseTheStrategy() {
         val repository = repository()
-        assertNull(repository.configuredStrategy("main"))
+        // Git for Windows ships with pull.rebase=false: a setting like any other.
+        val shipped = listOf("pull.rebase", "pull.ff").any { git.run(repository.dir, "config", "--get", it).ok }
+        if (!shipped) assertNull(repository.configuredStrategy("main"))
         run(repository.dir, "config", "pull.ff", "only")
         assertEquals(LocalGitRepository.Strategy.FF_ONLY, repository.configuredStrategy("main"))
         run(repository.dir, "config", "pull.rebase", "true")
