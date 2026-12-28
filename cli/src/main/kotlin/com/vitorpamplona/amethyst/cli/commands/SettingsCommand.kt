@@ -41,6 +41,8 @@ import com.vitorpamplona.amethyst.commons.service.pow.PoWPolicy
 object SettingsCommand {
     private const val ON = "on"
     private const val OFF = "off"
+    private const val SYNCED = "synced"
+    private const val CLIENT_TAG_LOCAL = "client-tag-local"
 
     private class Key(
         val name: String,
@@ -157,10 +159,14 @@ object SettingsCommand {
         |
         |  settings                      list every key and its value
         |  settings get KEY              one key
+        |  settings set client-tag on|off|synced --local
+        |                                this machine's own answer, over the synced one: nothing is
+        |                                 published, and `synced` goes back to following it
         |  settings set KEY VALUE [--timeout SECS]
         |                                change it; a synced key reads the newest NIP-78
         |                                 settings from your outbox first and publishes them
-        |  keys: client-tag on|off (synced; NIP-89 tag on what you sign)
+        |  keys: client-tag on|off (synced; NIP-89 tag on what you post; `amy event`
+        |                                 adds one only with --client-tag)
         |        relay-auth-policy always|never|custom (synced; NIP-42)
         |        nip17 on|off (synced; Messages › NIP-17: off, `dm send` sends nothing)
         |        pow-difficulty 0..40 (synced; NIP-13 bits mined into the categories below, 0 off)
@@ -177,8 +183,7 @@ object SettingsCommand {
         rest: Array<String>,
     ): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
         val verb = rest.firstOrNull() ?: "list"
         val args = Args(rest.drop(1).toTypedArray())
@@ -187,14 +192,16 @@ object SettingsCommand {
                 args.rejectUnknown()
                 Context.open(dataDir).use { ctx ->
                     val account = ctx.account()
-                    Output.emit(KEYS.associate { it.name to it.read(ctx, account) })
+                    val local = ctx.clientTagLocal?.let { mapOf(CLIENT_TAG_LOCAL to if (it) ON else OFF) }.orEmpty()
+                    Output.emit(KEYS.associate { it.name to it.read(ctx, account) } + local)
                 }
                 0
             }
 
             "get" -> {
+                val name = args.positional(0, "key")
                 args.rejectUnknown()
-                val key = keyFor(args.positional(0, "key")) ?: return unknownKey(args.positional(0, "key"))
+                val key = keyFor(name) ?: return unknownKey(name)
                 Context.open(dataDir).use { ctx ->
                     Output.emit(mapOf("key" to key.name, "value" to key.read(ctx, ctx.account()), "synced" to key.synced))
                 }
@@ -217,15 +224,34 @@ object SettingsCommand {
 
     private fun unknownKey(name: String) = Output.error("bad_args", "unknown key '$name' (${KEYS.joinToString { it.name }})")
 
+    /** `settings set client-tag … --local`: in amy's own file, so it needs neither relays nor the key. */
+    private fun setLocal(
+        dataDir: DataDir,
+        name: String,
+        value: String,
+    ): Int {
+        if (name != "client-tag") return Output.error("bad_args", "--local is for client-tag; '$name' has no setting of this machine's own")
+        if (value !in listOf(ON, OFF, SYNCED)) return Output.error("bad_args", "client-tag --local takes $ON|$OFF|$SYNCED, not '$value'")
+        require(dataDir.hasAccount) { dataDir.noAccountDetail ?: "no account selected; pass --account <name> or run `amy use <name>`" }
+        val settings = AmyLocalSettings(dataDir)
+        val next = if (value == SYNCED) null else value == ON
+        val changed = settings.clientTagLocal != next
+        if (changed) settings.set(AmyLocalSettings.CLIENT_TAG_LOCAL, next?.toString())
+        Output.emit(mapOf("key" to name, "value" to value, "changed" to changed, "synced" to false, "local" to true))
+        return 0
+    }
+
     private suspend fun set(
         dataDir: DataDir,
         args: Args,
     ): Int {
-        val timeoutMs = args.longFlag("timeout", 8L) * 1000
-        args.rejectUnknown()
+        val timeoutMs = args.timeoutMs(8)
         val name = args.positional(0, "key")
-        val key = keyFor(name) ?: return unknownKey(name)
         val value = args.positional(1, "value").lowercase()
+        val local = args.bool("local")
+        args.rejectUnknown()
+        if (local) return setLocal(dataDir, name, value)
+        val key = keyFor(name) ?: return unknownKey(name)
         if (!key.accepts(value)) return Output.error("bad_args", "$name takes ${key.values.joinToString("|")}, not '$value'")
 
         Context.open(dataDir).use { ctx ->
@@ -243,6 +269,10 @@ object SettingsCommand {
             // The newest blob first: the account applies it as it reaches the cache.
             val (fetched, newest) = AccountSync.readSyncedSettings(ctx, account, timeoutMs)
             if (!fetched.anyRelayServed) return Output.error("no_relays", "none of your outbox relays answered; the synced settings were not changed")
+            if (account.settings.backupAppSpecificData == null) {
+                val read = OwnLists.of(newest, fetched, ctx.dialable(outbox))
+                if (read.unknown) return read.refuse("copy of your synced settings", "no_relays")
+            }
             if (newest != null && !AccountSync.awaitApplied(account, newest, timeoutMs)) {
                 return Output.error("not_applied", "could not read your synced settings (${newest.id}); nothing was changed")
             }

@@ -96,7 +96,7 @@ browser's console.
   Google, so a computer with no others has none.
 - **City names and the place search** come from `places.bin`, a list of towns made from GeoNames
   (CC BY 4.0) by `tools/place-names/generate.py`. No server is asked where the user is.
-- **QR codes** are read by `QrDecoder` (`commonsUI`, plain Kotlin), since most browsers have no
+- **QR codes** are read by `QrDecoder` (`commons`, plain Kotlin), since most browsers have no
   `BarcodeDetector`.
 - **The icon fonts and the texts** are read before the first frame (`preloadIconFonts`), or the app
   would open on empty boxes.

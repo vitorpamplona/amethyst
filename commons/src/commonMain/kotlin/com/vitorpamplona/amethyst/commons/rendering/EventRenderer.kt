@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.rendering.renderers.NIP65RelayListRend
 import com.vitorpamplona.amethyst.commons.rendering.renderers.ReactionRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.RepostRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.TextNoteRenderer
+import com.vitorpamplona.amethyst.commons.rendering.renderers.ThreadRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.ZapReceiptRenderer
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
@@ -44,6 +45,7 @@ import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
+import com.vitorpamplona.quartz.nip7DThreads.ThreadEvent
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -73,6 +75,7 @@ object EventRendererRegistry {
             DeletionRequestEvent.KIND to DeletionRenderer,
             RepostEvent.KIND to RepostRenderer,
             ReactionEvent.KIND to ReactionRenderer,
+            ThreadEvent.KIND to ThreadRenderer,
             GenericRepostEvent.KIND to RepostRenderer,
             CommentEvent.KIND to CommentRenderer,
             ZapReceiptEvent.KIND to ZapReceiptRenderer,

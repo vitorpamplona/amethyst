@@ -21,10 +21,9 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
-import com.vitorpamplona.amethyst.cli.CliJson
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
-import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.nip82SoftwareApps.nextAppCatalogRelayList
@@ -34,10 +33,6 @@ import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrlOrNull
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.toHttp
-import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip37Drafts.privateOutbox.PrivateOutboxRelayListEvent
 import com.vitorpamplona.quartz.nip50Search.SearchRelayListEvent
@@ -54,9 +49,6 @@ import com.vitorpamplona.quartz.nip65RelayList.applyFacet
 import com.vitorpamplona.quartz.nip65RelayList.setFacet
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayType
-import com.vitorpamplona.quartz.nip66RelayMonitor.reachability.RelayProber
-import okhttp3.Request
-import java.io.File
 
 /**
  * `amy relay …` — manage every relay list this account maintains, mirroring
@@ -116,20 +108,28 @@ object RelayCommands {
         |  relay remove URL              fan-out remove from those three
         |  relay list                    print every configured relay bucket
         |  relay publish-lists           broadcast every configured relay list
-        |  relay info URL                fetch + print a relay's NIP-11 info document (stateless)
+        |  relay info URL…|-             print each relay's NIP-11 document as it is served (stateless)
+        |    [--nip66 CHECKS]             check it as a monitor instead: `relay probe --checks`
         |  relay checkup [--roles R,…] [--timeout SECS]
         |                                test every relay of every list for its job (reach, NIP-11,
         |                                 writes, holds your events, privacy, search) as the
         |                                 app's Relay Checkup does; --roles limits it (outbox,
         |                                 inbox, dm, key-package, private, indexer, search, …)
-        |  relay probe [--timeout SECS]  relay census: mass-connect every relay the store
-        |    [--concurrency N]            knows and record live/dead + measured rtt-open
-        |    [--file PATH]                into the reachability cache (NIP-66 kind:30166),
-        |                                 so reachability-aware commands (graperank crawl/
-        |                                 refresh) skip dead relays and wait once
-        |                                 (--timeout: per wave, default 15s; --file: also
-        |                                 probe candidate urls, one per line, each run
-        |                                 through the relay url normalizer first)
+        |  relay probe URL…|- [--timeout SECS] [--concurrency N]
+        |                                are these relays up, and how fast? Dials only the ones
+        |                                 named (- reads them from stdin, --only --file PATH from
+        |                                 a file), with no account, and records nothing; exit 1
+        |                                 when one is down
+        |  relay probe URL… --checks open,read,write,nip11|all [--timeout SECS]
+        |                                measure each as a NIP-66 monitor and print the unsigned
+        |                                 kind:30166; write publishes one ephemeral event under a
+        |                                 throwaway key (each check is capped at 7s)
+        |  relay probe [--file PATH] [--timeout SECS] [--concurrency N]
+        |                                relay census: mass-connect every relay the store knows,
+        |                                 plus the candidates of --file (one per line, normalized
+        |                                 first), and record live/dead + rtt-open in the
+        |                                 reachability cache (NIP-66 kind:30166), so graperank
+        |                                 crawl/refresh skip dead relays (--timeout: per wave, 15s)
         """.trimMargin()
 
     // ------------------------------------------------------------------
@@ -323,8 +323,7 @@ object RelayCommands {
         if (tail.isEmpty()) return Output.error("bad_args", SHORT_USAGE)
         val head = tail[0]
         if (head == "--help" || head == "-h" || head == "help") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
         val rest = tail.drop(1).toTypedArray()
         return when (head) {
@@ -381,165 +380,13 @@ object RelayCommands {
     // relay info URL — stateless NIP-11 fetch
     // ------------------------------------------------------------------
 
-    fun info(rest: Array<String>): Int {
-        val args = Args(rest)
-        args.rejectUnknown()
-        val raw = args.positional(0, "relay-url")
-        val normalized =
-            raw.normalizeRelayUrlOrNull()
-                ?: return Output.invalidRelayUrl(raw)
-        val httpUrl = normalized.toHttp()
+    suspend fun info(rest: Array<String>): Int = RelayInfoCommand.run(rest)
 
-        val request =
-            Request
-                .Builder()
-                .url(httpUrl)
-                .header("Accept", Nip11RelayInformation.CONTENT_TYPE)
-                .get()
-                .build()
-
-        return try {
-            LocalOnly.httpClient().newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    return Output.error("http_error", "relay returned HTTP ${response.code} for $httpUrl")
-                }
-                val body = response.body.string()
-                val relayInfo = Nip11RelayInformation.fromJson(body)
-                Output.emit(
-                    mapOf(
-                        "relay" to normalized.url,
-                        "url" to httpUrl,
-                        "info" to CliJson.parse(relayInfo.toJson()),
-                    ),
-                )
-                0
-            }
-        } catch (e: Exception) {
-            Output.error("http_error", "could not fetch NIP-11 from $httpUrl: ${e.message}")
-        }
-    }
-
-    // ------------------------------------------------------------------
-    // relay probe — the relay census (feeds the NIP-66 reachability cache)
-    // ------------------------------------------------------------------
-
-    /**
-     * `amy relay probe [--timeout SECS] [--concurrency N]` —
-     * the relay census. Mass-connects the ENTIRE relay universe the local store knows
-     * (every relay advertised in any stored kind:10002, deduped per host, plus
-     * everything already in the reachability cache) in parallel waves with a no-op
-     * REQ, so the "is this relay alive, and how slow?" wait is paid once, up front,
-     * concurrently — then records per-relay verdicts with real measured `rtt-open`
-     * into the NIP-66 reachability cache (kind:30166).
-     *
-     * Every reachability-aware command reads that cache to skip the dead set without
-     * dialing it: `graperank crawl` also pre-connects the live set in one storm,
-     * separating "working but slow" (kept; the crawler's patient park path waits for
-     * them) from "not working" (skipped entirely). Typical flow the first time:
-     * `graperank crawl --max-hops 2` (cheap, saves the relay lists) → `relay probe`
-     * → full `graperank crawl`. (`graperank probe` is kept as an alias.)
-     */
+    /** See [RelayProbeCommand]. */
     suspend fun probe(
         dataDir: DataDir,
         rest: Array<String>,
-    ): Int {
-        val args = Args(rest)
-        // Per probe WAVE, not per relay or total — a wave's stragglers are cut off
-        // together when it elapses.
-        val timeoutMs = args.timeoutMs(15)
-        // Relays dialed at once; --relay-concurrency accepted as the alias the
-        // graperank verbs spell it with.
-        val waveSize = args.intFlag("concurrency", args.intFlag("relay-concurrency", Context.defaultPreconnectCap))
-        // Optional external candidate list: one raw url per line, run through the
-        // same RelayUrlNormalizer the app uses, so a probe doubles as a census of
-        // how a corpus of relay hints normalizes (rejects are counted, not dialed).
-        val fromFile = args.flag("file")
-        args.rejectUnknown()
-
-        var fileRaw = 0
-        var fileRejected = 0
-        var fileOnion = 0
-        val fileRelays = HashSet<NormalizedRelayUrl>()
-        if (fromFile != null) {
-            val candidates = File(fromFile)
-            if (!candidates.canRead()) return Output.error("bad_args", "cannot read --file $fromFile")
-            candidates.forEachLine { line ->
-                if (line.isBlank()) return@forEachLine
-                fileRaw++
-                val normalized = line.normalizeRelayUrlOrNull()
-                if (normalized == null) {
-                    fileRejected++
-                } else if (RelayUrlNormalizer.isOnion(normalized.url)) {
-                    fileOnion++
-                } else {
-                    fileRelays.add(normalized)
-                }
-            }
-            System.err.println(
-                "[relay-probe] $fromFile: $fileRaw urls → ${fileRelays.size} unique clearnet relays " +
-                    "($fileRejected rejected by the normalizer, $fileOnion onion skipped)",
-            )
-        }
-
-        Context.openOrAnonymous(dataDir).use { ctx ->
-            ctx.prepare()
-            val cached = ctx.reachability.snapshot()
-            val universe = RelayProber.knownRelayUniverse(ctx.store) + cached.live + cached.dead + fileRelays
-            if (universe.isEmpty()) {
-                Output.emit(
-                    linkedMapOf<String, Any?>(
-                        "probed" to 0,
-                        "note" to "no relays known locally — run `amy graperank crawl` first to gather kind:10002 relay lists",
-                    ),
-                )
-                return 0
-            }
-
-            System.err.println(
-                "[relay-probe] probing ${universe.size} relays in waves of $waveSize " +
-                    "(${timeoutMs / 1000}s per wave; open-files limit ${Context.maxFileDescriptors})",
-            )
-            val result =
-                RelayProber(ctx.client) { System.err.println(it) }
-                    .probe(universe, timeoutMs, waveSize)
-
-            ctx.reachability.recordProbed(result.reachableRttMs(), result.deadRelays())
-
-            val rtts =
-                result.reachable
-                    .map { it.rttOpenMs }
-                    .filter { it >= 0 }
-                    .sorted()
-
-            fun pct(p: Int): Long? = if (rtts.isEmpty()) null else rtts[(rtts.size - 1) * p / 100]
-            val slowest =
-                result.reachable
-                    .filter { it.rttOpenMs >= 0 }
-                    .sortedByDescending { it.rttOpenMs }
-                    .take(10)
-                    .map { mapOf("relay" to it.relay.url, "rtt_open_ms" to it.rttOpenMs) }
-            val authWalled = result.reachable.count { it.error?.startsWith("closed:") == true }
-
-            Output.emit(
-                linkedMapOf<String, Any?>(
-                    "probed" to result.verdicts.size,
-                    "file_urls" to (if (fromFile != null) fileRaw else null),
-                    "file_normalized" to (if (fromFile != null) fileRelays.size else null),
-                    "file_rejected" to (if (fromFile != null) fileRejected else null),
-                    "file_onion_skipped" to (if (fromFile != null) fileOnion else null),
-                    "reachable" to result.reachable.size,
-                    "dead" to result.dead.size,
-                    "closed_by_policy" to authWalled,
-                    "elapsed_ms" to result.elapsedMs,
-                    "rtt_open_p50_ms" to pct(50),
-                    "rtt_open_p90_ms" to pct(90),
-                    "rtt_open_p99_ms" to pct(99),
-                    "slowest" to slowest,
-                ),
-            )
-        }
-        return 0
-    }
+    ): Int = RelayProbeCommand.run(rest) { dataDir }
 
     // ------------------------------------------------------------------
     // Flat-bucket verbs
@@ -552,14 +399,15 @@ object RelayCommands {
     ): Int {
         val verb = rest.getOrNull(0) ?: "list"
         val args = Args(rest.drop(1).toTypedArray())
-        args.rejectUnknown()
         if (verb !in VERBS) return Output.error("bad_args", "relay ${flat.noun} $verb ($VERB_LIST)")
+        val urls = verbUrls(args, verb, "relay ${flat.noun}")
+        args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             val self = ctx.identity.pubKeyHex
             when (verb) {
                 "add" -> {
-                    val url = urlArg(args) ?: return Output.invalidRelayUrl(args.positional(0, "url"))
+                    val url = urls.first()
                     val existing = flat.readToEdit(ctx, self)
                     // Report what the STORE did, not what we decided to try.
                     // These used to report the decision, so a rejected write
@@ -572,7 +420,7 @@ object RelayCommands {
                 }
 
                 "remove", "rm" -> {
-                    val url = urlArg(args) ?: return Output.invalidRelayUrl(args.positional(0, "url"))
+                    val url = urls.first()
                     val existing = flat.readToEdit(ctx, self)
                     val removed =
                         existing.any { it.url == url.url } &&
@@ -581,11 +429,9 @@ object RelayCommands {
                 }
 
                 "set" -> {
-                    val relays = parseUrls(args.positional) ?: return badUrlIn(args.positional)
-                    if (relays.isEmpty()) return Output.error("bad_args", "set needs at least one URL; use `relay ${flat.noun} clear` to empty it")
-                    val signed = flat.next(ctx, relays)
+                    val signed = flat.next(ctx, urls)
                     ctx.verifyAndStore(signed)
-                    Output.emit(mapOf("noun" to flat.noun, "kind" to flat.kind, "event_id" to signed.id, "relays" to relays.map { it.url }))
+                    Output.emit(mapOf("noun" to flat.noun, "kind" to flat.kind, "event_id" to signed.id, "relays" to urls.map { it.url }))
                 }
 
                 "clear" -> {
@@ -613,15 +459,16 @@ object RelayCommands {
     ): Int {
         val verb = rest.getOrNull(0) ?: "list"
         val args = Args(rest.drop(1).toTypedArray())
-        args.rejectUnknown()
         if (verb !in VERBS) return Output.error("bad_args", "relay ${facet.noun} $verb ($VERB_LIST)")
+        val urls = verbUrls(args, verb, "relay ${facet.noun}")
+        args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             val self = ctx.identity.pubKeyHex
             when (verb) {
                 "add", "remove", "rm" -> {
                     val present = verb == "add"
-                    val url = urlArg(args) ?: return Output.invalidRelayUrl(args.positional(0, "url"))
+                    val url = urls.first()
                     val changed = mutateNip65(ctx, self) { it.applyFacet(url, facet.rw, present) }
                     Output.emit(
                         mapOf(
@@ -635,15 +482,7 @@ object RelayCommands {
                 }
 
                 "set", "clear" -> {
-                    val relays =
-                        if (verb == "clear") {
-                            emptyList()
-                        } else {
-                            val parsed = parseUrls(args.positional) ?: return badUrlIn(args.positional)
-                            if (parsed.isEmpty()) return Output.error("bad_args", "set needs at least one URL; use `relay ${facet.noun} clear` to empty it")
-                            parsed
-                        }
-                    mutateNip65(ctx, self) { it.setFacet(relays, facet.rw) }
+                    mutateNip65(ctx, self) { it.setFacet(urls, facet.rw) }
                     Output.emit(mapOf("noun" to facet.noun, "kind" to AdvertisedRelayListEvent.KIND, "relays" to facetUrls(ctx, self, facet)))
                 }
 
@@ -662,6 +501,14 @@ object RelayCommands {
     ): Int {
         val verb = rest.getOrNull(0) ?: "list"
         val args = Args(rest.drop(1).toTypedArray())
+        if (verb == "add" || verb == "set") {
+            return Output.error(
+                "bad_args",
+                "nip65 carries read/write markers — use `relay outbox $verb` (write) or `relay inbox $verb` (read)",
+            )
+        }
+        if (verb !in VERBS) return Output.error("bad_args", "relay nip65 $verb (list|remove|clear)")
+        val urls = verbUrls(args, verb, "relay nip65")
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             val self = ctx.identity.pubKeyHex
@@ -683,7 +530,7 @@ object RelayCommands {
                 }
 
                 "remove", "rm" -> {
-                    val url = urlArg(args) ?: return Output.invalidRelayUrl(args.positional(0, "url"))
+                    val url = urls.first()
                     val removed = mutateNip65(ctx, self) { infos -> infos.filterNot { it.relayUrl.url == url.url } }
                     Output.emit(mapOf("noun" to "nip65", "kind" to AdvertisedRelayListEvent.KIND, "url" to url.url, "removed" to removed))
                 }
@@ -691,17 +538,6 @@ object RelayCommands {
                 "clear" -> {
                     mutateNip65(ctx, self) { emptyList() }
                     Output.emit(mapOf("noun" to "nip65", "kind" to AdvertisedRelayListEvent.KIND, "relays" to emptyList<String>()))
-                }
-
-                "add", "set" -> {
-                    return Output.error(
-                        "bad_args",
-                        "nip65 carries read/write markers — use `relay outbox $verb` (write) or `relay inbox $verb` (read)",
-                    )
-                }
-
-                else -> {
-                    return Output.error("bad_args", "relay nip65 $verb (list|remove|clear)")
                 }
             }
             return 0
@@ -717,8 +553,8 @@ object RelayCommands {
         args: Args,
         add: Boolean,
     ): Int {
+        val url = urlArg(args)
         args.rejectUnknown()
-        val url = urlArg(args) ?: return Output.invalidRelayUrl(args.positional(0, "url"))
         Context.open(dataDir).use { ctx ->
             val self = ctx.identity.pubKeyHex
             val changed = linkedMapOf<String, Boolean>()
@@ -816,20 +652,30 @@ object RelayCommands {
     private val VERBS = setOf("add", "remove", "rm", "set", "clear", "list")
     private const val VERB_LIST = "add|remove|set|clear|list"
 
-    private fun parseUrl(raw: String): NormalizedRelayUrl? = raw.normalizeRelayUrlOrNull()
+    /** The single relay-URL argument every add/remove verb takes. */
+    private fun urlArg(args: Args): NormalizedRelayUrl = RawEventSupport.relayUrl(args.positional(0, "url"))
 
-    /** The single relay-URL argument every add/remove verb takes, or null if it doesn't parse. */
-    private fun urlArg(args: Args): NormalizedRelayUrl? = parseUrl(args.positional(0, "url"))
+    /** The URLs a list [verb] works on, normalized and deduped in order; only the ones it takes are read. */
+    private fun verbUrls(
+        args: Args,
+        verb: String,
+        bucket: String,
+    ): List<NormalizedRelayUrl> =
+        when (verb) {
+            "add", "remove", "rm" -> {
+                listOf(urlArg(args))
+            }
 
-    /** Normalize + dedupe (order-preserving) a list of raw URLs, or null on any bad one. */
-    private fun parseUrls(raws: List<String>): List<NormalizedRelayUrl>? {
-        val out = mutableListOf<NormalizedRelayUrl>()
-        for (raw in raws) out.add(raw.normalizeRelayUrlOrNull() ?: return null)
-        return out.distinctBy { it.url }
-    }
+            "set" -> {
+                args.positional.map(RawEventSupport::relayUrl).distinctBy { it.url }.ifEmpty {
+                    throw BadArgs("set needs at least one URL; use `$bucket clear` to empty it")
+                }
+            }
 
-    /** Error exit naming the first URL in [raws] that made [parseUrls] fail. */
-    private fun badUrlIn(raws: List<String>): Int = Output.invalidRelayUrl(raws.first { parseUrl(it) == null })
+            else -> {
+                emptyList()
+            }
+        }
 
     private suspend fun readNip65(
         ctx: Context,

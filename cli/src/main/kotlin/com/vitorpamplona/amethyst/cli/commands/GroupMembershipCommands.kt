@@ -30,11 +30,13 @@ object GroupMembershipCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "group remove <gid> <npub>")
+        val args = Args(rest)
+        val given = args.firstPositionals(2, "group remove <gid> <npub>")
+        args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
-            val target = ctx.requireUserHex(rest[1])
+            val gid = ctx.resolveGroupId(given[0])
+            val target = ctx.requireUserHex(given[1])
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 
@@ -65,10 +67,12 @@ object GroupMembershipCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "group leave <gid>")
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "group leave <gid>")
+        args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 
             val targets = ctx.marmotGroupRelays(gid).ifEmpty { ctx.outboxRelays() }
@@ -106,8 +110,8 @@ object GroupMembershipCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "group disband <gid> --yes")
-        val args = Args(rest.drop(1).toTypedArray())
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "group disband <gid> --yes")
         val confirmed = args.bool("yes")
         args.rejectUnknown()
         if (!confirmed) {
@@ -119,7 +123,7 @@ object GroupMembershipCommands {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 

@@ -57,6 +57,7 @@ import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip22Comments.notify
 import com.vitorpamplona.quartz.nip29RelayGroups.groupId
 import com.vitorpamplona.quartz.nip29RelayGroups.hTag
+import com.vitorpamplona.quartz.nip29RelayGroups.moderation.previous
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.emojis
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
@@ -73,6 +74,18 @@ import com.vitorpamplona.quartz.nip92IMeta.imetas
 
 /** Signs a template of any kind ([NotePostBuilder.build] returns one whose kind depends on the options). */
 suspend fun NostrSigner.signTemplate(template: EventTemplate<out Event>): Event = sign(template.createdAt, template.kind, template.tags, template.content)
+
+/** Which kind a reply is written as. */
+enum class ReplyForm {
+    /** What the app picks: [ReplyActions.repliesAsComment], or a comment when [NotePostOptions.asComment] says so. */
+    AUTO,
+
+    /** A NIP-22 comment (kind 1111), whatever the parent is. */
+    COMMENT,
+
+    /** A NIP-10 kind 1, which only answers another kind 1. */
+    REPLY,
+}
 
 /** One poll option as written: its NIP-88 id and its text (before tagging). */
 class NotePollOption(
@@ -127,6 +140,8 @@ data class NotePostOptions(
     val zapSplits: List<ZapSplitSetup>? = null,
     val contentWarning: String? = null,
     val expiration: Long? = null,
+    /** The event's time, for a post dated by hand; now without it. */
+    val createdAt: Long? = null,
     /** Uploaded files' `imeta`; those whose URL the text carries go on the event. */
     val attachments: List<IMetaTag> = emptyList(),
     val poll: NotePoll? = null,
@@ -138,6 +153,14 @@ data class NotePostOptions(
      * every parent that is not a kind 1.
      */
     val asComment: Boolean = false,
+    /** A choice made by hand, over [asComment] and the app's own rule. */
+    val replyForm: ReplyForm = ReplyForm.AUTO,
+    /** People to notify besides those the text cites and the thread's: a `p` tag each, in every kind. */
+    val mentions: List<User> = emptyList(),
+    /** Tags to add as they are, except one whose name and value the event already has. */
+    val extraTags: List<Array<String>> = emptyList(),
+    /** For a [groupThreadId] post, the group's recent events it names (`previous`: RelayGroupChannel.previousEventRefs). */
+    val groupPrevious: List<String> = emptyList(),
 )
 
 /**
@@ -162,8 +185,29 @@ class NotePostBuilder(
     private val dao: Dao = cache,
     private val emojiTags: (String) -> List<EmojiUrlTag> = { emptyList() },
 ) {
-    /** The template for [options], or null when it can't be built (a poll without options, a reply to a note not loaded). */
+    /**
+     * The template for [options], or null when it can't be built (a poll without options, a reply to a
+     * note not loaded). A private key typed into any of its fields stays, for the signer to refuse ([com.vitorpamplona.amethyst.commons.model.SecretKeyGuardSigner]).
+     */
     suspend fun build(options: NotePostOptions): EventTemplate<out Event>? {
+        val template = buildNow(options) ?: return null
+        val added = addedTags(template.tags, options)
+        if (added.isEmpty() && options.createdAt == null) return template
+        return EventTemplate<Event>(options.createdAt ?: template.createdAt, template.kind, template.tags + added, template.content)
+    }
+
+    /** What [options] adds to a finished template of any kind: the people to notify, then the extra tags. */
+    private fun addedTags(
+        written: Array<Array<String>>,
+        options: NotePostOptions,
+    ): List<Array<String>> {
+        if (options.mentions.isEmpty() && options.extraTags.isEmpty()) return emptyList()
+        val present = written.mapTo(HashSet()) { it.take(2) }
+        val people = options.mentions.map { it.toPTag().toTagArray() }
+        return (people + options.extraTags).filter { it.isNotEmpty() && present.add(it.take(2)) }
+    }
+
+    private suspend fun buildNow(options: NotePostOptions): EventTemplate<out Event>? {
         val tagger = NewMessageTagger(options.message, options.audience, options.threadNotes, dao)
         tagger.run()
 
@@ -179,6 +223,7 @@ class NotePostBuilder(
             // authorizes the write.
             ThreadEvent.build(tagger.message, options.subject.orEmpty()) {
                 hTag(groupThread)
+                previous(options.groupPrevious)
                 // `p` mentions for everyone cited in the body, so a named member is notified and the
                 // `nostr:` reference resolves — matching the poll branches below.
                 pTags(tagger.directMentionsUsers.map { it.toPTag() })
@@ -315,7 +360,20 @@ class NotePostBuilder(
     private fun repliesAsComment(options: NotePostOptions): Boolean {
         if (options.privateNote || options.forkedFrom != null) return false
         val parent = options.replyingTo?.event ?: return false
-        return options.asComment || ReplyActions.repliesAsComment(parent)
+        return when (options.replyForm) {
+            ReplyForm.AUTO -> {
+                options.asComment || ReplyActions.repliesAsComment(parent)
+            }
+
+            ReplyForm.COMMENT -> {
+                true
+            }
+
+            ReplyForm.REPLY -> {
+                require(parent is TextNoteEvent) { "a kind ${parent.kind} is answered with a comment: only a kind 1 takes a kind-1 reply" }
+                false
+            }
+        }
     }
 
     private class TaggedOption(

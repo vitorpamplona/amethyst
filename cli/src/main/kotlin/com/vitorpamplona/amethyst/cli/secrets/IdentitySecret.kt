@@ -104,4 +104,6 @@ data class BunkerFile(
     val connectSecret: String? = null,
     /** When the signer was last asked NIP-46 `switch_relays` (unix seconds); null before the first time. */
     val relaysCheckedAt: Long? = null,
+    /** The public half of the transport key: what the signer knows amy by. Null in files written before it. */
+    val clientPubkey: String? = null,
 )

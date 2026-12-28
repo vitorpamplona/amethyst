@@ -57,6 +57,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -206,6 +207,82 @@ class Nip05SignerLoginUseCaseTest {
                 assertEquals(1, opened.size)
                 assertTrue(opened.single().startsWith("https://signer.example/connect/nostrconnect%3A%2F%2F"))
                 assertEquals(emptyList(), prompts.pending.value, "the page comes down once the login is over")
+            } finally {
+                net.close()
+            }
+        }
+
+    /** Its connections open [lateMs] late, as over a slow network or Tor. */
+    private fun slowClient(
+        net: Net,
+        lateMs: Long,
+    ) = NostrClient(
+        object : WebsocketBuilder {
+            override fun build(
+                url: NormalizedRelayUrl,
+                out: WebSocketListener,
+            ): WebSocket {
+                if (url != relay) return NeverConnects
+                val socket = InProcessWebSocket(net.server, out)
+                return object : WebSocket by socket {
+                    override fun connect() {
+                        net.scope.launch {
+                            delay(lateMs)
+                            socket.connect()
+                        }
+                    }
+                }
+            }
+        },
+        net.scope,
+    )
+
+    /**
+     * The page may answer the moment it opens (a signer already approved for us), and no relay keeps
+     * the answer: the page must not open before we listen for it.
+     */
+    @Test
+    fun theSignersPageIsShownOnlyOnceTheAnswerWouldBeHeard() =
+        runBlocking(Dispatchers.Default) {
+            val net = Net(relay)
+            val user = NostrSignerInternal(KeyPair())
+            val transport = NostrSignerInternal(KeyPair())
+            net.runSigner(user, transport, setOf(relay))
+            try {
+                val login =
+                    withTimeout(20_000) {
+                        Nip05SignerLoginUseCase.execute(
+                            signer = Nip05RemoteSigner(user.pubKey, transport.pubKey, setOf(relay), "https://signer.example/connect/<nostrconnect>"),
+                            transport = KeyPair(),
+                            client = slowClient(net, lateMs = 1_000),
+                            onAuthUrl = { page ->
+                                val code = URLDecoder.decode(page.removePrefix("https://signer.example/connect/"), "UTF-8")
+                                val offer = NostrConnectURI.parseNostrConnect(code)!!
+                                net.scope.launch {
+                                    net.client.publish(NostrConnectEvent.create(BunkerResponse(newSubId(), offer.secret, null), offer.clientPubKey, transport), offer.relays)
+                                }
+                            },
+                            connectTimeoutMs = 5_000,
+                        )
+                    }
+                login.result.signer.closeSubscription()
+                assertEquals(user.pubKey, login.result.pubKeyHex)
+            } finally {
+                net.close()
+            }
+        }
+
+    @Test
+    fun aCodeNoRelayCarriesIsNeverShown() =
+        runBlocking(Dispatchers.Default) {
+            val net = Net(relay)
+            var shown = false
+            try {
+                val code = NostrConnectLoginUseCase.generateUri(KeyPair(), listOf("wss://down.example/"), null)
+                assertFailsWith<SignerRelaysUnreachableException> {
+                    withTimeout(90_000) { NostrConnectLoginUseCase.awaitAndLogin(code, net.client, onListening = { shown = true }) }
+                }
+                assertFalse(shown)
             } finally {
                 net.close()
             }

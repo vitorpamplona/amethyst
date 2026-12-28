@@ -181,7 +181,7 @@ Extensions don't show up as members, so grep there before writing a subscribe/co
   ports. A screen that still needs an Android-only helper may wait in `amethyst/`, its Android
   APIs behind a port or slot.
 - **`nestsClient/`**: MoQ audio rooms on quic-kmp. **`cli/`**: thin assembly over quartz and
-  `commons`, no new logic; may use `:geode`, never `:commonsUI` or an app module.
+  `commons`, no new logic; may use `:geode` and `:agentCore` (its MCP server), never `:commonsUI` or an app module.
 
 **Actions live in `commons`, so amy tests the app.** An event is built, signed or broadcast only
 in `commons` (or a library), by an action that takes a signer and an `EventCache` / `IAccount`

@@ -34,7 +34,6 @@ env:
   # (BUILDING.md, "The web target").
   WEB: >-
     -Pamethyst.web=true
-    -PquartzDir=.web-libraries/quartz
     -PcordnKmpDir=.web-libraries/cordn-kmp
     -PquicKmpDir=.web-libraries/quic-kmp
     -PrichtextDir=.web-libraries/compose-richtext
@@ -50,13 +49,6 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
-
-      - name: Checkout quartz
-        uses: actions/checkout@v7
-        with:
-          repository: vitorpamplona/quartz
-          ref: 4a661b17182ff782a1288e8abc78df4ed7a2547e
-          path: .web-libraries/quartz
 
       - name: Checkout cordn-kmp
         uses: actions/checkout@v7

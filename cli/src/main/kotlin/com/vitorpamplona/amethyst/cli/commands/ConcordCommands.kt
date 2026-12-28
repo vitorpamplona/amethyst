@@ -304,10 +304,8 @@ object ConcordCommands {
         val args = Args(rest)
         val name = args.requireFlag("name")
         val about = args.flag("about")
-        // `--relay` is the canonical spelling; `--relays` stays as a silent alias —
-        // read eagerly so passing both spellings doesn't trip rejectUnknown().
-        val relaysAlias = args.flag("relays")
-        val relayArg = parseRelays(args.flag("relay") ?: relaysAlias)
+        // `--relays` is an older spelling of `--relay`.
+        val relayArg = (args.listFlag("relay") + args.listFlag("relays")).map { RawEventSupport.relayUrl(it).url }.distinct()
         val rolesV2 = args.bool("roles-v2")
         args.rejectUnknown()
         // CORD-02 §6 caps, which every reader also enforces at fold.
@@ -537,7 +535,7 @@ object ConcordCommands {
         val handle = args.positional(0, "community")
         val base = args.flag("base", "https://vector.chat")!!
         val to = args.flag("to")
-        val expiresInSecs = args.flag("expires-in")?.let { it.toLongOrNull()?.takeIf { secs -> secs > 0 } ?: throw IllegalArgumentException("--expires-in expects a positive number of seconds, got '$it'") }
+        val expiresInSecs = args.longFlagOrNull("expires-in", min = 1)
         val deliverTo = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
 
@@ -576,7 +574,8 @@ object ConcordCommands {
             if (recorded == null) {
                 return Output.error(
                     "invite_unrecordable",
-                    "could not record the link signer in your invite list (kind 13303), so this link could never be refreshed after a Refounding — not minting it",
+                    "could not record the link signer in your invite list (kind 13303), so this link could never be refreshed after a Refounding — not minting it. " +
+                        "Every outbox relay has to answer before a first list is written: run it again, or `amy relay remove` a relay that is gone for good",
                 )
             }
 
@@ -1095,8 +1094,6 @@ object ConcordCommands {
         return ConcordDissolution.isDissolved(wraps, sc.communityId, sc.owner)
     }
 
-    fun parseRelays(csv: String?): List<String> = csv?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList()
-
     fun normalize(urls: List<String>): Set<NormalizedRelayUrl> = urls.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }.toSet()
 
     suspend fun relaysFor(
@@ -1373,14 +1370,15 @@ object ConcordCommands {
     /**
      * This account's CORD-05 Invite List (kind 13303) — the creator's private, self-encrypted record
      * of every link they minted, so a rotation can refresh those links instead of orphaning them.
-     * Empty when none was ever published.
+     * Empty when every outbox relay says none was ever published, null when one did not answer.
      */
     suspend fun readInviteList(ctx: Context): ConcordInviteListDocument? {
         val relays = ctx.outboxRelays()
         if (relays.isEmpty()) return null
         val filter = Filter(kinds = listOf(ConcordInviteListEvent.KIND), authors = listOf(ctx.signer.pubKey))
         // Terminal reasons, not just events: a drain returns nothing both when a relay served us and
-        // had nothing AND when nobody answered. Reading the second as "no list yet" is how the
+        // had nothing AND when nobody answered, and the relay that is down may be the one that has it.
+        // Reading that as "no list yet" is how the
         // read-merge-write below wipes the signer_sk of every link it failed to read.
         val result = ctx.drainResult(relays.associateWith { listOf(filter) })
         val newest =
@@ -1390,7 +1388,7 @@ object ConcordCommands {
                 // otherwise make the list read as unreadable and refuse every later write.
                 .mapNotNull { it.second as? ConcordInviteListEvent }
                 .maxByOrNull { it.createdAt }
-                ?: return if (result.anyRelayServed) ConcordInviteListDocument.EMPTY else null
+                ?: return if (OwnLists.of<ConcordInviteListEvent>(null, result, ctx.dialable(relays)).mayStartNew) ConcordInviteListDocument.EMPTY else null
         return newest.decrypt(ctx.signer)
     }
 

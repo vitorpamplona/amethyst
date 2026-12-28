@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.vitorpamplona.amethyst.commons.qrcode.ImageCodesOutcome
+import com.vitorpamplona.amethyst.commons.qrcode.QrDecoder
 import com.vitorpamplona.amethyst.commons.qrcode.ScanBounds
 import com.vitorpamplona.amethyst.commons.qrcode.ScanFrame
 import com.vitorpamplona.amethyst.commons.qrcode.ScanPoint
@@ -79,7 +80,6 @@ import com.vitorpamplona.amethyst.commons.ui.components.SetDialogToEdgeToEdge
 import com.vitorpamplona.amethyst.commons.ui.loadPluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.platform.copyText
 import com.vitorpamplona.amethyst.commons.ui.platform.pickBrowserFiles
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.QrDecoder
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.ScanOutcome
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import kotlinx.coroutines.delay

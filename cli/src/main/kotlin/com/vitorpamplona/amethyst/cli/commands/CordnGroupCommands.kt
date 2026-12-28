@@ -110,12 +110,7 @@ internal object CordnGroupCommands {
         val imageUrl = args.flag("image") ?: ""
         val gid = args.flag("gid") ?: CordnGroupManager.newGid()
         val admins =
-            args
-                .flag("admin")
-                ?.split(",")
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                .orEmpty()
+            args.listFlag("admin")
         args.rejectUnknown("coordinator", "relay")
 
         return CordnRun.withSession(dataDir, args) { _, scope ->
@@ -400,7 +395,7 @@ internal object CordnGroupCommands {
                 Output.emit(mapOf("answered" to emptyList<String>(), "pending" to pending.size))
                 return@withSession 1
             }
-            if (who == null && "all" !in args.booleans && chosen.size > 1) {
+            if (who == null && !args.bool("all") && chosen.size > 1) {
                 return@withSession Output.error(
                     "bad_args",
                     "${chosen.size} requests pending; name one with --pubkey or pass --all",
@@ -484,7 +479,7 @@ internal object CordnGroupCommands {
     ): Int {
         val args = Args(tail)
         val gid = args.flag("gid")
-        val all = "all" in args.booleans
+        val all = args.bool("all")
         args.rejectUnknown("coordinator", "relay", "all")
 
         return CordnRun.withSession(dataDir, args) { _, scope ->
@@ -555,16 +550,11 @@ internal object CordnGroupCommands {
         val deleteTo = args.flag("delete")
         val pinTo = args.flag("pin")
         val unpinTo = args.flag("unpin")
-        val rawKind = args.flag("kind")?.let { it.toIntOrNull() ?: return Output.error("bad_args", "--kind takes a number") }
+        val rawKind = args.kindFlag()
         val rawTags = args.flag("tags")
         val attach =
-            args
-                .flag("attach")
-                ?.split(",")
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                .orEmpty()
-        val blossom = args.flag("blossom")
+            args.listFlag("attach")
+        val blossom = BlossomArgs.server(args, "blossom")
         val emojiMedia = args.flag("emoji-media")
         args.rejectUnknown("coordinator", "relay", "gid")
 
@@ -754,7 +744,7 @@ internal object CordnGroupCommands {
         tail: Array<String>,
     ): Int {
         val args = Args(tail)
-        val timeoutMs = args.longFlag("timeout", DEFAULT_WATCH_MS)
+        val timeoutMs = args.longFlag("timeout", DEFAULT_WATCH_MS, min = 0)
         args.rejectUnknown("coordinator", "relay", "timeout")
 
         if (timeoutMs < 1) return Output.error("bad_args", "--timeout must be positive")

@@ -31,7 +31,6 @@ import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import com.vitorpamplona.quartz.nip37Drafts.privateOutbox.PrivateOutboxRelayListEvent
-import java.io.File
 
 /**
  * `amy article <publish|edit|draft>` — NIP-23 long-form articles and their NIP-37 drafts, built by
@@ -72,15 +71,6 @@ object ArticleCommands {
 
     private enum class Mode { PUBLISH, EDIT, DRAFT }
 
-    private fun body(
-        args: Args,
-        index: Int,
-    ): String? {
-        args.flag("file")?.let { return File(it).readText() }
-        val arg = args.positionalOrNull(index) ?: return null
-        return if (arg == "-") System.`in`.readBytes().decodeToString() else arg
-    }
-
     private suspend fun write(
         dataDir: DataDir,
         rest: Array<String>,
@@ -88,23 +78,18 @@ object ArticleCommands {
     ): Int {
         val args = Args(rest)
         val articleArg = if (mode == Mode.EDIT) args.positional(0, "article") else null
-        val bodyArg = body(args, if (mode == Mode.EDIT) 1 else 0)
+        val text = TextArg.at(args, if (mode == Mode.EDIT) 1 else 0)
         val title = args.flag("title")
         val summary = args.flag("summary")
         val image = args.flag("image")
         val slug = args.flag("slug")
         val topics =
-            args
-                .flag("topic")
-                ?.split(',')
-                ?.map { it.trim().removePrefix("#") }
-                ?.filter { it.isNotEmpty() }
-        val publishedAtRaw = args.flag("published-at")
-        val publishedAt = publishedAtRaw?.toLongOrNull()
-        if (publishedAtRaw != null && publishedAt == null) return Output.error("bad_args", "--published-at is unix seconds")
+            args.listFlagOrNull("topic")?.map { it.removePrefix("#") }
+        val publishedAt = args.timeFlag("published-at")
         val draftTag = if (mode == Mode.DRAFT) args.flag("draft-tag")?.trim()?.ifBlank { null } ?: RandomInstance.randomChars(16) else null
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
+        val bodyArg = if (mode == Mode.EDIT) text.orNull() else text.orStdin("article body")
         if (mode != Mode.EDIT && bodyArg.isNullOrBlank()) return Output.error("bad_args", "an article needs a body: BODY, --file PATH or - for stdin")
 
         return Context.open(dataDir).use { ctx ->

@@ -846,10 +846,7 @@ private fun readInboxPrefs(
 ) = InboxPrefs(
     // Missing key = an account saved before this setting existed. Those keep CUSTOM; only
     // brand-new logins get the ALWAYS default from AccountSettings' constructor.
-    defaultRelayAuthPolicy =
-        relayAuth.policyName
-            ?.let { runCatching { RelayAuthPolicy.valueOf(it) }.getOrNull() }
-            ?: RelayAuthPolicy.CUSTOM,
+    defaultRelayAuthPolicy = relayAuth.policy,
     relayGroupViewMode = RelayGroupViewMode.fromName(feedVisibility.relayGroupViewMode),
     concordViewMode = ConcordViewMode.fromName(feedVisibility.concordViewMode),
     enabledChatFeeds = ChatFeedType.ALL - ChatFeedType.decode(feedVisibility.disabledChatFeeds),

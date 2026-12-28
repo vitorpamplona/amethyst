@@ -73,7 +73,7 @@ class Nip86Retriever(
                 httpClient.newCall(httpRequest).executeAsync().use { response ->
                     val body = response.body.string()
                     if (response.code == 401) {
-                        Nip86Response(error = "Unauthorized: relay rejected authentication")
+                        Nip86Response(error = unauthorizedMessage(body))
                     } else if (!response.isSuccessful) {
                         Nip86Response(error = "HTTP ${response.code}: $body")
                     } else {

@@ -57,8 +57,8 @@ object GrapeRankScore {
         // Crawl to full convergence by default (every reachable user's outbox
         // checked). --max-rounds is only a safety backstop; --max-hops bounds the
         // follow-graph distance from the observer that we crawl (Brainstorm uses 8).
-        val limit = args.intFlag("limit", 100)
-        val minScore = args.flag("min-score")?.toDoubleOrNull() ?: 0.0
+        val limit = args.intFlag("limit", 100, min = 0)
+        val minScore = args.doubleFlag("min-score", 0.0)
         // `graperank score` forces the local (no-network) path; `--offline` does the
         // same on the bare command. Either way we build + score from the store only.
         val offline = forceOffline || args.bool("offline")
@@ -75,12 +75,12 @@ object GrapeRankScore {
         // A "trusted follower" (the `followers` tag) is a follower whose own score is
         // at or above this. Mirrors Brainstorm's verifiedFollowersInfluenceCutoff
         // (0.02), which is the same 0.02 score == rank 2 line as the default min-rank.
-        val followersThreshold = args.flag("followers-threshold")?.toDoubleOrNull() ?: DEFAULT_FOLLOWERS_THRESHOLD
+        val followersThreshold = args.doubleFlagOrNull("followers-threshold") ?: DEFAULT_FOLLOWERS_THRESHOLD
 
         val params =
             GrapeRankParams(
-                attenuation = args.flag("attenuation")?.toDoubleOrNull() ?: GrapeRankParams().attenuation,
-                rigor = args.flag("rigor")?.toDoubleOrNull() ?: GrapeRankParams().rigor,
+                attenuation = args.doubleFlagOrNull("attenuation") ?: GrapeRankParams().attenuation,
+                rigor = args.doubleFlagOrNull("rigor") ?: GrapeRankParams().rigor,
             )
         // Crawl-tuning flags are read later inside newCrawler/flushReachability
         // (and only on the online path), so whitelist them here.

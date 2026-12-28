@@ -32,15 +32,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -73,21 +77,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46PermissionAuthorizer
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.model.nip11RelayInfo.loadRelayInfo
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ActivityEntry
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46SignerState
 import com.vitorpamplona.amethyst.commons.nip46RemoteSigner.ui.Nip46ActivityCard
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.close
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_activity_title
+import com.vitorpamplona.amethyst.commons.resources.nip46_signer_app_reconnect
+import com.vitorpamplona.amethyst.commons.resources.nip46_signer_app_relays_title
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_background_hint
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_cancel
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_connect_button
@@ -112,6 +128,7 @@ import com.vitorpamplona.amethyst.commons.resources.nip46_signer_live
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_manage_apps
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_paste_link
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_readonly
+import com.vitorpamplona.amethyst.commons.resources.nip46_signer_reconnecting
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_regenerate
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_regenerated
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_relays_all_live
@@ -125,6 +142,7 @@ import com.vitorpamplona.amethyst.commons.resources.nip46_signer_status_no_relay
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_title
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_turn_on
 import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberLongNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
@@ -136,11 +154,15 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackBu
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.QrCodeDrawer
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.SimpleQrCodeScanner
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.RelayIconFilter
 import com.vitorpamplona.amethyst.commons.util.toShortDisplay
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import kotlinx.coroutines.launch
@@ -174,6 +196,7 @@ fun Nip46SignerScreen(
     var refreshKey by remember { mutableIntStateOf(0) }
     var scanning by remember { mutableStateOf(false) }
     var confirmRotate by remember { mutableStateOf(false) }
+    var showRelays by remember { mutableStateOf(false) }
 
     var bunkerUri by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(enabled, secret, relays) {
@@ -241,6 +264,7 @@ fun Nip46SignerScreen(
                     relayCount = relays.size,
                     liveRelayCount = liveRelayCount,
                     connectedCount = connectedCount,
+                    onShowRelays = { showRelays = true },
                     onToggleOff = { signer.setEnabled(false) },
                 )
 
@@ -316,6 +340,16 @@ fun Nip46SignerScreen(
                 onDismiss = { linkOffer = null },
             )
         }
+    }
+
+    if (showRelays && enabled) {
+        SignerRelaysDialog(
+            relays = relays,
+            connectedRelays = connectedRelays,
+            liveRelayCount = liveRelayCount,
+            onReconnect = { account.client.reconnect(ignoreRetryDelays = true) },
+            onDismiss = { showRelays = false },
+        )
     }
 
     if (confirmRotate) {
@@ -443,6 +477,7 @@ private fun LiveStatusCard(
     relayCount: Int,
     liveRelayCount: Int,
     connectedCount: Int,
+    onShowRelays: () -> Unit,
     onToggleOff: () -> Unit,
 ) {
     Card(
@@ -463,17 +498,19 @@ private fun LiveStatusCard(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
-                val relayStatus =
-                    if (liveRelayCount < relayCount) {
-                        pluralStringRes(Res.plurals.nip46_signer_relays_some_down, relayCount, liveRelayCount, relayCount)
-                    } else {
-                        pluralStringRes(Res.plurals.nip46_signer_relays_all_live, relayCount, relayCount)
-                    }
+                val relayStatus = signerRelayStatus(relayCount, liveRelayCount)
+                val appsStatus = pluralStringRes(Res.plurals.nip46_signer_connected_count, connectedCount, connectedCount)
+                // The relay count opens the list of relays, so it reads as a link.
+                val linkStyle = TextLinkStyles(SpanStyle(fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline))
                 Text(
-                    buildString {
-                        append(pluralStringRes(Res.plurals.nip46_signer_connected_count, connectedCount, connectedCount))
+                    buildAnnotatedString {
+                        append(appsStatus)
                         append(" · ")
-                        append(relayStatus)
+                        if (relayCount > 0) {
+                            withLink(LinkAnnotation.Clickable("relays", linkStyle) { onShowRelays() }) { append(relayStatus) }
+                        } else {
+                            append(relayStatus)
+                        }
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
@@ -481,6 +518,132 @@ private fun LiveStatusCard(
             }
             Switch(checked = true, onCheckedChange = { onToggleOff() })
         }
+    }
+}
+
+@Composable
+private fun signerRelayStatus(
+    relayCount: Int,
+    liveRelayCount: Int,
+): String =
+    if (liveRelayCount < relayCount) {
+        pluralStringRes(Res.plurals.nip46_signer_relays_some_down, relayCount, liveRelayCount, relayCount)
+    } else {
+        pluralStringRes(Res.plurals.nip46_signer_relays_all_live, relayCount, relayCount)
+    }
+
+/**
+ * The relays the signer listens on (the inbox relays plus the ones paired nostrconnect apps picked),
+ * each with its icon, name and whether the client is connected to it right now. Offline ones lead,
+ * since those are the ones an app could fail to reach the signer on.
+ */
+@Composable
+private fun SignerRelaysDialog(
+    relays: Set<NormalizedRelayUrl>,
+    connectedRelays: Set<NormalizedRelayUrl>,
+    liveRelayCount: Int,
+    onReconnect: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val shortNotice = rememberShortNotice()
+    val reconnectingStr = stringRes(Res.string.nip46_signer_reconnecting)
+    val sorted =
+        remember(relays, connectedRelays) {
+            relays.sortedWith(compareBy<NormalizedRelayUrl> { it in connectedRelays }.thenBy { it.displayUrl() })
+        }
+    val anyOffline = liveRelayCount < relays.size
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(MaterialSymbols.Dns, contentDescription = null, modifier = Modifier.size(24.dp)) },
+        title = { Text(stringRes(Res.string.nip46_signer_app_relays_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    signerRelayStatus(relays.size, liveRelayCount),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                )
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.heightIn(max = 360.dp),
+                        contentPadding = PaddingValues(vertical = 6.dp),
+                    ) {
+                        items(sorted, key = { it.url }) { relay ->
+                            SignerRelayRow(relay, online = relay in connectedRelays)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringRes(Res.string.close))
+            }
+        },
+        dismissButton = {
+            if (anyOffline) {
+                TextButton(
+                    onClick = {
+                        onReconnect()
+                        shortNotice.show(reconnectingStr)
+                    },
+                ) {
+                    Text(stringRes(Res.string.nip46_signer_app_reconnect))
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun SignerRelayRow(
+    relay: NormalizedRelayUrl,
+    online: Boolean,
+) {
+    val info = loadRelayInfo(relay).value
+    val displayUrl = remember(relay) { relay.displayUrl() }
+    val name = info.name?.takeIf { it.isNotBlank() && it != displayUrl }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RobohashFallbackAsyncImage(
+            robot = info.id ?: displayUrl,
+            model = info.icon,
+            contentDescription = null,
+            colorFilter = RelayIconFilter,
+            modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)),
+            loadProfilePicture = LocalDisplaySettings.current.showProfilePictures,
+            loadRobohash = LocalDisplaySettings.current.loadRobohash,
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                name ?: displayUrl,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (name != null) {
+                Text(
+                    displayUrl,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Nip46LiveStatus(online)
     }
 }
 

@@ -462,6 +462,7 @@ fun RenderTopButtons(
         externalPlayback?.Content()
 
         if (shareDialogVisible.value) {
+            HoldControls()
             platform.ShareMediaAction(
                 popupExpanded = shareDialogVisible,
                 videoUri = mediaData.videoUri,

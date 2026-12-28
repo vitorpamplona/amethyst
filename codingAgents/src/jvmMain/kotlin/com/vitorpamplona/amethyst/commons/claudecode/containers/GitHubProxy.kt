@@ -23,7 +23,10 @@ package com.vitorpamplona.amethyst.commons.claudecode.containers
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import com.vitorpamplona.amethyst.commons.claudecode.PushScope
+import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
 import com.vitorpamplona.quartz.utils.Log
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -396,7 +399,7 @@ class PushedHistory private constructor(
     ): Boolean = git(dir, listOf("merge-base", "--is-ancestor", old, new)).first == 0
 
     override fun close() {
-        dir.deleteRecursively()
+        if (!FileSystem.SYSTEM.deleteRecursivelyQuietly(dir.toOkioPath())) Log.w("GitHubProxy") { "could not delete $dir" }
     }
 
     companion object {

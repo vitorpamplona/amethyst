@@ -315,6 +315,9 @@ kotlin {
                 implementation(libs.secp256k1.kmp.jni.jvm)
                 // RouteForPointerTest stubs an Account.
                 implementation(libs.mockk)
+                // ZXing core, the encoder the apps drew QR codes with, as the reference the shared
+                // QrEncoder is checked against (QrEncoderZxingParityTest). Apache-2.0.
+                implementation(libs.zxing)
             }
         }
 

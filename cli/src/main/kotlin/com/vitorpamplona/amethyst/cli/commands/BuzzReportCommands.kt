@@ -65,7 +65,7 @@ object BuzzReportCommands {
         val args = Args(rest)
         val relay = args.positionalOrNull(0)?.let(::normalizeGroupRelay) ?: return Output.error("bad_args", USAGE)
         val status = args.flag("status")
-        val limit = args.intFlag("limit", 50)
+        val limit = args.intFlag("limit", 50, min = 0)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

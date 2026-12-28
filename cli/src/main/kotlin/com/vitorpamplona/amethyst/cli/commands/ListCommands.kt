@@ -47,6 +47,8 @@ import com.vitorpamplona.quartz.nip51Lists.starterPack.StarterPackEvent
  * - `amy pack create NAME [USER…]`, `amy pack add|remove PACK USER…`: a kind-39089 follow pack.
  */
 object ListCommands {
+    private const val READ_TIMEOUT_MS = 8_000L
+
     const val BOOKMARK_USAGE = "bookmark <add|remove> EVENT [--private] [--relay URL]"
     const val PIN_USAGE = "pin <add|remove> EVENT [--relay URL]"
     const val LIST_USAGE = "list create TITLE [USER...] [--private] | list <add|remove> LIST USER... [--private] [--relay URL]"
@@ -122,7 +124,9 @@ object ListCommands {
             ctx.prepare()
             val target = ActionSupport.event(ctx, args, ref) ?: return@use Output.error("not_found", "event $ref")
             val tag = ListTemplates.bookmarkIdTag(target)
-            val current = ActionSupport.latestAddressable(ctx, args, BookmarkListEvent.KIND, ctx.identity.pubKeyHex, "") as? BookmarkListEvent
+            val list = OwnLists.read<BookmarkListEvent>(ctx, BookmarkListEvent.KIND, READ_TIMEOUT_MS, relays = relays)
+            if (list.unknown) return@use list.refuse("bookmark list")
+            val current = list.latest
             val signed =
                 when {
                     adding && current == null -> BookmarkListEvent.create(tag, isPrivate, ctx.signer)
@@ -147,7 +151,9 @@ object ListCommands {
             ctx.prepare()
             val target = ActionSupport.event(ctx, args, ref) ?: return@use Output.error("not_found", "event $ref")
             val pin = EventBookmark(target.id)
-            val current = ActionSupport.latestAddressable(ctx, args, PinListEvent.KIND, ctx.identity.pubKeyHex, "") as? PinListEvent
+            val list = OwnLists.read<PinListEvent>(ctx, PinListEvent.KIND, READ_TIMEOUT_MS, relays = relays)
+            if (list.unknown) return@use list.refuse("list of pinned notes")
+            val current = list.latest
             val signed =
                 if (adding) {
                     ListTemplates.addPin(current, pin, ctx.signer)

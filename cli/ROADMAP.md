@@ -61,7 +61,7 @@ Status legend: ✅ shipped · 📦 logic lives in `commons/`, needs a command ·
 | NIP-17 DMs send / list / await | ✅ | `DmCommands` — reuses Quartz `NIP17Factory` + `RecipientRelayFetcher`; filter extracted to `commons/relayClient/nip17Dm/`. Plan: [`cli/plans/2026-04-23-nip17-dm.md`](./plans/2026-04-23-nip17-dm.md). |
 | NIP-18 reposts / quotes (`amy notes repost` / `notes quote`) | ✅ | `commons` `RepostAction` (kind:6 / 16); a quote is the composer's own pre-filled text (`quoteMessage`) posted through the composer's tagging. |
 | NIP-25 reactions | ✅ | `amy notes react EVENT` via `commons` `ReactionAction`; `marmot message react` covers MLS group reactions. |
-| NIP-29 relay groups (`amy relaygroup`) | ✅ | `RelayGroupCommands` — list/browse/info/create/join/leave/message/edit/invite/put-user/remove-user against a host relay; kind:10009 joined-list kept in sync. |
+| NIP-29 relay groups (`amy relaygroup`) | ✅ | `RelayGroupCommands` — list/browse/info/create/join/leave/message/edit/invite/put-user/remove-user, forum topics and comments, live chat and LiveKit access against a host relay, by any address people share; edits merge into the state the relay signed (`commons` `RelayGroupReads`, `RelayGroupMetadataEdit`); kind:10009 joined-list kept in sync. |
 | Buzz workspaces (`amy buzz`) | ✅ | `BuzzCommands` — post/read the kind:40002 stream timeline, `attest` (offline NIP-OA), `console` (decrypt+aggregate kind:44200 turn metrics via the shared `AgentFleetAggregator`), `personas` (kind:30175). Join/leave reuse `amy relaygroup` (Buzz workspaces are NIP-29 groups). |
 | Buzz agent jobs (`amy buzz job` / `agent serve`) | ✅ | `BuzzJobCommands` (request/list/show/cancel, kinds 43001-43006) + `BuzzAgentCommands` (`agent serve` responder loop: gate on `--accept-from`, run `--exec`, report accept/progress/result/error). Correlation + state via the shared `BuzzJobAggregator` in `commons`. Schema provisional (43001-43006 reserved upstream). See `cli/plans/2026-07-25-buzz-agent-support-channel.md`. |
 | NIP-51 lists (bookmarks, mute, follow sets) | 🆕 | `amethyst/model/nip51Lists/` |
@@ -71,9 +71,10 @@ Status legend: ✅ shipped · 📦 logic lives in `commons/`, needs a command ·
 | CLINK offers + debits (`amy offer` / `amy debit`) | ✅ | `OfferCommands` + `DebitCommands` — pointer decode, NIP-05 discover, kind:21001/21002 round-trips, `offer pay --with NDEBIT` end-to-end settlement. `--timeout` is SECONDS. |
 | Geochat (Bitchat geohash, ephemeral kind:20000) | ✅ | `GeochatCommands` — listen/send/keys with per-geohash throwaway identity + geo-nearest relay routing; doubles as the Bitchat interop harness. |
 | Concord Channels (encrypted communities) | ✅ | `ConcordCommands` — 17 sub-verbs (create/list/import/channels/send/read/invite/revoke/join/recover/rekey/roles/role/grant/ban/unban/refound) over shared `commons` `ConcordActions`; secrets in `concord.json`. |
-| NIP-5A nsites + NIP-5D napplets | ✅ | `NsiteCommands` + `NappletCommands` — fetch/publish/serve/list with sha256 + aggregate-hash verification and `requires` capability reporting. |
+| NIP-5A nsites + NIP-5D napplets | ✅ | `NsiteCommands` + `NappletCommands` — fetch/publish/serve/list, and `nsite download` of a whole site, with sha256 + aggregate-hash verification and `requires` capability reporting. Sites are found by author, `naddr`/`nevent` or root gateway URL; base36 gateway labels wait for a quartz release. |
 | Chess (Jester kind:30) | ✅ | `ChessCommands` — `chess challenge/show/move/resign/play` over commons' `ChessGameSnapshot` and `moveTemplate`; `play` runs a commons `ChessBot` (random or minimax). Harnesses: `cli/tests/chess/`. |
-| Release publishing (NIP-82: desktop updater + Zapstore + Orchard) | ✅ | `ReleasesCommands` — `releases publish` signs the desktop, APK and Flatpak asset + release events (zsp's Android event shape, apksig-checked APKs; header-checked Flatpak bundles for Orchard). |
+| Release publishing (NIP-82: desktop updater + Zapstore + Orchard) | ✅ | `ReleasesCommands` — `releases publish` signs the desktop, APK and Flatpak asset + release events (zsp's Android event shape, apksig-checked APKs; header-checked Flatpak bundles for Orchard); a listing is merged into the published one. |
+| Software catalogue (NIP-82, `amy software apps` / `releases`) | ✅ | `SoftwareCommands` over `commons` `SoftwareCatalogQuery`; read-only. |
 | Podcasting 2.0 / podstr (`amy podcast20`) | ✅ | `Podcast20Commands` — kind:30078 metadata, 30054 episodes, 30055 trailers, list. |
 | Follows-of-follows (`amy fof get/list/sync`) | ✅ | `FofCommand` — single-hop social proof from the local store (`wot` kept as deprecation alias). |
 | NIP-85 GrapeRank web-of-trust (`amy graperank`) | ✅ | `GrapeRankCommand` — outbox-model crawl + scoring engine in `commons/wot/` (`GrapeRank`, `TrustGraph`, `TrustGraphBuilder`); every score run persists kind:30382 `UserAssertionEvent` cards to the local store (diffed against prior ranks, kind:5 retractions), `publish` mirrors that set to the operator relays via NIP-77 up-sync, `rank` reads cards back, plus `register` / `unregister` / `providers` for the kind:10040 `TrustProviderListEvent` discovery layer. |
@@ -85,13 +86,14 @@ Status legend: ✅ shipped · 📦 logic lives in `commons/`, needs a command ·
 | Long-form (NIP-23) publish / read | 🆕 | |
 | Live activities / chess (NIP-53 / NIP-64) | 🆕 | |
 | Simple Nostr Objects (DECK-0003) | ✅ read-only | `SnoCommands` — `sno parse` (§1.9 verdict + the rule a refusal broke), `sno work` (the §8.10 proof of work an avatar owes), `sno verify` (whether a kind:11333 avatar has paid). Thin over quartz `cyberspace/deck0003Sno/`. Conformance harness at `cli/tests/sno/` diffs all three against the cyberspace project's own `sno-reference.py` and `cyberspace-cli`. Publishing/authoring 🆕. |
-| Blossom blobs (NIP-B7) | ✅ | `BlossomCommands` — upload/download/list/delete/check/mirror on shared `commons` `BlossomClient`; live-server harness at `cli/tests/blossom/`. |
+| Blossom blobs (NIP-B7) | ✅ | `BlossomCommands` — upload/media/download/list/delete/check/mirror/report over many blobs and servers, on shared `commons` `BlossomClient`, `BlossomFanOut` and `ServerUploader`; live-server harness at `cli/tests/blossom/`. |
+| HTTP with NIP-98 (`curl`, `http-auth`), proxies, system CAs | ✅ | `CurlCommand` + `CurlArgs`, `Proxies` (`--proxy`, `HTTPS_PROXY`…), `SystemTrust` (`SSL_CERT_FILE`, the OS's store). |
 | Custom emoji packs (NIP-30) | ✅ | `EmojiCommands` + `EmojiImportCommand` — pack list/show/create/edit/delete, add/remove (public or private), bulk `import` from a folder, `.zip` or `shortcode url` list (Blossom uploads), kind:10030 `list`/`use`/`unuse`. Builders are commons `EmojiPackActions` (shared with the app's `OwnedEmojiPacksState`); file naming and zip reading are commons `EmojiImport` / `extractEmojiArchive`. Harness at `cli/tests/emoji/`. |
 | NIP-51 mute sets and subscriptions | ✅ | `MuteSetCommands` (+ `MuteSetEditCommands`, `MuteSetSubscriptionCommands`, `MuteSetSupport`) — list/show/create/edit/add/remove/delete, `subscriptions`/`subscribe`/`unsubscribe`. Edits and the word rules are commons `MuteSetActions` (shared with the app's `OwnedMuteSetsState` and `SubscribedMuteSetsListState`), the 5,000-word walk is `SubscribedMuteSet.fromSubscriptions` (shared with `SubscribedMuteSetsState`); entries are read through `SubscribedMuteSetsListDecryptionCache`. Harness at `cli/tests/muteset/`. |
 | NIP-60 / 61 Cashu wallet + nutzaps | ✅ | Full surface: `cashu wallet {create,show,export-key,destroy}`, `mint {ping,info}`, `sync`, `balance`, `receive {ln,complete,resume,token,nutzap-sweep}`, `send {ln,token,nutzap}`, `maintenance {scrub,restore,migrate-keysets}`, `mint-rec {show,add,remove}` — all on shared `commons` `CashuWalletOps` + `CashuWalletReader` (the exact path the Android wallet runs). Reads project the local store; `cashu sync` (or `--sync`) is what fills it, paging every relay to exhaustion so a cap can't truncate the proof set. Interop harness pending. Plan: [`cli/plans/2026-05-28-cashu-cli.md`](./plans/2026-05-28-cashu-cli.md). |
 | NIP-BC on-chain zaps / NIP-A3 payment targets | ✅ | `onchain zap` on `OnchainZapSender`; `payment-targets list/add/remove` on `PaymentTargetsEdit`. Regtest harness still 🆕. |
 | NIP-47 Wallet Connect | ✅ | `NwcCommands` (`nwc add/list/remove/balance/history/pay/invoice`) on the Wallet screen's `NwcWalletService`; secrets kept with the account key. Harness against a local NWC service still 🆕. |
-| NIP-46 bunker signer | ✅ | `BunkerCommand` + `NostrConnect` + `LoginCommand` — host (`amy bunker[ connect]`) and client (`amy login bunker://` / `--nostrconnect`) sides, `--perms`/`--interactive` gating, `auth_url` challenges. |
+| NIP-46 bunker signer | ✅ | `BunkerCommand` + `NostrConnect` + `LoginCommand` — host (`amy bunker[ connect]`) and client (`amy login bunker://` / `--nostrconnect`) sides, `--perms`/`--interactive` gating, `auth_url` challenges, one-time secrets, `clients`/`forget`/`rotate`/`uri` on the running bunker (`BunkerSocket`), relays that require a login. |
 | NIP-5F local socket signer | ✅ | `SignerCommand` (+ `SignerGate`, shared with `bunker`, and `LocalSignerClients`) on quartz `Nip5fSignerServer`; requests are mapped to bunker permissions through commons `LocalSignerHost.requestOf`. Tested against Amethyst Desktop's local-signer login. |
 | Profile view (`amy profile show NPUB`) + edit | ✅ | `ProfileCommands`. Cache-first; `--refresh` forces a relay drain. |
 | Thread view (`amy notes thread EVENT`) | ✅ | `ThreadCommand` → commons `relayClient/oneshot/ThreadLoader`, which runs the app's thread code over a per-run `EventCache` (`OneShotNoteCache`): the thread screen's relay filters, `ThreadAssembler`, `ThreadFeedFilter.thread` ordering, `ThreadLevelCalculator` depths. |
@@ -101,69 +103,61 @@ Status legend: ✅ shipped · 📦 logic lives in `commons/`, needs a command ·
 
 ### `nak` parity — army-knife primitives
 
-Tracking [`fiatjaf/nak`](https://github.com/fiatjaf/nak)'s command surface. amy
-adapts the verbiage where its own conventions differ (`req` → one-shot `fetch`
-vs streaming `subscribe`). Stateless verbs run with no account or network.
+Tracking [`fiatjaf/nak`](https://github.com/fiatjaf/nak)'s command surface: the 36 commands of
+v0.23.0, one row each. **full** means amy does all that nak's command does, **partial** that the main
+case works and the last column names what doesn't, **missing** that no amy verb does it. Set a row in
+the PR that ships its feature. The review behind it, with the bugs found and the order of work:
+[plans/2026-12-27-nak-parity.md](./plans/2026-12-27-nak-parity.md); the items:
+[its backlog](./plans/2026-12-27-nak-parity-backlog.md).
 
-| nak command | amy verb | Status | Notes |
+| nak | amy | Status | What nak does and amy doesn't |
 |---|---|---|---|
-| `decode` | `amy decode` | ✅ | NIP-19/21 → JSON. Quartz `Nip19Parser`. |
-| `encode` | `amy encode` | ✅ | npub/nsec/note/nevent/nprofile/naddr. |
-| `verify` / `validate` | `amy verify` | ✅ | id-hash + signature, reported separately. |
-| `key` | `amy key generate\|public\|encrypt\|decrypt\|validate` | ✅ | generate/derive + NIP-49 encrypt/decrypt (bidirectionally nak-verified) + `validate` (npub/hex parse check). `expand`/`combine`(MuSig2)/`default` still 🆕. |
-| `event` | `amy event` | ✅ | build/sign an arbitrary event, optional `--publish`/`--relay`. |
-| `publish` | `amy publish` | ✅ | broadcast a pre-made event JSON (verified first); `--file` streams a file of events to one relay through quartz's windowed `publishStream`, with per-reason OK counts and round-trip percentiles. |
-| `req` (one-shot) | `amy fetch` | ✅ | filter → collect-until-EOSE, dedupe, sort, cap. `--paginate --limit 0 --out FILE` exports a whole walk as one event per line. Also accepts a nip19/nip05 code and resolves relays via the outbox model (code hints + author's NIP-65 write relays), like nak's `fetch`. |
-| `req` (stream) | `amy subscribe` | ✅ | filter → live NDJSON stream to stdout. |
-| `count` | `amy count` | ✅ | NIP-45, per-relay counts. |
-| `encrypt` / `decrypt` | `amy encrypt\|decrypt` | ✅ | raw NIP-44 (default) / NIP-04. |
-| `gift` | `amy gift wrap\|unwrap` | ✅ | NIP-59 seal+wrap / unwrap+unseal. |
-| `relay` (NIP-11) | `amy relay info` | ✅ | stateless NIP-11 doc fetch. |
-| Relay Checkup | `amy relay checkup` | ✅ | commons' `RelayCheckup` engine over the lists in the local store. |
-| `outbox` | `amy outbox` | ✅ | NIP-65 read/write relays, cache-first. |
-| `filter` | `amy filter` | ✅ | stateless — assemble + print a filter JSON. |
-| `blossom` | `amy blossom` | ✅ | upload/download/list/delete/check/mirror (reuses commons `BlossomClient`). |
-| `nip` | `amy nip` | ✅ | repo-first lookup + Nostr fallback (NipText kind:30817, wiki:30818, long-form:30023); `nip list`. |
-| `kind` | `amy kind` | ✅ | quartz `KindNames` registry (kind → English label + NIP) covering **every** event kind quartz defines (280 entries); number lookup + name search. |
-| `sync` | `amy sync` | ✅ | NIP-77 Negentropy reconcile with the local store (down/up/both). |
-| `git` | `amy git` | ✅ (events + read) | NIP-34: `init` bootstraps a repo from the local `git` checkout (announce + state, like `ngit init`); repo announce (30617) + state (30618), patches (1617), pull requests (1618/1619), issues (1621), NIP-22 comments (1111), NIP-32 labels (1985), status open/applied/closed/draft (1630-1633), GRASP server list (10317); `issues`/`patches`/`prs`/`thread` reads derive status; `apply` applies a fetched patch to the local tree (`git am`); `browse`/`cat`/`log` read git objects over smart-HTTP v2 (quartz `GitHttpClient`, the same shallow-clone path the Android browser uses). Only git-packfile **push** (writing objects to clone/GRASP servers) and NIP-34 cover notes (1624: quartz now types and builds them as `GitCoverNoteEvent`, but amy has no verb yet) are out of scope. Event tag shapes were verified byte-for-byte against the ngit reference implementation and the NIP-34 spec (`clone`/`web` as single multi-value tags, issue `p`-tag for maintainer routing, plain patch/PR `r` tags); the quartz readers stay tolerant of the legacy repeated form. See `quartz/…/nip34Git/GitNip34InteropTest`. |
-| `podcast` | `amy podcast` | ✅ | NIP-F4 show metadata (10154) + episode publish (54) + list. |
-| `bunker` | `amy bunker[ connect]` + `amy login bunker://`/`--nostrconnect` | ✅ | NIP-46 remote signer + login, both the `bunker://` and `nostrconnect://` flows, each direction, plus `auth_url` challenge handling (client surfaces the URL + keeps waiting). Interop-verified vs real `nak`. |
-| `signer` | `amy signer` | ✅ | NIP-5F local signer over a Unix socket: login, ping, disconnect, sign, NIP-04/44; same `--perms`/`--interactive` gating as `bunker`; remembers clients across restarts. |
-| `admin` | `amy admin RELAY METHOD` | ✅ | NIP-86 Relay Management over NIP-98 HTTP auth — full method set (ban/allow pubkey + event, NIP-43 roles + invite claims, kinds, IP block, change name/desc/icon, list-*). Reuses quartz `Nip86Client` + shared `commons` `Nip86Retriever`. Interop-verified against `amy serve`. |
-| `serve` | `amy serve` | ✅ | Embeds **geode** (the standalone Ktor relay on quartz's relay-server code) — in-memory by default, `--db FILE` for SQLite, account is admin so `amy admin` works against it. NIP-86 + NIP-77 included. |
-| `wallet` (NIP-60 Cashu) | `amy cashu` | ✅ | See the Cashu row above — full NIP-60/61 wallet + nutzaps. |
-| `mcp` / `fs` / `spell` | — | 🆕 (niche) | MCP server, FUSE mount, MuSig2/FROST; some pull new deps. |
+| `event` | `amy event` | **full** | — |
+| `req` | `amy fetch` (one-shot), `amy subscribe` (stream) | partial | `--outbox`, `--jq` |
+| `filter` | `amy filter EVENT\|-` | **full** | — (without an event it prints the filter's JSON, as `nak req` without relays) |
+| `fetch` | `amy fetch CODE…` | partial | web addresses |
+| `count` | `amy count` | **full** | — |
+| `decode` | `amy decode` | **full** | — |
+| `encode` | `amy encode` | **full** | — |
+| `key` | `amy key generate\|public\|encrypt\|decrypt\|validate\|expand\|export` | partial | `combine` (MuSig2) |
+| `kind` | `amy kind` | partial | the kind registry's schema and the kinds quartz doesn't type |
+| `verify` | `amy verify` | **full** | — |
+| `relay` | `amy relay info`, `amy relay probe` | **full** | — |
+| `admin` | `amy admin RELAY METHOD` | **full** | — (khatru's own methods are checked as request bodies, not yet against a khatru relay) |
+| `bunker` | `amy bunker [connect\|clients\|forget\|rotate\|uri]`, `amy login bunker://`, `amy login --nostrconnect`, `--sec bunker://` | partial | the answers in the request log |
+| `serve` | `amy serve` (geode) | partial | `--blossom` |
+| `blossom` | `amy blossom` | **full** | — (`--server` needs `https://`; a bare host is refused with a suggestion) |
+| `dekey` | — | **missing** | NIP-4E keys (kinds 10044, 4454, 4455) |
+| `encrypt` | `amy encrypt` | **full** | — |
+| `decrypt` | `amy decrypt` | **full** | — |
+| `gift` | `amy gift wrap\|unwrap` | partial | NIP-4E keys |
+| `outbox` | `amy outbox` | partial | the database of relay hints |
+| `mcp` | `amy mcp` | **full** | — |
+| `curl` | `amy curl`, `amy http-auth` | **full** | — (options that would send the signature elsewhere are refused; config files, `--next` and URL globs are not taken) |
+| `fs` | — | **missing** | a FUSE mount of Nostr events |
+| `publish` | `amy notes post`, `amy notes reply` | partial | asking before it sends (`--confirm`). (`amy publish` is another thing: it broadcasts events that are already signed) |
+| `nsite` | `amy nsite` | partial | a named site by its gateway URL (base36 label) |
+| `git` | `amy git` | partial | `push` (sign the tip with `git state`, then `git push`), `pr pull`, `patch pull`, annotated tags and commit ids in `--ref` |
+| `software` | `amy software`, `amy releases` | partial | publishing any app's releases: amy publishes Amethyst's own, and lists anyone's |
+| `group` | `amy relaygroup` | **full** | — (`talk` is tested against a stub, not yet against a relay that runs LiveKit) |
+| `podcast` | `amy podcast` | **full** | — |
+| `nip` | `amy nip` | **full** | — |
+| `sync` | `amy sync` | partial | relay to relay, without the local store |
+| `spell` | — | **missing** | saved queries (kind 777): run, create, list |
+| `profile` | `amy profile show` | **full** | — |
+| `validate` | — | **missing** | checks events against the registry of kinds |
+| `relays` | `amy outbox` | **full** | — |
+| `pakrr` | — | **missing** | NIP-0A write relays |
 
-### Full nak comparison (introspected both binaries)
+amy has some of nak's jobs under other names: `req` is the one-shot `fetch` or the streaming
+`subscribe`. nak's old `wallet` command is gone; amy's wallet is `cashu`. Verbs that check a relay
+(`relay checkup`), rank people or mine proof of work have no nak command at all.
 
-nak has 34 functional commands (introspected from `nak --help`). Coverage:
-
-- **Full / equivalent (24):** `event`, `req`(→`fetch`+`subscribe`), `fetch`
-  (nip19/nip05-hint resolution), `filter`, `count`, `decode`, `encode`,
-  `verify`, `relay`, `bunker`(+nostrconnect+auth_url), `encrypt`, `decrypt`,
-  `gift`, `publish`, `sync`, `profile`, `podcast`, `nip`, `kind`, `blossom`,
-  `nsite`(NIP-5A), `admin`(NIP-86), `serve`(geode), `wallet`(NIP-60/61 Cashu).
-  Protocol-sensitive ones (`bunker`, `sync`, `key` NIP-49, `encode`/`decode`,
-  `admin`) are interop-verified against the real `nak` binary or `amy serve`.
-- **Partial / adapted (3):** `key` (no `expand`/`combine`(MuSig2)/`default`),
-  `git` (full NIP-34 event surface — announce/state/patch/PR/issue/comment/status
-  + status-deriving reads + GRASP list, plus `browse`/`cat`/`log` reading git
-  objects over smart-HTTP; only packfile **push** is out of scope), `outbox`
-  (NIP-65 model vs nak's local hints DB).
-- **Missing (6):** `dekey` (NIP-4E), `mcp`, `curl` (NIP-98), `fs` (FUSE),
-  `spell` (MuSig2/FROST), and `validate` (event-schema validation).
-
-**Design differences (not gaps):** amy is a *stateful client* (accounts,
-`~/.amy/`, shared event store) with a stable JSON contract; nak is a *stateless*
-per-invocation tool that prints bare values for shell substitution. amy also has
-a large surface nak lacks: Marmot/MLS, NIP-29 relay groups (offered side by
-side with MLS, not substituting for it), Concord communities, geochat, NIP-17
-DMs, zaps, CLINK offer/debit, NIP-02 follow, NIP-50 search, nsites/napplets,
-podcast20, GrapeRank/fof, profile edit, store management, account management.
-
-**Cheap remaining wins:** the `key` `expand` (hex left-pad) and `default`
-(print the active account's key) sub-verbs. `key combine` needs MuSig2.
+**Design differences (not gaps):** amy keeps accounts, an event store and their settings under
+`~/.amy/` and has a stable JSON contract. nak takes a key per call and keeps less (relay hints, bunker
+profiles, a device key, under `~/.config/nak`). amy also covers a lot nak does not: Marmot/MLS, Concord, geochat,
+NIP-17 DMs, zaps, wallets, CLINK, follows, NIP-50 search, napplets, podcast20, GrapeRank and account
+management.
 
 ---
 
@@ -189,8 +183,9 @@ move anything, re-audit — you're probably duplicating logic.
 6. **`amy list bookmarks|mute|pin …`** (NIP-51).
 7. **`amy zap send|verify`** (NIP-57) — send ✅ (invoice fetch +
    optional CLINK auto-pay via `--with NDEBIT`); receipt verify pending.
-8. **Distribution** — Homebrew + Scoop + `.deb` in the same release
-   pipeline as desktop. Plan: `cli/plans/2026-04-21-cli-distribution.md`.
+8. **Distribution** — ✅ `brew install amy`, an install script, `.deb`, `.rpm`, tarballs and Windows
+   zips from the release pipeline ([README](./README.md#install)). Open: a macOS Intel bundle,
+   Scoop, Windows arguments outside the system's code page.
 9. **Test suite** — largely in place, two layers:
    - **Shell harnesses** under `cli/tests/` — among them: `blossom`
      (live servers), `cache`, `clink`, `dm`, `git` (NIP-34 vs `amy serve`),

@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzCommunityGrants
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminAddMemberEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminChangeRoleEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminRemoveMemberEvent
@@ -32,10 +33,8 @@ import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminSetGrantEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.tags.CommunityGrant
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.core.isValid
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip43RelayMembers.list.RelayMembershipListEvent
 
 /**
@@ -71,7 +70,7 @@ object BuzzCommunityCommands {
             ),
         )
 
-    private fun pubkeyArg(input: String?): HexKey? = input?.let { decodePublicKeyAsHexOrNull(it.trim())?.takeIf { hex -> hex.isValid() } }
+    private fun pubkeyArg(input: String?): HexKey? = input?.let { UserInput.keyOrNull(it)?.pubKey }
 
     /**
      * `buzz community members RELAY` — the newest kind:13534 the relay itself signed (its NIP-11
@@ -84,7 +83,7 @@ object BuzzCommunityCommands {
         val usage = "buzz community members RELAY [--timeout SECS]"
         val args = Args(rest)
         val relay = args.positionalOrNull(0)?.let { normalizeGroupRelay(it) } ?: return Output.error("bad_args", usage)
-        val timeoutMs = args.intFlag("timeout", 8) * 1000L
+        val timeoutMs = args.intFlag("timeout", 8, min = 0) * 1000L
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

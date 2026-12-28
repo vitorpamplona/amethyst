@@ -27,12 +27,12 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.goals.actions.ZapGoalTemplates
 
 /**
- * `amy goal create --amount SATS [DESCRIPTION] [--summary S] [--image URL] [--website URL]
+ * `amy goal create --amount SATS [DESCRIPTION|-] [--file PATH] [--summary S] [--image URL] [--website URL]
  * [--closed-at UNIX]` — a NIP-75 zap goal built by commons' [ZapGoalTemplates] (the app's new-goal
  * screen), counted on your outbox relays.
  */
 object ZapGoalCommand {
-    const val USAGE = "goal create --amount SATS [DESCRIPTION] [--summary S] [--image URL] [--website URL] [--closed-at UNIX] [--relay URL]"
+    const val USAGE = "goal create --amount SATS [DESCRIPTION|-] [--file PATH] [--summary S] [--image URL] [--website URL] [--closed-at UNIX] [--relay URL]"
 
     suspend fun dispatch(
         dataDir: DataDir,
@@ -44,16 +44,15 @@ object ZapGoalCommand {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val description = ActionSupport.text(args, 0).orEmpty()
-        val amount = args.flag("amount")?.toLongOrNull() ?: return Output.error("bad_args", "goal create needs --amount SATS")
-        val closedAtRaw = args.flag("closed-at")
-        val closedAt = closedAtRaw?.toLongOrNull()
-        if (closedAtRaw != null && closedAt == null) return Output.error("bad_args", "--closed-at is unix seconds")
+        val text = TextArg.at(args, 0)
+        val amount = args.longFlagOrNull("amount", min = 0) ?: return Output.error("bad_args", "goal create needs --amount SATS")
+        val closedAt = args.futureFlag("closed-at")
         val summary = args.flag("summary")
         val image = args.flag("image")
         val website = args.flag("website")
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
+        val description = text.orNull().orEmpty()
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val outbox = ctx.outboxRelays()

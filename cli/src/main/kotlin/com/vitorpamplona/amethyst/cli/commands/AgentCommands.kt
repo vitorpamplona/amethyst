@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.commons.agents.AgentKeyProbeResult
 import com.vitorpamplona.amethyst.commons.agents.AgentProviderPresets
 import com.vitorpamplona.amethyst.commons.agents.probeAgentKey
@@ -69,9 +70,6 @@ object AgentCommands {
         |  Reads and writes go to your NIP-65 write relays only (`amy relay outbox add URL`);
         |  more than half of them must answer the read before anything is written.
         """.trimMargin()
-
-    /** The flags that take no value: one never swallows the URL after it. */
-    private val BOOLEANS = setOf("key-stdin", "no-key", "default")
 
     suspend fun dispatch(
         dataDir: DataDir,
@@ -174,16 +172,16 @@ object AgentCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, booleanFlags = BOOLEANS, valueFlags = setOf("key-file"))
+        // Sensitive: a stray positional is most likely the key itself.
+        val args = Args(rest, sensitive = true)
         val keyFile = args.flag("key-file")
         val fromStdin = args.bool("key-stdin")
         val noKey = args.bool("no-key")
         val makeDefault = args.bool("default")
+        val (typedUrl) = args.firstPositionals(1, "agent set URL (--key-file PATH | --key-stdin | --no-key) [--default] (the key is never an argument)")
         args.rejectUnknown()
-        // Never echo a stray positional: it is most likely the key itself.
-        if (args.positional.size != 1) return Output.error("bad_args", "agent set URL (--key-file PATH | --key-stdin | --no-key) [--default] (the key is never an argument)")
         if (listOf(keyFile != null, fromStdin, noKey).count { it } != 1) return Output.error("bad_args", "pass exactly one of --key-file PATH, --key-stdin or --no-key")
-        val url = args.positional[0].trim()
+        val url = typedUrl.trim()
         val key =
             try {
                 when {
@@ -192,10 +190,7 @@ object AgentCommands {
                     }
 
                     fromStdin -> {
-                        System.`in`
-                            .readBytes()
-                            .decodeToString()
-                            .trim()
+                        Stdin.readText().trim()
                     }
 
                     else -> {

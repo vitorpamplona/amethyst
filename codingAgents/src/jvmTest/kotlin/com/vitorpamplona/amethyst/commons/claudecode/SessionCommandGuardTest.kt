@@ -223,6 +223,24 @@ class SessionCommandGuardTest {
             "cd x && amy --json git state app --branch main=abc",
             "amy git close abc",
             "amy git announce app",
+            "amy git sync",
+            "amy git sync app --from-config",
+            "amy git apply abc --mark-applied",
+            "amy git apply --mark-applied=true abc",
+        )
+
+    /** amy takes its global flags anywhere, so a verb after one is still that verb. */
+    @Test
+    fun aGlobalFlagHidesNoAmyVerb() =
+        refused(
+            "amy git --json merge x",
+            "amy git --account a merge x",
+            "amy git --account=a merge x",
+            "amy --jsonl git merge x",
+            "amy -v git --passphrase-file p state app --head main",
+            "amy git --secret-backend file announce --name app",
+            "amy git --json sync",
+            "amy --account a git --json apply x --mark-applied",
         )
 
     @Test
@@ -232,6 +250,12 @@ class SessionCommandGuardTest {
             "amy git pr app --title x",
             "amy git comment abc hi",
             "amy --account merge git thread abc",
+            "amy git clone npub1x/app",
+            "amy git --json fetch",
+            "amy git pull --rebase",
+            "amy git status",
+            "amy git download app README.md",
+            "amy git apply abc --check",
         )
 
     @Test

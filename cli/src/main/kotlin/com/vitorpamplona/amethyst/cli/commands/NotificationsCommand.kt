@@ -45,20 +45,26 @@ import com.vitorpamplona.amethyst.commons.service.lnurl.HttpLnurlEndpointResolve
 object NotificationsCommand {
     private val TYPES = NotificationsLoader.TYPES
 
+    private val USAGE =
+        """
+        |amy notifications — replies, mentions, reactions, reposts and zaps aimed at you
+        |
+        |  notifications [--type ${TYPES.joinToString(",")}] [--limit N] [--since TS] [--until TS] [--timeout SECS]
+        """.trimMargin()
+
     suspend fun run(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val limit = args.intFlag("limit", 50)
-        if (limit <= 0) return Output.error("bad_args", "--limit must be > 0")
-        val since = args.flag("since")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--since expects unix seconds") }
-        val until = args.flag("until")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--until expects unix seconds") }
+        if (args.help) return Output.help(USAGE)
+        val limit = args.intFlag("limit", 50, min = 1)
+        val since = args.sinceFlag()
+        val until = args.untilFlag()
         val types =
             args
-                .flag("type")
-                ?.split(',')
-                ?.map { it.trim().lowercase() }
+                .listFlagOrNull("type")
+                ?.map { it.lowercase() }
                 ?.toSet() ?: TYPES
         (types - TYPES).firstOrNull()?.let { return Output.error("bad_args", "unknown --type '$it' (expected ${TYPES.joinToString(",")})") }
         val timeoutMs = args.timeoutMs(8)

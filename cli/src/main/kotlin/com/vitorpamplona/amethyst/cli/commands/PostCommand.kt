@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostBuilder
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
 import com.vitorpamplona.amethyst.commons.actions.notes.signTemplate
+import com.vitorpamplona.amethyst.commons.model.composer.EditorTemplate
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -37,7 +38,7 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * `amy post <text> [composer flags] [--relay URL …]` — publish a short note to the user's
+ * `amy notes post [TEXT|-] [--file PATH|--edit] [--dry-run] [composer flags] [--relay URL …]` — publish a short note to the user's
  * outbox relays, built by the app composer's own `NotePostBuilder`: its `NewMessageTagger`
  * (bare `npub`/`note` words become `nostr:` references, cited users are `p`-tagged), its
  * `messageTags` (`t`, `r`, `q`) and every option the composer offers ([NotePostFlags]: content
@@ -54,17 +55,19 @@ object PostCommand {
     ): Int {
         // Args first, then the positional — so flags may appear anywhere
         // (`amy notes post --relay X "hi"` posts "hi", not "--relay").
-        val args = Args(rest, booleanFlags = setOf("poll-multi"))
-        val text =
-            args.positionalOrNull(0)
-                ?: return Output.error("bad_args", "post <text> ${NotePostFlags.USAGE} [--relay URL …]")
-        if (text.isBlank()) return Output.error("bad_args", "post text must not be blank")
+        val args = Args(rest, booleanFlags = setOf("edit"))
+        val textArg = TextArg.at(args, 0)
+        val edit = args.bool("edit")
+        val dryRun = args.bool("dry-run")
 
         // Strictly validated like every other `--relay` in amy — a malformed
         // entry is a bad_args failure, not a silent drop.
         val extraRelays = RawEventSupport.relayFlag(args)
         val flags = NotePostFlags.parse(args)
         args.rejectUnknown()
+        if (edit) EditorCompose.check(textArg)
+        val text = if (edit) "" else textArg.orStdin("note text")
+        if (!edit && text.isBlank()) return Output.error("bad_args", "post text must not be blank")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -74,34 +77,42 @@ object PostCommand {
 
             // The composer's path: its builder over the trimmed text, its tags, its routing.
             val notes = OneShotNoteCache(NoteSupport.access(ctx))
-            val message = text.trim()
-            notes.loadMentions(message)
             flags.pollOptions().forEach { notes.loadMentions(it) }
-            val options = flags.applyTo(NotePostOptions(message), ctx, notes)
-            val template =
-                NotePostBuilder(notes.cache, emojiTags = flags::emojiTags).build(options)
-                    ?: return Output.error("bad_args", "nothing to post")
+            // Everything the flags name is resolved before the editor opens.
+            val options = flags.applyTo(NotePostOptions(""), ctx, notes)
 
-            val (signed, powMillis) = signMined(ctx, flags, template) ?: return 124
-            val planner = NoteSupport.planner(ctx, notes)
-            notes.addUsers(signed.taggedUserIds(), fetchMissing = true)
-            val mine = notes.addMine(signed) ?: return Output.error("runtime", "could not cache ${signed.id}")
-            val ack = ctx.publish(signed, planner.computeRelayListToBroadcast(mine) + extraRelays)
-            RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
+            suspend fun post(message: String): Int {
+                notes.loadMentions(message)
+                val template =
+                    NotePostBuilder(notes.cache, emojiTags = flags::emojiTags).build(options.copy(message = message))
+                        ?: return Output.error("bad_args", "nothing to post")
 
-            Output.emit(
-                mapOf(
-                    "event_id" to signed.id,
-                    "kind" to signed.kind,
-                    "created_at" to signed.createdAt,
-                    "content" to signed.content,
-                    "tags" to signed.tags.map { it.toList() },
-                    "pow" to if (flags.pow != null) signed.pow() else null,
-                    "pow_target" to flags.pow?.target,
-                    "pow_millis" to powMillis,
-                ) + RawEventSupport.ackFields(ack),
-            )
-            return 0
+                val (signed, powMillis) = signMined(ctx, flags, template) ?: return 124
+                val planner = NoteSupport.planner(ctx, notes)
+                notes.addUsers(signed.taggedUserIds(), fetchMissing = true)
+                val mine = notes.addMine(signed) ?: return Output.error("runtime", "could not cache ${signed.id}")
+                return NoteOutput.send(
+                    ctx,
+                    signed,
+                    planner.computeRelayListToBroadcast(mine) + extraRelays,
+                    dryRun,
+                    mapOf(
+                        "event_id" to signed.id,
+                        "kind" to signed.kind,
+                        "created_at" to signed.createdAt,
+                        "content" to signed.content,
+                        "tags" to signed.tags.map { it.toList() },
+                        "pow" to if (flags.pow != null) signed.pow() else null,
+                        "pow_target" to flags.pow?.target,
+                        "pow_millis" to powMillis,
+                    ),
+                )
+            }
+
+            if (!edit) return post(text.trim())
+            if (!ctx.signer.isWriteable()) return Output.error("read_only", "this account can't sign (npub-only login)")
+            val page = EditorTemplate.page("Write your note above this line and save. Leave it empty to post nothing.")
+            return EditorCompose.compose(page, EditorTemplate::read, keep = dryRun) { post(it) }
         }
     }
 

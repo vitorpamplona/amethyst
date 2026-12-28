@@ -216,9 +216,11 @@ class AppGraph(
                 marmotPqSeedStore = platform.marmotPqSeedStore,
                 marmotHistoryBlobs = platform.marmotHistoryBlobs,
                 remoteSignerAuthPrompts = remoteSignerAuthPrompts,
+                clientKeyAuth = authCoordinator,
                 moneyOpRelays = moneyOpRelays,
                 marmotCiphersuites = platform.marmotCiphersuites,
                 localSignerPort = platform.localSignerPort,
+                clientTagOverride = platform::clientTagOverride,
                 eagerBackgroundWork = platform.eagerAccountBackgroundWork,
                 appForeground = platform.appForeground,
             )
@@ -240,6 +242,7 @@ class AppGraph(
                 signerRelayRouting = signerRelayRouting,
                 remoteSignerAuthPrompts = remoteSignerAuthPrompts,
                 localSignerPort = platform.localSignerPort,
+                clientKeyAuth = authCoordinator,
             )
         }
 

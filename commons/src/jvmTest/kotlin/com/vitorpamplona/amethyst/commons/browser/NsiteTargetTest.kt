@@ -106,4 +106,27 @@ class NsiteTargetTest {
             )
         invalid.forEach { assertSame(NsiteTargetParseResult.Invalid, NsiteTarget.parse(it), it) }
     }
+
+    @Test
+    fun aGatewayHostNamesTheRootSiteForParseSiteOnly() {
+        val npub = NPub.create(author)
+        for (input in listOf("https://$npub.nsite.lol", "https://$npub.nsite.lol/page?x#y", "$npub.nsite.lol", "HTTP://${npub.uppercase()}.localhost:3000/")) {
+            assertEquals(author, assertIs<NPub>(assertIs<NsiteTargetParseResult.Parsed>(NsiteTarget.parseSite(input)).target.entity).hex, input)
+            assertIs<NsiteTargetParseResult.Parsed>(NsiteTarget.parseSite(npub))
+        }
+        assertSame(NsiteTargetParseResult.NotNsite, NsiteTarget.parse("https://$npub.nsite.lol"))
+        assertSame(NsiteTargetParseResult.NotNsite, NsiteTarget.parseSite("https://example.com"))
+        assertSame(NsiteTargetParseResult.NotNsite, NsiteTarget.parseSite("bob@example.com"))
+        assertSame(NsiteTargetParseResult.NotNsite, NsiteTarget.parseSite("bob"))
+    }
+
+    @Test
+    fun base36LabelsAreToldApart() {
+        val label = "0" + "abcdefghi1".repeat(5).take(49)
+        assertEquals(true, NsiteTarget.isBase36SiteLabel("${label}blog"))
+        assertEquals(true, NsiteTarget.isBase36SiteLabel("https://${label}blog.nsite.lol/x"))
+        assertEquals(false, NsiteTarget.isBase36SiteLabel(author))
+        assertEquals(false, NsiteTarget.isBase36SiteLabel(NPub.create(author)))
+        assertEquals(false, NsiteTarget.isBase36SiteLabel("bob"))
+    }
 }

@@ -68,7 +68,7 @@ class AgentScheduleArgsTest {
         assertEquals(2, amy("agent", "remove").exit)
         val help = amy("agent", "--help")
         assertEquals(0, help.exit)
-        assertTrue(help.stderr.contains("--key-file"))
+        assertTrue(help.stdout.contains("--key-file"))
     }
 
     @Test

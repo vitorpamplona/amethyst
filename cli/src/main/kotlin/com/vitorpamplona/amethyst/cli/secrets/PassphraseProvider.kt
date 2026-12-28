@@ -29,8 +29,9 @@ import java.io.File
  *     scripted test harnesses where a fifo/tmpfile is set up per invocation.
  *  2. `$AMY_PASSPHRASE` — quick and agent-friendly. Visible in `/proc/PID/environ`
  *     to other same-user processes, so prefer the file form on shared machines.
- *  3. TTY prompt — last resort; requires `System.console()` (so not under
- *     `runBlocking` from a bare `java -cp` invocation without a terminal).
+ *  3. A hidden prompt ([TerminalPrompt]), also while stdin or stdout is a pipe.
+ *
+ * This is the passphrase of amy's own key storage; the password of a key someone hands amy is [KeyPassword].
  */
 class PassphraseProvider(
     private val fileFlag: String? = null,
@@ -46,15 +47,14 @@ class PassphraseProvider(
             return text
         }
         System.getenv(envName)?.takeIf { it.isNotEmpty() }?.let { return it }
-        val console =
-            System.console()
+        val first =
+            TerminalPrompt.secret("$prompt: ")
                 ?: throw IllegalStateException(
                     "No TTY and no passphrase source: set $envName or pass --passphrase-file PATH.",
                 )
-        val first = console.readPassword("$prompt: ").concatToString()
         require(first.isNotEmpty()) { "empty passphrase" }
         if (confirm) {
-            val second = console.readPassword("Confirm passphrase: ").concatToString()
+            val second = TerminalPrompt.secret("Confirm passphrase: ")
             require(first == second) { "passphrases do not match" }
         }
         return first
