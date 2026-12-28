@@ -101,14 +101,12 @@ class GitCloneFolderTest {
         val git = LocalGit(program.path)
         var output: GitOutput? = null
         val running = thread { output = git.run(box, "fetch") }
-        // Until it is there to be stopped; it never will be when it could not start.
+        // Until the fetch is there to be stopped; it never will be when it could not start. Not just any run
+        // of the program: stopping the `--version` check that comes first fails the run before the fetch.
         while (running.isAlive &&
             ProcessHandle.current().descendants().noneMatch {
-                it
-                    .info()
-                    .commandLine()
-                    .orElse("")
-                    .contains(program.path)
+                val commandLine = it.info().commandLine().orElse("")
+                commandLine.contains(program.path) && commandLine.endsWith(" fetch")
             }
         ) {
             Thread.sleep(10)

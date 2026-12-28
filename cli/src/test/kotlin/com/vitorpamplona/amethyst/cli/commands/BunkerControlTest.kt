@@ -30,7 +30,6 @@ import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
-import java.io.File
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
 import kotlin.test.Test
@@ -88,7 +87,7 @@ class BunkerControlTest {
             first.json()
             assertEquals("already_running", errorOf(rig.start("bunker", relay))["error"].asText())
             first.interrupt()
-            assertFalse(File(rig.home, ".amy/alice/bunker.sock").exists())
+            assertFalse(Files.exists(rig.socket()))
             rig.start("bunker", relay).json()
         }
 
@@ -109,7 +108,7 @@ class BunkerControlTest {
         BunkerRig().use { rig ->
             rig.run("init")
             rig.start("bunker", rig.relay()).json()
-            val socket = File(rig.home, ".amy/alice/bunker.sock").toPath()
+            val socket = rig.socket()
             assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(socket)))
             assertEquals("rwx------", PosixFilePermissions.toString(Files.getPosixFilePermissions(socket.parent)))
         }

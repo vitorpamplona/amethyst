@@ -232,7 +232,8 @@ fun interface VisibleRootBounds {
 
 /**
  * A "play on another device" button as the platform draws it. [Content] holds whatever it opens
- * (a device picker), and must be composed while the button is.
+ * (a device picker), and must be composed while the button is; while open, that calls
+ * `HoldControls`, so the player's controls don't hide under it.
  */
 @Stable
 interface ExternalPlayback {

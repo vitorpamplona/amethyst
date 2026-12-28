@@ -115,6 +115,7 @@ fun PlaybackSpeedPopUpButton(
         )
 
         if (openDialog) {
+            HoldControls()
             Popup(
                 alignment = Alignment.BottomCenter,
                 onDismissRequest = { openDialog = false },

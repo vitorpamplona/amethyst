@@ -24,6 +24,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -40,9 +41,12 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.ui.playback.audioSquare
+import com.vitorpamplona.amethyst.commons.ui.playback.controls.AutoHideControls
 import com.vitorpamplona.amethyst.commons.ui.playback.controls.BottomGradientOverlay
+import com.vitorpamplona.amethyst.commons.ui.playback.controls.ControlsAutoHideState
 import com.vitorpamplona.amethyst.commons.ui.playback.controls.FullscreenSwipeControlsState
 import com.vitorpamplona.amethyst.commons.ui.playback.controls.FullscreenSwipeLevelIndicator
+import com.vitorpamplona.amethyst.commons.ui.playback.controls.LocalControlsAutoHide
 import com.vitorpamplona.amethyst.commons.ui.playback.controls.LogVideoQualitySelection
 import com.vitorpamplona.amethyst.commons.ui.playback.controls.METERED_MAX_SHORT_SIDE_PX
 import com.vitorpamplona.amethyst.commons.ui.playback.controls.PausedPlayOverlay
@@ -54,11 +58,13 @@ import com.vitorpamplona.amethyst.commons.ui.playback.controls.TopGradientOverla
 import com.vitorpamplona.amethyst.commons.ui.playback.controls.applyViewportConstraint
 import com.vitorpamplona.amethyst.commons.ui.playback.controls.clampViewportShortSide
 import com.vitorpamplona.amethyst.commons.ui.playback.controls.fullscreenSwipeControls
+import com.vitorpamplona.amethyst.commons.ui.playback.controls.observeTouches
 import com.vitorpamplona.amethyst.commons.ui.playback.controls.pushSettledSizes
 import com.vitorpamplona.amethyst.commons.ui.playback.mediaitem.MediaItemData
 import com.vitorpamplona.amethyst.commons.ui.playback.player.AmethystPlayer
 import com.vitorpamplona.amethyst.commons.ui.playback.player.LocalPlaybackPlatform
 import com.vitorpamplona.amethyst.commons.ui.playback.player.VideoSurfaceStyle
+import com.vitorpamplona.amethyst.commons.ui.playback.player.rememberIsPlaying
 import com.vitorpamplona.amethyst.commons.ui.playback.shouldSquareAudioPlayer
 import com.vitorpamplona.amethyst.commons.ui.playback.wavefront.AudioPlayingAnimation
 import com.vitorpamplona.amethyst.commons.ui.playback.wavefront.rememberIsAudioTrack
@@ -92,6 +98,27 @@ private fun getVideoSizeDp(player: AmethystPlayer): Size? {
     return videoSize
 }
 
+/**
+ * [AutoHideControls] for a video, in a scope of its own: a cast session changing recomposes this
+ * and not the player, and a player whose controls are down (most of a feed) listens to nothing.
+ */
+@Composable
+private fun AutoHideVideoControls(
+    autoHide: ControlsAutoHideState,
+    controllerVisible: MutableState<Boolean>,
+    player: AmethystPlayer,
+    videoUri: String,
+) {
+    if (!controllerVisible.value) return
+
+    AutoHideControls(
+        autoHide = autoHide,
+        controllerVisible = controllerVisible,
+        isPlaying = rememberIsPlaying(player),
+        isCasting = LocalPlaybackPlatform.current.isPlayingExternally(videoUri),
+    )
+}
+
 @Composable
 fun RenderVideoPlayer(
     mediaItem: MediaItemData,
@@ -123,6 +150,7 @@ fun RenderVideoPlayer(
     val isLive = remember(mediaItem.videoUri, mediaItem.mimeType) { isHlsMedia(mediaItem.videoUri, mediaItem.mimeType) }
 
     val swipeState = remember { FullscreenSwipeControlsState() }
+    val autoHide = remember { ControlsAutoHideState() }
     val platform = LocalPlaybackPlatform.current
     // Brightness is applied to the fullscreen dialog window so it auto-reverts on dismiss.
     // The inline feed player is not inside a dialog, so it can't set it — fine, gated by isFullscreen below.
@@ -194,7 +222,8 @@ fun RenderVideoPlayer(
                     // The first size can't wait for the effect: the player is about to pick a rendition.
                     if (playerSize.value == IntSize.Zero) pushViewport(it)
                     playerSize.value = it
-                }.pointerInput(isLive) {
+                }.observeTouches(autoHide)
+                .pointerInput(isLive) {
                     detectTapGestures(
                         onTap = { currentControllerVisible.value = !currentControllerVisible.value },
                         onDoubleTap = { offset ->
@@ -261,6 +290,10 @@ fun RenderVideoPlayer(
         )
 
         if (showControls && controllerState.playbackError.value == null) {
+            if (!isAudioContent) {
+                AutoHideVideoControls(autoHide, controllerVisible, controllerState.controller, mediaItem.videoUri)
+            }
+
             // A loaded-but-paused video (autoplay off, manual pause, scrolled away and back) looks
             // like a still image until tapped. The center play button, shown on its own, says video.
             // Only where the feed does not autoplay: with autoplay on, paused videos are just
@@ -286,16 +319,19 @@ fun RenderVideoPlayer(
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
 
-            RenderTopButtons(
-                mediaData = mediaItem,
-                controllerState = controllerState,
-                controllerVisible = controllerVisible,
-                onZoomClick = onDialog,
-                modifier = Modifier.align(Alignment.TopEnd),
-                accountViewModel = accountViewModel,
-            )
+            // These two open menus, which hold the controls.
+            CompositionLocalProvider(LocalControlsAutoHide provides autoHide) {
+                RenderTopButtons(
+                    mediaData = mediaItem,
+                    controllerState = controllerState,
+                    controllerVisible = controllerVisible,
+                    onZoomClick = onDialog,
+                    modifier = Modifier.align(Alignment.TopEnd),
+                    accountViewModel = accountViewModel,
+                )
 
-            RenderAnimatedBottomInfo(controllerState, controllerVisible, Modifier.align(Alignment.BottomCenter))
+                RenderAnimatedBottomInfo(controllerState, controllerVisible, Modifier.align(Alignment.BottomCenter))
+            }
 
             RenderCenterButtons(
                 controllerState = controllerState,
@@ -303,6 +339,7 @@ fun RenderVideoPlayer(
                 videoUri = mediaItem.videoUri,
                 modifier = Modifier.align(Alignment.Center),
                 isLiveStream = isLive,
+                isAudio = isAudioContent,
             )
         }
 
