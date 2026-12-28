@@ -24,16 +24,24 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthenticator
+import com.vitorpamplona.quartz.nip01Core.relay.client.listeners.RelayConnectionListener
 import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.subscribe
+import com.vitorpamplona.quartz.nip01Core.relay.client.single.IRelayClient
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.EoseMessage
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.Message
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.server.NostrServer
 import com.vitorpamplona.quartz.nip01Core.relay.server.inprocess.InProcessWebSocket
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.FullAuthPolicy
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.VerifyPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebSocket
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebSocketListener
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebsocketBuilder
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.store.sqlite.EventStore
+import com.vitorpamplona.quartz.nip42RelayAuth.RelayAuthEvent
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerClientMetadata
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequest
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestConnect
@@ -45,6 +53,7 @@ import com.vitorpamplona.quartz.nip46RemoteSigner.server.Nip46ConnectDecision
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.Nip46RequestAuthorizer
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.NostrConnectSignerService
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +65,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -139,6 +150,90 @@ class BunkerLoginUseCaseTest {
 
                 assertEquals(user.pubKey, result.pubKeyHex)
                 assertEquals("0c7a1e", authorizer.connectSecret, "the pairing secret reaches the signer")
+            } finally {
+                scope.cancel()
+                server.close()
+            }
+        }
+
+    /**
+     * A relay that requires a login refuses the app's REQ until it has the app's AUTH, and the client asks
+     * again only once that AUTH is answered. A request sent in between is served, and the signer's answer,
+     * which no relay keeps, came back before the relay was listening: the login waited out its timeout.
+     */
+    @Test
+    fun asksTheSignerOnlyOnceTheAnswerWouldBeHeard() =
+        runBlocking(Dispatchers.Default) {
+            val server = NostrServer(EventStore(null), policyBuilder = { VerifyPolicy + FullAuthPolicy(relay) })
+            val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+            val authSent = CountDownLatch(1)
+            val client =
+                NostrClient(
+                    object : WebsocketBuilder {
+                        override fun build(
+                            url: NormalizedRelayUrl,
+                            out: WebSocketListener,
+                        ): WebSocket {
+                            val real =
+                                InProcessWebSocket(
+                                    server,
+                                    object : WebSocketListener by out {
+                                        override suspend fun onMessage(text: String) {
+                                            // The relay is slow to say the AUTH was accepted.
+                                            if (text.startsWith("[\"OK\"")) delay(500)
+                                            out.onMessage(text)
+                                        }
+                                    },
+                                )
+                            return object : WebSocket by real {
+                                override fun send(msg: String): Boolean {
+                                    if (msg.startsWith("[\"EVENT\"")) authSent.await(5, TimeUnit.SECONDS)
+                                    return real.send(msg).also { if (msg.startsWith("[\"AUTH\"")) authSent.countDown() }
+                                }
+                            }
+                        }
+                    },
+                    scope,
+                )
+            val clientKey = NostrSignerInternal(KeyPair())
+            RelayAuthenticator(client, scope) { _, template, _ -> listOf(clientKey.sign<RelayAuthEvent>(template)) }
+
+            val user = NostrSignerInternal(KeyPair())
+            val transport = NostrSignerInternal(KeyPair())
+            val signerClient =
+                NostrClient(
+                    object : WebsocketBuilder {
+                        override fun build(
+                            url: NormalizedRelayUrl,
+                            out: WebSocketListener,
+                        ) = InProcessWebSocket(server, out)
+                    },
+                    scope,
+                )
+            RelayAuthenticator(signerClient, scope) { _, template, _ -> listOf(transport.sign<RelayAuthEvent>(template)) }
+            val signerListening = CompletableDeferred<Unit>()
+            signerClient.addConnectionListener(
+                object : RelayConnectionListener {
+                    override suspend fun onIncomingMessage(
+                        relay: IRelayClient,
+                        msgStr: String,
+                        msg: Message,
+                    ) {
+                        if (msg is EoseMessage) signerListening.complete(Unit)
+                    }
+                },
+            )
+            val processor = BunkerRequestProcessor(user, { setOf(relay) }, AllowAuthorizer())
+            scope.launch { NostrConnectSignerService(signerClient, transport, processor, setOf(relay)).run() }
+
+            try {
+                withTimeout(10_000) { signerListening.await() }
+                val result =
+                    withTimeout(20_000) {
+                        BunkerLoginUseCase.execute(NostrConnectURI.buildBunker(transport.pubKey, setOf(relay), "s"), clientKey, client)
+                    }
+                result.signer.closeSubscription()
+                assertEquals(user.pubKey, result.pubKeyHex)
             } finally {
                 scope.cancel()
                 server.close()
