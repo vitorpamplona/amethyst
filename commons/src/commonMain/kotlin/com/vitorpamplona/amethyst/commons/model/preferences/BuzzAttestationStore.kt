@@ -56,8 +56,6 @@ class BuzzAttestationStore(
     private val pubKeyHex: HexKey,
     private val attestation: BuzzHeldAttestations,
 ) {
-    private val key = stringPreferencesKey("$KEY_PREFIX$pubKeyHex")
-
     @Serializable
     private data class Entry(
         val owner: HexKey,
@@ -85,9 +83,8 @@ class BuzzAttestationStore(
 
     private suspend fun restoreFromDisk() {
         try {
-            val prefs = store.data.first()
             // put() verifies, so a credential that no longer checks out is dropped either way.
-            restoreFrom(prefs[key], prefs[LEGACY_KEY], pubKeyHex)?.let(attestation::put)
+            load(store, pubKeyHex)?.let(attestation::put)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Log.e("BuzzAttestationPrefs") { "Error reading held attestation: ${e.message}" }
@@ -96,12 +93,7 @@ class BuzzAttestationStore(
 
     private suspend fun persist(held: OwnerAttestation?) {
         try {
-            store.edit { prefs ->
-                // Write [NONE] rather than removing the key: removing it is indistinguishable from
-                // never having migrated, which would let the legacy list re-seed a credential the
-                // user just deleted. See [restoreFrom].
-                prefs[key] = if (held == null) NONE else json.encodeToString(Entry(held.ownerPubKey, held.conditions, held.sig))
-            }
+            save(store, pubKeyHex, held)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Log.e("BuzzAttestationPrefs") { "Error writing held attestation: ${e.message}" }
@@ -124,6 +116,28 @@ class BuzzAttestationStore(
         private const val NONE = ""
 
         private val json = Json { ignoreUnknownKeys = true }
+
+        private fun keyOf(pubKeyHex: HexKey) = stringPreferencesKey("$KEY_PREFIX$pubKeyHex")
+
+        /** The attestation [store] holds for [pubKeyHex], unverified: [BuzzHeldAttestations.put] is the gate. */
+        suspend fun load(
+            store: DataStore<Preferences>,
+            pubKeyHex: HexKey,
+        ): OwnerAttestation? = store.data.first().let { prefs -> restoreFrom(prefs[keyOf(pubKeyHex)], prefs[LEGACY_KEY], pubKeyHex) }
+
+        /** Saves [held] as the attestation of [pubKeyHex]; null drops it. */
+        suspend fun save(
+            store: DataStore<Preferences>,
+            pubKeyHex: HexKey,
+            held: OwnerAttestation?,
+        ) {
+            store.edit { prefs ->
+                // Write [NONE] rather than removing the key: removing it is indistinguishable from
+                // never having migrated, which would let the legacy list re-seed a credential the
+                // user just deleted. See [restoreFrom].
+                prefs[keyOf(pubKeyHex)] = if (held == null) NONE else json.encodeToString(Entry(held.ownerPubKey, held.conditions, held.sig))
+            }
+        }
 
         /**
          * Which attestation to reinstate, given this account's saved value and the pre-namespacing

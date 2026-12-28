@@ -29,9 +29,12 @@ import com.vitorpamplona.quartz.concord.cord03Channels.ConcordHistoryPlane
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityCitation
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityResolver
 import com.vitorpamplona.quartz.concord.cord04Roles.ChannelEntity
+import com.vitorpamplona.quartz.concord.cord04Roles.ChannelOverwrite
+import com.vitorpamplona.quartz.concord.cord04Roles.ConcordJson
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordLimits
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEdition
+import com.vitorpamplona.quartz.concord.cord04Roles.ControlEntityKind
 import com.vitorpamplona.quartz.concord.cord04Roles.RoleEntity
 import com.vitorpamplona.quartz.concord.cord04Roles.RoleScope
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteVend
@@ -40,6 +43,7 @@ import com.vitorpamplona.quartz.concord.cord06Rekey.ChannelRotation
 import com.vitorpamplona.quartz.concord.cord06Rekey.ConcordChannelRekey
 import com.vitorpamplona.quartz.concord.cord06Rekey.ConcordRefounding
 import com.vitorpamplona.quartz.concord.cord06Rekey.ConcordRotationAuthority
+import com.vitorpamplona.quartz.concord.crypto.ConcordKeyDerivation
 import com.vitorpamplona.quartz.concord.crypto.ControlPlaneKeys
 import com.vitorpamplona.quartz.concord.crypto.GroupKey
 import com.vitorpamplona.quartz.concord.envelope.StreamWrapOpener
@@ -48,6 +52,10 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.longOrNull
 
 /**
  * A Private Channel just minted or privatised (CORD-03 §2): its [channelIdHex], the independent
@@ -61,6 +69,34 @@ class PrivateChannelBuild(
     val roleIdHex: HexKey,
     val wraps: List<Event>,
 )
+
+/**
+ * What one change to a community's access owes a Private Channel: the members to hand its key to
+ * ([gained]), and whether to rotate it, cutting [lost] ([ConcordPrivateChannels.accessPlan]).
+ */
+class ChannelAccessStep(
+    val channelIdHex: HexKey,
+    val gained: Set<HexKey>,
+    val lost: Set<HexKey>,
+    val rotate: Boolean,
+)
+
+/**
+ * A channel key reserved for a rotation that has not been adopted yet, with everyone it was
+ * addressed to ([keep], null when that was not recorded). A retry must re-deliver the same key, never
+ * a sibling that splits the members at one epoch (CORD-06 §3).
+ */
+class ReservedChannelKey(
+    val key: ByteArray,
+    val keep: Set<HexKey>?,
+) {
+    /**
+     * Whether the key may already be in the hands of someone [keep] no longer names: a chunk can land
+     * with its OK lost. Such a key still has to be delivered (members may have adopted it), but it cuts
+     * nobody, so another rotation must follow it.
+     */
+    fun mayHaveReachedOthers(keep: Set<HexKey>): Boolean = this.keep == null || this.keep.any { it !in keep }
+}
 
 /**
  * Private Channels end to end (CORD-03 §1-2, CORD-04 §2, CORD-05 §6, CORD-06 §1-3) as pure
@@ -249,31 +285,187 @@ object ConcordPrivateChannels {
     // ---- channel rotations (CORD-06 §1-2) -------------------------------------
 
     /**
-     * Whether [actor] may launch a single-channel Rekey cutting [removed] (CORD-06 §3 Authority):
-     * `MANAGE_CHANNELS` (or `BAN`, a Refounding's) and strictly outranking every removed target.
-     * The owner may always; the owner is never a valid target.
+     * The bit a Channel rotator acts on members under (CORD-06 §3 "Authority"): `MANAGE_CHANNELS`
+     * when it holds it, `BAN` otherwise. Every reader honors a Channel rotation from an unbanned
+     * holder of either, which is how a moderator who can only ban still cuts the banned member from
+     * the Private Channels they could read.
+     */
+    fun rotationBit(
+        authority: AuthorityResolver,
+        actor: HexKey,
+    ): Int = if (authority.hasPermission(actor, ConcordPermissions.MANAGE_CHANNELS)) ConcordPermissions.MANAGE_CHANNELS else ConcordPermissions.BAN
+
+    /**
+     * Whether [actor] may launch a single-channel Rekey cutting [removed] (CORD-06 §3 "Authority"):
+     * `MANAGE_CHANNELS` or `BAN` ([rotationBit]), strictly outranking every removed target. The owner
+     * may always; the owner is never a valid target.
      */
     fun canRotate(
         authority: AuthorityResolver,
         actor: HexKey,
         removed: Collection<HexKey>,
-        bit: Int = ConcordPermissions.MANAGE_CHANNELS,
     ): Boolean {
         if (authority.isOwner(actor)) return true
+        val bit = rotationBit(authority, actor)
         if (!authority.hasPermission(actor, bit)) return false
         return removed.all { it.equals(actor, ignoreCase = true) || authority.canActOn(actor, it, bit) }
     }
 
     /**
+     * Everyone entitled to the Private Channel [channelIdHex] in [state], the owner included and the
+     * banned never. On the legacy Roster that is the holders of a Role scoped to it
+     * ([ConcordInviteVend.entitledMembers]); on Roles v2 it is whoever resolves VIEW_CHANNEL there as
+     * a Private Channel (CORD-04 §8). Only a Role, an overwrite naming the member or having created
+     * the Channel can open one, so the fold names every candidate and no member census is needed.
+     */
+    fun entitledMembers(
+        state: ConcordCommunityState,
+        channelIdHex: HexKey,
+    ): Set<HexKey> {
+        val authority = state.authority
+        if (!state.isRolesV2) return ConcordInviteVend.entitledMembers(authority, channelIdHex)
+        val id = channelIdHex.lowercase()
+        val candidates = HashSet<HexKey>(authority.roleHolders())
+        state.overwritesIn(state.syncs[id] ?: id).forEach { o -> if (o.targetKind == ChannelOverwrite.MEMBER) o.targetId?.let { candidates.add(it.lowercase()) } }
+        state.openedChannels[id]?.creator?.let { candidates.add(it.lowercase()) }
+        return candidates
+            .filterTo(HashSet()) { !authority.isBanned(it) && state.channelPermissions(it, id, isPrivate = true).has(ConcordPermissions.VIEW_CHANNEL) }
+            .apply { add(authority.owner()) }
+    }
+
+    /**
+     * Who gained and who lost each Private Channel of [after] between two folds: the members to hand
+     * its key to, and the ones a rotation must cut (a Grant, a revoke, a Role edit, a ban).
+     *
+     * On Roles v2 only the losses are reported: there a gained key is delivered on the Channel's
+     * access plane by whoever holds it (CORD-03 §5), while a cut is owed by the member whose change
+     * caused it.
+     */
+    fun accessChanges(
+        before: ConcordCommunityState,
+        after: ConcordCommunityState,
+    ): List<ConcordInviteVend.AccessChange> {
+        if (!after.isRolesV2) return ConcordInviteVend.accessChanges(before.authority, after.authority, after.privateChannelIds)
+        return after.privateChannelIds.mapNotNull { id ->
+            val lost = entitledMembers(before, id) - entitledMembers(after, id)
+            if (lost.isEmpty()) null else ConcordInviteVend.AccessChange(id.lowercase(), emptySet(), lost)
+        }
+    }
+
+    /**
+     * Everything a change of access owes the Private Channels, for a front end to carry out:
+     *  - what moved between the two folds ([accessChanges]);
+     *  - with [banned], the channels that member can still read because an earlier attempt at their ban
+     *    never rotated them ([channelsLeftOpenBy]), so repeating the ban finishes it;
+     *  - the channels of [entry] with a rotation started and never finished ([reserved] holds the
+     *    [reservationId] of each), whoever it was cutting.
+     */
+    fun accessPlan(
+        entry: ConcordCommunityListEntry,
+        before: ConcordCommunityState,
+        after: ConcordCommunityState,
+        editions: Collection<ControlEdition>,
+        banned: HexKey? = null,
+        reserved: Collection<String> = emptyList(),
+    ): List<ChannelAccessStep> {
+        val gained = LinkedHashMap<HexKey, Set<HexKey>>()
+        val lost = LinkedHashMap<HexKey, Set<HexKey>>()
+        for (change in accessChanges(before, after)) {
+            gained[change.channelIdHex] = change.gained
+            lost[change.channelIdHex] = change.lost
+        }
+        if (banned != null) {
+            for (id in channelsLeftOpenBy(entry, after, editions, banned)) lost[id] = lost[id].orEmpty() + banned.lowercase()
+        }
+        val unfinished =
+            after.privateChannelIds.map { it.lowercase() }.filterTo(HashSet()) { id ->
+                ConcordChannelKeyring.heldKey(entry, id)?.let { reservationId(it) in reserved } == true
+            }
+        return (gained.keys + lost.keys + unfinished).map { id ->
+            val cut = lost[id].orEmpty()
+            ChannelAccessStep(id, gained[id].orEmpty(), cut, rotate = cut.isNotEmpty() || id in unfinished)
+        }
+    }
+
+    /**
+     * The held Private Channels the standing ban of [member] should have cut and did not: they could
+     * read the channel when they were banned, and the key [entry] holds is older than the ban. A ban
+     * whose rotation no relay took leaves such a channel, and nothing in the folds shows it afterwards.
+     */
+    fun channelsLeftOpenBy(
+        entry: ConcordCommunityListEntry,
+        state: ConcordCommunityState,
+        editions: Collection<ControlEdition>,
+        member: HexKey,
+    ): Set<HexKey> {
+        val m = member.lowercase()
+        if (!state.authority.isBanned(m)) return emptySet()
+        val communityId = entry.id.hexToByteArray()
+        val authority = state.authority
+        val banlists = ControlEdition.admissibleIn(editions, communityId).filter { it.entityKind == ControlEntityKind.BANLIST }
+        // An edition its author had no standing for is noise, unless no other says when the ban began.
+        val since =
+            bannedSince(banlists.filter { authority.isOwner(it.author) || authority.hasPermission(it.author, ConcordPermissions.BAN) }, m)
+                ?: bannedSince(banlists, m)
+                ?: return emptySet()
+        val stale =
+            state.privateChannelIds.map { it.lowercase() }.filter { id ->
+                val held = ConcordChannelKeyring.heldKey(entry, id) ?: return@filter false
+                val mintedAt = keyedSince(held)
+                mintedAt == null || mintedAt < since
+            }
+        if (stale.isEmpty()) return emptySet()
+        // The roster as it stood without the ban: no Banlist, and not the strip that came with it.
+        val grant = ConcordKeyDerivation.grantCoordinate(communityId, m.hexToByteArray()).toHexKey()
+        val unbanned =
+            editions.filterNot {
+                it.entityKind == ControlEntityKind.BANLIST ||
+                    (it.entityKind == ControlEntityKind.GRANT && it.entityIdHex == grant && it.createdAt >= since)
+            }
+        val then = ConcordCommunityState.fold(unbanned, communityId, entry.owner, emptyMap(), ConcordActions.channelConversationKeys(entry))
+        return stale.filterTo(LinkedHashSet()) { m in entitledMembers(then, it) }
+    }
+
+    /**
+     * When the ban of [member] that stands today began: the first Banlist edition naming them since
+     * the last one that did not. Every later ban of someone else names them again, so the newest
+     * edition alone would date the ban too late.
+     */
+    private fun bannedSince(
+        banlists: Collection<ControlEdition>,
+        member: HexKey,
+    ): Long? {
+        var since: Long? = null
+        for (e in banlists.sortedBy { it.version }) {
+            val names = ConcordJson.decodeBanlist(e.content) ?: continue
+            since = if (names.any { it.equals(member, ignoreCase = true) }) since ?: e.createdAt else null
+        }
+        return since
+    }
+
+    /** When [held] replaced the key before it, from the newest retired key's `retired_at`; null when it is the first. */
+    private fun keyedSince(held: PrivateChannelKey): Long? =
+        (held.extras[ConcordChannelKeyring.PRIORS] as? JsonArray)
+            ?.mapNotNull { it as? JsonObject }
+            ?.maxByOrNull { (it["epoch"] as? JsonPrimitive)?.longOrNull ?: Long.MIN_VALUE }
+            ?.let { (it["retired_at"] as? JsonPrimitive)?.longOrNull }
+
+    /**
+     * Names the rotation off [held]: its channel, the epoch it moves to and the key it replaces. A
+     * reservation under this id belongs to a rotation still owed; once the key moves on, the id does too.
+     */
+    fun reservationId(held: PrivateChannelKey): String = "${held.channelId.lowercase()}:${held.epoch + 1}:${ConcordChannelRekey.prevCommit(held.epoch, held.key.hexToByteArray())}"
+
+    /**
      * The members a rotation of [channelIdHex] keeps (Armada `handleRotateChannelKey`): exactly
-     * those entitled today ([ConcordInviteVend.entitledMembers]) plus the [rotator], who must keep
-     * every key or nobody could rotate the channel next time.
+     * those entitled today ([entitledMembers]) plus the [rotator], who must keep every key or nobody
+     * could rotate the channel next time.
      */
     fun keepSet(
-        authority: AuthorityResolver,
+        state: ConcordCommunityState,
         channelIdHex: HexKey,
         rotator: HexKey,
-    ): Set<HexKey> = ConcordInviteVend.entitledMembers(authority, channelIdHex) + rotator.lowercase()
+    ): Set<HexKey> = entitledMembers(state, channelIdHex) + rotator.lowercase()
 
     /**
      * The wraps of one rotation of [held] to [newKey] for [keep], sealed under [sealingRoot] (the

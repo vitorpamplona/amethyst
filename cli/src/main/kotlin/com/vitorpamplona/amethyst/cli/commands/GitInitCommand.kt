@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.local.GitMissingException
 import com.vitorpamplona.amethyst.commons.nip34Git.local.GitSafety
 import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitCheckout
 import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitRepository
+import com.vitorpamplona.amethyst.commons.nip34Git.repository.GitPublicUrls
 import com.vitorpamplona.amethyst.commons.nip34Git.state.GitRepositoryRefs
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.state.tags.RefTag
@@ -64,6 +65,7 @@ object GitInitCommand {
         val gitInit = args.bool("git-init")
         val allowStale = args.bool("allow-stale")
         val announcer = GitAnnouncer.of(args)
+        val clonesGiven = args.given("clone")
         if (noGrasp && args.listFlag("grasp").isNotEmpty()) return Output.error("bad_args", "--grasp and --no-grasp exclude each other")
         if (defaultGrasp && (noGrasp || args.listFlag("grasp").isNotEmpty())) return Output.error("bad_args", "--default-grasp excludes --grasp and --no-grasp")
         RawEventSupport.rejectUnknown(args)
@@ -91,7 +93,9 @@ object GitInitCommand {
             val identifier = identifierFlag ?: named?.identifier ?: GitRepositoryEvent.suggestIdentifier(name)
             val earliestCommit = local?.let { earliestCommitOf(it, warn = earliestCommitFlag == null) }
 
-            val derived = GitAnnouncer.Derived(name, local?.config("remote.origin.url")?.let(::publicCloneUrl), earliestCommit, pickServers = !noGrasp, allowDefaultServers = defaultGrasp)
+            val origin = local?.config("remote.origin.url")
+            if (!clonesGiven && origin != null && GitPublicUrls.hasCredentials(origin)) Output.warn("[git init] the login in the origin URL is not announced")
+            val derived = GitAnnouncer.Derived(name, origin?.let(::publicCloneUrl), earliestCommit, pickServers = !noGrasp, allowDefaultServers = defaultGrasp)
             val announced = announcer.announce(ctx, args, identifier, derived)
             val event = announced.event
             RawEventSupport.publishGuard(announced.ack, event.id)?.let { return it }
@@ -191,10 +195,11 @@ object GitInitCommand {
     }
 
     /**
-     * What to announce for the checkout's own [url]: the https form of an ssh remote, without the
+     * What to announce for the checkout's own [origin]: the https form of an ssh remote, without the
      * login or token a URL may carry. Null for one nobody else can fetch (a folder, a nostr:// remote).
      */
-    internal fun publicCloneUrl(url: String): String? {
+    internal fun publicCloneUrl(origin: String): String? {
+        val url = GitPublicUrls.withoutCredentials(origin)
         val public =
             when {
                 url.startsWith("git@") -> {
@@ -209,16 +214,10 @@ object GitInitCommand {
                     "https://$host/${rest.substringAfter('/', "")}"
                 }
 
-                HTTP_LOGIN.containsMatchIn(url) -> {
-                    url.replace(HTTP_LOGIN, "$1")
-                }
-
                 else -> {
                     url
                 }
             }
         return public.takeIf { "://" in it && !it.startsWith("file:") && !it.startsWith("nostr:") && GitSafety.isSafeRemoteUrl(it) }
     }
-
-    private val HTTP_LOGIN = Regex("^(https?://)[^/@]*@", RegexOption.IGNORE_CASE)
 }

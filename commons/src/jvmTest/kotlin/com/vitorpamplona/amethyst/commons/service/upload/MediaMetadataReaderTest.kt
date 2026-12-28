@@ -88,6 +88,11 @@ class MediaMetadataReaderTest {
     }
 
     @Test
+    fun aTypeNobodyKnowsIsBytes() {
+        assertEquals("application/octet-stream", MediaMetadataReader.guessMimeTypeFromExtension("zzqq"))
+    }
+
+    @Test
     fun computeForTextFile() {
         val file = File.createTempFile("test_", ".txt")
         file.deleteOnExit()
@@ -95,7 +100,7 @@ class MediaMetadataReaderTest {
         try {
             val meta = MediaMetadataReader.compute(file)
 
-            assertEquals("application/octet-stream", meta.mimeType)
+            assertEquals("text/plain", meta.mimeType)
             assertEquals(11L, meta.size)
             assertTrue(meta.sha256.isNotEmpty())
             assertNull(meta.width)

@@ -113,6 +113,7 @@ fun filterRepliesAndReactionsToAddresses(
     keys: List<AddressableNote>,
     cursors: NoteCursors = NoCursors,
     accountPubKey: HexKey? = null,
+    restrictedTo: RestrictedRelays = PrivateGitRelays,
 ): List<RelayBasedFilter>? {
     if (keys.isEmpty()) return null
 
@@ -120,7 +121,7 @@ fun filterRepliesAndReactionsToAddresses(
     keys.forEach { note ->
         val noteCursors = cursors(note)
         val address = note.address().toValue()
-        note.relayUrlsForReactions().forEach { relay ->
+        (restrictedTo(note) ?: note.relayUrlsForReactions()).forEach { relay ->
             notesPerRelay.add(relay, address, noteCursors[relay])
         }
     }

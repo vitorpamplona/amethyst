@@ -37,17 +37,19 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import java.io.File
 import java.io.IOException
 
 /**
- * `amy blossom <upload|media|download|list|delete|check|mirror|report>`: Blossom blob storage
- * (nak's `blossom`, but fuller). Auth'd operations use the active account (BUD-01/02/04/05/09
- * kind:24242 events); reads are public, signed only when a server insists.
+ * `amy blossom …`: Blossom blob storage (nak's `blossom`, but fuller). Auth'd operations use the
+ * active account (BUD-01/02/04/05/09 kind:24242 events); reads are public, signed only when a server
+ * insists.
  *
  * Thin assembly only: all HTTP + auth live in commons (`BlossomClient`, `BlossomAuth`, `BlossomFanOut`,
  * `BlossomUploadMirror`) and quartz; the verbs with more to them are in [BlossomUploadCommand],
- * [BlossomDownloadCommand] and [BlossomMirrorCommand]. Auth tokens name the server they are for, so
- * they can't be replayed elsewhere (BUD-11).
+ * [BlossomDownloadCommand] and [BlossomMirrorCommand], the server list in [BlossomServersCommands], the
+ * account's files across its servers in [BlossomLibraryCommands]. Auth tokens name the server they are
+ * for, so they can't be replayed elsewhere (BUD-11).
  */
 object BlossomCommands {
     private const val PARALLEL_CHECKS = 8
@@ -57,20 +59,30 @@ object BlossomCommands {
         |Blossom blobs (NIP-B7 / BUD-01/02/04/05/09). HASH is a sha256, HASH.ext or a blob's URL:
         |  blossom upload [--server URL] FILE…          upload files as the apps do: to --server (default:
         |          [--mime-type M] [--mirror]            your first kind:10063 server), falling back through
-        |                                                the rest of that list, checking what the server
-        |                                                serves; --mirror then mirrors them to the others.
-        |                                                FILE - is stdin. --server A,B sends the bytes to
-        |                                                each of them, and to no other one.
+        |          [--keep-metadata] [--alt TEXT]        the rest of that list, checking what the server
+        |          [--quality low|medium|high|           serves; --mirror then mirrors it to the others.
+        |             desktop_high] [--dim WxH]          FILE - is stdin. --server A,B sends the bytes to
+        |                                                each of them, and to no other one. A photo, video
+        |                                                or sound loses its metadata (GPS position, time,
+        |                                                device) unless --keep-metadata; `metadata` in the
+        |                                                output says what was done. --quality re-encodes
+        |                                                an image. Prints a ready `imeta`.
         |  blossom media [--server URL] FILE…           the same through BUD-05 /media: the server may
-        |          [--mime-type M] [--mirror]            optimize the media (transcode/strip).
+        |                                                optimize the media (transcode/strip).
         |  blossom download URL|HASH… [--server URL]    download blobs, checked against the hash in their
-        |          [--out FILE|-] [--out-dir DIR]        name (a HASH needs --server); no argument: a list
-        |                                                on stdin. --out - writes the bytes to stdout;
-        |                                                --out-dir names each file by its hash.
+        |          [--out FILE|-] [--out-dir DIR]        name; no argument: a list on stdin. A HASH or a
+        |          [--author USER] [--auth]              blossom: URI is looked for on --server, else on
+        |                                                --author's (default: your) kind:10063 servers.
+        |                                                --out - writes the bytes to stdout; --out-dir
+        |                                                names each file by its hash. A server that wants a
+        |                                                login gets a signed request; --auth signs at once
         |  blossom list --server URL [USER]             list a user's blobs (defaults to self); with
         |                                                --jsonl, one descriptor per line
-        |  blossom delete HASH… --server URL            delete blobs you own (no argument: from stdin)
+        |  blossom delete HASH… --server URL[,URL]      delete blobs you own (no argument: from stdin)
+        |          (or --all-servers --yes)              --all-servers: from every server of your
+        |                                                kind:10063 list
         |  blossom check --server URL HASH…             HEAD-check blobs exist (fails if any missing)
+        |  blossom check --server URL --upload FILE     ask whether the server would take FILE (BUD-06)
         |  blossom mirror [--server URL[,URL]] SOURCE…  ask --server (default: every kind:10063 server
         |          (or --from URL [USER])                but the source's) to mirror blobs (BUD-04),
         |                                                downloading and re-uploading where /mirror is
@@ -80,7 +92,7 @@ object BlossomCommands {
         |  blossom report --server URL HASH             PUT a signed NIP-56 blob report (BUD-09);
         |          [--type T] [--comment C]              --type is a NIP-56 code (spam, illegal,
         |          [--uploader HEX]                      nudity, malware, …; default: other)
-        """.trimMargin()
+        """.trimMargin() + "\n" + BlossomServersCommands.USAGE + "\n" + BlossomLibraryCommands.USAGE
 
     suspend fun dispatch(
         dataDir: DataDir,
@@ -89,7 +101,7 @@ object BlossomCommands {
         route(
             "blossom",
             tail,
-            "blossom <upload|media|download|list|delete|check|mirror|report>",
+            "blossom <upload|media|download|list|delete|check|mirror|report|servers|files|sync|import>",
             help = USAGE,
             routes =
                 mapOf(
@@ -101,6 +113,10 @@ object BlossomCommands {
                     "check" to { rest -> check(dataDir, rest) },
                     "mirror" to { rest -> BlossomMirrorCommand.run(dataDir, rest) },
                     "report" to { rest -> report(dataDir, rest) },
+                    "servers" to { rest -> BlossomServersCommands.dispatch(dataDir, rest) },
+                    "files" to { rest -> BlossomLibraryCommands.files(dataDir, rest) },
+                    "sync" to { rest -> BlossomLibraryCommands.sync(dataDir, rest) },
+                    "import" to { rest -> BlossomLibraryCommands.import(dataDir, rest) },
                 ),
         )
 
@@ -115,6 +131,7 @@ object BlossomCommands {
     ): Int {
         val args = Args(rest)
         val server = BlossomArgs.requireServer(args)
+        args.flag("upload")?.let { return preflight(dataDir, args, server, MediaUploads.requireFile(it)) }
         val hashes =
             args
                 .allPositionals(1, "blossom check --server URL HASH…")
@@ -147,6 +164,30 @@ object BlossomCommands {
         } catch (e: IOException) {
             mapOf("sha256" to hash, "found" to false, "unreachable" to true, "reason" to (e.message ?: e::class.simpleName))
         }
+
+    /** `blossom check --server URL --upload FILE`: BUD-06, whether the server would take the file as it is. */
+    private suspend fun preflight(
+        dataDir: DataDir,
+        args: Args,
+        server: String,
+        file: File,
+    ): Int {
+        val type = args.flag("mime-type") ?: MediaUploads.mimeTypeOf(file)
+        args.rejectUnknown()
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val hash = MediaUploads.hashOf(file)
+            val auth = BlossomAuth.createUploadAuth(hash, file.length(), "Upload ${file.name}", ctx.signer, servers = listOf(server))
+            val answer =
+                try {
+                    ctx.blossom.preflight(hash, file.length(), type, server, auth)
+                } catch (e: IOException) {
+                    return blossomError(e, server)
+                }
+            Output.emit(mapOf("server" to server, "sha256" to hash, "size_bytes" to file.length(), "type" to type, "accepted" to answer.accepted, "status" to answer.status, "reason" to answer.reason))
+            return if (answer.accepted) 0 else 1
+        }
+    }
 
     private suspend fun list(
         dataDir: DataDir,
@@ -200,28 +241,44 @@ object BlossomCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val server = BlossomArgs.requireServer(args)
+        val named = BlossomArgs.servers(args)
+        val everywhere = args.bool("all-servers")
+        val confirmed = args.bool("yes")
         val given = args.positionalCount
         val inputs = InputReader.lines(args, "sha256")
         // One typed hash that is none is refused before the account is opened.
-        if (given == 1) args.positional.single().let { if (it != "-") BlossomArgs.requireHash(it) }
+        if (given == 1) args.positional.single().let { if (it != "-") hashes(it) }
         args.rejectUnknown()
+        require(everywhere != named.isNotEmpty()) { "blossom delete requires --server URL (or --all-servers)" }
+        require(!everywhere || confirmed) { "--all-servers deletes the blob from every server of your list; pass --yes to confirm" }
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
+            val servers = named.ifEmpty { ctx.accountBlossomServers() }
+            if (servers.isEmpty()) return Output.error("no_servers", "no Blossom server in your kind:10063 list")
             return forEachInput(inputs) { input ->
-                val hash = BlossomArgs.requireHash(input)
-                // One token per blob: a server must not take one `x` among several as leave to delete it.
-                val auth = BlossomAuth.createDeleteAuth(hash, "Delete blob", ctx.signer, servers = listOf(server))
-                try {
-                    val answer = ctx.blossom.deleteAnswer(hash, server, auth)
-                    Output.emit(mapOf("sha256" to hash, "server" to server, "deleted" to answer.isSuccessful) + answer.fields())
-                    if (answer.isSuccessful) 0 else 1
-                } catch (e: IOException) {
-                    blossomError(e, server)
-                }
+                val codes = hashes(input).map { hash -> deleteOne(ctx, hash, servers) }
+                codes.maxOrNull() ?: 0
             }
         }
+    }
+
+    /** The hashes of one input: a hash, a URL that ends in one, or a comma list of them. */
+    private fun hashes(input: String): List<String> = input.split(',').filter { it.isNotBlank() }.map(BlossomArgs::requireHash)
+
+    /** Deletes [hash] from every one of [servers]. One server's answer is the result; several are its `results`. */
+    private suspend fun deleteOne(
+        ctx: Context,
+        hash: String,
+        servers: List<String>,
+    ): Int {
+        val outcomes = BlossomDeletes.delete(ctx, listOf(hash), servers)
+        val single = outcomes.singleOrNull()
+        single?.failure?.let { return blossomError(it, servers.first()) }
+        val deleted = outcomes.all { it.deleted }
+        val fields = mapOf("sha256" to hash, "server" to single?.server, "deleted" to deleted)
+        Output.emit(fields + if (single != null) single.answer?.fields().orEmpty() else mapOf("results" to outcomes.map { mapOf("server" to it.server, "deleted" to it.deleted, "error" to it.error) }))
+        return if (deleted) 0 else 1
     }
 
     /**

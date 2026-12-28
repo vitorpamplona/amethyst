@@ -963,7 +963,7 @@
     <string name="media_compression_quality_medium">Среднее</string>
     <string name="media_compression_quality_high">Высокое</string>
     <string name="media_compression_quality_uncompressed">Без сжатия</string>
-    <string name="metadata_strip_failed_body">Этот формат файла не поддерживает удаление метаданных. Личные данные, такие как местоположение и информация об устройстве, могут быть включены. Загрузить всё равно?</string>
+    <string name="metadata_strip_failed_body">Личные данные, такие как местоположение и информация об устройстве, могут быть включены. Загрузить всё равно?</string>
     <string name="metadata_strip_failed_upload">Загрузить всё равно</string>
     <string name="edit_draft">Редактировать черновик</string>
     <string name="login_with_qr_code">Войти по QR-коду</string>
@@ -3785,6 +3785,10 @@
     <string name="nip46_signer_rotate_confirm_title">Создать новый адрес?</string>
     <string name="nip46_signer_rotate_confirm_message">Будет создан новый адрес bunker, а все подключённые сейчас приложения отключатся. Тот, у кого есть старый адрес, — включая спамеров — больше не сможет с вами связаться. Подключите свои приложения заново, отсканировав новый код.</string>
     <string name="nip46_signer_rotate_confirm_button">Создать</string>
+    <string name="nip46_signer_new_secret">Новый секрет сопряжения</string>
+    <string name="nip46_signer_new_secret_confirm_title">Создать новый секрет сопряжения?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Показанные здесь ссылка и код изменятся. Подключённые приложения останутся подключёнными. Копия старой ссылки, которой ещё не воспользовалось ни одно приложение, перестанет работать, и забытое приложение не сможет вернуться с её помощью. Чтобы отключить все приложения, используйте «%1$s».</string>
+    <string name="nip46_signer_new_secret_done">Создан новый секрет сопряжения</string>
     <string name="nip46_signer_cancel">Отмена</string>
     <string name="nip46_signer_connect_label">Подключить приложение</string>
     <string name="nip46_signer_connect_hint">Вставьте ссылку nostrconnect://</string>

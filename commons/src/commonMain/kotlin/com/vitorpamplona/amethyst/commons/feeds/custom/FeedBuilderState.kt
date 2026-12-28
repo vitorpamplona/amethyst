@@ -69,6 +69,28 @@ class FeedBuilderState(
 
     private val editId: String? = initial?.id
 
+    /** Replaces each filter given, keeping the ones left null; an empty list clears its filter. */
+    fun replaceFilters(
+        hashtags: List<String>? = null,
+        authors: List<HexKey>? = null,
+        relays: List<String>? = null,
+        kinds: List<Int>? = null,
+        excludeAuthors: List<HexKey>? = null,
+        excludeKeywords: List<String>? = null,
+    ) {
+        hashtags?.let { this.hashtags.replaceWith(it) }
+        authors?.let { this.authors.replaceWith(it) }
+        relays?.let { this.relays.replaceWith(it) }
+        kinds?.let { this.kinds.replaceWith(it) }
+        excludeAuthors?.let { this.excludeAuthors.replaceWith(it) }
+        excludeKeywords?.let { this.excludeKeywords.replaceWith(it) }
+    }
+
+    private fun <T> MutableList<T>.replaceWith(values: List<T>) {
+        clear()
+        addAll(values.distinct())
+    }
+
     @OptIn(ExperimentalUuidApi::class)
     fun toDefinition(): FeedDefinition {
         val source =

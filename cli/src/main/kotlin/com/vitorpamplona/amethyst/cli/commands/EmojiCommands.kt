@@ -181,7 +181,7 @@ object EmojiCommands {
             ctx.prepare()
             val outbox = RawEventSupport.requireOutbox(ctx) ?: return RawEventSupport.noRelays()
             if (dTag != null) {
-                val existing = fetchPack(ctx, Address(EmojiPackEvent.KIND, ctx.identity.pubKeyHex, dTag), timeoutMs)
+                val existing = ownPack(ctx, Address(EmojiPackEvent.KIND, ctx.identity.pubKeyHex, dTag), timeoutMs)
                 if (existing != null) return Output.error("exists", "you already have a pack with d tag '$dTag'")
             }
             val event =
@@ -332,7 +332,7 @@ object EmojiCommands {
             val address = resolvePack(ctx, packArg) ?: return badPack(packArg)
             val pack = fetchPack(ctx, address, timeoutMs) ?: return Output.error("not_found", "no emoji pack at ${address.toValue()}")
             val list = OwnLists.read<EmojiListEvent>(ctx, EmojiListEvent.KIND, timeoutMs)
-            if (list.unknown) return list.refuse("emoji list (kind 10030)")
+            if (list.unsafeToEdit) return list.refuse("emoji list (kind 10030)")
             val selection = list.latest
             val listed = selection?.hasEmojiPack(pack.addressTag()) == true
             val fields = mapOf("address" to pack.addressTag(), "op" to if (add) "use" else "unuse", "based_on" to selection?.id)
@@ -371,7 +371,7 @@ object EmojiCommands {
             val outbox = RawEventSupport.requireOutbox(ctx) ?: return RawEventSupport.noRelays()
             val address = resolvePack(ctx, packArg) ?: return badPack(packArg)
             if (address.pubKeyHex != ctx.identity.pubKeyHex) return Output.error("bad_args", "${address.toValue()} is not your pack")
-            val pack = fetchPack(ctx, address, timeoutMs) ?: return Output.error("not_found", "you have no emoji pack '${address.dTag}'")
+            val pack = ownPack(ctx, address, timeoutMs) ?: return Output.error("not_found", "you have no emoji pack '${address.dTag}'")
             return block(ctx, pack, outbox)
         }
     }
@@ -425,6 +425,13 @@ object EmojiCommands {
         ctx.drain(ctx.readRelaysOf(address.pubKeyHex).associateWith { listOf(filter) }, timeoutMs)
         return ctx.store.query<EmojiPackEvent>(filter).maxByOrNull { it.createdAt }
     }
+
+    /** One of the user's own packs, for an edit: fails with `fetch_failed` when no relay could say what its newest version is. */
+    private suspend fun ownPack(
+        ctx: Context,
+        address: Address,
+        timeoutMs: Long,
+    ): EmojiPackEvent? = ActionSupport.newestOwn(ctx, Filter(kinds = listOf(address.kind), tags = mapOf("d" to listOf(address.dTag)), limit = 1), timeoutMs = timeoutMs) as? EmojiPackEvent
 
     private suspend fun packSummary(
         ctx: Context,

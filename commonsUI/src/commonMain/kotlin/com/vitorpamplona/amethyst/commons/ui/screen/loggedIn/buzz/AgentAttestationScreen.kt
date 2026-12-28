@@ -62,6 +62,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzHeldAttestations
+import com.vitorpamplona.amethyst.commons.model.buzz.ParsedAttestation
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserName
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -130,9 +131,6 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.compose.resources.StringResource
 
 // Common event kinds an agent might be restricted to — suggestions for the "Kind" condition;
@@ -320,33 +318,17 @@ private fun FormError.text(): String = detail ?: stringRes(resource)
 /** Shown for both rejection paths — the parse-time check and [BuzzHeldAttestations.put]'s. */
 private val NOT_FOR_THIS_ACCOUNT = FormError(Res.string.buzz_attest_error_not_for_account)
 
-/**
- * Parses a pasted `["auth", owner, conditions, sig]` JSON array and verifies it
- * authorizes [myPubkey]. Returns a human-readable failure on malformed JSON, a
- * non-`auth` tag, or a signature that doesn't verify for this key.
- */
+/** A pasted `["auth", owner, conditions, sig]` JSON array as an attestation for [myPubkey], or why it isn't one. */
 private fun parseHeldAttestation(
     input: String,
     myPubkey: String,
-): HoldOutcome {
-    val tag =
-        try {
-            Json
-                .parseToJsonElement(input.trim())
-                .jsonArray
-                .map { it.jsonPrimitive.content }
-                .toTypedArray()
-        } catch (e: Exception) {
-            return HoldOutcome.Failure(FormError(Res.string.buzz_attest_error_not_json_tag))
-        }
-    val attestation =
-        OwnerAttestation.parse(tag)
-            ?: return HoldOutcome.Failure(FormError(Res.string.buzz_attest_error_not_auth_tag))
-    if (!attestation.verify(myPubkey)) {
-        return HoldOutcome.Failure(NOT_FOR_THIS_ACCOUNT)
+): HoldOutcome =
+    when (val parsed = BuzzHeldAttestations.parse(input, myPubkey)) {
+        is ParsedAttestation.Valid -> HoldOutcome.Success(parsed.attestation)
+        ParsedAttestation.NotJson -> HoldOutcome.Failure(FormError(Res.string.buzz_attest_error_not_json_tag))
+        ParsedAttestation.NotAuthTag -> HoldOutcome.Failure(FormError(Res.string.buzz_attest_error_not_auth_tag))
+        ParsedAttestation.NotForThisKey -> HoldOutcome.Failure(NOT_FOR_THIS_ACCOUNT)
     }
-    return HoldOutcome.Success(attestation)
-}
 
 @Composable
 private fun ReadOnlyKeyNotice() {

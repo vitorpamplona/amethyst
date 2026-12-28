@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderQueryState
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
+import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderAccount
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
@@ -35,6 +36,9 @@ fun potentialRelaysToFindAddress(
     cache: ICacheProvider,
     note: AddressableNote,
 ): Set<NormalizedRelayUrl> {
+    // A private repository's co-maintainer: their outbox would learn its identifier.
+    cache.privateGitRelaysOf(note.address)?.let { return it }
+
     val set = mutableSetOf<NormalizedRelayUrl>()
 
     cache.getOrCreateUser(note.address.pubKeyHex)?.outboxRelays()?.let {
@@ -76,6 +80,18 @@ fun potentialRelaysToFindAddress(
     return set
 }
 
+/**
+ * Where [note] is asked for by [account]: a repository it follows privately only where that follow
+ * says (maybe nowhere), anything else where it may be found, or at the [UserFinderAccount]'s defaults.
+ */
+private fun relaysToAsk(
+    cache: ICacheProvider,
+    account: UserFinderAccount,
+    note: AddressableNote,
+): Set<NormalizedRelayUrl> =
+    account.privatelyFollowedRepositoryRelays(note.address)
+        ?: potentialRelaysToFindAddress(cache, note).ifEmpty { account.followPlusAllMineWithSearchRelays() }
+
 fun filterMissingAddressables(
     cache: ICacheProvider,
     keys: List<EventFinderQueryState>,
@@ -83,9 +99,8 @@ fun filterMissingAddressables(
     val addressesPerRelay =
         mapOfSet {
             keys.forEach { key ->
-                val default = key.account.followPlusAllMineWithSearchRelays()
                 if (key.note is AddressableNote && key.note.event == null) {
-                    potentialRelaysToFindAddress(cache, key.note).ifEmpty { default }.forEach { relayUrl ->
+                    relaysToAsk(cache, key.account, key.note).forEach { relayUrl ->
                         add(relayUrl, key.note.address)
                     }
                 }
@@ -93,7 +108,7 @@ fun filterMissingAddressables(
                 // loads threading that is event-based
                 key.note.replyTo?.forEach { note ->
                     if (note is AddressableNote && note.event == null) {
-                        potentialRelaysToFindAddress(cache, note).ifEmpty { default }.forEach { relayUrl ->
+                        relaysToAsk(cache, key.account, note).forEach { relayUrl ->
                             add(relayUrl, note.address)
                         }
                     }

@@ -28,6 +28,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nipBCOnchainZaps.address.BitcoinAddress
 import com.vitorpamplona.quartz.nipBCOnchainZaps.builder.OnchainZapBuilder
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OnchainBackend
+import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OnchainBackendException
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.Utxo
 import com.vitorpamplona.quartz.nipBCOnchainZaps.psbt.Psbt
 import com.vitorpamplona.quartz.nipBCOnchainZaps.psbt.PsbtFinalizer
@@ -149,6 +150,12 @@ sealed interface OnchainZapSendResult {
          * failure did not happen while publishing split receipts.
          */
         val totalReceipts: Int? = null,
+        /**
+         * Non-null when the broadcast ended without an answer (a timeout, a dropped connection, an
+         * explorer error) and the transaction could not be found either: it may be in the network
+         * under this id. Look it up before paying again. Null when it certainly was not sent.
+         */
+        val possibleTxid: String? = null,
     ) : OnchainZapSendResult
 }
 
@@ -229,12 +236,9 @@ object OnchainZapSender {
 
         // 4. Broadcast.
         val txid =
-            try {
-                backend.broadcast(rawTxHex)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                return fail(OnchainZapSendStage.BROADCASTING, OnchainZapSendError.BROADCAST_FAILED, "Could not broadcast the transaction", e)
+            when (val sent = broadcast(backend, built, rawTxHex)) {
+                is Broadcast.Sent -> sent.txid
+                is Broadcast.Failed -> return sent.failure
             }
 
         // 5. Publish the kind:8333 receipt. The payment is already on-chain at
@@ -335,12 +339,9 @@ object OnchainZapSender {
 
         // 4. Broadcast.
         val txid =
-            try {
-                backend.broadcast(rawTxHex)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                return fail(OnchainZapSendStage.BROADCASTING, OnchainZapSendError.BROADCAST_FAILED, "Could not broadcast the transaction", e)
+            when (val sent = broadcast(backend, built, rawTxHex)) {
+                is Broadcast.Sent -> sent.txid
+                is Broadcast.Failed -> return sent.failure
             }
 
         // 5. Publish one receipt per recipient. If any one fails, surface the
@@ -486,12 +487,9 @@ object OnchainZapSender {
 
         // 4. Broadcast. No receipt stage: a wallet payment has nothing to publish.
         val txid =
-            try {
-                backend.broadcast(rawTxHex)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                return fail(OnchainZapSendStage.BROADCASTING, OnchainZapSendError.BROADCAST_FAILED, "Could not broadcast the transaction", e)
+            when (val sent = broadcast(backend, built, rawTxHex)) {
+                is Broadcast.Sent -> sent.txid
+                is Broadcast.Failed -> return sent.failure
             }
 
         return OnchainZapSendResult.Success(
@@ -553,6 +551,58 @@ object OnchainZapSender {
         }
         return PsbtFinalizer.finalizeToHex(built.psbt)
     }
+
+    private sealed interface Broadcast {
+        data class Sent(
+            val txid: String,
+        ) : Broadcast
+
+        data class Failed(
+            val failure: OnchainZapSendResult.Failure,
+        ) : Broadcast
+    }
+
+    /**
+     * Broadcasts [rawTxHex]. A post that fails may still have reached the network, so its id
+     * (known before the broadcast: every input is Taproot, whose signatures are outside the id) is
+     * looked up: found, it was sent. Otherwise only an explorer that answered with a refusal
+     * proves it was not; anything else is reported with [OnchainZapSendResult.Failure.possibleTxid].
+     */
+    private suspend fun broadcast(
+        backend: OnchainBackend,
+        built: OnchainZapBuilder.Result,
+        rawTxHex: String,
+    ): Broadcast =
+        try {
+            Broadcast.Sent(backend.broadcast(rawTxHex))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            val txid = built.psbt.unsignedTx.txid()
+            if (isKnown(backend, txid)) {
+                Broadcast.Sent(txid)
+            } else {
+                val failure = fail(OnchainZapSendStage.BROADCASTING, OnchainZapSendError.BROADCAST_FAILED, "Could not broadcast the transaction", e)
+                Broadcast.Failed(if (isRefusal(e)) failure else failure.copy(possibleTxid = txid))
+            }
+        }
+
+    private suspend fun isKnown(
+        backend: OnchainBackend,
+        txid: String,
+    ): Boolean =
+        try {
+            backend.getTx(txid) != null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            false
+        }
+
+    /** True when the explorer answered the broadcast with a 4xx other than a timeout: the transaction was rejected. */
+    private fun isRefusal(e: Throwable): Boolean = e is OnchainBackendException && REFUSED_STATUS.containsMatchIn(e.message.orEmpty())
+
+    private val REFUSED_STATUS = Regex("failed: 4(?!08)\\d\\d\\b")
 
     private fun fail(
         stage: OnchainZapSendStage,

@@ -80,7 +80,7 @@ object GitStatusCommands {
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val target = item.fetch(ctx, args)
-            ctx.emitStatus(target, args, kind, force, msg)
+            ctx.emitStatus(target, item.hints, args, kind, force, msg)
         }
     }
 
@@ -106,7 +106,7 @@ object GitStatusCommands {
                     val patch = ref.fetch(ctx, args) as? GitPatchEvent ?: return@use Output.error("not_found", "no patch (kind 1617) found for ${ref.text}")
                     EventHintBundle(patch)
                 }
-            ctx.emitStatus(target, args, GitStatusAppliedEvent.KIND, force, msg, mergeCommit, appliedAsCommits, appliedPatches)
+            ctx.emitStatus(target, item.hints, args, GitStatusAppliedEvent.KIND, force, msg, mergeCommit, appliedAsCommits, appliedPatches)
         }
     }
 
@@ -147,6 +147,7 @@ object GitStatusCommands {
      */
     private suspend fun Context.emitStatus(
         target: Event,
+        hints: Set<NormalizedRelayUrl>,
         args: Args,
         kind: Int,
         force: Boolean,
@@ -155,9 +156,9 @@ object GitStatusCommands {
         appliedAsCommits: List<String> = emptyList(),
         appliedPatches: List<EventHintBundle<GitPatchEvent>> = emptyList(),
     ): Int {
-        val repo = GitSupport.repositoryFor(this, target, args)
+        val repo = GitSupport.repositoryFor(this, target, args, hints)
         val authorized = judge(this, target, repo, force)
-        val sent = send(this, target, repo, args, kind, content, mergeCommit, appliedAsCommits, appliedPatches)
+        val sent = send(this, target, repo, args, kind, content, mergeCommit, appliedAsCommits, appliedPatches, hints)
         RawEventSupport.publishGuard(sent.ack, sent.event.id)?.let { return it }
         Output.emit(
             mapOf(
@@ -188,11 +189,13 @@ object GitStatusCommands {
         mergeCommit: String? = null,
         appliedAsCommits: List<String> = emptyList(),
         appliedPatches: List<EventHintBundle<GitPatchEvent>> = emptyList(),
+        /** Where [target] was said to be, for one whose repository isn't found. */
+        hints: Set<NormalizedRelayUrl> = emptySet(),
     ): Sent {
         val template =
             GitTemplates.status(kind, ActionSupport.hinted(ctx, target), ctx.signer.pubKey, repo?.authority ?: GitAuthority.EMPTY, content, mergeCommit, appliedAsCommits, appliedPatches)
                 ?: error("unreachable status kind $kind")
         val signed = ctx.signer.sign(template)
-        return Sent(signed, ctx.publish(signed, GitSupport.deliveryTargets(ctx, repo?.lead, args)))
+        return Sent(signed, ctx.publish(signed, GitSupport.deliveryTargets(ctx, repo, args, hints)))
     }
 }

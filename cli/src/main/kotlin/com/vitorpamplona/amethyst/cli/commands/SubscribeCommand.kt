@@ -26,21 +26,29 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.PreAuth
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.CaughtUpResume
+import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.ResumePolicy
+import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.resume
 import com.vitorpamplona.quartz.nip01Core.relay.client.single.newSubId
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
+import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * `amy subscribe [<same filter flags as fetch>] [--relay URL[,URL…]]
- *                [--timeout SECS]`
+ *                [--new] [--limit-events N] [--timeout SECS]`
  *
  * The live-streaming half of nak's `req`: open a subscription and print each
  * matching event as it arrives — one object per line (NDJSON under `--json`).
  * Unlike `fetch` it does not stop at EOSE; it streams until `--timeout` SECS
- * elapse, or until the process is interrupted when no timeout is given.
+ * elapse, `--limit-events` N were printed, or the process is interrupted.
  *
  * Each event is signature-verified before printing, and printed once however many relays send it.
  */
@@ -51,12 +59,15 @@ object SubscribeCommand {
         |
         |  subscribe [--kind K[,K]] [--author U[,U]]   same filter flags as fetch. Does not stop
         |         [--id ID[,ID]] [--tag e=ID,p=PK,…]    at EOSE; streams until --timeout SECS
-        |         [--since TS] [--until TS] [--limit N]  elapse or the process is interrupted.
+        |         [--since TS] [--until TS] [--limit N]  elapse, the process is interrupted,
         |         [--search TEXT] [--relay URL[,URL…]]  or until nobody reads its output.
         |         [--timeout SECS] [--no-verify] [RELAY…]
         |         [--filter JSON|-]                     NIP-01 filters as JSON, as in fetch; several
         |                                                go into one subscription. Without a filter
         |                                                flag they are read from stdin until it ends.
+        |         [--new]                              only what arrives after the stored events
+        |         [--limit-events N]                   stop after N printed events (--limit caps
+        |                                               what each relay sends from its store)
         |         [--references [--nevent-always]]      a nevent or naddr per event instead of the
         |                                                event, with the relay it came from as hint
         |
@@ -65,7 +76,8 @@ object SubscribeCommand {
         |  wrapping object). --jsonl prints each event exactly as its relay
         |  sent it. Events with a wrong id or signature are dropped, unless
         |  --no-verify prints them with a warning on stderr; an event several
-        |  relays send is printed once.
+        |  relays send is printed once. When a relay drops and comes back, what it
+        |  received meanwhile is asked for and printed too, with --new as well.
         |
         |  A relay that refuses or can't be reached is a warning on stderr. When every relay
         |  refused, or none answered by --timeout (without one: none could be reached for 60
@@ -88,6 +100,8 @@ object SubscribeCommand {
         val unverified = args.bool("no-verify")
         val references = args.bool("references")
         val neventAlways = args.bool("nevent-always")
+        val onlyNew = args.bool("new")
+        val stopAfter = args.longFlagOrNull("limit-events", min = 1)
         val filters = FilterInputs.of(args, RawEventSupport.filterInput(args))
         val named = RawEventSupport.targetRelays(args)
         val preAuth = PreAuth.requested(args)
@@ -97,13 +111,22 @@ object SubscribeCommand {
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val relays = RawEventSupport.queryTargets(ctx, named)
-            if (relays.isEmpty()) return Output.error("no_relays", "no relays available; pass --relay or run `amy relay add`")
+            val targets = QueryTargets.of(ctx, named)
+            if (targets.all.isEmpty()) return Output.error("no_relays", "no relays available; pass --relay or run `amy relay add`")
+            if (targets.relays.isEmpty()) return RelayError.noneServed(targets.refused)
+            RelayError.warn(targets.refused)
 
             return filters.all(ctx::requireUserHex) { all ->
+                if (onlyNew && all.any { it.limit != null }) throw BadArgs("a filter's limit caps the stored events, which --new skips: use --limit-events")
                 // One event per line is all of stdout here, so what came of each login is on stderr alone.
-                val _ = PreAuth.run(ctx, preAuth, relays, PRE_AUTH_TIMEOUT_MS)
-                stream(ctx, all, relays, timeoutMs, unverified) { relay, event -> if (references) reference(relay, event, neventAlways) else Output.streamed(event) }
+                val _ = PreAuth.run(ctx, preAuth, targets.relays, PRE_AUTH_TIMEOUT_MS)
+                val resume = StreamResume()
+                val asked = if (onlyNew) all.map(resume::onlyNewest) else all
+                stream(ctx, asked, targets, timeoutMs) { scope ->
+                    LiveStream(ctx.client, targets.relays, asked, scope, unverified, onlyNew, stopAfter, resume) { relay, event ->
+                        if (references) reference(relay, event, neventAlways) else Output.streamed(event)
+                    }
+                }
             }
         }
     }
@@ -118,19 +141,18 @@ object SubscribeCommand {
         if (Output.mode == Output.Mode.TEXT) Output.bare(code) else Output.emit(mapOf("reference" to code, "id" to event.id, "relay" to relay.url))
     }
 
-    /** Prints what matches any of [filters], all in one subscription, until [timeoutMs], no relay is left or nobody reads any more. */
+    /** Prints what matches any of [filters], all in one subscription, until [timeoutMs], the stream is over or nobody reads any more. */
     private suspend fun stream(
         ctx: Context,
         filters: List<Filter>,
-        relays: Set<NormalizedRelayUrl>,
+        targets: QueryTargets,
         timeoutMs: Long?,
-        unverified: Boolean,
-        print: (NormalizedRelayUrl, Event) -> Unit,
+        listener: (CoroutineScope) -> LiveStream,
     ): Int =
         coroutineScope {
             val subId = newSubId()
-            val stream = LiveStream(ctx.client, relays, filters, this, unverified, print)
-            ctx.client.subscribe(subId, relays.associateWith { filters }, stream)
+            val stream = listener(this)
+            ctx.client.subscribe(subId, targets.relays.associateWith { filters }, stream)
             try {
                 Output.whileOpen { follow(stream, timeoutMs) }
             } finally {
@@ -138,11 +160,11 @@ object SubscribeCommand {
                 coroutineContext.cancelChildren()
             }
             // A stream that some relay served has done its job, however it ended.
-            if (stream.anyServed || Output.isClosed) 0 else emitWithRelayErrors(mapOf("count" to 0), relays, stream.failures())
+            if (stream.anyServed || Output.isClosed) 0 else emitWithRelayErrors(mapOf("count" to 0), targets.all, targets.refused + stream.failures())
         }
 
     /**
-     * Streams until [timeoutMs] is over or no relay is left. Relays that can't be reached are retried
+     * Streams until [timeoutMs] is over or the stream itself is. Relays that can't be reached are retried
      * by the client, so without a timeout they get [CONNECT_GRACE_MS] to come up before a run
      * with nobody else to listen to gives up.
      */
@@ -151,12 +173,83 @@ object SubscribeCommand {
         timeoutMs: Long?,
     ) {
         if (timeoutMs != null) {
-            withTimeoutOrNull(timeoutMs) { stream.allRefused.await() }
+            withTimeoutOrNull(timeoutMs) { stream.over.await() }
         } else {
-            withTimeoutOrNull(CONNECT_GRACE_MS) { stream.allRefused.await() }
-            if (!stream.allFailed) stream.allRefused.await()
+            withTimeoutOrNull(CONNECT_GRACE_MS) { stream.over.await() }
+            if (!stream.allFailed) stream.over.await()
         }
     }
 
     private const val CONNECT_GRACE_MS = 60_000L
+}
+
+/**
+ * What a stream asks a relay for when the client sends its REQ again (a reconnect, the replay after
+ * an AUTH). The first REQ goes as given; once the relay finished answering it, a later one asks for
+ * everything since the newest event the relay sent, without `limit`, so nothing it received during
+ * the outage is missed. A relay that had nothing is asked from the moment the stream began.
+ */
+internal class StreamResume(
+    private val startedAt: Long = TimeUtils.now(),
+) : ResumePolicy {
+    private val newest = CaughtUpResume()
+    private val caughtUp = ConcurrentHashMap.newKeySet<NormalizedRelayUrl>()
+
+    /** What each relay had stored when the stream began, which it may send again after a reconnect. */
+    private val storedBefore = ConcurrentHashMap<NormalizedRelayUrl, MutableSet<HexKey>>()
+
+    /** False for what [relay] already had when the stream began: all it sends before the first EOSE. */
+    fun isNew(
+        relay: NormalizedRelayUrl,
+        event: Event,
+        isLive: Boolean,
+    ): Boolean {
+        if (isLive) return true
+        val known = storedBefore.getOrPut(relay) { ConcurrentHashMap.newKeySet() }
+        if (relay in caughtUp) return event.id !in known
+        known.add(event.id)
+        return false
+    }
+
+    /**
+     * [filter] for a stream that skips the stored events. One is the least every relay understands
+     * to ask for (`limit: 0` means "no limit" to some). Gift wraps are backdated by up to two days,
+     * so a reconnect looks that far back ([resume]): the ones already there have to be known.
+     */
+    fun onlyNewest(filter: Filter): Filter =
+        if (filter.kinds?.contains(GiftWrapEvent.KIND) == true) {
+            filter.copy(since = maxOf(filter.since ?: 0, startedAt - TimeUtils.twoDays()))
+        } else {
+            filter.copy(limit = 1)
+        }
+
+    fun filtersFor(
+        relay: NormalizedRelayUrl,
+        filters: List<Filter>,
+    ): List<Filter>? {
+        if (relay !in caughtUp) return null
+        val unlimited = filters.withoutLimit()
+        return resume(relay, unlimited) ?: unlimited
+    }
+
+    override fun onEvent(
+        relay: NormalizedRelayUrl,
+        event: Event,
+        isLive: Boolean,
+    ) = newest.onEvent(relay, event, isLive)
+
+    override fun onEose(
+        relay: NormalizedRelayUrl,
+        filters: List<Filter>?,
+    ) {
+        newest.onEose(relay, filters?.withoutLimit())
+        caughtUp.add(relay)
+    }
+
+    override fun resumeFrom(
+        relay: NormalizedRelayUrl,
+        filters: List<Filter>,
+    ): Long = newest.resumeFrom(relay, filters) ?: startedAt
+
+    private fun List<Filter>.withoutLimit() = map { it.copy(limit = null) }
 }

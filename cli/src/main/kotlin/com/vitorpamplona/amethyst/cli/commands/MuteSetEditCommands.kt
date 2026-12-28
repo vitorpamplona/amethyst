@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEditR
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEntries
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordCheck
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSet
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -60,7 +61,7 @@ internal object MuteSetEditCommands {
             val outbox = RawEventSupport.requireOutbox(ctx) ?: return RawEventSupport.noRelays()
             if (dTag != null) {
                 val existing = MuteSetSupport.own(MuteSetEvent.createAddress(ctx.identity.pubKeyHex, dTag))
-                if (MuteSetSupport.fetchSet(ctx, existing, timeoutMs) != null) return Output.error("exists", "you already have a mute set with d tag '$dTag'")
+                if (newestOwn(ctx, existing.address, timeoutMs) != null) return Output.error("exists", "you already have a mute set with d tag '$dTag'")
             }
             val event =
                 when (val result = MuteSetActions.create(ctx.signer, title, description, atThreadRoots(ctx, words, timeoutMs), dTag)) {
@@ -201,10 +202,17 @@ internal object MuteSetEditCommands {
             val outbox = RawEventSupport.requireOutbox(ctx) ?: return RawEventSupport.noRelays()
             val ref = MuteSetSupport.resolve(ctx, setArg) ?: return MuteSetSupport.badSet(setArg)
             if (ref.address.pubKeyHex != ctx.identity.pubKeyHex) return Output.error("bad_args", "${ref.address.toValue()} is not your mute set")
-            val set = MuteSetSupport.fetchSet(ctx, ref, timeoutMs) ?: return MuteSetSupport.notFound(ref.address)
+            val set = newestOwn(ctx, ref.address, timeoutMs) ?: return MuteSetSupport.notFound(ref.address)
             return block(ctx, set, outbox)
         }
     }
+
+    /** The user's own set at [address], for an edit: fails with `fetch_failed` when no relay could say what its newest version is. */
+    private suspend fun newestOwn(
+        ctx: Context,
+        address: Address,
+        timeoutMs: Long,
+    ): MuteSetEvent? = ActionSupport.newestOwn(ctx, Filter(kinds = listOf(address.kind), tags = mapOf("d" to listOf(address.dTag)), limit = 1), timeoutMs = timeoutMs) as? MuteSetEvent
 
     /** The output of `add` and `remove`: [next] published, or nothing to publish when no word changed. */
     private suspend fun wordEdit(

@@ -355,7 +355,7 @@ private fun GenericCommentPostBody(
                     if (postViewModel.wantsAnonymousPost) {
                         IconButton(
                             modifier = Size35Modifier,
-                            onClick = { postViewModel.wantsAnonymousPost = false },
+                            onClick = { postViewModel.turnOffAnonymous() },
                         ) {
                             Icon(
                                 symbol = MaterialSymbols.NoAccounts,
@@ -368,7 +368,7 @@ private fun GenericCommentPostBody(
                         Box(
                             modifier =
                                 Modifier.clickable {
-                                    postViewModel.wantsAnonymousPost = true
+                                    postViewModel.turnOnAnonymous()
                                 },
                         ) {
                             BaseUserPicture(

@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli
 
 import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import java.io.File
 
 /** Whether `amy serve` asks clients to sign in (NIP-42). */
 enum class ServeAuth(
@@ -60,12 +61,21 @@ class ServeOptions(
     /** Take announcements of repositories that do not name this server. */
     val anyRepository: Boolean = false,
     val log: Boolean = false,
+    /** Whether to keep a NIP-50 index. */
+    val search: Boolean = true,
+    /** A NIP-11 document to serve in place of geode's own. */
+    val infoFile: String? = null,
+    /** NIP-43: only members write. */
+    val membership: Boolean = false,
+    /** Where what NIP-86 admins change is kept; beside [db], since it is part of what that keeps. */
+    val stateFile: String? = db?.let { File("$it$STATE_SUFFIX").absolutePath },
 ) {
     val servesGit: Boolean get() = gitRoot != null || temporaryGit
 
     companion object {
         const val DEFAULT_PORT = 7447
         private const val MAX_PORT = 65535
+        private const val STATE_SUFFIX = ".state.json"
 
         /** Names `Args` must take as switches here though another verb gives them a value. */
         val SWITCHES = setOf("grasp")
@@ -78,10 +88,19 @@ class ServeOptions(
             val buzz = args.bool("buzz")
             val required = args.bool("auth")
             val eager = args.bool("eager-auth")
+            val optional = args.bool("optional-auth")
             val off = args.bool("no-auth")
             if (required && off) throw BadArgs("--auth and --no-auth are opposites")
             if (eager && off) throw BadArgs("--eager-auth and --no-auth are opposites")
+            if (optional && off) throw BadArgs("--optional-auth and --no-auth are opposites")
+            if (optional && required) throw BadArgs("--auth already offers the login --optional-auth does; give one of them")
             if (buzz && (required || off)) throw BadArgs("--buzz already requires members to sign in: leave out ${if (off) "--no-auth" else "--auth"}")
+            if (buzz && optional) throw BadArgs("--buzz already requires members to sign in: leave out --optional-auth")
+            val membership = args.bool("membership")
+            if (buzz && membership) throw BadArgs("--buzz has its own members: leave out --membership")
+            val infoFile = args.flag("info")
+            if (infoFile != null && !File(infoFile).canRead()) throw BadArgs("cannot read --info $infoFile")
+            val db = args.flag("db")
             val gitRoot = args.flag("git-root")
             val grasp = args.bool("grasp")
             if (grasp && gitRoot != null) throw BadArgs("--grasp keeps repositories in a temporary directory and --git-root in yours: give one")
@@ -94,7 +113,7 @@ class ServeOptions(
                 host = args.flag("host") ?: "127.0.0.1",
                 port = port,
                 path = path,
-                db = args.flag("db"),
+                db = db,
                 urls = args.listFlag("url").map(RawEventSupport::relayUrl),
                 auth =
                     when {
@@ -110,6 +129,10 @@ class ServeOptions(
                 temporaryGit = grasp,
                 anyRepository = anyRepository,
                 log = args.bool("log"),
+                search = !args.bool("no-search"),
+                infoFile = infoFile,
+                membership = membership,
+                stateFile = (args.flag("state-file") ?: db?.let { "$it$STATE_SUFFIX" })?.let { File(it).absolutePath },
             )
         }
     }

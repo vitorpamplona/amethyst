@@ -347,6 +347,29 @@ class ShortNoteTemplatePinTest {
             assertEquals(symbolic(app), symbolic(amy))
         }
 
+    /** An anonymous quote is signed by a throwaway key: a zap share for the account would name who posted it. */
+    @Test
+    fun anAnonymousQuoteHasNoShareForUs() =
+        runTest {
+            val quoted = signed(alice, TextNoteEvent.build("quote me namelessly"))
+            LocalCache.justConsume(quoted, real, true)
+
+            vm.load(replyingTo = null, quote = LocalCache.getNoteIfExists(quoted.id)!!, fork = null, version = null, draft = null)
+            vm.turnOnAnonymous()
+            assertEquals(
+                listOf(alice.pubKey.toHex()),
+                vm.forwardZapTo.value.items
+                    .map { it.key.pubkeyHex },
+            )
+            vm.turnOffAnonymous()
+            assertEquals(
+                setOf(alice.pubKey.toHex(), me.pubKey.toHex()),
+                vm.forwardZapTo.value.items
+                    .map { it.key.pubkeyHex }
+                    .toSet(),
+            )
+        }
+
     /** amy's `notes quote` (the composer's quote text and zap splits through NotePostBuilder) signs what the composer signs. */
     @Test
     fun amysQuoteIsTheComposersQuote() =

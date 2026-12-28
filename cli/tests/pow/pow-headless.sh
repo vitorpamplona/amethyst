@@ -111,9 +111,7 @@ else
 fi
 
 step "mined template signs into a valid PoW event"
-NONCE_TAGS="$(jq -c '.template_json | fromjson | .tags' <<<"$MINE")"
-CREATED_AT="$(jq -r '.template_json | fromjson | .created_at' <<<"$MINE")"
-SIGNED="$(amy event --kind 1 --content "pow harness" --tags "$NONCE_TAGS" --created-at "$CREATED_AT" | jq -c .event)"
+SIGNED="$(jq -r .template_json <<<"$MINE" | amy event --template - | jq -c .event)"
 CHECK2="$(amy pow check "$SIGNED")"
 if jq -e '.valid == true and .has_commitment == true and .effective_pow >= 10' <<<"$CHECK2" >/dev/null; then
   record_result "pow-check-mined" pass "effective_pow=$(jq -r .effective_pow <<<"$CHECK2")"

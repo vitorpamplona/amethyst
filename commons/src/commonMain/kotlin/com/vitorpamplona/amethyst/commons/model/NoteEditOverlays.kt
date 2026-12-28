@@ -31,6 +31,7 @@ import com.vitorpamplona.quartz.buzz.stream.StreamMessageEditEvent
 import com.vitorpamplona.quartz.buzz.stream.buzzOnBehalfOf
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatRules
 import com.vitorpamplona.quartz.experimental.edits.TextNoteModificationEvent
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip40Expiration.isExpirationBefore
@@ -74,12 +75,11 @@ fun Note.textNoteModifications(): List<Note> {
  */
 fun Note.buzzEffectiveAuthor(): HexKey? {
     val event = event ?: return author?.pubkeyHex
-    val relayKey = inGatherers?.firstNotNullOfOrNull { (it as? RelayGroupChannel)?.event?.pubKey }
-    if (relayKey != null && event.pubKey == relayKey) {
-        event.tags.buzzOnBehalfOf()?.let { return it }
-    }
-    return event.pubKey
+    return event.buzzEffectiveAuthor(inGatherers?.firstNotNullOfOrNull { (it as? RelayGroupChannel)?.event?.pubKey })
 }
+
+/** [Note.buzzEffectiveAuthor] for an event read outside the cache, from a relay whose key is [relayKey]. */
+fun Event.buzzEffectiveAuthor(relayKey: HexKey?): HexKey = if (relayKey != null && pubKey == relayKey) tags.buzzOnBehalfOf() ?: pubKey else pubKey
 
 /**
  * Whether [signer] may edit this Buzz message: its [buzzEffectiveAuthor], or the owner that author
@@ -104,6 +104,26 @@ private fun buzzOwnerOf(
         ?.flow
         ?.value
         ?.nipOaOwner
+
+/**
+ * [Note.latestBuzzEdit] for a [message] read outside the cache: the newest of the kind-40003
+ * [edits] that name it and that its effective author, or the owner [ownerOf] resolves for that
+ * author, made. [relayKey] is the workspace relay's own key.
+ */
+fun latestBuzzEdit(
+    message: Event,
+    edits: List<Event>,
+    relayKey: HexKey?,
+    ownerOf: (HexKey) -> HexKey?,
+): StreamMessageEditEvent? {
+    val candidates = edits.filterIsInstance<StreamMessageEditEvent>().filter { it.editedMessage() == message.id }
+    if (candidates.isEmpty()) return null
+    val author = message.buzzEffectiveAuthor(relayKey)
+    val owner by lazy { ownerOf(author) }
+    return candidates
+        .filter { it.pubKey == author || it.pubKey == owner }
+        .maxWithOrNull(compareBy({ it.createdAt }, { it.id }))
+}
 
 /**
  * The kind-40003 Buzz edit overlaying this message, or null: the newest ([createdAt], then id) of

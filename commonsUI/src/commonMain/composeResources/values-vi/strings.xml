@@ -932,7 +932,7 @@
     <string name="media_compression_quality_medium">Trung bình</string>
     <string name="media_compression_quality_high">Cao</string>
     <string name="media_compression_quality_uncompressed">Không nén</string>
-    <string name="metadata_strip_failed_body">Định dạng tệp này không hỗ trợ xóa siêu dữ liệu. Thông tin riêng tư như vị trí và thông tin thiết bị có thể được bao gồm. Vẫn tải lên?</string>
+    <string name="metadata_strip_failed_body">Thông tin riêng tư như vị trí và thông tin thiết bị có thể được bao gồm. Vẫn tải lên?</string>
     <string name="metadata_strip_failed_upload">Vẫn tải lên</string>
     <string name="edit_draft">Chỉnh sửa bản nháp</string>
     <string name="login_with_qr_code">Đăng nhập bằng Mã QR</string>
@@ -4923,6 +4923,10 @@
     <string name="nip46_signer_rotate_confirm_title">Tạo địa chỉ mới?</string>
     <string name="nip46_signer_rotate_confirm_message">Thao tác này tạo một địa chỉ bunker mới và ngắt kết nối mọi ứng dụng hiện có. Ai có địa chỉ cũ — kể cả kẻ spam — sẽ không liên lạc được với bạn nữa. Hãy kết nối lại các ứng dụng của bạn bằng cách quét mã mới.</string>
     <string name="nip46_signer_rotate_confirm_button">Tạo</string>
+    <string name="nip46_signer_new_secret">Mã bí mật ghép nối mới</string>
+    <string name="nip46_signer_new_secret_confirm_title">Tạo mã bí mật ghép nối mới?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Liên kết và mã hiển thị ở đây sẽ thay đổi. Các ứng dụng đã kết nối vẫn giữ kết nối. Bản sao của liên kết cũ mà chưa ứng dụng nào dùng sẽ ngừng hoạt động, và ứng dụng bạn đã quên không thể quay lại bằng liên kết đó. Để ngắt kết nối mọi ứng dụng, hãy dùng “%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Đã tạo mã bí mật ghép nối mới</string>
     <string name="nip46_signer_cancel">Hủy</string>
     <string name="nip46_signer_connect_label">Kết nối một ứng dụng</string>
     <string name="nip46_signer_connect_hint">Dán liên kết nostrconnect://</string>

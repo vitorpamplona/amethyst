@@ -27,6 +27,8 @@ import com.vitorpamplona.quartz.nipB1Bolt12Zaps.bolt12.Bolt12Offer
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.bolt12.Bolt12Values
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.bolt12.TlvRecord
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.bolt12.TlvStream
+import com.vitorpamplona.quartz.nipB1Bolt12Zaps.offer.Bolt12OfferListEvent
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -95,5 +97,20 @@ class Bolt12ZapActionsTest {
             assertEquals(10058, event.kind)
             assertEquals(offers, event.offers())
             assertEquals(signer.pubKey, event.pubKey)
+        }
+
+    @Test
+    fun replacingTheOffersKeepsTheOtherTagsAndIsNewer() =
+        runTest {
+            val signer = NostrSignerInternal(KeyPair())
+            val (a, b) = sampleOffer(1_000L) to sampleOffer(2_000L)
+            val first = Bolt12ZapActions.replaceOffers(signer, null, listOf(a))
+            assertEquals(listOf(a), first.offers())
+
+            val other: Bolt12OfferListEvent = signer.sign(TimeUtils.now() + 100, Bolt12OfferListEvent.KIND, first.tags + arrayOf(arrayOf("client", "other")), "")
+            val next = Bolt12ZapActions.replaceOffers(signer, other, listOf(b))
+            assertEquals(listOf(b), next.offers())
+            assertTrue(next.tags.any { it[0] == "client" && it[1] == "other" })
+            assertTrue(next.createdAt > other.createdAt, "a relay keeps the newest of a replaceable kind")
         }
 }

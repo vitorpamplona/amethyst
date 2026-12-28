@@ -20,10 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
-import com.vitorpamplona.amethyst.cli.Args
-import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.DataDir
-import com.vitorpamplona.amethyst.cli.EventsFile
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.StoreBackend
 import com.vitorpamplona.amethyst.cli.StoreFactory
@@ -37,7 +34,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * `amy store <stat|sweep-expired|scrub|compact|reindex-fts|import|export>` — direct introspection
+ * `amy store <stat|sweep-expired|scrub|compact|reindex-fts|…>` — direct introspection
  * and maintenance of the shared event store under `<data-dir>/shared/`.
  *
  * The store backend is selected by `AMY_STORE` (SQLite by default, or the
@@ -59,7 +56,9 @@ import java.nio.file.Path
  * - `reindex-fts`    wipe and rebuild only the NIP-50 full-text search
  *                    index from the stored events. Run after a quartz
  *                    upgrade that changes which kinds are searchable.
- * - `import`/`export` events as NDJSON, through a file or a pipe ([EventsFile]).
+ *
+ * `query`, `import`, `export`, `delete` and `missing-outbox`, which read and write the
+ * events themselves, are in [StoreEventCommands].
  */
 object StoreCommands {
     val USAGE: String =
@@ -70,8 +69,18 @@ object StoreCommands {
         |  store scrub                                fs: rebuild idx/ from canonical events; sqlite: no-op
         |  store compact                              fs: drop dangling idx entries; sqlite: VACUUM
         |  store reindex-fts                          rebuild the NIP-50 search index (after a searchable-kinds change)
-        |  store import FILE|-                        add the events of an NDJSON file (.gz too) or stdin; bad signatures are left out
-        |  store export FILE|-                        write every event as NDJSON to a file or stdout, newest first
+        |  store query [<filter flags>]               the stored events a filter matches, newest first
+        |       [--count | --ids]                      (same flags as fetch; default --limit 100, 0 = all)
+        |  store import FILE|- [--no-verify]          add the events of an NDJSON file (.gz too) or stdin;
+        |                                             bad signatures are left out
+        |  store export [FILE|-] [<filter flags>]     write the events as NDJSON, newest first, to a file
+        |       [--out FILE]                           (gzipped for .gz) or stdout, the default
+        |  store delete <filter flags> --yes          drop matching events from this store only (no
+        |       [--all]                                kind-5: a later sync can bring them back). No
+        |                                             filter at all needs --all
+        |  store missing-outbox                       authors with stored events but no kind:10002
+        |
+        |  A name in --author or a p tag is looked up in your aliases only, never over the network.
         """.trimMargin()
 
     suspend fun dispatch(
@@ -84,7 +93,7 @@ object StoreCommands {
         return route(
             "store",
             tail,
-            "store <stat|sweep-expired|scrub|compact|reindex-fts|import|export>",
+            "store <stat|sweep-expired|scrub|compact|reindex-fts|query|import|export|delete|missing-outbox>",
             help = USAGE,
             routes =
                 mapOf(
@@ -93,8 +102,11 @@ object StoreCommands {
                     "scrub" to noArgs(USAGE) { scrub(dataDir) },
                     "compact" to noArgs(USAGE) { compact(dataDir) },
                     "reindex-fts" to noArgs(USAGE) { reindexFts(dataDir) },
-                    "import" to { rest -> import(dataDir, rest) },
-                    "export" to { rest -> export(dataDir, rest) },
+                    "query" to { rest -> StoreEventCommands.query(dataDir, rest) },
+                    "import" to { rest -> StoreEventCommands.import(dataDir, rest) },
+                    "export" to { rest -> StoreEventCommands.export(dataDir, rest) },
+                    "delete" to { rest -> StoreEventCommands.delete(dataDir, rest) },
+                    "missing-outbox" to noArgs(USAGE) { StoreEventCommands.missingOutbox(dataDir) },
                 ),
         )
     }
@@ -159,6 +171,7 @@ object StoreCommands {
         val stats = StoreStats.of(dataDir.eventsDir.toPath())
         Output.emit(
             mapOf(
+                "backend" to "fs",
                 "events" to stats.events,
                 "by_kind" to stats.byKind,
                 "disk_bytes" to stats.diskBytes,
@@ -267,41 +280,6 @@ object StoreCommands {
             0
         }
 
-    private suspend fun import(
-        dataDir: DataDir,
-        rest: Array<String>,
-    ): Int {
-        val args = Args(rest)
-        val source = args.positional(0, "file (- for stdin)")
-        args.rejectUnknown()
-        return EventsFile.open(source).use { events ->
-            withStore(dataDir) { store ->
-                val stats = events.importInto(store, verify = true)
-                Output.emit(EventsFile.asResult(stats))
-                if (stats.failed > 0) 1 else 0
-            }
-        }
-    }
-
-    private suspend fun export(
-        dataDir: DataDir,
-        rest: Array<String>,
-    ): Int {
-        val args = Args(rest)
-        val target = args.positional(0, "file (- for stdout)")
-        args.rejectUnknown()
-        return withStore(dataDir) { store ->
-            if (target == "-") {
-                // Stdout holds the events and nothing else.
-                val count = EventsFile.exportToStdout(store)
-                System.err.println(if (Output.mode == Output.Mode.TEXT) "[store] exported $count events" else CliJson.encode(mapOf("exported" to count)))
-            } else {
-                Output.emit(mapOf("exported" to EventsFile.export(store, File(target)), "file" to File(target).absolutePath))
-            }
-            0
-        }
-    }
-
     /**
      * Maintenance verbs only need the store — not identity, not relays,
      * not the signer. Skip [Context.open] (which throws if no identity has
@@ -309,7 +287,7 @@ object StoreCommands {
      * [StoreFactory], so `amy store` acts on whichever store the rest of
      * the CLI is using.
      */
-    private suspend fun withStore(
+    internal suspend fun withStore(
         dataDir: DataDir,
         body: suspend (IEventStore) -> Int,
     ): Int {

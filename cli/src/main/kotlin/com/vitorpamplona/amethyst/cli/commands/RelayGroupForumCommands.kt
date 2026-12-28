@@ -38,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.onlyFrom
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.withoutStoredDeletions
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagedFetchResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
@@ -76,12 +77,34 @@ object RelayGroupForumCommands {
                     is Read.Events -> {
                         val topics = read.events.filterIsInstance<ThreadEvent>().take(limit)
                         val profiles = RelayGroupReadCommands.profiles(ctx, topics.map { it.pubKey }, names, timeoutMs)
-                        Output.emit(target.fields() + mapOf("count" to topics.size, "topics" to topics.map { topicJson(it) + mapOf("author_name" to profiles.profileOf(it.pubKey)?.bestName()) }))
+                        val comments = commentCounts(ctx, target, topics, timeoutMs)
+                        val rows = topics.map { topicJson(it) + mapOf("author_name" to profiles.profileOf(it.pubKey)?.bestName(), "reply_count" to (comments[it.id] ?: 0)) }
+                        Output.emit(target.fields() + mapOf("count" to topics.size, "topics" to rows))
                         0
                     }
                 }
             }
         }
+    }
+
+    /** How many comments each of [topics] has, answers to comments included, by topic id. */
+    private suspend fun commentCounts(
+        ctx: Context,
+        target: GroupTarget,
+        topics: List<ThreadEvent>,
+        timeoutMs: Long,
+    ): Map<String, Int> {
+        if (topics.isEmpty()) return emptyMap()
+        val ids = topics.mapTo(HashSet()) { it.id }
+        val filter = Filter(kinds = listOf(CommentEvent.KIND), tags = mapOf("E" to ids.toList()))
+        val comments = ctx.drainAllPages(mapOf(target.relay to listOf(filter)), idleTimeoutMs = timeoutMs).map { it.second }.distinctBy { it.id }
+        return NoteSupport
+            .access(ctx)
+            .withoutStoredDeletions(comments)
+            .mapNotNull { comment -> comment.tags.firstOrNull { it.size > 1 && it[0] == "E" }?.get(1) }
+            .filter { it in ids }
+            .groupingBy { it }
+            .eachCount()
     }
 
     /** `relaygroup topic ADDRESS ID|PREFIX`: the topic and its comments, laid out as `notes thread` does. */
@@ -119,12 +142,12 @@ object RelayGroupForumCommands {
         }
     }
 
-    /** `relaygroup topic-post ADDRESS --title T [BODY]`. */
+    /** `relaygroup topic-post ADDRESS --title T [BODY]`, also `relaygroup thread`. */
     suspend fun post(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, booleanFlags = setOf("edit"))
+        val args = Args(rest, booleanFlags = setOf("edit"), aliases = DmCommands.EXPIRE_ALIAS)
         val usage = "relaygroup topic-post ${GroupArg.USAGE} --title T [BODY|-] [--file PATH|--edit] [--dry-run] [--timeout S]"
         val group = GroupArg.read(args, usage)
         val titleFlag = args.flag("title")?.trim()
@@ -133,13 +156,14 @@ object RelayGroupForumCommands {
         val dryRun = args.bool("dry-run")
         val timeoutMs = args.timeoutMs(8)
         listOf("subject", "zap-split", "zapraiser").firstOrNull { args.flag(it) != null }?.let { throw BadArgs("--$it: a group topic has none") }
-        val flags = NotePostFlags.parse(args, allowPoll = false)
+        val flags = NotePostFlags.parse(args, allowPoll = false, delivered = false)
+        val attachments = ChatSupport.attachments(args)
         if (titleFlag == null && !edit) throw BadArgs(usage)
         if (titleFlag != null && titleFlag.isEmpty()) throw BadArgs("--title is blank")
         args.rejectUnknown()
 
         if (edit) EditorCompose.check(textArg)
-        val given = if (edit) "" else textArg.orNull().orEmpty().trim()
+        val given = if (edit) "" else ChatSupport.withAttachmentUrls(textArg.orNull().orEmpty().trim(), attachments)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -192,7 +216,7 @@ object RelayGroupForumCommands {
         val dryRun = args.bool("dry-run")
         val timeoutMs = args.timeoutMs(8)
         if (args.flag("subject") != null) throw BadArgs("--subject: a comment has none")
-        val flags = NotePostFlags.parse(args, allowPoll = false)
+        val flags = NotePostFlags.parse(args, allowPoll = false, delivered = false)
         args.rejectUnknown()
         if (edit) EditorCompose.check(textArg)
         val given = if (edit) "" else textArg.orStdin("comment text")
@@ -315,10 +339,12 @@ object RelayGroupForumCommands {
         filters: List<Filter>,
         timeoutMs: Long,
     ): Read {
-        val result = ctx.drainResult(mapOf(target.relay to filters), timeoutMs)
-        val ours = result.events.map { it.second }.filter { event -> event.groupId() == target.id && filters.any { it.match(event) } }
+        // Paged, so a --limit above what the relay gives at once is still reached.
+        val ends = ArrayList<PagedFetchResult>()
+        val events = ctx.drainAllPages(mapOf(target.relay to filters), idleTimeoutMs = timeoutMs, onRelayResult = { _, result -> ends.add(result) })
+        val ours = events.map { it.second }.filter { event -> event.groupId() == target.id && filters.any { it.match(event) } }
         val live = NoteSupport.access(ctx).withoutStoredDeletions(ours.distinctBy { it.id })
-        val failure = RelayReadFailure.of(result, target.relay)
+        val failure = if (ends.isEmpty()) RelayReadFailure.NOT_DIALED else RelayReadFailure.of(ends.last())
         return if (failure != null) Read.Failed(failure) else Read.Events(live.sortedByDescending { it.createdAt })
     }
 

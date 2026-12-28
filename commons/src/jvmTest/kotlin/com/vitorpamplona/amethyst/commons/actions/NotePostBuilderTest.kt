@@ -204,6 +204,32 @@ class NotePostBuilderTest {
             assertEquals(TextNoteEvent.KIND, SlashCommandTarget.ofPost(null).kind)
         }
 
+    @Test
+    fun aForkNamesTheNoteAndSharesItsZaps() =
+        runBlocking<Unit> {
+            val cache = EventCache()
+            val author = NostrSignerInternal(KeyPair())
+            val original = author.sign(TextNoteEvent.build("their version"))
+            cache.justConsume(original, null, true)
+            val note = assertNotNull(cache.getNoteIfExists(original.id))
+            val me = cache.getOrCreateUser(NostrSignerInternal(KeyPair()).pubKey)
+
+            val template = assertNotNull(NotePostBuilder(cache).build(NotePostBuilder.forkOptions(note, "my version", me)))
+
+            assertEquals(1, template.tags.count { it[0] == "e" && it[1] == original.id && "fork" in it })
+            assertEquals(
+                setOf(original.pubKey, me.pubkeyHex),
+                template.tags
+                    .filter { it[0] == "zap" }
+                    .map { it[1] }
+                    .toSet(),
+            )
+
+            // An anonymous fork or quote gives it all to the author: our share would sign it.
+            assertEquals(listOf(original.pubKey), NotePostBuilder.forkOptions(note, "my version", null).zapSplits?.map { it.pubKeyHex })
+            assertEquals(listOf(original.pubKey), NotePostBuilder.quoteZapSplits(note.author, null)?.map { it.pubKeyHex })
+        }
+
     /** A private key pasted into any field, not only the text, reaches the signer that refuses it, and is not posted under another form. */
     @Test
     fun aPrivateKeyInAnyFieldIsRefused() =

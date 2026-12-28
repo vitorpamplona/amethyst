@@ -1026,6 +1026,10 @@
     <string name="nip46_signer_rotate_confirm_title">Neue Adresse generieren?</string>
     <string name="nip46_signer_rotate_confirm_message">Dies erzeugt eine frische Bunker-Adresse und trennt jede derzeit verbundene App. Wer die alte Adresse hat — auch ein Spammer — kann dich nicht mehr erreichen. Verbinde deine eigenen Apps neu, indem du den neuen Code scannst.</string>
     <string name="nip46_signer_rotate_confirm_button">Generieren</string>
+    <string name="nip46_signer_new_secret">Neues Kopplungsgeheimnis</string>
+    <string name="nip46_signer_new_secret_confirm_title">Neues Kopplungsgeheimnis generieren?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Der hier gezeigte Link und Code ändern sich. Verbundene Apps bleiben verbunden. Eine Kopie des alten Links, die noch keine App benutzt hat, funktioniert nicht mehr, und eine App, die du vergessen hast, kann damit nicht zurückkommen. Um stattdessen alle Apps zu trennen, nutze „%1$s“.</string>
+    <string name="nip46_signer_new_secret_done">Neues Kopplungsgeheimnis generiert</string>
     <string name="nip46_signer_cancel">Abbrechen</string>
     <string name="nip46_signer_connect_label">Eine App verbinden</string>
     <string name="nip46_signer_connect_hint">Füge einen nostrconnect://-Link ein</string>
@@ -1998,7 +2002,7 @@
     <string name="video_compression_hdr_message">Komprimiertes HDR-Video wirkt flau. Wähle „Ohne Kompression“, um die Originalfarben zu behalten.</string>
     <string name="video_compression_not_smaller_title">Originalvideo beibehalten</string>
     <string name="video_compression_not_smaller_message">Die Komprimierung hat das Video nicht verkleinert, daher wird das Original ohne Metadaten hochgeladen. Es ist für seine Größe bereits kompakt.</string>
-    <string name="metadata_strip_failed_body">Dieses Dateiformat unterstützt das Entfernen von Metadaten nicht. Private Informationen wie Standort und Geräteinformationen können enthalten sein. Trotzdem hochladen?</string>
+    <string name="metadata_strip_failed_body">Private Informationen wie Standort und Geräteinformationen können enthalten sein. Trotzdem hochladen?</string>
     <string name="metadata_strip_failed_upload">Trotzdem hochladen</string>
     <string name="edit_draft">Entwurf bearbeiten</string>
     <string name="login_with_qr_code">Einloggen mit QR-Code</string>

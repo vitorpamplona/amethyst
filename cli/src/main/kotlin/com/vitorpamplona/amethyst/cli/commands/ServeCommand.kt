@@ -55,10 +55,14 @@ object ServeCommand {
         |                                               at (a proxy, a .onion): sign-ins name the address
         |        [--db FILE]                            keep events in a SQLite file; default: in memory
         |                                               (macOS on Intel: a folder of files; temporary)
+        |        [--state-file FILE]                    keep what admins change (bans, allow lists, name,
+        |                                               roles, invite codes) across restarts. With --db it
+        |                                               is FILE.state.json unless you name another
         |        [--admin USERS]                        who may run `amy admin` on it, besides the account
         |                                               in use. Works without an account: then only these
         |        [--auth | --no-auth]                   every client is asked to sign in (NIP-42) and may
-        |                                               ignore it (--eager-auth says the same); --auth
+        |                                               ignore it (--optional-auth and --eager-auth say
+        |                                               the same); --auth
         |                                               serves only those that do, --no-auth never asks
         |        [--events FILE|-] [--no-verify]        load NDJSON events (.gz too, - is stdin) before the
         |                                               port opens; --no-verify takes unsigned ones from
@@ -71,6 +75,13 @@ object ServeCommand {
         |                                               the answer; a sign-in shows only its pubkey
         |        [--max-message-length N]               advertise N in NIP-11, so a test can show a
         |                                               client a relay that takes only small events
+        |        [--info FILE]                          serve this NIP-11 document (JSON)
+        |        [--no-search]                          keep no NIP-50 index
+        |        [--membership]                         NIP-43: only members write, and admins manage roles
+        |                                               and invite codes (`admin create-claim`,
+        |                                               `relay-member join`). The relay's own key is kept
+        |                                               beside the state file; without one it changes on
+        |                                               every start
         |        [--buzz [--members USERS]]             a private Buzz workspace: only members (admins
         |                                               and --members) and NIP-OA-attested agents
         |
@@ -150,6 +161,10 @@ object ServeCommand {
             "path" to options.path,
             "urls" to relay.addresses.all.map { it.url },
             "persistent" to (options.db != null),
+            "state_file" to options.stateFile,
+            "membership" to options.membership,
+            "self" to relay.engine.relaySigner?.pubKey,
+            "search" to options.search,
             "auth" to options.auth.label,
             "git_root" to relay.gitRoot?.path,
             "max_message_length" to options.maxMessageLength,

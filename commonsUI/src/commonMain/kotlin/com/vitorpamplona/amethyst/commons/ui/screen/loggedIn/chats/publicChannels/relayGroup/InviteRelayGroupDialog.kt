@@ -35,7 +35,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontFamily
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.model.newRelayGroupInviteCode
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
+import com.vitorpamplona.amethyst.commons.model.relayGroupShareLink
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.copy
@@ -46,8 +48,6 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_invite_title
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.crypto.random.RandomInstance
-import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import kotlinx.coroutines.launch
 
 /**
@@ -62,7 +62,7 @@ fun InviteRelayGroupDialog(
 ) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    val code by remember { mutableStateOf(RandomInstance.bytes(6).toHexKey()) }
+    val code by remember { mutableStateOf(newRelayGroupInviteCode()) }
 
     // Observe the relay-signed metadata so the naddr / closed-state fill in live: the
     // dialog is often opened before the kind-39000 has arrived, and reading a snapshot
@@ -79,11 +79,7 @@ fun InviteRelayGroupDialog(
     // client). Null until the relay-signed metadata has loaded. For a closed (invite-only)
     // group we append the one-time code as the spec's `?invite=<code>` suffix so the whole
     // link is a single tap that auto-joins — no separate code to paste.
-    val nAddr =
-        liveChannel.toNAddr()?.let { base ->
-            val uri = "nostr:$base"
-            if (isClosed) "$uri?invite=$code" else uri
-        }
+    val nAddr = liveChannel.toNAddr()?.let { relayGroupShareLink(it, if (isClosed) code else null) }
 
     // A join code is only meaningful for closed (invite-only) groups; open groups
     // join directly from the shared naddr. So mint the kind-9009 invite only when

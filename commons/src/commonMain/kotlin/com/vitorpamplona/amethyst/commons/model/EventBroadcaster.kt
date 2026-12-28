@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model
 
 import androidx.collection.LruCache
+import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.filter
@@ -29,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
+import com.vitorpamplona.amethyst.commons.relays.dialableFromOthers
 import com.vitorpamplona.amethyst.commons.util.ShareSite
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -52,6 +54,7 @@ import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEmbed
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
+import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import com.vitorpamplona.quartz.nip59Giftwrap.seals.SealEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
@@ -227,9 +230,14 @@ class EventBroadcaster(
         account.client.publish(event, account.followPlusAllMineWithIndex.flow.value + account.client.availableRelaysFlow().value + extraRelays)
     }
 
-    fun sendLiterallyEverywhere(event: Event) {
+    fun sendLiterallyEverywhere(
+        event: Event,
+        /** Relays somebody else asked for this event on; their local ones are left out unless they are ours too. */
+        alsoTo: List<NormalizedRelayUrl> = emptyList(),
+    ) {
         account.cache.justConsumeMyOwnEvent(event)
-        account.client.publish(event, planner.computeEverywhereRelays())
+        val everywhere = planner.computeEverywhereRelays()
+        account.client.publish(event, everywhere + alsoTo.dialableFromOthers(everywhere))
     }
 
     /**
@@ -408,6 +416,7 @@ class EventBroadcaster(
         return event
     }
 
+    /** Signs with [anonymousSigner] what [BroadcastRelayPlanner.anonymous] leaves of [template]. */
     suspend fun <T : Event> signAnonymouslyAndBroadcast(
         template: EventTemplate<T>,
         broadcast: List<Event> = emptyList(),
@@ -416,7 +425,7 @@ class EventBroadcaster(
         refuseIfCitesPrivateNote(template.tags, template.content)
         // Not the account's signer, so its own check does not run.
         account.signer.refuseSecretKey(template)
-        val event = anonymousSigner.sign(template)
+        val event = anonymousSigner.sign(planner.anonymous(template))
 
         account.cache.justConsumeMyOwnEvent(event)
         val note =
@@ -426,7 +435,9 @@ class EventBroadcaster(
                 account.cache.getOrCreateNote(event.id)
             }
 
-        val relayList = computeRelayListToBroadcast(note)
+        // No list of ours names a stranger's outbox: with nobody addressed and no broadcast list, the
+        // post goes where new accounts start. A group's stays with its host.
+        val relayList = computeRelayListToBroadcast(note).ifEmpty { if (event.isGroupScoped()) emptySet() else DefaultNIP65RelaySet }
 
         account.client.publish(event, relayList)
 

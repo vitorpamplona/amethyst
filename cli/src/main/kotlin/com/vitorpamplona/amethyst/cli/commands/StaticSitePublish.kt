@@ -144,7 +144,7 @@ object StaticSitePublish {
         val what = if (napplet) "napplet" else "site"
         if (!root && identifier == null) Output.warn("neither --d nor --root: this replaces your root $what (--root says you mean it)")
         if (!napplet && identifier != null && !GATEWAY_IDENTIFIER.matches(identifier)) {
-            Output.warn("gateways can't serve a site named '$identifier': they need 1 to 13 of a-z, 0-9 and '-', not ending in '-'")
+            return Output.error("bad_args", "--d '$identifier' is not a valid site name: NIP-5A takes 1 to 13 of a-z, 0-9 and -, not ending in -")
         }
 
         val plan =
@@ -164,7 +164,7 @@ object StaticSitePublish {
                 namedServers.ifEmpty {
                     ctx.accountBlossomServers().map { it.trimEnd('/') }.filter { if (napplet) ServerOrigin.isValid(it) else BlossomArgs.isUrl(it) }
                 }
-            if (servers.isEmpty()) return Output.error("no_servers", "no --server given and no Blossom server in your kind:10063 list")
+            if (servers.isEmpty()) return Output.error("no_servers", "no --server given and no Blossom server in your kind:10063 list (see `amy blossom servers add`)")
 
             val outbox = if (toOutbox || extraRelays.isEmpty()) ctx.outboxRelays() else emptySet()
             val relays = (extraRelays + outbox).ifEmpty { ctx.bootstrapRelays() }
@@ -186,6 +186,7 @@ object StaticSitePublish {
                         "d" to identifier,
                         "title" to title,
                         "servers" to servers,
+                        (if (napplet) "artifact_sha256" else "aggregate_sha256") to (if (napplet) plan.files.single().sha256 else SiteAggregateHash.compute(plan.files.map { PathTag(it.path, it.sha256) })),
                         "relays" to relays.map { it.url },
                         "count" to plan.files.size,
                         "size_bytes" to plan.files.sumOf { it.size },

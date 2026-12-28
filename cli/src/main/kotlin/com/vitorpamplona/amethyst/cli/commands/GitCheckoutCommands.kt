@@ -317,8 +317,10 @@ object GitCheckoutCommands {
         val timeout = args.longFlagOrNull("timeout", min = 1)
         RawEventSupport.rejectUnknown(args)
 
-        val url = source.takeIf { it.startsWith("http://") || it.startsWith("https://") }
-        val name = if (url == null) GitRepositoryName.parse(source) ?: throw BadArgs("${GitRepoArg.EXPECTED}, or an http(s) URL, got '$source'") else null
+        // A web page's URL that ends in an naddr names the repository, not a git server.
+        val name = GitRepositoryName.parse(source)
+        val url = source.takeIf { name == null && (it.startsWith("http://") || it.startsWith("https://")) }
+        if (name == null && url == null) throw BadArgs("${GitRepoArg.EXPECTED}, or an http(s) URL, got '$source'")
         if (url != null && !GitSafety.isHttpUrl(url)) throw BadArgs("not a plain http(s) URL (one with a login in it is refused): use `git clone`")
         val dir = GitLocal.dir(null).resolve(folder ?: folderFor(name?.identifier ?: url.orEmpty().trimEnd('/').substringAfterLast('/'))).normalize()
         if (dir.exists() && (!dir.isDirectory || dir.list().orEmpty().isNotEmpty())) return Output.error("bad_args", "$dir already exists and is not empty")

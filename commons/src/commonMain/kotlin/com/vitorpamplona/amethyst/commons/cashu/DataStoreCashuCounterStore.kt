@@ -24,12 +24,13 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
-import okio.IOException
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 
 /**
  * DataStore-backed NUT-13 counter store, shared by every front end that has one.
@@ -68,12 +69,16 @@ class DataStoreCashuCounterStore(
         fun mintsKey() = stringSetPreferencesKey(MINTS_KEY)
 
         const val MINTS_KEY = "mints"
+
+        private val UNSAVED_KEY = stringPreferencesKey("unsaved_claims")
+        private val UNSAVED = MapSerializer(String.serializer(), CashuUnsavedClaim.serializer())
+        private val json = Json { ignoreUnknownKeys = true }
+
+        private fun unsavedIn(prefs: Preferences): Map<String, CashuUnsavedClaim> = prefs[UNSAVED_KEY]?.let { json.decodeFromString(UNSAVED, it) } ?: emptyMap()
     }
 
-    private suspend fun read(): Preferences =
-        store.data
-            .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
-            .first()
+    /** Throws when the file is there but can't be read: read as empty, it would say every counter is at 0. */
+    private suspend fun read(): Preferences = store.data.first()
 
     override suspend fun peek(keysetId: String): Long = read()[counterKey(keysetId)] ?: 0L
 
@@ -123,4 +128,10 @@ class DataStoreCashuCounterStore(
     }
 
     override suspend fun knownMints(): Set<String> = read()[mintsKey()] ?: emptySet()
+
+    override suspend fun unsavedClaims(): Map<String, CashuUnsavedClaim> = unsavedIn(read())
+
+    override suspend fun editUnsavedClaims(edit: (Map<String, CashuUnsavedClaim>) -> Map<String, CashuUnsavedClaim>) {
+        store.edit { prefs -> prefs[UNSAVED_KEY] = json.encodeToString(UNSAVED, edit(unsavedIn(prefs))) }
+    }
 }

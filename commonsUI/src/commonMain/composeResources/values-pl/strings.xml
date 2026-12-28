@@ -1060,6 +1060,10 @@
     <string name="nip46_signer_rotate_confirm_title">Wygenerować nowy adres?</string>
     <string name="nip46_signer_rotate_confirm_message">Spowoduje to wygenerowanie nowego adresu bunkra i rozłączenie wszystkich aktualnie podłączonych aplikacji. Każdy, kto posiada stary adres — w tym spamerzy — nie będzie już mógł się z Tobą skontaktować. Aby ponownie połączyć swoje aplikacje, zeskanuj nowy kod.</string>
     <string name="nip46_signer_rotate_confirm_button">Wygeneruj</string>
+    <string name="nip46_signer_new_secret">Nowy sekret parowania</string>
+    <string name="nip46_signer_new_secret_confirm_title">Wygenerować nowy sekret parowania?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Pokazany tu link i kod zmienią się. Połączone aplikacje pozostaną połączone. Kopia starego linku, której żadna aplikacja jeszcze nie użyła, przestanie działać, a zapomniana aplikacja nie wróci za jej pomocą. Aby zamiast tego rozłączyć wszystkie aplikacje, użyj „%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Wygenerowano nowy sekret parowania</string>
     <string name="nip46_signer_cancel">Anuluj</string>
     <string name="nip46_signer_connect_label">Podłącz aplikację</string>
     <string name="nip46_signer_connect_hint">Wklej link nostrconnect://</string>
@@ -2044,7 +2048,7 @@
     <string name="video_compression_hdr_message">Skompresowane wideo HDR wygląda płasko. Wybierz opcję Nieskompresowane, aby zachować oryginalne kolory.</string>
     <string name="video_compression_not_smaller_title">Zachowano oryginalne wideo</string>
     <string name="video_compression_not_smaller_message">Kompresja nie zmniejszyła rozmiaru pliku wideo, dlatego zamieszczamy wersję oryginalną bez metadanych. Jak na swój rozmiar, plik jest już dość kompaktowy.</string>
-    <string name="metadata_strip_failed_body">Ten format pliku nie obsługuje usuwania metadanych. Plik może zawierać dane osobowe, takie jak informacje o lokalizacji i urządzeniu. Czy mimo to chcesz go przesłać?</string>
+    <string name="metadata_strip_failed_body">Plik może zawierać dane osobowe, takie jak informacje o lokalizacji i urządzeniu. Czy mimo to chcesz go przesłać?</string>
     <string name="metadata_strip_failed_upload">Prześlij mimo wszystko</string>
     <string name="edit_draft">Edytuj wersję roboczą</string>
     <string name="login_with_qr_code">Zaloguj się przy użyciu QR kodu</string>

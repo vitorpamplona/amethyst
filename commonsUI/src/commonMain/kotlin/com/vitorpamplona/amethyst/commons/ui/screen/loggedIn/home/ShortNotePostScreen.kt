@@ -454,7 +454,7 @@ private fun NewPostScreenBody(
                         if (postViewModel.wantsAnonymousPost) {
                             IconButton(
                                 modifier = Size35Modifier,
-                                onClick = { postViewModel.wantsAnonymousPost = false },
+                                onClick = { postViewModel.turnOffAnonymous() },
                             ) {
                                 Icon(
                                     symbol = MaterialSymbols.NoAccounts,

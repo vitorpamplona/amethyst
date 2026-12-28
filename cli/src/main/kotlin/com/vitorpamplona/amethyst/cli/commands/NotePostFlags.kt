@@ -21,14 +21,22 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePoll
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePollOption
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePostBuilder
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
+import com.vitorpamplona.amethyst.commons.actions.notes.PostExtras
+import com.vitorpamplona.amethyst.commons.model.User
+import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.customEmojiTagsIn
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPolicy
 import com.vitorpamplona.crypto.random.RandomInstance
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip10Notes.content.findURLs
 import com.vitorpamplona.quartz.nip13Pow.signer.PoWNostrSigner
 import com.vitorpamplona.quartz.nip30CustomEmoji.CustomEmoji
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
@@ -56,11 +64,15 @@ import kotlin.math.round
  * --emoji CODE=URL[,…]       NIP-30 custom emojis; only codes the text uses are tagged
  * --imeta 'URL k=v …'[|…]    NIP-92 attachments; only URLs the text carries are tagged
  * --poll-option TEXT[|…]     makes a NIP-88 poll (2+ options)
- * --poll-closes WHEN         when the poll closes (default: one day, the composer's)
+ * --poll-closes WHEN         when the poll closes, or `never` (default: one day, the composer's)
  * --poll-multi               multiple-choice poll
+ * --poll-zap                 a zap poll (kind 6969) instead: people vote with sats
+ * --poll-min N, --poll-max N the sats a vote takes; --poll-consensus PCT, the share that settles it
+ * --attach FILE[|FILE]       upload and add files ([NoteAttachments])
+ * --no-notify                a reply notifies only whom the text names
  * --pow BITS [--pow-timeout SECS]   NIP-13 proof of work
  * --created-at WHEN          the time the note says it was written: unix seconds, a date, or a span back
- * --mention USER[,USER]      notify these people too, whether or not the text names them
+ * --mention USER[,USER]      notify these people too (`p` tags), whether or not the text names them
  * --tag NAME=VALUE[;EXTRA…]  an extra tag, repeatable; `--tag -` is NIP-70's protected mark
  * ```
  */
@@ -75,12 +87,22 @@ class NotePostFlags private constructor(
     private val imetas: List<IMetaTag>,
     private val pollOptions: List<String>,
     private val pollCloses: Long?,
+    private val pollNeverCloses: Boolean,
     private val pollMulti: Boolean,
+    private val zapPoll: ZapPoll?,
+    private val noNotify: Boolean,
+    val attachments: NoteAttachments,
     val pow: Pow?,
-    private val createdAt: Long?,
+    val createdAt: Long?,
     private val mentions: List<String>,
     private val tags: List<Array<String>>,
 ) {
+    private class ZapPoll(
+        val minSats: Long?,
+        val maxSats: Long?,
+        val consensus: Double?,
+    )
+
     class Pow(
         val target: Int,
         val timeoutSec: Long?,
@@ -94,6 +116,44 @@ class NotePostFlags private constructor(
         if (emojis.isEmpty()) return emptyList()
         val byCode = emojis.associateBy { it.code }
         return CustomEmoji.findAllEmojiCodes(message).distinct().mapNotNull { byCode[it] }
+    }
+
+    /** [emojiTags] plus the account's emoji packs, which are read only when [texts] use a code `--emoji` lacks. */
+    suspend fun emojiResolver(
+        ctx: Context,
+        texts: List<String>,
+    ): (String) -> List<EmojiUrlTag> {
+        val missing = NoteDelivery.emojiCodes(texts) - emojis.mapTo(mutableSetOf()) { it.code }
+        if (missing.isEmpty() || ctx.anonymous) return ::emojiTags
+        val packs = ChatSupport.selectedEmojis(ctx, EMOJI_TIMEOUT_MS)
+        return { text -> (emojiTags(text) + customEmojiTagsIn(text, packs)).distinctBy { it.code } }
+    }
+
+    /** Whom the post notifies besides the people its text names: [thread] (a reply's) unless `--no-notify`, plus `--mention`. */
+    suspend fun audience(
+        ctx: Context,
+        notes: OneShotNoteCache,
+        thread: List<User>?,
+    ): List<User>? = (if (noNotify) emptyList() else thread.orEmpty()) + NoteDelivery.resolve(ctx, notes, mentions)
+
+    /** What an article, a comment or a message can carry of these flags. [message] is the final text, [imetas] what it kept. */
+    suspend fun extras(
+        ctx: Context,
+        notes: OneShotNoteCache,
+        message: String,
+        uploaded: List<IMetaTag>,
+    ): PostExtras {
+        val options = applyTo(NotePostOptions(message, attachments = uploaded), ctx, notes)
+        val urls = findURLs(message).toSet()
+        return PostExtras(
+            geohash = options.geohash,
+            zapRaiser = options.zapRaiser,
+            zapSplits = options.zapSplits,
+            contentWarning = options.contentWarning,
+            expiration = options.expiration,
+            emojis = emojiResolver(ctx, listOf(message))(message),
+            attachments = options.attachments.filter { it.url in urls },
+        )
     }
 
     /** [base] with these flags applied. Zap-split users are resolved and their relay lists loaded into [notes] for the hint. */
@@ -114,26 +174,28 @@ class NotePostFlags private constructor(
                     ZapSplitSetup(hex, notes.user(hex).bestRelayHint(), round(weight / total * 10000) / 10000)
                 }
             }
+        val closesAt = if (pollNeverCloses) null else pollCloses ?: (TimeUtils.now() + TimeUtils.ONE_DAY)
         val poll =
             if (pollOptions.isEmpty()) {
                 null
+            } else if (zapPoll != null) {
+                NotePoll.Zap(
+                    options = pollOptions.mapIndexed { index, text -> NotePollOption(index.toString(), text) },
+                    closesAt = closesAt,
+                    minAmount = zapPoll.minSats,
+                    maxAmount = zapPoll.maxSats,
+                    consensusThreshold = zapPoll.consensus,
+                )
             } else {
                 NotePoll.Choice(
                     options = pollOptions.map { NotePollOption(RandomInstance.randomChars(6), it) },
-                    closesAt = pollCloses ?: (TimeUtils.now() + TimeUtils.ONE_DAY),
+                    closesAt = closesAt,
                     relays = ctx.outboxRelays().toList(),
                     type = if (pollMulti) PollType.MULTI_CHOICE else PollType.SINGLE_CHOICE,
                 )
             }
-        val people =
-            if (mentions.isEmpty()) {
-                emptyList()
-            } else {
-                val keys = mentions.map { ctx.requireUserHex(it) }.distinct()
-                // Their relay lists: the tag's hint, and the inbox the note is sent to.
-                notes.addUsers(keys, fetchMissing = true)
-                keys.map { notes.user(it) }
-            }
+        // Their relay lists too: the tag's hint, and the inbox the note is sent to.
+        val people = NoteDelivery.resolve(ctx, notes, mentions)
         return base.copy(
             contentWarning = cw ?: base.contentWarning,
             expiration = expire ?: base.expiration,
@@ -154,21 +216,47 @@ class NotePostFlags private constructor(
         signer: NostrSigner,
         kind: Int,
         kinds: Set<Int> = setOf(kind),
-    ): NostrSigner = powSigner(signer, pow, kind, kinds)
+    ): NostrSigner = powSigner(signer, pow, kind, kinds, keepCreatedAt = createdAt != null)
+
+    /** [template] with `--tag` and `--created-at`, for an event the note builder doesn't make. */
+    fun <T : Event> finish(template: EventTemplate<T>): EventTemplate<T> = NotePostBuilder.finish(template, NotePostOptions("", createdAt = createdAt, extraTags = tags))
+
+    /**
+     * The text of a post, from [given] or stdin: read it once every argument was checked, for it may
+     * wait. With files attached it may be left out. [what] names it in errors.
+     */
+    fun textOf(
+        given: TextArg,
+        what: String,
+    ): String {
+        val text = if (attachments.isEmpty()) given.orStdin(what) else given.orNull().orEmpty()
+        if (text.isBlank() && attachments.isEmpty()) throw BadArgs("$what must not be blank")
+        return text
+    }
 
     companion object {
         private const val MAX_DIFFICULTY = 64
+        private const val EMOJI_TIMEOUT_MS = 8_000L
+
+        /** The flags of any post; [USAGE] adds the poll's. */
+        const val POST_USAGE =
+            "[--cw REASON] [--expire WHEN] [--geohash HASH] [--zap-split USER[:W],…] [--zapraiser SATS] " +
+                "[--subject TEXT] [--emoji CODE=URL,…] [--imeta 'URL k=v'|…] [--mention USER,…] [--no-notify] " +
+                "[--tag NAME=VALUE[;EXTRA]]… [--created-at WHEN] " + NoteAttachments.USAGE + " [--pow BITS [--pow-timeout SECS]]"
 
         const val USAGE =
-            "[--cw REASON] [--expire WHEN] [--geohash HASH] [--zap-split USER[:W],…] [--zapraiser SATS] " +
-                "[--subject TEXT] [--emoji CODE=URL,…] [--imeta 'URL k=v'|…] [--poll-option TEXT|…] " +
-                "[--poll-closes WHEN] [--poll-multi] [--pow BITS [--pow-timeout SECS]] [--created-at WHEN] " +
-                "[--mention USER[,USER]] [--tag NAME=VALUE[;EXTRA]]…"
+            POST_USAGE + " [--poll-option TEXT|… [--poll-closes WHEN|never] [--poll-multi | --poll-zap [--poll-min SATS] [--poll-max SATS] [--poll-consensus PCT]]]"
 
         /** Reads the flags from [args]; a malformed value is an IllegalArgumentException (bad_args). */
         fun parse(
             args: Args,
             allowPoll: Boolean = true,
+            /** False for an article, which has no subject and notifies through its text alone. */
+            forNote: Boolean = true,
+            /** False for a verb that sends without [NoteDelivery], which is what uploads `--attach` and hears `--no-notify`. */
+            delivered: Boolean = true,
+            /** False for a DM: it reaches its room alone, and its tags and time are the sender's to write. */
+            retagged: Boolean = true,
         ): NotePostFlags {
             val cw = args.flag("cw")
             val expire = args.futureFlag("expire")
@@ -189,7 +277,9 @@ class NotePostFlags private constructor(
                         }
                     }
             val zapraiser = args.longFlagOrNull("zapraiser", min = 1)
-            val subject = args.flag("subject")?.trim()
+            val subject = if (forNote) args.flag("subject")?.trim() else null
+            val mentions = if (forNote && retagged) args.listFlag("mention") else emptyList()
+            val noNotify = forNote && delivered && args.bool("no-notify")
             val emojis =
                 args
                     .flagAll("emoji")
@@ -214,11 +304,49 @@ class NotePostFlags private constructor(
                 } else {
                     emptyList()
                 }
-            val pollCloses = if (allowPoll) args.futureFlag("poll-closes") else null
+            val pollNeverCloses = allowPoll && args.flag("poll-closes")?.trim().equals("never", ignoreCase = true)
+            val pollCloses = if (allowPoll && !pollNeverCloses) args.futureFlag("poll-closes") else null
             val pollMulti = allowPoll && args.bool("poll-multi")
+            val zapPoll = if (allowPoll) parseZapPoll(args) else null
             if (pollOptions.isNotEmpty()) require(pollOptions.size >= 2) { "a poll needs at least two --poll-option values (repeat the flag or separate them with |)" }
             require(pollOptions.map { it.lowercase() }.distinct().size == pollOptions.size) { "poll options must differ" }
-            return NotePostFlags(cw, expire, geohash, splits, zapraiser, subject, emojis, imetas, pollOptions, pollCloses, pollMulti, parsePow(args), args.timeFlag("created-at"), args.listFlag("mention"), args.flagAll("tag").map(::parseExtraTag))
+            require(pollOptions.isNotEmpty() || (!pollNeverCloses && pollCloses == null && !pollMulti && zapPoll == null)) { "a poll needs --poll-option A|B" }
+            require(zapPoll == null || !pollMulti) { "--poll-multi is for NIP-88 polls: in a zap poll anyone may vote for several options" }
+            return NotePostFlags(
+                cw = cw,
+                expire = expire,
+                geohash = geohash,
+                zapSplits = splits,
+                zapraiser = zapraiser,
+                subject = subject,
+                emojis = emojis,
+                imetas = imetas,
+                pollOptions = pollOptions,
+                pollCloses = pollCloses,
+                pollNeverCloses = pollNeverCloses,
+                pollMulti = pollMulti,
+                zapPoll = zapPoll,
+                noNotify = noNotify,
+                attachments = if (delivered) NoteAttachments.parse(args) else NoteAttachments.NONE,
+                pow = parsePow(args),
+                createdAt = if (retagged) args.timeFlag("created-at") else null,
+                mentions = mentions,
+                tags = if (retagged) args.flagAll("tag").map(::parseExtraTag) else emptyList(),
+            )
+        }
+
+        private fun parseZapPoll(args: Args): ZapPoll? {
+            val zap = args.bool("poll-zap")
+            val minimum = args.longFlagOrNull("poll-min", min = 1)
+            val maximum = args.longFlagOrNull("poll-max", min = 1)
+            val percent = args.flag("poll-consensus")?.trim()?.removeSuffix("%")
+            val consensus = percent?.let { it.toIntOrNull()?.takeIf { n -> n in 1..100 } ?: throw BadArgs("--poll-consensus takes a percentage, 1 to 100") }
+            if (!zap) {
+                require(minimum == null && maximum == null && consensus == null) { "--poll-min, --poll-max and --poll-consensus need --poll-zap" }
+                return null
+            }
+            require(minimum == null || maximum == null || minimum <= maximum) { "--poll-min is above --poll-max" }
+            return ZapPoll(minimum, maximum, consensus?.let { it / 100.0 })
         }
 
         /** `NAME=VALUE;EXTRA…`, or the bare `-` of NIP-70. */
@@ -245,10 +373,12 @@ class NotePostFlags private constructor(
             pow: Pow?,
             kind: Int,
             kinds: Set<Int> = setOf(kind),
+            /** For an event dated by hand: mined against its own time instead of the current one. */
+            keepCreatedAt: Boolean = false,
             settings: () -> Int? = { null },
         ): NostrSigner {
             val difficulty = PoWPolicy.difficultyFor(kind, pow?.target, settings) ?: return signer
-            return mining(signer, difficulty, kinds, pow?.timeoutSec, TimeUtils::now)
+            return mining(signer, difficulty, kinds, pow?.timeoutSec, if (keepCreatedAt) null else TimeUtils::now)
         }
 
         /**

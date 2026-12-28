@@ -34,6 +34,8 @@ import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip19Bech32.toNsec
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import java.io.File
 import java.io.IOException
@@ -76,7 +78,14 @@ data class Identity(
     companion object {
         fun create(): Identity = fromPrivateKey(KeyPair().privKey!!)
 
-        fun fromNsec(nsec: String): Identity = fromPrivateKey(nsec.bechToBytes())
+        /** Throws without echoing [nsec]: one with a typo is still nearly the whole key. */
+        fun fromNsec(nsec: String): Identity {
+            val bytes = runCatching { nsec.bechToBytes() }.getOrNull()
+            require(bytes != null && bytes.size == PRIVATE_KEY_BYTES) { "the key given is not a valid nsec" }
+            return fromPrivateKey(bytes)
+        }
+
+        private const val PRIVATE_KEY_BYTES = 32
 
         /**
          * Parse a `bunker://<remote-pubkey>?relay=…&secret=…` URI into a
@@ -196,10 +205,21 @@ data class Bunker(
 )
 
 /** Opaque per-run state (subscription cursors, etc). Stored alongside identity. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class RunState(
+    /** Marmot's gift-wrap cursor: the direct messages keep their own ([dmSince]). */
     var giftWrapSince: Long? = null,
     val groupSince: MutableMap<String, Long> = mutableMapOf(),
+    /**
+     * When each inbox relay last served every gift wrap it had for us. It is this machine's clock at
+     * that read, never a message's date: that one is its sender's to choose.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val dmSince: MutableMap<String, Long> = mutableMapOf(),
+    /** The key each group relay last named as its own (NIP-11 `self`), to know its rosters once it is gone. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val groupRelayKeys: MutableMap<String, String> = mutableMapOf(),
 )
 
 /**
@@ -254,6 +274,9 @@ class DataDir(
 
     /** Clients logged in to `amy signer` (NIP-5F): their ids, which are hashes of their secrets. */
     val localSignerFile = File(root, "local-signer.json")
+
+    /** Held while `amy signer` serves ([SignerRunLock]). */
+    val localSignerLockFile = File(root, "local-signer.lock")
     val cashuFile = File(root, "cashu.json")
 
     /**
@@ -463,21 +486,6 @@ class DataDir(
      */
     fun storeClientKey(key: KeyPair): IdentitySecret = secrets.store(key.pubKey.toHexKey(), key.privKey!!.toHexKey())
 
-    /** Deletes a transport key a login did not keep, unless another account signs with the same one. */
-    fun deleteClientKey(secret: IdentitySecret) {
-        if (!usedElsewhere(secret)) secrets.delete(secret)
-    }
-
-    /** Whether another account refers to the same keychain entry (`login --connect-as` can share a key). */
-    private fun usedElsewhere(secret: IdentitySecret): Boolean {
-        if (secret !is IdentitySecret.Keychain) return false
-        val rootBase = root.parentFile ?: return false
-        return listAccounts(rootBase).any { name ->
-            name != root.name &&
-                runCatching { CliJson.sparseFiles.decodeFromString<IdentityFile>(File(File(rootBase, name), IDENTITY_FILE_NAME).readText()).secret }.getOrNull() == secret
-        }
-    }
-
     /**
      * Rewrites a bunker account's relays (NIP-46 `switch_relays`) and when the signer was asked, in
      * the identity file only: the secret reference stays as it is, so no keychain write and no
@@ -500,7 +508,7 @@ class DataDir(
             val _ =
                 runCatching {
                     val file = CliJson.sparseFiles.decodeFromString<IdentityFile>(identityFile.readText())
-                    file.secret?.let { deleteClientKey(it) }
+                    file.secret?.let { deleteSecret(it) }
                 }
             if (!identityFile.delete() && identityFile.exists()) {
                 Log.w(TAG) { "Failed to delete identity file ${identityFile.absolutePath}" }
@@ -508,6 +516,31 @@ class DataDir(
         }
         AmyPqSeedStore(this).deleteAll()
     }
+
+    /**
+     * Deletes [secret] from its backend, unless another account on this machine refers to the same
+     * keychain entry: entries are named by key, so two accounts of one user share theirs.
+     */
+    fun deleteSecret(secret: IdentitySecret) {
+        if (secret is IdentitySecret.Keychain && siblings().any { it.refersTo(secret) }) {
+            System.err.println("[cli] kept the keychain entry: another account on this machine uses it")
+        } else {
+            secrets.delete(secret)
+        }
+    }
+
+    /** The other accounts on this machine. */
+    fun siblings(): List<DataDir> {
+        val base = root.parentFile ?: return emptyList()
+        return listAccounts(base).filter { it != accountName }.map { DataDir(File(base, it), eventsDir, it, secrets) }
+    }
+
+    /** Whether this account's key or post-quantum seed is [secret]. One that can't be read might be. */
+    private fun refersTo(secret: IdentitySecret): Boolean =
+        runCatching {
+            loadIdentityFileOrNull()?.secret == secret ||
+                (pqSeedFile.exists() && CliJson.sparseFiles.decodeFromString<IdentitySecret>(pqSeedFile.readText()) == secret)
+        }.getOrDefault(true)
 
     fun loadRunState(): RunState = if (stateFile.exists()) CliJson.files.decodeFromString<RunState>(stateFile.readText()) else RunState()
 

@@ -30,7 +30,8 @@ import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import java.net.URLDecoder
 
 /**
- * A repository as someone wrote it down: `naddr1…`, `30617:<hex>:<id>`, `<hex>:<id>`,
+ * A repository as someone wrote it down: `naddr1…` (also at the end of a web page's URL, as
+ * gitworkshop's), `30617:<npub|hex>:<id>`, `<npub|hex>:<id>`,
  * `<npub|nprofile|hex|name@domain>/<id>`, or a `nostr://` clone URL. [relays] are the hints it
  * carries. A NIP-05 [owner] still has to be looked up, so its [address] is null until then.
  */
@@ -46,6 +47,7 @@ class GitRepositoryName(
     companion object {
         private const val HEX_KEY = 64
         private const val CLONE_URL = "nostr://"
+        private val WEB_URL = Regex("^https?://", RegexOption.IGNORE_CASE)
         private val HEX = Regex("^[0-9a-fA-F]{64}$")
         private val NIP05 = Regex("^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\\.[A-Za-z0-9-]+(:\\d+)?$")
         private val DOMAIN = Regex("^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$")
@@ -56,9 +58,18 @@ class GitRepositoryName(
             if (trimmed.startsWith(CLONE_URL)) return parseCloneUrl(trimmed.removePrefix(CLONE_URL))
             val name = trimmed.removePrefix("nostr:")
             if (name.startsWith("naddr1")) return ofNaddr(name)
+            if (WEB_URL.containsMatchIn(name)) {
+                val page =
+                    name
+                        .substringBefore('?')
+                        .substringBefore('#')
+                        .trimEnd('/')
+                        .substringAfterLast('/')
+                return if (page.startsWith("naddr1")) ofNaddr(page) else null
+            }
 
             val coordinate = name.split(':', limit = 3)
-            if (coordinate.size == 3 && coordinate[0] == GitRepositoryEvent.KIND.toString() && HEX.matches(coordinate[1])) return of(coordinate[1], coordinate[2])
+            if (coordinate.size == 3 && coordinate[0] == GitRepositoryEvent.KIND.toString() && isKey(coordinate[1])) return of(coordinate[1], coordinate[2])
             if (coordinate.size >= 2 && isKey(coordinate[0])) return of(coordinate[0], name.substringAfter(':'))
 
             // An identifier may hold a slash: only the first one separates.

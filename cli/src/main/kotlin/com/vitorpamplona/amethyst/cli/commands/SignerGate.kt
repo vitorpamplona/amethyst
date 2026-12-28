@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.cli.printable
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46PermissionAuthorizer.Companion.toSignerOp
+import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppSignerPolicy
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequest
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestNip04Decrypt
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestNip04Encrypt
@@ -39,7 +40,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * The request gate `amy bunker` and `amy signer` share, from `--perms` and `--interactive`.
+ * The request gate `amy bunker` and `amy signer` share, from `--perms` and `--interactive`, and
+ * `amy bunker`'s `--trust`.
  *
  * Ungated (neither flag) every op is approved: the signer hosts the operator's own key. Gated, an
  * op is allowed if [signKinds] or [methods] has it; otherwise it is denied, unless [interactive] is
@@ -56,7 +58,15 @@ class SignerGate private constructor(
     val gated: Boolean,
     /** The log prefix, such as `bunker`. */
     private val tag: String,
+    /**
+     * `--trust`: run by the trust level and overrides stored for each client, giving a new one this
+     * level, and refuse (or ask, when [interactive]) what they don't allow. Null without the flag.
+     */
+    val trust: AppSignerPolicy? = null,
 ) {
+    /** `--perms` / `--interactive` without [trust]: this run's gate decides every op, whatever is stored. */
+    val decidesEveryOp: Boolean get() = gated && trust == null
+
     private val promptLock = Mutex()
 
     /** May [who] do [request]? Metadata ops (ping, get_public_key, get_relays) need no grant. */
@@ -104,6 +114,7 @@ class SignerGate private constructor(
     /** Tells the operator which gate is active, so an unexpectedly restrictive run is obvious. */
     fun logPolicy(perms: String?) {
         when {
+            trust != null -> System.err.println("[$tag] gate: each client's stored trust (new clients: ${levelName(trust)}), ${if (interactive) "prompt for" else "reject"} the rest")
             perms != null && interactive -> System.err.println("[$tag] gate: auto-allow [$perms], prompt for the rest")
             perms != null -> System.err.println("[$tag] gate: allow only [$perms], reject the rest")
             interactive -> System.err.println("[$tag] gate: prompt on the terminal for every op")
@@ -112,12 +123,14 @@ class SignerGate private constructor(
     }
 
     companion object {
-        /** Builds the gate from `--perms` / `--interactive`. */
+        /** Builds the gate from `--perms` / `--interactive` / `--trust`. */
         fun fromArgs(
             args: Args,
             tag: String,
         ): SignerGate {
             val perms = permsOf(args)
+            val trust = args.flag("trust")?.let(::trustLevel)
+            if (trust != null && perms != null) throw BadArgs("--trust and --perms can't be combined: --perms decides by itself what this run allows")
             val interactive = args.bool("interactive")
             val kinds = HashSet<Int>()
             var everyKind = false
@@ -132,7 +145,7 @@ class SignerGate private constructor(
                     else -> kinds += kindOf(token)
                 }
             }
-            return SignerGate(if (everyKind) null else kinds, methods, interactive, gated = perms != null || interactive, tag = tag)
+            return SignerGate(if (everyKind) null else kinds, methods, interactive, gated = perms != null || trust != null || interactive, tag = tag, trust = trust)
         }
 
         private val ENCRYPT = setOf(BunkerRequestNip04Encrypt.METHOD_NAME, BunkerRequestNip44Encrypt.METHOD_NAME)
@@ -158,6 +171,20 @@ class SignerGate private constructor(
             if (tokensOf(perms).isEmpty()) throw BadArgs("--perms lists nothing: name what to allow, or leave it out to approve everything")
             return perms
         }
+
+        /** The levels `--trust` and `bunker trust` take, as typed. */
+        const val TRUST_LEVELS = "full|reasonable|paranoid"
+
+        fun trustLevel(raw: String): AppSignerPolicy =
+            AppSignerPolicy.entries.firstOrNull { levelName(it) == raw.trim().lowercase() }
+                ?: throw BadArgs("a trust level is $TRUST_LEVELS, got '$raw'")
+
+        fun levelName(policy: AppSignerPolicy): String =
+            when (policy) {
+                AppSignerPolicy.FULL_TRUST -> "full"
+                AppSignerPolicy.REASONABLE -> "reasonable"
+                AppSignerPolicy.PARANOID -> "paranoid"
+            }
 
         /** Refuses gate flags that can't work before anything is opened or bound. */
         fun check(

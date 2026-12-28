@@ -48,7 +48,7 @@ object TrustSync {
         val update = args.bool("update")
         val full = args.bool("full")
         val redownload = args.bool("redownload")
-        val minScore = args.minScore()
+        val minScoreArg = args.minScore()
         val observerArg = args.flag("observer")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
@@ -65,6 +65,7 @@ object TrustSync {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
+            val minScore = minTrustScore(ctx, minScoreArg)
             val observer = observerArg?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
             openTrustNetwork(ctx, observer, minScore, refresh = true, withClient = true, timeoutMs = timeoutMs).use { session ->
                 val provider =
@@ -103,6 +104,7 @@ object TrustSync {
                         "observer" to observer,
                         "kind" to run.kind.name.lowercase(),
                         "provider" to provider.pubkey,
+                        "house_default" to session.houseDefault,
                         "relay" to provider.relayUrl.url,
                         "applied" to run.applied,
                         "complete" to (result?.complete ?: run.applied),
@@ -139,7 +141,7 @@ internal fun noProvider(observer: String? = null): Int =
     Output.error(
         "no_provider",
         if (observer == null) {
-            "the account's kind 10040 names no 30382:rank provider; run `amy trust setup brainstorm`, `amy trust copy USER` or `amy graperank register PROVIDER --relay URL`"
+            "the account's kind 10040 names no 30382:rank provider; run `amy trust setup brainstorm`, `amy trust copy USER` or `amy trust provider set PROVIDER --relay URL`"
         } else {
             "$observer's kind 10040 names no public 30382:rank provider"
         },

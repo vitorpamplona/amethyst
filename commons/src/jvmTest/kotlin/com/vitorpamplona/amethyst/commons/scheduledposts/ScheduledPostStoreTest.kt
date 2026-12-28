@@ -33,6 +33,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermission
 
@@ -672,5 +673,36 @@ class ScheduledPostStoreTest {
 
             assertFalse("publishNow must not touch a PUBLISHING row", ok)
             assertEquals(ScheduledPostStatus.PUBLISHING, store.list().single().status)
+        }
+
+    @Test
+    fun add_keeps_what_another_process_added() =
+        runTest {
+            val storeA = newStore()
+            val storeB = newStore()
+            storeA.list()
+            storeB.add(samplePost(id = "b"))
+            storeA.add(samplePost(id = "a"))
+            assertEquals(setOf("a", "b"), newStore().list().map { it.id }.toSet())
+        }
+
+    @Test
+    fun a_damaged_file_is_moved_aside_before_the_next_write() =
+        runTest {
+            file.writeText("not valid json {{{")
+            newStore(now = { 77 }).add(samplePost())
+            assertEquals(1, newStore().list().size)
+            assertEquals("not valid json {{{", File("${file.path}.corrupt-77").readText())
+        }
+
+    @Test
+    fun a_post_that_cannot_be_saved_is_not_said_to_be_scheduled() =
+        runTest {
+            // A directory where the file should be: nothing can be renamed over it.
+            File(file, "child").mkdirs()
+            val store = newStore()
+            val failure = runCatching { store.add(samplePost()) }.exceptionOrNull()
+            assertTrue("$failure", failure is IOException)
+            assertEquals(0, store.flow.value.size)
         }
 }

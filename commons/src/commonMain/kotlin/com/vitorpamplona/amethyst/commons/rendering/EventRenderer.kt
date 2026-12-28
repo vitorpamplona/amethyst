@@ -20,18 +20,28 @@
  */
 package com.vitorpamplona.amethyst.commons.rendering
 
+import com.vitorpamplona.amethyst.commons.rendering.renderers.CalendarRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.CommentRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.ContactListRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.DeletionRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.DmRelayListRenderer
+import com.vitorpamplona.amethyst.commons.rendering.renderers.DraftRenderer
+import com.vitorpamplona.amethyst.commons.rendering.renderers.GeocacheRenderer
+import com.vitorpamplona.amethyst.commons.rendering.renderers.HighlightRenderer
+import com.vitorpamplona.amethyst.commons.rendering.renderers.LiveActivityRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.LongFormRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.MetadataRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.NIP65RelayListRenderer
+import com.vitorpamplona.amethyst.commons.rendering.renderers.PollRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.ReactionRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.RepostRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.TextNoteRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.ThreadRenderer
+import com.vitorpamplona.amethyst.commons.rendering.renderers.WikiMergeRequestRenderer
+import com.vitorpamplona.amethyst.commons.rendering.renderers.WikiRedirectRenderer
+import com.vitorpamplona.amethyst.commons.rendering.renderers.WikiRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.ZapReceiptRenderer
+import com.vitorpamplona.quartz.experimental.zapPolls.ZapPollEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
@@ -43,9 +53,21 @@ import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
+import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
+import com.vitorpamplona.quartz.nip52Calendar.appt.day.CalendarDateSlotEvent
+import com.vitorpamplona.quartz.nip52Calendar.appt.time.CalendarTimeSlotEvent
+import com.vitorpamplona.quartz.nip52Calendar.calendar.CalendarCollectionEvent
+import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
+import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEvent
+import com.vitorpamplona.quartz.nip54Wiki.WikiArticleEvent
+import com.vitorpamplona.quartz.nip54Wiki.WikiMergeRequestEvent
+import com.vitorpamplona.quartz.nip54Wiki.WikiRedirectEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip7DThreads.ThreadEvent
+import com.vitorpamplona.quartz.nip84Highlights.HighlightEvent
+import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
+import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -82,6 +104,19 @@ object EventRendererRegistry {
             AdvertisedRelayListEvent.KIND to NIP65RelayListRenderer,
             DmRelayListEvent.KIND to DmRelayListRenderer,
             LongFormContentEvent.KIND to LongFormRenderer,
+            PollEvent.KIND to PollRenderer,
+            ZapPollEvent.KIND to PollRenderer,
+            CalendarDateSlotEvent.KIND to CalendarRenderer,
+            CalendarTimeSlotEvent.KIND to CalendarRenderer,
+            CalendarCollectionEvent.KIND to CalendarRenderer,
+            GeocacheListingEvent.KIND to GeocacheRenderer,
+            LiveActivitiesEvent.KIND to LiveActivityRenderer,
+            MeetingSpaceEvent.KIND to LiveActivityRenderer,
+            HighlightEvent.KIND to HighlightRenderer,
+            WikiArticleEvent.KIND to WikiRenderer,
+            WikiRedirectEvent.KIND to WikiRedirectRenderer,
+            WikiMergeRequestEvent.KIND to WikiMergeRequestRenderer,
+            DraftWrapEvent.KIND to DraftRenderer,
         )
 
     fun register(

@@ -65,10 +65,17 @@ object GitPatchSeries {
         root: Event,
         candidates: Collection<Event>,
         authority: GitAuthority,
-    ): Event? =
+    ): Event? = revisions(root, candidates, authority).lastOrNull()
+
+    /** Every revision of the series rooted at [root] that counts, oldest first: [latestRevision] is the last. */
+    fun revisions(
+        root: Event,
+        candidates: Collection<Event>,
+        authority: GitAuthority,
+    ): List<Event> =
         candidates
             .filter { it.id != root.id && isRevisionOf(it, root) && (it.pubKey == root.pubKey || authority.isMaintainerAt(it.pubKey, root, it.createdAt)) }
-            .maxWithOrNull(compareBy<Event> { it.createdAt }.thenByDescending { it.id })
+            .sortedWith(compareBy<Event> { it.createdAt }.thenByDescending { it.id })
 
     /** [latestRevision] among the events threaded onto [root] in the cache. */
     fun latestRevision(

@@ -163,5 +163,83 @@ object JsonEventFormatter {
             is RenderedDetails.LongForm -> {
                 mapOf("type" to "long_form", "identifier" to details.identifier, "image" to details.image, "published_at" to details.publishedAt)
             }
+
+            is RenderedDetails.Poll -> {
+                mapOf(
+                    "type" to if (details.zaps) "zap_poll" else "poll",
+                    "multiple_choice" to details.multipleChoice,
+                    "ends_at" to details.endsAt,
+                    "options" to details.options.map { (code, label) -> mapOf("code" to code, "label" to label) },
+                ) + if (details.zaps) mapOf("min_sats" to details.minSats, "max_sats" to details.maxSats) else emptyMap()
+            }
+
+            is RenderedDetails.Appointment -> {
+                mapOf(
+                    "type" to "calendar_event",
+                    "all_day" to details.allDay,
+                    "start" to details.start,
+                    "end" to details.end,
+                    "time_zone" to details.timeZone,
+                    "locations" to details.locations,
+                    "participants" to details.participants,
+                )
+            }
+
+            is RenderedDetails.Calendar -> {
+                mapOf("type" to "calendar", "appointments" to details.appointments)
+            }
+
+            is RenderedDetails.Geocache -> {
+                mapOf(
+                    "type" to "geocache",
+                    "geohash" to details.geohash,
+                    "difficulty" to details.difficulty,
+                    "terrain" to details.terrain,
+                    "size" to details.size,
+                    "cache_type" to details.type,
+                    "archived" to details.archived,
+                    "hint" to details.hint,
+                )
+            }
+
+            is RenderedDetails.LiveActivity -> {
+                mapOf(
+                    "type" to "live_activity",
+                    "status" to details.status,
+                    "starts" to details.starts,
+                    "url" to details.url,
+                    "image" to details.image,
+                    "participants" to details.participants.map { (pubKey, role) -> mapOf("pubkey" to pubKey, "role" to role) },
+                )
+            }
+
+            is RenderedDetails.Highlight -> {
+                mapOf(
+                    "type" to "highlight",
+                    "quote" to details.quote,
+                    "comment" to details.comment,
+                    "context" to details.context,
+                    "source_url" to details.sourceUrl,
+                    "source_address" to details.sourceAddress,
+                    "source_event" to details.sourceEvent,
+                    "source_author" to details.sourceAuthor,
+                )
+            }
+
+            is RenderedDetails.Wiki -> {
+                mapOf("type" to "wiki", "identifier" to details.identifier, "image" to details.image, "published_at" to details.publishedAt, "fork_of" to details.forkOf)
+            }
+
+            is RenderedDetails.WikiRedirect -> {
+                mapOf("type" to "wiki_redirect", "from" to details.from, "to" to details.to)
+            }
+
+            is RenderedDetails.WikiMergeRequest -> {
+                mapOf("type" to "wiki_merge_request", "article" to details.article, "to" to details.to, "source" to details.source, "base" to details.base)
+            }
+
+            is RenderedDetails.Draft -> {
+                mapOf("type" to "draft", "identifier" to details.identifier, "draft_kind" to details.kind, "deleted" to details.deleted)
+            }
         }
 }

@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.commands.route
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip87Ecash.cashu.CashuMintEvent
 import com.vitorpamplona.quartz.nip87Ecash.recommendation.MintRecommendationEvent
 
 /**
@@ -40,7 +41,9 @@ object CashuMintRecCommands {
         |  cashu mint-rec show [--author NPUB]             list recommendations (own by default;
         |                                                   --author drains relays for another user)
         |  cashu mint-rec add URL [--dtag X] [--review T]  publish a recommendation for a mint
-        |  cashu mint-rec remove EVENT_ID                  NIP-09 delete a recommendation
+        |                                                   (--dtag: the mint's announcement, looked
+        |                                                   up when omitted)
+        |  cashu mint-rec remove EVENT_ID|URL              NIP-09 delete a recommendation
         """.trimMargin()
 
     suspend fun dispatch(
@@ -102,13 +105,32 @@ object CashuMintRecCommands {
     ): Int {
         val args = Args(rest)
         val url = args.positional(0, "mint-url").trimEnd('/')
-        args.rejectUnknown("dtag", "review")
+        val dTag = args.flag("dtag")
+        val review = args.flag("review")
+        args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val event = ctx.cashuOps().recommendMint(mintUrl = url, mintAnnouncementDTag = args.flag("dtag"), review = args.flag("review") ?: "")
-            Output.emit(mapOf("event_id" to event.id, "mint_url" to url))
+            // The app keys a recommendation by the mint's announcement. One keyed by the URL would
+            // stand beside it, and the same user would recommend the mint twice.
+            val identity = dTag ?: announcedDTag(ctx, url)
+            val event = ctx.cashuOps().recommendMint(mintUrl = url, mintAnnouncementDTag = identity, review = review ?: "")
+            Output.emit(mapOf("event_id" to event.id, "mint_url" to url, "dtag" to event.dTag()))
         }
         return 0
+    }
+
+    private suspend fun announcedDTag(
+        ctx: Context,
+        url: String,
+    ): String? {
+        val filter = Filter(kinds = listOf(CashuMintEvent.KIND), tags = mapOf("u" to listOf(url, "$url/")))
+        ctx.drain((ctx.bootstrapRelays() + ctx.anyRelays()).associateWith { listOf(filter) })
+        return ctx.store
+            .query<Event>(filter)
+            .filterIsInstance<CashuMintEvent>()
+            .maxByOrNull { it.createdAt }
+            ?.dTag()
+            ?.ifEmpty { null }
     }
 
     private suspend fun remove(
@@ -116,16 +138,17 @@ object CashuMintRecCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val id = args.positional(0, "event-id")
+        val target = args.positional(0, "event-id or mint-url")
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
+            val mine = ctx.cashuSnapshot().recommendations
             val event =
-                ctx.cashuSnapshot().recommendations.firstOrNull { it.id == id }
-                    ?: (ctx.store.query<Event>(Filter(ids = listOf(id), limit = 1)).firstOrNull() as? MintRecommendationEvent)
-                    ?: return Output.error("bad_args", "no recommendation event $id")
-            ctx.cashuOps().deleteRecommendation(event)
-            Output.emit(mapOf("deletion_event_id" to id, "deleted" to true))
+                mine.firstOrNull { it.id == target }
+                    ?: mine.firstOrNull { rec -> rec.mintUrls().any { it.trimEnd('/') == target.trimEnd('/') } }
+                    ?: return Output.error("bad_args", "no recommendation of yours for $target; `amy cashu mint-rec show` lists them")
+            val deletion = ctx.cashuOps().deleteRecommendation(event)
+            Output.emit(mapOf("event_id" to event.id, "deletion_event_id" to deletion.id, "deleted" to true))
         }
         return 0
     }

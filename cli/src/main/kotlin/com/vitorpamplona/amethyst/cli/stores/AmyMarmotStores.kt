@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.marmot.MarmotPostQuantumSuiteSwitch
 import com.vitorpamplona.amethyst.commons.model.marmot.FilePushStateStore
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupSwitch
 import com.vitorpamplona.amethyst.commons.model.preferences.SecretEncryption
+import com.vitorpamplona.marmot.groups.MlsGroupStateStore
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.utils.Log
 import okio.Path
@@ -56,6 +57,7 @@ import com.vitorpamplona.amethyst.commons.model.marmot.FileIngestDedupStore as A
 class AmyMarmotStores(
     private val dataDir: DataDir,
     private val encryption: SecretEncryption,
+    private val lock: GroupStateLock,
     private val beforePublish: suspend (Event) -> Unit,
 ) : AccountStoreFactory {
     override fun open(
@@ -63,7 +65,7 @@ class AmyMarmotStores(
         newAccount: Boolean,
     ): AccountStores =
         AccountStores(
-            mlsGroupStateStore = EncryptedMlsGroupStateStore(accountDir, encryption),
+            mlsGroupStateStore = LockedGroupStates(EncryptedMlsGroupStateStore(accountDir, encryption), lock),
             marmotMessageStore = EncryptedMarmotMessageStore(accountDir, encryption),
             marmotKeyPackageStore = EncryptedKeyPackageBundleStore(accountDir, encryption),
             marmotPublishObligationStore = EncryptedPublishObligationStore(accountDir, encryption),
@@ -76,6 +78,42 @@ class AmyMarmotStores(
             marmotPublishesOnItsOwn = false,
             marmotBeforePublish = beforePublish,
         )
+
+    /**
+     * The group states, read and written only under [lock]: a restore an arriving event starts takes
+     * it as `Context.marmot` does, and a late retry in a run that let go of it takes it again (and
+     * fails when another command changed the groups meanwhile, instead of writing over them).
+     */
+    private class LockedGroupStates(
+        private val store: MlsGroupStateStore,
+        private val lock: GroupStateLock,
+    ) : MlsGroupStateStore by store {
+        override suspend fun listGroups(): List<String> {
+            lock.acquire()
+            return store.listGroups()
+        }
+
+        override suspend fun save(
+            nostrGroupId: String,
+            state: ByteArray,
+        ) {
+            lock.acquire()
+            store.save(nostrGroupId, state)
+        }
+
+        override suspend fun saveSenderRatchet(
+            nostrGroupId: String,
+            state: ByteArray,
+        ): Boolean {
+            lock.acquire()
+            return store.saveSenderRatchet(nostrGroupId, state)
+        }
+
+        override suspend fun delete(nostrGroupId: String) {
+            lock.acquire()
+            store.delete(nostrGroupId)
+        }
+    }
 
     /** amy's device-group switch: on while its marker exists (`amy marmot devices enable`). */
     private class FileSwitch(
@@ -96,6 +134,14 @@ class AmyMarmotStores(
 
     companion object {
         private const val TAG = "AmyMarmotStores"
+
+        /** The lock over the Marmot state in [accountDir], `<account>/marmot.lock`. */
+        fun lockFor(
+            dataDir: DataDir,
+            accountDir: File,
+        ) = GroupStateLock(File(dataDir.root, "marmot.lock")) {
+            accountDir.listFiles { f -> f.name == "mls_groups" || f.name.startsWith("marmot_") }?.toList().orEmpty()
+        }
 
         /** What amy writes in its device-group roster entry. */
         const val PLATFORM = "amy"

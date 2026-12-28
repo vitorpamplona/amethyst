@@ -29,10 +29,10 @@ import com.vitorpamplona.amethyst.commons.model.nip53LiveActivities.LiveActiviti
 import com.vitorpamplona.amethyst.commons.nip53LiveActivities.LiveActivityTopZappersAggregator
 import com.vitorpamplona.amethyst.commons.nip53LiveActivities.TopZapperEntry
 import com.vitorpamplona.amethyst.commons.nip53LiveActivities.ZapContribution
+import com.vitorpamplona.amethyst.commons.nip53LiveActivities.isAnonymousOrPrivate
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
-import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
 import com.vitorpamplona.quartz.utils.toLongValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -79,7 +79,7 @@ class LiveStreamTopZappersViewModel(
             // Seed from the channel cache.
             mutex.withLock {
                 channel.notes.forEach { _, note ->
-                    contributionFromStreamZap(note)?.let { streamContributions[it.receiptId] = it }
+                    ZapContribution.of(note)?.let { streamContributions[it.receiptId] = it }
                 }
             }
             publish()
@@ -129,7 +129,7 @@ class LiveStreamTopZappersViewModel(
         }
 
     private fun upsertStream(note: Note): Boolean {
-        val c = contributionFromStreamZap(note) ?: return false
+        val c = ZapContribution.of(note) ?: return false
         val prev = streamContributions[c.receiptId]
         if (prev == c) return false
         streamContributions[c.receiptId] = c
@@ -147,7 +147,7 @@ class LiveStreamTopZappersViewModel(
                 }
             }
             goal?.bolt12Zaps?.values?.forEach { entry ->
-                contributionFromStreamZap(entry.source)?.let {
+                ZapContribution.of(entry.source)?.let {
                     goalContributions[it.receiptId] = it
                 }
             }
@@ -161,24 +161,6 @@ class LiveStreamTopZappersViewModel(
         _topZappers.value = LiveActivityTopZappersAggregator.aggregate(merged, limit)
     }
 
-    private fun contributionFromStreamZap(note: Note): ZapContribution? =
-        when (val ev = note.event) {
-            is ZapReceiptEvent -> {
-                val request = ev.zapRequest ?: return null
-                val sats = ev.amount()?.toLongValue() ?: return null
-                ZapContribution(note.idHex, request.pubKey, request.isAnonTagged(), sats)
-            }
-
-            is Bolt12ZapEvent -> {
-                val sats = ev.amount()?.div(1000) ?: return null
-                ZapContribution(note.idHex, ev.payer() ?: ev.pubKey, ev.isAnonymous(), sats)
-            }
-
-            else -> {
-                null
-            }
-        }
-
     private fun contributionFromGoalZap(
         zapRequestNote: Note,
         receiptNote: Note?,
@@ -186,9 +168,6 @@ class LiveStreamTopZappersViewModel(
         val receiptEv = receiptNote?.event as? ZapReceiptEvent ?: return null
         val request = zapRequestNote.event as? ZapRequestEvent ?: return null
         val sats = receiptEv.amount()?.toLongValue() ?: return null
-        return ZapContribution(receiptNote.idHex, request.pubKey, request.isAnonTagged(), sats)
+        return ZapContribution(receiptNote.idHex, request.pubKey, request.isAnonymousOrPrivate(), sats)
     }
 }
-
-/** True for both public anonymous and NIP-57 private zaps (any `anon` tag, empty or encrypted). */
-private fun ZapRequestEvent.isAnonTagged(): Boolean = tags.any { it.isNotEmpty() && it[0] == "anon" }

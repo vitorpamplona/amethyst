@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Identity
 import com.vitorpamplona.amethyst.cli.InputReader
+import com.vitorpamplona.amethyst.cli.Inputs
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.forEachInput
 import com.vitorpamplona.amethyst.cli.secrets.KeyPassword
@@ -46,7 +47,7 @@ import com.vitorpamplona.quartz.utils.Secp256k1Instance
 object KeyCommands {
     val USAGE: String =
         """
-        |amy key — standalone key utilities (local, no network, no account)
+        |amy key — key utilities (local, no network; all but `export` need no account)
         |
         |  key generate                 mint a fresh keypair (nsec + npub + hex)
         |  key public NSEC|HEX…         derive the public key from a secret key; `compressed` is
@@ -57,12 +58,16 @@ object KeyCommands {
         |  key validate PUBKEY…         check that an npub/64-hex is a point on the curve
         |                                (reports {"valid": false} instead of erroring)
         |  key expand HEX…              left-pad a short hex key to 64 digits
-        |  key export [--ncryptsec]     print the active account's private key, or encrypt it for a
-        |    [--logn 1..22]              backup (alias: key default)
+        |  key export [--plain]         print the active account's private key, in the clear with a
+        |                                warning (alias: key default)
+        |  key export --ncryptsec       … or encrypted for a backup; a password given says so too
+        |    [--logn 1..22]
+        |    [--out FILE]                write it to a new owner-only file instead of printing it
         |
         |  The password of an ncryptsec: --password-file PATH, AMY_KEY_PASSWORD, or typed at a
         |  prompt. --password X (alias --pw) works too, but shows in `ps`. amy's own storage
-        |  passphrase (AMY_PASSPHRASE) is never used for it.
+        |  passphrase (AMY_PASSPHRASE) is never used for it. `--password -` reads it from stdin,
+        |  after the key when that is a `-` too.
         |
         |  Several inputs, as arguments or lines on stdin, print one result each and exit 1 when
         |  any failed (for validate, when any is invalid; one alone still exits 0).
@@ -113,10 +118,23 @@ object KeyCommands {
         cost: Int?,
     ): String = Nip49().encrypt(privKeyHex, password.forNewKey(), cost ?: Nip49.DEFAULT_LOG_N)
 
-    /** Reads both spellings, so that neither is an unknown flag. */
-    private fun passwordOf(args: Args): KeyPassword {
+    /** `--password` or its short spelling; both are read, so that neither is an unknown flag. */
+    internal fun typedPassword(args: Args): String? {
         val alias = args.flag("pw")
-        return KeyPassword(args.flag("password") ?: alias)
+        return args.flag("password") ?: alias
+    }
+
+    /** The keys to work on and the password for them. When both are a `-`, stdin has one key and then the password. */
+    private fun keysAndPassword(
+        args: Args,
+        what: String,
+    ): Pair<Inputs, KeyPassword> {
+        val typed = typedPassword(args)
+        if (typed != "-") return InputReader.lines(args, what) to KeyPassword(typed)
+        val given = args.positional.ifEmpty { listOf("-") }
+        if ("-" in given && given.size > 1) throw BadArgs("--password - takes the keys as arguments, or one key on stdin")
+        val keys = given.map { SecretInput.read(it, "the $what") }
+        return InputReader.lines(keys, what) to KeyPassword(SecretInput.read(typed, "the password"))
     }
 
     /**
@@ -168,9 +186,8 @@ object KeyCommands {
 
     private suspend fun encrypt(rest: Array<String>): Int {
         val args = Args(rest, sensitive = true)
-        val inputs = InputReader.lines(args, "secret key")
-        val password = passwordOf(args)
         val cost = costOf(args)
+        val (inputs, password) = keysAndPassword(args, "secret key")
         args.rejectUnknown()
         // Asked for once, and only when there is a key to encrypt.
         val chosen by lazy(LazyThreadSafetyMode.NONE) { password.forNewKey() }
@@ -183,8 +200,7 @@ object KeyCommands {
 
     private suspend fun decrypt(rest: Array<String>): Int {
         val args = Args(rest, sensitive = true)
-        val inputs = InputReader.lines(args, "ncryptsec")
-        val password = passwordOf(args)
+        val (inputs, password) = keysAndPassword(args, "ncryptsec")
         args.rejectUnknown()
         return forEachInput(inputs) { input -> decryptOne(Bech32Transcription.normalize(input), password) }
     }

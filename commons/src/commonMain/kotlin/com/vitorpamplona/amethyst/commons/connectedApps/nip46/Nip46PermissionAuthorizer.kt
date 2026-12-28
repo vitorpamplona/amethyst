@@ -56,7 +56,8 @@ import kotlinx.coroutines.sync.withLock
  * device gets independent grants.
  *
  * Authorization mirrors the napplet path:
- *  - a client that is not paired ([isPaired]) is refused every operation, without a prompt.
+ *  - a client that is not paired ([isPaired]) is refused every operation, without a prompt: the
+ *    transport pubkey is public (the `p` tag of every request), so a stranger can always reach us.
  *  - each signing/encryption/decryption request maps to a [NostrSignerOp]
  *    ([sign:kind][NostrSignerOp.SignKind] / [encrypt][NostrSignerOp.Encrypt] /
  *    [decrypt][NostrSignerOp.Decrypt]). `ALLOW` proceeds, `DENY` is refused, and
@@ -115,6 +116,11 @@ class Nip46PermissionAuthorizer(
      * what the ledger does not deny. [runGate] holds them too, and nothing about them is saved.
      */
     val trustedThisRun: (clientPubKey: HexKey) -> Boolean = { false },
+    /**
+     * The trust level a [trustedThisRun] client without a record is held to (`amy bunker -k --trust`);
+     * one with a record is then held to that. `null` allows them all that the ledger does not deny.
+     */
+    val levelThisRun: () -> AppSignerPolicy? = { null },
     /**
      * Invoked once a connect was accepted and its trust saved, before another client's connect is looked
      * at: where a single-use secret is replaced. Not invoked for a connect that was refused or declined.
@@ -229,6 +235,12 @@ class Nip46PermissionAuthorizer(
         // sign/encrypt/decrypt, so this branch is a safety net).
         val op = request.toSignerOp() ?: return runGate?.allows(clientPubKey, request) ?: true
         val coordinate = coordinateFor(clientPubKey)
+        // A decrypt request also carries a narrower op ("decrypt messages from THIS counterparty").
+        // A standing narrow grant satisfies the request without widening the broad one, and a standing
+        // narrow deny refuses it whatever the broad one, or this run's gate, says.
+        val narrowOp = request.toNarrowSignerOp()
+        if (narrowOp != null && ledger.decide(coordinate, narrowOp) == NostrOpDecision.DENY) return false
+
         val standing = ledger.decide(coordinate, op)
         // The run's gate comes before any ALLOW the ledger kept from another run: a FULL_TRUST policy,
         // an op or counterparty granted at pairing, a session grant. Asking it here, and not again
@@ -240,10 +252,6 @@ class Nip46PermissionAuthorizer(
             touchLastUsed(coordinate)
             return true
         }
-
-        // A decrypt request also carries a narrower op ("decrypt messages from THIS counterparty").
-        // A standing narrow grant satisfies the request without widening the broad one.
-        val narrowOp = request.toNarrowSignerOp()
 
         val allowed =
             when (standing) {
@@ -260,7 +268,7 @@ class Nip46PermissionAuthorizer(
                 // otherwise prompt the user (if wired). No prompt → deny, so a headless signer only
                 // ever performs pre-granted operations.
                 NostrOpDecision.ASK -> {
-                    if (isSessionAllowed(coordinate, op) || trustedThisRun(clientPubKey)) {
+                    if (isSessionAllowed(coordinate, op) || isTrustedThisRun(clientPubKey, coordinate, op)) {
                         true
                     } else if (narrowOp != null && isNarrowAllowed(coordinate, narrowOp)) {
                         true
@@ -271,6 +279,17 @@ class Nip46PermissionAuthorizer(
             }
         if (allowed) touchLastUsed(coordinate)
         return allowed
+    }
+
+    /** Whether [trustedThisRun] alone is enough for [op], where the ledger says ASK. */
+    private suspend fun isTrustedThisRun(
+        clientPubKey: HexKey,
+        coordinate: String,
+        op: NostrSignerOp,
+    ): Boolean {
+        if (!trustedThisRun(clientPubKey)) return false
+        val level = levelThisRun() ?: return true
+        return !ledger.hasPolicy(coordinate) && ledger.decisionAt(level, op) == NostrOpDecision.ALLOW
     }
 
     private suspend fun askOpConsent(

@@ -35,6 +35,7 @@ import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.BitcoinAddressTx
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.BitcoinTx
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.FeeEstimates
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OnchainBackend
+import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OnchainBackendException
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.Utxo
 import com.vitorpamplona.quartz.nipBCOnchainZaps.psbt.BitcoinTransaction
 import com.vitorpamplona.quartz.nipBCOnchainZaps.psbt.PsbtSigner
@@ -68,10 +69,13 @@ class OnchainZapSenderTest {
     private class FakeBackend(
         private val utxos: List<Utxo>,
         private val broadcastFails: Boolean = false,
+        private val broadcastError: Exception? = null,
+        /** The transaction is taken and the reply never arrives. */
+        private val losesAnswer: Boolean = false,
     ) : OnchainBackend {
         var broadcastedHex: String? = null
 
-        override suspend fun getTx(txid: String): BitcoinTx? = null
+        override suspend fun getTx(txid: String): BitcoinTx? = broadcastedHex?.let { BitcoinTransaction.parse(it) }?.takeIf { it.txid() == txid }?.let { BitcoinTx(txid, emptyList(), 0) }
 
         override suspend fun getUtxosForAddress(address: String): List<Utxo> = utxos
 
@@ -82,7 +86,9 @@ class OnchainZapSenderTest {
 
         override suspend fun broadcast(rawTxHex: String): String {
             if (broadcastFails) throw RuntimeException("relay rejected tx")
+            broadcastError?.let { throw it }
             broadcastedHex = rawTxHex
+            if (losesAnswer) throw RuntimeException("timeout")
             return BitcoinTransaction.parse(rawTxHex).txid()
         }
 
@@ -590,5 +596,38 @@ class OnchainZapSenderTest {
             assertTrue(result.broadcastTxid != null)
             // Exactly one receipt was published before the failure.
             assertEquals(1, result.publishedReceiptEventIds.size)
+        }
+
+    private suspend fun send(backend: FakeBackend) =
+        OnchainZapSender.sendToAddress(
+            backend = backend,
+            signer = senderSigner,
+            senderPubKey = senderPubKey,
+            recipientAddress = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+            amountSats = 40_000L,
+            feeRateSatPerVByte = 5.0,
+        )
+
+    @Test
+    fun aBroadcastNobodyAnsweredSaysItMayBeOutThere() =
+        runTest {
+            val failure = assertIs<OnchainZapSendResult.Failure>(send(FakeBackend(listOf(Utxo("3".repeat(64), 0, 250_000L, 6)), broadcastFails = true)))
+            assertEquals(OnchainZapSendError.BROADCAST_FAILED, failure.error)
+            assertEquals(64, failure.possibleTxid?.length)
+        }
+
+    @Test
+    fun aBroadcastTheExplorerRefusedWasNotSent() =
+        runTest {
+            val backend = FakeBackend(listOf(Utxo("3".repeat(64), 0, 250_000L, 6)), broadcastError = OnchainBackendException("Broadcast failed: 400 min relay fee not met"))
+            assertNull(assertIs<OnchainZapSendResult.Failure>(send(backend)).possibleTxid)
+        }
+
+    @Test
+    fun aBroadcastWhoseAnswerWasLostIsFoundByItsId() =
+        runTest {
+            val backend = FakeBackend(listOf(Utxo("3".repeat(64), 0, 250_000L, 6)), losesAnswer = true)
+            val sent = assertIs<OnchainZapSendResult.Success>(send(backend))
+            assertEquals(BitcoinTransaction.parse(backend.broadcastedHex!!).txid(), sent.txid)
         }
 }

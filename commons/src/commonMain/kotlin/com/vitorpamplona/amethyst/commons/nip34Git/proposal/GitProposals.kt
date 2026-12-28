@@ -311,7 +311,8 @@ class GitProposals(
 
     /**
      * Proposes [changes] (paths to new bytes, or null to delete) on top of [parent], the tip of
-     * [branch] as served by [sourceClones]: a commit by the user, opened as a pull request into it.
+     * [branch] as served by [sourceClones]: a commit by the user, opened as a pull request into it,
+     * called [title] or by the message's first line.
      */
     suspend fun proposeEdit(
         target: GitProposalTarget,
@@ -321,10 +322,11 @@ class GitProposals(
         changes: Map<List<String>, ByteArray?>,
         message: String,
         description: String,
+        title: String? = null,
     ): GitProposalResult {
         changes.keys.firstOrNull { !isSafePath(it) }?.let { return GitProposalResult.Failed("not a path a commit may write: ${it.joinToString("/")}") }
         val commit = GitObjectSource(transport, sourceClones).commitChanges(parent, changes, author(), message)
-        val title =
+        val firstLine =
             message
                 .lineSequence()
                 .firstOrNull()
@@ -336,7 +338,7 @@ class GitProposals(
             target = target,
             sourceClones = sourceClones,
             tip = commit.commit,
-            title = title,
+            title = title?.takeIf { it.isNotBlank() } ?: firstLine,
             description = description.ifBlank { body },
             branchName =
                 "edit-" + (

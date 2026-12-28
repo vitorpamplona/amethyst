@@ -28,6 +28,8 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.StoreFactory
 import com.vitorpamplona.amethyst.commons.domain.nip46.RemoteSignerLogoutUseCase
 import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.store.IEventStore
@@ -56,8 +58,9 @@ import kotlin.coroutines.cancellation.CancellationException
  * The event store is shared across every account on the machine, so this
  * does NOT wipe it wholesale — it deletes only the events that involve this
  * account: those it authored (`authors`) plus those addressed to it via a
- * `#p` tag (inbound gift wraps, nutzaps, reactions, mentions…). Other
- * accounts' cached events are untouched. Pass `--keep-events` to leave the
+ * `#p` tag (inbound gift wraps, nutzaps, reactions, mentions…). What
+ * another account on this machine wrote stays, mentions of this one
+ * included, and so does everything when another account is the same user. Pass `--keep-events` to leave the
  * shared cache alone and only remove the identity + per-account state.
  *
  * The account is selected the normal way (the `--account` flag, the
@@ -123,16 +126,14 @@ object LogoffCommand {
         val marker = File(DataDir.DEFAULT_ROOT, DataDir.CURRENT_MARKER_NAME)
         val isPinned = marker.isFile && marker.readText().trim() == dataDir.accountName
 
-        // Everything the account touched in the shared store: authored by it,
+        // Everything the account touched in the shared stores: authored by it,
         // or addressed to it via a #p tag (gift wraps, nutzaps, reactions…).
-        val involvedFilters =
-            listOf(
-                Filter(authors = listOf(pubkey)),
-                Filter(tags = mapOf("p" to listOf(pubkey))),
-            )
+        // Minus what the other local accounts wrote: these stores may hold the only copy.
+        val othersHere = dataDir.siblings().mapNotNullTo(HashSet()) { runCatching { it.loadIdentityFileOrNull()?.pubKeyHex }.getOrNull() }
+        val sameUserStays = pubkey in othersHere
 
         if (!confirmed) {
-            val eventCount = if (keepEvents) 0 else sumOverStores(dataDir) { it.count(involvedFilters) }
+            val eventCount = if (keepEvents || sameUserStays) 0 else sumOverStores(dataDir) { countInvolved(it, pubkey, othersHere) }
             Output.emit(
                 mapOf(
                     "dry_run" to true,
@@ -157,15 +158,15 @@ object LogoffCommand {
         val deviceGroupSignedOut = if (!offline && dataDir.deviceGroupSwitchFile.exists()) signOutOfDeviceGroup(dataDir) else null
         val signerNotified = if (notifySigner) tellSigner(dataDir) else null
 
-        // 1. Purge the account's events from the shared store.
+        // 1. Purge the account's events from the shared stores.
         val purged =
-            if (keepEvents) {
+            if (keepEvents || sameUserStays) {
                 0
             } else {
                 sumOverStores(dataDir) { store ->
-                    val before = store.count(involvedFilters)
-                    store.delete(involvedFilters)
-                    (before - store.count(involvedFilters)).coerceAtLeast(0)
+                    val before = countInvolved(store, pubkey, othersHere)
+                    deleteInvolved(store, pubkey, othersHere)
+                    (before - countInvolved(store, pubkey, othersHere)).coerceAtLeast(0)
                 }
             }
 
@@ -194,6 +195,36 @@ object LogoffCommand {
         )
         return 0
     }
+
+    private fun addressedTo(pubkey: HexKey) = mapOf("p" to listOf(pubkey))
+
+    /** How many events [pubkey] wrote or is `p`-tagged in, not counting what [others] wrote. */
+    private suspend fun countInvolved(
+        store: IEventStore,
+        pubkey: HexKey,
+        others: Set<HexKey>,
+    ): Int {
+        val all = store.count(listOf(Filter(authors = listOf(pubkey)), Filter(tags = addressedTo(pubkey))))
+        return if (others.isEmpty()) all else all - store.count(Filter(authors = others.toList(), tags = addressedTo(pubkey)))
+    }
+
+    private suspend fun deleteInvolved(
+        store: IEventStore,
+        pubkey: HexKey,
+        others: Set<HexKey>,
+    ) {
+        store.delete(Filter(authors = listOf(pubkey)))
+        if (others.isEmpty() || store.count(Filter(authors = others.toList(), tags = addressedTo(pubkey))) == 0) {
+            store.delete(Filter(tags = addressedTo(pubkey)))
+            return
+        }
+        // A filter can't leave authors out, so by id.
+        val ids = ArrayList<HexKey>()
+        store.query<Event>(Filter(tags = addressedTo(pubkey))) { if (it.pubKey !in others) ids.add(it.id) }
+        ids.chunked(DELETE_CHUNK).forEach { store.delete(Filter(ids = it)) }
+    }
+
+    private const val DELETE_CHUNK = 500
 
     /**
      * Marmot device groups (`device-group.md` "Signing out"): with this device linked, asks the

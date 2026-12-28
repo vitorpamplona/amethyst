@@ -23,7 +23,9 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.RelayListMisses
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.nip78AppSpecific.AppSpecificState
+import com.vitorpamplona.amethyst.commons.model.serverList.MergedFollowListsState
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.OutboxRelayLoader
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.metadata.AccountInfoAndListsFromKeyKinds
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.metadata.AccountInfoAndListsFromKeyKinds2
@@ -58,6 +60,8 @@ import com.vitorpamplona.quartz.nip72ModCommunities.follow.CommunityListEvent
 import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.nip85TrustedAssertions.users.UserAssertionEvent
 import com.vitorpamplona.quartz.nipCDSlashCommands.definition.SlashCommandEvent
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -183,6 +187,14 @@ internal object AccountSync {
             MuteSetSupport.fetchSets(ctx, subscriptions.map { RawEventSupport.AddressRef(it.address, setOfNotNull(it.relayHint)) }, timeoutMs)
         }
     }
+
+    /** Whom the account follows and what it hides, once both states [settled]: one quiet window for the two. */
+    suspend fun settledHome(account: Account): Pair<MergedFollowListsState.AllFollows, LiveHiddenUsers> =
+        coroutineScope {
+            val follows = async { account.allFollows.flow.settled() }
+            val hidden = account.hiddenUsers.flow.settled()
+            follows.await() to hidden
+        }
 
     /**
      * Readies the account's relay choices for [com.vitorpamplona.amethyst.commons.model.AccountBroadcastRelaySource]:

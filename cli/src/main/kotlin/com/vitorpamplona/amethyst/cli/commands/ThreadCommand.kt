@@ -26,7 +26,6 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
-import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.LocatedEvent
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotRelayAccess
@@ -51,18 +50,18 @@ object ThreadCommand {
         val refInput = args.positionalOrNull(0) ?: return Output.error("bad_args", "notes thread EVENT [--limit N]")
         val refresh = args.bool("refresh")
         val extraRelays = RawEventSupport.relayFlag(args)
-        val limit = args.intFlag("limit", 500, min = 0)
-        if (limit <= 0) return Output.error("bad_args", "--limit must be > 0")
+        val limit = args.intFlag("limit", 500, min = 1)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
         val ref = EventRef.parse(refInput)
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val access = NoteSupport.access(ctx).alsoFrom(extraRelays)
-            val focus =
-                EventLocator.locate(access, ref, refresh, timeoutMs)
+            val found =
+                PrivateNotes.locate(ctx, ref, refresh, timeoutMs, NoteSupport.access(ctx).alsoFrom(extraRelays))
                     ?: return Output.error("not_found", "event not found: $refInput")
+            val access = found.access
+            val focus = found.event
 
             val result = load(ctx, access, focus, limit, timeoutMs) ?: return Output.error("not_found", "event not found (deleted): $refInput")
             Output.emit(result)

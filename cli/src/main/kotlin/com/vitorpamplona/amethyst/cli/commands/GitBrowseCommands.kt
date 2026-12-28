@@ -28,6 +28,8 @@ import com.vitorpamplona.amethyst.commons.nip34Git.local.GitSafety
 import com.vitorpamplona.amethyst.commons.nip34Git.merge.GitMergeTargets
 import com.vitorpamplona.amethyst.commons.nip34Git.state.GitSignedState
 import com.vitorpamplona.amethyst.commons.nip34Git.state.PEELED_SUFFIX
+import com.vitorpamplona.quartz.nip34Git.git.GitCommit
+import com.vitorpamplona.quartz.nip34Git.git.GitFileHistory
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpAuth
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpClient
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpException
@@ -42,7 +44,7 @@ import java.nio.file.StandardCopyOption
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * `amy git browse|cat|download|log` — read a repository's actual git content over the
+ * `amy git browse|cat|download|log|blame|show-commit|grep|find` — read a repository's actual git content over the
  * git smart-HTTP v2 protocol (the same [GitHttpClient] the Android repo browser
  * uses). Resolves the http(s) clone URL from the kind:30617 announcement and
  * does a shallow fetch, so this is read-only and needs a reachable git host, not a `git`.
@@ -173,7 +175,7 @@ object GitBrowseCommands {
         }
     }
 
-    /** `git log REPO` — recent commit history (most recent first). */
+    /** `git log REPO [--path P]` — recent commit history (most recent first), or one file's. */
     suspend fun log(
         dataDir: DataDir,
         rest: Array<String>,
@@ -182,7 +184,9 @@ object GitBrowseCommands {
         val source = Source.of(args)
         val depthFlag = args.intFlagOrNull("depth", min = 1)
         val all = args.bool("all")
+        val path = args.flag("path")?.let(::splitPath)
         RawEventSupport.rejectUnknown(args)
+        if (path != null && path.isEmpty()) return Output.error("bad_args", "--path names no file")
         if (all && depthFlag != null) return Output.error("bad_args", "--all and --depth exclude each other")
 
         return withSnapshot(dataDir, source, args, historyOnly = true) { opened ->
@@ -190,7 +194,24 @@ object GitBrowseCommands {
                 Output.warn("[git] ${opened.url} can't leave files out, so the whole history comes with every folder listing")
             }
             // git's own number for an unlimited depth.
-            val commits = opened.http.loadHistory(opened.url, opened.commit, if (all) Int.MAX_VALUE else depthFlag ?: DEFAULT_DEPTH)
+            val depth = if (all) Int.MAX_VALUE else depthFlag ?: DEFAULT_DEPTH
+            if (path != null) {
+                val shown = path.joinToString("/")
+                val versions = opened.http.files.history(opened.url, opened.commit, path, depth)
+                if (versions.isEmpty()) return@withSnapshot Output.error("not_found", "nothing in the ${if (all) "" else "last $depth generations of "}history touched '$shown'")
+                Output.emit(
+                    opened.fields +
+                        mapOf(
+                            "path" to shown,
+                            "count" to versions.size,
+                            // The file may be older than what was read: ask again with a larger --depth.
+                            "truncated" to versions.any { it.atHistoryEdge },
+                            "commits" to versions.map { commitSummary(it.commit) + mapOf("blob" to it.blobOid, "deleted" to (it.blobOid == null)) },
+                        ),
+                )
+                return@withSnapshot 0
+            }
+            val commits = opened.http.loadHistory(opened.url, opened.commit, depth)
             if (commits.isEmpty()) return@withSnapshot Output.error("not_found", "${source.ref ?: opened.commit} is not a commit on ${opened.url}")
             val returned = commits.mapTo(HashSet()) { it.oid }
             Output.emit(
@@ -198,16 +219,55 @@ object GitBrowseCommands {
                     mapOf(
                         "count" to commits.size,
                         "truncated" to commits.any { commit -> commit.parents.any { it !in returned } },
-                        "commits" to
-                            commits.map {
+                        "commits" to commits.map(::commitSummary),
+                    ),
+            )
+            0
+        }
+    }
+
+    /** `git blame REPO PATH` — the commit that last changed each line, as runs of lines. */
+    suspend fun blame(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val source = Source.of(args, rest = 1)
+        val path = splitPath(source.textOrNull(0) ?: return Output.error("bad_args", "git blame needs the PATH of a file"))
+        val depth = args.intFlag("depth", GitFileHistory.DEFAULT_DEPTH, min = 1)
+        RawEventSupport.rejectUnknown(args)
+
+        return withSnapshot(dataDir, source, args) { opened ->
+            val snapshot = opened.snapshot
+            val shown = path.joinToString("/")
+            val entry = snapshot.entryAt(path) ?: return@withSnapshot Output.error("not_found", "no file at path '$shown'")
+            if (entry.isFolder) return@withSnapshot Output.error("bad_args", "'$shown' is a directory")
+            if (entry.isSubmodule) return@withSnapshot Output.error("bad_args", "'$shown' is a submodule: its files are in another repository")
+            val blame = opened.http.files.blame(opened.url, opened.commit, path, depth) ?: return@withSnapshot Output.error("not_found", "no history of '$shown' in the last $depth generations")
+            val text = snapshot.readBlob(entry.oid).decodeToString().lines()
+            val runs = ArrayList<IntRange>()
+            blame.lines.forEachIndexed { i, version ->
+                val last = runs.lastOrNull()
+                if (last != null && blame.lines[last.first] == version) runs[runs.lastIndex] = last.first..i else runs.add(i..i)
+            }
+            Output.emit(
+                opened.fields +
+                    mapOf(
+                        "path" to shown,
+                        "line_count" to blame.lines.size,
+                        // True when the oldest commit named may not be the one that wrote its lines.
+                        "truncated" to blame.truncated,
+                        "blocks" to
+                            runs.map { run ->
+                                val commit = blame.versions[blame.lines[run.first]].commit
                                 mapOf(
-                                    "oid" to it.oid,
-                                    "short_oid" to it.shortOid,
-                                    "summary" to it.summary,
-                                    "author" to it.authorName,
-                                    "author_email" to it.authorEmail,
-                                    "author_time" to it.authorTimeSec,
-                                    "parents" to it.parents,
+                                    "start_line" to run.first + 1,
+                                    "end_line" to run.last + 1,
+                                    "oid" to commit.oid,
+                                    "summary" to commit.summary,
+                                    "author" to commit.authorName,
+                                    "author_time" to commit.authorTimeSec,
+                                    "text" to run.mapNotNull { text.getOrNull(it) }.joinToString("\n"),
                                 )
                             },
                     ),
@@ -215,6 +275,103 @@ object GitBrowseCommands {
             0
         }
     }
+
+    /** `git show-commit REPO OID [--stat|--name-only]` — one commit: who, why, and what it changed against its first parent. */
+    suspend fun showCommit(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val source = Source.of(args, rest = 1, takesRef = false)
+        val oid = source.textOrNull(0)?.lowercase() ?: return Output.error("bad_args", "git show-commit needs a full commit id")
+        val stat = args.bool("stat")
+        val nameOnly = args.bool("name-only")
+        RawEventSupport.rejectUnknown(args)
+        if (!GitSafety.isCommitId(oid)) return Output.error("bad_args", "expected a full commit id, got '$oid'")
+        if (stat && nameOnly) return Output.error("bad_args", "--stat and --name-only don't go together")
+
+        return withSnapshot(dataDir, source, args, commitId = oid) { opened ->
+            val url = opened.url
+            val commit = opened.http.loadHistory(url, oid, 1).firstOrNull() ?: return@withSnapshot Output.error("not_found", "$oid is not a commit on $url")
+            val parent = commit.parents.firstOrNull()
+            val patch = parent?.let { opened.http.computeDiff(url, oid, it) }
+            Output.emit(
+                mapOf("clone_url" to url) + commitSummary(commit) + mapOf("message" to commit.message, "parent" to parent) +
+                    if (patch == null) {
+                        // Nothing to compare the first commit with; every file in it is new (`git browse --ref`).
+                        mapOf("root_commit" to true, "files" to null)
+                    } else {
+                        mapOf(
+                            "file_count" to patch.files.size,
+                            "additions" to patch.totalAdditions,
+                            "deletions" to patch.totalDeletions,
+                            "files" to
+                                when {
+                                    nameOnly -> patch.files.map { it.displayPath }
+                                    stat -> patch.files.map(GitDiffCommand::statOf)
+                                    else -> patch.files.map(GitDiffCommand::fileOf)
+                                },
+                        )
+                    },
+            )
+            0
+        }
+    }
+
+    /** `git grep REPO TEXT` — lines of any file that contain TEXT, in any case. */
+    suspend fun grep(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int =
+        search(dataDir, rest) { snapshot, query, limit ->
+            snapshot.searchContents(query, limit).map { mapOf("path" to it.path.joinToString("/"), "line" to it.line, "text" to it.text) }
+        }
+
+    /** `git find REPO NAME` — files whose name contains NAME, in any case. */
+    suspend fun find(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int = search(dataDir, rest) { snapshot, query, limit -> snapshot.searchFiles(query, limit).map { it.joinToString("/") } }
+
+    private suspend fun search(
+        dataDir: DataDir,
+        rest: Array<String>,
+        find: suspend (GitRepoSnapshot, String, Int) -> List<Any>,
+    ): Int {
+        val args = Args(rest)
+        val source = Source.of(args, rest = 1)
+        val query = source.textOrNull(0)
+        val limit = args.intFlag("limit", 200, min = 1)
+        RawEventSupport.rejectUnknown(args)
+        if (query.isNullOrBlank()) return Output.error("bad_args", "nothing to look for: give the text after REPO")
+
+        return withSnapshot(dataDir, source, args) { opened ->
+            val matches = find(opened.snapshot, query, limit)
+            Output.emit(
+                opened.fields +
+                    mapOf(
+                        "head_commit" to opened.snapshot.headCommit,
+                        "query" to query,
+                        "count" to matches.size,
+                        // The search stops at --limit: there may be more.
+                        "truncated" to (matches.size >= limit),
+                        "matches" to matches,
+                    ),
+            )
+            0
+        }
+    }
+
+    private fun commitSummary(commit: GitCommit): Map<String, Any?> =
+        mapOf(
+            "oid" to commit.oid,
+            "short_oid" to commit.shortOid,
+            "summary" to commit.summary,
+            "author" to commit.authorName,
+            "author_email" to commit.authorEmail,
+            "author_time" to commit.authorTimeSec,
+            "parents" to commit.parents,
+        )
 
     // ------------------------------------------------------------------
 
@@ -232,8 +389,9 @@ object GitBrowseCommands {
             fun of(
                 args: Args,
                 rest: Int = 0,
+                takesRef: Boolean = true,
             ): Source {
-                val ref = args.flag("ref")
+                val ref = if (takesRef) args.flag("ref") else null
                 val clone = args.flag("clone")
                 val url = args.positionalOrNull(0)?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
                 val repository = if (url == null) GitRepoArg.of(args, rest) else null
@@ -276,13 +434,15 @@ object GitBrowseCommands {
     /**
      * Opens the first server that has what was asked for, one that has the signed commit before one
      * that hasn't, and hands it to [block]. Emits a `not_found` / `unreachable` error when the
-     * repository or a working clone URL can't be found.
+     * repository or a working clone URL can't be found. With [commitId], the server is one that has
+     * that commit, whatever its branches, and [Opened.snapshot] is not there to read.
      */
     private suspend fun withSnapshot(
         dataDir: DataDir,
         source: Source,
         args: Args,
         historyOnly: Boolean = false,
+        commitId: String? = null,
         block: suspend (Opened) -> Int,
     ): Int {
         Context.openOrAnonymous(dataDir).use { ctx ->
@@ -305,7 +465,8 @@ object GitBrowseCommands {
             for (url in candidates) {
                 val opened =
                     try {
-                        open(ctx, url, auth?.takeIf { url in servers }, source.ref, signed, historyOnly)
+                        val own = auth?.takeIf { url in servers }
+                        if (commitId != null) openCommit(ctx, url, own, commitId) else open(ctx, url, own, source.ref, signed, historyOnly)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: GitFailure) {
@@ -392,6 +553,19 @@ object GitBrowseCommands {
             throw GitFailure("not_found", "a commit id can only be read by `git log` until the tip of a branch or tag is at it: name a branch or tag")
         }
         throw GitFailure("not_found", "no branch or tag '$wanted'")
+    }
+
+    /** [url] at the commit [oid], or a failure when the server doesn't have it. */
+    private suspend fun openCommit(
+        ctx: Context,
+        url: String,
+        auth: GitHttpAuth?,
+        oid: String,
+    ): Opened {
+        val http = OkHttpGitTransport { ctx.okhttp }
+        val client = GitHttpClient(http, auth)
+        if (client.loadHistory(url, oid, 1).isEmpty()) throw GitFailure("not_found", "no commit $oid")
+        return Opened(client, GitSmartHttpTransport(http, auth), url, oid, null, null, oid, COMMIT)
     }
 
     /** http(s) clone URLs to try, in order, adding a `.git` variant when missing. */

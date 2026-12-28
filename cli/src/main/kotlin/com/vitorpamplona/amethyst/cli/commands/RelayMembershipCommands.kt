@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.relayManagement.nip43.RelayMembershipActions
+import com.vitorpamplona.amethyst.commons.relays.nip43.RelayRoster
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 
 /**
@@ -37,6 +38,8 @@ object RelayMembershipCommands {
         """
         |amy relay-member — NIP-43 relay membership
         |
+        |  relay-member list RELAY          its members and roles, as the relay itself signed them,
+        |                                    and whether you are one
         |  relay-member join RELAY CLAIM    ask RELAY to admit you with the invite code CLAIM
         |  relay-member leave RELAY         ask RELAY to drop you
         """.trimMargin()
@@ -48,13 +51,50 @@ object RelayMembershipCommands {
         route(
             "relay-member",
             tail,
-            "relay-member <join|leave>",
+            "relay-member <list|join|leave>",
             mapOf(
+                "list" to { rest -> list(dataDir, rest) },
                 "join" to { rest -> request(dataDir, rest, join = true) },
                 "leave" to { rest -> request(dataDir, rest, join = false) },
             ),
             help = USAGE,
         )
+
+    /** `relay-member list RELAY`: the app's relay members screen ([RelayRoster]). */
+    private suspend fun list(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val relay = RelayUrlNormalizer.normalizeOrNull(args.positional(0, "relay")) ?: return Output.error("bad_args", "RELAY is a relay URL")
+        val timeoutMs = args.timeoutMs(8)
+        args.rejectUnknown()
+        args.rejectExtraPositionals(1)
+        return Context.openOrAnonymous(dataDir).use { ctx ->
+            ctx.prepare()
+            // The list is the relay's word only when its own key signed it.
+            val self = ctx.relayInfo(relay)?.self ?: return@use Output.error("no_relay_key", "${relay.url} names no NIP-11 self pubkey, so it has no member list to trust")
+            val result = ctx.drainResult(mapOf(relay to RelayRoster.filters(self)), timeoutMs)
+            if (!result.anyRelayServed && result.events.isEmpty()) return@use Output.error("fetch_failed", "${relay.url} did not answer (${result.doneReasons[relay] ?: "no answer"})")
+            val roster = RelayRoster.of(self, result.events.map { it.second })
+            Output.emit(
+                mapOf(
+                    "relay" to relay.url,
+                    "self" to self,
+                    "event_id" to roster.membership?.id,
+                    "updated_at" to roster.membership?.createdAt,
+                    "count" to roster.members.size,
+                    "members" to roster.members.map { mapOf("pubkey" to it.pubKey, "roles" to it.roles) },
+                    "roles" to
+                        roster.roles.values.map {
+                            mapOf("id" to it.id, "label" to it.label, "description" to it.description, "color" to it.color, "order" to it.order)
+                        },
+                    "member" to if (ctx.anonymous) null else roster.members.any { it.pubKey == ctx.identity.pubKeyHex },
+                ),
+            )
+            0
+        }
+    }
 
     private suspend fun request(
         dataDir: DataDir,
@@ -63,9 +103,11 @@ object RelayMembershipCommands {
     ): Int {
         val args = Args(rest)
         val relay = RelayUrlNormalizer.normalizeOrNull(args.positional(0, "relay")) ?: return Output.error("bad_args", "RELAY is a relay URL")
+        args.rejectExtraPositionals(if (join) 2 else 1)
         val claim = if (join) args.positional(1, "claim").trim() else ""
         if (join && claim.isEmpty()) return Output.error("bad_args", "an empty invite code")
         args.rejectUnknown()
+        args.rejectExtraPositionals(if (join) 2 else 1)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val template = if (join) RelayMembershipActions.join(claim) else RelayMembershipActions.leave()

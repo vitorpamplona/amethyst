@@ -105,6 +105,14 @@ class ServeTest {
         assertEquals("127.0.0.1", options().host)
         assertEquals(ServeAuth.OPTIONAL, options().auth)
         assertEquals(ServeAuth.OPTIONAL, options("--eager-auth").auth)
+        assertEquals(ServeAuth.OPTIONAL, options("--optional-auth").auth)
+    }
+
+    @Test
+    fun whatAdminsChangeIsKeptBesideTheDatabase() {
+        assertNull(options().stateFile)
+        assertTrue(options("--db", "relay.db").stateFile.orEmpty().endsWith("relay.db.state.json"))
+        assertTrue(options("--db", "relay.db", "--state-file", "other.json").stateFile.orEmpty().endsWith("other.json"))
     }
 
     /** Each refused before a port opens, so `amy serve` returns, and none of them leaves an account behind. */

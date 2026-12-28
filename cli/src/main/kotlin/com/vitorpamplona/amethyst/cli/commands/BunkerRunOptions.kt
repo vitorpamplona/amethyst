@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.BadArgs
+import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppSignerPolicy
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46SignerState
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
@@ -45,15 +46,22 @@ class BunkerRunOptions(
             else -> null
         }
 
-    /** Before the listener starts, so its first request already meets these. */
-    fun applyTo(state: Nip46SignerState) {
+    /** Before the listener starts, so its first request already meets these. [level] is `--trust`'s, for the clients named here. */
+    fun applyTo(
+        state: Nip46SignerState,
+        level: AppSignerPolicy? = null,
+    ) {
         if (oneTime) state.useOneTimeSecrets()
-        state.acceptForRun(secrets, clients)
+        state.acceptForRun(secrets, clients, level)
         if (clients.isNotEmpty()) System.err.println("[bunker] ${clients.size} client key(s) allowed for this run without a secret")
         if (secrets.isNotEmpty()) System.err.println("[bunker] ${secrets.size} more secret(s) accepted for this run, each as often as it is used")
     }
 
     companion object {
+        /** Shorter than this, a piece of a key names nobody. */
+        const val MIN_KEY_PREFIX = 6
+        private val KEY_PREFIX = Regex("[0-9a-f]{$MIN_KEY_PREFIX,63}")
+
         fun from(args: Args): BunkerRunOptions {
             val oneTime = args.bool("one-time")
             if (oneTime && args.given("secret")) throw BadArgs("--one-time makes a secret for each app: leave --secret out")
@@ -68,6 +76,9 @@ class BunkerRunOptions(
                 secrets = secrets,
             )
         }
+
+        /** [clientKey], or the first characters of its hex as the logs show them (`6efe970e…`), for the verbs about paired clients. */
+        fun pairedClient(raw: String): String = raw.removeSuffix("…").lowercase().takeIf(KEY_PREFIX::matches) ?: clientKey(raw)
 
         /** A client's pubkey as hex, from hex, npub or nprofile. An nsec given by mistake is not repeated. */
         fun clientKey(raw: String): HexKey =

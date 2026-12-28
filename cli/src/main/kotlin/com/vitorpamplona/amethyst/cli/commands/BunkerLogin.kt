@@ -111,8 +111,7 @@ object BunkerLogin {
         earlier?.let { PendingLogin.deleteKey(dataDir, it, keep = storedKey) }
 
         val account = identity.copy(pubKeyHex = user, npub = user.hexToByteArray().toNpub())
-        dataDir.saveIdentity(account, storedKey)
-        PendingLogin.clear(dataDir)
+        LoginCommand.save(dataDir, account, storedKey)
         Output.emit(
             mapOf(
                 "npub" to account.npub,

@@ -20,9 +20,13 @@
  */
 package com.vitorpamplona.amethyst.commons.chats.privateDM.send
 
+import com.vitorpamplona.amethyst.commons.model.nip17Dms.PrivateWraps
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
+import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
+import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
 
 /**
  * Who a gift-wrapped NIP-09 deletion of our rumors around [target] goes to: everyone [target]
@@ -34,3 +38,10 @@ fun privateDeletionRecipients(
     target: Event,
     me: HexKey,
 ): List<HexKey> = (target.taggedUserIds() + target.pubKey).distinct().minus(me)
+
+/** The gift-wrapped deletion of [rumors], all ours and all sent around [target], to everyone who got them. */
+suspend fun privateDeletion(
+    rumors: List<Event>,
+    target: Event,
+    signer: NostrSigner,
+): NIP17Factory.Result = PrivateWraps.signAndWrap(DeletionRequestEvent.build(rumors), privateDeletionRecipients(target, signer.pubKey), signer)

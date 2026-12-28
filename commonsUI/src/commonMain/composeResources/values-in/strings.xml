@@ -927,7 +927,7 @@
     <string name="media_compression_quality_medium">Sedang</string>
     <string name="media_compression_quality_high">Tinggi</string>
     <string name="media_compression_quality_uncompressed">Tanpa Kompresi</string>
-    <string name="metadata_strip_failed_body">Format file ini tidak mendukung penghapusan metadata. Informasi pribadi seperti lokasi dan info perangkat mungkin disertakan. Unggah tetap?</string>
+    <string name="metadata_strip_failed_body">Informasi pribadi seperti lokasi dan info perangkat mungkin disertakan. Unggah tetap?</string>
     <string name="metadata_strip_failed_upload">Unggah tetap</string>
     <string name="edit_draft">Edit draf</string>
     <string name="login_with_qr_code">Masuk dengan Kode QR</string>
@@ -4921,6 +4921,10 @@
     <string name="nip46_signer_rotate_confirm_title">Buat alamat baru?</string>
     <string name="nip46_signer_rotate_confirm_message">Ini membuat alamat bunker baru dan memutuskan semua aplikasi yang sedang terhubung. Siapa pun yang memiliki alamat lama — termasuk spammer — tidak dapat lagi menjangkau Anda. Hubungkan kembali aplikasi Anda dengan memindai kode baru.</string>
     <string name="nip46_signer_rotate_confirm_button">Buat</string>
+    <string name="nip46_signer_new_secret">Rahasia pemasangan baru</string>
+    <string name="nip46_signer_new_secret_confirm_title">Buat rahasia pemasangan baru?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Tautan dan kode yang ditampilkan di sini berubah. Aplikasi yang terhubung tetap terhubung. Salinan tautan lama yang belum dipakai aplikasi mana pun berhenti berfungsi, dan aplikasi yang Anda lupakan tidak dapat kembali dengannya. Untuk memutuskan semua aplikasi, gunakan “%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Rahasia pemasangan baru dibuat</string>
     <string name="nip46_signer_cancel">Batal</string>
     <string name="nip46_signer_connect_label">Hubungkan aplikasi</string>
     <string name="nip46_signer_connect_hint">Tempel tautan nostrconnect://</string>

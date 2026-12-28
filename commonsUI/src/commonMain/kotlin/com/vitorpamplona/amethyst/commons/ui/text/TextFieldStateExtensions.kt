@@ -47,6 +47,15 @@ fun TextFieldState.appendSignature(signature: String) {
     }
 }
 
+/** Takes out the [signature] that [appendSignature] put in. False when it is no longer there as it was. */
+fun TextFieldState.removeSignature(signature: String): Boolean {
+    val appended = "\n\n" + signature
+    val at = text.lastIndexOf(appended)
+    if (at < 0) return false
+    edit { replace(at, at + appended.length, "") }
+    return true
+}
+
 fun TextFieldState.insertUrlAtCursor(url: String) {
     edit {
         var toInsert = url.trim()

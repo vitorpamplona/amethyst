@@ -32,6 +32,7 @@ import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import com.vitorpamplona.quartz.nip57Zaps.tags.ZapRelaysTag
+import com.vitorpamplona.quartz.nip75ZapGoals.ZapGoalEvent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -201,5 +202,13 @@ class ZapPlannerTest {
             assertEquals(setOf(url("my-inbox"), url("their-inbox")), request.relaySet())
             assertNull(request.tag("e"))
             assertEquals(author.pubKey, request.tag("p")?.get(1))
+        }
+
+    @Test
+    fun aGoalsOwnRelaysGetTheReceipt() =
+        runTest {
+            val goal = author.sign(ZapGoalEvent.build("Roof", 21_000L, listOf(url("goal"))))
+            val ctx = FakeZapContext(sender, own = setOf(url("mine")), inboxes = mapOf(author.pubKey to setOf(url("theirs"))))
+            assertEquals(setOf(url("goal"), url("mine"), url("theirs")), ZapPlanner.eventReceiptRelays(goal, author.pubKey, ctx))
         }
 }

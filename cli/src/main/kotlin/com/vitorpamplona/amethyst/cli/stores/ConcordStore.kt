@@ -22,6 +22,9 @@ package com.vitorpamplona.amethyst.cli.stores
 
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.SecureFileIO
+import com.vitorpamplona.amethyst.cli.readStoredOrNull
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import java.io.File
@@ -31,6 +34,7 @@ import java.io.File
  * `channels` runs can re-derive its planes. Holds the community's secrets, so the
  * file is written 0600 via [SecureFileIO].
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class StoredCommunity(
     val name: String = "",
@@ -66,6 +70,10 @@ data class StoredCommunity(
     // adopted, keyed "channelId:newEpoch:prevcommit" (CORD-06): a retried `channel rekey` must
     // re-deliver the SAME key, never a sibling that splits the members at one epoch.
     val pendingChannelRotations: Map<String, String> = emptyMap(),
+    // Per reservation above, everyone its key was addressed to. A chunk can land with its OK lost, so a
+    // retry that leaves one of them out must follow the reserved key with another rotation.
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val pendingChannelKeeps: Map<String, Set<String>> = emptyMap(),
     // Keys reserved for a Refounding this account started but has not yet adopted (CORD-06 §3): a
     // retried `refound` must re-deliver the SAME root, never mint a sibling that splits the members.
     val pendingRefounding: StoredPendingRefounding? = null,
@@ -119,12 +127,8 @@ data class StoredHeldRoot(
 class ConcordStore(
     private val file: File,
 ) {
-    fun load(): List<StoredCommunity> =
-        if (file.exists()) {
-            runCatching { CliJson.files.decodeFromString<List<StoredCommunity>>(file.readText()) }.getOrDefault(emptyList())
-        } else {
-            emptyList()
-        }
+    /** Every stored community. Fails with `unreadable_file` when the file is there but cannot be read. */
+    fun load(): List<StoredCommunity> = readStoredOrNull(file, "the keys of your Concord communities") ?: emptyList()
 
     fun save(list: List<StoredCommunity>) = SecureFileIO.writeTextAtomic(file, CliJson.files.encodeToString(list))
 

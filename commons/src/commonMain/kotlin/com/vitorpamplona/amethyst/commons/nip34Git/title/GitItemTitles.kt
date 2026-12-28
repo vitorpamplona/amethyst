@@ -109,12 +109,29 @@ object GitItemTitles {
         authority: GitAuthority = LocalCache.gitAuthority,
     ): List<String> {
         val itemEvent = item.event ?: return emptyList()
-        val own = itemEvent.tags.hashtags().filter { it !in SERIES_TAGS }
         val added =
             item.labels
                 .filter { (_, labelers) ->
                     labelers.any { labeler -> labeler.event?.let { authority.isMemberAt(it.pubKey, itemEvent, it.createdAt) } == true }
                 }.keys
-        return (own + added).filter { it.isNotBlank() }.distinct().sorted()
+        return withOwn(itemEvent, added)
     }
+
+    /** [labelsOf] for labels held outside the cache. */
+    fun labelsOf(
+        itemEvent: Event,
+        labels: Collection<LabelEvent>,
+        authority: GitAuthority,
+    ): List<String> =
+        withOwn(
+            itemEvent,
+            labels
+                .filter { itemEvent.id in it.labeledEvents() && authority.isMemberAt(it.pubKey, itemEvent, it.createdAt) }
+                .flatMap { it.hashtagAssociations() },
+        )
+
+    private fun withOwn(
+        itemEvent: Event,
+        added: Collection<String>,
+    ): List<String> = (itemEvent.tags.hashtags().filter { it !in SERIES_TAGS } + added).filter { it.isNotBlank() }.distinct().sorted()
 }

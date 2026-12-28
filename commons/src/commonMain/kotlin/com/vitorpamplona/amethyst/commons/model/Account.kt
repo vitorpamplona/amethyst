@@ -26,9 +26,10 @@ import com.vitorpamplona.amethyst.commons.actions.DeletionActions
 import com.vitorpamplona.amethyst.commons.actions.EmojiPackActions
 import com.vitorpamplona.amethyst.commons.audio.VisualizerStyle
 import com.vitorpamplona.amethyst.commons.badges.actions.BadgeTemplates
+import com.vitorpamplona.amethyst.commons.badges.actions.ProfileBadges
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17DmSender
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17SendPort
-import com.vitorpamplona.amethyst.commons.chats.privateDM.send.privateDeletionRecipients
+import com.vitorpamplona.amethyst.commons.chats.privateDM.send.privateDeletion
 import com.vitorpamplona.amethyst.commons.communities.actions.CommunityTemplates
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.InMemoryNip46ClientStore
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46ClientStore
@@ -42,6 +43,10 @@ import com.vitorpamplona.amethyst.commons.drafts.actions.DraftTemplates
 import com.vitorpamplona.amethyst.commons.dvms.actions.DvmTemplates
 import com.vitorpamplona.amethyst.commons.dvms.dvmRequestRelays
 import com.vitorpamplona.amethyst.commons.edits.actions.EditTemplates
+import com.vitorpamplona.amethyst.commons.lists.actions.BookmarkMigration
+import com.vitorpamplona.amethyst.commons.media.actions.MediaPostTemplates
+import com.vitorpamplona.amethyst.commons.media.actions.ProfileGalleryTemplates
+import com.vitorpamplona.amethyst.commons.media.actions.VoiceMessageTemplates
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.EventProcessor
 import com.vitorpamplona.amethyst.commons.model.IAccount
@@ -113,6 +118,7 @@ import com.vitorpamplona.amethyst.commons.model.nip02FollowLists.Kind3FollowList
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.OtsState
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.DmInboxRelayState
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.DmRelayListState
+import com.vitorpamplona.amethyst.commons.model.nip17Dms.PrivateWraps
 import com.vitorpamplona.amethyst.commons.model.nip18Reposts.RepostAction
 import com.vitorpamplona.amethyst.commons.model.nip25Reactions.ReactionAction
 import com.vitorpamplona.amethyst.commons.model.nip28PublicChats.PublicChatChannel
@@ -187,6 +193,7 @@ import com.vitorpamplona.amethyst.commons.model.nip53NestsServers.NestsServerLis
 import com.vitorpamplona.amethyst.commons.model.nip56Reports.ReportAction
 import com.vitorpamplona.amethyst.commons.model.nip60Cashu.CashuMintDirectoryState
 import com.vitorpamplona.amethyst.commons.model.nip60Cashu.CashuWalletState
+import com.vitorpamplona.amethyst.commons.model.nip62Vanish.VanishActions
 import com.vitorpamplona.amethyst.commons.model.nip62Vanish.VanishRequestsState
 import com.vitorpamplona.amethyst.commons.model.nip65RelayList.Nip65RelayListState
 import com.vitorpamplona.amethyst.commons.model.nip72Communities.CommunityListDecryptionCache
@@ -252,7 +259,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderAccount
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthCustomToggles
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPermissionStore
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
-import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
 import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.InvoicePayments
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
@@ -304,18 +310,12 @@ import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStory
 import com.vitorpamplona.quartz.experimental.interactiveStories.image
 import com.vitorpamplona.quartz.experimental.interactiveStories.summary
 import com.vitorpamplona.quartz.experimental.interactiveStories.tags.StoryOptionTag
-import com.vitorpamplona.quartz.experimental.profileGallery.ProfileGalleryEntryEvent
-import com.vitorpamplona.quartz.experimental.profileGallery.blurhash
-import com.vitorpamplona.quartz.experimental.profileGallery.dimension
-import com.vitorpamplona.quartz.experimental.profileGallery.fromEvent
-import com.vitorpamplona.quartz.experimental.profileGallery.hash
-import com.vitorpamplona.quartz.experimental.profileGallery.image
-import com.vitorpamplona.quartz.experimental.profileGallery.mimeType
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
@@ -334,7 +334,6 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
-import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hasMoreHashtagsThan
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
@@ -402,7 +401,6 @@ import com.vitorpamplona.quartz.nip57Zaps.splits.ZapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplits
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiser
 import com.vitorpamplona.quartz.nip58Badges.accepted.AcceptedBadgeSetEvent
-import com.vitorpamplona.quartz.nip58Badges.accepted.tags.AcceptedBadge
 import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
 import com.vitorpamplona.quartz.nip58Badges.definition.BadgeDefinitionEvent
 import com.vitorpamplona.quartz.nip58Badges.definition.tags.ThumbTag
@@ -412,15 +410,8 @@ import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapTemplateConversion
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpTransport
-import com.vitorpamplona.quartz.nip62RequestToVanish.RequestToVanishEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
-import com.vitorpamplona.quartz.nip68Picture.PictureEvent
-import com.vitorpamplona.quartz.nip68Picture.PictureMeta
-import com.vitorpamplona.quartz.nip68Picture.pictureIMeta
-import com.vitorpamplona.quartz.nip71Video.VideoMeta
-import com.vitorpamplona.quartz.nip71Video.VideoNormalEvent
-import com.vitorpamplona.quartz.nip71Video.VideoShortEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.tags.ModeratorTag
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.tags.RelayTag
@@ -437,20 +428,10 @@ import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.withoutClientTag
 import com.vitorpamplona.quartz.nip90Dvms.contentDiscoveryRequest.DvmContentDiscoveryRequestEvent
 import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
 import com.vitorpamplona.quartz.nip92IMeta.imetas
-import com.vitorpamplona.quartz.nip94FileMetadata.FileMetadataEvent
-import com.vitorpamplona.quartz.nip94FileMetadata.blurhash
-import com.vitorpamplona.quartz.nip94FileMetadata.dimension
-import com.vitorpamplona.quartz.nip94FileMetadata.fileSize
-import com.vitorpamplona.quartz.nip94FileMetadata.hash
-import com.vitorpamplona.quartz.nip94FileMetadata.magnet
-import com.vitorpamplona.quartz.nip94FileMetadata.mimeType
-import com.vitorpamplona.quartz.nip94FileMetadata.originalHash
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
-import com.vitorpamplona.quartz.nip94FileMetadata.thumbhash
 import com.vitorpamplona.quartz.nip98HttpAuth.HTTPAuthorizationEvent
+import com.vitorpamplona.quartz.nipA0VoiceMessages.AudioMeta
 import com.vitorpamplona.quartz.nipA0VoiceMessages.BaseVoiceEvent
-import com.vitorpamplona.quartz.nipA0VoiceMessages.VoiceEvent
-import com.vitorpamplona.quartz.nipA0VoiceMessages.VoiceReplyEvent
 import com.vitorpamplona.quartz.nipA3PaymentTargets.PaymentTarget
 import com.vitorpamplona.quartz.nipB0WebBookmarks.WebBookmarkEvent
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
@@ -492,7 +473,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import okio.Path
 import kotlin.coroutines.cancellation.CancellationException
-import com.vitorpamplona.quartz.experimental.profileGallery.thumbhash as galleryThumbhash
 
 /** How long past a disappearing message's deadline the sweep waits, to purge nearby deadlines in one pass (CORD-08). */
 private const val CONCORD_EXPIRY_COALESCE_MS = 2_000L
@@ -703,6 +683,8 @@ class Account(
     override fun followPlusAllMineWithSearchRelays(): Set<NormalizedRelayUrl> = followPlusAllMineWithSearch.flow.value
 
     override fun commonRelays(): Set<NormalizedRelayUrl> = followSharedOutboxesOrProxy.flow.value.ifEmpty { Constants.eventFinderRelays }
+
+    override fun privatelyFollowedRepositoryRelays(repository: Address): Set<NormalizedRelayUrl>? = gitRepositoryListState.privatelyFollowedRelays(repository)
 
     override fun cardHomeRelays(): Set<NormalizedRelayUrl> = homeRelays.flow.value
 
@@ -1923,7 +1905,7 @@ class Account(
      * feed set to Global onto it.
      */
     suspend fun adoptTrustProviderRelay(relay: NormalizedRelayUrl) {
-        editList(trustedRelayList) { trustedRelayList.addRelay(relay) }
+        trustRelay(relay)
         searchRelayList.withRelay(relay)?.let { saveSearchRelayList(it) }
         indexerRelayList.withRelay(relay)?.let { saveIndexerRelayList(it) }
         if (relay !in favoriteRelayList.flowNoDefaults.value) followRelayFeed(relay)
@@ -2746,10 +2728,7 @@ class Account(
         val myRumors = notes.filter { it.author == userProfile() }.mapNotNull { it.event }
         if (myRumors.isEmpty()) return false
 
-        val recipients = privateDeletionRecipients(targetEvent, signer.pubKey)
-        broadcastPrivately(
-            NIP17Factory().createDeletionNIP17(DeletionRequestEvent.build(myRumors), recipients, signer),
-        )
+        broadcastPrivately(privateDeletion(myRumors, targetEvent, signer))
         return true
     }
 
@@ -2919,8 +2898,9 @@ class Account(
     /**
      * Builds the next version of [list] for a tracked broadcast, which publishes it itself. It goes
      * into the cache under the lock, so the next edit builds on it; consuming it again is a no-op.
+     * Also how a one-shot front end edits a list: it publishes the version this returns.
      */
-    private suspend fun <T : Event> editListTracked(
+    suspend fun <T : Event> editListTracked(
         list: Any,
         build: suspend () -> T?,
     ): T? = listEdits.edit(list, build, ::cachedVersionCreatedAt, ::restamp) { cache.justConsumeMyOwnEvent(it) }
@@ -2985,6 +2965,9 @@ class Account(
         template: EventTemplate<T>,
         broadcast: List<Event> = emptyList(),
     ): T = broadcaster.signAndComputeBroadcast(template, broadcast)
+
+    /** [template] as [signAnonymouslyAndBroadcast] will sign it: mine this one, or the work is lost. */
+    fun <T : Event> anonymousTemplate(template: EventTemplate<T>): EventTemplate<T> = broadcaster.planner.anonymous(template)
 
     suspend fun <T : Event> signAnonymouslyAndBroadcast(
         template: EventTemplate<T>,
@@ -3329,17 +3312,18 @@ class Account(
     ): CommunityRulesEvent? {
         if (!isWriteable()) return null
 
-        val communityAddress = ATag(CommunityDefinitionEvent.KIND, signer.pubKey, communityDTag, null)
-
+        val previous = cache.getAddressableNoteIfExists(Address(CommunityRulesEvent.KIND, signer.pubKey, communityDTag))?.event as? CommunityRulesEvent
         val template =
-            CommunityRulesEvent.build(
-                dTag = communityDTag,
-                communityAddress = communityAddress,
+            CommunityTemplates.rules(
+                owner = signer.pubKey,
+                communityDTag = communityDTag,
                 kindRules = kindRules,
                 pubkeyRules = pubkeyRules,
                 wotGates = wotGates,
                 maxEventSize = maxEventSize,
                 minRulesCreatedAt = minRulesCreatedAt,
+                previous = previous,
+                createdAt = TimeUtils.nextCreatedAt(previous?.createdAt),
             )
         val signedEvent = signer.sign(template)
 
@@ -3348,15 +3332,11 @@ class Account(
         return signedEvent
     }
 
-    private fun loadCurrentAcceptedBadges(): List<AcceptedBadge> {
-        val newNote = cache.getAddressableNoteIfExists(ProfileBadgesEvent.createAddress(signer.pubKey))
-        val newEvent = newNote?.event as? ProfileBadgesEvent
-        if (newEvent != null) return newEvent.acceptedBadges()
-
-        val oldNote = cache.getAddressableNoteIfExists(AcceptedBadgeSetEvent.createAddress(signer.pubKey))
-        val oldEvent = oldNote?.event as? AcceptedBadgeSetEvent
-        return oldEvent?.acceptedBadges() ?: emptyList()
-    }
+    private fun loadCurrentAcceptedBadges(): TagArray =
+        ProfileBadges.acceptedTags(
+            cache.getAddressableNoteIfExists(ProfileBadgesEvent.createAddress(signer.pubKey))?.event as? ProfileBadgesEvent,
+            cache.getAddressableNoteIfExists(AcceptedBadgeSetEvent.createAddress(signer.pubKey))?.event as? AcceptedBadgeSetEvent,
+        )
 
     /**
      * Serializes read-modify-write of the accepted-badges replaceable event so two
@@ -3448,7 +3428,7 @@ class Account(
         duration: Int,
         waveform: List<Float>,
     ) {
-        signAndComputeBroadcast(VoiceEvent.build(url, mimeType, hash, duration, waveform))
+        signAndComputeBroadcast(VoiceMessageTemplates.message(AudioMeta(url, mimeType, hash, duration, waveform)))
     }
 
     suspend fun sendVoiceReplyMessage(
@@ -3459,7 +3439,7 @@ class Account(
         waveform: List<Float>,
         replyTo: EventHintBundle<BaseVoiceEvent>,
     ) {
-        signAndComputeBroadcast(VoiceReplyEvent.build(url, mimeType, hash, duration, waveform, replyTo))
+        signAndComputeBroadcast(VoiceMessageTemplates.reply(AudioMeta(url, mimeType, hash, duration, waveform), replyTo))
     }
 
     /**
@@ -3472,38 +3452,7 @@ class Account(
         contentWarningReason: String?,
         altByUrl: Map<String, String> = emptyMap(),
     ) {
-        val iMetas =
-            urlHeaderInfo.map {
-                PictureMeta(
-                    url = it.key,
-                    mimeType = it.value.mimeType,
-                    blurhash = it.value.blurHash?.blurhash,
-                    dimension = it.value.dim,
-                    alt = altByUrl[it.key] ?: caption,
-                    hash = it.value.hash,
-                    size = it.value.size,
-                    service = null,
-                    fallback = emptyList(),
-                    annotations = emptyList(),
-                    thumbhash = it.value.thumbHash?.thumbhash,
-                )
-            }
-
-        val template =
-            PictureEvent.build(iMetas, caption ?: "") {
-                caption?.let {
-                    hashtags(findHashtags(it))
-                    references(findURLs(it))
-                    quotes(findNostrUris(it))
-                }
-                // add zap splits
-                // add zap raiser
-                // add geohashes
-                // add title
-                contentWarningReason?.let { contentWarning(contentWarningReason) }
-            }
-
-        signAndComputeBroadcast(template)
+        signAndComputeBroadcast(MediaPostTemplates.pictures(urlHeaderInfo, caption, contentWarningReason, altByUrl))
     }
 
     /**
@@ -3523,78 +3472,7 @@ class Account(
     ) {
         if (!isWriteable()) return
 
-        val isImage = headerInfo.mimeType?.startsWith("image/") == true || RichTextParser.isImageUrl(url)
-        val isVideo = headerInfo.mimeType?.startsWith("video/") == true || RichTextParser.isVideoUrl(url)
-        // A local, so the null check below smart-casts: FileHeader lives in another module.
-        val dim = headerInfo.dim
-
-        val template =
-            if (isImage) {
-                PictureEvent.build(content ?: "") {
-                    content?.let {
-                        hashtags(findHashtags(it))
-                        references(findURLs(it))
-                        quotes(findNostrUris(it))
-                    }
-                    pictureIMeta(
-                        url = url,
-                        mimeType = headerInfo.mimeType,
-                        blurhash = headerInfo.blurHash?.blurhash,
-                        dimension = headerInfo.dim,
-                        hash = headerInfo.hash,
-                        size = headerInfo.size,
-                        alt = alt,
-                        thumbhash = headerInfo.thumbHash?.thumbhash,
-                    )
-                    // add zap splits
-                    // add zap raiser
-                    // add geohashes
-                    // add title
-                    contentWarningReason?.let { contentWarning(contentWarningReason) }
-                }
-            } else if (isVideo && dim != null) {
-                val videoMeta =
-                    VideoMeta(
-                        url = url,
-                        hash = headerInfo.hash,
-                        size = headerInfo.size,
-                        mimeType = headerInfo.mimeType,
-                        dimension = headerInfo.dim,
-                        blurhash = headerInfo.blurHash?.blurhash,
-                        alt = alt,
-                        thumbhash = headerInfo.thumbHash?.thumbhash,
-                    )
-
-                // The composer forces the kind when it was opened from a feed that only reads one of
-                // them (Shorts, Longs) or from that feed's share target, so the post lands where the
-                // user asked for it. Everywhere else the orientation decides.
-                if (videoKind.isShort(dim)) {
-                    VideoShortEvent.build(videoMeta, content ?: "") {
-                        contentWarningReason?.let { contentWarning(contentWarningReason) }
-                    }
-                } else {
-                    VideoNormalEvent.build(videoMeta, content ?: "") {
-                        contentWarningReason?.let { contentWarning(contentWarningReason) }
-                    }
-                }
-            } else {
-                FileMetadataEvent.build(url, alt) {
-                    hash(headerInfo.hash)
-                    fileSize(headerInfo.size)
-
-                    headerInfo.mimeType?.let { mimeType(it) }
-                    headerInfo.dim?.let { dimension(it) }
-                    headerInfo.blurHash?.let { blurhash(it.blurhash) }
-                    headerInfo.thumbHash?.let { thumbhash(it.thumbhash) }
-
-                    originalHash?.let { originalHash(it) }
-                    magnetUri?.let { magnet(it) }
-
-                    contentWarningReason?.let { contentWarning(contentWarningReason) }
-                }
-            }
-
-        signAndComputeBroadcast(template)
+        signAndComputeBroadcast(MediaPostTemplates.file(url, headerInfo, alt, contentWarningReason, originalHash, magnetUri, videoKind, content))
     }
 
     /**
@@ -3698,10 +3576,11 @@ class Account(
         val draftTag = draftNote.dTag()
         val extraRelays = draftNote.relays
 
-        val deletedDraft = DraftWrapEvent.createDeletedEvent(draftTag, signer)
-        val deletionEvent = signer.sign(DeletionRequestEvent.build(listOf(deletedDraft)))
+        val deleted = DraftTemplates.delete(draftTag, signer)
+        val deletedDraft = deleted.emptied
+        val deletionEvent = deleted.request
 
-        val relayList = (privateStorageRelayList.flow.value + localRelayList.flow.value + extraRelays).toSet()
+        val relayList = DraftTemplates.relays(privateStorageRelayList.flow.value, localRelayList.flow.value, extraRelays)
 
         cache.justConsumeMyOwnEvent(deletedDraft)
         cache.justConsumeMyOwnEvent(deletionEvent)
@@ -4070,11 +3949,11 @@ class Account(
                     .map { it.pubKey }
                     .plus(signer.pubKey)
                     .toSet()
-            val seals = NIP17Factory().createSeals(senderNote, recipients, signer)
+            val seals = PrivateWraps.seal(senderNote, recipients, signer)
             if (mineWrapsInBackground(seals.seals, seals.expirationDelta, powDifficulty, displayedNoteId = senderNote.id, onPublished = onSent)) return
         }
 
-        broadcastPrivately(NIP17Factory().createNoteNIP17(template, signer))
+        broadcastPrivately(PrivateWraps.signAndWrap(template, template.tags.taggedUserIds(), signer))
         onSent()
     }
 
@@ -4502,15 +4381,7 @@ class Account(
         val source = cache.getNoteIfExists(idHex)
         if (source != null && (refusesPrivateNote(source, "add to the gallery") || source.event is GiftWrapEvent || source.event is SealEvent)) return
         val template =
-            ProfileGalleryEntryEvent.build(url) {
-                fromEvent(idHex, relay)
-                hash?.let { hash(hash) }
-                mimeType?.let { mimeType(it) }
-                dim?.let { dimension(it) }
-                blurhash?.let { blurhash(it) }
-                thumbhash?.let { galleryThumbhash(it) }
-                image?.let { image(it) }
-            }
+            ProfileGalleryTemplates.entry(idHex, url, relay, blurhash, dim, hash, mimeType, thumbhash, image)
 
         val event = signer.sign(template)
         sendMyPublicAndPrivateOutbox(event)
@@ -4620,43 +4491,7 @@ class Account(
     /** The bookmark list with the old list's items added, or null when there is nothing to move. */
     private suspend fun migratedBookmarkList(): BookmarkListEvent? {
         val oldList = oldBookmarkState.getBookmarkList() ?: return null
-        val oldPublic = oldList.publicBookmarks()
-        val oldPrivate = oldList.privateBookmarks(signer) ?: emptyList()
-
-        if (oldPublic.isEmpty() && oldPrivate.isEmpty()) return null
-
-        val existingNewList = bookmarkState.getBookmarkList()
-
-        val newEvent =
-            if (existingNewList != null) {
-                val existingPublic = existingNewList.publicBookmarks()
-                val existingPrivate = existingNewList.privateBookmarks(signer) ?: emptyList()
-
-                val existingPublicIds = existingPublic.map { it.toTagIdOnly().toList() }.toSet()
-                val existingPrivateIds = existingPrivate.map { it.toTagIdOnly().toList() }.toSet()
-
-                val newPublic = oldPublic.filter { it.toTagIdOnly().toList() !in existingPublicIds }
-                val newPrivate = oldPrivate.filter { it.toTagIdOnly().toList() !in existingPrivateIds }
-
-                if (newPublic.isEmpty() && newPrivate.isEmpty()) return null
-
-                val mergedPublic = existingPublic + newPublic
-                val mergedPrivate = existingPrivate + newPrivate
-
-                BookmarkListEvent.create(
-                    publicBookmarks = mergedPublic,
-                    privateBookmarks = mergedPrivate,
-                    signer = signer,
-                )
-            } else {
-                BookmarkListEvent.create(
-                    publicBookmarks = oldPublic,
-                    privateBookmarks = oldPrivate,
-                    signer = signer,
-                )
-            }
-
-        return newEvent
+        return BookmarkMigration.merge(oldList, bookmarkState.getBookmarkList(), signer)
     }
 
     suspend fun addPin(note: Note) {
@@ -5248,10 +5083,18 @@ class Account(
         }
     }
 
-    suspend fun saveSearchRelayList(searchRelays: List<NormalizedRelayUrl>) {
+    /**
+     * [shown] is what the user was looking at when they edited: a private relay that wasn't in it,
+     * since the signer had not decrypted it, stays instead of counting as removed. Null means all of it.
+     */
+    suspend fun saveSearchRelayList(
+        searchRelays: List<NormalizedRelayUrl>,
+        shown: Set<NormalizedRelayUrl>? = null,
+    ) {
         val oldRelays = searchRelayList.flowNoDefaults.value
+        val unseen = if (shown == null) emptyList() else searchRelayList.listedRelays().filter { it !in shown && it !in searchRelays }
         val newRelays = searchRelays.toSet()
-        sendMyPublicAndPrivateOutbox(searchRelayList.saveRelayList(searchRelays))
+        sendMyPublicAndPrivateOutbox(searchRelayList.saveRelayList(searchRelays + unseen))
         // Only relays that joined lack these; the rest already hold them, and a removal needs nothing.
         val addedRelays = newRelays - oldRelays
         if (addedRelays.isNotEmpty()) {
@@ -5324,6 +5167,9 @@ class Account(
 
     suspend fun saveTrustedRelayList(trustedRelays: List<NormalizedRelayUrl>) = editList(trustedRelayList) { trustedRelayList.saveRelayList(trustedRelays) }
 
+    /** Adds [relay] to the trusted list, keeping whatever is already there. */
+    suspend fun trustRelay(relay: NormalizedRelayUrl) = editList(trustedRelayList) { trustedRelayList.addRelay(relay) }
+
     suspend fun saveFavoriteRelayList(trustedRelays: List<NormalizedRelayUrl>) = editList(favoriteRelayList) { favoriteRelayList.saveRelayList(trustedRelays) }
 
     suspend fun followRelayFeed(url: NormalizedRelayUrl) = editList(favoriteRelayList) { favoriteRelayList.addRelay(url) }
@@ -5395,8 +5241,7 @@ class Account(
         if (!isWriteable()) throw SignerExceptions.ReadOnlyException()
         require(relays.isNotEmpty()) { "A request to vanish needs at least one relay" }
 
-        val template = RequestToVanishEvent.build(relays, reason, createdAt)
-        val signedEvent = signer.sign(template)
+        val signedEvent = VanishActions.sign(signer, relays, reason, createdAt)
         cache.justConsumeMyOwnEvent(signedEvent)
         client.publish(signedEvent, outboxRelays.flow.value + relays.toSet())
     }
@@ -5408,8 +5253,7 @@ class Account(
     ) {
         if (!isWriteable()) throw SignerExceptions.ReadOnlyException()
 
-        val template = RequestToVanishEvent.buildVanishFromEverywhere(reason, createdAt)
-        val signedEvent = signer.sign(template)
+        val signedEvent = VanishActions.sign(signer, relays = null, reason, createdAt)
         cache.justConsumeMyOwnEvent(signedEvent)
         client.publish(signedEvent, followPlusAllMineWithIndex.flow.value + client.availableRelaysFlow().value)
     }
@@ -5508,7 +5352,7 @@ class Account(
         // followPlusAllMineWithIndex (initialized after cashuWalletState).
         // Doing this in start() rather than in the state's own init { } closes
         // the race where a publish would land on a half-built Account.
-        cashuWalletState.start { event -> sendLiterallyEverywhere(event) }
+        cashuWalletState.start { event, alsoTo -> broadcaster.sendLiterallyEverywhere(event, alsoTo) }
 
         // A user with no kind 10040 of their own runs on the house observer's.
         scope.launch(Dispatchers.IO) { followHouseTrustProviderList() }

@@ -31,6 +31,8 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DEFAULT_STREA
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DeletionSettleResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.EventWithJson
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.NegentropySyncException
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagedFetchResult
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.negentropyReconcileIds
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.negentropySettleDeletions
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.negentropySync
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -38,13 +40,17 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.store.IdAndTime
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * `amy sync --relay URL [filter flags] [--down] [--up] [--timeout SECS]`
+ * `amy sync --relay URL[,URL…] [filter flags] [--down] [--up] [--dry-run] [--or-fetch] [--timeout SECS]`
  *
  * NIP-77 Negentropy set-reconciliation between the local event store and a
  * relay (nak's `sync`, adapted to amy's local-store model). The protocol
@@ -112,12 +118,11 @@ object SyncCommand {
 
     val USAGE: String =
         """
-        |amy sync — NIP-77 Negentropy reconcile between the local store and a relay
+        |amy sync — NIP-77 Negentropy reconcile between the local store and relays
         |
-        |  sync --relay URL [<filter flags>]           a reconcile is inherently per-relay: one
-        |       [--down] [--up] [--timeout SECS]        relay per run (run it once per relay to
-        |       [--no-sync-deletions]                   sync several). --down (default) pulls
-        |                                               events we lack; --up pushes ours; both
+        |  sync --relay URL[,URL…] [<filter flags>]    several relays are reconciled one after
+        |       [--down] [--up] [--timeout SECS]        the other. --down (default) pulls
+        |       [--no-sync-deletions]                   events we lack; --up pushes ours; both
         |                                               for bidirectional. Filter flags are the
         |                                               same as fetch/subscribe; empty filter
         |                                               reconciles the whole store. --up reports what
@@ -127,10 +132,45 @@ object SyncCommand {
         |                                               disables). --pre-auth logs in to the
         |                                               relay (NIP-42) first: one that requires
         |                                               a login refuses the reconcile without it.
+        |       [--dry-run]                             names what would move (need_ids, have_ids) and
+        |                                               moves nothing.
+        |       [--or-fetch]                            pages the filter with plain REQs on a relay
+        |                                               that can't reconcile.
         |       [--filter JSON|-]                       NIP-01 filters as JSON, as in fetch, synced
         |                                               one after the other. Without a filter flag
         |                                               they are read from stdin.
         """.trimMargin()
+
+    private class Options(
+        val up: Boolean,
+        val down: Boolean,
+        val syncDeletions: Boolean,
+        val dryRun: Boolean,
+        val orFetch: Boolean,
+        val timeoutMs: Long,
+    )
+
+    /** What one relay's sync of one filter did. */
+    private class Tally(
+        filter: Filter,
+        val localById: Map<HexKey, Event>,
+    ) {
+        var windows = 0
+        var need = 0
+        var have = 0
+        val downloaded = AtomicInteger(0)
+        val unasked = UnaskedEvents(listOf(filter))
+        val answers = PublishTally()
+
+        /** Our events the relay turned out to lack, as they were handed to the upload. */
+        val lacking: MutableSet<HexKey> = ConcurrentHashMap.newKeySet()
+        var deletions = DeletionSettleResult(0, 0, 0)
+        var planned: Map<String, Any?> = emptyMap()
+        var fetchedBecause: String? = null
+
+        /** Those the relay has now, whether it lacked them until this run or not. */
+        val uploaded get() = answers.accepted.get() + answers.duplicates.get()
+    }
 
     suspend fun run(
         dataDir: DataDir,
@@ -140,65 +180,131 @@ object SyncCommand {
             return Output.help(USAGE)
         }
         val args = RawEventSupport.filterArgs(rest)
-        val relay =
-            RawEventSupport.targetRelays(args).singleOrNull()
-                ?: return Output.error("bad_args", "sync requires --relay URL (exactly one relay per run)")
-        val timeoutMs = args.timeoutMs(30)
+        val named = RawEventSupport.targetRelays(args)
+        if (named.isEmpty()) return Output.error("bad_args", "sync requires --relay URL")
         // Default direction is download; --up adds upload.
         val up = args.bool("up")
-        val down = args.bool("down") || !up
-        val syncDeletions = !args.bool("no-sync-deletions")
+        val options =
+            Options(
+                up = up,
+                down = args.bool("down") || !up,
+                syncDeletions = !args.bool("no-sync-deletions"),
+                dryRun = args.bool("dry-run"),
+                orFetch = args.bool("or-fetch"),
+                timeoutMs = args.timeoutMs(30),
+            )
         val preAuth = PreAuth.requested(args)
         val filters = FilterInputs.of(args, RawEventSupport.filterInput(args))
         args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val login = PreAuth.run(ctx, preAuth, setOf(relay), timeoutMs)
-            return filters.forEach(ctx::requireUserHex) { sync(ctx, relay, it, up, down, syncDeletions, timeoutMs, login.takeIf { preAuth }) }
+            val targets = QueryTargets.of(ctx, named)
+            if (targets.relays.isEmpty()) return RelayError.noneServed(targets.refused)
+            RelayError.warn(targets.refused)
+            val login = PreAuth.run(ctx, preAuth, targets.relays, options.timeoutMs)
+            return filters.forEach(ctx::requireUserHex) { sync(ctx, targets, it, options, login.takeIf { preAuth }) }
         }
     }
 
+    /** Syncs [filter] with each relay in turn. One relay is the result itself; of several, each is in `relays`. */
     private suspend fun sync(
         ctx: Context,
-        relay: NormalizedRelayUrl,
+        targets: QueryTargets,
         filter: Filter,
-        up: Boolean,
-        down: Boolean,
-        syncDeletions: Boolean,
-        timeoutMs: Long,
+        options: Options,
         /** The `pre_auth` field, or null without `--pre-auth`. */
         login: Map<String, Any?>?,
     ): Int {
-        val localEvents = ctx.store.query<Event>(filter)
-        val localById = localEvents.associateBy { it.id }
-        val localEntries = localEvents.map { IdAndTime(it.createdAt, it.id) }
+        val alone = targets.all.size == 1
+        val done = LinkedHashMap<NormalizedRelayUrl, Tally>()
+        val failed = LinkedHashMap<NormalizedRelayUrl, RelayError>()
+        for (relay in targets.relays) {
+            try {
+                done[relay] = syncOne(ctx, relay, filter, options)
+            } catch (e: NegentropySyncException) {
+                val said = e.message ?: "negentropy sync failed"
+                // A reconcile a relay refuses is not asked again after a login, so say how to log in first.
+                val hint = if (login == null && "auth-required" in said) " (--pre-auth logs in to the relay first)" else ""
+                failed[relay] = RelayError("sync_error", said + hint)
+            }
+        }
+        if (alone) {
+            failed.values.firstOrNull()?.let { return Output.error("sync_error", it.message, login.orEmpty()) }
+            Output.emit(done.entries.single().let { (relay, tally) -> report(relay, tally, options) } + login.orEmpty())
+            return 0
+        }
+        val refusals = mapOf("relay_errors" to RelayError.toMap(targets.refused + failed))
+        if (done.isEmpty()) {
+            return Output.error("sync_error", failed.entries.joinToString("; ") { (relay, error) -> "${relay.url}: ${error.message}" }, refusals + login.orEmpty())
+        }
+        failed.forEach { (relay, error) -> Output.warn("${relay.url} was not synced: ${error.message}") }
+        Output.emit(
+            mapOf(
+                "relays" to done.map { (relay, tally) -> report(relay, tally, options) },
+                "downloaded" to done.values.sumOf { it.downloaded.get() },
+                "uploaded" to done.values.sumOf { it.uploaded },
+            ) + (if (targets.refused.isEmpty() && failed.isEmpty()) emptyMap() else refusals) + login.orEmpty(),
+        )
+        return if (failed.isEmpty()) 0 else 1
+    }
 
-        val downloaded = AtomicInteger(0)
-        val unasked = UnaskedEvents(listOf(filter))
-        val haves = AtomicInteger(0)
-        val answers = PublishTally()
-        val uploads = up && relay in ctx.dialable(setOf(relay))
-        if (up && !uploads) Output.warn("${relay.url} gets nothing: it is in your blocked relay list, or outside AMY_LOCAL_ONLY")
-        val upload = PublishFanOut(ctx, DEFAULT_STREAM_IN_FLIGHT, timeoutMs, live = false, answers)
+    private fun report(
+        relay: NormalizedRelayUrl,
+        tally: Tally,
+        options: Options,
+    ): Map<String, Any?> =
+        buildMap {
+            put("relay", relay.url)
+            put("local_events", tally.localById.size)
+            put("windows", tally.windows)
+            put("need", tally.need)
+            put("have", tally.have)
+            put("downloaded", tally.downloaded.get())
+            put("uploaded", tally.uploaded)
+            put("deletions_sent_up", tally.deletions.sentUp)
+            put("deletions_applied_down", tally.deletions.appliedDown)
+            put("deletion_rounds", tally.deletions.rounds)
+            putAll(tally.planned)
+            tally.fetchedBecause?.let {
+                put("fetched_instead", true)
+                put("fallback_cause", it)
+            }
+            if (options.up && !options.dryRun) putAll(uploadAnswers(tally.answers, tally.lacking.size))
+        }
+
+    private suspend fun syncOne(
+        ctx: Context,
+        relay: NormalizedRelayUrl,
+        filter: Filter,
+        options: Options,
+    ): Tally {
+        val localEvents = ctx.store.query<Event>(filter)
+        val localEntries = localEvents.map { IdAndTime(it.createdAt, it.id) }
+        val tally = Tally(filter, localEvents.associateBy { it.id })
+
+        if (options.dryRun) {
+            val diff = ctx.client.negentropyReconcileIds(relay, filter, localEntries, idleTimeoutMs = options.timeoutMs, reconcileConcurrency = RECONCILE_CONCURRENCY)
+            tally.windows = diff.windows
+            tally.need = diff.needIds.size
+            tally.have = diff.haveIds.size
+            tally.planned = mapOf("dry_run" to true, "need_ids" to diff.needIds, "have_ids" to diff.haveIds)
+            return tally
+        }
 
         // ── Pass 1: content settle — download needs, upload haves, through quartz's
         // sync (which also walks back past a relay that reconciles only part of its
         // set). No deletion logic, so a plain sync costs exactly what it always did.
         // Anything we deleted is rejected by our own tombstone and stays a "need".
-        val result =
-            try {
+        try {
+            val result =
                 coroutineScope {
                     // Ids alone, all of them held in localById: no bound, so a relay slow to store
                     // our events doesn't leave the reconcile waiting until it times out.
                     val haveBatches = Channel<List<HexKey>>(Channel.UNLIMITED)
                     val uploader =
                         launch {
-                            val events =
-                                haveBatches.receiveAsFlow().transform { batch ->
-                                    batch.forEach { id -> localById[id]?.let { emit(EventWithJson(it, it.toJson())) } }
-                                }
-                            upload.run(events, only = setOf(relay)) { setOf(relay) }
+                            upload(ctx, relay, haveBatches.receiveAsFlow().transform { batch -> batch.forEach { emit(it) } }, tally, options)
                         }
                     try {
                         ctx.client.negentropySync(
@@ -206,69 +312,120 @@ object SyncCommand {
                             filter = filter,
                             maxConcurrentReqs = DOWNLOAD_WORKERS,
                             fetchBatch = ID_CHUNK,
-                            idleTimeoutMs = timeoutMs,
+                            idleTimeoutMs = options.timeoutMs,
                             reconcileConcurrency = RECONCILE_CONCURRENCY,
                             localEntries = localEntries,
                             // --up alone uploads and downloads nothing.
-                            wantId = if (down) null else NO_DOWNLOADS,
+                            wantId = if (options.down) null else NO_DOWNLOADS,
                             onHaveIds = { batch ->
-                                if (up) {
-                                    haves.addAndGet(batch.size)
-                                    if (uploads) haveBatches.send(batch)
+                                if (options.up) {
+                                    tally.lacking += batch
+                                    haveBatches.send(batch)
                                 }
                             },
-                        ) { if (unasked.asked(relay, it) && ctx.verifyAndStore(it)) downloaded.incrementAndGet() }
+                        ) { if (tally.unasked.asked(relay, it) && ctx.verifyAndStore(it)) tally.downloaded.incrementAndGet() }
                     } finally {
                         haveBatches.close()
                         uploader.join()
                     }
                 }
-            } catch (e: NegentropySyncException) {
-                val said = e.message ?: "negentropy sync failed"
-                // A reconcile a relay refuses is not asked again after a login, so say how to log in first.
-                val hint = if (login == null && "auth-required" in said) " (--pre-auth logs in to the relay first)" else ""
-                return Output.error("sync_error", said + hint, login.orEmpty())
-            }
+            tally.windows = result.windows
+            tally.need = result.needCount
+            tally.have = result.haveCount
+        } catch (e: NegentropySyncException) {
+            if (!options.orFetch) throw e
+            fetchInstead(ctx, relay, filter, options, tally, e)
+            tally.unasked.warn()
+            // The deletion pass reconciles too, which this relay just refused.
+            return tally
+        }
 
-        unasked.warn()
+        tally.unasked.warn()
 
         // ── Pass 2+: deletion settle. The reusable quartz accessory re-reconciles
         // and resolves only the residual — send our deletions up for what we deleted
         // (bounded by --down), apply the relay's kind-5 down for what it deleted
         // (bounded by --up) — looping until stable. Cheap regardless of database size
         // (see negentropySettleDeletions), and best-effort so it can't fail the sync.
-        val deletions =
-            if (syncDeletions) {
+        if (options.syncDeletions) {
+            tally.deletions =
                 ctx.client.negentropySettleDeletions(
                     relay = relay,
                     filter = filter,
                     store = ctx.store,
-                    sendUp = down,
-                    applyDown = up,
+                    sendUp = options.down,
+                    applyDown = options.up,
                     batchSize = ID_CHUNK,
-                    idleTimeoutMs = timeoutMs,
+                    idleTimeoutMs = options.timeoutMs,
                     maxRounds = MAX_DELETION_ROUNDS,
                     reconcileConcurrency = RECONCILE_CONCURRENCY,
                 )
-            } else {
-                DeletionSettleResult(0, 0, 0)
-            }
+        }
+        return tally
+    }
 
-        Output.emit(
-            mapOf(
-                "relay" to relay.url,
-                "local_events" to localEvents.size,
-                "windows" to result.windows,
-                "need" to result.needCount,
-                "have" to result.haveCount,
-                "downloaded" to downloaded.get(),
-                "uploaded" to answers.accepted.get() + answers.duplicates.get(),
-                "deletions_sent_up" to deletions.sentUp,
-                "deletions_applied_down" to deletions.appliedDown,
-                "deletion_rounds" to deletions.rounds,
-            ) + (if (up) uploadAnswers(answers, haves.get()) else emptyMap()) + login.orEmpty(),
-        )
-        return 0
+    /** Streams our events named by [ids] to [relay]. */
+    private suspend fun upload(
+        ctx: Context,
+        relay: NormalizedRelayUrl,
+        ids: Flow<HexKey>,
+        tally: Tally,
+        options: Options,
+    ) = PublishFanOut(ctx, DEFAULT_STREAM_IN_FLIGHT, options.timeoutMs, live = false, tally.answers)
+        .run(ids.mapNotNull { id -> tally.localById[id]?.let { EventWithJson(it, it.toJson()) } }, only = setOf(relay)) { setOf(relay) }
+
+    /**
+     * `--or-fetch`: the relay would not reconcile ([cause]), so its whole side is paged with
+     * plain REQs. That names every id it holds, which is all an upload needs: but only a walk
+     * that reached the end proves an id absent, so a partial one uploads nothing.
+     */
+    private suspend fun fetchInstead(
+        ctx: Context,
+        relay: NormalizedRelayUrl,
+        filter: Filter,
+        options: Options,
+        tally: Tally,
+        cause: NegentropySyncException,
+    ) {
+        val why = cause.message ?: "negentropy sync failed"
+        tally.fetchedBecause = why
+        Output.warn("${relay.url} can't reconcile ($why); paging it instead")
+        val theirs = HashSet<HexKey>()
+        var walk: PagedFetchResult? = null
+        coroutineScope {
+            val fresh = Channel<Event>(Channel.UNLIMITED)
+            val storing = launch { for (event in fresh) if (ctx.verifyAndStore(event)) tally.downloaded.incrementAndGet() }
+            try {
+                // Uncached here: the walk only hands on what it accepts, and an event we already
+                // hold must still be counted as theirs.
+                ctx.streamAllPages(mapOf(relay to listOf(filter)), options.timeoutMs, onRelayResult = { _, result -> walk = result }, cache = false) { _, event ->
+                    if (tally.unasked.asked(relay, event)) {
+                        theirs.add(event.id)
+                        if (options.down && event.id !in tally.localById) fresh.trySend(event)
+                    }
+                }
+            } finally {
+                fresh.close()
+                storing.join()
+            }
+        }
+        val refusal = walk?.let { refusalOf(it) }
+        if (refusal != null && theirs.isEmpty()) {
+            Output.warn("${relay.url} could not be paged either: ${refusal.describe()}")
+            throw cause
+        }
+        tally.need = theirs.count { it !in tally.localById }
+        val have = tally.localById.keys - theirs
+        tally.have = have.size
+        if (!options.up) return
+        // The reconcile may have handed some to the upload before it failed.
+        val left = have - tally.lacking
+        tally.lacking += left
+        if (refusal == null && walk?.end != PagedFetchResult.End.UNPAGEABLE) {
+            upload(ctx, relay, left.asFlow(), tally, options)
+        } else {
+            Output.warn("${relay.url} was only partly read, so nothing more was uploaded: an event it holds could look missing")
+        }
     }
 
     /** What the relay said to the events it lacked. `uploaded` counts those it has now. */

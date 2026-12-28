@@ -144,6 +144,8 @@ object FetchCommand {
         |        [--references [--nevent-always]]       a shareable nevent or naddr per event, with
         |                                                the relays that sent it as hints. --json has
         |                                                them for each event in `event_relays`.
+        |        [--seen-on]                            add `event_relays` to the text form too: which
+        |                                                relays sent each event.
         |        [--no-verify]                          print events with a wrong id or signature
         |                                                too, list them in invalid_ids, and store
         |                                                nothing.
@@ -187,6 +189,7 @@ object FetchCommand {
                 neventAlways = args.bool("nevent-always"),
                 idsOnly = args.bool("ids-only"),
                 missingFrom = args.flag("only-missing")?.let(FetchDifference::knownFile),
+                seenOn = args.bool("seen-on"),
             )
         val refresh = args.bool("refresh")
         val input = RawEventSupport.filterInput(args)
@@ -209,8 +212,10 @@ object FetchCommand {
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val relays = RawEventSupport.queryTargets(ctx, words.relays)
-            if (relays.isEmpty()) return Output.error("no_relays", "no relays available; pass --relay or run `amy relay add`")
+            val targets = QueryTargets.of(ctx, words.relays)
+            val relays = targets.relays
+            if (targets.all.isEmpty()) return Output.error("no_relays", "no relays available; pass --relay or run `amy relay add`")
+            if (relays.isEmpty()) return RelayError.noneServed(targets.refused)
             val sink =
                 when {
                     Output.mode == Output.Mode.JSONL -> EventSink.stdout()
@@ -232,12 +237,12 @@ object FetchCommand {
                 // Carried on the filter so both paths agree: --paginate pages each relay up to it (or
                 // drains the filter when unbounded) and a plain fetch asks the relay for that many.
                 val asked = filter.copy(limit = listOfNotNull(limit, perRelay).minOrNull())
-                val walk = Walk(ctx, asked, relays, head, timeoutMs, paginate, if (unverified) UnverifiedEvents() else null)
+                val walk = Walk(ctx, asked, targets, head, timeoutMs, paginate, if (unverified) UnverifiedEvents() else null)
                 return when {
-                    show.idsOnly -> ids(FetchDifference(ctx, relays, show.missingFrom, timeoutMs), filter, relays, head, explicitLimit ?: filter.limit)
+                    show.idsOnly -> ids(FetchDifference(ctx, targets.all, show.missingFrom, timeoutMs), filter, targets.all, head, explicitLimit ?: filter.limit)
 
                     // Everything that is missing, unless told to stop: a cut-off difference is no difference.
-                    show.missingFrom != null -> missing(FetchDifference(ctx, relays, show.missingFrom, timeoutMs), filter, relays, head, sink, (explicitLimit ?: filter.limit).takeIf { it != 0 }, perRelay)
+                    show.missingFrom != null -> missing(FetchDifference(ctx, targets.all, show.missingFrom, timeoutMs), filter, targets.all, head, sink, (explicitLimit ?: filter.limit).takeIf { it != 0 }, perRelay)
 
                     sink != null -> stream(walk, sink, sink.round(limit, perRelay))
 
@@ -263,7 +268,7 @@ object FetchCommand {
     private class Walk(
         val ctx: Context,
         private val filter: Filter,
-        val relays: Set<NormalizedRelayUrl>,
+        targets: QueryTargets,
         /** What every result starts with: the relays asked, and what came of logging in to them. */
         private val asked: Map<String, Any?>,
         val timeoutMs: Long,
@@ -271,12 +276,14 @@ object FetchCommand {
         /** Set under `--no-verify`. */
         val unverified: UnverifiedEvents?,
     ) {
-        val byRelay = relays.associateWith { listOf(filter) }
+        /** Every relay the answer accounts for. */
+        val relays = targets.all
+        val byRelay = targets.relays.associateWith { listOf(filter) }
 
         /** The whole matching history, which is more than the local store should be given. */
         val unbounded = paginate && filter.limit == null
 
-        val relayErrors = mutableMapOf<NormalizedRelayUrl, RelayError>()
+        val relayErrors = targets.refused.toMutableMap()
         val unpaged = mutableSetOf<NormalizedRelayUrl>()
         val incomplete = mutableMapOf<NormalizedRelayUrl, Int>()
         val resumes = Resumes()
@@ -356,8 +363,8 @@ object FetchCommand {
             walk.relayErrors,
             walk.incomplete,
             events,
-            // For scripts; in the text form it would say each event's id a second time.
-            tail = if (Output.mode == Output.Mode.TEXT) tail else tail + ("event_relays" to events.associate { event -> event.id to sources.getValue(event.id).map { it.url } }),
+            // For scripts; in the text form it says each event's id a second time, so only when asked.
+            tail = if (Output.mode == Output.Mode.TEXT && !show.seenOn) tail else tail + ("event_relays" to events.associate { event -> event.id to sources.getValue(event.id).map { it.url } }),
         )
     }
 
@@ -457,6 +464,8 @@ object FetchCommand {
         val neventAlways: Boolean,
         val idsOnly: Boolean,
         val missingFrom: File?,
+        /** Name each event's relays in the text form as well. */
+        val seenOn: Boolean,
     ) {
         /** `--only-missing` alone: events, one per line, as `>> FILE` needs them. */
         val streamsEvents get() = missingFrom != null && !idsOnly
@@ -469,6 +478,9 @@ object FetchCommand {
             if (neventAlways && !references) throw BadArgs("--nevent-always goes with --references")
             if (references && (idsOnly || missingFrom != null)) throw BadArgs("--references needs the events themselves: leave --ids-only and --only-missing out")
             if (eventsGoTo != null && (references || idsOnly)) throw BadArgs("$eventsGoTo is for events, and --${if (references) "references" else "ids-only"} prints one line for each instead: redirect stdout")
+            if (seenOn && (eventsGoTo != null || references || idsOnly || missingFrom != null)) throw BadArgs("--seen-on adds to the result of a plain fetch: it can't go with --references, --ids-only, --only-missing, --out or --jsonl")
+            // A walk keeps the first copy of an event and forgets the rest.
+            if (seenOn && paginate) throw BadArgs("--seen-on needs every relay's copy, which --paginate drops")
             if (paginate && (idsOnly || missingFrom != null)) throw BadArgs("--paginate has no use here: --ids-only and --only-missing always cover the whole filter")
             if (out != null && missingFrom != null && File(out).canonicalFile == missingFrom.canonicalFile) throw BadArgs("--out would empty the file --only-missing reads: append with `>> $out` instead")
         }
@@ -629,7 +641,7 @@ object FetchCommand {
     }
 
     /** A code is asked for as one event or person, where it is: these are about a walk of many. */
-    private val CODE_EXCLUDES = listOf("filter", "paginate", "all", "out", "limit-per-relay", "references", "ids-only", "only-missing", "no-verify")
+    private val CODE_EXCLUDES = listOf("filter", "paginate", "all", "out", "limit-per-relay", "references", "ids-only", "only-missing", "no-verify", "seen-on")
 
     private val BARE_DOMAIN = Regex("^[\\w-]+(\\.[\\w-]+)+$")
 }

@@ -28,6 +28,9 @@ import com.vitorpamplona.quartz.nipXXPodcasting20.trailer.Podcasting20TrailerEve
 import com.vitorpamplona.quartz.podcasts.PodcastAudio
 import com.vitorpamplona.quartz.podcasts.PodcastValue
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -72,32 +75,72 @@ object PodcastTemplates {
         val value: PodcastValue? = null,
     )
 
-    /** The show metadata event for [draft], replacing [existing] (the user's current one, if any). */
+    /** What an editor starts from for [existing]: saved as is, it publishes the same show again. */
+    fun draftOf(existing: Podcasting20PodcastMetadata): ShowDraft =
+        ShowDraft(
+            title = existing.showTitle().orEmpty(),
+            description = existing.showDescription(),
+            author = existing.showAuthor(),
+            email = existing.email(),
+            image = existing.showImage(),
+            language = existing.language(),
+            categories = existing.showCategories(),
+            explicit = existing.showIsExplicit(),
+            website = existing.showWebsites().firstOrNull(),
+            copyright = existing.showCopyright(),
+            funding = existing.showFundingUrls(),
+            locked = existing.isLocked(),
+            type = existing.type(),
+            complete = existing.showIsComplete(),
+            guid = existing.guid(),
+            value = existing.showValue(),
+        )
+
+    /**
+     * The show metadata event for [draft], replacing [existing] (the user's current one, if any).
+     * Only the fields that [draft] changes are written: the rest of the JSON, with the keys only
+     * another client knows, and the event's other tags stay as they are.
+     */
     fun show(
         draft: ShowDraft,
         existing: Podcasting20PodcastMetadata? = null,
-    ): EventTemplate<AppSpecificDataEvent> =
-        Podcasting20PodcastMetadata.build(
-            Podcasting20PodcastMetadata.Content(
-                title = draft.title.trim(),
-                description = draft.description.clean(),
-                author = draft.author.clean(),
-                email = draft.email.clean(),
-                image = draft.image.clean(),
-                language = draft.language.clean(),
-                categories = draft.categories.map { it.trim() }.filter { it.isNotEmpty() },
-                explicit = draft.explicit.takeIf { it },
-                website = draft.website.clean(),
-                copyright = draft.copyright.clean(),
-                funding = draft.funding.map { it.trim() }.filter { it.isNotEmpty() },
-                locked = draft.locked.takeIf { it },
-                type = draft.type.clean(),
-                complete = draft.complete.takeIf { it },
-                guid = draft.guid.clean() ?: existing?.guid(),
-                value = draft.value,
-                persons = existing?.showPersons().orEmpty(),
-            ),
-        )
+    ): EventTemplate<AppSpecificDataEvent> {
+        val createdAt = TimeUtils.nextCreatedAt(existing?.event?.createdAt)
+        val next = Podcasting20PodcastMetadata.build(content(draft, existing), createdAt)
+        if (existing == null) return next
+
+        val before = jsonOf(existing.event.content)
+        val asRead = jsonOf(Podcasting20PodcastMetadata.build(content(draftOf(existing), existing), createdAt).content)
+        val wanted = jsonOf(next.content)
+        val changed = (asRead.keys + wanted.keys).filter { asRead[it] != wanted[it] }.toSet()
+        val merged = before.filterKeys { it !in changed } + wanted.filterKeys { it in changed }
+        return EventTemplate(createdAt, next.kind, existing.event.tags, JsonObject(merged).toString())
+    }
+
+    private fun jsonOf(content: String): JsonObject = Json.parseToJsonElement(content).jsonObject
+
+    private fun content(
+        draft: ShowDraft,
+        existing: Podcasting20PodcastMetadata?,
+    ) = Podcasting20PodcastMetadata.Content(
+        title = draft.title.trim(),
+        description = draft.description.clean(),
+        author = draft.author.clean(),
+        email = draft.email.clean(),
+        image = draft.image.clean(),
+        language = draft.language.clean(),
+        categories = draft.categories.map { it.trim() }.filter { it.isNotEmpty() },
+        explicit = draft.explicit.takeIf { it },
+        website = draft.website.clean(),
+        copyright = draft.copyright.clean(),
+        funding = draft.funding.map { it.trim() }.filter { it.isNotEmpty() },
+        locked = draft.locked.takeIf { it },
+        type = draft.type.clean(),
+        complete = draft.complete.takeIf { it },
+        guid = draft.guid.clean() ?: existing?.guid(),
+        value = draft.value,
+        persons = existing?.showPersons().orEmpty(),
+    )
 
     /** An episode's fields as typed. */
     data class EpisodeDraft(
@@ -123,6 +166,28 @@ object PodcastTemplates {
         /** The `pubdate`; null keeps [existing]'s, else now. */
         val pubdate: String? = null,
     )
+
+    /**
+     * What an editor starts from for [existing]. It lists no audio files, which [episode] keeps when
+     * the draft names none, each with its own type.
+     */
+    fun draftOf(existing: Podcasting20EpisodeEvent): EpisodeDraft =
+        EpisodeDraft(
+            title = existing.title().orEmpty(),
+            audioUrls = emptyList(),
+            description = existing.description(),
+            image = existing.image(),
+            durationInSeconds = existing.durationInSeconds(),
+            videoUrl = existing.video()?.url,
+            videoType = existing.video()?.mediaType,
+            episodeNumber = existing.number(),
+            season = existing.season(),
+            transcriptUrl = existing.transcriptUrl(),
+            chaptersUrl = existing.chaptersUrl(),
+            value = existing.value(),
+            topics = existing.topics(),
+            dTag = existing.dTag(),
+        )
 
     /**
      * The episode event for [draft]: a new one, or [existing] edited in place (same `d`, original
@@ -158,10 +223,14 @@ object PodcastTemplates {
             // The summary lives in the `description` tag; the body stays empty unless one was written,
             // so the episode screen doesn't show the same text twice.
             markdownContent = draft.markdown ?: existing?.content.orEmpty(),
+            createdAt = TimeUtils.nextCreatedAt(existing?.createdAt),
         )
     }
 
-    /** A trailer: [url] (an uploaded file or a link), titled, optionally of [season]. */
+    /**
+     * A trailer: [url] (an uploaded file or a link), titled, optionally of [season]. An edit of
+     * [existing] keeps its `d` and `pubdate`.
+     */
     fun trailer(
         title: String,
         url: String,
@@ -170,15 +239,17 @@ object PodcastTemplates {
         season: Int? = null,
         dTag: String? = null,
         pubdate: String? = null,
+        existing: Podcasting20TrailerEvent? = null,
     ): EventTemplate<Podcasting20TrailerEvent> =
         Podcasting20TrailerEvent.build(
-            dTag = dTag.clean() ?: newDTag("trailer"),
+            dTag = dTag.clean() ?: existing?.dTag() ?: newDTag("trailer"),
             title = title.trim(),
             url = url.trim(),
-            pubdate = pubdate.clean() ?: rfc2822Now(),
+            pubdate = pubdate.clean() ?: existing?.pubDate() ?: rfc2822Now(),
             lengthInBytes = lengthInBytes,
             mimeType = mimeType.clean(),
             season = season,
+            createdAt = TimeUtils.nextCreatedAt(existing?.createdAt),
         )
 
     private fun String?.clean(): String? = this?.trim()?.ifBlank { null }

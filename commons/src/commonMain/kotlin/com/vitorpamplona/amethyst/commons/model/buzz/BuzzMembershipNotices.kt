@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
 import com.vitorpamplona.quartz.buzz.notifications.MemberAddedNotificationEvent
 import com.vitorpamplona.quartz.buzz.notifications.MemberRemovedNotificationEvent
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -74,24 +75,16 @@ private fun Note.membershipRelay(workspaces: Set<NormalizedRelayUrl>): Normalize
 /** Flattens a cached kind-44100/44101 into a [MembershipNotice], or null when it isn't usable. */
 fun Note.toMembershipNotice(workspaces: Set<NormalizedRelayUrl>): MembershipNotice? {
     val relay = membershipRelay(workspaces) ?: return null
-    return when (val noteEvent = event) {
-        is MemberAddedNotificationEvent -> {
-            noteEvent.channel()?.let {
-                MembershipNotice(noteEvent.id, it, relay, noteEvent.actor(), noteEvent.createdAt, removed = false)
-            }
-        }
-
-        is MemberRemovedNotificationEvent -> {
-            noteEvent.channel()?.let {
-                MembershipNotice(noteEvent.id, it, relay, noteEvent.actor(), noteEvent.createdAt, removed = true)
-            }
-        }
-
-        else -> {
-            null
-        }
-    }
+    return event?.toMembershipNotice(relay)
 }
+
+/** Flattens a kind-44100/44101 that [relay] served into a [MembershipNotice], or null when it isn't usable. */
+fun Event.toMembershipNotice(relay: NormalizedRelayUrl): MembershipNotice? =
+    when (this) {
+        is MemberAddedNotificationEvent -> channel()?.let { MembershipNotice(id, it, relay, actor(), createdAt, removed = false) }
+        is MemberRemovedNotificationEvent -> channel()?.let { MembershipNotice(id, it, relay, actor(), createdAt, removed = true) }
+        else -> null
+    }
 
 fun List<Note>.toMembershipNotices(workspaces: Set<NormalizedRelayUrl>): List<MembershipNotice> = mapNotNull { it.toMembershipNotice(workspaces) }
 
@@ -145,11 +138,13 @@ fun buzzChannelTypes(metadataNotes: List<Note>): Map<String, ChannelClassificati
     val types = HashMap<String, ChannelClassification>(metadataNotes.size)
     metadataNotes.forEach { note ->
         val metadata = note.event as? GroupMetadataEvent ?: return@forEach
-        types[metadata.groupId()] =
-            if (metadata.isBuzzDmChannel()) ChannelClassification.DM else ChannelClassification.NAMED
+        types[metadata.groupId()] = metadata.buzzClassification()
     }
     return types
 }
+
+/** What a kind-39000 says its channel is. */
+fun GroupMetadataEvent.buzzClassification(): ChannelClassification = if (isBuzzDmChannel()) ChannelClassification.DM else ChannelClassification.NAMED
 
 /**
  * What [cache] currently knows about a channel's type, from its kind-39000.
@@ -171,5 +166,5 @@ fun classifyBuzzChannel(
     val metadata =
         cache.getRelayGroupChannelIfExists(GroupId(channelId, relay))?.event
             ?: return knownTypes[channelId] ?: ChannelClassification.UNKNOWN
-    return if (metadata.isBuzzDmChannel()) ChannelClassification.DM else ChannelClassification.NAMED
+    return metadata.buzzClassification()
 }

@@ -31,6 +31,7 @@ import com.vitorpamplona.quartz.nip57Zaps.splits.ZapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.splits.ZapSplitSetupLnAddress
 import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlForm
+import com.vitorpamplona.quartz.nip75ZapGoals.ZapGoalEvent
 import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
 import kotlin.math.round
 
@@ -149,7 +150,9 @@ object ZapPlanner {
     /**
      * Where the receipt for a zap of [event] paying [recipientPubKey] is published: the NIP-29
      * room's host relays for group content, else the sender's NIP-65 inbox; plus the
-     * recipient's and the author's inboxes so both see it. [extraRelays] are added as is.
+     * recipient's and the author's inboxes so both see it. A NIP-75 goal's own `relays` always
+     * join: the goal is tallied there, and the NIP says its zap requests MUST list them.
+     * [extraRelays] are added as is.
      */
     suspend fun eventReceiptRelays(
         event: Event,
@@ -160,7 +163,8 @@ object ZapPlanner {
         val base = ctx.relayGroupHostsFor(event).ifEmpty { ctx.ownInboxRelays() }
         val recipientInbox = recipientPubKey?.let { ctx.inboxRelaysOf(it) }.orEmpty()
         val authorInbox = ctx.inboxRelaysOf(event.pubKey)
-        return base + recipientInbox + authorInbox + extraRelays
+        val goalRelays = (event as? ZapGoalEvent)?.relays()?.relays.orEmpty()
+        return base + goalRelays + recipientInbox + authorInbox + extraRelays
     }
 
     /** Where the receipt for a profile zap of [recipientPubKey] goes: the sender's and the recipient's inboxes. */

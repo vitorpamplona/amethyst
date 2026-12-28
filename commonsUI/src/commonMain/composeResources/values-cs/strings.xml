@@ -1060,6 +1060,10 @@
     <string name="nip46_signer_rotate_confirm_title">Vygenerovat novou adresu?</string>
     <string name="nip46_signer_rotate_confirm_message">Toto vytvoří novou bunker adresu a odpojí všechny aktuálně připojené aplikace. Nikdo, kdo má starou adresu — včetně spammerů — se k vám již nedostane. Své vlastní aplikace znovu připojíte naskenováním nového kódu.</string>
     <string name="nip46_signer_rotate_confirm_button">Vygenerovat</string>
+    <string name="nip46_signer_new_secret">Nový párovací klíč</string>
+    <string name="nip46_signer_new_secret_confirm_title">Vygenerovat nový párovací klíč?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Odkaz a kód zobrazené zde se změní. Připojené aplikace zůstanou připojené. Kopie starého odkazu, kterou ještě žádná aplikace nepoužila, přestane fungovat a aplikace, kterou jste zapomněli, se s ní nemůže vrátit. Chcete-li místo toho odpojit všechny aplikace, použijte „%1$s“.</string>
+    <string name="nip46_signer_new_secret_done">Vygenerován nový párovací klíč</string>
     <string name="nip46_signer_cancel">Zrušit</string>
     <string name="nip46_signer_connect_label">Připojit aplikaci</string>
     <string name="nip46_signer_connect_hint">Vložte odkaz nostrconnect://</string>
@@ -2050,7 +2054,7 @@
     <string name="video_compression_hdr_message">Komprimované HDR video vypadá ploše. Zvolte Bez komprese, abyste zachovali původní barvy.</string>
     <string name="video_compression_not_smaller_title">Ponecháno původní video</string>
     <string name="video_compression_not_smaller_message">Komprese video nezmenšila, proto se nahrává originál s odstraněnými metadaty. Na svou velikost je už dostatečně kompaktní.</string>
-    <string name="metadata_strip_failed_body">Tento formát souboru nepodporuje odstranění metadat. Mohou být obsaženy soukromé informace, jako je poloha a informace o zařízení. Přesto nahrát?</string>
+    <string name="metadata_strip_failed_body">Mohou být obsaženy soukromé informace, jako je poloha a informace o zařízení. Přesto nahrát?</string>
     <string name="metadata_strip_failed_upload">Přesto nahrát</string>
     <string name="edit_draft">Upravit koncept</string>
     <string name="login_with_qr_code">Přihlášení pomocí QR kódu</string>

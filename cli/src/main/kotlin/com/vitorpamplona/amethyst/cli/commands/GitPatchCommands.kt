@@ -92,7 +92,7 @@ object GitPatchCommands {
                 )
 
             val signed = ctx.signer.sign(template)
-            val targets = GitSupport.deliveryTargets(ctx, repo, args)
+            val targets = GitSupport.deliveryTargets(ctx, loaded, args)
             val ack = ctx.publish(signed, targets)
             RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
             Output.emit(

@@ -60,12 +60,13 @@ internal object CordnMigrateCommands {
         route(
             "cordn migrate",
             tail,
-            "cordn migrate <export|import|resume>",
+            "cordn migrate <export|import|status|resume>",
             help = CordnCommands.USAGE,
             routes =
                 mapOf(
                     "export" to { rest -> export(dataDir, rest) },
                     "import" to { rest -> import(dataDir, rest) },
+                    "status" to { rest -> status(dataDir, rest) },
                     "resume" to { rest -> resume(dataDir, rest) },
                 ),
         )
@@ -75,8 +76,7 @@ internal object CordnMigrateCommands {
         tail: Array<String>,
     ): Int {
         val args = Args(tail)
-        val servers =
-            args.urlListFlag("server")
+        val servers = args.urlListFlag("server")
         args.rejectUnknown("relay", "server")
 
         if (servers.isEmpty()) {
@@ -191,6 +191,26 @@ internal object CordnMigrateCommands {
             } catch (e: IllegalArgumentException) {
                 Output.error("bad_args", e.message ?: "bad migration")
             }
+        }
+    }
+
+    /** Whether this home handed its groups over, changing nothing. */
+    private suspend fun status(
+        dataDir: DataDir,
+        tail: Array<String>,
+    ): Int {
+        val args = Args(tail)
+        args.rejectUnknown()
+        return Context.open(dataDir).use { ctx ->
+            Output.emit(
+                mapOf(
+                    "handed_off" to
+                        ctx.cordn
+                            .restoreHandoff()
+                            .handedOff.value,
+                ),
+            )
+            0
         }
     }
 

@@ -28,13 +28,13 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.cli.withoutKeys
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.FilterInput
+import com.vitorpamplona.amethyst.commons.relays.settings.typedRelayUrlOrNull
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip19Bech32.decodeEventIdAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.utils.Hex
@@ -88,7 +88,7 @@ object RawEventSupport {
     fun eventIdOrNull(input: String): HexKey? = decodeEventIdAsHexOrNull(input.trim().removePrefix("nostr:"))?.takeIf(Hex::isHex64)
 
     /** [raw] as a relay url, or a `bad_args` failure that names it. */
-    fun relayUrl(raw: String): NormalizedRelayUrl = RelayUrlNormalizer.normalizeOrNull(raw.trim()) ?: throw BadArgs("invalid relay url: ${raw.trim()}")
+    fun relayUrl(raw: String): NormalizedRelayUrl = typedRelayUrlOrNull(raw) ?: throw BadArgs("invalid relay url: ${raw.trim()}")
 
     /**
      * [relayFlag] plus the plain relay arguments from index [from] on (`amy fetch --kind 1 wss://relay`).
@@ -128,7 +128,7 @@ object RawEventSupport {
         when {
             SCHEME.containsMatchIn(word) -> relayUrl(word)
             schemeRequired || !BARE_HOST.matches(word) -> null
-            else -> RelayUrlNormalizer.normalizeOrNull(word)
+            else -> typedRelayUrlOrNull(word)
         }
 
     private val SCHEME = Regex("^wss?://", RegexOption.IGNORE_CASE)
@@ -234,6 +234,7 @@ object RawEventSupport {
         |  A person (U, and a p tag) is an npub, nprofile, hex key, name@domain, bare domain or alias.
         |  ID is hex, a note or a nevent, or a single naddr. --author with an address (naddr or
         |  kind:pubkey:d) finds what refers to it. e, a and q tags take the same codes.
+        |  --tag &t=x asks for events with every such value, where t=x asks for any of them.
         """.trimMargin()
 
     /**
@@ -270,7 +271,7 @@ object RawEventSupport {
     ): Filter = input.toFilter(ctx::requireUserHex)
 
     /** One `X=` of a comma list; a longer name isn't split on, so `client=a,b` is one value. */
-    private val TAG_START = Regex("^\\s*[a-zA-Z]=")
+    private val TAG_START = Regex("^\\s*&?[a-zA-Z]=")
 
     /**
      * Every `--tag NAME=VALUE`, in order. The value is taken as typed, commas included, except that one

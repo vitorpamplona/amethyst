@@ -40,18 +40,25 @@ internal class OwnListRead<T : Event>(
     val unanswered: Map<NormalizedRelayUrl, RelayReadFailure>,
     /** False when no outbox relay could be asked, or nobody knew which relays the account writes to. */
     val outboxKnown: Boolean = true,
+    /** Whether any relay answered. When none did, [latest] is this machine's copy and may be out of date. */
+    val served: Boolean = true,
 ) {
     val mayStartNew = outboxKnown && unanswered.isEmpty()
 
     /** Neither a version to build on, nor the certainty that there is none. */
     val unknown = latest == null && !mayStartNew
 
+    /** [unknown], or only a stored copy to build on, which misses what another device changed since. */
+    val unsafeToEdit = unknown || !served
+
     /** `relay: why` for each silent relay, for the user. */
     fun whoDidNotAnswer(): String = unanswered.entries.joinToString("; ") { (relay, why) -> "${relay.url}: ${why.message.ifBlank { why.reason.code }}" }
 
     /** Why nothing was written, and what to do about a relay that is gone for good. */
     fun whyNotStarted(what: String): String =
-        if (unanswered.isEmpty()) {
+        if (latest != null) {
+            "no relay answered, and the $what stored here may be out of date: nothing was written. Run it again"
+        } else if (unanswered.isEmpty()) {
             "no $what found, but no relay answered for your relay list (kind 10002), so nobody knows where yours would be: nothing was written. Run it again, or `amy relay add` a relay"
         } else {
             "no $what found, but not every relay of your outbox answered (${whoDidNotAnswer()}): a new one could replace the one they hold, so nothing was written. " +
@@ -62,7 +69,10 @@ internal class OwnListRead<T : Event>(
     fun refuse(
         what: String,
         code: String = "fetch_failed",
-    ): Int = Output.error(code, whyNotStarted(what), mapOf("unanswered" to unanswered.entries.associate { (relay, why) -> relay.url to "${why.reason.code}: ${why.message}" }))
+    ): Int = Output.error(code, whyNotStarted(what), errorFields())
+
+    /** Which relays gave no answer, and why, for the `unanswered` field of the error. */
+    fun errorFields(): Map<String, Any?> = mapOf("unanswered" to unanswered.entries.associate { (relay, why) -> relay.url to "${why.reason.code}: ${why.message}" })
 }
 
 internal object OwnLists {
@@ -100,5 +110,5 @@ internal object OwnLists {
         result: FetchAllResult,
         asked: Set<NormalizedRelayUrl>,
         outboxKnown: Boolean = true,
-    ) = OwnListRead(latest, RelayReadFailure.allOf(result, asked), outboxKnown && asked.isNotEmpty())
+    ) = OwnListRead(latest, RelayReadFailure.allOf(result, asked), outboxKnown && asked.isNotEmpty(), result.anyRelayServed)
 }

@@ -135,6 +135,7 @@ class WikiPostViewModel : ViewModel() {
             image = base?.image(),
             emojis = emojis,
             forkOf = forkedFrom,
+            previous = base?.takeIf { isEdit },
         )
     }
 }

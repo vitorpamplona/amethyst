@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.topNavFeeds.noteBased.community
 
 import androidx.compose.runtime.Immutable
+import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.OutboxRelayLoader
@@ -40,6 +41,8 @@ class SingleCommunityTopNavFilter(
     val authors: Set<String>?,
     val relays: Set<NormalizedRelayUrl>,
     val blockedRelays: StateFlow<Set<NormalizedRelayUrl>>,
+    /** Where to look for an author with no usable relay list (see [OutboxRelayLoader.fallbackRelays]). */
+    val fallbackRelays: Set<NormalizedRelayUrl> = Constants.eventFinderRelays,
 ) : IFeedTopNavFilter {
     override fun matchAuthor(pubkey: HexKey) = authors == null || pubkey in authors
 
@@ -71,7 +74,7 @@ class SingleCommunityTopNavFilter(
 
         if (authorsByOutbox != null) {
             // go by authors
-            val authorsPerRelay = OutboxRelayLoader().toAuthorsPerRelayFlow(authorsByOutbox, cache) { it }
+            val authorsPerRelay = OutboxRelayLoader(fallbackRelays = fallbackRelays).toAuthorsPerRelayFlow(authorsByOutbox, cache) { it }
 
             return combine(authorsPerRelay, blockedRelays) { authorsPerRelay, blocked ->
                 SingleCommunityTopNavPerRelayFilterSet(
@@ -104,7 +107,7 @@ class SingleCommunityTopNavFilter(
 
         if (authorsByOutbox != null) {
             // go by authors
-            val authorsPerRelay = OutboxRelayLoader().authorsPerRelaySnapshot(authorsByOutbox, cache) { it }
+            val authorsPerRelay = OutboxRelayLoader(fallbackRelays = fallbackRelays).authorsPerRelaySnapshot(authorsByOutbox, cache) { it }
 
             return SingleCommunityTopNavPerRelayFilterSet(
                 authorsPerRelay.minus(blockedRelays.value).mapValues {

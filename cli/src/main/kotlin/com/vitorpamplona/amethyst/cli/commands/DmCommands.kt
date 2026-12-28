@@ -21,27 +21,35 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
-import com.vitorpamplona.amethyst.cli.AwaitTimeout
+import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.FlagAlias
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.commons.chats.privateDM.history.visibleDmRumors
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
+import com.vitorpamplona.amethyst.commons.chats.privateDM.history.DmInboxReader
+import com.vitorpamplona.amethyst.commons.chats.privateDM.history.OpenedDm
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.DmFileUpload
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17DmSender
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17SendPort
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.dmFileTemplate
+import com.vitorpamplona.amethyst.commons.chats.privateDM.send.dmHiddenLinkTemplate
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.dmMessageTemplate
+import com.vitorpamplona.amethyst.commons.chats.privateDM.send.privateDeletion
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.privateDeletionRecipients
 import com.vitorpamplona.amethyst.commons.model.BroadcastRelayPlanner
 import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelaySet
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelays
+import com.vitorpamplona.amethyst.commons.model.nip17Dms.PrivateWraps
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.customEmojiTagsIn
 import com.vitorpamplona.amethyst.commons.relayClient.nip17Dm.filterEphemeralWrapsToPubkey
 import com.vitorpamplona.amethyst.commons.relayClient.nip17Dm.filterGiftWrapsToPubkey
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.fetchAllBounded
 import com.vitorpamplona.amethyst.commons.service.upload.FileUploader
+import com.vitorpamplona.amethyst.commons.service.upload.MediaMetadataReader
+import com.vitorpamplona.amethyst.commons.service.upload.MetadataOutcome
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadFailedException
 import com.vitorpamplona.crypto.aes.AESGCM
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -54,11 +62,10 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
-import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
-import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip14Subject.subject
 import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
 import com.vitorpamplona.quartz.nip17Dm.base.BaseDMGroupEvent
+import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
 import com.vitorpamplona.quartz.nip17Dm.files.ChatMessageEncryptedFileHeaderEvent
 import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
@@ -66,12 +73,20 @@ import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.CustomEmoji
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
+import com.vitorpamplona.quartz.nip92IMeta.IMetaTagBuilder
+import com.vitorpamplona.quartz.nip94FileMetadata.alt
+import com.vitorpamplona.quartz.nip94FileMetadata.blurhash
+import com.vitorpamplona.quartz.nip94FileMetadata.dims
+import com.vitorpamplona.quartz.nip94FileMetadata.hash
+import com.vitorpamplona.quartz.nip94FileMetadata.mimeType
+import com.vitorpamplona.quartz.nip94FileMetadata.sensitiveContent
+import com.vitorpamplona.quartz.nip94FileMetadata.size
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
-import com.vitorpamplona.quartz.utils.runCatchingCancellable
+import com.vitorpamplona.quartz.nip94FileMetadata.thumbhash
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import java.io.File
 
 /**
@@ -80,7 +95,7 @@ import java.io.File
  * and custom-emoji pass), a file is the chat's kind 15 ([dmFileTemplate]), the send is the app's
  * [Nip17DmSender] (rumor, seals, wraps, gift-wrap proof of work), each wrap goes where the app
  * routes it ([BroadcastRelayPlanner.computeGiftWrapRelays] → [Nip17WrapRelays]), and `dm list`
- * shows what the app's chat shows ([visibleDmRumors]: gift-wrapped deletions and expirations
+ * shows what the app's chat shows ([DmInboxReader]: gift-wrapped deletions and expirations
  * honoured).
  *
  * NIP-17 says clients "shouldn't try" to send when the recipient hasn't published a kind:10050.
@@ -91,38 +106,67 @@ import java.io.File
 object DmCommands {
     val USAGE: String =
         """
-        |Direct messages (NIP-17):
-        |  dm send RECIPIENT[,RECIPIENT…] TEXT        send a gift-wrapped DM (kind:14), as the app's
-        |    [--subject S] [--cw REASON]              composer does; several recipients make a group
-        |    [--expiration TS] [--pow BITS]           room; --reply-to answers a DM in your inbox in
-        |    [--reply-to EVENT_ID] [--timeout SECS]   its room: recipients may be left out, any given
-        |    [--strict]                               must be in that room; wraps are mined as your
-        |                                             PoW settings say (gift wraps), --pow BITS
-        |                                             overrides (0: not mined); nothing goes out
-        |                                             while NIP-17 is off (`amy settings`);
-        |                                             --strict delivers only to kind:10050 inboxes
-        |  dm react EVENT_ID EMOJI                    react (kind:7) to a DM in your inbox, wrapped
-        |    [--timeout SECS] [--strict]              to everyone in its room
-        |  dm delete EVENT_ID [--timeout SECS]        delete one of your DMs or DM reactions: a
-        |    [--strict]                               kind:5 gift-wrapped to its room
-        |  dm send-file RECIPIENT[,…] --file PATH     encrypt + upload to Blossom + publish kind:15
-        |    --server URL [--mime-type M]             (metadata stripped unless --keep-metadata)
-        |    [--alt TEXT] [--cw REASON] [--keep-metadata]
-        |  dm send-file RECIPIENT[,…] URL --key HEX   reference-mode: file already uploaded
+        |Direct messages (NIP-17). R[,R…] is one or more people (npub, hex, NIP-05): several make a group room.
+        |  dm rooms [--known|--requests] [--unread]   your conversations, one row each: members,
+        |    [--limit N] [--nip04] [--timeout SECS]   subject, last message, known, pinned, unread
+        |  dm list [USER] [--peer USER]               decrypted messages, oldest first: `type` is
+        |    [--room R[,R…]] [--type T[,T]]           text (kind:14), file (15), reaction (7) or, with
+        |    [--since WHEN] [--until WHEN]            --nip04, nip04 (4). USER or --peer: every room
+        |    [--search TEXT] [--limit N] [--nip04]    that person is in; --room: that one only. Dates
+        |    [--timeout SECS]                         are message times: unix seconds, or 7d ago.
+        |                                             Deleted and expired messages are left out;
+        |                                             the newest 50 unless --limit says otherwise;
+        |                                             `stale`: no relay answered
+        |  dm show EVENT_ID [--timeout SECS]          one message, its raw event and its reactions
+        |  dm watch [USER] [--room R[,R…]] [--nip04]  print each message as it arrives, one JSON
+        |    [--type T[,T]] [--timeout SECS]          object per line
+        |  dm await [USER] [--match TEXT] [--from U]  wait for one message (default 30s, exit 124 on
+        |    [--type T[,T]] [--nip04] [--new]         timeout); --new, implied without --match,
+        |    [--timeout SECS]                         ignores what had already arrived
+        |  dm send R[,R…] TEXT|-|--file PATH          send a gift-wrapped DM (kind:14), as the app's
+        |    [--subject S] [--cw REASON]              composer does; --reply-to answers a DM in your
+        |    [--expire WHEN] [--pow BITS]             inbox in its room: recipients may be left out,
+        |    [--reply-to EVENT_ID] [--timeout SECS]   any given must be in that room; wraps are mined
+        |    [--geohash HASH] [--zapraiser SATS]      as your PoW settings say (gift wraps), --pow
+        |    [--zap-split USER[:W],…]                 BITS overrides (0: not mined); --expire takes
+        |    [--emoji CODE=URL,…] [--imeta 'URL k=v'] unix seconds or 30m, 12h, 7d (--expiration is
+        |    [--strict]                               the same); nothing goes out while NIP-17 is off
+        |                                             (`amy settings`); --strict delivers only to
+        |                                             kind:10050 inboxes
+        |  dm send-file R[,R…] --file PATH            encrypt + upload to Blossom + publish kind:15
+        |    [--server URL] [--mime-type M]           (metadata stripped unless --keep-metadata; the
+        |    [--alt TEXT] [--cw REASON]               server is your kind:10063 list's first unless
+        |    [--keep-metadata] [--unencrypted]        given). --unencrypted uploads the plain file and
+        |                                             sends its link: anyone with the link can open it
+        |  dm send-file R[,R…] URL --key HEX          reference-mode: file already uploaded
         |    --nonce HEX [--mime-type M] [--hash H]
         |    [--original-hash H] [--size N] [--dim WxH]
         |    [--blurhash S] [--thumbhash S] [--alt TEXT] [--cw REASON]
-        |  dm list [USER] [--peer USER] [--since TS]  list decrypted DMs (kind:14 text, kind:15 file,
-        |          [--limit N] [--timeout SECS]        kind:7 reaction: `type` text|file|reaction,
-        |          [--nip04]                           with reply_to and subject; --nip04 adds legacy
-        |                                              kind:4 DMs, `type` nip04); deleted and expired
-        |                                              messages are left out; give USER or --peer,
-        |                                              not both;
-        |                                              default --limit 50
-        |  dm await [USER] --match TEXT               wait for a matching DM (USER or --peer,
-        |           [--peer USER] [--timeout SECS]     not both; default 30s,
-        |                                              exit 124 on timeout)
+        |  dm get-file EVENT_ID --out PATH            download, check and decrypt a file message
+        |    [--timeout SECS]
+        |  dm react EVENT_ID EMOJI [--remove]         react (kind:7) to a DM in your inbox, wrapped
+        |    [--timeout SECS] [--strict]              to everyone in its room; :shortcode: takes one
+        |                                             of your emoji packs; --remove takes it back
+        |  dm delete EVENT_ID [--timeout SECS]        delete one of your DMs or DM reactions: a
+        |    [--strict]                               kind:5 gift-wrapped to its room
+        |  dm rename R[,R…] SUBJECT [--message TEXT]  name a group room (a message that carries the
+        |    [--strict]                               new NIP-14 subject)
+        |  dm pin R[,R…] [on|off] [--timeout SECS]    pin a room on every device (default on)
+        |  dm mark-read R[,R…]|--all|--known|--requests   move the read marker (this machine only)
+        |    [--nip04] [--timeout SECS]
+        |  dm draft save R[,R…] TEXT|-|--file PATH    save an encrypted draft (NIP-37) the app shows
+        |    [the text flags of dm send]              in that room; --draft-tag TAG overwrites that one
+        |    [--relay URL]
+        |  dm draft list [--relay URL]                your DM drafts
+        |  dm draft delete TAG [--relay URL]          delete one
         """.trimMargin()
+
+    /** Flags that never take a value, so `--strict npub1… text` keeps its positionals. */
+    internal val BOOLEAN_FLAGS =
+        setOf("strict", "allow-fallback", "keep-metadata", "unencrypted", "nip04", "known", "requests", "unread", "all", "new", "remove")
+
+    /** `--expiration`, as `dm send` first spelled `--expire`. */
+    internal val EXPIRE_ALIAS = mapOf("expiration" to FlagAlias("expire"))
 
     suspend fun dispatch(
         dataDir: DataDir,
@@ -131,16 +175,24 @@ object DmCommands {
         route(
             "dm",
             tail,
-            "dm <send|send-file|react|delete|list|await> …",
+            "dm <rooms|list|show|watch|await|send|send-file|get-file|react|delete|rename|pin|mark-read|draft> …",
             help = USAGE,
             routes =
                 mapOf(
+                    "rooms" to { rest -> DmRoomCommands.rooms(dataDir, rest) },
+                    "list" to { rest -> DmReadCommands.list(dataDir, rest) },
+                    "show" to { rest -> DmReadCommands.show(dataDir, rest) },
+                    "watch" to { rest -> DmReadCommands.watch(dataDir, rest) },
+                    "await" to { rest -> DmReadCommands.await(dataDir, rest) },
                     "send" to { rest -> send(dataDir, rest) },
                     "send-file" to { rest -> sendFile(dataDir, rest) },
+                    "get-file" to { rest -> DmReadCommands.getFile(dataDir, rest) },
                     "react" to { rest -> react(dataDir, rest) },
                     "delete" to { rest -> delete(dataDir, rest) },
-                    "list" to { rest -> list(dataDir, rest) },
-                    "await" to { rest -> await(dataDir, rest) },
+                    "rename" to { rest -> rename(dataDir, rest) },
+                    "pin" to { rest -> DmRoomCommands.pin(dataDir, rest) },
+                    "mark-read" to { rest -> DmRoomCommands.markRead(dataDir, rest) },
+                    "draft" to { rest -> DmDraftCommands.dispatch(dataDir, rest) },
                 ),
         )
 
@@ -150,109 +202,209 @@ object DmCommands {
         return args.bool("strict")
     }
 
+    /** The text flags `dm send` and `dm draft save` share, read before anything is loaded. */
+    internal class TextFlags(
+        val post: NotePostFlags,
+        val pow: Int?,
+        val replyTo: String?,
+        val timeoutSecs: Long,
+    ) {
+        companion object {
+            const val USAGE =
+                "[--subject S] [--cw REASON] [--expire WHEN] [--geohash HASH] [--zapraiser SATS] [--zap-split USER[:W],…] " +
+                    "[--emoji CODE=URL,…] [--imeta 'URL k=v'|…] [--pow BITS] [--reply-to EVENT_ID [--timeout SECS]]"
+
+            fun parse(args: Args): TextFlags {
+                val post = NotePostFlags.parse(args, allowPoll = false, delivered = false, retagged = false)
+                require(args.flag("pow-timeout") == null) { "--pow-timeout doesn't apply to a DM: its wraps are mined to the end" }
+                val pow = post.pow?.target
+                require(pow == null || pow <= MAX_POW) { "--pow must be between 0 and $MAX_POW leading zero bits" }
+                return TextFlags(post, pow, args.flag("reply-to"), args.longFlag("timeout", 8, min = 0))
+            }
+        }
+    }
+
+    /** A message ready to send, or to keep as a draft, and the cache that routes it. */
+    internal class ComposedDm(
+        val template: EventTemplate<ChatMessageEvent>,
+        val notes: OneShotNoteCache,
+    )
+
+    /** A recipient that isn't in the [room] of the message being answered. */
+    internal class OutsideRoom(
+        message: String,
+        val room: List<HexKey>,
+    ) : IllegalArgumentException(message)
+
+    /**
+     * The message the DM composer would make of [text] for [recipientInput], or for the room of the
+     * message `--reply-to` answers. A [CliFailure] says what is wrong with either.
+     */
+    internal suspend fun compose(
+        ctx: Context,
+        recipientInput: String?,
+        text: String,
+        flags: TextFlags,
+    ): ComposedDm {
+        val recipients = recipientInput?.let { parseRecipients(ctx, it) }.orEmpty()
+        val reply =
+            flags.replyTo?.let { replyTo ->
+                // A reply goes to the room of the message it answers (ChatMessageEvent.reply), as in the app.
+                val target = findRumor(ctx, replyTo, flags.timeoutSecs) as? BaseDMGroupEvent ?: throw CliFailure("not_found", "no DM $replyTo in your inbox")
+                // Never dropped silently: a recipient outside that room would be a different chat.
+                val outside = recipients - target.groupMembers()
+                if (outside.isNotEmpty()) {
+                    throw OutsideRoom("--reply-to answers in the room of $replyTo; not in it: ${outside.joinToString(",")}", target.groupMembers().sorted())
+                }
+                target
+            }
+        val room = reply?.groupMembers()?.toList() ?: (recipients + ctx.signer.pubKey).distinct()
+        val notes = roomCache(ctx, room)
+        // The composer's tagging: `@npub`/`note1` words become `nostr:` links; the room stays its p-tags.
+        val tagged = notes.tag(text)
+        val options = flags.post.applyTo(NotePostOptions(tagged.message), ctx, notes)
+        val given = flags.post.emojiTags(tagged.message)
+        val template =
+            dmMessageTemplate(
+                message = tagged.message,
+                room = recipients.map { notes.user(it).toPTag() },
+                reply = reply?.let { EventHintBundle(it) },
+                emojis = (given + emojiTags(ctx, tagged.message, flags.timeoutSecs)).distinctBy { it.code },
+                attachments = options.attachments,
+                subject = options.subject,
+                warning = options.contentWarning,
+                expiresAt = options.expiration,
+                geohash = options.geohash,
+                zapRaiser = options.zapRaiser,
+                zapSplits = options.zapSplits,
+            )
+        return ComposedDm(template, notes)
+    }
+
     private suspend fun send(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
+        // `--expiration` came first here; `--expire` is what every other verb calls it.
+        val args = Args(rest, booleanFlags = BOOLEAN_FLAGS, aliases = EXPIRE_ALIAS)
         val strict = strict(args)
-        val subject = args.flag("subject")
-        val warning = args.flag("cw")
-        val expiresAt = args.futureFlag("expiration")
-        val pow = (powFlag(args) as? PowFlag.Ok ?: return 2).bits
-        val replyTo = args.flag("reply-to")
-        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
-        val usage = "dm send <recipient>[,<recipient>…] <text|-|--file PATH> [--subject S] [--cw REASON] [--expiration TS] [--pow BITS] [--reply-to EVENT_ID [--timeout SECS]] [--strict]"
-        // A reply's room is the replied message's, so its recipients may be left out: `dm send --reply-to ID TEXT`.
-        val recipientInput: String?
-        val textArg: TextArg
-        val words = args.positionalCount + if (args.given("file")) 1 else 0
-        when {
-            words >= 2 -> {
-                recipientInput = args.positional(0, "recipient")
-                textArg = TextArg.at(args, 1)
-            }
-
-            replyTo != null && words == 1 -> {
-                recipientInput = null
-                textArg = TextArg.at(args, 0)
-            }
-
-            else -> {
-                return Output.error("bad_args", usage)
-            }
-        }
+        val flags = TextFlags.parse(args)
+        val usage = "dm send <recipient>[,<recipient>…] <text|-|--file PATH> ${TextFlags.USAGE} [--strict]"
+        val (recipientInput, textArg) = recipientAndText(args, flags) ?: return Output.error("bad_args", usage)
         args.rejectUnknown()
         val text = textArg.orNull() ?: return Output.error("bad_args", usage)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val recipients = recipientInput?.let { parseRecipients(ctx, it) ?: return Output.error("bad_args", usage) }.orEmpty()
-            val reply =
-                if (replyTo != null) {
-                    // A reply goes to the room of the message it answers (ChatMessageEvent.reply), as in the app.
-                    val target =
-                        findRumor(ctx, replyTo, timeoutSecs) as? BaseDMGroupEvent
-                            ?: return Output.error("not_found", "no DM $replyTo in your inbox")
-                    // Never dropped silently: a recipient outside that room would be a different chat.
-                    val outside = recipients - target.groupMembers()
-                    if (outside.isNotEmpty()) {
-                        return Output.error(
-                            "bad_args",
-                            "--reply-to answers in the room of $replyTo; not in it: ${outside.joinToString(",")}",
-                            mapOf("room" to target.groupMembers().sorted()),
-                        )
-                    }
-                    target
-                } else {
-                    null
+            val composed =
+                try {
+                    compose(ctx, recipientInput, text, flags)
+                } catch (e: OutsideRoom) {
+                    return Output.error("bad_args", e.message, mapOf("room" to e.room))
                 }
-            val room = reply?.groupMembers()?.toList() ?: (recipients + ctx.signer.pubKey).distinct()
-            val notes = roomCache(ctx, room)
-            // The composer's tagging: `@npub`/`note1` words become `nostr:` links; the room stays its p-tags.
-            val tagged = notes.tag(text)
-            val template =
-                dmMessageTemplate(
-                    message = tagged.message,
-                    room = recipients.map { notes.user(it).toPTag() },
-                    reply = reply?.let { EventHintBundle(it) },
-                    emojis = emojiTags(ctx, tagged.message, timeoutSecs),
-                    subject = subject,
-                    warning = warning,
-                    expiresAt = expiresAt,
-                )
-            val sender = CliSender(ctx, NoteSupport.planner(ctx, notes, everywhere = false), strict, pow)
-            return sender.run { Nip17DmSender(it).sendMessage(template) }
+            val sender = CliSender(ctx, NoteSupport.planner(ctx, composed.notes, everywhere = false), strict, flags.pow)
+            return sender.run { Nip17DmSender(it).sendMessage(composed.template) }
+        }
+    }
+
+    /**
+     * Whom a text goes to and the text, in that order; null when either is missing. A reply's room is
+     * the replied message's, so its recipients may be left out: `dm send --reply-to ID TEXT`.
+     */
+    internal fun recipientAndText(
+        args: Args,
+        flags: TextFlags,
+    ): Pair<String?, TextArg>? {
+        val words = args.positionalCount + if (args.given("file")) 1 else 0
+        return when {
+            words >= 2 -> args.positional(0, "recipient") to TextArg.at(args, 1)
+            words == 1 && flags.replyTo != null -> null to TextArg.at(args, 0)
+            else -> null
+        }
+    }
+
+    /** `dm rename R,R SUBJECT`: the message the app's group header sends when a room is renamed. */
+    private suspend fun rename(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest, booleanFlags = BOOLEAN_FLAGS)
+        val strict = strict(args)
+        val message = args.flag("message").orEmpty()
+        val recipientInput = args.positional(0, "recipient")
+        val subject = args.positional(1, "subject").trim()
+        args.rejectUnknown()
+        if (subject.isEmpty()) return Output.error("bad_args", "a room's name can't be empty: a message without a subject keeps the old one")
+
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val recipients = parseRecipients(ctx, recipientInput)
+            val notes = roomCache(ctx, (recipients + ctx.signer.pubKey).distinct())
+            val template = dmMessageTemplate(message = notes.tag(message).message, room = recipients.map { notes.user(it).toPTag() }, subject = subject)
+            val sender = CliSender(ctx, NoteSupport.planner(ctx, notes, everywhere = false), strict, pow = null)
+            return sender.run(mapOf("subject" to subject)) { Nip17DmSender(it).sendMessage(template) }
         }
     }
 
     /**
      * `dm react EVENT_ID EMOJI`: a NIP-25 reaction to a DM in the inbox, gift-wrapped (as a rumor) to
      * everyone in that DM's room and to ourselves, the way the app reacts inside a chat
-     * ([NIP17Factory.createReactionWithinGroup]).
+     * ([PrivateWraps.reaction]). The same reaction twice is not sent again; `--remove` retracts it,
+     * as a second tap does in the app.
      */
     private suspend fun react(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
+        val args = Args(rest, booleanFlags = BOOLEAN_FLAGS)
         val strict = strict(args)
+        val remove = args.bool("remove")
         val timeoutSecs = args.longFlag("timeout", 8, min = 0)
-        val (targetId, emoji) = args.firstPositionals(2, "dm react <event_id> <emoji> [--strict]")
+        val (targetId, emoji) = args.firstPositionals(2, "dm react <event_id> <emoji> [--remove] [--strict]")
         args.rejectUnknown()
+        if (emoji.isBlank()) return Output.error("bad_args", "the reaction can't be empty")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val target =
                 findRumor(ctx, targetId, timeoutSecs) as? BaseDMGroupEvent
                     ?: return Output.error("not_found", "no DM $targetId in your inbox")
+            // One sent from another device counts too: its copy to us is in the inbox.
+            DmInbox.sync(ctx, DmInbox.relays(ctx), timeoutSecs * 1000)
+            val existing = reactionsTo(ctx, target).lastOrNull { it.rumor.pubKey == ctx.signer.pubKey && it.rumor.content == emoji }
+            val fields = mapOf("target" to targetId, "content" to emoji)
             val room = target.groupMembers().filter { it != ctx.signer.pubKey }
             val notes = roomCache(ctx, target.groupMembers().toList())
             val sender = CliSender(ctx, NoteSupport.planner(ctx, notes, everywhere = false), strict, pow = 0)
-            val result = NIP17Factory().createReactionWithinGroup(emoji, EventHintBundle<Event>(target), room, ctx.signer)
-            return sender.publish(result, extra = mapOf("target" to targetId, "content" to emoji))
+            if (remove) {
+                if (existing == null) return Output.error("not_found", "you have no '$emoji' reaction to $targetId")
+                val deletion = privateDeletion(listOf(existing.rumor), target, ctx.signer)
+                return sender.publish(deletion, extra = fields + mapOf("removed" to existing.rumor.id))
+            }
+            if (existing != null) {
+                Output.emit(mapOf("already_reacted" to true, "event_id" to existing.rumor.id) + fields)
+                return 0
+            }
+            val hint = EventHintBundle<Event>(target)
+            val result =
+                if (CustomEmoji.findAllEmojiCodes(emoji).singleOrNull()?.let { ":$it:" == emoji } == true) {
+                    val tag = emojiTags(ctx, emoji, timeoutSecs).singleOrNull() ?: return Output.error("not_found", "$emoji is not in your emoji packs")
+                    PrivateWraps.reaction(tag, hint, room, ctx.signer)
+                } else {
+                    PrivateWraps.reaction(emoji, hint, room, ctx.signer)
+                }
+            return sender.publish(result, extra = fields)
         }
     }
+
+    /** Everyone's reactions to [target] this machine holds, oldest first. */
+    internal suspend fun reactionsTo(
+        ctx: Context,
+        target: BaseDMGroupEvent,
+    ): List<OpenedDm> =
+        DmInboxReader(ctx.signer).newest(DmInbox.storedWraps(ctx), since = target.createdAt) { rumor ->
+            rumor is ReactionEvent && target.id in rumor.originalPost()
+        }
 
     /**
      * `dm delete EVENT_ID`: retracts one of our own DM rumors (a message, a file, a reaction) the way
@@ -275,26 +427,37 @@ object DmCommands {
             val target = findRumor(ctx, targetId, timeoutSecs) ?: return Output.error("not_found", "no DM $targetId in your inbox")
             if (target !is BaseDMGroupEvent && target !is ReactionEvent) return Output.error("bad_args", "$targetId is not a DM or a DM reaction (kind ${target.kind})")
             if (target.pubKey != ctx.signer.pubKey) return Output.error("bad_args", "$targetId is not yours; only its author can delete it")
-            val recipients = privateDeletionRecipients(target, ctx.signer.pubKey)
+            // A reaction names only whom it reacts to, but went to the whole room: that of the DM it is about.
+            val sentAround = (target as? ReactionEvent)?.originalPost()?.lastOrNull()?.let { findRumor(ctx, it, timeoutSecs) } ?: target
+            val recipients = privateDeletionRecipients(sentAround, ctx.signer.pubKey)
             val notes = roomCache(ctx, recipients + ctx.signer.pubKey)
             val sender = CliSender(ctx, NoteSupport.planner(ctx, notes, everywhere = false), strict, pow = 0)
-            val result = NIP17Factory().createDeletionNIP17(DeletionRequestEvent.build(listOf(target)), recipients, ctx.signer)
+            val result = privateDeletion(listOf(target), sentAround, ctx.signer)
             return sender.publish(result, extra = mapOf("target" to targetId))
         }
     }
 
-    /** The recipients in a comma-separated [input], resolved; null when none is given. */
-    private suspend fun parseRecipients(
+    /** The people in a comma-separated [input], resolved. */
+    internal suspend fun parseRecipients(
         ctx: Context,
         input: String,
-    ): List<HexKey>? =
+    ): List<HexKey> =
         input
             .split(',')
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .map { ctx.requireUserHex(it) }
             .distinct()
-            .ifEmpty { null }
+            .ifEmpty { throw CliFailure("bad_args", "name at least one person") }
+
+    /** The room [input] names: those people and us, or our notes to ourselves. */
+    internal suspend fun parseRoom(
+        ctx: Context,
+        input: String,
+    ): ChatroomKey {
+        val me = ctx.signer.pubKey
+        return ChatroomKey((parseRecipients(ctx, input) - me).ifEmpty { listOf(me) }.toImmutableSet())
+    }
 
     /**
      * `--pow BITS`: [PowFlag.Bad] after reporting a bad value; else the override (null without the
@@ -371,7 +534,15 @@ object DmCommands {
     ) {
         private var delivered: Delivery? = null
 
-        fun relaysFor(wrap: GiftWrapEvent): Nip17WrapRelaySet = planner.computeGiftWrapRelays(wrap).let { if (strict) Nip17WrapRelays.strict(it) else it }
+        fun relaysFor(recipient: HexKey): Nip17WrapRelaySet = planner.computeGiftWrapRelays(recipient).let { if (strict) Nip17WrapRelays.strict(it) else it }
+
+        /** The error exit code when a message to [recipients] (and our own copy) can't be sent, else null: asked before a file is uploaded for it. */
+        suspend fun refusal(recipients: List<HexKey>): Int? {
+            if (!ctx.account().chatFeedToggles.isEnabled(ChatFeedType.NIP17)) return nip17Off()
+            return (recipients + ctx.signer.pubKey).distinct().firstOrNull { relaysFor(it).relays.isEmpty() }?.let { noRelays(it) }
+        }
+
+        private fun nip17Off() = Output.error("nip17_off", "NIP-17 is off in your Messages settings, so the app would not send this; turn it on with `amy settings set nip17 on`")
 
         /** Runs [send] through the shared sender and emits what it delivered. */
         suspend fun run(
@@ -393,7 +564,7 @@ object DmCommands {
                         delivered = deliverAll(result)
                     }
                 }
-            if (!port.nip17Enabled()) return Output.error("nip17_off", "NIP-17 is off in your Messages settings, so the app would not send this; turn it on with `amy settings set nip17 on`")
+            if (!port.nip17Enabled()) return nip17Off()
             try {
                 if (difficulty != null) System.err.println("mining $difficulty bits on each gift wrap…")
                 if (send(port) == null) return Output.error("runtime", "nothing was sent")
@@ -428,7 +599,7 @@ object DmCommands {
             val planned =
                 result.wraps.mapNotNull { wrap ->
                     val target = wrap.recipientPubKey() ?: return@mapNotNull null
-                    Triple(wrap, target, relaysFor(wrap))
+                    Triple(wrap, target, relaysFor(target))
                 }
             planned.firstOrNull { it.third.relays.isEmpty() }?.let { throw NoDmRelays(it.second) }
             // Each wrap waits on its relays' OKs: published together, a room waits for its slowest relay once.
@@ -451,18 +622,19 @@ object DmCommands {
                     "kind" to result.msg.kind,
                     "recipients" to recipientsOut,
                 ),
-                acks,
+                // Our own copy is no delivery, unless the message is a note to ourselves.
+                planned.zip(acks).let { sent -> sent.filter { (plan, _) -> plan.second != ctx.signer.pubKey }.ifEmpty { sent } }.map { it.second },
             )
         }
     }
 
-    /** What a send delivered: its output, and every wrap's relay answers. */
+    /** What a send delivered: its output, and the relay answers of every wrap that counts as a delivery. */
     internal class Delivery(
         val fields: Map<String, Any?>,
         val acks: List<Map<NormalizedRelayUrl, PublishResult>>,
     ) {
         /**
-         * Emits [fields] + [extra] and returns 0, unless no relay took any wrap: then it fails as
+         * Emits [fields] + [extra] and returns 0, unless no relay took a wrap to anyone else: then it fails as
          * every publish verb does ([RawEventSupport.publishGuard]: `rejected` when a relay said
          * `OK false`, `timeout` when none answered), still reporting each recipient.
          */
@@ -497,7 +669,7 @@ object DmCommands {
         id: HexKey,
         timeoutSecs: Long,
     ): Event? {
-        val reqs = giftWrapReqs(inbox(ctx), ctx.signer.pubKey, null)
+        val reqs = giftWrapReqs(DmInbox.relays(ctx), ctx.signer.pubKey, null)
         val opened = HashSet<HexKey>()
         val stored =
             reqs
@@ -531,12 +703,6 @@ object DmCommands {
         val rumor: Event,
     ) : Exception("rumor found")
 
-    private suspend fun inbox(ctx: Context) =
-        ctx
-            .inboxRelays()
-            .ifEmpty { ctx.outboxRelays() }
-            .ifEmpty { ctx.bootstrapRelays() }
-
     /**
      * What to ask [inbox] for the wraps to [me]: the stored ones (1059) and the ephemeral ones (21059,
      * which carry disposable DMs), as two REQs. Never merge them: see [filterGiftWrapsToPubkey].
@@ -551,20 +717,10 @@ object DmCommands {
             inbox.flatMap { filterEphemeralWrapsToPubkey(it, me, since) },
         ).map { req -> req.groupBy({ it.relay }, { it.filter }) }
 
-    /** Sends [reqs] side by side and returns what all of them brought. */
-    private suspend fun drainAll(
-        ctx: Context,
-        reqs: List<Map<NormalizedRelayUrl, List<Filter>>>,
-        idleTimeoutMs: Long,
-    ): List<Pair<NormalizedRelayUrl, Event>> =
-        coroutineScope {
-            reqs.map { async { ctx.drain(it, idleTimeoutMs) } }.awaitAll().flatten()
-        }
-
     /**
      * Two modes:
      *
-     *  - **Upload mode** (`--file PATH --server URL`): generate a random
+     *  - **Upload mode** (`--file PATH [--server URL]`): generate a random
      *    AES-GCM cipher, encrypt the local file (its metadata stripped first, as the
      *    app's chat upload does, unless `--keep-metadata`), upload the ciphertext to
      *    the Blossom server, then publish a kind:15 referencing the returned URL. The
@@ -587,28 +743,79 @@ object DmCommands {
         val pow = (powFlag(args) as? PowFlag.Ok ?: return 2).bits
         val caption = args.flag("alt")
         val warning = args.flag("cw")
+        val unencrypted = args.bool("unencrypted")
+        val file = args.flag("file")?.let(::File)
         val recipientInput = args.positionalOrNull(0) ?: return Output.error("bad_args", USAGE_SEND_FILE)
-        val uploads = args.given("file")
-        val url = if (uploads) null else args.positionalOrNull(1) ?: return Output.error("bad_args", USAGE_SEND_FILE)
-        args.rejectUnknown("file", "server", FLAG_MIME_TYPE, "key", "nonce", "hash", "original-hash", "size", "dim", "blurhash", "thumbhash", "keep-metadata")
+        val url = if (file != null) null else args.positionalOrNull(1) ?: return Output.error("bad_args", USAGE_SEND_FILE)
+        val serverFlag = BlossomArgs.server(args)
+        args.rejectUnknown(FLAG_MIME_TYPE, "key", "nonce", "hash", "original-hash", "size", "dim", "blurhash", "thumbhash", "keep-metadata")
+        if (file != null && !file.isFile) return Output.error("bad_args", "file does not exist: ${file.absolutePath}")
+        if (unencrypted && file == null) return Output.error("bad_args", "--unencrypted goes with --file; send an existing link with `dm send`")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val recipients = parseRecipients(ctx, recipientInput) ?: return Output.error("bad_args", USAGE_SEND_FILE)
+            val recipients = parseRecipients(ctx, recipientInput)
+            val server =
+                if (file == null) {
+                    ""
+                } else {
+                    serverFlag ?: ctx.accountBlossomServers().firstOrNull()
+                        ?: return Output.error("no_server", "you have no media server list (kind 10063); pass --server URL")
+                }
+            val notes = roomCache(ctx, (recipients + ctx.signer.pubKey).distinct())
+            val sender = CliSender(ctx, NoteSupport.planner(ctx, notes, everywhere = false), strict, pow)
+            // Before the upload: a file nobody can be told about would stay on the server.
+            if (file != null) sender.refusal(recipients)?.let { return it }
+            if (unencrypted) return sendPlainFile(ctx, args, file!!, server, recipients, caption, warning, notes, sender)
 
             val (upload, summary) =
-                if (url == null) {
-                    uploadedFile(ctx, args) ?: return 1
+                if (file != null) {
+                    uploadedFile(ctx, args, file, server) ?: return 1
                 } else {
-                    referencedFile(url, args) ?: return 1
+                    referencedFile(url!!, args) ?: return 1
                 }
 
-            val notes = roomCache(ctx, (recipients + ctx.signer.pubKey).distinct())
             val template: EventTemplate<ChatMessageEncryptedFileHeaderEvent> =
                 dmFileTemplate(recipients.map { notes.user(it).toPTag() }, upload, caption, warning)
-            val sender = CliSender(ctx, NoteSupport.planner(ctx, notes, everywhere = false), strict, pow)
             return sender.run(summary) { Nip17DmSender(it).sendFile(template) }
         }
+    }
+
+    /**
+     * `--unencrypted`: what the app offers when a server refuses encrypted files. The plain file is
+     * uploaded and the message is its link with the file's `imeta` ([dmHiddenLinkTemplate]): the
+     * message is private, the file is not.
+     */
+    private suspend fun sendPlainFile(
+        ctx: Context,
+        args: Args,
+        file: File,
+        server: String,
+        recipients: List<HexKey>,
+        caption: String?,
+        warning: String?,
+        notes: OneShotNoteCache,
+        sender: CliSender,
+    ): Int {
+        val options = MediaUploads.Options(server, mirror = false, keepMetadata = args.bool("keep-metadata"), quality = null, mimeType = args.flag(FLAG_MIME_TYPE), fallback = false)
+        val uploaded = MediaUploads.upload(ctx, file, options, caption ?: "Uploading ${file.name}")
+        val url = uploaded.url
+        val meta = uploaded.header
+        val mimeType = uploaded.mimeType
+        val imeta =
+            IMetaTagBuilder(url)
+                .apply {
+                    hash(meta.hash)
+                    size(meta.size)
+                    mimeType(mimeType)
+                    meta.dim?.let { dims(it) }
+                    meta.blurHash?.let { blurhash(it.blurhash) }
+                    meta.thumbHash?.let { thumbhash(it.thumbhash) }
+                    caption?.let { alt(it) }
+                    warning?.let { sensitiveContent(it) }
+                }.build()
+        val template = dmHiddenLinkTemplate(recipients.map { notes.user(it).toPTag() }, url, listOf(imeta), warning)
+        return sender.run(mapOf("url" to url, "hash" to meta.hash, "size" to meta.size, "mime_type" to mimeType, "encrypted" to false, "metadata" to uploaded.metadata.code)) { Nip17DmSender(it).sendMessage(template) }
     }
 
     /**
@@ -620,18 +827,20 @@ object DmCommands {
     private suspend fun uploadedFile(
         ctx: Context,
         args: Args,
+        file: File,
+        server: String,
     ): Pair<DmFileUpload, Map<String, Any?>>? {
-        val file = File(args.requireFlag("file"))
-        if (!file.exists()) {
-            Output.error("bad_args", "file does not exist: ${file.absolutePath}")
-            return null
-        }
-        val server = BlossomArgs.requireServer(args)
         val cipher = AESGCM()
         // The apps' upload: ServerUploader through FileUploader (one token, the served file checked).
+        var outcome = MetadataOutcome.KEPT
         val uploaded =
             try {
-                FileUploader({ ctx.blossom }).uploadEncrypted(file, cipher, server, ctx.signer, stripExif = !args.bool("keep-metadata"))
+                MediaUploads.withStripped(file, args.bool("keep-metadata")) { cleaned ->
+                    MediaUploads.warn(cleaned, file.name)
+                    outcome = cleaned.outcome
+                    val uploader = FileUploader({ ctx.blossom }, readMetadata = { MediaMetadataReader.compute(it.readBytes(), cleaned.mimeType) })
+                    uploader.uploadEncrypted(cleaned.file, cipher, server, ctx.signer)
+                }
             } catch (e: UploadFailedException) {
                 Output.error("upload_failed", "Blossom server $server: ${e.message}")
                 return null
@@ -664,6 +873,7 @@ object DmCommands {
                 "encrypted_size" to uploaded.encryptedSize,
                 "original_hash" to uploaded.metadata.sha256,
                 "mime_type" to mimeType,
+                "metadata" to outcome.code,
             )
         return upload to summary
     }
@@ -717,358 +927,7 @@ object DmCommands {
     private const val FLAG_MIME_TYPE = "mime-type"
 
     private const val USAGE_SEND_FILE: String =
-        "dm send-file <recipient>[,<recipient>…] [--file PATH --server URL [--keep-metadata] | URL --key HEX --nonce HEX] " +
+        "dm send-file <recipient>[,<recipient>…] [--file PATH [--server URL] [--keep-metadata] [--unencrypted] | URL --key HEX --nonce HEX] " +
             "[--mime-type M] [--hash HEX] [--original-hash HEX] [--size N] [--dim WxH] [--blurhash S] [--thumbhash S] " +
             "[--alt TEXT] [--cw REASON] [--pow BITS] [--strict]"
-
-    private suspend fun list(
-        dataDir: DataDir,
-        rest: Array<String>,
-    ): Int {
-        val args = Args(rest)
-        // `--peer` wins over the optional positional USER when both are given.
-        val peerInput = args.flag("peer") ?: args.positionalOrNull(0)
-        val sinceFlag = args.sinceFlag()
-        val limit = args.intFlag("limit", 50, min = 0)
-        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
-        val withNip04 = args.bool("nip04")
-        args.rejectUnknown()
-
-        Context.open(dataDir).use { ctx ->
-            ctx.prepare()
-            val peerHex = peerInput?.let { ctx.requireUserHex(it) }
-
-            val inbox = inbox(ctx)
-            if (inbox.isEmpty()) return Output.error("no_inbox_relays", "configure relays or bootstrap defaults first")
-
-            val advanceCursor = peerInput == null && sinceFlag == null
-            val since = sinceFlag ?: ctx.state.giftWrapSince
-
-            val reqs = giftWrapReqs(inbox, ctx.signer.pubKey, since)
-            val raw = drainAll(ctx, reqs, idleTimeoutMs = timeoutSecs * 1000)
-            // The wraps this machine already holds count too: a deletion that arrived on an earlier
-            // run still removes the message it names.
-            val stored =
-                reqs
-                    .flatMap { it.values.flatten() }
-                    .distinct()
-                    .flatMap { ctx.store.query<Event>(it) }
-                    .map { null to it }
-
-            val messages = decryptDms(ctx, raw + stored, peerHex) + if (withNip04) nip04Dms(ctx, peerHex, sinceFlag, timeoutSecs) else emptyList()
-            val out =
-                messages
-                    .sortedBy { it.createdAt }
-                    .takeLast(limit)
-                    .map { it.toJson() }
-
-            if (advanceCursor) {
-                val maxSeen = messages.maxOfOrNull { it.createdAt }
-                if (maxSeen != null) ctx.state.giftWrapSince = maxSeen
-            }
-
-            Output.emit(
-                mapOf(
-                    "peer" to peerHex,
-                    "messages" to out,
-                ),
-            )
-            return 0
-        }
-    }
-
-    private suspend fun await(
-        dataDir: DataDir,
-        rest: Array<String>,
-    ): Int {
-        val args = Args(rest)
-        // `--peer` wins over the optional positional USER when both are given.
-        val peerInput =
-            args.flag("peer") ?: args.positionalOrNull(0)
-                ?: return Output.error("bad_args", "dm await [USER] --match TEXT (positional USER or --peer)")
-        val match = args.requireFlag("match")
-        val timeoutSecs = args.longFlag("timeout", 30, min = 0)
-        args.rejectUnknown()
-
-        Context.open(dataDir).use { ctx ->
-            ctx.prepare()
-            val peerHex = ctx.requireUserHex(peerInput)
-
-            val inbox =
-                ctx
-                    .inboxRelays()
-                    .ifEmpty { ctx.outboxRelays() }
-                    .ifEmpty { ctx.bootstrapRelays() }
-            if (inbox.isEmpty()) return Output.error("no_inbox_relays", "configure relays or bootstrap defaults first")
-
-            val deadline = System.currentTimeMillis() + timeoutSecs * 1000
-            var since = ctx.state.giftWrapSince
-
-            while (System.currentTimeMillis() < deadline) {
-                val raw = drainAll(ctx, giftWrapReqs(inbox, ctx.signer.pubKey, since), idleTimeoutMs = 3_000)
-                val messages = decryptDms(ctx, raw, peerHex)
-                // Match against the text body for kind:14 and against the URL
-                // for kind:15 — both are exposed as `searchText` so callers
-                // can grep for either with one --match flag.
-                val hit = messages.firstOrNull { match in it.searchText }
-                if (hit != null) {
-                    Output.emit(hit.toJson())
-                    return 0
-                }
-                val maxSeen = messages.maxOfOrNull { it.createdAt }
-                if (maxSeen != null && (since == null || maxSeen > since)) since = maxSeen
-                delay(2_000)
-            }
-            throw AwaitTimeout("no DM from $peerHex matching '$match' within ${timeoutSecs}s")
-        }
-    }
-
-    private sealed interface DecryptedDm {
-        val id: HexKey
-        val wrapId: HexKey
-        val from: HexKey
-        val to: List<HexKey>
-        val createdAt: Long
-        val relay: String
-        val searchText: String
-
-        fun toJson(): Map<String, Any?>
-    }
-
-    private data class TextDm(
-        override val id: HexKey,
-        override val wrapId: HexKey,
-        override val from: HexKey,
-        override val to: List<HexKey>,
-        val content: String,
-        val replyTo: List<HexKey>,
-        val subject: String?,
-        override val createdAt: Long,
-        override val relay: String,
-    ) : DecryptedDm {
-        override val searchText: String get() = content
-
-        override fun toJson(): Map<String, Any?> =
-            mapOf(
-                "type" to "text",
-                "event_id" to id,
-                "wrap_id" to wrapId,
-                "author" to from,
-                "to" to to,
-                "content" to content,
-                "reply_to" to replyTo,
-                "subject" to subject,
-                "created_at" to createdAt,
-                "relay" to relay,
-            )
-    }
-
-    /** A NIP-25 reaction that arrived inside a gift wrap (a rumor, not a public kind:7). */
-    private data class ReactionDm(
-        override val id: HexKey,
-        override val wrapId: HexKey,
-        override val from: HexKey,
-        override val to: List<HexKey>,
-        val content: String,
-        val target: List<HexKey>,
-        override val createdAt: Long,
-        override val relay: String,
-    ) : DecryptedDm {
-        override val searchText: String get() = content
-
-        override fun toJson(): Map<String, Any?> =
-            mapOf(
-                "type" to "reaction",
-                "event_id" to id,
-                "wrap_id" to wrapId,
-                "author" to from,
-                "to" to to,
-                "content" to content,
-                "target" to target,
-                "created_at" to createdAt,
-                "relay" to relay,
-            )
-    }
-
-    private data class FileDm(
-        override val id: HexKey,
-        override val wrapId: HexKey,
-        override val from: HexKey,
-        override val to: List<HexKey>,
-        val url: String,
-        val mimeType: String?,
-        val encryptionAlgo: String?,
-        val decryptionKey: String?,
-        val decryptionNonce: String?,
-        val hash: String?,
-        val originalHash: String?,
-        val size: Int?,
-        val dimensions: String?,
-        val blurhash: String?,
-        val replyTo: List<HexKey>,
-        override val createdAt: Long,
-        override val relay: String,
-    ) : DecryptedDm {
-        override val searchText: String get() = url
-
-        override fun toJson(): Map<String, Any?> {
-            val out =
-                mutableMapOf<String, Any?>(
-                    "type" to "file",
-                    "event_id" to id,
-                    "wrap_id" to wrapId,
-                    "author" to from,
-                    "to" to to,
-                    "url" to url,
-                    "created_at" to createdAt,
-                    "relay" to relay,
-                )
-            if (mimeType != null) out["mime_type"] = mimeType
-            if (encryptionAlgo != null) out["encryption_algorithm"] = encryptionAlgo
-            if (decryptionKey != null) out["decryption_key"] = decryptionKey
-            if (decryptionNonce != null) out["decryption_nonce"] = decryptionNonce
-            if (hash != null) out["hash"] = hash
-            if (originalHash != null) out["original_hash"] = originalHash
-            if (size != null) out["size"] = size
-            if (dimensions != null) out["dim"] = dimensions
-            if (blurhash != null) out["blurhash"] = blurhash
-            out["reply_to"] = replyTo
-            return out
-        }
-    }
-
-    /** A legacy NIP-04 DM (kind:4), decrypted. */
-    private data class Nip04Dm(
-        override val id: HexKey,
-        override val from: HexKey,
-        override val to: List<HexKey>,
-        val content: String,
-        val replyTo: HexKey?,
-        override val createdAt: Long,
-        override val relay: String,
-    ) : DecryptedDm {
-        override val wrapId: HexKey get() = id
-        override val searchText: String get() = content
-
-        override fun toJson(): Map<String, Any?> =
-            mapOf(
-                "type" to "nip04",
-                "event_id" to id,
-                "author" to from,
-                "to" to to,
-                "content" to content,
-                "reply_to" to listOfNotNull(replyTo),
-                "created_at" to createdAt,
-                "relay" to relay,
-            )
-    }
-
-    /**
-     * Legacy NIP-04 DMs: those sent to us, from our NIP-65 inbox, and ours, from our outbox, read
-     * the way the app's NIP-04 chat reads them (each side's own relays), with [peerHex] narrowing
-     * both to one conversation.
-     */
-    private suspend fun nip04Dms(
-        ctx: Context,
-        peerHex: HexKey?,
-        since: Long?,
-        timeoutSecs: Long,
-    ): List<DecryptedDm> {
-        val me = ctx.signer.pubKey
-        val toMe = Filter(kinds = listOf(EncryptedDmEvent.KIND), authors = peerHex?.let { listOf(it) }, tags = mapOf("p" to listOf(me)), since = since, limit = 500)
-        val fromMe = Filter(kinds = listOf(EncryptedDmEvent.KIND), authors = listOf(me), tags = peerHex?.let { mapOf("p" to listOf(it)) }, since = since, limit = 500)
-        val requests = ctx.nip65ReadRelays().associateWith { listOf(toMe) } + ctx.outboxRelays().associateWith { listOf(fromMe) }
-        val relayOf = HashMap<HexKey, String>()
-        ctx.drain(requests, idleTimeoutMs = timeoutSecs * 1000).forEach { (relay, event) -> relayOf.putIfAbsent(event.id, relay.url) }
-        val events = (ctx.store.query<Event>(toMe) + ctx.store.query<Event>(fromMe)).filterIsInstance<EncryptedDmEvent>().distinctBy { it.id }
-        return visibleDmRumors(events).filterIsInstance<EncryptedDmEvent>().mapNotNull { dm ->
-            val text = runCatchingCancellable { dm.decryptContent(ctx.signer) }.getOrNull() ?: return@mapNotNull null
-            Nip04Dm(dm.id, dm.pubKey, listOfNotNull(dm.recipientPubKey()), text, dm.replyTo(), dm.createdAt, relayOf[dm.id].orEmpty())
-        }
-    }
-
-    /**
-     * Opens every gift wrap in [raw] and keeps the DMs the app's chat would still show
-     * ([visibleDmRumors]): a gift-wrapped kind:5 removes what its author deleted, and expired
-     * messages are gone.
-     */
-    private suspend fun decryptDms(
-        ctx: Context,
-        raw: List<Pair<NormalizedRelayUrl?, Event>>,
-        peerHex: HexKey?,
-    ): List<DecryptedDm> {
-        val opened = LinkedHashMap<HexKey, Pair<GiftWrapEvent, String>>()
-        val rumors = mutableListOf<Event>()
-        for ((relay, event) in raw) {
-            if (event !is GiftWrapEvent) continue
-            // Quartz's Rumor.mergeWith forces the inner event's pubkey to the
-            // seal author's, so the NIP-17 §7 step-3 impersonation check is
-            // already enforced upstream — no need to redo it here.
-            val inner = event.unwrapAndUnsealOrNull(ctx.signer) ?: continue
-            if (inner.id in opened) continue
-            opened[inner.id] = event to relay?.url.orEmpty()
-            rumors.add(inner)
-        }
-        val out = mutableListOf<DecryptedDm>()
-        for (inner in visibleDmRumors(rumors)) {
-            val (wrap, relay) = opened[inner.id] ?: continue
-            if (inner is ReactionEvent) {
-                // A reaction rumor p-tags only the reacted-to author; the wrap reached us, so we're in it.
-                if (peerHex != null && peerHex != inner.pubKey && peerHex !in inner.originalAuthor()) continue
-                out.add(ReactionDm(inner.id, wrap.id, inner.pubKey, inner.originalAuthor(), inner.content, inner.originalPost(), inner.createdAt, relay))
-                continue
-            }
-            if (inner !is BaseDMGroupEvent) continue
-            if (peerHex != null && peerHex !in inner.groupMembers()) continue
-            out.add(toDecrypted(inner, wrap.id, relay) ?: continue)
-        }
-        return out
-    }
-
-    private fun toDecrypted(
-        inner: BaseDMGroupEvent,
-        wrapId: HexKey,
-        relayUrl: String,
-    ): DecryptedDm? =
-        when (inner) {
-            is ChatMessageEvent -> {
-                TextDm(
-                    id = inner.id,
-                    wrapId = wrapId,
-                    from = inner.pubKey,
-                    to = inner.recipientsPubKey(),
-                    content = inner.content,
-                    replyTo = inner.replyTo(),
-                    subject = inner.tags.subject(),
-                    createdAt = inner.createdAt,
-                    relay = relayUrl,
-                )
-            }
-
-            is ChatMessageEncryptedFileHeaderEvent -> {
-                FileDm(
-                    id = inner.id,
-                    wrapId = wrapId,
-                    from = inner.pubKey,
-                    to = inner.recipientsPubKey(),
-                    url = inner.url(),
-                    mimeType = inner.mimeType(),
-                    encryptionAlgo = inner.algo(),
-                    decryptionKey = inner.key()?.toHexKey(),
-                    decryptionNonce = inner.nonce()?.toHexKey(),
-                    hash = inner.hash(),
-                    originalHash = inner.originalHash(),
-                    size = inner.size(),
-                    dimensions = inner.dimensions()?.let { "${it.width}x${it.height}" },
-                    blurhash = inner.blurhash(),
-                    replyTo = inner.replyTo(),
-                    createdAt = inner.createdAt,
-                    relay = relayUrl,
-                )
-            }
-
-            else -> {
-                null
-            }
-        }
 }

@@ -316,14 +316,24 @@ open class BlossomClient(
     override suspend fun has(
         hash: HexKey,
         serverBaseUrl: String,
-    ): Boolean =
+    ): Boolean = presence(hash, serverBaseUrl) == BlobPresence.HELD
+
+    override suspend fun presence(
+        hash: HexKey,
+        serverBaseUrl: String,
+    ): BlobPresence =
         try {
-            probe(hash, serverBaseUrl).isSuccessful
+            val answer = probe(hash, serverBaseUrl)
+            when {
+                answer.isSuccessful -> BlobPresence.HELD
+                answer.status == 404 || answer.status == 410 -> BlobPresence.MISSING
+                else -> BlobPresence.UNKNOWN
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "HEAD $hash on $serverBaseUrl failed", e)
-            false
+            BlobPresence.UNREACHABLE
         }
 
     /** [has] with what the server said; a server that can't be reached throws. [authHeader] is a `t=get` token. */
@@ -376,7 +386,13 @@ open class BlossomClient(
      * This does NOT verify the blob's hash: a Blossom server is untrusted, so content-addressed
      * verification is the caller's (see [hashServed], quartz `StaticSiteResolver.verify`).
      */
-    open suspend fun download(url: String): ByteArray? = http.execute(HttpRequest.get(url)) { if (it.isSuccessful) it.bytes() else null }
+    open suspend fun download(url: String): ByteArray? = download(url, null)
+
+    /** [download] with a BUD-01 `t=get` token, for a server that asks who reads. */
+    suspend fun download(
+        url: String,
+        authHeader: String?,
+    ): ByteArray? = http.execute(HttpRequest.get(url, auth(authHeader))) { if (it.isSuccessful) it.bytes() else null }
 
     /**
      * The hash and size of what [url] serves, hashed as it streams so a long video is never held

@@ -21,16 +21,20 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.InputReader
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.forEachInput
+import com.vitorpamplona.amethyst.commons.service.upload.BlossomAuth
+import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomDownload
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomHashMismatchException
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomSaveException
 import com.vitorpamplona.amethyst.commons.service.upload.ServedBlob
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServerUrl
+import com.vitorpamplona.quartz.nipB7Blossom.BlossomUri
 import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.io.IOException
@@ -38,7 +42,7 @@ import java.io.IOException
 /**
  * `blossom download URL|HASH…`: streams each blob to where it goes, hashed on the way, so its size
  * doesn't matter. A name that is a hash is a promise about the bytes: when they hash to something else
- * nothing is saved.
+ * nothing is saved. A hash or a `blossom:` URI is looked for on several servers, until one has it.
  */
 internal object BlossomDownloadCommand {
     private const val STDOUT = "-"
@@ -67,12 +71,31 @@ internal object BlossomDownloadCommand {
         val savedTo: String?,
     )
 
+    /** The target of one input, and whether bytes went where they can't be taken back: stdout, a pipe. */
+    private class Sink(
+        val target: Target,
+    ) {
+        var wrote = false
+
+        fun writing(write: () -> Unit) {
+            wrote = true
+            write()
+        }
+    }
+
+    private class Options(
+        val servers: List<String>,
+        val author: String?,
+        /** Sign the first request, not only one a server refused. */
+        val sign: Boolean,
+    )
+
     suspend fun run(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val server = BlossomArgs.server(args)
+        val options = Options(BlossomArgs.servers(args), args.flag("author"), args.bool("auth"))
         val out = args.flag("out")
         val outDir = args.flag("out-dir")?.let(::File)
         val count = args.positionalCount
@@ -94,9 +117,11 @@ internal object BlossomDownloadCommand {
         if (outDir != null && !outDir.isDirectory && !outDir.mkdirs()) return Output.error("bad_args", "--out-dir: could not create $outDir")
 
         // Public reads: they run without an account, and sign only when a server insists.
-        Context.openOrAnonymous(dataDir).use { ctx ->
+        val open = if (options.sign) Context.open(dataDir) else Context.openOrAnonymous(dataDir)
+        open.use { ctx ->
+            if (options.sign) ctx.prepare()
             var index = 0
-            return forEachInput(inputs) { input -> download(ctx, input, server, targets?.get(index++) ?: outDir?.let(Target::Directory) ?: Target.Nowhere) }
+            return forEachInput(inputs) { input -> download(ctx, input, options, targets?.get(index++) ?: outDir?.let(Target::Directory) ?: Target.Nowhere) }
         }
     }
 
@@ -114,49 +139,126 @@ internal object BlossomDownloadCommand {
         return null
     }
 
+    /** A blob to get: [urls] are tried in order, and [hash] is what the bytes must be, when it is known. */
+    private class Wanted(
+        val urls: List<String>,
+        val hash: String?,
+        val extension: String,
+        val client: BlossomClient,
+    )
+
+    /**
+     * Where [input] is looked for: at its own URL; else, for a hash or a `blossom:` URI, on `--server`,
+     * the servers and people the URI names, and the kind:10063 list of `--author` (without either, the
+     * account's own). A server that someone else names can't lead to this machine or its network.
+     */
+    private suspend fun locate(
+        ctx: Context,
+        input: String,
+        options: Options,
+    ): Wanted {
+        if (BlossomArgs.isUrl(input)) return Wanted(listOf(input), BlossomArgs.promisedHash(input), BlossomArgs.extensionIn(input), ctx.blossom)
+        val uri = if (input.startsWith("blossom:", ignoreCase = true)) BlossomUri.parse(input) ?: throw BadArgs("not a blossom: URI: '${input.take(80)}'") else null
+        val hash = uri?.sha256?.lowercase() ?: BlossomArgs.requireHash(input)
+        // `bin` is what a URI says when it doesn't know.
+        val extension = BlossomArgs.extensionIn(if (uri == null) input else "$hash.${uri.extension}").takeIf { uri == null || it != "bin" }.orEmpty()
+
+        val strangers = SiteLocator.usable(uri?.servers.orEmpty().map { if ("://" in it) it else "https://$it" }, options.servers)
+        var holders = options.servers + strangers
+        var own = emptyList<String>()
+        if (holders.isEmpty() || options.author != null) {
+            val authors = (listOfNotNull(options.author?.let { ctx.requireUserHex(it) }) + uri?.authors.orEmpty()).distinct()
+            val whose = authors.ifEmpty { if (ctx.anonymous) emptyList() else listOf(ctx.identity.pubKeyHex) }
+            for (author in whose) {
+                val listed = BlossomServersCommands.serverList(ctx, author, StaticSiteManifests.relaysFor(ctx, author))?.servers().orEmpty()
+                if (author == ctx.identity.pubKeyHex) own = listed
+                holders = holders + SiteLocator.usable(listed, options.servers + own)
+            }
+        }
+        return Wanted(holders.distinct().map { BlossomServerUrl.blob(it, hash, extension) }, hash, extension, ctx.siteBlossom(options.servers + own))
+    }
+
     private suspend fun download(
         ctx: Context,
         input: String,
-        server: String?,
+        options: Options,
         target: Target,
     ): Int {
-        val isUrl = BlossomArgs.isUrl(input)
-        if (!isUrl && server == null) return Output.error("bad_args", "'${input.take(80)}' is not an http(s) URL; to download by hash, add --server URL")
-        val extension = BlossomArgs.extensionIn(input)
-        val hash = if (isUrl) BlossomArgs.promisedHash(input) else BlossomArgs.requireHash(input)
-        val url = if (isUrl) input else BlossomServerUrl.blob(server!!, hash!!, extension)
+        val wanted = locate(ctx, input, options)
+        val hash = wanted.hash
+        if (wanted.urls.isEmpty()) return Output.error("no_servers", "nowhere to look for $hash: add --server URL or --author USER", mapOf("sha256" to hash))
 
-        val transfer =
-            try {
-                var savedTo: String? = null
-                val ask: suspend (String?) -> BlossomDownload = { auth -> transfer(ctx, url, auth, hash, extension, target).also { savedTo = it.savedTo }.answer }
-                // Only a blob's own URL is worth a signature: there is a hash to scope it to.
-                val answer = if (hash != null) ctx.askSigned(hash, url, ask) else ask(null)
-                Transfer(answer, savedTo)
-            } catch (e: BlossomHashMismatchException) {
-                return Output.error("hash_mismatch", e.message, mapOf("url" to url, "expected" to e.expected, "sha256" to e.actual))
-            } catch (e: BlossomSaveException) {
-                return writeFailed((target as? Target.Path)?.asTyped ?: outDirOf(target), e.cause ?: e)
-            } catch (e: IOException) {
-                if (Output.isClosed) throw e
-                return blossomError(e, url)
-            }
+        val tried = mutableListOf<Failure>()
+        for (url in wanted.urls) {
+            val sink = Sink(target)
+            var savedTo: String? = null
+            val failure =
+                try {
+                    val ask: suspend (String?) -> BlossomDownload = { auth -> transfer(wanted, url, auth, sink).also { savedTo = it.savedTo }.answer }
+                    val answer =
+                        when {
+                            options.sign -> ask(BlossomAuth.createGetAuth(hash, "Get ${hash ?: url}", ctx.signer, servers = listOf(url)))
 
-        val blob = transfer.answer.blob
-        if (blob == null) {
-            val answer = transfer.answer
-            val fields = mapOf("url" to url) + answer.fields()
-            if (answer.status == 404) return Output.error("not_found", "server returned no blob for $url", fields)
-            return Output.error("http_error", "HTTP ${answer.status} for $url" + (answer.reason?.let { ": $it" } ?: ""), fields)
+                            // Only a blob's own URL is worth a signature nobody asked for: there is a hash to scope it to.
+                            hash != null -> ctx.askSigned(hash, url, ask)
+
+                            else -> ask(null)
+                        }
+                    val blob = answer.blob
+                    if (blob != null) return done(url, blob, hash, savedTo, target)
+                    Failure(url, if (answer.status == 404) "not found" else "HTTP ${answer.status}") { refused(url, answer) }
+                } catch (e: BlossomHashMismatchException) {
+                    Failure(url, "served other bytes (${e.actual})", forged = true) { Output.error("hash_mismatch", e.message, mapOf("url" to url, "expected" to e.expected, "sha256" to e.actual)) }
+                } catch (e: BlossomSaveException) {
+                    return writeFailed((target as? Target.Path)?.asTyped ?: outDirOf(target), e.cause ?: e)
+                } catch (e: IOException) {
+                    if (Output.isClosed) throw e
+                    Failure(url, e.message ?: "unreachable") { blossomError(e, url) }
+                }
+            tried += failure
+            // What was written through can't be taken back: another server's bytes would only follow it.
+            if (wanted.urls.size == 1 || sink.wrote) return failure.report()
         }
+        return Output.error(
+            if (tried.any { it.forged }) "hash_mismatch" else "not_found",
+            "no server returned the blob: ${tried.joinToString("; ") { "${it.url}: ${it.error}" }}",
+            mapOf("sha256" to hash, "tried" to tried.map { mapOf("url" to it.url, "error" to it.error) }),
+        )
+    }
 
+    /** Why [url] did not give the blob; [report] is the error when it was the only one asked. */
+    private class Failure(
+        val url: String,
+        val error: String,
+        val forged: Boolean = false,
+        val report: () -> Int,
+    )
+
+    private fun refused(
+        url: String,
+        answer: BlossomDownload,
+    ): Int {
+        val fields = mapOf("url" to url) + answer.fields()
+        if (answer.status == 404) return Output.error("not_found", "server returned no blob for $url", fields)
+        return Output.error("http_error", "HTTP ${answer.status} for $url" + (answer.reason?.let { ": $it" } ?: ""), fields)
+    }
+
+    private fun done(
+        url: String,
+        blob: ServedBlob,
+        hash: String?,
+        savedTo: String?,
+        target: Target,
+    ): Int {
         val result =
             mapOf(
                 "url" to url,
                 "size_bytes" to blob.size,
                 "sha256" to blob.sha256,
+                // False when the address names no hash to check the bytes against.
+                "verified" to (hash != null),
                 "type" to blob.contentType,
-                "saved_to" to transfer.savedTo,
+                "saved_to" to savedTo,
             ) + if (target == Target.Nowhere) mapOf("note" to "the bytes were not saved: add --out FILE, --out - or --out-dir DIR") else emptyMap()
         // `--out -`: stdout is the blob.
         if (target == Target.Stdout) Output.aside(result) else Output.emit(result)
@@ -164,27 +266,27 @@ internal object BlossomDownloadCommand {
     }
 
     private suspend fun transfer(
-        ctx: Context,
+        wanted: Wanted,
         url: String,
         auth: String?,
-        hash: String?,
-        extension: String,
-        target: Target,
-    ): Transfer =
-        when (target) {
+        sink: Sink,
+    ): Transfer {
+        val hash = wanted.hash
+        val blossom = wanted.client
+        return when (val target = sink.target) {
             Target.Nowhere -> {
-                Transfer(checked(url, hash, ctx.blossom.stream(url, auth)), null)
+                Transfer(checked(url, hash, blossom.stream(url, auth)), null)
             }
 
             Target.Stdout -> {
-                Transfer(checked(url, hash, ctx.blossom.stream(url, auth) { buffer, count -> Output.bytes(buffer, count) }), STDOUT)
+                Transfer(checked(url, hash, blossom.stream(url, auth) { buffer, count -> sink.writing { Output.bytes(buffer, count) } }), STDOUT)
             }
 
             is Target.Directory -> {
                 var name = ""
                 val answer =
-                    ctx.blossom.downloadInto(url, target.dir.toOkioPath(), auth, hash) { blob ->
-                        (blob.sha256 + if (extension.isEmpty()) "" else ".$extension").also { name = it }
+                    blossom.downloadInto(url, target.dir.toOkioPath(), auth, hash) { blob ->
+                        (blob.sha256 + if (wanted.extension.isEmpty()) "" else ".${wanted.extension}").also { name = it }
                     }
                 Transfer(answer, File(target.dir, name).path.takeIf { answer.blob != null })
             }
@@ -195,14 +297,15 @@ internal object BlossomDownloadCommand {
                     if (file.exists() && !file.isFile) {
                         // /dev/null, /dev/stdout, a named pipe: written to, never replaced.
                         saving(file) { file.outputStream() }.use { out ->
-                            checked(url, hash, ctx.blossom.stream(url, auth) { buffer, count -> saving(file) { out.write(buffer, 0, count) } })
+                            checked(url, hash, blossom.stream(url, auth) { buffer, count -> sink.writing { saving(file) { out.write(buffer, 0, count) } } })
                         }
                     } else {
-                        ctx.blossom.downloadInto(url, file.parentFile.toOkioPath(), auth, hash) { file.name }
+                        blossom.downloadInto(url, file.parentFile.toOkioPath(), auth, hash) { file.name }
                     }
                 Transfer(answer, target.asTyped.takeIf { answer.blob != null })
             }
         }
+    }
 
     private fun outDirOf(target: Target): String? = (target as? Target.Directory)?.dir?.path
 

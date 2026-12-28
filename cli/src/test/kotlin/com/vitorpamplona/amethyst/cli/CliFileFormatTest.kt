@@ -87,6 +87,11 @@ class CliFileFormatTest {
         assertEquals("""{"giftWrapSince":null,"groupSince":{}}""", CliJson.files.encodeToString(RunState()))
         assertEquals(RunState(5, mutableMapOf("g1" to 7L)), CliJson.files.decodeFromString<RunState>("""{"giftWrapSince":5,"groupSince":{"g1":7}}"""))
         assertEquals(RunState(), CliJson.files.decodeFromString<RunState>("""{"giftWrapSince":null,"groupSince":{}}"""))
+
+        // The direct messages' own cursors: absent until a relay served them, so older files read back.
+        val dms = RunState(5, mutableMapOf(), mutableMapOf("wss://a" to 9L))
+        assertEquals("""{"giftWrapSince":5,"groupSince":{},"dmSince":{"wss://a":9}}""", CliJson.files.encodeToString(dms))
+        assertEquals(dms, CliJson.files.decodeFromString<RunState>("""{"giftWrapSince":5,"groupSince":{},"dmSince":{"wss://a":9}}"""))
     }
 
     @Test
@@ -103,12 +108,16 @@ class CliFileFormatTest {
         assertEquals(value, CliJson.files.decodeFromString<List<StoredCommunity>>(jackson))
         // A file written before amy kept a channel key's extras still reads.
         assertEquals(value, CliJson.files.decodeFromString<List<StoredCommunity>>(jackson.replace(""","extras":{}""", "")))
+        // Who a reserved channel key was addressed to: written only while a rotation is unfinished.
+        val unfinished = community.copy(pendingChannelKeeps = mapOf("ch:4:pc" to setOf("aa", "bb")))
+        assertEquals(unfinished, CliJson.files.decodeFromString<StoredCommunity>(CliJson.files.encodeToString(unfinished)))
         // The older keys a channel rekey retired ride in extras.priors and come back as written.
         val withPriors = """{"channelId":"ch","key":"k","epoch":3,"name":"","extras":{"priors":[{"key":"k1","epoch":2,"retired_at":5}]}}"""
         assertEquals(withPriors, CliJson.files.encodeToString(CliJson.files.decodeFromString<StoredPrivateChannel>(withPriors)))
 
         assertEquals("""{"declined":["a","b"]}""", CliJson.files.encodeToString(StoredInviteInbox(listOf("a", "b"))))
         assertEquals(StoredInviteInbox(listOf("a", "b")), CliJson.files.decodeFromString<StoredInviteInbox>("""{"declined":["a","b"]}"""))
+        assertEquals("""{"declined":["a"],"blocked":["c"]}""", CliJson.files.encodeToString(StoredInviteInbox(listOf("a"), listOf("c"))))
     }
 
     @Test

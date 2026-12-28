@@ -20,14 +20,17 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.Aliases
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.BadArgs
+import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Identity
 import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.PendingLogin
 import com.vitorpamplona.amethyst.cli.Stdin
+import com.vitorpamplona.amethyst.cli.secrets.IdentitySecret
 import com.vitorpamplona.amethyst.cli.secrets.KeyPassword
 import com.vitorpamplona.amethyst.cli.secrets.TerminalPrompt
 import com.vitorpamplona.amethyst.cli.secrets.readSecretFile
@@ -70,6 +73,11 @@ object LoginCommand {
         |  login name@domain [--read-only] [--timeout SECS]
         |                                through the NIP-46 signer the domain advertises,
         |                                else (or with --read-only) the address's npub
+        |  login - [--password -]        read the key (then the password) from stdin, one per line,
+        |                                so neither shows in `ps` or the shell history
+        |  login KEY --replace           change how this account signs: give a read-only account its
+        |                                key or signer, or move the key with --secret-backend.
+        |                                The KEY must be the same user's
         |  login bunker://PUBKEY?relay=…&secret=…      sign through a remote NIP-46 bunker
         |  login --nostrconnect [--relay URL[,URL…]]   client-initiated: print a nostrconnect://
         |    [--name N] [--perms P] [--timeout SECS]    offer, wait for a signer, persist it
@@ -88,7 +96,7 @@ object LoginCommand {
         }
         // NIP-46 NostrConnect (client-initiated) login: no key positional —
         // amy mints a transport key, prints an offer, and waits for a signer.
-        val args = Args(rest, sensitive = true)
+        val args = Args(rest, sensitive = true, booleanFlags = setOf("prompt"))
         if (args.bool("nostrconnect")) {
             return NostrConnect.login(dataDir, args)
         }
@@ -102,10 +110,8 @@ object LoginCommand {
         val prompted = args.bool("prompt")
         val sources = listOf(keyFile != null, fromStdin, prompted).count { it }
         if (sources > 1) return Output.error("bad_args", "pass one of --key-file PATH, --key-stdin or --prompt")
-        val argument = if (sources == 0) args.firstPositionals(1, "login <nsec|ncryptsec|mnemonic|npub|nprofile|hex|nip05|bunker://|--key-file PATH|--key-stdin|--prompt|--nostrconnect>").first() else null
-        if (dataDir.identityExists()) {
-            return Output.error("exists", "identity already exists at ${dataDir.identityFile}; choose another name with --account, or `amy logoff` first")
-        }
+        val argument = if (sources == 0) args.firstPositionals(1, "login <nsec|ncryptsec|mnemonic|npub|nprofile|hex|nip05|bunker://|-|--key-file PATH|--key-stdin|--prompt|--nostrconnect>").first() else null
+        requireRoom(dataDir, args.bool("replace"))?.let { return it }
 
         // --password/--pw/--private are read branch-dependently inside
         // resolveIdentity, so whitelist them up front.
@@ -115,7 +121,7 @@ object LoginCommand {
         args.rejectUnknown("password", "pw", "private")
         val key =
             when {
-                argument != null -> argument
+                argument != null -> SecretInput.read(argument, "the key")
                 keyFile != null -> readSecretFile(keyFile, "--key-file")
                 fromStdin -> Stdin.readTextInsteadOf("key").ifBlank { throw BadArgs("--key-stdin read nothing") }
                 else -> TerminalPrompt.secret("Key: ") ?: throw BadArgs("--prompt needs a terminal to ask on: use --key-file or --key-stdin")
@@ -141,15 +147,14 @@ object LoginCommand {
 
         if (clientKey?.explicit == true) throw BadArgs("--connect-as is the key amy shows a remote signer: it needs a bunker:// address, --nostrconnect, or an address with a signer")
         val identity =
-            resolveIdentity(Bech32Transcription.normalize(key), args)
+            resolveIdentity(address, args)
                 ?: return Output.error(
                     "bad_key",
                     // Never echoed: it may be a mistyped secret.
-                    "could not parse the key as any supported identifier",
+                    "could not read the key given as any supported identifier",
                 )
 
-        dataDir.saveIdentity(identity)
-        PendingLogin.discard(dataDir)
+        save(dataDir, identity)
 
         Output.emit(
             mapOf(
@@ -164,16 +169,60 @@ object LoginCommand {
         return 0
     }
 
+    /** The `exists` error when this account already has an identity and `--replace` was not given. */
+    internal fun requireRoom(
+        dataDir: DataDir,
+        replace: Boolean,
+    ): Int? {
+        if (replace || !dataDir.identityExists()) return null
+        return Output.error(
+            "exists",
+            "identity already exists at ${dataDir.identityFile}; use another --account, or --replace to change how this account signs",
+        )
+    }
+
+    /**
+     * Saves [account], over the identity the account already has when it is the same user: a
+     * read-only account gains its key or signer, a bunker moves, a key changes backend
+     * (`--secret-backend`). As in the app's session store, a login that can do less never
+     * replaces a held private key. [storedKey] is the client key of a remote signer when it was
+     * stored before the signer was asked.
+     */
+    internal fun save(
+        dataDir: DataDir,
+        account: Identity,
+        storedKey: IdentitySecret? = null,
+    ) {
+        val old = dataDir.loadIdentityFileOrNull()
+        if (old != null) {
+            if (old.pubKeyHex != account.pubKeyHex) {
+                throw CliFailure("different_account", "account '${dataDir.accountName}' is ${old.npub}, not ${account.npub}; use another --account")
+            }
+            val signer = StatusReport.classifySigner(old, fileExists = true)
+            if (signer.kind == "local" && account.privKeyHex == null) {
+                throw CliFailure("exists", "account '${dataDir.accountName}' holds its private key, which this login would drop; `key export` and `logoff` first")
+            }
+            if (signer.canSign && !account.canSign) {
+                throw CliFailure("exists", "account '${dataDir.accountName}' can sign, and this login could only read")
+            }
+        }
+        dataDir.saveIdentity(account, storedKey)
+        // The key left behind in a backend this account no longer uses (the keychain).
+        old?.secret?.let { if (it != dataDir.loadIdentityFileOrNull()?.secret) dataDir.deleteSecret(it) }
+        PendingLogin.discard(dataDir, keep = storedKey)
+        Aliases.setSelf(dataDir, account.npub)
+    }
+
     private suspend fun resolveIdentity(
         key: String,
         args: Args,
     ): Identity? {
         // Read both spellings eagerly so passing both doesn't trip rejectUnknown().
         val pwAlias = args.flag("pw")
-        val typedPassword = args.flag("password") ?: pwAlias
+        val typedPassword = (args.flag("password") ?: pwAlias)?.let { SecretInput.read(it, "the password") }
         val bareHexIsPrivateKey = args.bool("private")
         if (!bareHexIsPrivateKey && key.length == 64 && SecretKeyText.isHex(key)) {
-            System.err.println("warning: read the hex key as a public key, so this account can only read; if it is a private key, log off and log in again with --private")
+            System.err.println("warning: read the hex key as a public key, so this account can only read; if it is a private key, log in again with --private --replace")
         }
         // The app's parser, with amy's one difference: a bare 64-hex string is a pubkey (read-only)
         // unless --private says it is a private key.

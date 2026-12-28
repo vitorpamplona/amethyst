@@ -404,6 +404,7 @@ import com.vitorpamplona.quartz.nip51Lists.favoriteAlgoFeedsList.FavoriteAlgoFee
 import com.vitorpamplona.quartz.nip51Lists.favoriteFollowSetsList.FavoriteFollowSetsListEvent
 import com.vitorpamplona.quartz.nip51Lists.followSet.FollowSetEvent
 import com.vitorpamplona.quartz.nip51Lists.geohashList.GeohashListEvent
+import com.vitorpamplona.quartz.nip51Lists.gitRepositoryList.GitRepositoryListEvent
 import com.vitorpamplona.quartz.nip51Lists.interestList.InterestListEvent
 import com.vitorpamplona.quartz.nip51Lists.interestSet.InterestSetEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
@@ -1225,6 +1226,12 @@ open class EventCache :
     fun getOrCreateChatroomList(key: HexKey): ChatroomList = chatroomList.getOrCreate(key) { ChatroomList(key) }
 
     fun getOrCreatePublicChatChannel(key: HexKey): PublicChatChannel = publicChatChannels.getOrCreate(key) { PublicChatChannel(key) }
+
+    override fun privateGitRelaysOf(repository: Address): Set<NormalizedRelayUrl>? =
+        when (repository.kind) {
+            GitRepositoryEvent.KIND, GitRepositoryStateEvent.KIND -> getGitRepositoryIfExists(repository.dTag)?.privateRelaysOf(repository.pubKeyHex)
+            else -> null
+        }
 
     fun getGitRepositoryIfExists(identifier: String): GitRepository? = gitRepositories.get(identifier)
 
@@ -4883,6 +4890,9 @@ open class EventCache :
                 // CiStatusIndex reads it for the PR / patch CI badge; not linked into any thread.
                 is CiWorkflowProgressEvent,
                 is UserGraspListEvent,
+                // The repositories a user follows (kind 10018). Unlisted, the follow button read an empty
+                // list every time, so each follow replaced the ones before it.
+                is GitRepositoryListEvent,
                 is AppCatalogRelayListEvent,
                 is SlashCommandEvent,
                 is InstalledSlashCommandsEvent,

@@ -948,7 +948,7 @@
     <string name="media_compression_quality_medium">நடுத்தரம்</string>
     <string name="media_compression_quality_high">அதிகம்</string>
     <string name="media_compression_quality_uncompressed">சுருக்கப்படாதது</string>
-    <string name="metadata_strip_failed_body">இந்த கோப்பு வடிவம் மெட்டாடேட்டா நீக்கத்தை ஆதரிக்காது. இடம் மற்றும் சாதன தகவல் போன்ற தனிப்பட்ட தகவல்கள் சேர்க்கப்படலாம். எப்படியும் பதிவேற்றவா?</string>
+    <string name="metadata_strip_failed_body">இடம் மற்றும் சாதன தகவல் போன்ற தனிப்பட்ட தகவல்கள் சேர்க்கப்படலாம். எப்படியும் பதிவேற்றவா?</string>
     <string name="metadata_strip_failed_upload">எப்படியும் பதிவேற்றவும்</string>
     <string name="edit_draft">வரைவை திருத்தவும்</string>
     <string name="login_with_qr_code">QR கோட் மூலம் உள்நுழையவும்</string>
@@ -5091,6 +5091,10 @@
     <string name="nip46_signer_rotate_confirm_title">புதிய முகவரியை உருவாக்கவா?</string>
     <string name="nip46_signer_rotate_confirm_message">இது புதிய bunker முகவரியை உருவாக்கி, தற்போது இணைக்கப்பட்டுள்ள எல்லாச் செயலிகளையும் துண்டிக்கும். பழைய முகவரி உள்ள எவரும் — எரித அனுப்புநர்கள் உட்பட — இனி உங்களை அணுக முடியாது. புதிய குறியீட்டை ஸ்கேன் செய்து உங்கள் சொந்தச் செயலிகளை மீண்டும் இணைக்கவும்.</string>
     <string name="nip46_signer_rotate_confirm_button">உருவாக்கு</string>
+    <string name="nip46_signer_new_secret">புதிய இணைப்பு ரகசியம்</string>
+    <string name="nip46_signer_new_secret_confirm_title">புதிய இணைப்பு ரகசியத்தை உருவாக்கவா?</string>
+    <string name="nip46_signer_new_secret_confirm_message">இங்கே காட்டப்படும் இணைப்பும் குறியீடும் மாறும். இணைந்துள்ள செயலிகள் இணைந்தே இருக்கும். எந்தச் செயலியும் இன்னும் பயன்படுத்தாத பழைய இணைப்பின் நகல் இயங்காது, நீங்கள் மறந்த செயலி அதைக் கொண்டு திரும்ப முடியாது. எல்லாச் செயலிகளையும் துண்டிக்க “%1$s” ஐப் பயன்படுத்தவும்.</string>
+    <string name="nip46_signer_new_secret_done">புதிய இணைப்பு ரகசியம் உருவாக்கப்பட்டது</string>
     <string name="nip46_signer_cancel">ரத்துசெய்</string>
     <string name="nip46_signer_connect_label">செயலியை இணை</string>
     <string name="nip46_signer_connect_hint">nostrconnect:// இணைப்பை ஒட்டவும்</string>

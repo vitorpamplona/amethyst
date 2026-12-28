@@ -21,21 +21,30 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
+import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.model.cache.EventCache
+import com.vitorpamplona.amethyst.commons.nip34Git.GitPrivateRepositoryAuth
 import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
+import com.vitorpamplona.amethyst.commons.nip34Git.repository.repositoryRelays
 import com.vitorpamplona.amethyst.commons.nip34Git.state.GitCurrentState
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.FetchAllResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
+import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpAuth
+import com.vitorpamplona.quartz.nip34Git.git.GitHttpClient
+import com.vitorpamplona.quartz.nip34Git.git.OkHttpGitTransport
 import com.vitorpamplona.quartz.nip34Git.gitThreadRootId
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
@@ -43,8 +52,10 @@ import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryMembership
+import com.vitorpamplona.quartz.nip34Git.review.GitReviewEvent
 import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusEvent
+import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
 
 /**
  * Shared, protocol-free glue for the `amy git` (NIP-34) sub-verbs — event-id
@@ -53,6 +64,9 @@ import com.vitorpamplona.quartz.nip34Git.status.GitStatusEvent
  * object only parses CLI input and shapes the `--json` result maps.
  */
 object GitSupport {
+    /** How far a comment is followed up to the item it is about. */
+    private const val MAX_PARENTS = 4
+
     /** Decode a `note1…` / `nevent1…` / 64-hex event reference to its raw event id. */
     fun resolveEventId(input: String): String? = RawEventSupport.eventIdOrNull(input)
 
@@ -64,6 +78,7 @@ object GitSupport {
      * relays only on a store miss. Used to resolve the patch / PR / issue a
      * status, comment, or thread view targets: an event looked up by id never changes.
      * [hints] and [author]'s own relays are asked too, unless `--relay` says where to look.
+     * The id of a note this account got in private is never asked for.
      */
     suspend fun fetchEvent(
         ctx: Context,
@@ -77,6 +92,7 @@ object GitSupport {
             .query<Event>(filter)
             .firstOrNull()
             ?.let { return it }
+        PrivateNotes.refuseToAsk(ctx, idHex)
         ctx.drain(relaysToAsk(ctx, args, hints, author).associateWith { listOf(filter) })
         return ctx.store.query<Event>(filter).firstOrNull()
     }
@@ -109,18 +125,34 @@ object GitSupport {
             else -> null
         }
 
+    /** The event whose thread [event] is in, whichever client wrote it (nak names a comment's root by id only). */
+    private fun parentIdOf(event: Event): String? =
+        when (event) {
+            is CommentEvent -> event.rootEventIds().lastOrNull() ?: event.replyEventIds().firstOrNull()
+            is GitReviewEvent -> event.reviewedEventId()
+            is LabelEvent -> event.labeledEvents().firstOrNull()
+            else -> event.gitThreadRootId()
+        }
+
     /**
      * The issue, patch or pull request whose discussion [event] is part of: itself, the item a
-     * status or update is about, or the root of a comment, whichever client wrote it (nak names the
-     * root by id only). Null when [event] belongs to none, or its item can't be found.
+     * status, update, review or label is about, or the root of a comment. Null when [event] belongs
+     * to none, or its item can't be found.
      */
     suspend fun itemOf(
         ctx: Context,
         event: Event,
         args: Args,
+        hints: Set<NormalizedRelayUrl> = emptySet(),
     ): Event? {
-        val root = if (event is CommentEvent) event.rootEventIds().lastOrNull() else event.gitThreadRootId()
-        return if (root == null || root == event.id) event.takeIf { root != null } else fetchEvent(ctx, root, args)
+        var current = event
+        repeat(MAX_PARENTS) {
+            val parent = parentIdOf(current)
+            if (parent == null || parent == current.id) return current.takeIf { parent != null }
+            current = fetchEvent(ctx, parent, args, hints) ?: return null
+            if (current.kind in GitAuthority.ITEM_KINDS) return current
+        }
+        return null
     }
 
     /**
@@ -131,49 +163,115 @@ object GitSupport {
         ctx: Context,
         event: Event,
         args: Args,
+        hints: Set<NormalizedRelayUrl> = emptySet(),
     ): RepoLocator? {
         val named =
             repositoryOf(event)
                 ?: (event as? CommentEvent)?.rootAddress()?.firstOrNull { it.kind == GitRepositoryEvent.KIND }?.let { ATag(it.kind, it.pubKeyHex, it.dTag, null) }
-                ?: itemOf(ctx, event, args)?.takeIf { it.id != event.id }?.let(::repositoryOf)
-        return named?.let { RepoLocator(Address(it.kind, it.pubKeyHex, it.dTag), setOfNotNull(it.relay)) }
+                ?: itemOf(ctx, event, args, hints)?.takeIf { it.id != event.id }?.let(::repositoryOf)
+        return named?.let { RepoLocator(Address(it.kind, it.pubKeyHex, it.dTag), hints + setOfNotNull(it.relay)) }
     }
 
-    /** [load] for the repository [event] belongs to, or null when it names none. */
+    /** [load] for the repository [event] belongs to, or null when it names none. [hints] is where the event was said to be. */
     suspend fun repositoryFor(
         ctx: Context,
         event: Event,
         args: Args,
-    ): LoadedRepository? = locatorOf(ctx, event, args)?.let { load(ctx, it, args) }
+        hints: Set<NormalizedRelayUrl> = emptySet(),
+    ): LoadedRepository? = locatorOf(ctx, event, args, hints)?.let { load(ctx, it, args) }
 
     /**
-     * Where to deliver a collaboration event: the repo announcement's advertised
-     * `relays` (the NIP-34 monitored set), else the explicit `--relay` flag, else
-     * the account outbox. [repo] is the fetched announcement, or null when it
-     * couldn't be resolved.
+     * Where to deliver a collaboration event about something in [repo]: the explicit `--relay` flag,
+     * else the repository's own relays (the NIP-34 monitored set, or its GRASP servers'), else the
+     * account outbox. [repo] is null for an item that names no repository; then [hints], where the
+     * item was said to be, come before the outbox.
+     *
+     * A private repository's events (GRASP-08) never fall back to the outbox: with nowhere of its own
+     * to go, the command fails before anything is sent. One whose announcement wasn't found may be
+     * private, so its events go only where it was said to be.
      */
     suspend fun deliveryTargets(
         ctx: Context,
-        repo: GitRepositoryEvent?,
+        repo: LoadedRepository?,
         args: Args,
+        hints: Set<NormalizedRelayUrl> = emptySet(),
     ): Set<NormalizedRelayUrl> {
         val flag = RawEventSupport.relayFlag(args)
         if (flag.isNotEmpty()) return flag
-        val advertised =
-            repo
-                ?.relays()
-                ?.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }
-                ?.toSet()
-                .orEmpty()
+        val lead = repo?.lead
+        val advertised = lead?.repositoryRelays().orEmpty()
         if (advertised.isNotEmpty()) return advertised
-        // Falling back to the account outbox: the repo couldn't be resolved or
-        // advertises no relays, so a maintainer watching only the repo's NIP-34
+        if (repo != null && repo.isPrivate) throw CliFailure("no_relays", "the private repository ${repo.address.dTag} names no relay of its own; pass --relay")
+        if (lead == null) {
+            val said = hints + repo?.hints.orEmpty()
+            if (said.isNotEmpty()) return said
+            if (repo != null) throw CliFailure("not_found", "the announcement of ${repo.address.toValue()} was not found, so it may be private: pass --relay to say where to send this")
+        }
+        // Falling back to the account outbox: the item names no repository, or the
+        // repository advertises no relays, so a maintainer watching only its NIP-34
         // relays may never see this event. Say so instead of reporting silent success.
         Output.warn(
             "[git] no repository relays known — delivering to your outbox. " +
                 "A maintainer watching only the repo's relays may not see this; pass --relay to target them.",
         )
         return ctx.outboxRelays()
+    }
+
+    /**
+     * Where the deletion of the user's own event in [repo] goes: where the event went, and for a
+     * public repository the outbox too, since the app sends copies there.
+     */
+    suspend fun deletionTargets(
+        ctx: Context,
+        repo: LoadedRepository?,
+        args: Args,
+        hints: Set<NormalizedRelayUrl> = emptySet(),
+    ): Set<NormalizedRelayUrl> {
+        val targets = deliveryTargets(ctx, repo, args, hints)
+        return if (repo?.lead != null && !repo.isPrivate && RawEventSupport.relayFlag(args).isEmpty()) targets + ctx.outboxRelays() else targets
+    }
+
+    /** Signs [template], sends it to [targets] and emits [fields] with its id, kind and acks. */
+    suspend fun <T : Event> send(
+        ctx: Context,
+        template: EventTemplate<T>,
+        targets: Set<NormalizedRelayUrl>,
+        fields: Map<String, Any?>,
+    ): Int {
+        val signed = ctx.signer.sign(template)
+        val ack = ctx.publish(signed, targets)
+        RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
+        Output.emit(mapOf("event_id" to signed.id, "kind" to signed.kind) + fields + RawEventSupport.ackFields(ack))
+        return 0
+    }
+
+    /** Every `--imeta 'URL k=v'` (or `A|B`): the attachments of a text that is read later; check them with [requireLinked]. */
+    fun imetas(args: Args): List<IMetaTag> = args.flagAll("imeta").flatMap { it.split('|') }.map(NotePostFlags::parseImeta)
+
+    /** Fails on an attachment [text] doesn't link: no client would show it. */
+    fun requireLinked(
+        imetas: List<IMetaTag>,
+        text: String,
+    ) = imetas.forEach { if (it.url !in text) throw BadArgs("--imeta ${it.url} is not linked in the text") }
+
+    /**
+     * Where a repository's own announcement goes. A public one: its relays, `--relay` and, without
+     * that flag, the outbox its owner's followers read. A private one (GRASP-08): its own relays
+     * alone, or `no_relays` when it names none.
+     */
+    suspend fun announcementTargets(
+        ctx: Context,
+        tags: TagArray,
+        args: Args,
+    ): Set<NormalizedRelayUrl> {
+        val draft = GitRepositoryEvent("", ctx.identity.pubKeyHex, 0, tags, "", "")
+        val own = draft.repositoryRelays()
+        if (draft.isPrivate()) {
+            if (own.isEmpty()) throw CliFailure("no_relays", "a private repository's announcement goes only to its own relays: give it one with --relay or --grasp")
+            return own
+        }
+        val flag = RawEventSupport.relayFlag(args)
+        return own + flag.ifEmpty { ctx.outboxRelays() }
     }
 
     /** A repository as its maintainers see it: every announcement under the identifier, who counts, where it lives and its signed states. */
@@ -197,6 +295,10 @@ object GitSupport {
         val seen: List<Pair<NormalizedRelayUrl, Event>>,
         /** The relays that answered, with or without an event. */
         val answered: Set<NormalizedRelayUrl>,
+        /** Every confirmed maintainer's state that is known, when the states were asked for. */
+        val states: List<GitRepositoryStateEvent>,
+        /** Where whoever named the repository said it is. */
+        val hints: Set<NormalizedRelayUrl>,
     ) {
         /** What a relay returned just now, not what was merely stored. */
         val served: List<Event> get() = seen.map { it.second }.distinctBy { it.id }
@@ -258,20 +360,20 @@ object GitSupport {
             }
 
         val flag = RawEventSupport.relayFlag(args)
-        val cached = announcements()[address.pubKeyHex]?.takeIf { flag.isEmpty() }?.relaysNorm().orEmpty()
+        val cached = announcements()[address.pubKeyHex]?.takeIf { flag.isEmpty() }?.repositoryRelays().orEmpty()
         val asked = relaysToAsk(ctx, args, locator.hints, address.pubKeyHex) + cached
         val first = ask(asked.associateWith { listOf(leadFilter, sameNameFilter) })
         var served = first.anyRelayServed
         var byAuthor = announcements()
 
-        val named = membershipOf(byAuthor)?.confirmedAnnouncements.orEmpty().flatMapTo(LinkedHashSet()) { it.relaysNorm() } - asked
+        val named = membershipOf(byAuthor)?.confirmedAnnouncements.orEmpty().flatMapTo(LinkedHashSet()) { it.repositoryRelays() } - asked
         if (named.isNotEmpty()) {
             served = ask(named.associateWith { listOf(leadFilter, sameNameFilter) }).anyRelayServed || served
             byAuthor = announcements()
         }
         val lead = byAuthor[address.pubKeyHex]
         val membership = membershipOf(byAuthor)
-        val ownRelays = membership?.confirmedAnnouncements.orEmpty().flatMapTo(LinkedHashSet()) { it.relaysNorm() }
+        val ownRelays = membership?.confirmedAnnouncements.orEmpty().flatMapTo(LinkedHashSet()) { it.repositoryRelays() }
         val relays = asked + ownRelays
         val stale = lead != null && !served
         if (stale) Output.warn("[git] no relay answered for ${address.toValue()}: using the copy stored here, which may be old")
@@ -280,9 +382,10 @@ object GitSupport {
         val more = listOfNotNull(stateFilter.takeIf { withStates }) + extraFilters
         val result = if (more.isEmpty()) null else ask(relays.associateWith { more }, stateIdleMs)
         val statesAnswered = result?.answered().orEmpty()
+        val states = if (withStates && stateFilter != null) ctx.store.query<GitRepositoryStateEvent>(stateFilter) else emptyList()
         val state =
             if (withStates && stateFilter != null) {
-                GitCurrentState.of(statesIn(seen, stateFilter), ctx.store.query<GitRepositoryStateEvent>(stateFilter), ownRelays, statesAnswered)
+                GitCurrentState.of(statesIn(seen, stateFilter), states, ownRelays, statesAnswered)
             } else {
                 GitCurrentState.NOT_ASKED
             }
@@ -299,6 +402,8 @@ object GitSupport {
             stale = stale,
             seen = seen,
             answered = answered,
+            states = states,
+            hints = locator.hints,
         )
     }
 
@@ -334,6 +439,27 @@ object GitSupport {
             "${whyNotCurrent(state)}, and a state signed now could undo what was signed since: $remedy, or pass --allow-stale to build on what is known",
             mapOf("silent_relays" to state.silentRelays.map { it.url }, "newest_known_state" to state.signed?.event?.id),
         )
+    }
+
+    /**
+     * A git client for the repositories [announcements] describe: requests to a private one carry
+     * this account's signed authorization, by the app's rule for which URLs may ask for it
+     * ([GitPrivateRepositoryAuth]); every other server learns nothing about who asks.
+     */
+    fun gitClient(
+        ctx: Context,
+        announcements: Collection<GitRepositoryEvent>,
+    ): GitHttpClient = GitHttpClient(OkHttpGitTransport { ctx.okhttp }, gitAuth(ctx, announcements))
+
+    fun gitAuth(
+        ctx: Context,
+        announcements: Collection<GitRepositoryEvent>,
+    ): GitHttpAuth? {
+        val private = announcements.filter { it.isPrivate() }
+        if (private.isEmpty() || ctx.anonymous) return null
+        val known = EventCache()
+        private.forEach { known.justConsume(it, null, true) }
+        return GitPrivateRepositoryAuth(ctx.signer, known)
     }
 
     /**

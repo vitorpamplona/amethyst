@@ -188,7 +188,7 @@ object GitProposeCommands {
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val pr = ref.fetch(ctx, args) as? GitPullRequestEvent ?: return@use Output.error("not_found", "no pull request (kind 1618) for ${ref.text}")
-            val locator = GitSupport.locatorOf(ctx, pr, args) ?: return@use Output.error("bad_args", "${ref.text} names no repository")
+            val locator = GitSupport.locatorOf(ctx, pr, args, ref.hints) ?: return@use Output.error("bad_args", "${ref.text} names no repository")
             val (target, proposals) = targetOf(ctx, locator, args)
             val branch = branchFlag ?: pr.branchName() ?: return@use Output.error("bad_args", "--branch: the PR names none")
             val branches = runCatching { proposals.branches(source) }.getOrElse { return@use Output.error("push_failed", "cannot read $source: ${it.message}") }
@@ -198,23 +198,25 @@ object GitProposeCommands {
     }
 
     /**
-     * `amy git edit REPO --path P (--file LOCAL | --text T) --message M [--branch B]`: a commit
-     * that sets one file on the branch's tip (the default branch when none), opened as a PR.
+     * `amy git edit REPO --path P (--file LOCAL | --text T | --delete) --message M [--branch B]`: a
+     * commit that sets or deletes one file on the branch's tip (the default branch when none), opened as a PR.
      */
     suspend fun edit(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
+        val args = Args(rest, booleanFlags = setOf("delete"))
         val repoArg = GitRepoArg.of(args)
         val path = args.flag("path")?.split('/')?.filter { it.isNotEmpty() } ?: return Output.error("bad_args", "--path <file in the repository>")
         if (!GitProposals.isSafePath(path)) return Output.error("bad_args", "--path must name a file in the repository, not .git or ..")
         val file = args.flag("file")?.let { File(it) }
         if (file != null && !file.isFile) return Output.error("bad_args", "--file $file is not a readable file")
-        val bytes =
-            file?.readBytes()
-                ?: args.flag("text")?.encodeToByteArray()
-                ?: return Output.error("bad_args", "--file <local file> or --text <content>")
+        val text = args.flag("text")
+        val delete = args.bool("delete")
+        if (listOf(file != null, text != null, delete).count { it } != 1) return Output.error("bad_args", "git edit takes one of --file <local file>, --text <content> or --delete")
+        val bytes = if (delete) null else file?.readBytes() ?: text?.encodeToByteArray()
+        val subject = args.flag("subject")
+        val description = args.flag("description").orEmpty()
         val message = args.flag("message") ?: return Output.error("bad_args", "--message <commit message>")
         val branchFlag = args.flag("branch")
         RawEventSupport.rejectUnknown(args)
@@ -224,7 +226,7 @@ object GitProposeCommands {
             val branch = branchFlag ?: target.defaultBranch ?: return@use Output.error("bad_args", "--branch: the repository signs no default branch")
             val parent = target.signedState?.commitFor(branch) ?: return@use Output.error("not_found", "the maintainers sign no tip for $branch")
             val clones = target.targets.grasp.map { it.cloneUrl } + target.targets.others
-            emit(proposing { proposals.proposeEdit(target, clones, branch, parent, mapOf(path to bytes), message, "") }, mapOf("parent" to parent))
+            emit(proposing { proposals.proposeEdit(target, clones, branch, parent, mapOf(path to bytes), message, description, subject) }, mapOf("parent" to parent))
         }
     }
 }

@@ -20,11 +20,14 @@
  */
 package com.vitorpamplona.amethyst.cli
 
+import com.vitorpamplona.amethyst.cli.stores.GroupStateLock
+import com.vitorpamplona.amethyst.commons.cordn.CordnBackupFiles
 import com.vitorpamplona.amethyst.commons.cordn.CordnStorageLayout
 import com.vitorpamplona.amethyst.commons.cordn.FileBackedCordnScopeFactory
 import com.vitorpamplona.amethyst.commons.cordn.FileCordnCoordinatorStore
 import com.vitorpamplona.amethyst.commons.cordn.FileCordnHandoffStore
 import com.vitorpamplona.amethyst.commons.cordn.coordinatorRelayPool
+import com.vitorpamplona.cordn.appGroupRef.CordnGroupRef
 import com.vitorpamplona.cordn.client.CoordinatorConfig
 import com.vitorpamplona.cordn.client.CordnBlobCipher
 import com.vitorpamplona.cordn.client.CordnCoordinatorRegistry
@@ -35,10 +38,15 @@ import com.vitorpamplona.cordn.client.KeyedCordnBlobCipher
 import com.vitorpamplona.cordn.client.remove
 import com.vitorpamplona.cordn.client.upsert
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.isValid
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import okio.Path
 import okio.Path.Companion.toOkioPath
+import java.io.File
 
 /**
  * cordn wiring for the CLI, split out of [Context] the way [CashuContext] is
@@ -70,6 +78,24 @@ class CordnContext(
     private val ctx: Context,
 ) {
     private val accountPubKey: HexKey get() = ctx.identity.pubKeyHex
+
+    /**
+     * Keeps other amy processes out of this account's cordn state, `<account>/cordn.lock`, from the
+     * first cordn call of a run until it ends: every cordn verb reads the state, changes it and exits.
+     * `cordn watch` makes a run of each of its slices.
+     */
+    private val lock =
+        GroupStateLock(File(ctx.dataDir.root, "cordn.lock")) {
+            listOf(CordnStorageLayout.accountDirectoryFor(migrationRoot, accountPubKey).toFile())
+        }
+
+    init {
+        // Like `Context.marmot`: read as a property, once per run.
+        runBlocking(Dispatchers.IO) { lock.acquire() }
+    }
+
+    /** Lets the next command at the cordn state; called when the run ends. */
+    fun release() = lock.release()
 
     private val cipher: CordnBlobCipher by lazy { KeyedCordnBlobCipher(blobKey()) }
 
@@ -161,7 +187,7 @@ class CordnContext(
      * and a one-shot `--coordinator … --relay …` are the same code path.
      */
     suspend fun resolve(args: Args): CoordinatorConfig {
-        val requested = args.flag("coordinator")
+        val requested = coordinatorFlag(args)
         val relays = relayFlag(args)
         val known = coordinators()
 
@@ -194,6 +220,45 @@ class CordnContext(
         // remembered, and the relays given now are the current ones.
         return (remembered ?: CoordinatorConfig(pubKey = requested, relays = relays)).copy(relays = relays)
     }
+
+    /** `--coordinator`, as hex, npub or nprofile; null when it was not given. */
+    fun coordinatorFlag(args: Args): HexKey? = args.flag("coordinator")?.let { coordinatorKey(it) }
+
+    /** A coordinator's pubkey in hex, from hex, npub or nprofile. */
+    fun coordinatorKey(input: String): HexKey =
+        decodePublicKeyAsHexOrNull(input.trim())?.takeIf { it.isValid() }
+            ?: throw CordnArgException("not a coordinator public key (hex, npub or nprofile): $input")
+
+    /**
+     * The coordinator a `cordn1…` [ref] names, which is the only one its `gid` means anything to.
+     *
+     * A remembered one keeps its label and its relays, with the ref's added. Null when the ref
+     * names no coordinator, which the spec allows: then the caller has to say. A ref that names
+     * one this home does not know and gives no relay for it cannot be reached.
+     */
+    suspend fun fromRef(ref: CordnGroupRef): CoordinatorConfig? {
+        val pubKey = ref.coordinatorPubKey ?: return null
+        val offered = CoordinatorConfig.from(ref)
+        val known = coordinators().firstOrNull { it.pubKey == pubKey }
+        return when {
+            known != null -> known.copy(relays = (known.relays + offered?.relays.orEmpty()).distinct())
+            offered != null -> offered
+            else -> throw CordnArgException("the reference names coordinator $pubKey but no relay to reach it; add --coordinator $pubKey --relay URL")
+        }
+    }
+
+    /**
+     * Forgets [coordinatorPubKey] and deletes everything stored for it: the groups, their messages
+     * and the KeyPackage private halves. Returns whether it was remembered.
+     */
+    suspend fun purge(coordinatorPubKey: HexKey): Boolean {
+        val known = forget(coordinatorPubKey)
+        CordnBackupFiles.purge(migrationRoot, accountPubKey, coordinatorPubKey)
+        return known
+    }
+
+    /** Whether anything is stored for [coordinatorPubKey]; `forget` keeps it, `purge` does not. */
+    fun hasStateFor(coordinatorPubKey: HexKey): Boolean = CordnStorageLayout.directoryFor(migrationRoot, accountPubKey, coordinatorPubKey).toFile().exists()
 
     /** `--relay URL[,URL…]`; repeated or comma-separated. */
     fun relayFlag(args: Args): List<NormalizedRelayUrl> =

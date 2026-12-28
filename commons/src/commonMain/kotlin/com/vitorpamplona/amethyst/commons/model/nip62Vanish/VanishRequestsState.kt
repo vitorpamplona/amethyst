@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchFirst
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
@@ -105,29 +104,17 @@ class VanishRequestsState(
         }
 
         try {
-            val foundEvent =
+            val status =
                 withContext(Dispatchers.IO) {
-                    client.taggedAs(SubPurpose.RELAY_INFO, "Vanish compliance check").fetchFirst(
+                    VanishActions.compliance(
+                        client = client.taggedAs(SubPurpose.RELAY_INFO, "Vanish compliance check"),
+                        author = item.event.pubKey,
+                        before = item.event.createdAt,
                         relay = relay,
-                        filter =
-                            Filter(
-                                authors = listOf(item.event.pubKey),
-                                until = item.event.createdAt - 1,
-                                limit = 1,
-                            ),
                     )
                 }
 
-            item.complianceResults.update {
-                it + (
-                    relay to
-                        if (foundEvent != null) {
-                            ComplianceStatus.NON_COMPLIANT
-                        } else {
-                            ComplianceStatus.COMPLIANT
-                        }
-                )
-            }
+            item.complianceResults.update { it + (relay to status) }
         } catch (e: Exception) {
             // A cancelled check has no result. Reporting ERROR would show the relay as
             // having answered badly when it was never asked.
