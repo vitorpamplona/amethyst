@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.commands.graperank.GrapeRankCrawl
 import com.vitorpamplona.amethyst.cli.commands.graperank.GrapeRankOperator
 import com.vitorpamplona.amethyst.cli.commands.graperank.GrapeRankPublish
@@ -133,8 +134,7 @@ object GrapeRankCommand {
         // handle --help explicitly before the fall-through.
         when (tail.firstOrNull()) {
             "--help", "-h", "help" -> {
-                System.err.println(USAGE)
-                0
+                Output.help(USAGE)
             }
 
             "register" -> {
@@ -162,7 +162,7 @@ object GrapeRankCommand {
             }
 
             "status" -> {
-                GrapeRankOperator.status(dataDir)
+                GrapeRankOperator.status(dataDir, tail.drop(1).toTypedArray())
             }
 
             // The relay census outgrew graperank (it feeds the shared NIP-66

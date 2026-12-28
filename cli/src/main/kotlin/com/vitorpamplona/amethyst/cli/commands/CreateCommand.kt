@@ -65,8 +65,7 @@ object CreateCommand {
         rest: Array<String>,
     ): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
         if (dataDir.identityExists()) {
             return Output.error("exists", "identity already exists at ${dataDir.identityFile}")

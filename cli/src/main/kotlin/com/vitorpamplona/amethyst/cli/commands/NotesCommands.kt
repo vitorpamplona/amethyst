@@ -36,7 +36,8 @@ object NotesCommands {
     val USAGE: String =
         """
         |Notes (NIP-10 kind:1) and interactions:
-        |  notes post TEXT [--relay URL]               publish a kind:1 short text note
+        |  notes post [TEXT] [--relay URL]             publish a kind:1 short text note
+        |                                              (no TEXT: stdin; `-` too, or --file PATH)
         |             [--pow BITS [--pow-timeout SECS]] mine a NIP-13 proof of work first
         |                                              (exit 124 on timeout, nothing published)
         |                                              (--relay accepts comma-separated extras)
@@ -48,10 +49,20 @@ object NotesCommands {
         |  notes show EVENT [--raw]                    render one event (any kind): author, body
         |                                              spans, reply/root, mentions, media, details
         |  notes thread EVENT [--limit N]              the whole conversation EVENT is in, depth-first
-        |  notes reply EVENT TEXT                      reply: NIP-10 kind:1 to a kind:1, else (and
+        |             [--relay URL]                    (--relay looks there too)
+        |  notes reply EVENT [TEXT]                    reply: NIP-10 kind:1 to a kind:1, else (and
         |                                              to top-level Amethyst posts, like the app)
         |                                              a NIP-22 kind:1111 comment
-        |  notes quote EVENT [TEXT]                    NIP-18 quote post (kind:1 + q tag)
+        |  notes quote EVENT [TEXT]                    NIP-18 quote post (kind:1 + q tag); TEXT may
+        |                                              be `-` or --file PATH, but is never awaited
+        |
+        |  post, reply and quote print the signed event with its nevent, and take
+        |    --dry-run            sign and show the event and the relays it would go to; send nothing
+        |    --mention USER[,…]   notify these people too
+        |    --tag NAME=VALUE     an extra tag (repeatable; more values after `;`; `--tag -`: protected)
+        |  post and reply take --edit, to write in ${'$'}VISUAL or ${'$'}EDITOR; reply takes --as comment|reply
+        |    (what you wrote is kept in a file, and named, whenever it is not posted)
+        |
         |  notes react EVENT [--content +|-|EMOJI]     NIP-25 reaction (default +, a like)
         |  notes repost EVENT                          NIP-18 repost (kind:6, or kind:16 for non-notes)
         |  notes delete EVENT…                         NIP-09 deletion of your own events (= amy delete)

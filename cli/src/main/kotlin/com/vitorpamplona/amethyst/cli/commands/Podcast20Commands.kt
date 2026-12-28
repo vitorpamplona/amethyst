@@ -21,10 +21,14 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.podcasts.PodcastDirectory
+import com.vitorpamplona.amethyst.commons.podcasts.PodcastPerson
 import com.vitorpamplona.amethyst.commons.podcasts.PodcastTemplates
+import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.JsonMapper
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -68,7 +72,8 @@ object Podcast20Commands {
         |      [--d ID] [--type MIME] [--length BYTES] [--season N] [--pubdate RFC2822]
         |      [--relay URL[,URL…]]
         |  podcast20 list [USER] [--limit N]            list a creator's metadata + episodes + trailers
-        |      [--relay URL[,URL…]]
+        |      [--relay URL[,URL…]]                     (N of each), from the creator's own relays;
+        |      [--also-relay URL[,URL…]] [--timeout S]  --relay reads only there, --also-relay there too
         """.trimMargin()
 
     suspend fun dispatch(
@@ -108,18 +113,18 @@ object Podcast20Commands {
                 email = args.flag("email"),
                 image = args.flag("image"),
                 language = args.flag("language"),
-                categories = listFlag(args, "categories"),
+                categories = args.listFlag("categories"),
                 explicit = args.bool("explicit"),
                 website = args.flag("website"),
                 copyright = args.flag("copyright"),
-                funding = listFlag(args, "funding"),
+                funding = args.urlListFlag("funding"),
                 locked = args.bool("locked"),
                 type = args.flag("type"),
                 complete = args.bool("complete"),
                 guid = args.flag("guid"),
                 value = value,
             )
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -161,15 +166,14 @@ object Podcast20Commands {
     ): Int {
         val args = Args(rest)
         val title = args.flag("title") ?: return Output.error("bad_args", "podcast20 episode requires --title")
-        val audioUrls = listFlag(args, "audio")
+        val audioUrls = args.urlListFlag("audio")
         if (audioUrls.isEmpty()) return Output.error("bad_args", "podcast20 episode requires --audio URL[,URL…]")
         val value =
             valueFlag(args).getOrElse {
                 return Output.error("bad_args", "podcast20 episode --value-json is not valid JSON")
             }
 
-        val identifierAlias = args.flag("identifier")
-        val dTagFlag = args.flag("d") ?: identifierAlias
+        val dTagFlag = args.flagOf("d", "identifier")
         val draft =
             PodcastTemplates.EpisodeDraft(
                 title = title,
@@ -177,19 +181,21 @@ object Podcast20Commands {
                 audioType = args.flag("audio-type"),
                 description = args.flag("description"),
                 image = args.flag("image"),
-                durationInSeconds = args.flag("duration")?.toLongOrNull(),
+                durationInSeconds = args.longFlagOrNull("duration", min = 0),
                 videoUrl = args.flag("video"),
                 videoType = args.flag("video-type"),
-                episodeNumber = args.flag("episode")?.toIntOrNull(),
-                season = args.flag("season")?.toIntOrNull(),
+                episodeNumber = args.intFlagOrNull("episode", min = 0),
+                season = args.intFlagOrNull("season", min = 0),
                 transcriptUrl = args.flag("transcript"),
                 chaptersUrl = args.flag("chapters"),
                 value = value,
-                topics = listFlag(args, "topic"),
+                topics = args.listFlag("topic"),
                 markdown = args.flag("content"),
                 dTag = dTagFlag,
                 pubdate = args.flag("pubdate"),
             )
+
+        RawEventSupport.rejectUnknown(args)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -197,7 +203,6 @@ object Podcast20Commands {
             val existing = dTagFlag?.let { latest<Podcasting20EpisodeEvent>(ctx, args, Podcasting20EpisodeEvent.KIND, it) }
             val template = PodcastTemplates.episode(draft, existing)
             val dTag = template.tags.first { it[0] == "d" }[1]
-            args.rejectUnknown("relay")
             val signed = ctx.signer.sign(template)
             val ack = ctx.publish(signed, RawEventSupport.publishTargets(ctx, args))
             RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
@@ -222,22 +227,21 @@ object Podcast20Commands {
         val args = Args(rest)
         val title = args.flag("title") ?: return Output.error("bad_args", "podcast20 trailer requires --title")
         val url = args.flag("url") ?: return Output.error("bad_args", "podcast20 trailer requires --url")
-        val identifierAlias = args.flag("identifier")
         val template =
             PodcastTemplates.trailer(
                 title = title,
                 url = url,
                 mimeType = args.flag("type"),
-                lengthInBytes = args.flag("length")?.toLongOrNull(),
-                season = args.flag("season")?.toIntOrNull(),
-                dTag = args.flag("d") ?: identifierAlias,
+                lengthInBytes = args.longFlagOrNull("length", min = 0),
+                season = args.intFlagOrNull("season", min = 0),
+                dTag = args.flagOf("d", "identifier"),
                 pubdate = args.flag("pubdate"),
             )
         val dTag = template.tags.first { it[0] == "d" }[1]
+        RawEventSupport.rejectUnknown(args)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            args.rejectUnknown("relay")
             val signed = ctx.signer.sign(template)
             val ack = ctx.publish(signed, RawEventSupport.publishTargets(ctx, args))
             RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
@@ -259,27 +263,38 @@ object Podcast20Commands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val limit = args.intFlag("limit", 50)
-        args.rejectUnknown("relay")
+        val limit = args.intFlag("limit", 50, min = 0)
+        val user = args.positionalOrNull(0)
+        val only = RawEventSupport.relayFlag(args)
+        val also = RawEventSupport.relayFlag(args, "also-relay")
+        if (only.isNotEmpty() && also.isNotEmpty()) throw BadArgs("give --relay (read only there) or --also-relay (read there too), not both")
+        val timeoutMs = args.timeoutMs(8)
+        args.rejectUnknown()
         // Read-only: runs anonymously when there is no account (pass a USER to
         // list someone else's episodes).
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val author = args.positionalOrNull(0)?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
-            val relays = RawEventSupport.queryTargets(ctx, args)
-            val received =
-                ctx.drain(
-                    relays.associateWith {
-                        listOf(
-                            Filter(
-                                kinds = listOf(Podcasting20EpisodeEvent.KIND, Podcasting20TrailerEvent.KIND, AppSpecificDataEvent.KIND),
-                                authors = listOf(author),
-                                limit = limit,
-                            ),
-                        )
-                    },
+            if (user == null && ctx.anonymous) throw BadArgs("whose podcast? give a USER (there is no account here)")
+            val person = user?.let { UserHints.resolve(ctx, it) }
+            val author = person?.pubKey ?: ctx.identity.pubKeyHex
+            val answers = RelayAnswers()
+            val access = NoteSupport.access(ctx, answers::heard, skipSilent = true)
+            val relays = PodcastDirectory(access, timeoutMs, only, also).relaysOf(PodcastPerson(author, person?.relays.orEmpty()))
+            // One filter each: in a shared one, `limit` episodes would crowd out the show and its trailers.
+            val filters =
+                listOf(
+                    Filter(kinds = listOf(AppSpecificDataEvent.KIND), authors = listOf(author), tags = mapOf("d" to listOf(Podcasting20PodcastMetadata.PODCAST_METADATA_D_TAG)), limit = 1),
+                    Filter(kinds = listOf(Podcasting20EpisodeEvent.KIND), authors = listOf(author), limit = limit),
+                    Filter(kinds = listOf(Podcasting20TrailerEvent.KIND), authors = listOf(author), limit = limit),
                 )
-            val events = received.map { it.second }.distinctBy { it.id }
+            val received = access.fetch(relays.associateWith { filters }, timeoutMs).map { it.second }
+            // An addressable event has as many versions as relays that missed an edit: the newest is the episode.
+            val events =
+                received
+                    .distinctBy { it.id }
+                    .sortedByDescending { it.createdAt }
+                    .distinctBy { if (it is AddressableEvent) it.addressTag() else it.id }
+            if (events.isEmpty()) answers.failure()?.let { return it }
             val show =
                 events
                     .filterIsInstance<AppSpecificDataEvent>()
@@ -288,7 +303,7 @@ object Podcast20Commands {
             val episodes =
                 events
                     .filterIsInstance<Podcasting20EpisodeEvent>()
-                    .sortedByDescending { it.createdAt }
+                    .take(limit)
                     .map {
                         mapOf(
                             "event_id" to it.id,
@@ -303,7 +318,7 @@ object Podcast20Commands {
             val trailers =
                 events
                     .filterIsInstance<Podcasting20TrailerEvent>()
-                    .sortedByDescending { it.createdAt }
+                    .take(limit)
                     .map {
                         mapOf(
                             "event_id" to it.id,
@@ -332,22 +347,11 @@ object Podcast20Commands {
                     "episodes" to episodes,
                     "trailer_count" to trailers.size,
                     "trailers" to trailers,
-                ),
+                ) + answers.warnings(),
             )
             return 0
         }
     }
-
-    private fun listFlag(
-        args: Args,
-        name: String,
-    ): List<String> =
-        args
-            .flag(name)
-            ?.split(',')
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            .orEmpty()
 
     /**
      * Parses the `--value-json` value-for-value block. Success with null means the flag was absent;

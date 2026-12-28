@@ -127,18 +127,8 @@ object NamecoinCommand {
             return Output.error("bad_args", "--server: no valid host:port entries in '$serverFlag'")
         }
 
-        val timeoutFlag = args.flag("timeout")
+        val timeoutSecs = args.longFlag("timeout", DEFAULT_TIMEOUT_SECS, min = 1)
         args.rejectUnknown()
-        val timeoutSecs =
-            if (timeoutFlag != null) {
-                timeoutFlag.toLongOrNull()
-                    ?: return Output.error("bad_args", "--timeout must be an integer (was '$timeoutFlag')")
-            } else {
-                DEFAULT_TIMEOUT_SECS
-            }
-        if (timeoutSecs <= 0) {
-            return Output.error("bad_args", "--timeout must be positive (was $timeoutSecs)")
-        }
         val timeoutMs = timeoutSecs * 1000
 
         val resolver =
@@ -258,9 +248,6 @@ object NamecoinCommand {
         // additions don't silently break.
         val args = Args(rest)
         args.rejectUnknown()
-        if (args.positionalOrNull(0) != null) {
-            return Output.error("bad_args", "namecoin servers takes no arguments")
-        }
         Output.emit(
             mapOf(
                 "count" to DEFAULT_ELECTRUMX_SERVERS.size,

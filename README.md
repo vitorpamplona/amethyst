@@ -229,7 +229,7 @@ This repository holds the apps and the code they share:
 - **Commons** - Kotlin Multiplatform headless layer: models, state, ViewModels, the relay client
 - **CommonsUI** - Compose Multiplatform UI on top of Commons: every screen, the navigation shell, icons, theme, strings
 - **DesktopApp** - The desktop app: a JVM shim that renders the same shared UI
-- **cli** - `amy`, a non-interactive command-line client over Quartz and Commons
+- **cli** - `amy`, a non-interactive command-line client over Quartz and Commons ([how to install it](cli/README.md#install))
 - **nestsClient** - The audio-rooms (MoQ) client; **geode** - a standalone Nostr relay
 
 The protocol code lives in its own Kotlin Multiplatform libraries, each in its own repo and on Maven Central:

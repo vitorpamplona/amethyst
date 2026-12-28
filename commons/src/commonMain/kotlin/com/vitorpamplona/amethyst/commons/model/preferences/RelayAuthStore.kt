@@ -48,7 +48,11 @@ data class RelayAuth(
     val trustReadFollows: Boolean = true,
     val trustMessageFollows: Boolean = true,
     val trustMessageStrangers: Boolean = false,
-)
+) {
+    /** The policy [policyName] names; [RelayAuthPolicy.CUSTOM] when none was saved, or an unknown one. */
+    val policy: RelayAuthPolicy
+        get() = RelayAuthPolicy.entries.firstOrNull { it.name == policyName } ?: RelayAuthPolicy.CUSTOM
+}
 
 /** Reads and writes [RelayAuth] in the account's DataStore. */
 class RelayAuthStore(

@@ -77,9 +77,10 @@ object DebitCommands {
     /** Local decode of an `ndebit` pointer — no network, no account needed. */
     internal fun info(rest: Array<String>): Int {
         val args = Args(rest)
+        val pointer = args.positional(0, "ndebit")
         args.rejectUnknown()
         val debit =
-            ClinkPointerParser.parse(args.positional(0, "ndebit").trim()) as? NDebit
+            ClinkPointerParser.parse(pointer.trim()) as? NDebit
                 ?: return Output.error("bad_args", "not a valid ndebit pointer")
 
         Output.emit(
@@ -100,13 +101,14 @@ object DebitCommands {
     ): Int {
         val args = Args(rest)
         val bolt11 = args.positional(1, "bolt11")
-        val amount = args.flag("amount")?.toLongOrNull()
+        val amount = args.longFlagOrNull("amount", min = 1)
         val timeoutMs = args.timeoutMs(15)
         // Guard ms-era scripts: a value this large is almost certainly milliseconds.
         if (timeoutMs > 3_600_000) return Output.error("bad_args", "--timeout is seconds (max 3600); ${timeoutMs / 1000} looks like milliseconds")
+        val pointer = args.positional(0, "ndebit")
         args.rejectUnknown()
 
-        return roundTrip(dataDir, args, timeoutMs) { client -> client.payInvoice(bolt11, amount) }
+        return roundTrip(dataDir, pointer, timeoutMs) { client -> client.payInvoice(bolt11, amount) }
     }
 
     /** Ask the wallet to authorize a spending budget; omit --frequency for a one-time budget. */
@@ -116,29 +118,30 @@ object DebitCommands {
     ): Int {
         val args = Args(rest)
         val amount =
-            args.flag("amount")?.toLongOrNull()
+            args.longFlagOrNull("amount", min = 1)
                 ?: return Output.error("bad_args", "--amount SATS is required for a budget")
         val frequency = parseFrequency(args.flag("frequency")) ?: return Output.error("bad_args", "unknown --frequency '${args.flag("frequency")}' (day|week|month)")
         val timeoutMs = args.timeoutMs(15)
         // Guard ms-era scripts: a value this large is almost certainly milliseconds.
         if (timeoutMs > 3_600_000) return Output.error("bad_args", "--timeout is seconds (max 3600); ${timeoutMs / 1000} looks like milliseconds")
+        val pointer = args.positional(0, "ndebit")
         args.rejectUnknown()
 
-        return roundTrip(dataDir, args, timeoutMs) { client -> client.requestBudget(amount, frequency.value) }
+        return roundTrip(dataDir, pointer, timeoutMs) { client -> client.requestBudget(amount, frequency.value) }
     }
 
     /**
-     * Shared 21002 round-trip: decode the pointer (positional 0), build the request via
+     * Shared 21002 round-trip: decode [pointer], build the request via
      * [buildRequest], publish, await the reply, and emit the preimage or GFY error.
      */
     private suspend fun roundTrip(
         dataDir: DataDir,
-        args: Args,
+        pointer: String,
         timeoutMs: Long,
         buildRequest: suspend (DebitClient) -> DebitEvent,
     ): Int {
         val debit =
-            ClinkPointerParser.parse(args.positional(0, "ndebit").trim()) as? NDebit
+            ClinkPointerParser.parse(pointer.trim()) as? NDebit
                 ?: return Output.error("bad_args", "not a valid ndebit pointer")
         if (debit.relays.isEmpty()) return Output.error("bad_pointer", "ndebit carries no relay to reach")
 

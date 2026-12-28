@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerSession
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.relayClient.auth.ClientKeyAuth
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import com.vitorpamplona.amethyst.commons.tor.SignerRelayRouting
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -118,7 +119,11 @@ class AccountSessionManager(
     val remoteSignerAuthPrompts: RemoteSignerAuthPrompts = RemoteSignerAuthPrompts(),
     /** The computer's NIP-5F socket, to log in with a local signer; null where there is none. */
     val localSignerPort: LocalSignerPort? = null,
+    /** Logs in to a remote signer's relay that asks for it, on the client of [clientBuilder]. */
+    clientKeyAuth: ClientKeyAuth? = null,
 ) {
+    private val clientKeyAuth = clientKeyAuth ?: ClientKeyAuth { relays, key -> ClientKeyAuth.on(clientBuilder()).open(relays, key) }
+
     private val _accountContent = MutableStateFlow<AccountState>(AccountState.Loading)
     val accountContent = _accountContent.asStateFlow()
 
@@ -234,7 +239,7 @@ class AccountSessionManager(
         val transport = KeyPair()
         val relays = NostrConnectURI.parseBunker(bunkerUri)?.relays ?: emptySet()
         return withSignerRelays(relays) {
-            val result = BunkerLoginUseCase.execute(bunkerUri, NostrSignerInternal(transport), clientBuilder(), remoteSignerMetadata, remoteSignerAuthPrompts)
+            val result = BunkerLoginUseCase.execute(bunkerUri, NostrSignerInternal(transport), clientBuilder(), remoteSignerMetadata, remoteSignerAuthPrompts, clientKeyAuth = clientKeyAuth)
             result.signer.closeSubscription()
             remoteSignerSettings(result.pubKeyHex, stripBunkerSecret(bunkerUri), transport, transientAccount)
         }
@@ -259,7 +264,7 @@ class AccountSessionManager(
     ): AccountSettings {
         val transport = KeyPair()
         return withSignerRelays(signer.relays) {
-            val login = Nip05SignerLoginUseCase.execute(signer, transport, clientBuilder(), remoteSignerMetadata, remoteSignerAuthPrompts)
+            val login = Nip05SignerLoginUseCase.execute(signer, transport, clientBuilder(), remoteSignerMetadata, remoteSignerAuthPrompts, clientKeyAuth = clientKeyAuth)
             login.result.signer.closeSubscription()
             remoteSignerSettings(login.result.pubKeyHex, login.bunkerUri, transport, transientAccount)
         }
@@ -308,7 +313,7 @@ class AccountSessionManager(
 
             // The wait for the signer and each request to it carry their own timeouts. One more
             // around the whole would cut off a signer that answers near the end of the first.
-            val result = NostrConnectLoginUseCase.awaitAndLogin(uriData, clientBuilder(), remoteSignerAuthPrompts)
+            val result = NostrConnectLoginUseCase.awaitAndLogin(uriData, clientBuilder(), remoteSignerAuthPrompts, clientKeyAuth = clientKeyAuth)
             result.signer.closeSubscription()
 
             val bunkerUri = NostrConnectURI.buildBunker(result.signer.remotePubkey, uriData.relays, secret = null)

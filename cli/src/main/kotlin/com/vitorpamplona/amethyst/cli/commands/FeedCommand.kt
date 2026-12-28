@@ -75,11 +75,11 @@ object FeedCommand {
             return Output.error("bad_args", "feed: pass at most one of --author, --following, --hashtag")
         }
         if (hashtag != null && hashtag.isEmpty()) return Output.error("bad_args", "feed: --hashtag must not be empty")
-        val limit = args.intFlag("limit", 50)
+        val limit = args.intFlag("limit", 50, min = 0)
         if (limit <= 0) return Output.error("bad_args", "feed: --limit must be > 0")
-        val since = args.flag("since")?.toLongOrNull()
-        val until = args.flag("until")?.toLongOrNull()
-        val timeoutSecs = args.longFlag("timeout", 8L)
+        val since = args.sinceFlag()
+        val until = args.untilFlag()
+        val timeoutSecs = args.longFlag("timeout", 8L, min = 0)
         args.rejectUnknown()
 
         // Read-only: runs anonymously when there is no account. `--author` /

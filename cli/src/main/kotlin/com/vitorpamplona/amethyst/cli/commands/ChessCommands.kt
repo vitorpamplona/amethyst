@@ -222,7 +222,7 @@ object ChessCommands {
         val gameId = args.positional(0, "GAME_ID")
         val engineName = args.flag("engine", ChessBots.MINIMAX)!!
         val depth = args.intFlag("depth", 2)
-        val seed = args.flag("seed")?.toLongOrNull()
+        val seed = args.longFlagOrNull("seed")
         val maxPlies = args.intFlag("max-plies", 200)
         val timeoutMs = args.timeoutMs(600)
         val pollMs = args.longFlag("poll-ms", 500)

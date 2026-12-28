@@ -80,7 +80,9 @@ object AppRecommendationCommand {
             if (kinds.isEmpty()) return@use Output.error("no_change", if (add) "the app declares no kinds it handles" else "you do not recommend it")
             val sent = mutableListOf<String>()
             for (kind in kinds) {
-                val current = ActionSupport.latestAddressable(ctx, args, AppRecommendationEvent.KIND, me, kind) as? AppRecommendationEvent
+                val list = OwnLists.read<AppRecommendationEvent>(ctx, AppRecommendationEvent.KIND, 8_000, dTag = kind, relays = relays)
+                if (list.unknown) return@use list.refuse("recommendation of kind $kind handlers")
+                val current = list.latest
                 val createdAt = maxOf(TimeUtils.now(), (current?.createdAt ?: 0) + 1)
                 val recommendations = current?.recommendations().orEmpty()
                 val template =

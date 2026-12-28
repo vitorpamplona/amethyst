@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.customEmojiTag
 import com.vitorpamplona.amethyst.commons.relayClient.nip17Dm.filterEphemeralWrapsToPubkey
 import com.vitorpamplona.amethyst.commons.relayClient.nip17Dm.filterGiftWrapsToPubkey
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.fetchAllBounded
 import com.vitorpamplona.amethyst.commons.service.upload.FileUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadFailedException
 import com.vitorpamplona.crypto.aes.AESGCM
@@ -49,7 +50,6 @@ import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -116,16 +116,13 @@ object DmCommands {
         |          [--limit N] [--timeout SECS]        kind:7 reaction: `type` text|file|reaction,
         |          [--nip04]                           with reply_to and subject; --nip04 adds legacy
         |                                              kind:4 DMs, `type` nip04); deleted and expired
-        |                                              messages are left out; positional USER is an
-        |                                              alternative to --peer (the flag wins);
+        |                                              messages are left out; give USER or --peer,
+        |                                              not both;
         |                                              default --limit 50
-        |  dm await [USER] --match TEXT               wait for a matching DM (positional USER or
-        |           [--peer USER] [--timeout SECS]     --peer; the flag wins; default 30s,
+        |  dm await [USER] --match TEXT               wait for a matching DM (USER or --peer,
+        |           [--peer USER] [--timeout SECS]     not both; default 30s,
         |                                              exit 124 on timeout)
         """.trimMargin()
-
-    /** Flags that never take a value, so `--strict npub1… text` keeps its positionals. */
-    private val BOOLEAN_FLAGS = setOf("strict", "allow-fallback", "keep-metadata", "nip04")
 
     suspend fun dispatch(
         dataDir: DataDir,
@@ -157,34 +154,36 @@ object DmCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, booleanFlags = BOOLEAN_FLAGS)
+        val args = Args(rest)
         val strict = strict(args)
         val subject = args.flag("subject")
         val warning = args.flag("cw")
-        val expiresAt = args.flag("expiration")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--expiration must be a unix timestamp") }
+        val expiresAt = args.futureFlag("expiration")
         val pow = (powFlag(args) as? PowFlag.Ok ?: return 2).bits
         val replyTo = args.flag("reply-to")
-        val timeoutSecs = args.longFlag("timeout", 8)
-        args.rejectUnknown()
-        val usage = "dm send <recipient>[,<recipient>…] <text> [--subject S] [--cw REASON] [--expiration TS] [--pow BITS] [--reply-to EVENT_ID [--timeout SECS]] [--strict]"
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
+        val usage = "dm send <recipient>[,<recipient>…] <text|-|--file PATH> [--subject S] [--cw REASON] [--expiration TS] [--pow BITS] [--reply-to EVENT_ID [--timeout SECS]] [--strict]"
         // A reply's room is the replied message's, so its recipients may be left out: `dm send --reply-to ID TEXT`.
         val recipientInput: String?
-        val text: String
+        val textArg: TextArg
+        val words = args.positionalCount + if (args.given("file")) 1 else 0
         when {
-            args.positional.size >= 2 -> {
+            words >= 2 -> {
                 recipientInput = args.positional(0, "recipient")
-                text = args.positional(1, "text")
+                textArg = TextArg.at(args, 1)
             }
 
-            replyTo != null && args.positional.size == 1 -> {
+            replyTo != null && words == 1 -> {
                 recipientInput = null
-                text = args.positional(0, "text")
+                textArg = TextArg.at(args, 0)
             }
 
             else -> {
                 return Output.error("bad_args", usage)
             }
         }
+        args.rejectUnknown()
+        val text = textArg.orNull() ?: return Output.error("bad_args", usage)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -236,13 +235,11 @@ object DmCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, booleanFlags = BOOLEAN_FLAGS)
+        val args = Args(rest)
         val strict = strict(args)
-        val timeoutSecs = args.longFlag("timeout", 8)
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
+        val (targetId, emoji) = args.firstPositionals(2, "dm react <event_id> <emoji> [--strict]")
         args.rejectUnknown()
-        if (args.positional.size < 2) return Output.error("bad_args", "dm react <event_id> <emoji> [--strict]")
-        val targetId = args.positional(0, "event_id")
-        val emoji = args.positional(1, "emoji")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -267,11 +264,11 @@ object DmCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, booleanFlags = BOOLEAN_FLAGS)
+        val args = Args(rest)
         val strict = strict(args)
-        val timeoutSecs = args.longFlag("timeout", 8)
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
+        val (targetId) = args.firstPositionals(1, "dm delete <event_id> [--timeout SECS] [--strict]")
         args.rejectUnknown()
-        val targetId = args.positionalOrNull(0) ?: return Output.error("bad_args", "dm delete <event_id> [--timeout SECS] [--strict]")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -514,7 +511,7 @@ object DmCommands {
         }
         return try {
             for (req in reqs) {
-                ctx.client.fetchAllWithHooks(ctx.dialable(req), idleTimeoutMs = timeoutSecs * 1000, pendingOnAuthRequired = true) { _, event ->
+                ctx.client.fetchAllBounded(ctx.dialable(req), idleTimeoutMs = timeoutSecs * 1000) { _, event ->
                     val kept = ctx.verifyAndStore(event)
                     if (event is GiftWrapEvent && opened.add(event.id)) {
                         val inner = event.unwrapAndUnsealOrNull(ctx.signer)
@@ -585,23 +582,25 @@ object DmCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, booleanFlags = BOOLEAN_FLAGS)
+        val args = Args(rest)
         val strict = strict(args)
         val pow = (powFlag(args) as? PowFlag.Ok ?: return 2).bits
         val caption = args.flag("alt")
         val warning = args.flag("cw")
-        args.rejectUnknown("file", "server", FLAG_MIME_TYPE, "key", "nonce", "hash", "original-hash", "size", "dim", "blurhash", "thumbhash", "keep-metadata")
         val recipientInput = args.positionalOrNull(0) ?: return Output.error("bad_args", USAGE_SEND_FILE)
+        val uploads = args.given("file")
+        val url = if (uploads) null else args.positionalOrNull(1) ?: return Output.error("bad_args", USAGE_SEND_FILE)
+        args.rejectUnknown("file", "server", FLAG_MIME_TYPE, "key", "nonce", "hash", "original-hash", "size", "dim", "blurhash", "thumbhash", "keep-metadata")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val recipients = parseRecipients(ctx, recipientInput) ?: return Output.error("bad_args", USAGE_SEND_FILE)
 
             val (upload, summary) =
-                if (args.flag("file") != null) {
+                if (url == null) {
                     uploadedFile(ctx, args) ?: return 1
                 } else {
-                    referencedFile(args) ?: return 1
+                    referencedFile(url, args) ?: return 1
                 }
 
             val notes = roomCache(ctx, (recipients + ctx.signer.pubKey).distinct())
@@ -627,7 +626,7 @@ object DmCommands {
             Output.error("bad_args", "file does not exist: ${file.absolutePath}")
             return null
         }
-        val server = args.requireFlag("server")
+        val server = BlossomArgs.requireServer(args)
         val cipher = AESGCM()
         // The apps' upload: ServerUploader through FileUploader (one token, the served file checked).
         val uploaded =
@@ -674,12 +673,10 @@ object DmCommands {
      * hands us the URL + cipher key/nonce + whatever metadata they want
      * stamped onto the kind:15.
      */
-    private fun referencedFile(args: Args): Pair<DmFileUpload, Map<String, Any?>>? {
-        val url =
-            args.positionalOrNull(1) ?: run {
-                Output.error("bad_args", USAGE_SEND_FILE)
-                return null
-            }
+    private fun referencedFile(
+        url: String,
+        args: Args,
+    ): Pair<DmFileUpload, Map<String, Any?>>? {
         val keyHex = args.requireFlag("key")
         val nonceHex = args.requireFlag("nonce")
         val keyBytes =
@@ -709,7 +706,7 @@ object DmCommands {
                 mimeType = args.flag(FLAG_MIME_TYPE),
                 hash = args.flag("hash"),
                 originalHash = args.flag("original-hash"),
-                size = args.flag("size")?.toIntOrNull(),
+                size = args.intFlagOrNull("size", min = 0),
                 dimension = dimension,
                 blurhash = args.flag("blurhash"),
                 thumbhash = args.flag("thumbhash"),
@@ -728,12 +725,12 @@ object DmCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, booleanFlags = BOOLEAN_FLAGS)
+        val args = Args(rest)
         // `--peer` wins over the optional positional USER when both are given.
         val peerInput = args.flag("peer") ?: args.positionalOrNull(0)
-        val sinceFlag = args.flag("since")?.toLongOrNull()
-        val limit = args.intFlag("limit", 50)
-        val timeoutSecs = args.longFlag("timeout", 8)
+        val sinceFlag = args.sinceFlag()
+        val limit = args.intFlag("limit", 50, min = 0)
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
         val withNip04 = args.bool("nip04")
         args.rejectUnknown()
 
@@ -790,7 +787,7 @@ object DmCommands {
             args.flag("peer") ?: args.positionalOrNull(0)
                 ?: return Output.error("bad_args", "dm await [USER] --match TEXT (positional USER or --peer)")
         val match = args.requireFlag("match")
-        val timeoutSecs = args.longFlag("timeout", 30)
+        val timeoutSecs = args.longFlag("timeout", 30, min = 0)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->

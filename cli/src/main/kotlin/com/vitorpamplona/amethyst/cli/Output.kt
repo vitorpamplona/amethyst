@@ -20,9 +20,24 @@
  */
 package com.vitorpamplona.amethyst.cli
 
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.selects.select
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import java.io.BufferedOutputStream
 import java.io.BufferedWriter
+import java.io.FileDescriptor
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.OutputStream
 import java.io.OutputStreamWriter
+import java.io.PrintStream
+import java.nio.file.Files
+import java.nio.file.Path
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -35,27 +50,265 @@ import java.time.format.DateTimeFormatter
  * successful command, JSON `{"error": ..., "detail": ...}` on stderr for
  * failures. The JSON shape is the public API — the text shape is not.
  *
+ * Two shapes hold several objects on stdout, one per line: `subscribe` and a verb given several
+ * inputs ([forEachInput]) under `--json`, and `--jsonl`, where a verb whose result is events prints
+ * each bare event JSON and nothing else ([event], [events]); the rest of its result goes to stderr as
+ * one JSON object. `--jsonl` implies JSON errors.
+ *
  * The text renderer:
  *   - aligns sibling keys at each indentation level (YAML-ish columns),
  *   - rewrites unix-second timestamps under `*_at` keys to a readable
  *     ISO + relative form,
  *   - rewrites byte counts under `*_bytes` keys to KiB / MiB / GiB,
  *   - rewrites booleans to yes / no,
+ *   - shows control characters in values as U+FFFD ([forTerminal]): most of them come from other people,
  *   - paints the result with ANSI colour when stdout is a TTY (disabled
  *     by `NO_COLOR`, forced on by `CLICOLOR_FORCE`).
  */
 private const val EMPTY_LABEL = "(empty)"
 
 object Output {
-    enum class Mode { TEXT, JSON }
+    enum class Mode { TEXT, JSON, JSONL }
 
     @Volatile var mode: Mode = Mode.TEXT
 
-    fun emit(result: Any?) {
-        when (mode) {
-            Mode.JSON -> println(CliJson.encode(result))
-            Mode.TEXT -> println(renderText(result))
+    /** `--quiet`: no [warn] and no `--jsonl` summary on stderr. Errors are still reported. */
+    @Volatile var quiet = false
+
+    /** `--field PATH`: the one part of each result to print, bare. */
+    @Volatile var field: String? = null
+
+    /** The result [field] was not found in, reported once. */
+    @Volatile var fieldMissing = false
+        private set
+
+    /** Completed once a write to stdout failed: whoever read it is gone (`amy subscribe | head -1`). */
+    @Volatile private var closed = CompletableDeferred<Unit>()
+
+    /** True once nobody reads stdout any more. The process then ends with [EXIT_CLOSED], silently. */
+    val isClosed: Boolean get() = closed.isCompleted
+
+    /** The shell's code for a process that SIGPIPE ended (128 + 13). */
+    const val EXIT_CLOSED = 141
+
+    /** A fresh start for one run of the command line; the JVM tests do several in one process. */
+    internal fun reset(mode: Mode) {
+        this.mode = mode
+        quiet = false
+        field = null
+        fieldMissing = false
+        closed = CompletableDeferred()
+    }
+
+    /**
+     * Every line of stdout goes through here: a `PrintStream` swallows a write to a closed pipe, so
+     * without the check a stream would run on forever with nobody reading.
+     */
+    @Synchronized
+    private fun line(text: String) {
+        if (isClosed) return
+        System.out.println(text)
+        checkOpen()
+    }
+
+    /** The real stdout, once [watchStdout] put it there. */
+    @Volatile private var stdout: WatchedStream? = null
+
+    /** A `PrintStream` only says that a write failed; this keeps why. */
+    private class WatchedStream(
+        private val out: OutputStream,
+    ) : OutputStream() {
+        @Volatile var failure: IOException? = null
+            private set
+
+        override fun write(b: Int) = keeping { out.write(b) }
+
+        override fun write(
+            b: ByteArray,
+            off: Int,
+            len: Int,
+        ) = keeping { out.write(b, off, len) }
+
+        private inline fun keeping(work: () -> Unit) {
+            try {
+                work()
+            } catch (e: IOException) {
+                if (failure == null) failure = e
+                throw e
+            }
         }
+    }
+
+    /** Has [closedCode] know a full disk from a reader that left. Called once, by `main`. */
+    fun watchStdout() {
+        val watched = WatchedStream(FileOutputStream(FileDescriptor.out)).also { stdout = it }
+        System.setOut(PrintStream(BufferedOutputStream(watched, STDOUT_BUFFER), true, System.out.charset()))
+    }
+
+    /**
+     * How a run whose stdout stopped taking writes ends: silently with [EXIT_CLOSED] when the reader
+     * left, which is how pipes end, and as an error when the output was lost (a full disk).
+     */
+    fun closedCode(): Int {
+        val why = stdout?.failure?.message ?: return EXIT_CLOSED
+        val target = runCatching { Files.readSymbolicLink(Path.of("/proc/self/fd/1")).toString() }.getOrNull()
+        val readerLeft = target?.let { it.startsWith("pipe:") || it.startsWith("socket:") } == true || "pipe" in why.lowercase()
+        return if (readerLeft) EXIT_CLOSED else error("runtime", "could not write to stdout, the output is not complete: $why")
+    }
+
+    private const val STDOUT_BUFFER = 8_192
+
+    private fun checkOpen() {
+        if (System.out.checkError()) closed.complete(Unit)
+    }
+
+    /**
+     * Runs [work] until it ends or stdout closes, whichever is first; null in the second case, with
+     * [work] cancelled. Wrap every loop that streams to stdout in it. An idle stream only notices at
+     * its next write, as any program in a pipe does.
+     */
+    suspend fun <T : Any> whileOpen(work: suspend () -> T): T? =
+        coroutineScope {
+            val running = async { work() }
+            select {
+                running.onAwait { it }
+                closed.onAwait {
+                    running.cancel()
+                    null
+                }
+            }
+        }
+
+    /**
+     * [text] as a line of its own in every mode, `--json` included: for a result that is itself one
+     * complete value, such as an event passed on as it was read, a code or a websocket message.
+     */
+    fun bare(text: String) {
+        val path = field
+        if (path == null) line(text) else printField(path, CliJson.parseOrNull(text) ?: text)
+    }
+
+    /** One `warning: …` line on stderr, for something the user should know that is not a failure. Silent under `--quiet`. */
+    fun warn(text: String) {
+        if (!quiet) System.err.println("warning: ${text.forTerminal()}")
+    }
+
+    /**
+     * `--field`: the value at [path] of [result], strings unquoted, a list one line per element and an
+     * object as JSON, so `$(amy … --field event_id)` needs no `jq`. A result without it is an error that
+     * names what there is, never an empty line; the run then exits 1.
+     */
+    private fun printField(
+        path: String,
+        result: Any?,
+    ) {
+        val found = FieldPath.find(CliJson.toJsonElement(result), path)
+        if (found == null) {
+            if (fieldMissing) return
+            fieldMissing = true
+            val _ = error("no_such_field", "the result has no $path; it has: ${FieldPath.names(CliJson.toJsonElement(result)).joinToString(", ")}")
+            return
+        }
+        found.forEach { value ->
+            val items = if (value is JsonArray) value else listOf(value)
+            items.forEach { line(if (it is JsonPrimitive) it.content else it.toString()) }
+        }
+    }
+
+    fun emit(result: Any?) {
+        field?.let { return printField(it, result) }
+        when (mode) {
+            Mode.JSON, Mode.JSONL -> line(CliJson.encode(result))
+            Mode.TEXT -> line(renderText(result))
+        }
+    }
+
+    /** The one field of a result the caller asked for: its value alone, for `$(…)`, or an object of it under `--json`. */
+    fun field(
+        name: String,
+        value: Any,
+    ) {
+        if (mode == Mode.TEXT) line(value.toString()) else emit(mapOf(name to value))
+    }
+
+    /**
+     * A result that is one event: `{"[key]": {…}, …[rest]}`, or under `--jsonl` the bare event on
+     * stdout, as it was signed or received, and [rest] on stderr.
+     */
+    fun event(
+        event: Event,
+        rest: Map<String, Any?> = emptyMap(),
+        key: String = "event",
+        /** The event's own JSON, when it is passed on as it was read or has no signature to show. */
+        json: String = event.toJson(),
+    ) {
+        if (mode == Mode.JSONL) {
+            line(oneLine(json))
+            note(rest)
+        } else {
+            emit(mapOf(key to CliJson.parse(json)) + rest)
+        }
+    }
+
+    /** A result that is a list of events, between the keys of [head] and [tail]; `--jsonl` as in [event]. */
+    fun events(
+        head: Map<String, Any?>,
+        events: List<Event>,
+        tail: Map<String, Any?> = emptyMap(),
+        key: String = "events",
+    ) {
+        if (mode == Mode.JSONL) {
+            events.forEach { line(it.toJson()) }
+            note(head + tail)
+        } else {
+            emit(head + mapOf(key to events.map { CliJson.parse(it.toJson()) }) + tail)
+        }
+    }
+
+    /** [json] as it is, or without its line breaks when it was pretty-printed. */
+    fun oneLine(json: String): String = if ('\n' in json) CliJson.parse(json).toString() else json.trim()
+
+    /** One event of a live stream: the bare event in every mode, never wrapped. */
+    fun streamed(event: Event) {
+        if (mode == Mode.JSONL) line(event.toJson()) else emit(CliJson.parse(event.toJson()))
+    }
+
+    /** One line of a `--jsonl` list whose items are not events (`blossom list`). */
+    fun item(result: Any?) = line(CliJson.encode(result))
+
+    /** A result on stderr, for a verb whose stdout is the bytes it was asked for ([bytes]). Silent under `--quiet`. */
+    fun aside(result: Any?) {
+        if (!quiet) System.err.println(if (mode == Mode.TEXT) renderText(result) else CliJson.encode(result))
+    }
+
+    /** Raw bytes on stdout, for the few verbs whose result is a file. Throws once the reader is gone. */
+    fun bytes(
+        buffer: ByteArray,
+        count: Int,
+    ) {
+        System.out.write(buffer, 0, count)
+        checkOpen()
+        if (isClosed) throw IOException("stdout is closed")
+    }
+
+    /** A bare event on a line of its own in every mode, text too: for an export, whose reader wants the events. */
+    fun bare(event: Event) = line(event.toJson())
+
+    /** The part of a `--jsonl` result that is not an event. */
+    private fun note(rest: Map<String, Any?>) {
+        if (rest.isNotEmpty() && !quiet) System.err.println(CliJson.encode(rest))
+    }
+
+    /**
+     * Requested usage text: stdout, exit 0. Under `--json` it is one object, `{"usage": "…"}`. Usage
+     * shown because of a mistake is part of the error and goes to stderr instead.
+     */
+    fun help(text: String): Int {
+        when (mode) {
+            Mode.JSON, Mode.JSONL -> line(CliJson.encode(mapOf("usage" to text)))
+            Mode.TEXT -> line(text)
+        }
+        return 0
     }
 
     /**
@@ -75,9 +328,10 @@ object Output {
         result: Any?,
         text: (Ansi) -> String,
     ) {
+        field?.let { return printField(it, result) }
         when (mode) {
-            Mode.JSON -> println(CliJson.encode(result))
-            Mode.TEXT -> println(text(Ansi.forStream(isStderr = false)))
+            Mode.JSON, Mode.JSONL -> line(CliJson.encode(result))
+            Mode.TEXT -> line(text(Ansi.forStream(isStderr = false)).forTerminal(keepColor = true))
         }
     }
 
@@ -87,7 +341,8 @@ object Output {
      * then the tail keys passed to [ListStream.finish]. Under `--json` it is still ONE JSON
      * object on one line — just written incrementally, so nothing but the current item is
      * ever held. Nothing is written until the first [ListStream.item], so a command that
-     * ends up with no items can still answer with a plain [emit] or an [error] instead.
+     * ends up with no items can still answer with a plain [emit] or an [error] instead. Under
+     * `--jsonl` each item is a line and the head and tail go to stderr at the end.
      */
     internal fun listStream(
         head: Map<String, Any?>,
@@ -132,6 +387,8 @@ object Output {
                     out.write(":[")
                 }
 
+                Mode.JSONL -> {}
+
                 Mode.TEXT -> {
                     val body = StringBuilder()
                     renderMapBody(body, unwrap(head) as Map<*, *>, "", color)
@@ -150,12 +407,18 @@ object Output {
             json: () -> String,
             asMap: () -> Map<*, *>,
         ) {
-            if (finished) return
+            if (finished || isClosed) return
             if (!started) start()
             when (mode) {
                 Mode.JSON -> {
                     if (!first) out.write(",")
                     out.write(json())
+                }
+
+                Mode.JSONL -> {
+                    out.write(json())
+                    out.write("\n")
+                    out.flush()
                 }
 
                 Mode.TEXT -> {
@@ -168,6 +431,7 @@ object Output {
             }
             first = false
             items++
+            checkOpen()
         }
 
         /**
@@ -197,8 +461,12 @@ object Output {
                     out.write("}\n")
                 }
 
+                Mode.JSONL -> {
+                    note(head + mapOf("count" to items) + extra + mapOf("error" to "aborted", "detail" to reason))
+                }
+
                 Mode.TEXT -> {
-                    out.write("error: aborted${reason?.let { " ($it)" } ?: ""} after $items items\n")
+                    out.write("error: aborted${reason?.let { " (${it.forTerminal()})" } ?: ""} after $items items\n")
                 }
             }
             out.flush()
@@ -227,6 +495,10 @@ object Output {
                     out.write("}\n")
                 }
 
+                Mode.JSONL -> {
+                    note(head + tail)
+                }
+
                 Mode.TEXT -> {
                     val body = StringBuilder()
                     renderMapBody(body, unwrap(tail) as Map<*, *>, "", color)
@@ -234,6 +506,23 @@ object Output {
                 }
             }
             out.flush()
+            checkOpen()
+        }
+    }
+
+    /** Which input of several is being worked on, for its errors. */
+    private var inputIndex: Int? = null
+
+    /** Runs [work] with `input_index` added to every error it reports. */
+    internal suspend fun <T> forInput(
+        index: Int?,
+        work: suspend () -> T,
+    ): T {
+        inputIndex = index
+        try {
+            return work()
+        } finally {
+            inputIndex = null
         }
     }
 
@@ -248,9 +537,9 @@ object Output {
         detail: String? = null,
         extra: Map<String, Any?> = emptyMap(),
     ): Int {
-        val cleanExtra = extra.filterValues { it != null }
+        val cleanExtra = (extra + mapOf("input_index" to inputIndex)).filterValues { it != null }
         when (mode) {
-            Mode.JSON -> {
+            Mode.JSON, Mode.JSONL -> {
                 val payload = mutableMapOf<String, Any?>("error" to code)
                 if (detail != null) payload["detail"] = detail
                 payload.putAll(cleanExtra)
@@ -261,11 +550,12 @@ object Output {
                 val color = Ansi.forStream(isStderr = true)
                 val prefix = color.bold(color.red("error"))
                 val codePart = color.yellow(code)
-                val base = if (detail != null) "$prefix: $codePart: $detail" else "$prefix: $codePart"
+                val base = if (detail != null) "$prefix: $codePart: ${detail.forTerminal()}" else "$prefix: $codePart"
+                // `did_you_mean` is for scripts: the detail already says it in words.
                 // Scalars ride on the error line; structured extras (fetch's per-relay `relay_errors`) get the
                 // same indented rendering as normal output underneath, instead of a Kotlin `{a={b=c}}` dump.
-                val (structured, scalar) = cleanExtra.entries.partition { unwrap(it.value).let { v -> v is Map<*, *> || v is List<*> } }
-                val suffix = if (scalar.isEmpty()) "" else scalar.joinToString(", ", " (", ")") { "${it.key}=${it.value}" }
+                val (structured, scalar) = cleanExtra.entries.filter { it.key != "did_you_mean" }.partition { unwrap(it.value).let { v -> v is Map<*, *> || v is List<*> } }
+                val suffix = if (scalar.isEmpty()) "" else scalar.joinToString(", ", " (", ")") { "${it.key}=${it.value.toString().forTerminal()}" }
                 System.err.println(base + suffix)
                 if (structured.isNotEmpty()) {
                     val body = StringBuilder()
@@ -302,7 +592,7 @@ object Output {
             }
 
             else -> {
-                out.append(v.toString()).append('\n')
+                out.append(v.toString().forTerminal()).append('\n')
             }
         }
         return out.toString().trimEnd('\n')
@@ -334,7 +624,7 @@ object Output {
         if (entries.isEmpty()) return
         val keyWidth = entries.maxOf { it.key.toString().length }
         for ((k, v) in entries) {
-            val key = k.toString()
+            val key = k.toString().forTerminal()
             val coloredKey = color.bold(key)
             val padding = " ".repeat(keyWidth - key.length)
             when (v) {
@@ -409,7 +699,7 @@ object Output {
                         out.append(prefix).append(dash).append('\n')
                         renderMapBody(out, item, "$prefix  ", color)
                     } else {
-                        val firstKey = first.key.toString()
+                        val firstKey = first.key.toString().forTerminal()
                         out
                             .append(prefix)
                             .append(dash)
@@ -421,7 +711,7 @@ object Output {
                             .append(formatScalar(firstKey, firstV, color))
                             .append('\n')
                         for ((rk, rv) in entries.drop(1)) {
-                            val rKey = rk.toString()
+                            val rKey = rk.toString().forTerminal()
                             val rPad = " ".repeat(keyWidth - rKey.length)
                             when (rv) {
                                 is Map<*, *> -> {
@@ -513,7 +803,7 @@ object Output {
                 return formatBytes(asLong)
             }
         }
-        return value.toString()
+        return value.toString().forTerminal()
     }
 
     private fun formatTimestamp(
@@ -563,6 +853,36 @@ object Output {
 }
 
 /**
+ * This text with every control character but line breaks and tabs shown as U+FFFD, so a note, a name or a
+ * relay's message cannot clear the screen, retitle the window or write over the lines above it. For text
+ * meant for a person: `--json`, `--jsonl` and `--field` pass values on as they are. [keepColor] leaves
+ * colour codes alone, for text amy painted itself.
+ */
+internal fun String.forTerminal(keepColor: Boolean = false): String {
+    if (none { it.isUnsafeOnATerminal() }) return this
+    val text = replace("\r\n", "\n")
+    val out = StringBuilder(text.length)
+    var i = 0
+    while (i < text.length) {
+        val color = if (keepColor && text[i] == ESCAPE) COLOR_CODE.matchAt(text, i) else null
+        if (color != null) {
+            out.append(color.value)
+            i += color.value.length
+        } else {
+            out.append(if (text[i].isUnsafeOnATerminal()) REPLACEMENT else text[i])
+            i++
+        }
+    }
+    return out.toString()
+}
+
+private fun Char.isUnsafeOnATerminal() = this != '\n' && this != '\t' && isISOControl()
+
+private const val ESCAPE = '\u001B'
+private const val REPLACEMENT = '\uFFFD'
+private val COLOR_CODE = Regex("\\x1B\\[[0-9;]*m")
+
+/**
  * Tiny ANSI helper. The standard contract:
  *   - colour on when stdout (or stderr) is a TTY,
  *   - off when piped or redirected,
@@ -570,7 +890,8 @@ object Output {
  *   - `CLICOLOR_FORCE=1` re-enables even when piped.
  */
 internal class Ansi(
-    private val enabled: Boolean,
+    /** Whether escape codes are written at all. */
+    val enabled: Boolean,
 ) {
     fun bold(s: String) = wrap(s, "[1m")
 

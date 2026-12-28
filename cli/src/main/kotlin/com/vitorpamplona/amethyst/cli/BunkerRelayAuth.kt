@@ -58,11 +58,34 @@ import java.util.concurrent.ConcurrentHashMap
 class BunkerRelayAuth(
     private val timeoutMs: Long,
     private val log: (String) -> Unit = { System.err.println(it) },
+    /**
+     * The relays the signer is reached through. The client key signs in to them, so a refusal there
+     * says the account is wanted only once that AUTH was taken ([signedInAsClient]).
+     */
+    private val signerRelays: () -> Set<NormalizedRelayUrl> = { emptySet() },
     private val sign: suspend (EventTemplate<RelayAuthEvent>) -> RelayAuthEvent,
 ) : RelayConnectionListener {
     /** Per connection: completes `true` when the relay refuses until we sign in, `false` when it disconnects. */
     private val refusals = ConcurrentHashMap<NormalizedRelayUrl, CompletableDeferred<Boolean>>()
     private val answers = ConcurrentHashMap<Pair<NormalizedRelayUrl, String>, CompletableDeferred<RelayAuthEvent?>>()
+
+    /** Per signer relay, the id of the client key's AUTH, and whether the relay took it. */
+    private val clientAuths = ConcurrentHashMap<NormalizedRelayUrl, ClientAuth>()
+
+    private class ClientAuth(
+        val eventId: String,
+    ) {
+        @Volatile
+        var accepted = false
+    }
+
+    /** The client key's AUTH [eventId] is about to go to [relay], one of [signerRelays]. */
+    fun signedInAsClient(
+        relay: NormalizedRelayUrl,
+        eventId: String,
+    ) {
+        clientAuths.putIfAbsent(relay, ClientAuth(eventId))
+    }
 
     private fun refusal(relay: NormalizedRelayUrl) = refusals.computeIfAbsent(relay) { CompletableDeferred() }
 
@@ -106,6 +129,7 @@ class BunkerRelayAuth(
     fun forget(relay: NormalizedRelayUrl) {
         refusals.remove(relay)?.complete(false)
         answers.keys.removeIf { it.first == relay }
+        clientAuths.remove(relay)
     }
 
     override suspend fun onIncomingMessage(
@@ -113,6 +137,11 @@ class BunkerRelayAuth(
         msgStr: String,
         msg: Message,
     ) {
+        if (relay.url in signerRelays()) {
+            val clientAuth = clientAuths[relay.url] ?: return
+            if (msg is OkMessage && msg.eventId == clientAuth.eventId) clientAuth.accepted = msg.success
+            if (!clientAuth.accepted) return
+        }
         if (isAuthRefusal(msg)) refusedUntilAuth(relay.url)
     }
 

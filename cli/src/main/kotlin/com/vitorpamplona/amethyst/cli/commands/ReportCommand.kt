@@ -41,6 +41,7 @@ object ReportCommand {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
+        if (args.help) return Output.help("amy $USAGE")
         val target = args.positionalOrNull(0) ?: return Output.error("bad_args", USAGE)
         val type = args.positionalOrNull(1)?.let { ReportTemplates.parseType(it) } ?: return Output.error("bad_args", USAGE)
         val reason = args.positionalOrNull(2).orEmpty()
@@ -65,6 +66,7 @@ object ReportCommand {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
+        if (args.help) return Output.help("amy $LABEL_USAGE")
         val target = args.positionalOrNull(0) ?: return Output.error("bad_args", LABEL_USAGE)
         val hashtag = args.positionalOrNull(1) ?: return Output.error("bad_args", LABEL_USAGE)
         val relays = RawEventSupport.relayFlag(args)

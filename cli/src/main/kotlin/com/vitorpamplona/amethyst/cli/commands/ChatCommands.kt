@@ -62,7 +62,7 @@ object ChatCommands {
     val USAGE: String =
         """
         |Public chats (NIP-28 channels, ephemeral rooms, live-activity chat):
-        |  chat send CHANNEL TEXT [--reply-to ID]     post as the app's chat composer does
+        |  chat send CHANNEL TEXT|-|--file PATH [--reply-to ID]     post as the app's chat composer does
         |    [--cw REASON] [--expiration TS]          (mentions, q, custom emoji, reply shape)
         |    [--relay URL[,URL…]] [--timeout S]
         |  chat list CHANNEL [--limit N]              the newest messages, oldest first
@@ -181,18 +181,19 @@ object ChatCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val usage = "chat send CHANNEL TEXT [--reply-to ID] [--cw REASON] [--expiration TS] [--relay URL[,URL…]] [--pow BITS [--pow-timeout S]] [--timeout S]"
+        val usage = "chat send CHANNEL TEXT|-|--file PATH [--reply-to ID] [--cw REASON] [--expiration TS] [--relay URL[,URL…]] [--pow BITS [--pow-timeout S]] [--timeout S]"
         val refInput = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
-        val text = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
-        if (text.isBlank()) return Output.error("bad_args", "message text must not be blank")
+        val textArg = TextArg.at(args, 1)
         val ref = parseRef(refInput) ?: return Output.error("bad_args", "not a channel: $refInput (nevent1…/note1…/hex, ROOM@wss://relay, or naddr1…/30311:pk:d)")
         val replyId = args.flag("reply-to")?.let { ChatSupport.eventId(it) ?: return Output.error("bad_args", "not an event id: $it") }
         val warning = args.flag("cw")
-        val expiration = args.flag("expiration")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--expiration must be a unix time") }
+        val expiration = args.futureFlag("expiration")
         val extra = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
         val pow = NotePostFlags.parsePow(args)
         args.rejectUnknown()
+        val text = textArg.orNull() ?: return Output.error("bad_args", usage)
+        if (text.isBlank()) return Output.error("bad_args", "message text must not be blank")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -235,7 +236,7 @@ object ChatCommands {
         val usage = "chat list CHANNEL [--limit N] [--relay URL[,URL…]] [--timeout S]"
         val refInput = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val ref = parseRef(refInput) ?: return Output.error("bad_args", "not a channel: $refInput")
-        val limit = args.intFlag("limit", 50)
+        val limit = args.intFlag("limit", 50, min = 0)
         val extra = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()

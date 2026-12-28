@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.LocalSignerClients
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.printable
 import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerHost
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
@@ -71,12 +72,11 @@ object SignerCommand {
         rest: Array<String>,
     ): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
         val args = Args(rest)
         val timeoutMs = args.timeoutMsOrNull()
-        SignerGate.interactiveTtyError(args)?.let { return it }
+        SignerGate.check(args, "signer")?.let { return it }
         val socket = args.flag("socket")?.let { Path.of(it) } ?: defaultSocket()
         args.rejectUnknown("perms")
         if (dataDir.loadIdentityFileOrNull()?.bunker != null) {
@@ -121,8 +121,11 @@ object SignerCommand {
         }
     }
 
-    /** NIP-5F's socket under `$HOME` (amy's home, so `HOME=… amy` isolates it too). */
-    private fun defaultSocket(): Path = Path.of(Nip5f.socketPath(DataDir.DEFAULT_ROOT.parentFile.path, System::getenv))
+    /**
+     * NIP-5F's socket under `$HOME` (amy's home, so `HOME=… amy` isolates it too), where clients look for
+     * it: `--data-dir` doesn't move it.
+     */
+    private fun defaultSocket(): Path = Path.of(Nip5f.socketPath(DataDir.homeRoot().parentFile.path, System::getenv))
 
     /** One account, the operator's: logins are approved by [gate] and remembered in `local-signer.json`. */
     private class CliSignerHost(
@@ -135,7 +138,7 @@ object SignerCommand {
         private val lock = Mutex()
         private val clients = LocalSignerClients.load(dataDir)
 
-        private fun label(client: Nip5fCaller) = client.hello.client?.ifBlank { null } ?: "client ${client.id.take(8)}…"
+        private fun label(client: Nip5fCaller) = printable(client.hello.client).ifEmpty { null } ?: "client ${client.id.take(8)}…"
 
         override suspend fun isKnownClient(clientId: String) = lock.withLock { clientId in clients }
 

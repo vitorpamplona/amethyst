@@ -37,7 +37,7 @@ import com.vitorpamplona.quartz.nip99Classifieds.tags.ConditionTag
  */
 object ClassifiedCommand {
     val USAGE =
-        "classified publish --title T --price SATS [DESCRIPTION|-] [--location L] [--condition ${ConditionTag.CONDITION.entries.joinToString("|") { it.code }}] [--category C] [--image URL,URL] [--relay URL]"
+        "classified publish --title T --price SATS [DESCRIPTION|-] [--file PATH] [--location L] [--condition ${ConditionTag.CONDITION.entries.joinToString("|") { it.code }}] [--category C] [--image URL,URL] [--relay URL]"
 
     suspend fun dispatch(
         dataDir: DataDir,
@@ -51,20 +51,16 @@ object ClassifiedCommand {
         val args = Args(rest)
         val title = args.flag("title")?.trim()?.ifBlank { null } ?: return Output.error("bad_args", USAGE)
         val price = args.flag("price")?.trim()?.takeIf { it.toDoubleOrNull() != null } ?: return Output.error("bad_args", "--price is a number of sats")
-        val description = ActionSupport.text(args, 0).orEmpty()
+        val text = TextArg.at(args, 0)
         val conditionArg = args.flag("condition")
         val condition = conditionArg?.let { c -> ConditionTag.CONDITION.entries.firstOrNull { it.code == c.lowercase() } ?: return Output.error("bad_args", USAGE) }
         val location = args.flag("location")
         val category = args.flag("category")
         val images =
-            args
-                .flag("image")
-                ?.split(',')
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                .orEmpty()
+            args.urlListFlag("image")
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
+        val description = text.orNull().orEmpty()
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val notes = OneShotNoteCache(NoteSupport.access(ctx))

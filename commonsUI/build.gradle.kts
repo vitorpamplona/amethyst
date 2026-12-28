@@ -182,10 +182,6 @@ kotlin {
 
         jvmTest {
             dependencies {
-                // ZXing core, the encoder the apps drew QR codes with, as the reference the shared
-                // QrEncoder is checked against (QrEncoderZxingParityTest). Apache-2.0.
-                implementation(libs.zxing)
-
                 // Compose Desktop on the test classpath so composables can be
                 // rendered headlessly to a Skia surface (ImageComposeScene) and
                 // asserted on. No new third-party dependency: this is the same

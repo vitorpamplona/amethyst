@@ -170,7 +170,7 @@ object ScheduleCommands {
             val relays = ctx.ownWriteRelays()
             if (relays.isEmpty()) return Output.error("no_relays", "no NIP-65 write relays (none found on this machine or the bootstrap relays); add one with `amy relay outbox add URL`")
             val listing = ScheduledTaskRelays.readAll(ctx.client, ctx.signer, relays, onRead = { event, _ -> ctx.verifyAndStore(event) })
-            if (!listing.quorum) System.err.println("[amy] warning: not more than half of your write relays answered; the list may be stale")
+            if (!listing.quorum) Output.warn("not more than half of your write relays answered; the list may be stale")
             val now = TimeUtils.now()
             Output.emit(mapOf("tasks" to listing.entries.map { row(it.dTag, it.event, it.task, now) }, "count" to listing.entries.size, "quorum" to listing.quorum))
             return 0
@@ -197,7 +197,7 @@ object ScheduleCommands {
         rest: Array<String>,
     ): Int {
         // `--paused` takes no value: `set --paused weekly --cron …` edits `weekly`.
-        val args = Args(rest, booleanFlags = setOf("paused"))
+        val args = Args(rest)
         val dTag = args.positionalOrNull(0) ?: ObserverSchedule.D_TAG
         val cronText = args.requireFlag("cron")
         val zone = args.flag("tz")

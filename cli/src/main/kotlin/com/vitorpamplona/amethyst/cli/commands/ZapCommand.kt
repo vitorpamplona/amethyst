@@ -131,10 +131,11 @@ object ZapCommand {
     /** Parses the shared flags: an [Options], or the exit code of the error it already printed. */
     private fun parse(
         dataDir: DataDir,
-        satsArg: String,
         args: Args,
+        usage: String,
         allowPoll: Boolean,
     ): Any {
+        val (_, satsArg) = args.firstPositionals(2, usage)
         val sats = satsArg.toLongOrNull()?.takeIf { it > 0 } ?: return Output.error("bad_args", "sats must be a positive integer (got '$satsArg')")
         val comment = args.flag("comment") ?: ""
         val flags = listOf("anon", "private", "nonzap").filter { args.bool(it) }
@@ -149,7 +150,7 @@ object ZapCommand {
         val timeoutMs = args.timeoutMs(8)
         val pollOption =
             if (allowPoll) {
-                args.flag("poll-option")?.let { it.toIntOrNull()?.takeIf { n -> n >= 0 } ?: return Output.error("bad_args", "--poll-option must be a non-negative integer") }
+                args.intFlagOrNull("poll-option", min = 0)
             } else {
                 null
             }
@@ -197,16 +198,17 @@ object ZapCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "zap user <user> <sats> [--comment X] [--anon|--private|--nonzap] [--with NDEBIT|nwc[:WALLET]] [--timeout SECS]")
+        val args = Args(rest)
+        val usage = "zap user <user> <sats> [--comment X] [--anon|--private|--nonzap] [--with NDEBIT|nwc[:WALLET]] [--timeout SECS]"
         val opts =
-            when (val parsed = parse(dataDir, rest[1], Args(rest.drop(2).toTypedArray()), allowPoll = false)) {
+            when (val parsed = parse(dataDir, args, usage, allowPoll = false)) {
                 is Options -> parsed
                 else -> return parsed as Int
             }
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val recipient = ctx.requireUserHex(rest[0])
+            val recipient = ctx.requireUserHex(args.positional(0, "user"))
             val zc = ctx.zapContext(opts.timeoutMs, includeOffers = opts.payer is Payer.Nwc)
             val target = ZapPlanner.Recipient(recipient, zc.lnAddressOf(recipient), bolt12Offer = zc.bolt12OfferOf(recipient))
             val nwc = nwcSession(ctx, opts)
@@ -228,15 +230,16 @@ object ZapCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "zap event <event> <sats> [--comment X] [--anon|--private|--nonzap] [--poll-option N] [--with NDEBIT|nwc[:WALLET]] [--timeout SECS]")
+        val args = Args(rest)
+        val usage = "zap event <event> <sats> [--comment X] [--anon|--private|--nonzap] [--poll-option N] [--with NDEBIT|nwc[:WALLET]] [--timeout SECS]"
         val ref =
             try {
-                EventRef.parse(rest[0])
+                EventRef.parse(args.positional(0, "event"))
             } catch (e: IllegalArgumentException) {
                 return Output.error("bad_args", e.message)
             }
         val opts =
-            when (val parsed = parse(dataDir, rest[1], Args(rest.drop(2).toTypedArray()), allowPoll = true)) {
+            when (val parsed = parse(dataDir, args, usage, allowPoll = true)) {
                 is Options -> parsed
                 else -> return parsed as Int
             }
@@ -245,7 +248,7 @@ object ZapCommand {
             ctx.prepare()
             val zappedEvent =
                 EventLocator.locate(NoteSupport.access(ctx), ref, refresh = false, timeoutMs = opts.timeoutMs)?.event
-                    ?: return Output.error("not_found", "event ${rest[0]} not found in the store or on relays")
+                    ?: return Output.error("not_found", "event ${args.positional(0, "event")} not found in the store or on relays")
 
             val zc = ctx.zapContext(opts.timeoutMs, includeOffers = opts.payer is Payer.Nwc)
             val recipients = ZapPlanner.recipients(zappedEvent, zc)

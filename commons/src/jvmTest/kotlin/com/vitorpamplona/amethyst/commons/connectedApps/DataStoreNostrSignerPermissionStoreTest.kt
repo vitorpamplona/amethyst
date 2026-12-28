@@ -96,6 +96,7 @@ class DataStoreNostrSignerPermissionStoreTest {
             assertNull(subject.loadOpDecision(unknown, NostrSignerOp.Encrypt))
             assertNull(subject.loadLastUsed(unknown))
             assertTrue(subject.allOpDecisions(unknown).isEmpty())
+            subject.clearAll(unknown)
             assertFalse(stores.isOpen(name))
 
             subject.storePolicy(unknown, AppSignerPolicy.REASONABLE)

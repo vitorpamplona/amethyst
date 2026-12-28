@@ -47,9 +47,9 @@ object CommitBarrier {
     /** Says this run is ready at [dir] and waits for the harness's go; publishes anyway after three minutes. */
     suspend fun await(dir: File) =
         withContext(Dispatchers.IO) {
-            if (!dir.isDirectory && !dir.mkdirs()) System.err.println("warning: $ENV: could not create $dir")
+            if (!dir.isDirectory && !dir.mkdirs()) Output.warn("$ENV: could not create $dir")
             val ready = File(dir, "ready-${ProcessHandle.current().pid()}")
-            if (!ready.createNewFile() && !ready.exists()) System.err.println("warning: $ENV: could not write $ready")
+            if (!ready.createNewFile() && !ready.exists()) Output.warn("$ENV: could not write $ready")
             System.err.println("$ENV: Commit staged, holding it until ${File(dir, "go")} exists")
             val go = File(dir, "go")
             var waited = 0L
@@ -57,6 +57,6 @@ object CommitBarrier {
                 delay(POLL_MS)
                 waited += POLL_MS
             }
-            if (!go.exists()) System.err.println("warning: $ENV: no go after ${MAX_WAIT_MS / 1000}s, publishing anyway")
+            if (!go.exists()) Output.warn("$ENV: no go after ${MAX_WAIT_MS / 1000}s, publishing anyway")
         }
 }

@@ -27,7 +27,18 @@ data class HostTool(
     val name: String,
     val description: String,
     val inputSchema: JsonObject,
+    /** For the client deciding what to ask its user about; null says nothing. MCP calls these hints: a gate, not this, protects. */
+    val effect: ToolEffect? = null,
 )
+
+/** What calling a tool does to the world outside the agent. */
+enum class ToolEffect {
+    /** Looks things up and changes nothing. */
+    READS,
+
+    /** Changes something others see and that can't be taken back. */
+    WRITES,
+}
 
 /**
  * What a tool call gave back: text for the agent to read, and [images] for it to look at (a
@@ -48,6 +59,9 @@ interface HostToolServer {
     val name: String
     val version: String get() = "1.0"
     val tools: List<HostTool>
+
+    /** How to use the tools together, for the model; null when their descriptions say it all. */
+    val instructions: String? get() = null
 
     suspend fun call(
         tool: String,

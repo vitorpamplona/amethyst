@@ -68,7 +68,7 @@ object GitGraspCommands {
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val author = args.positionalOrNull(0)?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
-            args.rejectUnknown("relay")
+            RawEventSupport.rejectUnknown(args)
             val filter = Filter(kinds = listOf(UserGraspListEvent.KIND), authors = listOf(author), limit = 1)
             var event = ctx.store.query<Event>(filter).firstOrNull() as? UserGraspListEvent
             if (event == null) {

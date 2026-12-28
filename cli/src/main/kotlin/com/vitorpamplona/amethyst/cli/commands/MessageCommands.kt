@@ -48,7 +48,7 @@ object MessageCommands {
         |  marmot message edit GID EVENT_ID TEXT      publish kind:1009 replacing a message's text
         |  marmot message react GID EVENT_ID EMOJI    publish kind:7 reaction targeting an inner event
         |  marmot message delete GID EVENT_ID…        publish kind:5 deletion targeting inner events
-        |  marmot message poll GID QUESTION OPTION OPTION… [--multiple] [--ends-at UNIX]
+        |  marmot message poll GID QUESTION OPTION OPTION… [--multiple] [--ends-at TS]
         |                                             publish a kind:1068 poll (2–10 options, ids "0".."9")
         |  marmot message vote GID POLL_ID OPTION_ID… publish a kind:1018 vote; replaces your earlier vote
         |  marmot message withdraw GID POLL_ID        publish a kind:1018 withdrawal of your vote (MDK 0.24);
@@ -95,11 +95,15 @@ object MessageCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "message send <gid> <text>")
-        val text = rest[1]
+        val args = Args(rest)
+        val usage = "message send <gid> <text|-|--file PATH>"
+        val group = args.firstPositionals(1, usage).first()
+        val textArg = TextArg.at(args, 1)
+        args.rejectUnknown()
+        val text = textArg.orNull() ?: return Output.error("bad_args", usage)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(group)
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 
@@ -127,15 +131,15 @@ object MessageCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "message list <gid> [--limit N]")
-        val args = Args(rest.drop(1).toTypedArray())
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "message list <gid> [--limit N]")
         // Default 50 newest messages; `--limit 0` restores the old dump-everything.
-        val limitFlag = args.intFlag("limit", 50)
+        val limitFlag = args.intFlag("limit", 50, min = 0)
         args.rejectUnknown()
         val limit = if (limitFlag <= 0) Int.MAX_VALUE else limitFlag
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 
@@ -230,12 +234,14 @@ object MessageCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 3) return Output.error("bad_args", "message edit <gid> <target_event_id> <text>")
-        val targetId = rest[1]
-        val replacement = rest[2]
+        val args = Args(rest)
+        val given = args.firstPositionals(3, "message edit <gid> <target_event_id> <text>")
+        args.rejectUnknown()
+        val targetId = given[1]
+        val replacement = given[2]
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 
@@ -270,12 +276,14 @@ object MessageCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 3) return Output.error("bad_args", "message react <gid> <target_event_id> <emoji>")
-        val targetId = rest[1]
-        val emoji = rest[2]
+        val args = Args(rest)
+        val given = args.firstPositionals(3, "message react <gid> <target_event_id> <emoji>")
+        args.rejectUnknown()
+        val targetId = given[1]
+        val emoji = given[2]
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 
@@ -305,14 +313,16 @@ object MessageCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "message delete <gid> <target_event_id> [target_event_id ...]")
+        val args = Args(rest)
+        val given = args.allPositionals(2, "message delete <gid> <target_event_id> [target_event_id ...]")
+        args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 
-            val targetIds = rest.drop(1)
+            val targetIds = given.drop(1)
             val targets =
                 targetIds.map { id ->
                     findStoredInnerEvent(ctx, gid, id)
@@ -359,12 +369,14 @@ object MessageCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 3) return Output.error("bad_args", "message reply <gid> <target_event_id> <text>")
-        val targetId = rest[1]
-        val text = rest[2]
+        val args = Args(rest)
+        val given = args.firstPositionals(3, "message reply <gid> <target_event_id> <text>")
+        args.rejectUnknown()
+        val targetId = given[1]
+        val text = given[2]
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 
@@ -391,7 +403,7 @@ object MessageCommands {
     }
 
     /**
-     * Ask the group a question. `message poll <gid> <question> <option> <option>… [--multiple] [--ends-at UNIX]`
+     * Ask the group a question. `message poll <gid> <question> <option> <option>… [--multiple] [--ends-at TS]`
      *
      * Options get the ids "0".."9" in the order given; `message vote` takes those ids.
      */
@@ -399,12 +411,11 @@ object MessageCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, booleanFlags = setOf("multiple"), valueFlags = setOf("ends-at"))
+        val args = Args(rest)
         val multiple = args.bool("multiple")
-        val endsAt = args.flag("ends-at")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--ends-at takes unix seconds, got '$it'") }
+        val endsAt = args.futureFlag("ends-at")
+        val positional = args.allPositionals(4, "message poll <gid> <question> <option> <option>… [--multiple] [--ends-at TS]")
         args.rejectUnknown()
-        val positional = args.positional
-        if (positional.size < 4) return Output.error("bad_args", "message poll <gid> <question> <option> <option>… [--multiple] [--ends-at UNIX]")
         val question = positional[1]
         val options = positional.drop(2)
         val type = if (multiple) MarmotPolls.PollType.MULTIPLE_CHOICE else MarmotPolls.PollType.SINGLE_CHOICE
@@ -448,12 +459,14 @@ object MessageCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 3) return Output.error("bad_args", "message vote <gid> <poll_event_id> <option_id>…")
-        val pollId = rest[1]
-        val optionIds = rest.drop(2)
+        val args = Args(rest)
+        val given = args.allPositionals(3, "message vote <gid> <poll_event_id> <option_id>…")
+        args.rejectUnknown()
+        val pollId = given[1]
+        val optionIds = given.drop(2)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 
@@ -505,11 +518,13 @@ object MessageCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "message withdraw <gid> <poll_event_id>")
-        val pollId = rest[1]
+        val args = Args(rest)
+        val group = args.positional(0, "gid")
+        val pollId = args.positional(1, "poll_event_id")
+        args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(group)
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 
@@ -567,11 +582,10 @@ object MessageCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, valueFlags = setOf("text"))
+        val args = Args(rest)
         val text = args.flag("text").orEmpty()
+        val positional = args.firstPositionals(3, "message report <gid> <event_id> <reason> [--text EXPLANATION]")
         args.rejectUnknown()
-        val positional = args.positional
-        if (positional.size != 3) return Output.error("bad_args", "message report <gid> <event_id> <reason> [--text EXPLANATION]")
         val reason =
             MarmotReport.Reason.parse(positional[2])
                 ?: return Output.error("bad_args", "reason must be one of ${MarmotReport.Reason.entries.joinToString(",") { it.code }}")
@@ -597,11 +611,10 @@ object MessageCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, valueFlags = setOf("text"))
+        val args = Args(rest)
         val text = args.flag("text").orEmpty()
+        val positional = args.allPositionals(2, "message dismiss-reports <gid> <report_id>… [--text EXPLANATION]")
         args.rejectUnknown()
-        val positional = args.positional
-        if (positional.size < 2) return Output.error("bad_args", "message dismiss-reports <gid> <report_id>… [--text EXPLANATION]")
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val gid = ctx.resolveGroupId(positional[0])
@@ -626,13 +639,13 @@ object MessageCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, valueFlags = setOf("tags", "version-of"))
+        val args = Args(rest)
         val tagsJson = args.flag("tags")
         val versionOf = args.flag("version-of")
-        args.rejectUnknown()
-        val positional = args.positional
         val usage = "message agent-item <gid> --tags JSON [--version-of EVENT_ID] CONTENT"
-        if (positional.isEmpty() || tagsJson == null) return Output.error("bad_args", usage)
+        val positional = args.allPositionals(1, usage)
+        args.rejectUnknown()
+        if (tagsJson == null) return Output.error("bad_args", usage)
         val tags =
             try {
                 CliJson.parseTagArray(tagsJson)
@@ -668,15 +681,14 @@ object MessageCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, valueFlags = setOf("details", "item", "text"))
+        val args = Args(rest)
         val details = args.flag("details")
         val item = args.flag("item")
         val text = args.flag("text").orEmpty()
+        val usage = "message agent-request <gid> <agent_pubkey> --details JSON [--item EVENT_ID] [--text CONTENT]"
+        val positional = args.firstPositionals(2, usage)
         args.rejectUnknown()
-        val positional = args.positional
-        if (positional.size != 2 || details == null) {
-            return Output.error("bad_args", "message agent-request <gid> <agent_pubkey> --details JSON [--item EVENT_ID] [--text CONTENT]")
-        }
+        if (details == null) return Output.error("bad_args", usage)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val gid = ctx.resolveGroupId(positional[0])

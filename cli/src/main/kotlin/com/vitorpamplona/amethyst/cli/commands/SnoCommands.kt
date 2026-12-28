@@ -71,7 +71,7 @@ object SnoCommands {
      */
     private fun parse(rest: Array<String>): Int {
         val args = Args(rest)
-        val json = RawEventSupport.readArgOrStdin(args)
+        val json = RawEventSupport.readArgOrStdin(args, "SNO payload")
         args.rejectUnknown()
 
         return when (val result = SnoParser.parse(json)) {
@@ -89,7 +89,7 @@ object SnoCommands {
 
     private fun work(rest: Array<String>): Int {
         val args = Args(rest)
-        val json = RawEventSupport.readArgOrStdin(args)
+        val json = RawEventSupport.readArgOrStdin(args, "SNO payload")
         args.rejectUnknown()
 
         val payload =
@@ -114,7 +114,7 @@ object SnoCommands {
      */
     private fun verify(rest: Array<String>): Int {
         val args = Args(rest)
-        val json = RawEventSupport.readArgOrStdin(args)
+        val json = RawEventSupport.readArgOrStdin(args, "avatar event JSON")
         args.rejectUnknown()
 
         val event =

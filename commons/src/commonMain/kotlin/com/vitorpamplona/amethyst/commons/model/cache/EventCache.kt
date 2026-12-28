@@ -390,6 +390,7 @@ import com.vitorpamplona.quartz.nip43RelayMembers.addMember.RelayAddMemberEvent
 import com.vitorpamplona.quartz.nip43RelayMembers.list.RelayMembershipListEvent
 import com.vitorpamplona.quartz.nip43RelayMembers.removeMember.RelayRemoveMemberEvent
 import com.vitorpamplona.quartz.nip43RelayMembers.roles.RelayRoleEvent
+import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectEvent
 import com.vitorpamplona.quartz.nip47WalletConnect.events.NwcRequestEvent
 import com.vitorpamplona.quartz.nip47WalletConnect.events.NwcResponseEvent
 import com.vitorpamplona.quartz.nip50Search.SearchRelayListEvent
@@ -1786,7 +1787,9 @@ open class EventCache :
             }
 
             is CommentEvent -> {
-                event.tagsWithoutCitations().mapNotNull { checkGetOrCreateNote(it) }
+                // A comment on an addressable event names it up to four times (`A`, `a`, `E`, `e`), and all
+                // four are one note.
+                event.tagsWithoutCitations().mapNotNull { checkGetOrCreateNote(it) }.distinct()
             }
 
             is BidEvent -> {
@@ -5228,7 +5231,9 @@ open class EventCache :
                     } else if (event.kind in KINDS_HANDLED_ELSEWHERE) {
                         // Known kinds whose meaning is applied where they arrive, never stored:
                         // Marmot push gossip by the group's push coordinator, ContextVM messages
-                        // (cordn's coordinator traffic) by their transport. Not news, so no warning.
+                        // (cordn's coordinator traffic) by their transport, remote-signer requests and
+                        // answers (NIP-46) by the signer or the account that signs through one. Not
+                        // news, so no warning.
                         Log.d("EventCache") { "Kind ${event.kind} is handled outside the cache; not stored" }.let { false }
                     } else {
                         Log.w("Event Not Supported") { "From ${relay?.url}: ${event.toJson()}" }.let { false }
@@ -5362,7 +5367,7 @@ class LocalCacheFlow {
 }
 
 /** Kinds [EventCache] leaves unstored on purpose: see the branch that reads it. */
-private val KINDS_HANDLED_ELSEWHERE = setOf(TokenRequestEvent.KIND, TokenListEvent.KIND, TokenRemovalEvent.KIND, CvmMessageEvent.KIND)
+private val KINDS_HANDLED_ELSEWHERE = setOf(TokenRequestEvent.KIND, TokenListEvent.KIND, TokenRemovalEvent.KIND, CvmMessageEvent.KIND, NostrConnectEvent.KIND)
 
 /**
  * The [GroupId]s of one group id's cached channels and their host relays, swapped as one value so a

@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.model.nip46Signer
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46ClientInfo
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46ClientStore
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46PermissionAuthorizer
+import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46RunGate
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppConnectResult
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppSignerPolicy
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrOpDecision
@@ -43,6 +44,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequest
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestSign
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerResponse
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectEvent
@@ -62,6 +64,7 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -69,12 +72,14 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.Volatile
 
 /** How many recently-serviced request ids to persist for cross-restart replay dedup. */
 private const val MAX_SEEN_IDS = 128
@@ -139,8 +144,17 @@ class Nip46SignerState(
     /** Relays contributed by pasted `nostrconnect://` offers this session, unioned with the inbox set. */
     private val extraRelays = MutableStateFlow<Set<NormalizedRelayUrl>>(emptySet())
 
-    /** Relays the front end adds for this session ([listenAlsoOn]); empty in the apps. */
-    private val frontEndRelays = MutableStateFlow<Set<NormalizedRelayUrl>>(emptySet())
+    /** Relays a front end picks for one run, beside the inbox relays or, when [exclusive], in their place. */
+    private data class RunRelays(
+        val relays: Set<NormalizedRelayUrl> = emptySet(),
+        val exclusive: Boolean = false,
+    ) {
+        /** The signer's home: where its address points and where a paired app is moved to. */
+        fun homeWith(inbox: Set<NormalizedRelayUrl>): Set<NormalizedRelayUrl> = if (exclusive) relays else inbox + relays
+    }
+
+    /** The front end's relays for this session ([listenAlsoOn], [listenOnlyOn]); empty in the apps. */
+    private val runRelays = MutableStateFlow(RunRelays())
 
     /**
      * One [refreshExtraRelaysFromStore] at a time. Each reads the store, then writes: unserialized,
@@ -155,8 +169,15 @@ class Nip46SignerState(
     /** The relays the running listener is subscribed on, for a front end that waits for it (`amy bunker`). */
     val subscribedOn: StateFlow<Set<NormalizedRelayUrl>> get() = subscribedRelays
 
-    /** Clients told to move to the inbox relays (`switch_relays`), until a request shows they did. */
-    private val movingClients = MutableStateFlow<Set<HexKey>>(emptySet())
+    /** Clients told to move (`switch_relays`) and the relays each was given, until a request shows it did. */
+    private val movingClients = MutableStateFlow<Map<HexKey, Set<NormalizedRelayUrl>>>(emptyMap())
+
+    /**
+     * Clients that moved in this session and the relays each was given. One that asks again is told the
+     * same again: a client that tried the move on a second connection first (as this app does) asks once
+     * more on the one it works with.
+     */
+    private val movedClients = MutableStateFlow<Map<HexKey, Set<NormalizedRelayUrl>>>(emptyMap())
 
     /** Newest-first, in-memory feed of serviced requests, so the UI can show what apps are doing. */
     val activityLog = Nip46ActivityLog(scope)
@@ -205,17 +226,152 @@ class Nip46SignerState(
      */
     private fun transportSigner(): NostrSignerInternal = NostrSignerInternal(KeyPair(ensureTransportKeyBytes()))
 
-    /** All relays the signer listens on: the account inbox plus any nostrconnect offer relays. */
+    /** Relays of `nostrconnect://` offers this session: the signer is about to listen there. */
+    private val offeredRelays = MutableStateFlow<Set<NormalizedRelayUrl>>(emptySet())
+
+    /** The signer is about to answer an offer on [relays]: said before they are dialed, a relay that asks for a login right away gets [transportKeyOn]. */
+    fun expectOfferOn(relays: Set<NormalizedRelayUrl>) = offeredRelays.update { it + relays }
+
+    /**
+     * The key this signer answers apps with, when it is served on [relay] or about to be: a relay that
+     * requires a login and serves only NIP-46 messages is logged in to with it, so it isn't told whose
+     * signer this is.
+     */
+    fun transportKeyOn(relay: NormalizedRelayUrl): NostrSignerInternal? {
+        val serving = settings.nip46SignerEnabled.value || enabledForRun.value
+        val here = relay in runRelays.value.relays || relay in offeredRelays.value || (serving && relay in listeningRelays.value)
+        if (!here) return null
+        return parseTransportKey(settings.nip46TransportKey.value)?.let { NostrSignerInternal(KeyPair(it)) }
+    }
+
+    /**
+     * All relays the signer listens on: its [homeRelays] plus the ones paired nostrconnect apps picked,
+     * which stay listened to whatever the run's relays are, or those apps could not reach it.
+     */
     val listeningRelays: StateFlow<Set<NormalizedRelayUrl>> =
-        combine(inboxRelays, extraRelays, frontEndRelays) { inbox, extra, frontEnd -> inbox + extra + frontEnd }
+        combine(inboxRelays, extraRelays, runRelays) { inbox, extra, run -> run.homeWith(inbox) + extra }
             .stateIn(scope, SharingStarted.Eagerly, inboxRelays.value)
+
+    /**
+     * The relays [bunkerUri] names, and the only ones `switch_relays` moves an app to: the account's
+     * inbox relays, unless the front end added to them or replaced them for this run.
+     */
+    fun homeRelays(): Set<NormalizedRelayUrl> = runRelays.value.homeWith(inboxRelays.value)
 
     /**
      * Also listens on [relays], until changed, and names them in [bunkerUri]: for a front end whose
      * user picks the bunker's relays for one run (`amy bunker --relay`). Not saved.
      */
     fun listenAlsoOn(relays: Set<NormalizedRelayUrl>) {
-        frontEndRelays.value = relays
+        runRelays.value = RunRelays(relays)
+    }
+
+    /**
+     * [listenAlsoOn] in place of the account's inbox relays: the signer is then reached on [relays]
+     * alone, and on the relays of the nostrconnect apps already paired. Not saved.
+     */
+    fun listenOnlyOn(relays: Set<NormalizedRelayUrl>) {
+        runRelays.value = RunRelays(relays, exclusive = true)
+    }
+
+    /**
+     * What this run lets its clients do, for a front end that narrows it (`amy bunker --perms`); null
+     * leaves it to the ledger, as the apps do. Never put null back to end a gated run: the
+     * listener stops some time after it is told to, and a request still in flight would then be
+     * answered by the trust the ledger remembers. End it with [stopAnswering].
+     */
+    @Volatile
+    var runGate: Nip46RunGate? = null
+
+    /** Hears every request answered in this session, for a front end that logs them (`amy bunker`). */
+    @Volatile
+    var requestListener: Nip46RequestListener? = null
+
+    /** Who may pair in this run beside the account's own secret and records. In memory only. */
+    private data class RunPairing(
+        /** Takes the place of the account's saved secret, until someone pairs with it. */
+        val oneTimeSecret: String? = null,
+        val extraSecrets: Set<String> = emptySet(),
+        val trustedClients: Set<HexKey> = emptySet(),
+    )
+
+    private val runPairing = MutableStateFlow(RunPairing())
+
+    /** Counts the times the secret or the key in the address was replaced. */
+    private val addressVersion = MutableStateFlow(0)
+
+    /** [bunkerUri], and again each time its secret or key is replaced. */
+    val bunkerUriFlow: Flow<String> = addressVersion.map { bunkerUri() }.distinctUntilChanged()
+
+    /**
+     * Pairs each app of this run with a secret of its own: [bunkerUri] carries a fresh one, replaced as
+     * soon as an app paired with it. The account's saved secret pairs nobody meanwhile, and is still
+     * there afterwards. Apps already paired are not affected.
+     */
+    fun useOneTimeSecrets() {
+        runPairing.update { it.copy(oneTimeSecret = RandomInstance.randomChars(32)) }
+        addressVersion.update { it + 1 }
+    }
+
+    /**
+     * Also accepts, for this run, anyone who presents one of [secrets] (as often as they like) and the
+     * [clients] by their key alone. [runGate] holds them like everyone else, and [clients] are not
+     * recorded as paired. An empty secret would let everybody in, so it is refused.
+     */
+    fun acceptForRun(
+        secrets: Set<String>,
+        clients: Set<HexKey>,
+    ) {
+        require(secrets.none { it.isBlank() }) { "a pairing secret can't be empty" }
+        runPairing.update { it.copy(extraSecrets = secrets, trustedClients = clients) }
+    }
+
+    /** The secret in the address right now; empty when the account has none yet. */
+    private fun currentSecret() = runPairing.value.oneTimeSecret ?: settings.nip46BunkerSecret.value
+
+    private fun mayPairWith(offered: String?): Boolean = !offered.isNullOrEmpty() && (offered == currentSecret() || offered in runPairing.value.extraSecrets)
+
+    /** Replaces the single-use secret an app just paired with. */
+    private fun spend(offered: String?) {
+        if (offered == null || offered != runPairing.value.oneTimeSecret) return
+        useOneTimeSecrets()
+    }
+
+    /** On for this run only ([startForRun]), whatever the account's saved flag says. */
+    private val enabledForRun = MutableStateFlow(false)
+
+    /**
+     * Turns the signer on until [stopAnswering], without saving that it is on: for a front end that
+     * is a signer only while its command runs (`amy bunker`). A saved flag would turn the signer on
+     * for every later load of the account.
+     */
+    fun startForRun() {
+        ensureKeys()
+        enabledForRun.value = true
+    }
+
+    /**
+     * Ends a run started with [startForRun]: refuses every operation from here on, those already in
+     * flight included, then stops the listener. The saved flag is not touched.
+     */
+    fun stopAnswering() {
+        runGate = Nip46RunGate.DENY_ALL
+        enabledForRun.value = false
+    }
+
+    /** Mints the pairing secret and the transport key if the account has none, so a caller can save them before anyone is told them. */
+    fun ensureKeys() {
+        ensureSecret()
+        ensureTransportKeyBytes()
+    }
+
+    /** [runGate]'s answer, unless the run ended while it was being asked (a prompt left on the terminal). */
+    private suspend fun askRunGate(
+        clientPubKey: HexKey,
+        request: BunkerRequest,
+    ): Boolean? {
+        val answer = runGate?.allows(clientPubKey, request)
+        return if (runGate === Nip46RunGate.DENY_ALL) false else answer
     }
 
     private val authorizer =
@@ -225,15 +381,22 @@ class Nip46SignerState(
             validateSecret = { clientPubKey, offered ->
                 // A new app pairs with the current bunker secret; an already-connected app
                 // re-authenticates by identity (it already holds a trust level in the ledger).
-                val secret = settings.nip46BunkerSecret.value
-                (secret.isNotEmpty() && offered == secret) ||
-                    ledger.hasPolicy(Nip46PermissionAuthorizer.coordinateFor(signer.pubKey, clientPubKey))
+                // Nobody pairs once the run ended, though the listener may still be stopping.
+                runGate !== Nip46RunGate.DENY_ALL &&
+                    (
+                        mayPairWith(offered) ||
+                            clientPubKey in runPairing.value.trustedClients ||
+                            ledger.hasPolicy(Nip46PermissionAuthorizer.coordinateFor(signer.pubKey, clientPubKey))
+                    )
             },
+            trustedThisRun = { it in runPairing.value.trustedClients },
+            onAccepted = { _, offered -> spend(offered) },
             onConnected = { clientPubKey, request ->
                 // A bunker-flow client talks to us on the inbox relays we always listen on, so we
                 // only persist its self-declared display metadata (never as authorization — just a label).
+                // One trusted for this run only has no record to put it beside.
                 val meta = request.clientMetadata
-                if (meta != null && !meta.isEmpty()) {
+                if (meta != null && !meta.isEmpty() && isPaired(clientPubKey)) {
                     clientStore.store(
                         Nip46PermissionAuthorizer.coordinateFor(signer.pubKey, clientPubKey),
                         Nip46ClientInfo(name = meta.name, url = meta.url, image = meta.image),
@@ -254,6 +417,7 @@ class Nip46SignerState(
             opConsent = { coordinate, clientPubKey, op, request ->
                 consent.requestOp(coordinate, clientPubKey, op, request, signer)
             },
+            runGate = ::askRunGate,
         )
 
     init {
@@ -272,8 +436,8 @@ class Nip46SignerState(
         }
 
         scope.launch(Dispatchers.IO) {
-            combine(settings.nip46SignerEnabled, listeningRelays, settings.nip46TransportKey) { enabled, relays, transportKey ->
-                Triple(enabled, relays, transportKey)
+            combine(settings.nip46SignerEnabled, enabledForRun, listeningRelays, settings.nip46TransportKey) { enabled, forRun, relays, transportKey ->
+                Triple(enabled || forRun, relays, transportKey)
             }
                 // Inbox/relay/key StateFlows can re-emit an identical value; without this every duplicate
                 // would tear the subscription down and re-open it on every relay for no reason. Including
@@ -319,6 +483,7 @@ class Nip46SignerState(
                                         error = error,
                                     ),
                                 )
+                                requestListener?.onServiced(request, clientPubKey, error)
                             },
                             // Seed dedup with the ids we serviced last session so an app restart doesn't
                             // re-sign a relay's replay of the same stored requests (matched by exact id).
@@ -338,21 +503,27 @@ class Nip46SignerState(
 
     /**
      * NIP-46 `switch_relays`: a `nostrconnect://` app talks to us on relays it picked, which we then
-     * listen on for good. Move it to the account's inbox relays, where a `bunker://` address points
-     * every app. Null (stay) for an app already there, or when no inbox relay would carry the session.
+     * listen on for good. Move it to the [homeRelays], where a `bunker://` address points every app.
+     * Only to those this signer is listening on and connected to right now: an app moved to a relay
+     * that is down, or that this run was told not to use, could not reach us any more. Null (stay)
+     * for an app already there, or when no home relay would carry the session.
      */
     private suspend fun relaysToMoveTo(clientPubKey: HexKey): Set<NormalizedRelayUrl>? {
+        movedClients.value[clientPubKey]?.let { given ->
+            return (given intersect homeRelays() intersect subscribedRelays.value intersect client.connectedRelaysFlow().value).ifEmpty { null }
+        }
         val session = sessionRelays(clientPubKey)
-        val inbox = inboxRelays.value
-        if (session.isEmpty() || inbox.containsAll(session)) return null
+        val home = homeRelays()
+        if (session.isEmpty() || home.containsAll(session)) return null
+        val served = home intersect subscribedRelays.value intersect client.connectedRelaysFlow().value
 
         // In parallel: each NIP-11 lookup may wait seconds, and the client's request timeout runs meanwhile.
         val open =
             coroutineScope {
-                inbox.map { relay -> async { relay.takeIf { relayAcceptsSignerTraffic(it) } } }.awaitAll()
+                served.map { relay -> async { relay.takeIf { relayAcceptsSignerTraffic(it) } } }.awaitAll()
             }.filterNotNull().toSet()
         if (open.isEmpty()) return null
-        movingClients.update { it + clientPubKey }
+        movingClients.update { it + (clientPubKey to open) }
         return open
     }
 
@@ -369,9 +540,13 @@ class Nip46SignerState(
             ?: emptySet()
 
     /**
-     * A request from an app told to move that arrives on an inbox relay outside its own set proves
-     * it moved: only then are its own relays forgotten. Dropping them on the answer alone would
-     * strand an app that never got it, since it would keep asking where we no longer listen.
+     * A request from an app told to move that arrives on one of the relays it was given, outside its
+     * own set, proves it moved: only then are its own relays forgotten. Dropping them on the answer
+     * alone would strand an app that never got it, since it would keep asking where we no longer listen.
+     *
+     * Inbox relays are always listened to, so an app that lives there needs no relays of its own. One
+     * moved to relays picked for this run keeps those as its own: the next run may not have them, and
+     * then still listens there for it.
      *
      * Forgotten in the store only: the listen set follows the next time it is rebuilt from the store
      * (a launch, or an app paired or forgotten). Rebuilding it here would restart the listener under
@@ -381,15 +556,18 @@ class Nip46SignerState(
         clientPubKey: HexKey,
         relay: NormalizedRelayUrl,
     ) {
-        if (clientPubKey !in movingClients.value || relay !in inboxRelays.value) return
+        val given = movingClients.value[clientPubKey] ?: return
+        if (relay !in given) return
         scope.launch(Dispatchers.IO) {
             val session = sessionRelays(clientPubKey)
             if (session.isEmpty() || relay in session) return@launch
             movingClients.update { it - clientPubKey }
+            movedClients.update { it + (clientPubKey to given) }
             val coordinate = authorizer.coordinateFor(clientPubKey)
             val info = clientStore.load(coordinate) ?: return@launch
-            clientStore.store(coordinate, info.copy(relays = emptySet()))
-            Log.d("NIP46Signer") { "${clientPubKey.take(8)}… moved to the inbox relays; ${session.joinToString { it.url }} go at the next launch" }
+            val own = if (inboxRelays.value.containsAll(given)) emptySet() else given.mapTo(LinkedHashSet()) { it.url }
+            clientStore.store(coordinate, info.copy(relays = own))
+            Log.d("NIP46Signer") { "${clientPubKey.take(8)}… moved to ${given.joinToString { it.url }}; ${session.joinToString { it.url }} go at the next launch" }
         }
     }
 
@@ -400,23 +578,26 @@ class Nip46SignerState(
         if (enabled) {
             // Settle the secret and transport key BEFORE flipping the flag, so the listener starts
             // under the final key (the trigger may still hear the flag first; see the listener in init).
-            ensureSecret()
-            ensureTransportKeyBytes()
+            ensureKeys()
         }
         settings.changeNip46SignerEnabled(enabled)
     }
 
     /** The `bunker://<transport-pubkey>?relay=…&secret=…` string to paste into another app. Generates keys/secret if needed. */
     fun bunkerUri(): String {
-        val secret = ensureSecret()
+        val secret = runPairing.value.oneTimeSecret ?: ensureSecret()
         // Advertise the transport key, not the identity key, so the address doesn't reveal who we are.
-        return NostrConnectURI.buildBunker(transportSigner().pubKey, inboxRelays.value + frontEndRelays.value, secret)
+        return NostrConnectURI.buildBunker(transportSigner().pubKey, homeRelays(), secret)
     }
 
-    /** Replaces the pairing secret with a fresh one, revoking the ability of not-yet-connected apps to use the old one. */
+    /**
+     * Replaces the pairing secret with a fresh one, revoking the ability of not-yet-connected apps to use
+     * the old one. In a run with [useOneTimeSecrets], both the saved secret and the one-time one go.
+     */
     fun regenerateSecret(): String {
         val fresh = RandomInstance.randomChars(32)
         settings.changeNip46BunkerSecret(fresh)
+        if (runPairing.value.oneTimeSecret != null) useOneTimeSecrets() else addressVersion.update { it + 1 }
         return fresh
     }
 
@@ -432,7 +613,7 @@ class Nip46SignerState(
         val fresh = KeyPair()
         settings.changeNip46TransportKey(fresh.privKey!!.toHexKey())
         regenerateSecret()
-        return NostrConnectURI.buildBunker(fresh.pubKey.toHexKey(), inboxRelays.value, settings.nip46BunkerSecret.value)
+        return bunkerUri()
     }
 
     /** Recomputes [extraRelays] from the persisted client store — the source of truth for nostrconnect relays. */
@@ -454,6 +635,25 @@ class Nip46SignerState(
      * `logout`, so both are consistent.
      */
     suspend fun forgetClient(clientPubKey: HexKey) = authorizer.forget(clientPubKey)
+
+    /**
+     * The apps paired with this account's signer, last used first. Read from the ledger, which decides
+     * who is paired: an app that sent no name is in no other store.
+     */
+    suspend fun pairedClients(): List<Nip46PairedClient> {
+        val policies = ledger.store.allPolicies().filterKeys { Nip46PermissionAuthorizer.belongsTo(it, signer.pubKey) }
+        val infos = clientStore.all()
+        return policies
+            .mapNotNull { (coordinate, policy) ->
+                Nip46PairedClient(
+                    pubKey = Nip46PermissionAuthorizer.clientPubKeyOf(coordinate) ?: return@mapNotNull null,
+                    policy = policy,
+                    info = infos[coordinate] ?: Nip46ClientInfo(),
+                    lastUsedAt = ledger.lastUsed(coordinate),
+                    opDecisions = ledger.store.allOpDecisions(coordinate),
+                )
+            }.sortedByDescending { it.lastUsedAt ?: 0L }
+    }
 
     /** Returns the current pairing secret, generating and persisting one the first time. */
     private fun ensureSecret(): String {
@@ -483,11 +683,12 @@ class Nip46SignerState(
      * The client-initiated (`nostrconnect://`) pairing flow: parse a client's
      * offer, send the connect ack that echoes its secret (so the client learns
      * our signer pubkey), register it as a connected app, and start listening on
-     * its relays. Enables the signer if it was off.
+     * its relays. Enables the signer if it was off, unless it is on for this run ([startForRun]).
      */
     suspend fun connectViaNostrConnect(uri: String): ConnectResult {
         val offer = NostrConnectURI.parseNostrConnect(uri) ?: return ConnectResult.InvalidUri
         if (offer.relays.isEmpty()) return ConnectResult.NoRelays
+        expectOfferOn(offer.relays.toSet())
         if (!signer.isWriteable()) return ConnectResult.NotWriteable
 
         val coordinate = authorizer.coordinateFor(offer.clientPubKey)
@@ -524,7 +725,7 @@ class Nip46SignerState(
             )
             refreshExtraRelaysFromStore()
 
-            setEnabled(true)
+            if (!enabledForRun.value) setEnabled(true)
 
             // The app answers the ack at once, on its own relays, and kind 24133 is ephemeral: answer
             // only once the (re)started listener is subscribed there, or that first request is lost and

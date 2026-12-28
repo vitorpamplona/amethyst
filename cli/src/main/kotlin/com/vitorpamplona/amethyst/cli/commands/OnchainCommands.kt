@@ -68,12 +68,12 @@ object OnchainCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val mode = rest.firstOrNull()
-        if ((mode != "user" && mode != "event") || rest.size < 3) return Output.error("bad_args", "onchain zap <user|event> <target> <sats> [--fee-rate N] [--comment X] [--explorer URL]")
-        val target = rest[1]
-        val sats = rest[2].toLongOrNull()?.takeIf { it > 0 } ?: return Output.error("bad_args", "sats must be a positive integer (got '${rest[2]}')")
-        val args = Args(rest.drop(3).toTypedArray())
-        val feeRate = (args.flag("fee-rate") ?: "2").toDoubleOrNull()?.takeIf { it > 0 } ?: return Output.error("bad_args", "--fee-rate must be a positive number of sat/vB")
+        val args = Args(rest)
+        val usage = "onchain zap <user|event> <target> <sats> [--fee-rate N] [--comment X] [--explorer URL]"
+        val (mode, target, amount) = args.firstPositionals(3, usage)
+        if (mode != "user" && mode != "event") return Output.error("bad_args", usage)
+        val sats = amount.toLongOrNull()?.takeIf { it > 0 } ?: return Output.error("bad_args", "sats must be a positive integer (got '$amount')")
+        val feeRate = args.doubleFlag("fee-rate", 2.0).takeIf { it > 0 } ?: return Output.error("bad_args", "--fee-rate must be a positive number of sat/vB")
         val comment = args.flag("comment") ?: ""
         val explorer = args.flag("explorer")
         val timeoutMs = args.timeoutMs(8)

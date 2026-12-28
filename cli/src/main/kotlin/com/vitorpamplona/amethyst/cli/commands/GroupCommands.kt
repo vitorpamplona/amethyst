@@ -69,7 +69,7 @@ object GroupCommands {
             "group <create|list|show|…>",
             mapOf(
                 "create" to { rest -> GroupCreateCommand.run(dataDir, rest) },
-                "list" to { _ -> GroupReadCommands.list(dataDir) },
+                "list" to noArgs(USAGE) { GroupReadCommands.list(dataDir) },
                 "show" to { rest -> GroupReadCommands.show(dataDir, rest) },
                 "members" to { rest -> GroupReadCommands.members(dataDir, rest) },
                 "admins" to { rest -> GroupReadCommands.admins(dataDir, rest) },

@@ -33,6 +33,7 @@ import com.vitorpamplona.quartz.nip13Pow.signer.PoWNostrSigner
 import com.vitorpamplona.quartz.nip30CustomEmoji.CustomEmoji
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip57Zaps.splits.ZapSplitSetup
+import com.vitorpamplona.quartz.nip70ProtectedEvts.tags.ProtectedTag
 import com.vitorpamplona.quartz.nip88Polls.poll.tags.PollType
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.NostrSignerWithClientTag
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.withoutClientTag
@@ -47,7 +48,7 @@ import kotlin.math.round
  *
  * ```
  * --cw REASON                content warning (NIP-36)
- * --expire WHEN              NIP-40 expiration: unix seconds, or a span (90s, 30m, 12h, 7d)
+ * --expire WHEN              NIP-40 expiration: unix seconds, a date, or a span from now (30m, 12h, 7d)
  * --geohash HASH             location (NIP-52 `g` tags, every prefix)
  * --zap-split USER[:W][,…]   NIP-57 zap splits; weight defaults to 1
  * --zapraiser SATS           NIP-57 zapraiser goal
@@ -58,6 +59,9 @@ import kotlin.math.round
  * --poll-closes WHEN         when the poll closes (default: one day, the composer's)
  * --poll-multi               multiple-choice poll
  * --pow BITS [--pow-timeout SECS]   NIP-13 proof of work
+ * --created-at WHEN          the time the note says it was written: unix seconds, a date, or a span back
+ * --mention USER[,USER]      notify these people too, whether or not the text names them
+ * --tag NAME=VALUE[;EXTRA…]  an extra tag, repeatable; `--tag -` is NIP-70's protected mark
  * ```
  */
 class NotePostFlags private constructor(
@@ -73,6 +77,9 @@ class NotePostFlags private constructor(
     private val pollCloses: Long?,
     private val pollMulti: Boolean,
     val pow: Pow?,
+    private val createdAt: Long?,
+    private val mentions: List<String>,
+    private val tags: List<Array<String>>,
 ) {
     class Pow(
         val target: Int,
@@ -118,15 +125,27 @@ class NotePostFlags private constructor(
                     type = if (pollMulti) PollType.MULTI_CHOICE else PollType.SINGLE_CHOICE,
                 )
             }
+        val people =
+            if (mentions.isEmpty()) {
+                emptyList()
+            } else {
+                val keys = mentions.map { ctx.requireUserHex(it) }.distinct()
+                // Their relay lists: the tag's hint, and the inbox the note is sent to.
+                notes.addUsers(keys, fetchMissing = true)
+                keys.map { notes.user(it) }
+            }
         return base.copy(
             contentWarning = cw ?: base.contentWarning,
             expiration = expire ?: base.expiration,
+            createdAt = createdAt ?: base.createdAt,
             geohash = geohash ?: base.geohash,
             zapSplits = splits ?: base.zapSplits,
             zapRaiser = zapraiser ?: base.zapRaiser,
             subject = subject ?: base.subject,
             attachments = base.attachments + imetas,
             poll = poll ?: base.poll,
+            mentions = base.mentions + people,
+            extraTags = base.extraTags + tags,
         )
     }
 
@@ -143,7 +162,8 @@ class NotePostFlags private constructor(
         const val USAGE =
             "[--cw REASON] [--expire WHEN] [--geohash HASH] [--zap-split USER[:W],…] [--zapraiser SATS] " +
                 "[--subject TEXT] [--emoji CODE=URL,…] [--imeta 'URL k=v'|…] [--poll-option TEXT|…] " +
-                "[--poll-closes WHEN] [--poll-multi] [--pow BITS [--pow-timeout SECS]]"
+                "[--poll-closes WHEN] [--poll-multi] [--pow BITS [--pow-timeout SECS]] [--created-at WHEN] " +
+                "[--mention USER[,USER]] [--tag NAME=VALUE[;EXTRA]]…"
 
         /** Reads the flags from [args]; a malformed value is an IllegalArgumentException (bad_args). */
         fun parse(
@@ -151,15 +171,13 @@ class NotePostFlags private constructor(
             allowPoll: Boolean = true,
         ): NotePostFlags {
             val cw = args.flag("cw")
-            val expire = args.flag("expire")?.let { parseWhen(it, "--expire") }
+            val expire = args.futureFlag("expire")
             val geohash = args.flag("geohash")?.trim()
             if (geohash != null) require(geohash.isNotEmpty() && geohash.all { it in GEOHASH_ALPHABET }) { "--geohash must be a geohash (base32: 0-9, b-z without a, i, l, o)" }
             val splits =
                 args
-                    .flag("zap-split")
-                    ?.split(',')
-                    ?.map { entry ->
-                        val raw = entry.trim()
+                    .listFlag("zap-split")
+                    .map { raw ->
                         val colon = raw.lastIndexOf(':')
                         // npubs have no ':'; a nip05 name@domain doesn't either.
                         if (colon > 0 && raw.substring(colon + 1).toDoubleOrNull() != null) {
@@ -169,49 +187,49 @@ class NotePostFlags private constructor(
                         } else {
                             raw to 1.0
                         }
-                    }.orEmpty()
-            val zapraiser = args.flag("zapraiser")?.let { raw -> raw.toLongOrNull()?.takeIf { it > 0 } ?: throw IllegalArgumentException("--zapraiser expects a positive number of sats") }
+                    }
+            val zapraiser = args.longFlagOrNull("zapraiser", min = 1)
             val subject = args.flag("subject")?.trim()
             val emojis =
                 args
-                    .flag("emoji")
-                    ?.split(',')
-                    ?.map { entry ->
+                    .flagAll("emoji")
+                    .flatMap { it.split(EMOJI_SEPARATOR) }
+                    .map { entry ->
                         val eq = entry.indexOf('=')
                         require(eq > 0) { "--emoji expects CODE=URL" }
                         EmojiUrlTag(entry.substring(0, eq).trim().trim(':'), entry.substring(eq + 1).trim())
-                    }.orEmpty()
+                    }
             val imetas =
                 args
-                    .flag("imeta")
-                    ?.split('|')
-                    ?.map(::parseImeta)
-                    .orEmpty()
+                    .flagAll("imeta")
+                    .flatMap { it.split('|') }
+                    .map(::parseImeta)
             val pollOptions =
                 if (allowPoll) {
                     args
-                        .flag("poll-option")
-                        ?.split('|')
-                        ?.map { it.trim() }
-                        ?.filter { it.isNotEmpty() }
-                        .orEmpty()
+                        .flagAll("poll-option")
+                        .flatMap { it.split('|') }
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
                 } else {
                     emptyList()
                 }
-            val pollCloses = if (allowPoll) args.flag("poll-closes")?.let { parseWhen(it, "--poll-closes") } else null
+            val pollCloses = if (allowPoll) args.futureFlag("poll-closes") else null
             val pollMulti = allowPoll && args.bool("poll-multi")
-            if (pollOptions.isNotEmpty()) require(pollOptions.size >= 2) { "a poll needs at least two --poll-option values (separate them with |)" }
+            if (pollOptions.isNotEmpty()) require(pollOptions.size >= 2) { "a poll needs at least two --poll-option values (repeat the flag or separate them with |)" }
             require(pollOptions.map { it.lowercase() }.distinct().size == pollOptions.size) { "poll options must differ" }
-            return NotePostFlags(cw, expire, geohash, splits, zapraiser, subject, emojis, imetas, pollOptions, pollCloses, pollMulti, parsePow(args))
+            return NotePostFlags(cw, expire, geohash, splits, zapraiser, subject, emojis, imetas, pollOptions, pollCloses, pollMulti, parsePow(args), args.timeFlag("created-at"), args.listFlag("mention"), args.flagAll("tag").map(::parseExtraTag))
         }
+
+        /** `NAME=VALUE;EXTRA…`, or the bare `-` of NIP-70. */
+        private fun parseExtraTag(raw: String): Array<String> = if (raw == ProtectedTag.TAG_NAME) ProtectedTag.assemble() else parseTag(raw)
 
         /** `--pow BITS [--pow-timeout SECS]`. */
         fun parsePow(args: Args): Pow? {
-            val raw = args.flag("pow")
-            val timeout = args.flag("pow-timeout")?.let { it.toLongOrNull() ?: throw IllegalArgumentException("--pow-timeout expects seconds") }
-            if (raw == null) return null
-            val target = raw.toIntOrNull()
-            require(target != null && target in 0..MAX_DIFFICULTY) { "--pow must be between 0 (not mined) and $MAX_DIFFICULTY leading zero bits" }
+            val target = args.intFlagOrNull("pow")
+            val timeout = args.longFlagOrNull("pow-timeout", min = 0)
+            if (target == null) return null
+            require(target in 0..MAX_DIFFICULTY) { "--pow must be between 0 (not mined) and $MAX_DIFFICULTY leading zero bits" }
             return Pow(target, timeout)
         }
 
@@ -230,37 +248,42 @@ class NotePostFlags private constructor(
             settings: () -> Int? = { null },
         ): NostrSigner {
             val difficulty = PoWPolicy.difficultyFor(kind, pow?.target, settings) ?: return signer
-            val deadline = pow?.timeoutSec?.let { System.nanoTime() + it * 1_000_000_000L }
+            return mining(signer, difficulty, kinds, pow?.timeoutSec, TimeUtils::now)
+        }
+
+        /**
+         * [signer], wrapped to mine at [pow] an event of any [kind]: `amy event` signs whatever it is
+         * given, so no policy says what is worth mining. [keepCreatedAt] mines against the event's own
+         * time instead of the current one.
+         */
+        fun rawPowSigner(
+            signer: NostrSigner,
+            pow: Pow,
+            kind: Int,
+            keepCreatedAt: Boolean,
+        ): NostrSigner = if (pow.target == 0) signer else mining(signer, pow.target, setOf(kind), pow.timeoutSec, if (keepCreatedAt) null else TimeUtils::now)
+
+        private fun mining(
+            signer: NostrSigner,
+            difficulty: Int,
+            kinds: Set<Int>,
+            timeoutSec: Long?,
+            refreshCreatedAt: (() -> Long)?,
+        ): NostrSigner {
+            val deadline = timeoutSec?.let { System.nanoTime() + it * 1_000_000_000L }
             val threads = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
             System.err.println("mining $difficulty bits… ($threads threads)")
             // Mine under the client tag, never over it: the tag is part of the hashed id, so a tag
             // appended after mining (the account's signer adds it at sign time) voids the work.
             val tagged = signer as? NostrSignerWithClientTag
-            val miner = PoWNostrSigner(signer.withoutClientTag(), difficulty, kinds, { deadline == null || System.nanoTime() < deadline }, threads, TimeUtils::now)
+            val miner = PoWNostrSigner(signer.withoutClientTag(), difficulty, kinds, { deadline == null || System.nanoTime() < deadline }, threads, refreshCreatedAt)
             return if (tagged == null) miner else NostrSignerWithClientTag(miner, tagged.clientTag, tagged.disabled)
         }
 
-        private const val GEOHASH_ALPHABET = "0123456789bcdefghjkmnpqrstuvwxyz"
+        /** The comma before the next `CODE=http…`: an emoji's URL may hold commas itself. */
+        private val EMOJI_SEPARATOR = Regex(",(?=\\s*:?[\\w-]+:?=\\s*https?://)")
 
-        /** Unix seconds, or a span from now: `90s`, `30m`, `12h`, `7d`. */
-        fun parseWhen(
-            raw: String,
-            flag: String,
-        ): Long {
-            val v = raw.trim()
-            v.toLongOrNull()?.let { return it }
-            val unit =
-                when (v.lastOrNull()) {
-                    's' -> 1L
-                    'm' -> 60L
-                    'h' -> 3600L
-                    'd' -> 86400L
-                    'w' -> 604800L
-                    else -> throw IllegalArgumentException("$flag expects unix seconds or a span like 30m, 12h, 7d")
-                }
-            val n = v.dropLast(1).toLongOrNull()?.takeIf { it > 0 } ?: throw IllegalArgumentException("$flag expects unix seconds or a span like 30m, 12h, 7d")
-            return TimeUtils.now() + n * unit
-        }
+        private const val GEOHASH_ALPHABET = "0123456789bcdefghjkmnpqrstuvwxyz"
 
         /** `URL k=v k=v`: the NIP-92 `imeta` of one attachment (`m`, `x`, `dim`, `alt`, `blurhash`…). */
         fun parseImeta(entry: String): IMetaTag {

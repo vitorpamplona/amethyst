@@ -29,6 +29,7 @@ import com.vitorpamplona.geode.server.NipFEHttpRoute
 import com.vitorpamplona.geode.server.RelayHttpExtension
 import com.vitorpamplona.geode.server.WebSocketSessionPump
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.NoticeMessage
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.toHttp
 import com.vitorpamplona.quartz.nip01Core.relay.server.RelaySession
 import com.vitorpamplona.quartz.nip86RelayManagement.server.Nip86HttpHandler
@@ -46,6 +47,10 @@ import io.ktor.server.routing.routing
 import io.ktor.server.websocket.WebSockets
 import io.ktor.server.websocket.webSocket
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -111,11 +116,20 @@ class KtorRelay(
     val slowClientDeadline: Duration = WebSocketSessionPump.SLOW_CLIENT_DEADLINE_MS.milliseconds,
     /** More routes on the relay's port, beside its own (a dev GRASP git host: [com.vitorpamplona.geode.grasp.GraspGitHost]). */
     val extensions: List<RelayHttpExtension> = emptyList(),
+    /**
+     * Other URLs this relay answers at ([ServedAddresses]). A NIP-86 or NIP-FE token may be signed
+     * for any of them, or for the engine's own.
+     */
+    val alternateUrls: List<NormalizedRelayUrl> = emptyList(),
+    /** NIP-11 keys added to the served document that its model has no field for (GRASP-01's `repo_acceptance_criteria`). */
+    val nip11Extras: Map<String, JsonElement> = emptyMap(),
 ) {
     companion object {
         /** Room for a large contact list or long-form article; far below what could exhaust the heap. */
         const val DEFAULT_MAX_FRAME_SIZE: Long = 1024 * 1024
     }
+
+    private val httpUrls = ServedAddresses.httpSpellings(listOf(relay.url) + alternateUrls)
 
     /**
      * NIP-86 HTTP adapter. Wraps the engine's [RelayEngine.nip86Server]
@@ -124,12 +138,10 @@ class KtorRelay(
      * the engine, not here — turning admin on is a relay-level
      * decision, not a transport-level one.
      *
-     * The NIP-98 binding URL is derived from `relay.url` via [toHttp]
-     * because NIP-86 mandates it: admin requests target the same URI
-     * as the WebSocket endpoint, just with `http(s)://` instead of
-     * `ws(s)://`. This makes accidental misconfiguration impossible —
-     * the operator's configured `[info].relay_url` is the single
-     * source of truth.
+     * The NIP-98 binding URLs are `relay.url` and [alternateUrls] read
+     * as `http(s)://`, because NIP-86 mandates it: admin requests target
+     * the same URI as the WebSocket endpoint. They come from the
+     * operator's configuration alone, never from the request.
      *
      * Always wired: when the engine's admin allow-list is empty, the
      * handler runs the same flow and the allow-list check fails with
@@ -138,10 +150,16 @@ class KtorRelay(
      */
     private val nip86Route =
         Nip86HttpRoute(
-            handler = Nip86HttpHandler(server = relay.nip86Server, publicUrl = relay.url.toHttp()),
+            handler = Nip86HttpHandler(server = relay.nip86Server, publicUrls = { httpUrls }),
         )
 
-    private val nip11Route = Nip11HttpRoute(liveJson = { relay.info.json })
+    private val nip11Route = Nip11HttpRoute(liveJson = ::nip11Json)
+
+    private fun nip11Json(): String {
+        val document = relay.info.json
+        if (nip11Extras.isEmpty()) return document
+        return JsonObject(Json.parseToJsonElement(document).jsonObject + nip11Extras).toString()
+    }
 
     /**
      * NIP-FE. Each request runs on its own session of the same engine, so the websocket's policies
@@ -150,7 +168,7 @@ class KtorRelay(
      */
     private val nipFERoute =
         httpCommands?.let { settings ->
-            val origins = (listOf(relay.url) + settings.alternateUrls).map { it.toHttp() }
+            val origins = (listOf(relay.url) + alternateUrls + settings.alternateUrls).map { it.toHttp() }
             NipFEHttpRoute(
                 handler = HttpRelayHandler(relay.server, origins = { origins }, deadline = settings.deadline),
                 settings = settings,
@@ -187,7 +205,7 @@ class KtorRelay(
     val url: String
         get() {
             check(resolvedPort != -1) { "Server not started" }
-            return "ws://$host:$resolvedPort$path"
+            return "ws://${ServedAddresses.urlHost(host)}:$resolvedPort$path"
         }
 
     /**
@@ -201,7 +219,7 @@ class KtorRelay(
         val connGrp = connectionGroupSize
         val workGrp = workerGroupSize
         val callGrp = callGroupSize
-        val bindHost = host
+        val bindHost = ServedAddresses.bareHost(host)
         val bindPort = port
         val threads = FanoutThreads()
         fanoutThreads = threads

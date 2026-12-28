@@ -20,8 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.service.http
 
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip98HttpAuth.HTTPAuthorizationEvent
+import com.vitorpamplona.quartz.nip98HttpAuth.payloadHash
 
 /**
  * NIP-98 HTTP auth, signed one way for every caller: the account, a forced signer (a NIP-46
@@ -35,6 +37,14 @@ object Nip98Auth {
         method: String,
         body: ByteArray? = null,
     ): HTTPAuthorizationEvent = signer.sign(HTTPAuthorizationEvent.build(url, method, body))
+
+    /** [sign] for a body that is not in memory: [payloadSha256] is its hash. */
+    suspend fun signHashed(
+        signer: NostrSigner,
+        url: String,
+        method: String,
+        payloadSha256: HexKey?,
+    ): HTTPAuthorizationEvent = signer.sign(HTTPAuthorizationEvent.build(url, method) { payloadSha256?.let { payloadHash(it) } })
 
     /** The `Authorization` header value (`Nostr <base64>`) for [method] on [url]. */
     suspend fun header(

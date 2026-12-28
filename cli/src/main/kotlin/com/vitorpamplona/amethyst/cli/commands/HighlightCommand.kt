@@ -43,6 +43,7 @@ object HighlightCommand {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
+        if (args.help) return Output.help("amy $USAGE")
         val quote = args.positionalOrNull(0)?.trim()?.ifBlank { null } ?: return Output.error("bad_args", USAGE)
         val url = args.flag("url")
         val eventArg = args.flag("event")

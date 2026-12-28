@@ -71,6 +71,8 @@ class ServerUploaderTest {
     private class Host(
         var onUpload: (Req) -> Resp? = { null },
         var head: Boolean = true,
+        /** Reads need a login. */
+        var private: Boolean = false,
     ) {
         val blobs = mutableMapOf<String, ByteArray>()
     }
@@ -149,6 +151,10 @@ class ServerUploaderTest {
                     Resp(200, body = descriptor(base, blobHash, host.blobs[blobHash]!!.size, null))
                 }
 
+                host.private && req.method in setOf("GET", "HEAD") && req.header("Authorization") == null -> {
+                    Resp(401)
+                }
+
                 req.method == "HEAD" -> {
                     val stored = host.blobs[req.path.removePrefix("/").substringBefore('.')]
                     when {
@@ -190,6 +196,7 @@ class ServerUploaderTest {
         nip96: Nip96Port? = null,
         describe: (ByteArray) -> PreviewHashes? = { null },
         verifyNip96Served: Boolean = true,
+        onPrivateRead: ((Int) -> Unit)? = null,
     ) = ServerUploader(
         blossomFor = { BlossomClient(servers) },
         nip96 = nip96,
@@ -197,6 +204,8 @@ class ServerUploaderTest {
         servedAttempts = 2,
         servedRetryMs = 0,
         verifyNip96Served = verifyNip96Served,
+        contentDigest = onPrivateRead != null,
+        onPrivateRead = onPrivateRead,
     )
 
     /** A NIP-96 server that took the upload and answers with [result]. */
@@ -549,5 +558,44 @@ class ServerUploaderTest {
 
             assertEquals(servedHash, result.fileHeader.hash)
             assertEquals(0, hashed, "NIP-96 hashes what is served, never the local file")
+        }
+
+    @Test
+    fun theAppsKeepRefusingAServerNobodyElseCanReadFrom() =
+        runTest {
+            val servers = FakeServers()
+            servers.host(a).private = true
+            val state = uploader(servers).upload(UploadOrchestrator(), blob(), a, Account(signer, listOf(a)))
+            // As before the option existed: the check fails, and no hash header the apps never sent goes out.
+            assertIs<UploadingState.Error>(state)
+            assertTrue(servers.requests.none { it.header("Content-Digest") != null })
+        }
+
+    @Test
+    fun aCallerThatTakesPrivateReadsIsToldAndDoesNotFail() =
+        runTest {
+            val servers = FakeServers()
+            servers.host(a).private = true
+            var status: Int? = null
+            val result = uploader(servers, onPrivateRead = { status = it }).upload(UploadOrchestrator(), blob(), a, Account(signer, listOf(a, b))).server()
+            assertEquals(hash, result.fileHeader.hash)
+            assertEquals(401, status)
+            assertEquals(listOf("PUT /upload", "HEAD /$hash"), servers.requests.map { "${it.method} ${it.path}" })
+        }
+
+    @Test
+    fun aPrivateOptimizedUploadIsReadBackSigned() =
+        runTest {
+            val servers = FakeServers()
+            servers.host(a).private = true
+            var status: Int? = null
+            val result = uploader(servers, onPrivateRead = { status = it }).upload(UploadOrchestrator(), blob(), a, Account(signer, listOf(a), optimizeMedia = true)).server()
+            val stored = sha256(bytes + "optimized".encodeToByteArray()).toHexKey()
+            assertEquals(stored, result.fileHeader.hash)
+            assertEquals(401, status)
+            val token = authEvent(servers.requests.last { it.method == "GET" }.header("Authorization"))
+            assertEquals(listOf("get"), token.tags.filter { it[0] == "t" }.map { it[1] })
+            assertEquals(listOf(stored), token.tags.filter { it[0] == "x" }.map { it[1] })
+            assertEquals(listOf("a.example"), token.tags.filter { it[0] == "server" }.map { it[1] })
         }
 }

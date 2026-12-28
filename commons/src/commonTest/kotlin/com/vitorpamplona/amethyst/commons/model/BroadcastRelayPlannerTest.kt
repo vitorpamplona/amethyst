@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.actions.DeletionActions
 import com.vitorpamplona.amethyst.commons.actions.ReplyActions
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -189,6 +190,18 @@ class BroadcastRelayPlannerTest {
             note.addRelay(seenOn)
 
             assertEquals(myOutbox + myBroadcast + seenOn, planner(cache).computeDeletionRelays(listOf(note)))
+        }
+
+    /** The app sends a follow set to our outbox alone, so its deletion has nobody else to reach. */
+    @Test
+    fun aDeletedFollowSetDoesNotReachTheFewItNames() =
+        runTest {
+            val (cache, bobNote) = cacheWithBob()
+            val set = me.sign<Event>(1_700_000_000, 30000, arrayOf(arrayOf("d", "friends"), arrayOf("p", bobNote.author!!.pubkeyHex)), "")
+            cache.justConsume(set, null, true)
+            assertEquals(listOf(me.pubKey), BroadcastRelayPlanner.addressedPeople(set))
+            val note = cache.getAddressableNoteIfExists(Address(30000, me.pubKey, "friends"))!!
+            assertTrue(bobInbox !in planner(cache).computeDeletionRelays(listOf(note)))
         }
 
     @Test

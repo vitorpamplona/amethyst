@@ -118,12 +118,11 @@ object GeocacheCommands {
     ): Int {
         val ref = ActionSupport.address(cacheArg) ?: return Output.error("bad_args", "CACHE is an naddr1… or 37516:<pubkey>:<d>")
         if (ref.address.kind != GeocacheListingEvent.KIND) return Output.error("bad_args", "not a geocache (kind ${GeocacheListingEvent.KIND})")
+        RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val listing = ActionSupport.load(ctx, ref, args) as? GeocacheListingEvent ?: return@use Output.error("not_found", "no geocache at ${ref.address.toValue()}")
-            val code = block(ctx, listing)
-            args.rejectUnknown("relay")
-            code
+            block(ctx, listing)
         }
     }
 }

@@ -39,6 +39,7 @@ import com.vitorpamplona.amethyst.cli.commands.ConcordCommands
 import com.vitorpamplona.amethyst.cli.commands.CordnCommands
 import com.vitorpamplona.amethyst.cli.commands.CountCommand
 import com.vitorpamplona.amethyst.cli.commands.CreateCommand
+import com.vitorpamplona.amethyst.cli.commands.CurlCommand
 import com.vitorpamplona.amethyst.cli.commands.CyberspaceCommands
 import com.vitorpamplona.amethyst.cli.commands.DebitCommands
 import com.vitorpamplona.amethyst.cli.commands.DecodeCommand
@@ -64,6 +65,7 @@ import com.vitorpamplona.amethyst.cli.commands.GroupCommands
 import com.vitorpamplona.amethyst.cli.commands.HighlightCommand
 import com.vitorpamplona.amethyst.cli.commands.InitCommands
 import com.vitorpamplona.amethyst.cli.commands.KeyCommands
+import com.vitorpamplona.amethyst.cli.commands.KeyExport
 import com.vitorpamplona.amethyst.cli.commands.KeyPackageCommands
 import com.vitorpamplona.amethyst.cli.commands.KindCommand
 import com.vitorpamplona.amethyst.cli.commands.ListCommands
@@ -75,6 +77,7 @@ import com.vitorpamplona.amethyst.cli.commands.MarmotPqCommands
 import com.vitorpamplona.amethyst.cli.commands.MarmotPqSuiteCommand
 import com.vitorpamplona.amethyst.cli.commands.MarmotResetCommand
 import com.vitorpamplona.amethyst.cli.commands.MarmotTreeBlobCommands
+import com.vitorpamplona.amethyst.cli.commands.McpCommand
 import com.vitorpamplona.amethyst.cli.commands.MessageCommands
 import com.vitorpamplona.amethyst.cli.commands.MusicCommand
 import com.vitorpamplona.amethyst.cli.commands.MuteSetCommands
@@ -99,6 +102,7 @@ import com.vitorpamplona.amethyst.cli.commands.PublishCommand
 import com.vitorpamplona.amethyst.cli.commands.RelayCommands
 import com.vitorpamplona.amethyst.cli.commands.RelayGroupCommands
 import com.vitorpamplona.amethyst.cli.commands.RelayMembershipCommands
+import com.vitorpamplona.amethyst.cli.commands.RelayProbeCommand
 import com.vitorpamplona.amethyst.cli.commands.ReleasesCommands
 import com.vitorpamplona.amethyst.cli.commands.ReportCommand
 import com.vitorpamplona.amethyst.cli.commands.ScheduleCommands
@@ -107,6 +111,7 @@ import com.vitorpamplona.amethyst.cli.commands.ServeCommand
 import com.vitorpamplona.amethyst.cli.commands.SettingsCommand
 import com.vitorpamplona.amethyst.cli.commands.SignerCommand
 import com.vitorpamplona.amethyst.cli.commands.SnoCommands
+import com.vitorpamplona.amethyst.cli.commands.SoftwareCommands
 import com.vitorpamplona.amethyst.cli.commands.StatusCommand
 import com.vitorpamplona.amethyst.cli.commands.StatusCommands
 import com.vitorpamplona.amethyst.cli.commands.StoreCommands
@@ -124,11 +129,15 @@ import com.vitorpamplona.amethyst.cli.commands.cashu.CashuCommands
 import com.vitorpamplona.amethyst.cli.commands.cashu.CashuMintCommands
 import com.vitorpamplona.amethyst.cli.commands.route
 import com.vitorpamplona.amethyst.cli.secrets.SecretStore
+import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.service.QuicLogBridge
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagingDiagnostics
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.LogLevel
 import kotlinx.coroutines.runBlocking
+import java.io.OutputStream
+import java.io.PrintStream
 import kotlin.system.exitProcess
 
 /**
@@ -139,13 +148,14 @@ import kotlin.system.exitProcess
  * `subscribe`, …). The layout is intentionally extensible — new verbs
  * slot in as top-level subcommands.
  *
- * Usage: amy --data-dir PATH SUBCOMMAND ARGS
+ * Usage: amy [GLOBAL FLAGS] SUBCOMMAND ARGS
  *
  * Exit codes:
  *   0 — success
  *   1 — runtime error
  *   2 — invalid arguments
  *   124 — await timeout
+ *   141 — nobody reads stdout any more (`amy subscribe | head -1`)
  *
  * Default output is human-readable text on stdout. Pass `--json` to
  * switch to the machine contract: a single JSON object on stdout per
@@ -154,14 +164,16 @@ import kotlin.system.exitProcess
  * shape is not. Diagnostic logs always go to stderr.
  */
 fun main(argv: Array<String>) {
+    Stdin.ignoreIfClosed()
+    Output.watchStdout()
     exitProcess(runCli(argv))
 }
 
 /**
  * Everything [main] does except the process exit — the seam the JVM test
  * suite drives (`exitProcess` would kill the test JVM). Note the shared
- * mutable bits ([Output.mode], [Log.minLevel]) persist across calls; tests
- * reset them between invocations.
+ * mutable bits ([Output.mode], [Log.minLevel]) persist across calls; each call
+ * sets them anew.
  */
 fun runCli(argv: Array<String>): Int {
     // Force AWT headless before any class load that might touch ImageIO,
@@ -170,36 +182,106 @@ fun runCli(argv: Array<String>): Int {
     // also sets this via applicationDefaultJvmArgs; this is a belt-and-
     // braces guard for invocations that bypass the launcher scripts.
     System.setProperty("java.awt.headless", "true")
+    NativeLibrary.useUnpacked()
 
     // Quiet quartz's internal DEBUG chatter (relay auth, MLS restore, URL
     // rejection, throttle notices) by default so it doesn't drown a command's
     // own output; --verbose / -v restores full DEBUG. Set before dispatch so
     // even startup logging is gated.
-    val verbose = argv.any { it == "--verbose" || it == "-v" }
-    Log.minLevel = if (verbose) LogLevel.DEBUG else LogLevel.WARN
+    val globals = GlobalArgs.parse(argv)
+    Log.minLevel =
+        when {
+            globals.verbose -> LogLevel.DEBUG
+            globals.quiet > 0 -> LogLevel.ERROR
+            else -> LogLevel.WARN
+        }
     QuicLogBridge.install()
     // --verbose also reports how each relay ordered and repeated a paged walk's events.
-    PagingDiagnostics.enabled = verbose
+    PagingDiagnostics.enabled = globals.verbose
 
-    // Set output mode before dispatch so even argument-parsing errors
-    // honour --json.
-    if (argv.any { it == "--json" || it == "--json=true" }) {
-        Output.mode = Output.Mode.JSON
+    // Set before dispatch so even argument-parsing errors honour --json.
+    Output.reset(globals.mode)
+    RunOptions.reset(globals)
+    Output.quiet = globals.quiet > 0
+    Output.field = globals.field
+    return if (globals.quiet > 1) withoutOutput { run(argv, globals) } else run(argv, globals)
+}
+
+/** `-qq`: the exit code is all there is. */
+private fun withoutOutput(work: () -> Int): Int {
+    val (out, err) = System.out to System.err
+    val nowhere = PrintStream(OutputStream.nullOutputStream())
+    System.setOut(nowhere)
+    System.setErr(nowhere)
+    try {
+        return work()
+    } finally {
+        System.setOut(out)
+        System.setErr(err)
     }
+}
+
+private fun run(
+    argv: Array<String>,
+    globals: GlobalArgs,
+): Int {
     val code =
         try {
-            runBlocking { dispatch(argv) }
+            globals.error?.let { throw it }
+            Proxies.flag = globals.proxy
+            rejectDamagedArguments(argv)
+            RelaySockets.configure(globals.connectTimeout, globals.traceRelays)
+            runBlocking { dispatch(globals) }
+        } catch (e: BadArgs) {
+            Output.error("bad_args", e.message, mapOf("did_you_mean" to e.didYouMean))
+        } catch (e: NoAccountException) {
+            Output.error("no_account", e.message?.let(::withoutKeys), mapOf("did_you_mean" to e.didYouMean))
         } catch (e: IllegalArgumentException) {
-            Output.error("bad_args", e.message)
-            2
+            Output.error("bad_args", e.message?.let(::withoutKeys))
+        } catch (e: UserNoticeException) {
+            if (e.notice == NoteActionNotice.ContainsSecretKey) {
+                Output.error("secret_key_in_text", "the text or a tag holds a private key: nothing was signed or sent. Whoever reads an nsec can post as its owner")
+            } else {
+                Output.error("runtime", "${e::class.simpleName}: ${e.message}")
+            }
         } catch (e: AwaitTimeout) {
             Output.error("timeout", e.message)
-            124
+        } catch (e: RemoteSignerException) {
+            Output.error("signer_error", e.message, mapOf("client_pubkey" to e.clientPubkey))
+        } catch (e: UnsupportedPlatform) {
+            Output.error("unsupported_platform", e.message)
         } catch (e: Exception) {
-            Output.error("runtime", "${e::class.simpleName}: ${e.message}")
-            1
+            if (Output.isClosed) Output.EXIT_CLOSED else Output.error("runtime", "${e::class.simpleName}: ${e.message}")
+        } catch (e: LinkageError) {
+            // An Error, not an Exception: a native library that isn't there or didn't load.
+            Log.d("Main", "a class or a native library did not load", e)
+            val (error, detail) = NativeLibrary.describe(e)
+            Output.error(error, detail)
         }
-    return code
+    return when {
+        Output.isClosed -> Output.closedCode()
+        code == 0 && Output.fieldMissing -> 1
+        else -> code
+    }
+}
+
+/**
+ * Refuses an argument the JVM could not decode, rather than sign it with U+FFFD where the user typed a
+ * letter. The launchers start Java in a UTF-8 locale; this is for a machine that has none, or for amy's
+ * jars run without a launcher. With a UTF-8 command line a U+FFFD is what the user passed.
+ */
+internal fun rejectDamagedArguments(
+    argv: Array<String>,
+    encoding: String? = System.getProperty("sun.jnu.encoding"),
+) {
+    if (encoding.equals("UTF-8", ignoreCase = true)) return
+    val damaged = argv.indexOfFirst { '\uFFFD' in it }
+    if (damaged >= 0) {
+        throw BadArgs(
+            "argument ${damaged + 1} has characters Java cannot read in this locale ($encoding); " +
+                "set LC_ALL to an installed UTF-8 locale, such as C.UTF-8, or pass the text on stdin or in a file",
+        )
+    }
 }
 
 class AwaitTimeout(
@@ -217,57 +299,71 @@ class AwaitTimeout(
 private val STRICT_ACCOUNT_VERBS = setOf("init", "create", "login", "logoff", "whoami")
 
 private const val HELP_FLAG = "--help"
-private const val HELP_FLAG_SHORT = "-h"
 
-private suspend fun dispatch(argv: Array<String>): Int {
-    if (argv.firstOrNull() == HELP_FLAG || argv.firstOrNull() == HELP_FLAG_SHORT) {
-        printUsage()
-        return 0
-    }
+/** The commands, or command and verb, with a `--jsonl` form: their result is events, and each has an [Output.event] or a stream. */
+private val JSONL_COMMANDS = setOf("event", "fetch", "subscribe", "filter", "gift wrap", "gift unwrap", "pow mine", "verify", "blossom list")
 
-    // Pull global flags out of argv before subcommand parsing so subcommands see
-    // only their own args.
-    val filteredArgs = mutableListOf<String>()
-    var accountFlag: String? = null
-    var secretBackendFlag: String? = null
-    var passphraseFileFlag: String? = null
-    var i = 0
-    while (i < argv.size) {
-        val a = argv[i]
-        val (matched, consumed) = extractGlobalFlag(a, argv, i)
-        when (matched) {
-            GlobalFlag.ACCOUNT -> accountFlag = consumed.value
+/** The commands that never answer a relay's NIP-42 challenge, so `--auth` / `--no-auth` would say nothing there. */
+private val NO_AUTH_VERBS = setOf("use", "status", "whoami", "init", "store", "verify", "key", "kind", "sno", "cyberspace", "namecoin")
 
-            GlobalFlag.SECRET_BACKEND -> secretBackendFlag = consumed.value
+/** The commands that work on their arguments alone: no account, no relays, no `~/.amy`. */
+private val STATELESS_VERBS = setOf("decode", "encode", "verify", "key", "filter", "nip", "kind", "sno", "cyberspace", "namecoin")
 
-            GlobalFlag.PASSPHRASE_FILE -> passphraseFileFlag = consumed.value
+/** `family verb` pairs that are as stateless as [STATELESS_VERBS], in families that are not. */
+private val STATELESS_SUBVERBS = setOf("relay info", "cashu mint", "offer info", "debit info")
 
-            GlobalFlag.JSON -> Output.mode = Output.Mode.JSON
+/** `key export` and its alias are the `key` verbs about an account's key. */
+private val KEY_EXPORT = setOf("key export", "key default")
 
-            // level already applied in main(); just strip it here
-            GlobalFlag.VERBOSE -> Unit
+/** Whether [command] runs with an account, and so can run with a one-off key instead. */
+private fun usesAccount(command: List<String>): Boolean {
+    val pair = command.take(2).joinToString(" ")
+    return pair in KEY_EXPORT || (command.first() !in STATELESS_VERBS && pair !in STATELESS_SUBVERBS)
+}
 
-            null -> filteredArgs.add(a)
-        }
-        i += consumed.tokensConsumed
-    }
-    if (filteredArgs.isEmpty()) {
-        Output.error("bad_args", "no subcommand given")
+private suspend fun dispatch(globals: GlobalArgs): Int {
+    // `amy help CMD` is `amy CMD --help`.
+    val asksHelp = globals.help || globals.command.firstOrNull() == "help"
+    val command = if (globals.command.firstOrNull() == "help") globals.command.drop(1) else globals.command
+    if (command.isEmpty()) {
+        if (asksHelp) return Output.help(usageText())
+        val code = Output.error("bad_args", "no subcommand given")
         printVerbList()
-        return 2
+        return code
     }
 
-    val head = filteredArgs[0]
-    var tail = filteredArgs.drop(1).toTypedArray()
-
-    // Central --help hoist: a help request anywhere before a `--` sentinel
-    // becomes a plain leading --help, so `amy notes post "hi" --help` prints
-    // usage instead of publishing, and no command can forget to honor it.
-    // (`--` still lets you pass the literal text: `amy notes post -- --help`.)
-    val helpIdx = tail.indexOfFirst { it == "--" || it == HELP_FLAG || it == HELP_FLAG_SHORT }
-    if (helpIdx >= 0 && tail[helpIdx] != "--") {
-        tail = arrayOf(HELP_FLAG)
+    val head = command[0]
+    // A help request prints the command's usage and does nothing else: no other argument reaches the
+    // command, so none can forget to honour it. Only a marmot group keeps its place, for its own usage.
+    val tail =
+        when {
+            !asksHelp -> command.drop(1).toTypedArray()
+            head == "marmot" && command.getOrNull(1) in MARMOT_GROUPS -> arrayOf(command[1], HELP_FLAG)
+            else -> arrayOf(HELP_FLAG)
+        }
+    if (globals.mode == Output.Mode.JSONL && !asksHelp && head !in JSONL_COMMANDS && "$head ${command.getOrNull(1)}" !in JSONL_COMMANDS) {
+        throw BadArgs("--jsonl prints bare events, which `$head` has none of (${JSONL_COMMANDS.joinToString(", ")}); use --json")
     }
+
+    if (globals.auth != null && !asksHelp && head in NO_AUTH_VERBS) throw BadArgs("--auth and --no-auth are for commands that use relays, and `$head` logs in to none")
+
+    if (asksHelp) return dispatch(globals, command, tail, asksHelp = true, oneOff = null)
+    OneOffFolder.sweep()
+    val oneOff = OneOffKey.open(globals, command, usesAccount(command))
+    // A flag nothing reads is a mistake, and this one may mean the password never got where it was meant to.
+    if (globals.passwordFile != null && oneOff == null && head != "key" && head != "login") throw BadArgs("--password-file is the password of an ncryptsec, and this command was given none")
+    if (globals.noOpen && oneOff?.namesBrowser != true) throw BadArgs("--no-open goes with --nip07")
+    return if (oneOff == null) dispatch(globals, command, tail, asksHelp = false, oneOff = null) else oneOff.use { dispatch(globals, command, tail, asksHelp = false, oneOff = it) }
+}
+
+private suspend fun dispatch(
+    globals: GlobalArgs,
+    command: List<String>,
+    tail: Array<String>,
+    asksHelp: Boolean,
+    oneOff: OneOffKey?,
+): Int {
+    val head = command.first()
 
     // `use` operates on `<root>/current` directly and must work even
     // when account auto-pick would fail (the whole point of `use` is to
@@ -282,18 +378,22 @@ private suspend fun dispatch(argv: Array<String>): Int {
     // accounts exist (zero, one, or many), so it dispatches before account
     // resolution rather than through the single-account DataDir path.
     if (head == "status") {
-        return StatusCommand.run(tail)
+        return StatusCommand.run(tail, oneOff)
     }
+
+    val secrets = { SecretStore.from(backendFlag = globals.secretBackend, passphraseFile = globals.passphraseFile) }
+    // For a verb that is local until it has to look a name up, or that reads without an account.
+    val optionalDataDir = { DataDir.resolveOptional(accountFlag = globals.account, secrets = secrets()) }
 
     // Stateless local primitives (nak-style army-knife verbs). They operate
     // purely on their arguments — no identity, no relays, no `~/.amy/` — so
     // they dispatch before account resolution and work with zero state.
     when (head) {
-        "decode" -> return DecodeCommand.run(tail)
-        "encode" -> return EncodeCommand.run(tail)
+        "decode" -> return DecodeCommand.run(optionalDataDir, tail)
+        "encode" -> return EncodeCommand.run(optionalDataDir, tail)
         "verify" -> return VerifyCommand.run(tail)
-        "key" -> return KeyCommands.dispatch(tail)
-        "filter" -> return FilterCommand.run(tail)
+        "key" -> if (!usesAccount(command) || asksHelp) return KeyCommands.dispatch(tail)
+        "filter" -> return FilterCommand.run(optionalDataDir, tail)
         "nip" -> return NipCommand.run(tail)
         "kind" -> return KindCommand.run(tail)
         "sno" -> return SnoCommands.dispatch(tail)
@@ -323,22 +423,33 @@ private suspend fun dispatch(argv: Array<String>): Int {
         return DebitCommands.info(tail.drop(1).toTypedArray())
     }
 
-    val secrets = SecretStore.from(backendFlag = secretBackendFlag, passphraseFile = passphraseFileFlag)
     // Identity-lifecycle verbs create / select / delete the account itself, so
     // they need a concrete account and resolve strictly (helpful ambiguity
     // errors). Everything else resolves optionally: read-only verbs then run
     // anonymously when there is no account, while signing verbs re-assert the
     // requirement through `Context.open`.
-    val dataDir =
-        if (head in STRICT_ACCOUNT_VERBS) {
-            DataDir.resolve(accountFlag = accountFlag, secrets = secrets)
-        } else {
-            DataDir.resolveOptional(accountFlag = accountFlag, secrets = secrets)
+    val resolveDataDir = {
+        when {
+            // Usage needs no account, and several accounts must not make it an error.
+            asksHelp -> DataDir.resolveOptional(accountFlag = null, secrets = secrets())
+
+            oneOff != null -> oneOff.dataDir(secrets())
+
+            head in STRICT_ACCOUNT_VERBS -> DataDir.resolve(accountFlag = globals.account, secrets = secrets())
+
+            else -> optionalDataDir()
         }
+    }
+
+    // Probing named relays needs no account either, but the census does need the shared store.
+    if (head == "relay" && tail.firstOrNull() == "probe" && !asksHelp) {
+        return RelayProbeCommand.run(tail.drop(1).toTypedArray(), resolveDataDir)
+    }
+    val dataDir = resolveDataDir()
 
     return when (head) {
         "init" -> {
-            InitCommands.init(dataDir, Args(tail))
+            InitCommands.init(dataDir, tail)
         }
 
         "create" -> {
@@ -354,7 +465,11 @@ private suspend fun dispatch(argv: Array<String>): Int {
         }
 
         "whoami" -> {
-            InitCommands.whoami(dataDir)
+            InitCommands.whoami(dataDir, tail, oneOff)
+        }
+
+        "key" -> {
+            KeyExport.run(dataDir, tail.drop(1).toTypedArray())
         }
 
         "relay" -> {
@@ -419,6 +534,10 @@ private suspend fun dispatch(argv: Array<String>): Int {
 
         "releases" -> {
             ReleasesCommands.dispatch(dataDir, tail)
+        }
+
+        "software" -> {
+            SoftwareCommands.dispatch(dataDir, tail)
         }
 
         "chess" -> {
@@ -489,6 +608,10 @@ private suspend fun dispatch(argv: Array<String>): Int {
             SubscribeCommand.run(dataDir, tail)
         }
 
+        "mcp" -> {
+            McpCommand.run(dataDir, tail)
+        }
+
         "count" -> {
             CountCommand.run(dataDir, tail)
         }
@@ -507,6 +630,14 @@ private suspend fun dispatch(argv: Array<String>): Int {
 
         "outbox" -> {
             OutboxCommand.run(dataDir, tail)
+        }
+
+        "curl" -> {
+            CurlCommand.run(dataDir, tail)
+        }
+
+        "http-auth" -> {
+            CurlCommand.httpAuth(dataDir, tail)
         }
 
         "blossom" -> {
@@ -690,9 +821,10 @@ private suspend fun dispatch(argv: Array<String>): Int {
         }
 
         else -> {
-            Output.error("bad_args", "unknown subcommand: $head")
+            val close = closest(head, VERBS)
+            val code = Output.error("bad_args", "unknown subcommand: ${withoutKeys(head)}" + (close?.let { " (did you mean $it?)" } ?: ""), mapOf("did_you_mean" to close))
             printVerbList()
-            2
+            code
         }
     }
 }
@@ -702,10 +834,10 @@ private suspend fun dispatch(argv: Array<String>): Int {
  * missing subcommand so the error stays readable. `amy --help` still prints
  * the full reference.
  */
-private fun printVerbList() {
-    System.err.println(
-        """
-        |
+private fun printVerbList() = System.err.println("\n$VERB_LIST")
+
+private val VERB_LIST =
+    """
         |Commands (see `amy --help` for the full reference, `amy <cmd> --help` for one group):
         |  identity:    init create login logoff whoami use status settings
         |  primitives:  decode encode verify key filter nip kind pow namecoin
@@ -715,6 +847,7 @@ private fun printVerbList() {
         |  relays:      relay admin serve store
         |  trust:       trust graperank fof
         |  media/sites: blossom emoji nsite napplet podcast podcast20 git
+        |  http:        curl http-auth
         |  content:     nest calendar geocache relay-member badge community article highlight wiki
         |               goal workout classified music webbookmark report label user-status edit poll
         |               dvm app bookmark pin list pack
@@ -722,10 +855,19 @@ private fun printVerbList() {
         |  games:       chess
         |  payments:    cashu offer debit nwc bolt12 onchain payment-targets
         |  signing:     bunker signer
-        |  agents:      agent schedule
-        """.trimMargin(),
-    )
+        |  agents:      agent schedule mcp
+    """.trimMargin()
+
+/** Every top-level command, read off the list above, for the "did you mean" of an unknown one. */
+internal val VERBS: List<String> by lazy {
+    VERB_LIST
+        .lines()
+        .drop(1)
+        .flatMap { it.substringAfter(':').trim().split(' ') }
 }
+
+/** The `marmot` sub-verbs that are groups with a usage text of their own. */
+private val MARMOT_GROUPS = setOf("key-package", "pq-key", "pq-suite", "group", "message", "media", "tree-blobs", "devices", "await")
 
 private suspend fun marmotDispatch(
     dataDir: DataDir,
@@ -750,80 +892,50 @@ private suspend fun marmotDispatch(
             ),
     )
 
-private enum class GlobalFlag(
-    val long: String,
-    val takesValue: Boolean = true,
-    val short: String? = null,
-) {
-    ACCOUNT("--account"),
-    SECRET_BACKEND("--secret-backend"),
-    PASSPHRASE_FILE("--passphrase-file"),
-    JSON("--json", takesValue = false),
-    VERBOSE("--verbose", takesValue = false, short = "-v"),
-}
-
-private data class ConsumedFlag(
-    val value: String?,
-    val tokensConsumed: Int,
-)
-
-/**
- * Match a single argv token against the global-flag whitelist. Returns
- * `(matchedFlag, parsed)` — when [matchedFlag] is null the token is a
- * subcommand/positional that the caller should forward untouched.
- */
-private fun extractGlobalFlag(
-    token: String,
-    argv: Array<String>,
-    idx: Int,
-): Pair<GlobalFlag?, ConsumedFlag> {
-    for (flag in GlobalFlag.values()) {
-        if (token == flag.long || token == flag.short) {
-            return if (flag.takesValue) {
-                flag to ConsumedFlag(argv.getOrNull(idx + 1), 2)
-            } else {
-                flag to ConsumedFlag(null, 1)
-            }
-        }
-        val prefix = "${flag.long}="
-        if (token.startsWith(prefix)) {
-            return flag to ConsumedFlag(token.removePrefix(prefix), 1)
-        }
-    }
-    return null to ConsumedFlag(null, 1)
-}
-
-private fun printUsage() {
-    System.err.println(
-        """
+private fun usageText(): String =
+    """
         |amy — Amethyst command-line interface
         |
         |Usage:
-        |  amy [--account ACCOUNT]
+        |  amy [--account ACCOUNT] [--data-dir DIR]
+        |      [--sec KEY | --sec-file PATH | --prompt-sec | --nip07 [--no-open]]
+        |      [--password-file PATH] [--auth|--no-auth]
         |      [--secret-backend auto|keychain|ncryptsec|plaintext]
         |      [--passphrase-file PATH]
-        |      [--json]
-        |      [--verbose|-v]
+        |      [--connect-timeout SECS] [--trace-relays]
+        |      [--json|--jsonl|--field NAME]
+        |      [--proxy URL|none]
+        |      [--verbose|-v|--quiet|-q|-qq]
         |      <cmd> [args...]
+        |
+        |Network:
+        |  HTTP and relay connections follow HTTP_PROXY, HTTPS_PROXY, ALL_PROXY and NO_PROXY;
+        |  --proxy http://HOST:PORT|socks5://HOST:PORT overrides them, --proxy none ignores them.
+        |  A proxy that is down is an error, never a direct connection. SSL_CERT_FILE and
+        |  SSL_CERT_DIR replace the certificate authorities; without them the system's are
+        |  trusted beside Java's. Neither covers audio rooms (QUIC) or Namecoin's servers.
         |
         |Account selection:
         |  All state lives under ~/.amy/. Per-account directories
         |  ~/.amy/<account>/ hold identity, cursors, MLS state, and
         |  aliases; every observed Nostr event lands in the shared
         |  store under ~/.amy/shared/ (a SQLite `events.db` by default, or
-        |  the `events-store/` tree when AMY_STORE=fs). ACCOUNT must match
-        |  [a-zA-Z0-9_-]{1,64} (no spaces, no slashes).
+        |  the `events-store/` tree when AMY_STORE=fs). ACCOUNT is 1 to 64 of
+        |  [a-zA-Z0-9_-], not starting with -. Only init, create and login make
+        |  one; elsewhere an unknown name is `no_account`.
         |
         |  Resolution order:
         |    1. --account X if given.
         |    2. ~/.amy/current marker (set by `amy use X`).
-        |    3. Sole subdirectory of ~/.amy/ other than shared/.
+        |    3. The only account under ~/.amy/, when there is one.
         |    4. Read-only verbs (fetch, subscribe, count, publish, outbox,
         |       search, sync, store, profile/git/podcast reads, nsite/napplet
         |       fetch, decode/encode/… primitives, offer/debit info) run
         |       ANONYMOUSLY — they query relays and the shared store with no
         |       account, they just can't sign. Signing verbs error here:
         |       disambiguate with --account or `amy use`.
+        |
+        |  --data-dir DIR, else ${'$'}AMY_HOME, replaces ~/.amy itself.
         |
         |  Test harnesses isolate by overriding ${'$'}HOME for the amy
         |  subprocess (`HOME=/tmp/run.123 amy --account alice ...`).
@@ -840,7 +952,52 @@ private fun printUsage() {
         |  --json:  one JSON object per success on stdout, JSON
         |           {"error":...,"detail":...} on stderr for failures
         |           (the stable machine-readable contract — exit codes
-        |           0 success / 1 error / 2 bad args / 124 timeout).
+        |           0 success / 1 error / 2 bad args / 124 timeout /
+        |           141 stdout closed).
+        |  --jsonl: event, fetch, subscribe, filter, verify --pass, pow mine and
+        |           gift wrap/unwrap print bare events, one per line; the rest
+        |           of the result is one object on stderr.
+        |  --field NAME: only that field of the result, bare: `amy key public
+        |           --field npub`. A dotted path goes deeper (event.id), a list
+        |           prints one element per line; a missing field is an error.
+        |  --quiet: no warnings or notices, only errors; twice (-qq): nothing at
+        |           all but the exit code.
+        |  Verbs that take several inputs (decode, encode, verify, event,
+        |  publish, filter, pow) take them as arguments or, with `-`, from
+        |  stdin, give one result each and exit 1 when any failed.
+        |
+        |Arguments:
+        |  Nothing is ignored: an unknown flag, an extra argument, a repeated
+        |  single-value flag or a malformed value is bad_args (exit 2).
+        |  Lists repeat or take commas (--kind 1 --kind 7, --kind 1,7).
+        |  Times are unix seconds, a date (2024-03-01, yesterday) or a span
+        |  (2h, "3 days ago"); a date in --until is the end of that day.
+        |  After `--` everything is text. `amy help CMD` is `amy CMD --help`.
+        |
+        |One-off key (instead of an account, never saved):
+        |  --sec-file PATH, --prompt-sec or ${'$'}AMY_SECRET_KEY give an nsec, a hex private key, an
+        |  ncryptsec or a bunker:// address (amy is the same client to it every run; --connect-as
+        |  or --connect-as-file KEY makes it another). --sec KEY does too, but shows in `ps`; it also
+        |  takes `ephemeral` (a new key) and `machine` (this machine's key: any of its users can
+        |  work it out). --nip07 signs with a browser extension. The password of an ncryptsec:
+        |  --password-file PATH, ${'$'}AMY_KEY_PASSWORD, or a prompt.
+        |
+        |Logging in to relays (NIP-42):
+        |  A relay that asks who you are is answered as `settings set relay-auth-policy` says.
+        |  --no-auth answers none in this run; --auth answers all, without an account with a
+        |  throwaway key. fetch, subscribe, count, sync, publish and event take --pre-auth, to log
+        |  in before the first request.
+        |
+        |People:
+        |  USER is an npub, nprofile, hex key, name@domain, bare domain, an alias, or a path of
+        |  the names people gave each other in their follow lists (NIP-02): '~/erin/david' starts
+        |  at yours, '~npub1…/erin' and '~name@domain/erin' at someone else's. Quote it: a shell
+        |  turns ~/ into your home directory. A private key is never taken for a person.
+        |
+        |Relay connections:
+        |  --connect-timeout SECS (or ${'$'}AMY_CONNECT_TIMEOUT) bounds each step of connecting to a
+        |  relay, the websocket handshake included. --trace-relays prints every relay message to
+        |  stderr: logins, private-message envelopes and all, so mind who sees that output.
         |
         |Private-key storage:
         |  Default (`auto`) uses the OS keychain when one is available
@@ -850,17 +1007,20 @@ private fun printUsage() {
         |  then ${'$'}AMY_PASSPHRASE, then a TTY prompt. `plaintext` writes the
         |  private key directly into identity.json (still 0600) — dev only.
         |
-        |Primitives (stateless — no account or network needed):
-        |  decode ENTITY                decode a NIP-19/21 entity (npub|nsec|note|nevent|
-        |                                nprofile|naddr|nrelay|nembed) to JSON
-        |  encode npub HEX              encode raw parts into a NIP-19 entity:
-        |  encode nsec HEX                 nevent/nprofile/naddr accept --relay URL[,URL…];
-        |  encode note ID                  nevent accepts --author HEX --kind N;
-        |  encode nevent ID [...]          naddr needs --kind N --pubkey HEX --identifier D
-        |  encode nprofile HEX [...]
-        |  encode naddr --kind N --pubkey HEX --identifier D [--relay URL[,URL…]]
-        |  verify [EVENT-JSON]          check an event's id hash + signature
-        |                                (reads stdin when the arg is omitted or `-`)
+        |Primitives (stateless — no account, and no network but to look a name up):
+        |  decode ENTITY…               decode a NIP-19/21 entity (npub|nsec|note|nevent|
+        |    [--pubkey | --id]           nprofile|naddr|nrelay|nembed) to JSON, or look up a
+        |                                name@domain; --pubkey/--id print that field alone
+        |  encode npub USER…            encode raw parts into a NIP-19 entity:
+        |  encode nsec HEX…                nevent/nprofile/naddr accept --relay URL[,URL…] and
+        |  encode note ID…                 --outbox[=N], the author's own write relays;
+        |  encode nevent ID… [...]         nevent accepts --author USER --kind K;
+        |  encode nprofile USER… [...]     naddr needs --kind K --pubkey USER --identifier D
+        |  encode naddr --kind K --pubkey USER --identifier D [--relay URL[,URL…]]
+        |  encode [JSON…]               an event or pointer as its nevent, naddr or nprofile
+        |  verify [EVENT-JSON…]         check events' id hash + signature (reads stdin when
+        |         [--strict] [--pass]    the arg is omitted or `-`); --strict exits 1 when any
+        |                                is invalid, --pass prints the valid events
         |  pow check EVENT-JSON|-       NIP-13: leading-zero bits, committed target,
         |                                effective PoW (capped at the commitment)
         |  pow mine --target N [--pubkey HEX] [--timeout SECS] TEMPLATE-JSON|-
@@ -870,12 +1030,18 @@ private fun printUsage() {
         |  pow bench                    hash rate + expected seconds at 16/20/24/28 bits
         |  key generate                 mint a fresh keypair (nsec + npub + hex)
         |  key public NSEC|HEX          derive the public key from a secret key
-        |  key encrypt NSEC|HEX --password X    NIP-49 encrypt to ncryptsec1…
-        |  key decrypt NCRYPTSEC --password X   NIP-49 decrypt back to a secret key
+        |  key encrypt NSEC|HEX [--logn N]      NIP-49 encrypt to ncryptsec1… (asks for the password)
+        |  key decrypt NCRYPTSEC        NIP-49 decrypt back to a secret key
+        |  key validate NPUB|HEX        whether a public key is a point on the curve
+        |  key expand HEX               left-pad a short hex key to 64 digits
+        |  key export [--ncryptsec]     the active account's own private key (needs an account)
         |  filter [--kind …] [--author …]   assemble + print a NIP-01 filter JSON from the
-        |         [--id …] [--tag …] …        same flags fetch/subscribe use (no query sent)
+        |         [--id …] [--tag …] …        same flags fetch/subscribe use (no query sent);
+        |         [--as req|count]             --as prints the websocket message
+        |  filter EVENT|- [filter flags]    print the events that match, one per line
         |  nip N                        show a NIP (repo first, then a Nostr wiki/long-form fallback)
-        |  nip list                     fetch the NIP index (README) from the repo
+        |  nip [list]                   list the NIPs of the repo's index, with their titles
+        |  nip open N                   open a NIP's page in the browser
         |  kind N|NAME                  look up an event kind's label + NIP (number, or search by name)
         |  sno <parse|work|verify>      Simple Nostr Objects (DECK-0003): validate, price, verify an avatar
         |  cyberspace <coord|region>    Cyberspace places (§2), region keys (§7.2), hint boxes
@@ -886,27 +1052,33 @@ private fun printUsage() {
         |  namecoin servers             print the default ElectrumX server list
         |
         |Identity:
-        |  init [--nsec NSEC]           create or import a bare identity (no defaults published)
+        |  init [--nsec NSEC|HEX]       create or import a bare identity (no defaults published)
         |  create [--name NAME]            provision a full Amethyst-style account + publish bootstrap events
-        |  login KEY [--password X]     import (nsec|ncryptsec|mnemonic|npub|nprofile|hex|nip05|bunker://)
+        |  login KEY                    import (nsec|ncryptsec|mnemonic|npub|nprofile|hex|nip05|bunker://);
+        |                                a private key is safer from --key-file PATH, --key-stdin or --prompt
         |  whoami                       print current identity
         |  logoff [--yes] [--keep-events]   log off: delete this account's key, per-account state,
         |                                and its events in the shared store (--keep-events skips the
         |                                cache purge). Requires --yes; without it, prints a dry run.
         |
         |Remote signing (NIP-46):
-        |  bunker [--relay URL[,URL…]]  run a remote signer for this (local-key) account; prints a
+        |  bunker [RELAY…] [--with-inbox]  run a remote signer for this (local-key) account; prints a
         |    [--secret S] [--timeout SECS]  bunker:// uri and signs requests until interrupt/timeout.
         |    [--perms P] [--interactive]    --perms sign_event:1,nip44_encrypt,… restricts which ops
         |                                    are allowed (rest rejected); --interactive prompts y/N on
         |                                    the terminal for anything not pre-allowed (needs a TTY).
         |                                    Default (neither): approve everything.
+        |    [--one-time] [-k PUBKEY] [-s SECRET]   a new secret per app; client keys and secrets to
+        |    [--qrcode] [--log-requests]              accept in this run (`amy bunker --help`)
         |  bunker connect NOSTRCONNECT-URI             act as signer for a client's nostrconnect://
         |    [--perms P] [--interactive] [--timeout SECS]  offer (acks + services; same gating flags)
+        |  bunker clients|forget|rotate|uri            the paired apps, and the address, also of the
+        |                                                bunker already running
         |  login bunker://PUBKEY?relay=…&secret=…       sign through a remote bunker (mints a local
-        |                                                transport key; the account acts as PUBKEY)
+        |                                                client key; the signer says whose it is)
         |  login --nostrconnect [--relay URL[,URL…]]   client-initiated: print a nostrconnect:// offer,
         |    [--name N] [--perms P] [--timeout SECS]     wait for a signer to connect, then persist it
+        |    [--qrcode] [--connect-as NSEC|HEX]
         |                                                (--perms sign_event:1,nip44_encrypt,… requests ops)
         |
         |Local signer (NIP-5F):
@@ -933,21 +1105,31 @@ private fun printUsage() {
         |  relay remove URL              fan-out remove from those three
         |  relay list                    print every configured relay bucket
         |  relay publish-lists           broadcast every configured relay list
-        |  relay info URL                fetch + print a relay's NIP-11 info document
+        |  relay info URL…|-             print each relay's NIP-11 document as it is served
         |  relay checkup [--roles R,…]   the app's Relay Checkup: every relay tested for its role
-        |  relay probe [--timeout SECS]  relay census: mass-connect every relay the store
-        |    [--concurrency N]            knows and record live/dead + measured rtt-open
-        |                                 into the reachability cache (NIP-66 kind:30166),
-        |                                 so reachability-aware commands (graperank crawl/
+        |  relay probe URL…|-            are these relays up, and how fast? Only the ones named,
+        |    [--checks open,read,write,    with no account and nothing recorded; --checks prints
+        |              nip11|all]          what a NIP-66 monitor would publish, unsigned
+        |  relay probe [--file PATH]     relay census: mass-connect every relay the store
+        |    [--timeout SECS]             knows and record live/dead + measured rtt-open
+        |    [--concurrency N]            into the reachability cache (NIP-66 kind:30166),
+        |    [--only]                     so reachability-aware commands (graperank crawl/
         |                                 refresh) skip dead relays and wait once
-        |                                 (--timeout: per wave, default 15s)
-        |  outbox USER [--refresh]       show USER's NIP-65 read/write relays (outbox model)
-        |        [--timeout SECS]         (USER: npub|nprofile|hex|name@domain)
+        |                                 (--timeout: per wave, default 15s; --only: just --file)
+        |  admin RELAY[,RELAY…] METHOD   NIP-86 relay management (`amy admin --help` lists the
+        |        [args] [--dry-run]       methods); --dry-run prints the request and stops
+        |  serve [--port N] [--db FILE]  run a relay on this machine, in memory unless --db;
+        |        [--auth|--no-auth]       needs no account (`amy serve --help` for the rest:
+        |        [--events FILE|-]        --url, --admin, --grasp, --log, --buzz, …)
+        |  outbox USER… [--refresh]      show each USER's NIP-65 read/write relays (outbox model)
+        |        [--read] [--write]       --read/--write print that list alone; - reads USERs
+        |        [--timeout SECS]         from stdin
         |
         |Profile (NIP-01 kind:0):
-        |  profile show [USER] [--refresh]            fetch latest kind:0 metadata (--refresh forces
-        |               [--timeout SECS]              a relay round-trip past the local cache)
-        |                                              (USER: npub|nprofile|hex|name@domain)
+        |  profile show [USER… | -] [--refresh]       latest kind:0 metadata (--refresh forces a
+        |               [--full] [--relay URL[,URL…]] relay round-trip past the local cache; --full
+        |               [--timeout SECS]              adds nprofile, relays, nip05_verified and
+        |                                              follow_count)
         |  profile edit [--name NAME]                  patch kind:0; unset flags keep prior values,
         |               [--display-name N]             blank values delete the field
         |               [--about TEXT]
@@ -960,7 +1142,8 @@ private fun printUsage() {
         |               [--timeout SECS]
         |
         |Notes (NIP-10 kind:1) and interactions (EVENT = hex | note1 | nevent1 | naddr1):
-        |  notes post TEXT [--relay URL]               publish a kind:1 short text note
+        |  notes post [TEXT] [--relay URL]             publish a kind:1 short text note
+        |                                              (no TEXT: stdin; `-` too, or --file PATH)
         |             [--pow BITS [--pow-timeout SECS]] mine a NIP-13 proof of work first
         |                                              (exit 124 on timeout, nothing published)
         |                                              (--relay accepts comma-separated extras)
@@ -971,7 +1154,7 @@ private fun printUsage() {
         |             [--timeout SECS]
         |  notes show EVENT [--raw] [--refresh]        render one event of any kind
         |  notes thread EVENT [--limit N]              the conversation EVENT is in, depth-first
-        |  notes reply EVENT TEXT                      NIP-10 reply (kind:1) / NIP-22 comment (others)
+        |  notes reply EVENT [TEXT]                    NIP-10 reply (kind:1) / NIP-22 comment (others)
         |  notes quote EVENT [TEXT]                    NIP-18 quote post
         |  notes react EVENT [--content +|-|EMOJI]     NIP-25 reaction (default +)
         |  notes repost EVENT                          NIP-18 repost (kind:6 / kind:16)
@@ -986,15 +1169,25 @@ private fun printUsage() {
         |        [--tags JSON] [--created-at TS]        account. Prints the signed event; add --publish
         |        [--publish] [--relay URL[,URL…]]       (or --relay) to broadcast. --tags takes a JSON
         |                                                array-of-arrays, e.g. '[["t","nostr"]]'.
-        |  publish [EVENT-JSON] [--relay URL[,URL…]]   broadcast a pre-made signed event (verified
+        |        [--pow BITS] [--client-tag]             mine it first | add amy's client tag
+        |        [--dry-run|--confirm] [--timeout SECS]  show, or ask, before sending (publish too)
+        |  event EVENT-JSON|- [any of the above]       complete, change and sign events given as JSON
+        |                                                (`amy event --help`)
+        |  publish [EVENT-JSON…] [--relay URL[,URL…]]  broadcast pre-made signed events (verified
         |                                                first; reads stdin when the arg is omitted/`-`)
+        |  publish --file PATH|- [--relay URL…]        stream many events to every relay at once,
+        |          [--outbox]                            as they arrive (`amy publish --help`)
         |
-        |Queries (filter flags shared by fetch/subscribe):
+        |Queries (filter flags shared by fetch/subscribe; all four also take filters as JSON with
+        |--filter JSON|-, or from stdin when no filter flag is given):
         |  fetch  [--kind K[,K]] [--author U[,U]]      one-shot query: collect until EOSE, print, exit.
         |         [--id ID[,ID]] [--tag e=ID,p=PK,…]    --author/--id accept npub/nevent/note/hex.
         |         [--since TS] [--until TS] [--limit N]  default --limit 100, --timeout 8s.
         |         [--search TEXT] [--relay URL[,URL…]]
+        |         [--limit-per-relay N] [--no-verify]
         |         [--timeout SECS]
+        |  fetch CODE… [filter flags] [--refresh]      what an nevent, naddr, note, npub, name@domain…
+        |                                                names, from where its author writes
         |  subscribe [<same filter flags as fetch>]    live stream: print each event as it arrives
         |         [--relay URL[,URL…]] [--timeout SECS]  (NDJSON). Runs until --timeout or interrupt.
         |  count  [<same filter flags as fetch>]        NIP-45 COUNT: per-relay match counts, no
@@ -1003,24 +1196,23 @@ private fun printUsage() {
         |         [--down] [--up] [--timeout SECS]       store (--down default; --up to push ours;
         |                                                both for bidirectional).
         |
+        |For AI agents:
+        |  mcp [--allow-publish]                       an MCP server on stdin/stdout with tools to look
+        |                                                up, search and read; --allow-publish adds one
+        |                                                that posts as the active account
+        |
         |Encryption (active account's key):
         |  encrypt --to USER [TEXT] [--nip04]           NIP-44 (default) or NIP-04 encrypt. Reads
         |                                                stdin when TEXT is omitted or `-`.
         |  decrypt --from USER [CIPHERTEXT] [--nip04]   inverse of encrypt.
-        |  gift wrap --to USER [EVENT-JSON]             NIP-59: seal + wrap a signed inner event for
+        |  gift wrap --to USER [EVENT-JSON]             NIP-59: seal + wrap an event, signed or not, for
         |         [--relay URL[,URL…]]                   USER (add --relay to broadcast the wrap).
         |  gift unwrap [GIFTWRAP-JSON]                  decrypt + unseal a kind:1059 wrap addressed
-        |                                                to the active account.
+        |         [--allow-unverified]                  to the active account; a forged seal exits 1.
         |
-        |Blossom blobs (NIP-B7 / BUD-01/02/04):
-        |  blossom upload --server URL FILE             upload a file (authed); prints the blob URL.
-        |          [--mime-type M]
-        |  blossom download URL [--out FILE]            download a blob (public). Accepts a full URL,
-        |  blossom download HASH --server URL            or a HASH plus --server.
-        |  blossom list --server URL [USER]             list a user's blobs (defaults to self)
-        |  blossom delete HASH --server URL             delete a blob you own
-        |  blossom check --server URL HASH[,HASH]       HEAD-check blobs exist (fails if any missing)
-        |  blossom mirror --server URL SOURCE-URL       ask the server to mirror a blob (BUD-04)
+        |${BlossomCommands.USAGE}
+        |
+        |${CurlCommand.USAGE}
         |
         |Custom emoji packs (NIP-30, kind:30030 / 10030):
         |  emoji pack list [USER]                       a user's emoji packs (default self)
@@ -1063,10 +1255,10 @@ private fun printUsage() {
         |  git browse REPO [PATH] | cat REPO PATH       read repo tree/file over git smart-HTTP
         |  git log REPO [--depth N]                     recent commit history (read-only)
         |  git issue REPO --subject S [BODY]            publish a kind:1621 issue against a repo
-        |      [--hashtag T[,T]]                          (BODY from arg or stdin)
+        |      [--hashtag T[,T]]                          (BODY arg, --file PATH or stdin; "" for none)
         |  git patch REPO [--file P] [--root]           publish a kind:1617 patch (format-patch/stdin)
         |      [--commit C] [--parent-commit P] [--in-reply-to ID]
-        |  git pr REPO --commit TIP --clone URL[,URL]   publish a kind:1618 pull request [DESC]
+        |  git pr REPO --commit TIP --clone URL[,URL]   publish a kind:1618 pull request [DESC|-]
         |      [--subject S] [--branch-name N] [--merge-base C] [--label L[,L]]
         |  git pr-update PR --commit TIP --clone URL    publish a kind:1619 pull-request update
         |  git comment TARGET [BODY]                    NIP-22 kind:1111 comment on issue/patch/PR/repo
@@ -1080,11 +1272,14 @@ private fun printUsage() {
         |
         |Podcasts (NIP-F4):
         |  podcast metadata --title T --image URL        publish kind:10154 show metadata
-        |      --description D [--website URL[,URL]]
+        |      --description D [--website URL[,URL]] [--author USER[:ROLE][,…]]
         |  podcast publish --title T --description D     publish a kind:54 episode
         |      --audio URL[,URL] [--audio-type MIME]
         |      [--image URL] [--content MARKDOWN]
-        |  podcast list [USER] [--limit N]              list a user's metadata + episodes
+        |  podcast list [USER…|-] [--limit N]           shows by these people, with their episodes
+        |  podcast info [USER…|-]                       the shows alone
+        |  podcast play USER|NEVENT [ID-PREFIX]         play an episode in mpv, vlc or ffplay
+        |      [--player CMD] [--print-url]
         |
         |Podcasts (Podcasting 2.0 / podstr):
         |  podcast20 metadata --title T                 publish kind:30078 show metadata (JSON body)
@@ -1128,12 +1323,7 @@ private fun printUsage() {
         |  list create|add|remove                       NIP-51 people lists
         |  pack create|add|remove                       follow packs (kind 39089)
         |
-        |Static websites (NIP-5A kind:15128/35128):
-        |  nsite fetch AUTHOR [--d ID] [--path P]      resolve one path over Nostr + Blossom and
-        |        [--server URL[,URL]] [--relay URL[,URL]]  VERIFY it against the manifest's sha256 pin
-        |        [--out FILE] [--timeout SECS]          (AUTHOR: npub|nprofile|hex|name@domain;
-        |        [--max-inline-bytes N]                 --d selects a kind:35128 named site, else the
-        |                                                kind:15128 root site; --path defaults to /)
+        |${NsiteCommands.USAGE}
         |
         |Napplets (NIP-5D kind:5129/15129/35129):
         |  napplet fetch AUTHOR [--d ID] [--path P]    like `nsite fetch`, plus NIP-5D verification:
@@ -1151,6 +1341,13 @@ private fun printUsage() {
         |        [--android-flavor F] [--android-abis A]  --any-key; --dry-run signs + prints
         |        [--notes-file F] [--url-base URL]       (`amy releases --help` for details)
         |        [--relay URL[,URL]] [--dry-run] [--any-key]
+        |        [--new-listing] [--min-checked-sdk N]
+        |
+        |Software (NIP-82 apps and their downloads, read-only):
+        |  software apps [USER|wss://RELAY]            apps someone published, or the ones on a relay
+        |        [--author USER] [--limit N] [--relay URL[,URL]]
+        |  software releases NADDR|APP-ID…|-           an app's releases, highest version first, with
+        |        [--limit N] [--relay URL[,URL]]        their files
         |
         |Chess (Jester kind:30, as the app plays it):
         |  chess challenge [--opponent USER]           open (or direct) a game; prints its game_id
@@ -1298,16 +1495,19 @@ private fun printUsage() {
         |    [--frequency day|week|month] [--timeout SECS] for a one-time budget
         |
         |Search (NIP-50):
-        |  search user QUERY [--limit N]              search kind:0 profiles
-        |                    [--timeout SECS]
-        |  search note QUERY [--limit N]              search event content
-        |                    [--kind K[,K…]]           (default kind:1; e.g. 1,30023; --kinds alias)
-        |                    [--timeout SECS]
-        |                                              uses your kind:10007 search-relay
+        |  search user QUERY [--limit N]              search kind:0 profiles, closest names first
+        |                    [--timeout SECS]          (a key or name@domain gives that person)
+        |                    [--relay URL[,URL…]]
+        |                    [--sort newest]
+        |  search note QUERY [--limit N]              search event content, best match first
+        |                    [--kind K[,K…]]           (the app's syntax: from:, #tag, since:…;
+        |                    [--timeout SECS]           default every kind the app renders)
+        |                    [--relay URL[,URL…]]
+        |                    [--sort newest]           uses your kind:10007 search-relay
         |                                              list, falls back to Amethyst defaults
         |
         |Direct messages (NIP-17):
-        |  dm send RECIPIENT[,RECIPIENT…] TEXT        send a gift-wrapped DM; several recipients
+        |  dm send RECIPIENT[,RECIPIENT…] TEXT|-      send a gift-wrapped DM; several recipients
         |    [--subject S] [--reply-to EVENT_ID]      make a group room (--subject names it)
         |    [--allow-fallback]                       (default: only deliver to recipient's kind:10050)
         |  dm send-file RECIPIENT --file PATH         encrypt + upload to Blossom + publish kind:15
@@ -1321,28 +1521,32 @@ private fun printUsage() {
         |           [--timeout SECS]                  (default 30s, exit 124 on timeout)
         |
         |Relay groups (NIP-29):
+        |  ADDR: RELAY GID, naddr1…, RELAY'GID or a web address (`amy relaygroup --help` for the rest)
         |  relaygroup list                            joined groups (from kind:10009)
         |  relaygroup browse RELAY                    every group a relay hosts
-        |  relaygroup info RELAY GID                  a group's metadata + roster
+        |  relaygroup info ADDR                       a group's metadata + roster
         |  relaygroup create RELAY --name NAME        create a group (publishes 9007+9002)
         |    [--about A] [--private] [--closed]
-        |  relaygroup join RELAY GID [--code CODE]    request to join (kind 9021)
-        |  relaygroup leave RELAY GID                 leave (kind 9022)
-        |  relaygroup message RELAY GID TEXT          post a kind-9 chat to the group, as the app does
+        |  relaygroup join ADDR [--code CODE]         request to join (kind 9021)
+        |  relaygroup leave ADDR                      leave (kind 9022)
+        |  relaygroup message ADDR TEXT               post a kind-9 chat to the group, as the app does
         |    [--reply-to ID] [--cw R] [--expiration TS]
-        |  relaygroup messages RELAY GID [--limit N]  the group's recent messages
-        |  relaygroup delete-event RELAY GID ID[,ID…] remove messages (kind 9005)
-        |  relaygroup delete RELAY GID                delete the group (kind 9008)
-        |  relaygroup edit RELAY GID [--name N]       edit metadata (kind 9002, admin);
+        |  relaygroup messages ADDR [--limit N]       the group's recent messages
+        |  relaygroup topics ADDR                     the forum's topics; topic, topic-post and
+        |                                             topic-comment read and write one
+        |  relaygroup talk ADDR                       your way into its LiveKit audio/video room
+        |  relaygroup delete-event ADDR ID[,ID…]      remove messages (kind 9005)
+        |  relaygroup delete ADDR                     delete the group (kind 9008)
+        |  relaygroup edit ADDR [--name N]            edit metadata (kind 9002, admin);
         |    [--about A] [--private|--public]         reads current visibility and only
         |    [--closed|--open]                        changes the axis you specify
-        |  relaygroup invite RELAY GID --code CODE    mint an invite code (kind 9009)
-        |  relaygroup put-user RELAY GID PUBKEY       add/promote a user (kind 9000)
+        |  relaygroup invite ADDR --code CODE         mint an invite code (kind 9009)
+        |  relaygroup put-user ADDR PUBKEY            add/promote a user (kind 9000)
         |    [--role admin|moderator]
-        |  relaygroup remove-user RELAY GID PUBKEY    kick a user (kind 9001)
+        |  relaygroup remove-user ADDR PUBKEY         kick a user (kind 9001)
         |
         |Public chats (NIP-28 channels, ephemeral rooms, live-activity chat, geohash cells):
-        |  chat send CHANNEL TEXT [--reply-to ID]     post as the app's chat composer does
+        |  chat send CHANNEL TEXT|- [--reply-to ID]   post as the app's chat composer does
         |  chat list CHANNEL [--limit N]              the newest messages
         |  geochat send GEOHASH TEXT [--as-self]      your per-cell identity, 8-bit PoW
         |  geochat listen|keys|nick …                 see `amy geochat --help`
@@ -1387,7 +1591,7 @@ private fun printUsage() {
         |  marmot group leave GID                     self-remove
         |  marmot group disband GID --yes             end the group for everyone (irreversible)
         |
-        |  marmot message send GID TEXT               publish kind:9 inner event into the group
+        |  marmot message send GID TEXT|-             publish kind:9 inner event into the group
         |  marmot message list GID [--limit N]        dump decrypted inner events
         |  marmot message react GID EVENT_ID EMOJI    publish kind:7 reaction targeting an inner event
         |  marmot message delete GID EVENT_ID…        publish kind:5 deletion targeting inner events
@@ -1454,6 +1658,6 @@ private fun printUsage() {
         |  store scrub                                fs: rebuild idx/ from canonical events; sqlite: no-op
         |  store compact                              fs: drop dangling idx entries; sqlite: VACUUM
         |  store reindex-fts                          rebuild the NIP-50 search index (after a searchable-kinds change)
-        """.trimMargin(),
-    )
-}
+        |  store import FILE|-                        add the events of an NDJSON file (.gz too) or stdin
+        |  store export FILE|-                        write every event as NDJSON to a file or stdout
+    """.trimMargin()
