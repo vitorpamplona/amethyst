@@ -58,6 +58,7 @@ class ControlsAutoHideTest {
     private var casting by mutableStateOf(false)
     private var openMenus by mutableIntStateOf(0)
     private var menuButtonShown by mutableStateOf(true)
+    private var playerShown by mutableStateOf(true)
     private var buttonClicks = 0
     private var now = 0L
 
@@ -69,15 +70,17 @@ class ControlsAutoHideTest {
         compose.setContent {
             CompositionLocalProvider(LocalControlsAutoHide provides autoHide, LocalAccessibilityManager provides accessibility) {
                 AutoHideControls(autoHide, controllerVisible(), playing, casting)
-                Box(Modifier.size(200.dp).testTag("player").observeTouches(autoHide)) {
-                    Box(
-                        Modifier
-                            .align(Alignment.Center)
-                            .size(40.dp)
-                            .testTag("button")
-                            .clickable { buttonClicks++ },
-                    )
-                    if (menuButtonShown) repeat(openMenus) { HoldControls() }
+                if (playerShown) {
+                    Box(Modifier.size(200.dp).testTag("player").observeTouches(autoHide)) {
+                        Box(
+                            Modifier
+                                .align(Alignment.Center)
+                                .size(40.dp)
+                                .testTag("button")
+                                .clickable { buttonClicks++ },
+                        )
+                        if (menuButtonShown) repeat(openMenus) { HoldControls() }
+                    }
                 }
             }
         }
@@ -224,6 +227,18 @@ class ControlsAutoHideTest {
         assertShown(9_000)
         compose.onNodeWithTag("player").performTouchInput { up(1) }
         assertHidden(12_100)
+    }
+
+    @Test
+    fun aPlayerThatLeavesUnderAFingerForgetsTheFinger() {
+        player()
+        show()
+        compose.onNodeWithTag("player").performTouchInput { down(Offset(5f, 5f)) }
+        at(100)
+        assertEquals(true, autoHide.isHeld)
+        set { playerShown = false }
+        at(200)
+        assertEquals(false, autoHide.isHeld)
     }
 
     @Test

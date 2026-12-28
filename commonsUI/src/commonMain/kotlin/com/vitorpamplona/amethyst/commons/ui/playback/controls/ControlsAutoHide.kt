@@ -133,13 +133,17 @@ fun AutoHideControls(
         ) ?: CONTROLS_AUTO_HIDE_MILLIS
 
     LaunchedEffect(autoHide, isPlaying, delayMillis) {
-        snapshotFlow {
+        // Which touch the countdown runs from, or null when nothing may hide them.
+        fun countdown(): Int? {
             val canHide = currentControllerVisible.value && isPlaying.value && !currentIsCasting && !autoHide.isHeld
-            if (canHide) autoHide.touchCount else null
-        }.collectLatest { countdown ->
-            if (countdown != null) {
+            return if (canHide) autoHide.touchCount else null
+        }
+
+        snapshotFlow { countdown() }.collectLatest { started ->
+            if (started != null) {
                 delay(delayMillis)
-                currentControllerVisible.value = false
+                // A finger that went down just now may not have reached this flow yet.
+                if (countdown() == started) currentControllerVisible.value = false
             }
         }
     }
