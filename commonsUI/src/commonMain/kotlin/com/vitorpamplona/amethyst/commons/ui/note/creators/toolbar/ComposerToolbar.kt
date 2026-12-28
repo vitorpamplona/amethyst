@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.layouts.NavigationStyle
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.isComposerDialog
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.LocalComposerInlineRow
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.composerOptionsInline
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.theme.Size10dp
 import com.vitorpamplona.amethyst.commons.ui.theme.Size35dp
@@ -98,21 +101,39 @@ fun ComposerToolbar(
     val inDialog = isComposerDialog()
     val toolTarget = if ((wrapped || inDialog) && LocalAppPlatform.current.hasFinePointer) Dp.Unspecified else touchTarget
 
+    // Where the options show inline (ComposerOptions), they are icons in this same row, and the row
+    // wraps instead of scrolling sideways: a mouse can't drag a strip, so none may fall out of reach.
+    val inline = composerOptionsInline()
     val movableTools =
         remember {
-            movableContentOf { content: @Composable (Boolean) -> Unit, isWrapped: Boolean, target: Dp ->
-                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides target) {
+            movableContentOf { content: @Composable (Boolean) -> Unit, isWrapped: Boolean, target: Dp, row: FlowRowScope? ->
+                CompositionLocalProvider(
+                    LocalMinimumInteractiveComponentSize provides target,
+                    LocalComposerInlineRow provides row,
+                ) {
                     content(isWrapped)
                 }
             }
         }
 
-    if (wrapped) {
+    if (wrapped || inline) {
         FlowRow(
-            modifier = modifier.fillMaxWidth().padding(start = startPadding, end = Size10dp),
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .then(
+                        when {
+                            wrapped -> Modifier.padding(start = startPadding, end = Size10dp)
+
+                            // In a dialog the row is the card's footer, its first icon as far from the side as the strip's.
+                            inDialog -> Modifier.padding(start = 4.dp, end = 4.dp, bottom = 2.dp)
+
+                            else -> Modifier.padding(horizontal = 4.dp)
+                        },
+                    ),
             itemVerticalAlignment = CenterVertically,
         ) {
-            movableTools(tools, true, toolTarget)
+            movableTools(tools, true, toolTarget, if (inline) this else null)
         }
     } else {
         val scrollState = rememberScrollState()
@@ -128,7 +149,7 @@ fun ComposerToolbar(
                     .then(if (inDialog) Modifier.padding(start = 4.dp) else Modifier),
             verticalAlignment = CenterVertically,
         ) {
-            movableTools(tools, false, toolTarget)
+            movableTools(tools, false, toolTarget, null)
         }
     }
 }

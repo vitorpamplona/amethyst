@@ -158,12 +158,9 @@
     <string name="send_payment_cashu_insufficient">Số dư trong mint mà người nhận chấp nhận không đủ. Hãy nạp thêm vào ví Cashu của bạn trước.</string>
     <string name="send_payment_onchain_fee">Phí mạng</string>
     <string name="note_to_receiver">Lưu ý cho người nhận</string>
-    <string name="thank_you_so_much">Cảm ơn rất nhiều!</string>
     <string name="amount_in_sats">Số tiền tính bằng sats</string>
     <string name="send_sats">Gửi sats</string>
-    <string name="secret_emoji_maker">Tạo emoji bí mật</string>
     <string name="secret_emoji_maker_explainer">Thêm emoji có tin nhắn ẩn vào bài đăng</string>
-    <string name="secret_note_to_receiver">Ghi chú bí mật cho người nhận</string>
     <string name="secret_note_to_receiver_placeholder">Tin nhắn ẩn của tôi</string>
     <string name="secret_visible_text">Tiền tố hiển thị</string>
     <string name="secret_add_to_text">Thêm vào bài đăng</string>
@@ -305,7 +302,6 @@
     <string name="old_bookmarks_explainer">Dấu trang cũ của bạn</string>
     <string name="migrate_bookmarks_button">Chuyển tất cả sang dấu trang mới</string>
     <string name="schedule_post">Lên lịch</string>
-    <string name="schedule_post_time_label">Thời gian đã lên lịch</string>
     <string name="schedule_post_helper">Bài đăng sẽ được xuất bản trong vòng ~15 phút sau thời gian đã lên lịch.</string>
     <string name="schedule_post_pick_time">Chọn thời gian lên lịch</string>
     <string name="schedule_post_pick_label">Lên lịch cho…</string>
@@ -746,7 +742,6 @@
     <string name="max_hashtag_limit_title">Số hashtag tối đa mỗi bài đăng</string>
     <string name="max_hashtag_limit_explainer">Ẩn bài đăng có nhiều hashtag hơn giới hạn này. Đặt 0 để tắt</string>
     <string name="zapraiser_explainer">Thêm mục tiêu số lượng sats cần huy động cho bài đăng này. Các client hỗ trợ có thể hiển thị dưới dạng thanh tiến trình để khuyến khích quyên góp</string>
-    <string name="zapraiser_target_amount_in_sats">Số lượng mục tiêu tính bằng Sats</string>
     <string name="sats_to_complete">Zapraiser tại %1$s. Còn %2$s sats để đạt mục tiêu</string>
     <string name="relay_event_count">Sự kiện được lưu trữ</string>
     <string name="owner">Chủ sở hữu</string>
@@ -840,7 +835,6 @@
     <string name="nip05_checking">Đang kiểm tra địa chỉ Nostr</string>
     <string name="default_relays">Mặc định</string>
     <string name="default_relays_longer">Đặt lại về mặc định</string>
-    <string name="geohash_title">Tiết lộ vị trí là </string>
     <string name="geohash_explainer">Thêm Geohash vị trí của bạn vào bài đăng. Mọi người sẽ biết bạn đang trong phạm vi 5km của vị trí hiện tại</string>
     <string name="hashtag_exclusive">Bài đăng giới hạn theo hashtag</string>
     <string name="external_url_scope">Bình luận về một trang web</string>
@@ -891,7 +885,6 @@
     <string name="error_dialog_talk_to_user_name">Nhắn tin cho %1$s</string>
     <string name="zap_split_title">Chia và Chuyển tiếp Zap</string>
     <string name="zap_split_explainer">Các client hỗ trợ sẽ chia và chuyển tiếp zap đến những người dùng được thêm vào đây thay vì của bạn</string>
-    <string name="zap_split_search_and_add_user">Tìm kiếm và Thêm Người dùng</string>
     <string name="zap_split_search_and_add_user_placeholder">Tên người dùng hoặc tên hiển thị</string>
     <string name="paid">Đã thanh toán</string>
     <string name="wallet_number">Ví %1$s</string>
@@ -1312,7 +1305,6 @@
     <string name="accessibility_play_username">Phát tên người dùng dạng âm thanh</string>
     <string name="accessibility_pushpin">Ghim</string>
     <string name="accessibility_scan_qr_code">Quét mã QR</string>
-    <string name="load_from_text">Từ Tin nhắn</string>
     <string name="dvm_looking_for_app">Đang tìm kiếm Ứng dụng</string>
     <string name="dvm_waiting_status">Đã yêu cầu công việc, đang chờ phản hồi</string>
     <string name="dvm_requesting_job">Đang yêu cầu công việc từ DVM</string>
@@ -1775,7 +1767,6 @@
     <string name="add_a_nip96_server">Thêm máy chủ NIP-96</string>
     <string name="add_client_tag_explainer">Khi bật, Amethyst sẽ thêm thẻ client NIP-89 vào các sự kiện bạn đăng.</string>
     <string name="add_client_tag_title">Thêm thẻ client vào sự kiện của tôi</string>
-    <string name="add_sensitive_content_label">Nội dung nhạy cảm</string>
     <string name="add_to_public_bookmarks">Thêm vào Dấu trang Công khai</string>
     <string name="ai_writing_setting_description">Sử dụng mô hình AI trên thiết bị để đề xuất sửa lỗi văn bản và thay đổi giọng điệu.</string>
     <string name="ai_writing_setting_title">Đề xuất cải thiện văn bản</string>
@@ -4687,7 +4678,6 @@
     <string name="geocache_log_type_note">Ghi chú</string>
     <string name="geocache_log_type_maintenance">Cần bảo trì</string>
     <string name="geocache_log_cache_label">Cache</string>
-    <string name="geocache_log_your_log">Nhật ký của bạn</string>
     <string name="geocache_log_placeholder">Mọi chuyện thế nào?</string>
     <string name="geocache_log_add_photo">Thêm ảnh</string>
     <string name="geocache_log_mission_answer">Câu trả lời Nhiệm vụ khóa của bạn</string>
@@ -4832,7 +4822,6 @@
     <string name="send_payment_method_onchain">On-chain</string>
     <string name="send_payment_method_cashu">Cashu</string>
     <string name="lightning_tips">Tiền tip Lightning</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="relay_url_not_valid">Địa chỉ relay không hợp lệ. Hãy dùng tên máy chủ, hoặc địa chỉ IP trong ngoặc vuông (ví dụ [201:d0e:9ba5:8bbc::1]:8080).</string>
     <string name="my_awesome_name">Đà Điểu Tuyệt Vời</string>
     <string name="pinned_chat_no_messages_loaded">Chưa tải tin nhắn gần đây nào</string>
@@ -4986,7 +4975,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">Amethyst sẽ yêu cầu mọi người trong kênh này xóa tin nhắn. Ứng dụng của họ nên xóa nó, nhưng không có gì đảm bảo mọi thành viên sẽ xóa bản sao của mình.</string>
     <string name="quick_action_request_deletion_alert_body_private">Amethyst sẽ gửi yêu cầu xóa được mã hóa đến những người trong cuộc trò chuyện này. Ứng dụng của họ nên xóa tin nhắn, nhưng không có gì đảm bảo mọi bản sao đều bị xóa.</string>
     <string name="muted_chat_content_description">Thông báo của cuộc trò chuyện này đã tắt</string>
-    <string name="report_dialog_reminder_group">Mọi người trong nhóm này sẽ thấy báo cáo và biết bạn đã gửi. Quản trị viên có thể xem xét.</string>
+    <string name="report_dialog_reminder_group">Báo cáo của bạn được gửi đến mọi người trong nhóm này, kèm tên bạn. Các thành viên thấy tin nhắn bị gắn cờ, và quản trị viên có thể xem xét.</string>
     <string name="app_definition_categories">Danh mục</string>
     <string name="app_definition_related">Liên quan</string>
     <string name="app_definition_implements">Triển khai</string>
@@ -7688,17 +7677,12 @@
         <item quantity="one">%1$d phiếu ›</item>
         <item quantity="other">%1$d phiếu ›</item>
     </plurals>
-    <string name="poll_remove">Xóa bình chọn</string>
-    <string name="poll_zap_votes">Bình chọn bằng zap</string>
     <string name="poll_zap_votes_on">Mỗi phiếu là một zap, tính trọng số theo số sats gửi</string>
     <string name="poll_zap_votes_off">Phiếu miễn phí, mỗi người một phiếu</string>
     <string name="poll_pick_one">Mỗi người chọn một đáp án</string>
     <string name="poll_pick_many">Mỗi người có thể chọn nhiều đáp án</string>
-    <string name="poll_zap_value_range">Số tiền mỗi phiếu</string>
     <string name="poll_zap_value_range_explainer">Giới hạn giúp ngăn spam và tránh để một người zap lớn chiếm hết. Để trống để chấp nhận mọi số tiền.</string>
     <string name="poll_zap_value_range_invalid">Mức tối thiểu cao hơn mức tối đa.</string>
-    <string name="poll_zap_value_any">Bất kỳ</string>
-    <string name="poll_deadline_custom">Tùy chỉnh</string>
     <string name="poll_deadline_passed">Thời điểm đó đã qua. Hãy chọn thời điểm muộn hơn.</string>
     <string name="publish">Đăng</string>
     <string name="composer_pop_out">Mở trong cửa sổ riêng</string>
@@ -8897,7 +8881,7 @@
     <string name="cordn_info_coordinator_nprofile">Liên kết điều phối viên</string>
     <string name="cordn_info_copy_nprofile">Sao chép nprofile của điều phối viên</string>
     <string name="cordn_info_edit_details">Sửa thông tin</string>
-    <string name="cordn_info_egalitarian">Nhóm này không có quản trị viên: mọi người đều có thể thêm, xóa và đổi tên, vĩnh viễn.</string>
+    <string name="cordn_info_egalitarian">Nhóm này không có quản trị viên: bất kỳ ai trong nhóm đều có thể thêm, xóa thành viên và thay đổi thông tin nhóm, kể cả chỉ định quản trị viên.</string>
     <string name="cordn_info_epoch">Epoch</string>
     <string name="cordn_info_gid">Mã nhóm</string>
     <string name="cordn_info_has_key_package">Có thể thêm trên điều phối viên này</string>
@@ -12927,6 +12911,8 @@
     <string name="buzz_invite_join_failed">Không thể tham gia: %1$s</string>
     <string name="relay_group_host_unknown_title">Không rõ relay của nhóm</string>
     <string name="relay_group_host_unknown_description">Chưa gửi: ghi chú này thuộc một nhóm mà thiết bị này chưa biết relay. Hãy mở nhóm rồi thử lại.</string>
+    <string name="relay_group_host_refuses_kind_title">Relay của nhóm không chấp nhận</string>
+    <string name="relay_group_host_refuses_kind_description">Chưa gửi: relay của nhóm này không chấp nhận sự kiện loại %1$s, chẳng hạn như đăng lại.</string>
     <string name="buzz_channel_field_topic">Chủ đề</string>
     <string name="concord_members_timeout_failed">Không thể tạm khóa thành viên này hoặc gỡ tạm khóa.</string>
     <string name="concord_nickname_failed">Không thể đặt biệt danh.</string>
@@ -13012,14 +12998,12 @@
     <string name="group_poll_options">Lựa chọn</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">Xóa lựa chọn</string>
-    <string name="group_poll_multiple_answers">Nhiều đáp án</string>
     <string name="group_poll_pick_one">Mỗi thành viên chọn một đáp án</string>
     <string name="group_poll_pick_many">Mỗi thành viên có thể chọn nhiều đáp án</string>
     <string name="group_poll_closes_at">Đóng %1$s</string>
     <string name="group_poll_stays_open">Luôn mở để bỏ phiếu</string>
     <string name="group_poll_duplicate_option">Hai lựa chọn có nội dung giống nhau.</string>
     <string name="group_poll_invalid_text">Nội dung này quá dài, hoặc có ký tự mà bình chọn không hiển thị được.</string>
-    <string name="group_poll_has_deadline">Đóng sau</string>
     <string name="group_poll_no_deadline">Không bao giờ</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="one">%1$d giờ</item>
@@ -13034,4 +13018,48 @@
     <string name="relay_auth_prompt_always">Đăng nhập vào mọi relay</string>
     <string name="relay_auth_prompt_only_this">Chỉ relay này</string>
     <string name="relay_auth_prompt_all_accounts">Mọi tài khoản</string>
+    <string name="composer_options">Tùy chọn</string>
+    <string name="composer_options_title">Tùy chọn bài đăng</string>
+    <plurals name="composer_options_active">
+        <item quantity="one">Bật %1$d</item>
+        <item quantity="other">Bật %1$d</item>
+    </plurals>
+    <string name="composer_options_section_zaps">Zap</string>
+    <string name="composer_options_section_reach">Phạm vi và hiển thị</string>
+    <string name="composer_options_section_extras">Bổ sung</string>
+    <string name="composer_option_zap_split">Chia zap</string>
+    <string name="composer_option_expiration">Hết hạn</string>
+    <string name="composer_option_secret_emoji">Emoji bí mật</string>
+    <string name="composer_option_invoice">Hóa đơn</string>
+    <string name="composer_option_pow">Bằng chứng công việc</string>
+    <string name="zap_split_you">Bạn</string>
+    <string name="zap_split_keep_share">Giữ một phần cho bạn</string>
+    <string name="zap_split_keep_share_subtitle">Tắt: mọi zap đến những người trong danh sách</string>
+    <string name="zap_split_add_mentioned">Thêm mọi người được nhắc đến trong văn bản</string>
+    <string name="zap_split_summary_empty">Thêm người nhận zap</string>
+    <string name="zap_split_summary_you">Bạn %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="one">Bạn %1$s · %2$d người khác</item>
+        <item quantity="other">Bạn %1$s · %2$d người khác</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="one">Tất cả cho %1$d người</item>
+        <item quantity="other">Tất cả cho %1$d người</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">Mục tiêu: %1$s sats</string>
+    <string name="invoice_summary_to">Trả cho %1$s</string>
+    <string name="invoice_create_and_add">Tạo và thêm hóa đơn</string>
+    <string name="composer_content_warning_spoiler">Tiết lộ nội dung</string>
+    <string name="poll_composer_info">Nội dung bài đăng là câu hỏi. Người bình chọn chọn từ các lựa chọn bên dưới.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="one">%1$d lựa chọn</item>
+        <item quantity="other">%1$d lựa chọn</item>
+    </plurals>
+    <string name="secret_emoji_summary">Ẩn sau %1$s</string>
+    <string name="composer_section_details">Chi tiết</string>
+    <string name="composer_section_sharing">Chia sẻ</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="other">Cuộc thăm dò nhóm đóng trong vòng %1$d ngày. Hãy chọn thời điểm sớm hơn.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Thời gian</string>
 </resources>

@@ -22,6 +22,8 @@ package com.vitorpamplona.amethyst.commons.goals.actions
 
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
+import com.vitorpamplona.quartz.nip40Expiration.expiration
 import com.vitorpamplona.quartz.nip75ZapGoals.ZapGoalEvent
 
 /**
@@ -30,7 +32,11 @@ import com.vitorpamplona.quartz.nip75ZapGoals.ZapGoalEvent
  * Pure: the callers sign and send.
  */
 object ZapGoalTemplates {
-    /** Null when [amountSats] is not positive. */
+    /**
+     * Null when [amountSats] is not positive. A non-null [contentWarning] marks it sensitive
+     * (NIP-36; blank for no reason) and a non-null [expiration] asks relays to drop it at that unix
+     * time (NIP-40), which is not the goal's own deadline ([closedAt]).
+     */
     fun goal(
         description: String,
         amountSats: Long,
@@ -39,6 +45,8 @@ object ZapGoalTemplates {
         image: String? = null,
         summary: String? = null,
         websiteUrl: String? = null,
+        contentWarning: String? = null,
+        expiration: Long? = null,
     ): EventTemplate<ZapGoalEvent>? {
         if (amountSats <= 0) return null
         return ZapGoalEvent.build(
@@ -49,6 +57,9 @@ object ZapGoalTemplates {
             image = image?.ifBlank { null },
             summary = summary?.ifBlank { null },
             websiteUrl = websiteUrl?.ifBlank { null },
-        )
+        ) {
+            contentWarning?.let { contentWarning(it) }
+            expiration?.let { expiration(it) }
+        }
     }
 }

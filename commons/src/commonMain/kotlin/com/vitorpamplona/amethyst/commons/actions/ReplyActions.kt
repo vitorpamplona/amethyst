@@ -30,6 +30,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.isClient
 
 /**
@@ -81,6 +82,7 @@ object ReplyActions {
 
     /**
      * Builds and signs the reply [options] describe ([replyOptions] plus extras) over [cache].
+     * [emojiTags] resolves the text's `:shortcode:`s, as the composer resolves them against its packs.
      * Refuses private rumors (empty signature): a public reply would e-tag a private id onto
      * public relays.
      */
@@ -88,11 +90,12 @@ object ReplyActions {
         options: NotePostOptions,
         signer: NostrSigner,
         cache: EventCache,
+        emojiTags: (String) -> List<EmojiUrlTag> = { emptyList() },
     ): Event {
         check(signer.isWriteable()) { "Cannot reply: signer is not writeable" }
         val parent = checkNotNull(options.replyingTo?.event) { "Cannot reply: the parent event is not loaded" }
         check(parent.sig.isNotEmpty()) { "Cannot publicly reply to a private rumor" }
-        val template = checkNotNull(NotePostBuilder(cache).build(options)) { "Cannot reply to ${parent.id}" }
+        val template = checkNotNull(NotePostBuilder(cache, emojiTags = emojiTags).build(options)) { "Cannot reply to ${parent.id}" }
         return signer.signTemplate(template)
     }
 

@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -91,7 +92,7 @@ object MuteSetCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = MuteSetSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val userArg = args.positionalOrNull(0)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
@@ -124,7 +125,7 @@ object MuteSetCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = MuteSetSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val setArg = args.positional(0, "set")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()

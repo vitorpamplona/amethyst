@@ -20,14 +20,24 @@
  */
 package com.vitorpamplona.amethyst.commons.appupdate
 
+import com.android.apksig.ApkSigner
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.file.Files
+import java.security.KeyStore
+import java.security.PrivateKey
+import java.security.cert.X509Certificate
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * `fixture-signed.apk` is a 25 KB APK built with aapt2 and signed with apksigner (v2 + v3) by a
@@ -54,6 +64,68 @@ class ApkInspectorTest {
     @Test
     fun refusesAnUnsignedApk() {
         assertFailsWith<ApkInspector.InvalidApkException> { ApkInspector.inspect(fixture("fixture-unsigned.apk")) }
+    }
+
+    @Test
+    fun saysWhyASignatureFailsAndChecksFromTheAskedSdk() {
+        // Signed with v2 and v3 only: Android 5 knows neither.
+        val e = assertFailsWith<ApkInspector.InvalidApkException> { ApkInspector.inspect(resigned(emptyMap()), minCheckedSdk = 21) }
+        assertTrue(e.message!!.substringAfter("does not verify:").isNotBlank(), e.message)
+        assertEquals(26, ApkInspector.inspect(fixture("fixture-signed.apk"), minCheckedSdk = 28).minSdk)
+    }
+
+    @Test
+    fun onlyAFolderWithALibraryIsAnAbi() {
+        val apk = resigned(extra = mapOf("lib/README.txt" to "x", "lib/x86/" to "", "lib/x86_64/libb.so" to "y"))
+        assertEquals(listOf("arm64-v8a", "x86_64"), ApkInspector.inspect(apk).nativeAbis)
+    }
+
+    @Test
+    fun anSdkTheManifestDoesNotDeclareIsUnknown() {
+        val manifest = binaryManifest(utf8 = false, versionName = "1")
+        assertFalse(ApkInspector.declaresMinSdk(manifest))
+        assertFalse(ApkInspector.declaresTargetSdk(manifest))
+        val declared = ZipFile(fixture("fixture-signed.apk")).use { zip -> ByteBuffer.wrap(zip.getInputStream(zip.getEntry("AndroidManifest.xml")).readBytes()) }
+        assertTrue(ApkInspector.declaresMinSdk(declared))
+        assertTrue(ApkInspector.declaresTargetSdk(declared))
+    }
+
+    /** The unsigned fixture with [extra] entries, signed (v2 and v3) by a throwaway key. */
+    private fun resigned(extra: Map<String, String>): File {
+        val unsigned = Files.createTempFile("resigned", ".apk").toFile().apply { deleteOnExit() }
+        val signed = Files.createTempFile("resigned", ".apk").toFile().apply { deleteOnExit() }
+        ZipFile(fixture("fixture-unsigned.apk")).use { zip ->
+            ZipOutputStream(unsigned.outputStream()).use { out ->
+                zip.entries().asSequence().forEach {
+                    out.putNextEntry(ZipEntry(it.name))
+                    out.write(zip.getInputStream(it).readBytes())
+                }
+                extra.forEach { (name, text) ->
+                    out.putNextEntry(ZipEntry(name))
+                    out.write(text.toByteArray())
+                }
+            }
+        }
+        // keytool writes the one thing the JDK has no API for: a self-signed certificate.
+        val store = Files.createTempDirectory("keys").toFile().resolve("k.p12")
+        val keytool = File(System.getProperty("java.home"), "bin/keytool").path
+        val made =
+            ProcessBuilder(keytool, "-genkeypair", "-keystore", store.path, "-storetype", "PKCS12", "-storepass", "throwaway", "-alias", "k", "-keyalg", "EC", "-groupname", "secp256r1", "-dname", "CN=test")
+                .redirectErrorStream(true)
+                .start()
+        assertEquals(0, made.waitFor(), made.inputStream.bufferedReader().readText())
+        val keys = KeyStore.getInstance("PKCS12").apply { store.inputStream().use { load(it, "throwaway".toCharArray()) } }
+        store.parentFile.deleteRecursively()
+        @Suppress("DEPRECATION")
+        val signer = ApkSigner.SignerConfig.Builder("k", keys.getKey("k", "throwaway".toCharArray()) as PrivateKey, listOf(keys.getCertificate("k") as X509Certificate)).build()
+        ApkSigner
+            .Builder(listOf(signer))
+            .setInputApk(unsigned)
+            .setOutputApk(signed)
+            .setV1SigningEnabled(false)
+            .build()
+            .sign()
+        return signed
     }
 
     /**

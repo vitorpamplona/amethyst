@@ -24,7 +24,9 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46ClientStore
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionStore
+import com.vitorpamplona.amethyst.commons.domain.nip46.FollowSignerRelaysUseCase
 import com.vitorpamplona.amethyst.commons.domain.nip46.RemoteSignerAuthPrompts
+import com.vitorpamplona.amethyst.commons.domain.nip46.SignerRelaysAnswer
 import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerPort
 import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerSession
 import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
@@ -47,8 +49,10 @@ import com.vitorpamplona.amethyst.commons.model.preferences.ConcordInboxStateSto
 import com.vitorpamplona.amethyst.commons.model.preferences.DrssListenRateStore
 import com.vitorpamplona.amethyst.commons.model.preferences.NowPlayingSettingsStore
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.CashuMintDirectoryFilterAssembler
+import com.vitorpamplona.amethyst.commons.relayClient.auth.ClientKeyAuth
 import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayauth.DataStoreRelayAuthPermissionStore
+import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthDecision
 import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
@@ -168,6 +172,8 @@ class AccountCacheState(
     val marmotHistoryBlobs: ((Account) -> MarmotHistoryBlobs?)?,
     /** Where the pages NIP-46 signers send with `auth_url` challenges wait for the user. */
     val remoteSignerAuthPrompts: RemoteSignerAuthPrompts? = null,
+    /** Logs in to a remote signer's new relays when they ask for it, on [client]. */
+    private val clientKeyAuth: ClientKeyAuth = ClientKeyAuth.on(client),
     /** The money-operations Tor routing every account's payments go through; [MoneyOpRelayRouting.None] without Tor. */
     val moneyOpRelays: MoneyOpRelayRouting = MoneyOpRelayRouting.None,
     /**
@@ -180,6 +186,11 @@ class AccountCacheState(
     val marmotCiphersuites: List<Int>? = null,
     /** The computer's NIP-5F socket, for accounts that log in with a local signer; null where there is none. */
     val localSignerPort: LocalSignerPort? = null,
+    /**
+     * Overrides each account's synced client-tag setting on this device, or null to follow it.
+     * Only amy has such a local switch (`settings set client-tag off --local`).
+     */
+    val clientTagOverride: () -> Boolean? = { null },
     /** Handed to every [Account] it builds ([Account.eagerBackgroundWork]); true in the apps. */
     val eagerBackgroundWork: Boolean = true,
     /** Whether the app is in front (each platform's shim); cordn's online and typing follow it. */
@@ -190,11 +201,6 @@ class AccountCacheState(
 
     /** Guards [loadAccount]'s check-then-create so concurrent callers can't build twin Accounts. */
     private val loadLock = KmpLock()
-
-    private fun storesFor(accountDir: Path): AppPreferenceStores =
-        accountStoreHolders.getOrCreate(accountDir.toString()) {
-            AppPreferenceStores(rootFilesDir = { accountDir })
-        }
 
     override fun loadedAccount(pubkey: HexKey): Account? = accounts.value[pubkey]
 
@@ -339,14 +345,6 @@ class AccountCacheState(
                     clientMetadata = remoteSignerMetadata,
                     onAuthUrl = remoteSignerAuthPrompts?.let { prompts -> { url -> prompts.report(url, pubKey) } },
                     onAuthUrlSettled = remoteSignerAuthPrompts?.let { prompts -> { url -> prompts.settled(url, pubKey) } },
-                    // The signer moved (NIP-46 switch_relays): the saved address follows, so the
-                    // next launch, and the Tor routing of signer relays, reach it there.
-                    onRelaysSwitched = { relays ->
-                        NostrConnectURI.parseBunker(settings.remoteSignerBunkerUri!!)?.let { saved ->
-                            settings.remoteSignerBunkerUri = NostrConnectURI.buildBunker(saved.remoteSignerPubKey, relays, secret = null)
-                            settings.saveAccountSettings()
-                        }
-                    },
                 ).also {
                     // The user's key, not the transport key: self-encryption (private lists, drafts)
                     // keys off signer.pubKey.
@@ -455,7 +453,7 @@ class AccountCacheState(
                 // mined one (Account.miningSigner) are checked too.
                 inner = SecretKeyGuardSigner(meterSigner(signer)),
                 clientName = CLIENT_TAG_NAME,
-                disabled = { !accountSettings.syncedSettings.security.addClientTag.value },
+                disabled = { !(clientTagOverride() ?: accountSettings.syncedSettings.security.addClientTag.value) },
             )
 
         val accountDir = accountsRootDir() / signer.pubKey
@@ -542,7 +540,7 @@ class AccountCacheState(
             accounts.update { existingAccounts ->
                 existingAccounts.plus(Pair(signer.pubKey, newAccount))
             }
-            if (signer is NostrSignerRemote) newAccount.scope.launch { askToSwitchRelays(signer) }
+            if (signer is NostrSignerRemote) newAccount.scope.launch { askToSwitchRelays(signer, accountSettings) }
         }
     }
 
@@ -551,15 +549,26 @@ class AccountCacheState(
      * moved can say so. Every launch and every login loads the account through here. A signer
      * that predates the method rejects it, which changes nothing.
      */
-    private suspend fun askToSwitchRelays(signer: NostrSignerRemote) {
-        try {
-            signer.switchRelays()?.let { relays ->
-                Log.i("AccountCacheState") { "Remote signer moved to ${relays.joinToString { it.url }}" }
+    private suspend fun askToSwitchRelays(
+        signer: NostrSignerRemote,
+        settings: AccountSettings,
+    ) {
+        when (val answer = FollowSignerRelaysUseCase.execute(signer, clientKeyAuth = clientKeyAuth)) {
+            SignerRelaysAnswer.Stayed -> {}
+
+            is SignerRelaysAnswer.Moved -> {
+                Log.i("AccountCacheState") { "Remote signer moved to ${answer.relays.joinToString { it.url }}" }
+                // The saved address follows, so the next launch, and the Tor routing of signer relays,
+                // reach it there.
+                NostrConnectURI.parseBunker(settings.remoteSignerBunkerUri!!)?.let { saved ->
+                    settings.remoteSignerBunkerUri = NostrConnectURI.buildBunker(saved.remoteSignerPubKey, answer.relays, secret = null)
+                    settings.saveAccountSettings()
+                }
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.d("AccountCacheState", "Remote signer did not answer switch_relays", e)
+
+            is SignerRelaysAnswer.Unreachable -> {
+                Log.w("AccountCacheState") { "Remote signer says it moved to ${answer.relays.joinToString { it.url }} but does not answer there; staying on its old relays" }
+            }
         }
     }
 
@@ -589,6 +598,21 @@ class AccountCacheState(
          * the same files again.
          */
         private val accountStoreHolders = LargeCache<String, AppPreferenceStores>()
+
+        private fun storesFor(accountDir: Path): AppPreferenceStores =
+            accountStoreHolders.getOrCreate(accountDir.toString()) {
+                AppPreferenceStores(rootFilesDir = { accountDir })
+            }
+
+        /**
+         * The per-relay NIP-42 answers saved in [accountDir], for a caller that must honour them
+         * without building the account. Reads the store the account itself uses, and creates none.
+         */
+        suspend fun savedRelayAuthDecisions(accountDir: Path): Map<String, RelayAuthDecision> =
+            storesFor(accountDir)
+                .getDataStoreIfExists(DataStoreRelayAuthPermissionStore.FILE_NAME)
+                ?.let { DataStoreRelayAuthPermissionStore(it).allDecisions() }
+                .orEmpty()
     }
 }
 

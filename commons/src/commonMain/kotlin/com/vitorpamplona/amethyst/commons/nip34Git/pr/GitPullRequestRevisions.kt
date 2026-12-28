@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.nip34Git.pr
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
 
@@ -43,6 +44,19 @@ data class GitPullRequestRevision(
         private fun String?.nonBlank() = this?.takeIf { it.isNotBlank() }
     }
 }
+
+/** Where a pull request is now, after the updates that count. */
+class GitPullRequestTip(
+    /** The event that set it: a GRASP server keeps its commits under `refs/nostr/<this id>`. */
+    val eventId: HexKey,
+    val commit: String?,
+    /** Where to fetch it. An update that names no clone URL leaves the earlier ones standing. */
+    val cloneUrls: List<String>,
+    /** Null when the update that moved the tip did not say what it sits on. */
+    val mergeBase: String?,
+    /** The updates behind it, oldest first. */
+    val updates: List<GitPullRequestUpdateEvent>,
+)
 
 /**
  * How a pull request's tip moved over time. A PR (kind 1618) names its first tip; each PR update
@@ -80,6 +94,25 @@ object GitPullRequestRevisions {
         updates
             .filter { it.parentPullRequestId() == pullRequest.id && authority.isMaintainerAt(it.pubKey, pullRequest, it.createdAt) }
             .sortedWith(order)
+
+    /** [pullRequest]'s current tip after [updates], of which only the [authorised] ones count. */
+    fun tipOf(
+        pullRequest: GitPullRequestEvent,
+        updates: Collection<GitPullRequestUpdateEvent>,
+        authority: GitAuthority,
+    ): GitPullRequestTip {
+        // An update without a commit moves nothing.
+        val counted = authorised(updates, pullRequest, authority).filter { !it.currentCommit().isNullOrBlank() }
+        val last = counted.lastOrNull()
+        val revision = last?.let { GitPullRequestRevision.of(it) } ?: GitPullRequestRevision.of(pullRequest)
+        return GitPullRequestTip(
+            eventId = last?.id ?: pullRequest.id,
+            commit = revision.commit,
+            cloneUrls = counted.lastOrNull { it.cloneUrls().isNotEmpty() }?.cloneUrls() ?: pullRequest.cloneUrls(),
+            mergeBase = revision.mergeBase,
+            updates = counted,
+        )
+    }
 
     /**
      * The revision [update] replaced: the update of the same PR just before it, or the PR's own tip

@@ -52,7 +52,7 @@ import kotlin.math.pow
  * `rememberMicrophonePermission`, asked by the shared `RecordAudioBox` before it starts this.
  */
 @OptIn(ExperimentalForeignApi::class)
-class IosVoiceRecorder : VoiceRecorder {
+internal class IosVoiceRecorder : VoiceRecorder {
     private var recorder: AVAudioRecorder? = null
     private var path: String? = null
     private var startedAt = 0L

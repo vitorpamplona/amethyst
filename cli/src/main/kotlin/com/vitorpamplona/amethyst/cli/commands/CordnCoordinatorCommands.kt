@@ -72,7 +72,7 @@ internal object CordnCoordinatorCommands {
         val args = Args(tail)
         val pubKey = args.flag("coordinator") ?: return Output.error("bad_args", "cordn coordinator add needs --coordinator")
         val label = args.flag("label")
-        args.rejectUnknown("relay")
+        RawEventSupport.rejectUnknown(args)
 
         return Context.open(dataDir).use { ctx ->
             try {
@@ -151,6 +151,8 @@ internal object CordnCoordinatorCommands {
                     "version" to info?.version,
                     "protocol_version" to info?.protocolVersion,
                     "capabilities" to info?.capabilities?.keys?.sorted(),
+                    // `tools/list` names `msg_post_live`: cordn's draft live signals (online, typing).
+                    "live_signals" to (info != null && scope.manager.liveSignalsSupported()),
                     // The one field worth branching on, and the reason the rest
                     // are not: a coordinator answering a protocol this client
                     // does not implement is one whose later answers may not
@@ -209,7 +211,7 @@ internal object CordnCoordinatorCommands {
         tail: Array<String>,
     ): Int {
         val args = Args(tail)
-        val lastResort = "last-resort" in args.booleans
+        val lastResort = args.bool("last-resort")
         val count = args.intFlag("count", 1)
         args.rejectUnknown("coordinator", "relay", "last-resort")
 
@@ -273,17 +275,13 @@ internal object CordnCoordinatorCommands {
     ): Int {
         val args = Args(tail)
         val refs =
-            args
-                .flag("kp-ref")
-                ?.split(",")
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
+            args.listFlagOrNull("kp-ref")
         args.rejectUnknown("coordinator", "relay", "all")
 
         return CordnRun.withSession(dataDir, args) { _, scope ->
             val target =
                 refs
-                    ?: if ("all" in args.booleans) {
+                    ?: if (args.bool("all")) {
                         scope.keyPackages.published.value
                             .toList()
                     } else {

@@ -158,7 +158,7 @@ object NwcCommands {
         val args = Args(rest)
         val which = args.flag("wallet")
         val offset = args.intFlag("offset", 0)
-        val limit = args.intFlag("limit", NwcWalletService.PAGE_SIZE)
+        val limit = args.intFlag("limit", NwcWalletService.PAGE_SIZE, min = 0)
         if (offset < 0 || limit <= 0) return Output.error("bad_args", "--offset must be >= 0 and --limit > 0")
         val timeoutMs = args.timeoutMs(DEFAULT_TIMEOUT_SECS)
         args.rejectUnknown()
@@ -196,7 +196,7 @@ object NwcCommands {
     ): Int {
         val args = Args(rest)
         val target = args.positional(0, "bolt11 or lightning address").trim()
-        val sats = args.flag("sats")?.let { it.toLongOrNull()?.takeIf { s -> s > 0 } ?: return Output.error("bad_args", "--sats must be a positive integer") }
+        val sats = args.longFlagOrNull("sats", min = 1)
         val which = args.flag("wallet")
         val timeoutMs = args.timeoutMs(DEFAULT_TIMEOUT_SECS)
         args.rejectUnknown()

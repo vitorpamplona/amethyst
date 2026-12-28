@@ -20,21 +20,63 @@
  */
 package com.vitorpamplona.amethyst.commons.geocaches.actions
 
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
+import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
+import com.vitorpamplona.quartz.nip40Expiration.expiration
 import com.vitorpamplona.quartz.nipCCGeocaching.comment.GeocacheLogComment
 import com.vitorpamplona.quartz.nipCCGeocaching.firstToFind.FirstToFindResolver
 import com.vitorpamplona.quartz.nipCCGeocaching.foundLog.GeocacheFoundLogEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingRevision
+import com.vitorpamplona.quartz.nipCCGeocaching.verification.GeocacheVerificationEvent
 
 /**
- * The geocache log comments and owner revisions the app's cache screen and `amy geocache`
- * publish. Pure: the caller signs and sends. (A found log, kind 7516, comes from
- * `LogGeocacheFindViewModel`.)
+ * The geocache found logs, log comments and owner revisions the app's log and cache screens and
+ * `amy geocache` publish. Pure: the caller signs and sends.
  */
 object GeocacheTemplates {
+    /**
+     * A found log (kind 7516) on [cache]. The Key Quest [missionAnswer] is appended to the body
+     * rather than given a tag of its own: NIP-CC defines `mission` on the listing but nothing for
+     * the response, so the only interoperable place for it is the text every client renders. A
+     * non-null [contentWarning] marks it sensitive (NIP-36; blank for no reason) and a non-null
+     * [expiration] asks relays to drop it at that unix time (NIP-40).
+     */
+    fun foundLog(
+        message: String,
+        cache: Address,
+        relayHint: NormalizedRelayUrl? = null,
+        missionAnswer: String? = null,
+        verification: GeocacheVerificationEvent? = null,
+        images: List<String> = emptyList(),
+        contentWarning: String? = null,
+        expiration: Long? = null,
+    ): EventTemplate<GeocacheFoundLogEvent> {
+        val body =
+            buildString {
+                append(message.trim())
+                val answer = missionAnswer?.trim().orEmpty()
+                if (answer.isNotEmpty()) {
+                    if (isNotEmpty()) append("\n\n")
+                    append(answer)
+                }
+            }
+        return GeocacheFoundLogEvent.build(
+            message = body,
+            cache = cache,
+            relayHint = relayHint,
+            verification = verification,
+            images = images.ifEmpty { null },
+        ) {
+            contentWarning?.let { contentWarning(it) }
+            expiration?.let { expiration(it) }
+        }
+    }
+
     /** A log comment that is not a find. */
     enum class LogType { DNF, NOTE, MAINTENANCE }
 

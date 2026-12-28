@@ -78,8 +78,8 @@ object MarmotDevicesCommands {
             usage = USAGE,
             routes =
                 mapOf(
-                    "enable" to { _ -> setSwitch(dataDir, true) },
-                    "disable" to { _ -> disable(dataDir) },
+                    "enable" to noArgs(USAGE) { setSwitch(dataDir, true) },
+                    "disable" to noArgs(USAGE) { disable(dataDir) },
                     "list" to { rest -> list(dataDir, rest) },
                     "sync" to { rest -> sync(dataDir, rest) },
                     "link" to { rest -> link(dataDir, rest) },
@@ -396,7 +396,7 @@ object MarmotDevicesCommands {
         rest: Array<String>,
         move: Boolean = false,
     ): Int {
-        val args = Args(rest, booleanFlags = setOf("new", "existing"))
+        val args = Args(rest)
         val asNew = args.bool("new")
         val asExisting = args.bool("existing")
         val confirm = args.flag("confirm", "stdin")

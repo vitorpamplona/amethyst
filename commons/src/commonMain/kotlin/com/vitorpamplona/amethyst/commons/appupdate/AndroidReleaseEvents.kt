@@ -37,7 +37,10 @@ import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.asset.targetPlatf
 import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.asset.variant
 import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.asset.versionCode
 import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.shared.PlatformTag
+import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.HashtagTag
+import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
+import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.UrlTag
 import com.vitorpamplona.quartz.utils.TimeUtils
 
@@ -57,6 +60,21 @@ data class HashedApk(
  * 32267 listing from `zapstore.yaml`.
  */
 object AndroidReleaseEvents {
+    /** Every tag [listing] can write: one missing from `zapstore.yaml` is gone from the listing too. */
+    val MANAGED_LISTING_TAGS = setOf("d", "name", "summary", "icon", "image", "t", "url", "repository", SoftwareListings.GIT_REPOSITORY_TAG, "f", "license", "h")
+
+    /**
+     * A NIP-34 repository given as an `naddr1` code, with the relay it can be read from; null when
+     * [source] is a web address. Throws [ReleaseFilesException] on a code of anything else.
+     */
+    fun repositoryOnNostr(source: String): ATag? {
+        val code = source.trim().removePrefix("nostr:")
+        if (!code.startsWith("naddr1", ignoreCase = true)) return null
+        val address = NAddress.parse(code.lowercase()) ?: throw ReleaseFilesException("the repository is not a valid naddr: $source")
+        if (address.kind != GitRepositoryEvent.KIND) throw ReleaseFilesException("the repository must be a git repository (kind ${GitRepositoryEvent.KIND}); $source is a kind ${address.kind}")
+        return ATag(address.kind, address.author, address.dTag, address.relay.firstOrNull())
+    }
+
     fun asset(
         apk: HashedApk,
         version: String,
@@ -72,8 +90,8 @@ object AndroidReleaseEvents {
     ) {
         apk.urls.forEach { add(UrlTag.assemble(it)) }
         platforms(apk.info.platforms)
-        minPlatformVersion(apk.info.minSdk.toString())
-        targetPlatformVersion(apk.info.targetSdk.toString())
+        apk.info.minSdk?.let { minPlatformVersion(it.toString()) }
+        apk.info.targetSdk?.let { targetPlatformVersion(it.toString()) }
         filename(apk.file.filename)
         variant(apk.file.flavor.variant)
         supportedNips(supportedNips)
@@ -97,7 +115,7 @@ object AndroidReleaseEvents {
         images(imageUrls)
         config.tags.forEach { add(HashtagTag.assemble(it)) }
         config.website?.let { url(it) }
-        config.repository?.let { repository(it) }
+        config.repository?.let { source -> repositoryOnNostr(source)?.let { add(it.toATagArray()) } ?: repository(source) }
         platforms.distinct().forEach { add(PlatformTag.assemble(it)) }
         config.license?.let { license(it) }
         config.communities.ifEmpty { listOf(AndroidRelease.ZAPSTORE_COMMUNITY) }.forEach { add(arrayOf("h", it)) }

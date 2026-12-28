@@ -162,12 +162,9 @@
     <string name="send_payment_onchain_fee">ネットワーク手数料</string>
     <string name="lightning_tips">Lightningチップ</string>
     <string name="note_to_receiver">受取人へのメモ</string>
-    <string name="thank_you_so_much">ありがとうございます！</string>
     <string name="amount_in_sats">金額 (sats)</string>
     <string name="send_sats">satsを送る</string>
-    <string name="secret_emoji_maker">シークレット絵文字メーカー</string>
     <string name="secret_emoji_maker_explainer">隠しメッセージ付きの絵文字をポストに追加する</string>
-    <string name="secret_note_to_receiver">受取人へのシークレットメモ</string>
     <string name="secret_note_to_receiver_placeholder">隠しメッセージ</string>
     <string name="secret_visible_text">表示プレフィックス</string>
     <string name="secret_add_to_text">ポストに追加</string>
@@ -309,7 +306,6 @@
     <string name="old_bookmarks_explainer">あなたの旧ブックマーク</string>
     <string name="migrate_bookmarks_button">すべて新しいブックマークへ移動</string>
     <string name="schedule_post">予約</string>
-    <string name="schedule_post_time_label">予約時刻</string>
     <string name="schedule_post_helper">投稿は予約時刻から約15分以内に公開されます。</string>
     <string name="schedule_post_pick_time">予約時刻を選択</string>
     <string name="schedule_post_pick_label">予約する時刻…</string>
@@ -753,7 +749,6 @@
     <string name="max_hashtag_limit_title">投稿あたりの最大ハッシュタグ数</string>
     <string name="max_hashtag_limit_explainer">このしきい値を超えるハッシュタグを含む投稿を非表示にします。0 に設定すると無効</string>
     <string name="zapraiser_explainer">この投稿の目標募金額を追加します。サポートするクライアントは、寄付を促すためにこれをプログレスバーとして表示することができます</string>
-    <string name="zapraiser_target_amount_in_sats">目標募金額 (sats)</string>
     <string name="sats_to_complete">Zapraiser: %1$s。目標まであと %2$s sats</string>
     <string name="relay_event_count">保存済みイベント</string>
     <string name="owner">管理者</string>
@@ -851,7 +846,6 @@
     <string name="nip05_checking">Nostr アドレスを確認中</string>
     <string name="default_relays">デフォルト</string>
     <string name="default_relays_longer">デフォルトにリセット</string>
-    <string name="geohash_title">位置情報を公開する範囲: </string>
     <string name="geohash_explainer">投稿に現在地のジオハッシュを追加します。公開ユーザーはあなたが現在地から5km（3マイル）以内にいることを知ることができます</string>
     <string name="hashtag_exclusive">ハッシュタグ限定投稿</string>
     <string name="external_url_scope">ウェブサイトにコメント</string>
@@ -902,7 +896,6 @@
     <string name="error_dialog_talk_to_user_name">%1$s にメッセージを送る</string>
     <string name="zap_split_title">Zap を分割して転送</string>
     <string name="zap_split_explainer">対応するクライアントは、あなたの代わりにここに追加されたユーザーへ zap を分割して転送します</string>
-    <string name="zap_split_search_and_add_user">ユーザーを検索して追加</string>
     <string name="zap_split_search_and_add_user_placeholder">ユーザー名または表示名</string>
     <string name="paid">支払い済み</string>
     <string name="wallet_number">ウォレット %1$s</string>
@@ -1325,7 +1318,6 @@
     <string name="accessibility_play_username">ユーザー名を音声で再生</string>
     <string name="accessibility_pushpin">画鋲</string>
     <string name="accessibility_scan_qr_code">QR コードをスキャン</string>
-    <string name="load_from_text">メッセージから読み込む</string>
     <string name="dvm_looking_for_app">アプリケーションを検索中</string>
     <string name="dvm_waiting_status">ジョブをリクエスト中、返信を待っています</string>
     <string name="dvm_requesting_job">DVMにジョブをリクエスト中</string>
@@ -1790,7 +1782,6 @@
     <string name="add_a_nip96_server">NIP-96 サーバーを追加</string>
     <string name="add_client_tag_explainer">有効にすると、Amethyst は公開するイベントに NIP-89 クライアントタグを付加します。</string>
     <string name="add_client_tag_title">イベントにクライアントタグを追加</string>
-    <string name="add_sensitive_content_label">センシティブなコンテンツ</string>
     <string name="add_to_public_bookmarks">公開ブックマークに追加</string>
     <string name="ai_writing_setting_description">デバイス上のAIモデルを使用して、テキストの修正やトーンの変更を提案します。</string>
     <string name="ai_writing_setting_title">テキストの改善を提案</string>
@@ -2888,7 +2879,6 @@
     <string name="post_not_found_short">👀</string>
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_cashu">Cashu</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="my_awesome_name">Ostrich McAwesome</string>
     <string name="platform_web">Web</string>
     <string name="platform_android">Android</string>
@@ -3101,7 +3091,6 @@
     <string name="geocache_log_type_note">メモ</string>
     <string name="geocache_log_type_maintenance">メンテナンスが必要</string>
     <string name="geocache_log_cache_label">キャッシュ</string>
-    <string name="geocache_log_your_log">あなたのログ</string>
     <string name="geocache_log_placeholder">どうでしたか？</string>
     <string name="geocache_log_add_photo">写真を追加</string>
     <string name="geocache_log_mission_answer">Key Quest の回答</string>
@@ -5701,17 +5690,12 @@
     <plurals name="poll_results_vote_count_link">
         <item quantity="other">%1$d 票 ›</item>
     </plurals>
-    <string name="poll_remove">投票を削除</string>
-    <string name="poll_zap_votes">zap で投票</string>
     <string name="poll_zap_votes_on">各票は zap で、送った sats に応じて重み付けされます</string>
     <string name="poll_zap_votes_off">無料投票、1 人 1 票</string>
     <string name="poll_pick_one">各投票者は 1 つの回答を選択</string>
     <string name="poll_pick_many">各投票者は複数選択可能</string>
-    <string name="poll_zap_value_range">投票額</string>
     <string name="poll_zap_value_range_explainer">上限・下限を設けるとスパムを防ぎ、1 人の大口 zap による独占を防げます。任意の額を受け付けるには空欄にしてください。</string>
     <string name="poll_zap_value_range_invalid">最小値が最大値を上回っています。</string>
-    <string name="poll_zap_value_any">任意</string>
-    <string name="poll_deadline_custom">カスタム</string>
     <string name="poll_deadline_passed">その時刻はすでに過ぎています。後の時刻を選んでください。</string>
     <string name="publish">公開</string>
     <string name="composer_pop_out">別のウィンドウで開く</string>
@@ -8338,14 +8322,12 @@
     <string name="group_poll_options">選択肢</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">選択肢を削除</string>
-    <string name="group_poll_multiple_answers">複数回答</string>
     <string name="group_poll_pick_one">各メンバーは 1 つの回答を選択</string>
     <string name="group_poll_pick_many">各メンバーは複数選択可能</string>
     <string name="group_poll_closes_at">%1$s に締め切り</string>
     <string name="group_poll_stays_open">投票を受け付け続けます</string>
     <string name="group_poll_duplicate_option">2 つの選択肢が同じ内容です。</string>
     <string name="group_poll_invalid_text">テキストが長すぎるか、投票で表示できない文字が含まれています。</string>
-    <string name="group_poll_has_deadline">締め切り</string>
     <string name="group_poll_no_deadline">なし</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="other">%1$d 時間</item>
@@ -12509,6 +12491,8 @@
     <string name="relay_group_archived_no_posts">このチャンネルはアーカイブされているため、新しいメッセージを投稿できません。</string>
     <string name="relay_group_host_unknown_title">グループのリレーが不明です</string>
     <string name="relay_group_host_unknown_description">送信されませんでした：このノートは、この端末がまだリレーを知らないグループに属しています。グループを開いてから、もう一度お試しください。</string>
+    <string name="relay_group_host_refuses_kind_title">グループのリレーが受け付けません</string>
+    <string name="relay_group_host_refuses_kind_description">送信されませんでした: このグループのリレーは種類 %1$s のイベント（リポストなど）を受け付けません。</string>
     <string name="buzz_channel_field_topic">トピック</string>
     <string name="concord_members_timeout_failed">このメンバーをタイムアウトできないか、タイムアウトを解除できませんでした。</string>
     <string name="concord_nickname_failed">ニックネームを設定できませんでした。</string>
@@ -12587,4 +12571,44 @@
     <string name="relay_auth_prompt_always">すべての relay にログイン</string>
     <string name="relay_auth_prompt_only_this">この relay のみ</string>
     <string name="relay_auth_prompt_all_accounts">すべてのアカウント</string>
+    <string name="composer_options">オプション</string>
+    <string name="composer_options_title">投稿オプション</string>
+    <plurals name="composer_options_active">
+        <item quantity="other">%1$d 件オン</item>
+    </plurals>
+    <string name="composer_options_section_zaps">ザップ</string>
+    <string name="composer_options_section_reach">リーチと公開範囲</string>
+    <string name="composer_options_section_extras">その他</string>
+    <string name="composer_option_zap_split">Zap 分割</string>
+    <string name="composer_option_expiration">有効期限</string>
+    <string name="composer_option_secret_emoji">シークレット絵文字</string>
+    <string name="composer_option_invoice">インボイス</string>
+    <string name="composer_option_pow">プルーフ・オブ・ワーク</string>
+    <string name="zap_split_you">あなた</string>
+    <string name="zap_split_keep_share">自分の取り分を残す</string>
+    <string name="zap_split_keep_share_subtitle">オフ: すべての Zap はリストの人に送られます</string>
+    <string name="zap_split_add_mentioned">本文でメンションした全員を追加</string>
+    <string name="zap_split_summary_empty">Zap の送り先を追加</string>
+    <string name="zap_split_summary_you">あなた %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="other">あなた %1$s · 他 %2$d 人</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="other">全額を %1$d 人へ</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">目標: %1$s sats</string>
+    <string name="invoice_summary_to">支払先: %1$s</string>
+    <string name="invoice_create_and_add">インボイスを作成して追加</string>
+    <string name="composer_content_warning_spoiler">ネタバレ</string>
+    <string name="poll_composer_info">投稿の本文が質問になります。投票者は下の選択肢から選びます。</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="other">%1$d 個の選択肢</item>
+    </plurals>
+    <string name="secret_emoji_summary">%1$s に隠されています</string>
+    <string name="composer_section_details">詳細</string>
+    <string name="composer_section_sharing">共有</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="other">グループ投票は%1$d日以内に締め切られます。もっと早い日時を選んでください。</item>
+    </plurals>
+    <string name="calendar_event_when_section">日時</string>
 </resources>

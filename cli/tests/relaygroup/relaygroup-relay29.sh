@@ -282,6 +282,76 @@ else
   record_result rg-12-public-open skip "needs quartz 2.25.0 (amy is on $QUARTZ_VERSION; set QUARTZ_VERSION for a -PquartzDir build)"
 fi
 
+# --- rg-15 the ways to name a group ------------------------------------------------
+amy_as A encode naddr --kind 39000 --pubkey "$RELAY_PK" --identifier "$GID" --relay "$RELAY"
+NADDR=$(jqo '.naddr // empty')
+for form in "$NADDR" "${RELAY#ws://}'$GID" "$RELAY'$GID"; do
+  amy_as A relaygroup info "$form" --timeout 4
+  [[ -n "$form" && "$(jqo .group_id)" == "$GID" && "$(jqo .verified)" == "true" ]]
+  check "rg-15-address" $? "${form:0:30}… names the group" "info '$form': rc=$RC $OUT $(cat "$LOG_DIR/last.err")"
+done
+
+# --- rg-16 an edit carries over what it was not asked to change --------------------
+amy_as A relaygroup edit "$RELAY" "$GID" --picture https://example.com/p.png
+amy_as A relaygroup edit "$NADDR" --about "new words"
+group_info "$GID"
+[[ "$(jqo .about)" == "new words" && "$(jqo .picture)" == "https://example.com/p.png" && "$(jqo .name)" == "Pizza Fans" ]]
+check rg-16-edit-merges $? "changing the about keeps the name and the picture" "39000: $OUT"
+amy_as A relaygroup edit "$RELAY" no-such-group --name X
+refused_with '"error":"not_found"'
+check rg-16-edit-refuses $? "an edit of a group with no metadata publishes nothing (not_found)" "edit: rc=$RC $OUT"
+amy_as A relaygroup edit "ws://127.0.0.1:1" "$GID" --name X --timeout 3
+[[ "$RC" -ne 0 ]] && ! grep -q event_id "$LOG_DIR/last.err"
+check rg-16-edit-unreadable $? "an edit of a group on a dead relay publishes nothing" "edit: rc=$RC $OUT"
+
+# --- rg-17 messages: every word, names, follow --------------------------------------
+amy_as B relaygroup message "$RELAY" "$GID" several words "with spaces"
+[[ "$(jqo .content)" == "several words with spaces" ]]
+check rg-17-all-words $? "message sends every word" "message: $OUT"
+HOME="$STATE_DIR/home" "$AMY_BIN" --account A --secret-backend plaintext --json relaygroup messages "$RELAY" "$GID" --follow --limit 5 --timeout 12 >"$LOG_DIR/follow.out" 2>>"$LOG_FILE" &
+FOLLOW_PID=$!
+sleep 6
+amy_as B relaygroup message "$RELAY" "$GID" live one
+LIVE=$(jqo .event_id)
+wait "$FOLLOW_PID"
+[[ "$(jq -r .event_id "$LOG_DIR/follow.out" 2>/dev/null | grep -c "$LIVE")" == "1" && "$(jq -r .content "$LOG_DIR/follow.out" | grep -c "several words")" == "1" ]]
+check rg-17-follow $? "--follow prints the history and then the new message, once" "follow: $(cat "$LOG_DIR/follow.out")"
+
+# --- rg-18 forum ----------------------------------------------------------------------
+printf 'Which **oven**?\n' | { amy_as A relaygroup topic-post "$RELAY" "$GID" --title "Ovens" -; printf '%s' "$OUT" >"$LOG_DIR/topic.out"; }
+TOPIC=$(jq -r '.event_id // empty' "$LOG_DIR/topic.out")
+[[ "$(jq -r .kind "$LOG_DIR/topic.out")" == "11" && "$(jq -r '[.event.tags[] | select(.[0] == "previous")] | length' "$LOG_DIR/topic.out")" == "1" ]]
+check rg-18-topic-post $? "a kind-11 topic with previous refs is accepted" "topic-post: $(cat "$LOG_DIR/topic.out")"
+amy_as A relaygroup topics "$RELAY" "$GID"
+[[ "$(jqo '.topics[0].title')" == "Ovens" ]]
+check rg-18-topics $? "topics lists it" "topics: $OUT"
+amy_as B relaygroup topic-comment "$RELAY" "$GID" "${TOPIC:0:8}" a stone one
+COMMENT=$(jqo .event_id)
+[[ "$(jqo .kind)" == "1111" && "$(jqo --arg g "$GID" '[.tags[] | select(.[0] == "h" and .[1] == $g)] | length')" == "1" ]]
+check rg-18-comment $? "a comment by id prefix is accepted, in the group" "topic-comment: $OUT"
+amy_as A relaygroup topic-comment "$RELAY" "$GID" "$TOPIC" --reply-to "${COMMENT:0:8}" agreed
+amy_as A relaygroup topic "$RELAY" "$GID" "${TOPIC:0:8}"
+[[ "$(jqo '[.notes[].depth] | join(",")')" == "0,1,2" && "$(jqo .title)" == "Ovens" ]]
+check rg-18-topic $? "topic shows the tree" "topic: $OUT"
+amy_as A relaygroup topic-post "$RELAY" "$GID" --title "Never sent" body --dry-run
+[[ "$(jqo .dry_run)" == "true" ]] && amy_as A relaygroup topics "$RELAY" "$GID" && [[ "$(jqo .count)" == "1" ]]
+check rg-18-dry-run $? "--dry-run posts nothing" "topics: $OUT"
+
+# --- rg-19 a chosen id; one that is taken renames nothing ------------------------------
+amy_as A relaygroup create "$RELAY" --id "own-$$" --name "Chosen"
+[[ "$(jqo .group_id)" == "own-$$" ]]
+check rg-19-chosen-id $? "create uses the id given" "create: $OUT"
+amy_as B relaygroup create "$RELAY" --id "own-$$" --name "Stolen"
+STOLEN_RC=$RC
+group_info "own-$$"
+[[ "$STOLEN_RC" -ne 0 && "$(jqo .name)" == "Chosen" ]]
+check rg-19-taken-id $? "a taken id is refused and keeps its name" "rc=$STOLEN_RC, 39000: $OUT"
+
+# --- rg-20 no audio room here --------------------------------------------------------
+amy_as A relaygroup talk "$RELAY" "$GID"
+refused_with '"error":"no_livekit"'
+check rg-20-no-livekit $? "talk says the group has no room" "talk: rc=$RC $OUT"
+
 # --- rg-13 leave: relay29 issues the 9001 -------------------------------------------
 amy_as B relaygroup leave "$RELAY" "$GID"
 [[ "$(jqo .published)" == "true" ]]

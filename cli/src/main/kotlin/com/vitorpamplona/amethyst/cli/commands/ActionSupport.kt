@@ -36,7 +36,6 @@ import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
-import java.io.File
 
 /**
  * Glue the content verbs that publish through commons' `*Templates` share: naming an addressable
@@ -119,16 +118,6 @@ object ActionSupport {
             .values
             .flatMap { it.maxBy { list -> list.createdAt }.dialableReadRelays(mine).orEmpty() }
             .toSet()
-    }
-
-    /** A long text argument: `--file PATH`, else the positional at [index] (`-` reads stdin). */
-    fun text(
-        args: Args,
-        index: Int,
-    ): String? {
-        args.flag("file")?.let { return File(it).readText() }
-        val arg = args.positionalOrNull(index) ?: return null
-        return if (arg == "-") System.`in`.readBytes().decodeToString() else arg
     }
 
     /**

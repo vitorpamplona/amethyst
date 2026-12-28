@@ -38,7 +38,7 @@ import androidx.compose.ui.platform.LocalFocusManager
  * is consumed by then and left alone, and a drag that scrolled cancels the tap.
  */
 @Composable
-fun Modifier.dismissKeyboardOnTap(): Modifier {
+internal fun Modifier.dismissKeyboardOnTap(): Modifier {
     val focusManager = LocalFocusManager.current
     return pointerInput(focusManager) {
         awaitEachGesture {

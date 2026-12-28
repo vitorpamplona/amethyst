@@ -31,6 +31,8 @@ import com.vitorpamplona.quartz.nip10Notes.content.findURLs
 import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.emojis
+import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
+import com.vitorpamplona.quartz.nip40Expiration.expiration
 import com.vitorpamplona.quartz.nip84Highlights.HighlightEvent
 
 /**
@@ -52,12 +54,18 @@ object HighlightTemplates {
         val author: String? = null,
     )
 
-    /** Null when the quote is blank. [comment] is the already-tagged comment text (mentions as `nostr:`). */
+    /**
+     * Null when the quote is blank. [comment] is the already-tagged comment text (mentions as `nostr:`).
+     * A non-null [contentWarning] marks it sensitive (NIP-36; blank for no reason) and a non-null
+     * [expiration] asks relays to drop it at that unix time (NIP-40).
+     */
     fun highlight(
         source: Source,
         comment: String? = null,
         mentions: List<PTag> = emptyList(),
         emojis: List<EmojiUrlTag> = emptyList(),
+        contentWarning: String? = null,
+        expiration: Long? = null,
     ): EventTemplate<HighlightEvent>? {
         val quote = source.quote.trim()
         if (quote.isEmpty()) return null
@@ -78,6 +86,8 @@ object HighlightTemplates {
             hashtags(findHashtags(text))
             quotes(findNostrUris(text))
             emojis(emojis)
+            contentWarning?.let { contentWarning(it) }
+            expiration?.let { expiration(it) }
         }
     }
 }

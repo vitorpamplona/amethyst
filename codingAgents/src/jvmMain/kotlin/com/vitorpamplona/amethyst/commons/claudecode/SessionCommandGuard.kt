@@ -345,7 +345,12 @@ object SessionCommandGuard : CommandGuard {
         if (words.getOrNull(0) != "git") return null
         return when (val sub = words.getOrNull(1)) {
             "merge" -> USE_MERGE_TOOL
+
             in AMY_GIT_TOOLS -> askFirst("amy git $sub", AMY_GIT_TOOLS.getValue(sub.orEmpty()))
+
+            // Applying a patch changes the checkout, as `git am` does; telling the repository so is a status.
+            "apply" -> if (args.any { it.substringBefore('=') == "--mark-applied" }) askFirst("amy git apply --mark-applied", RepositoryToolServer.CLOSE) else null
+
             else -> null
         }
     }
@@ -355,6 +360,8 @@ object SessionCommandGuard : CommandGuard {
             "init" to RepositoryToolServer.ANNOUNCE,
             "announce" to RepositoryToolServer.ANNOUNCE,
             "state" to RepositoryToolServer.SIGN_STATE,
+            // Sends the repository's announcement and state, or signs a new one with --from-config.
+            "sync" to RepositoryToolServer.ANNOUNCE,
             "applied" to RepositoryToolServer.CLOSE,
             "merged" to RepositoryToolServer.CLOSE,
             "resolved" to RepositoryToolServer.CLOSE,

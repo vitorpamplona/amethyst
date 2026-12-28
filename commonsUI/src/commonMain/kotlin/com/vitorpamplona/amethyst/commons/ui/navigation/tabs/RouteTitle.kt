@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.NipsOnNostr
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.knownKindName
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.rememberNipsDefining
+import com.vitorpamplona.amethyst.commons.notifications.NotificationContent
 import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -78,6 +80,9 @@ private const val MAX_TITLE = 40
 
 /** The most of a note's first line that is parsed for its title: a title shows [MAX_TITLE]. */
 private const val MAX_LINE = 400
+
+/** The most people a title follows by name; a line that mentions more shows the rest as they were cached. */
+private const val MAX_MENTIONS = 4
 
 private val CamelCaseBoundary = Regex("(?<=[a-z0-9])(?=[A-Z])")
 
@@ -122,8 +127,7 @@ fun routeTitle(
                     ?.lineSequence()
                     ?.firstOrNull { it.isNotBlank() }
                     ?.let { line ->
-                        val words = remember(line) { PlainText.of(MarkdownToDocument(null).parse(line.take(MAX_LINE))).ifBlank { line.trim() } }
-                        return words.take(MAX_TITLE)
+                        return noteLineTitle(line.take(MAX_LINE), accountViewModel).take(MAX_TITLE)
                     }
             }
         }
@@ -282,6 +286,35 @@ fun routeTitle(
     // The coding-agent routes kept Claude's name, but the screen runs Codex too: "Agentic Coding changes".
     if (name.startsWith(AGENT_ROUTE_PREFIX)) return stringRes(Res.string.ai_code_title) + " " + spellOut(name.removePrefix(AGENT_ROUTE_PREFIX)).lowercase()
     return spellOut(name)
+}
+
+/**
+ * A note's first [line] as a title: its words, not its markup ("**bold**" reads "bold"), and the
+ * people it mentions by name: a reply that opens with `nostr:nprofile1…` reads "@Name …". The
+ * names follow the people's metadata as it arrives.
+ */
+@Composable
+private fun noteLineTitle(
+    line: String,
+    accountViewModel: AccountViewModel,
+): String {
+    val cited =
+        remember(line) {
+            NotificationContent
+                .resolveMentions(line, MAX_LINE)
+                .citedUsers
+                .distinct()
+                .take(MAX_MENTIONS)
+        }
+    // The same people for the life of the line, so one observer each.
+    val names =
+        key(line) {
+            cited.map { user -> observeUserInfo(user, accountViewModel).value?.info?.bestName() }
+        }
+    return remember(line, names) {
+        val text = NotificationContent.resolveMentions(line, MAX_LINE).text
+        PlainText.of(MarkdownToDocument(null).parse(text)).ifBlank { text.trim() }
+    }
 }
 
 /**

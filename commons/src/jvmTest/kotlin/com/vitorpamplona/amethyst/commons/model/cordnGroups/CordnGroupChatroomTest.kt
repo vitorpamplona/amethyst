@@ -417,6 +417,33 @@ class CordnGroupChatroomTest {
     }
 
     @Test
+    fun `the stored draft never replaces text already typed`() {
+        val room = room()
+        room.draft.value = "typed before the restore"
+        room.restoreState(draft = "", lastReadCursor = 0)
+        assertEquals("typed before the restore", room.draft.value)
+    }
+
+    @Test
+    fun `the stored draft is read once, so a later open cannot bring back sent text`() {
+        val room = room()
+        room.restoreState(draft = "old draft", lastReadCursor = 0)
+        assertEquals("old draft", room.draft.value)
+        // Sent: the screen clears the draft. The file still holds the old one until the room is left.
+        room.draft.value = ""
+        room.restoreState(draft = "old draft", lastReadCursor = 0)
+        assertEquals("", room.draft.value)
+    }
+
+    @Test
+    fun `a room is not loaded until its history is read`() {
+        val room = room()
+        assertFalse(room.historyLoaded.value)
+        room.markHistoryLoaded()
+        assertTrue(room.historyLoaded.value)
+    }
+
+    @Test
     fun `a room reads its group once per epoch`() {
         // An application message changes no group state, so the sync path skips the ratchet-tree
         // read for it unless the room is behind; a room that never read its group always is.

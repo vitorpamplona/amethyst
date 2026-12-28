@@ -90,8 +90,10 @@ object Bolt12Commands {
         )
 
     private fun decode(rest: Array<String>): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "bolt12 decode <lno1…|lnp1…>")
-        val raw = rest[0]
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "bolt12 decode <lno1…|lnp1…>")
+        args.rejectUnknown()
+        val raw = given[0]
         val canonical = Bolt12Bech32.canonicalize(raw)
         when {
             Bolt12Bech32.isOffer(canonical) -> {
@@ -115,8 +117,10 @@ object Bolt12Commands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "bolt12 verify <event-id>")
-        val eventId = rest[0]
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "bolt12 verify <event-id>")
+        args.rejectUnknown()
+        val eventId = given[0]
         if (eventId.length != 64) return Output.error("bad_args", "event-id must be 64-hex")
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -174,14 +178,14 @@ object Bolt12Commands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "bolt12 offer get <user> [--timeout SECS]")
-        val args = Args(rest.drop(1).toTypedArray())
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "bolt12 offer get <user> [--timeout SECS]")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val user = ctx.requireUserHex(rest[0])
+            val user = ctx.requireUserHex(given[0])
             val relays = ctx.bootstrapRelays()
             val filter = Filter(kinds = listOf(Bolt12OfferListEvent.KIND), authors = listOf(user), limit = 1)
             val latest =
@@ -198,9 +202,11 @@ object Bolt12Commands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "bolt12 offer set <lno1…> [<lno1…> …]")
+        val args = Args(rest)
+        val given = args.allPositionals(1, "bolt12 offer set <lno1…> [<lno1…> …]")
+        args.rejectUnknown()
         val canonical =
-            rest.map { raw ->
+            given.map { raw ->
                 Bolt12ZapActions.canonicalOfferOrNull(raw) ?: return Output.error("bad_args", "not a valid BOLT12 offer: $raw")
             }
 

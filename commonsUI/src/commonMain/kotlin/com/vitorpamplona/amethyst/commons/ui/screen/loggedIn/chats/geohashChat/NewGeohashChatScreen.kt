@@ -20,29 +20,24 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.geohashChat
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,13 +49,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -86,12 +81,20 @@ import com.vitorpamplona.amethyst.commons.resources.new_geohash_chat_input_hint
 import com.vitorpamplona.amethyst.commons.resources.new_geohash_chat_locating
 import com.vitorpamplona.amethyst.commons.resources.new_geohash_chat_location_unavailable
 import com.vitorpamplona.amethyst.commons.resources.new_geohash_chat_title
-import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberCoarseLocationPermission
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerActionTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerButton
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerHelpText
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionBadge
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionIcon
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileShape
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.composerTileColor
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LoadCityName
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -143,63 +146,25 @@ fun NewGeohashChatScreen(
                 .imePaddingSafe()
                 .keyboardVerticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(Modifier.padding(top = 8.dp))
+            Box(Modifier.padding(top = 2.dp))
             YourChannelsSection(accountViewModel, nav)
             NearMeSection(onOpen = ::joinAndOpen)
             ManualEntrySection(onOpen = ::joinAndOpen)
             TeleportCard(onClick = { nav.nav(Route.GeohashTeleport) })
-            Box(Modifier.padding(bottom = 8.dp))
+            Box(Modifier.padding(bottom = 2.dp))
         }
     }
 }
 
-/** A section title with a small tinted icon, e.g. "Near me". */
+/** A location pin in the kit's tonal badge — the visual signature of a location channel. */
 @Composable
-private fun SectionHeader(
-    icon: MaterialSymbol,
-    title: String,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(bottom = 10.dp),
-    ) {
-        SymbolIcon(
-            symbol = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp),
-        )
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 8.dp),
-        )
-    }
+private fun LocationChip() {
+    ComposerOptionBadge { ComposerOptionIcon(MaterialSymbols.LocationOn) }
 }
 
-/** A location pin inside a soft tinted circle — the visual signature of a location channel. */
-@Composable
-private fun LocationChip(size: Int = 40) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        modifier = Modifier.size(size.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            SymbolIcon(
-                symbol = MaterialSymbols.LocationOn,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size((size * 0.55f).dp),
-            )
-        }
-    }
-}
-
-/** A tappable location card: pin chip, a bold title, a city/geohash subtitle, and a chevron or trailing slot. */
+/** A tappable location tile: pin, a title, a city/geohash subtitle, and a chevron or trailing slot. */
 @Composable
 private fun LocationCard(
     title: String,
@@ -207,29 +172,30 @@ private fun LocationCard(
     onClick: () -> Unit,
     trailing: @Composable (() -> Unit)? = null,
 ) {
-    ElevatedCard(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(ComposerTileShape)
+            .background(composerTileColor())
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 52.dp)
+            .padding(start = 12.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            LocationChip()
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                subtitle()
-            }
-            if (trailing != null) {
-                trailing()
-            } else {
-                SymbolIcon(
-                    symbol = MaterialSymbols.ChevronRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        LocationChip()
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1)
+            subtitle()
+        }
+        if (trailing != null) {
+            trailing()
+        } else {
+            SymbolIcon(
+                symbol = MaterialSymbols.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }
@@ -248,19 +214,16 @@ private fun YourChannelsSection(
         .collectAsStateWithLifecycle()
     if (joined.isEmpty()) return
 
-    Column {
-        SectionHeader(MaterialSymbols.Groups, stringRes(Res.string.geohash_new_your_channels))
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            joined.sorted().forEach { cell ->
-                LocationCard(
-                    title = "#$cell",
-                    subtitle = { LoadCityName(geohashStr = cell) { SubtitleText(it) } },
-                    onClick = { nav.nav(Route.GeohashChat(cell)) },
-                    trailing = {
-                        TextButton(onClick = { accountViewModel.unfollowGeohash(cell) }) { Text(stringRes(Res.string.leave)) }
-                    },
-                )
-            }
+    ComposerOptionCard(icon = MaterialSymbols.Groups, title = stringRes(Res.string.geohash_new_your_channels)) {
+        joined.sorted().forEach { cell ->
+            LocationCard(
+                title = "#$cell",
+                subtitle = { LoadCityName(geohashStr = cell) { SubtitleText(it) } },
+                onClick = { nav.nav(Route.GeohashChat(cell)) },
+                trailing = {
+                    TextButton(onClick = { accountViewModel.unfollowGeohash(cell) }) { Text(stringRes(Res.string.leave)) }
+                },
+            )
         }
     }
 }
@@ -270,54 +233,36 @@ private fun ManualEntrySection(onOpen: (String) -> Unit) {
     var text by remember { mutableStateOf("") }
     val valid = remember(text) { GeoHash.decode(text.trim().lowercase()) != null }
 
-    Column {
-        SectionHeader(MaterialSymbols.TravelExplore, stringRes(Res.string.geohash_new_enter_geohash))
-        // The section header is the label; the # icon marks it as a cell name, the placeholder
-        // shows one, and the hint under it says what sharing a cell means.
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FormTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    modifier = Modifier.weight(1f),
-                    placeholder = stringRes(Res.string.new_geohash_chat_input_hint),
-                    leadingIcon = MaterialSymbols.Tag,
-                    isError = text.isNotBlank() && !valid,
-                    keyboardOptions =
-                        KeyboardOptions(
-                            capitalization = KeyboardCapitalization.None,
-                            autoCorrectEnabled = false,
-                            keyboardType = KeyboardType.Ascii,
-                            imeAction = ImeAction.Go,
-                        ),
-                    keyboardActions = KeyboardActions(onGo = { if (valid) onOpen(text) }),
-                )
-                FilledTonalButton(
-                    enabled = valid,
-                    onClick = { onOpen(text) },
-                ) {
-                    Text(stringRes(Res.string.join))
-                }
-            }
-            Text(
-                stringRes(Res.string.geohash_new_enter_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-        }
+    // The card title is the label; the # icon marks it as a cell name, the placeholder shows one,
+    // and the hint under it says what sharing a cell means.
+    ComposerOptionCard(icon = MaterialSymbols.TravelExplore, title = stringRes(Res.string.geohash_new_enter_geohash)) {
+        ComposerTextTile(
+            value = text,
+            onValueChange = { text = it },
+            placeholder = stringRes(Res.string.new_geohash_chat_input_hint),
+            leadingIcon = MaterialSymbols.Tag,
+            isError = text.isNotBlank() && !valid,
+            keyboardOptions =
+                KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Ascii,
+                    imeAction = ImeAction.Go,
+                ),
+            keyboardActions = KeyboardActions(onGo = { if (valid) onOpen(text) }),
+        )
+        ComposerButton(
+            text = stringRes(Res.string.join),
+            enabled = valid,
+            onClick = { onOpen(text) },
+        )
+        ComposerHelpText(stringRes(Res.string.geohash_new_enter_hint))
     }
 }
 
 @Composable
 private fun NearMeSection(onOpen: (String) -> Unit) {
-    Column {
-        SectionHeader(MaterialSymbols.Explore, stringRes(Res.string.geohash_new_near_me))
-
+    ComposerOptionCard(icon = MaterialSymbols.Explore, title = stringRes(Res.string.geohash_new_near_me)) {
         val permission = rememberCoarseLocationPermission()
         val locationSource = LocalAppServices.current.deviceLocation
         LaunchedEffect(permission.isGranted) {
@@ -325,95 +270,54 @@ private fun NearMeSection(onOpen: (String) -> Unit) {
         }
 
         if (!permission.isGranted) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(
-                        stringRes(Res.string.geohash_new_near_me_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 12.dp),
+            ComposerHelpText(stringRes(Res.string.geohash_new_near_me_hint))
+            ComposerButton(
+                text = stringRes(Res.string.geocache_use_my_location),
+                icon = MaterialSymbols.LocationOn,
+                onClick = { permission.launchRequest() },
+            )
+        } else {
+            NearMeLevels(onOpen)
+        }
+    }
+}
+
+@Composable
+private fun NearMeLevels(onOpen: (String) -> Unit) {
+    val location by LocalAppServices.current.deviceLocation.preciseGeohashStateFlow
+        .collectAsStateWithLifecycle()
+    when (val loc = location) {
+        is LocationResult.Success -> {
+            val fix = loc.geoHash.toString()
+            GeohashChannelLevel.ordered.forEach { level ->
+                level.cellFor(fix)?.let { cell ->
+                    LocationCard(
+                        title = level.label(),
+                        subtitle = { LoadCityName(geohashStr = cell) { SubtitleText("$it · #$cell") } },
+                        onClick = { onOpen(cell) },
                     )
-                    FilledTonalButton(onClick = { permission.launchRequest() }) {
-                        SymbolIcon(symbol = MaterialSymbols.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringRes(Res.string.geocache_use_my_location))
-                    }
                 }
             }
-            return
         }
 
-        val location by LocalAppServices.current.deviceLocation.preciseGeohashStateFlow
-            .collectAsStateWithLifecycle()
-        when (val loc = location) {
-            is LocationResult.Success -> {
-                val fix = loc.geoHash.toString()
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GeohashChannelLevel.ordered.forEach { level ->
-                        level.cellFor(fix)?.let { cell ->
-                            LocationCard(
-                                title = level.label(),
-                                subtitle = { LoadCityName(geohashStr = cell) { SubtitleText("$it · #$cell") } },
-                                onClick = { onOpen(cell) },
-                            )
-                        }
-                    }
-                }
-            }
+        LocationResult.Loading -> {
+            ComposerHelpText(stringRes(Res.string.new_geohash_chat_locating))
+        }
 
-            LocationResult.Loading -> {
-                Text(stringRes(Res.string.new_geohash_chat_locating), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-
-            LocationResult.LackPermission -> {
-                Text(stringRes(Res.string.new_geohash_chat_location_unavailable), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        LocationResult.LackPermission -> {
+            ComposerHelpText(stringRes(Res.string.new_geohash_chat_location_unavailable))
         }
     }
 }
 
 @Composable
 private fun TeleportCard(onClick: () -> Unit) {
-    ElevatedCard(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.size(40.dp).clip(CircleShape),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    SymbolIcon(
-                        symbol = MaterialSymbols.Public,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondary,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-            }
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(stringRes(Res.string.geohash_teleport_title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                Text(
-                    stringRes(Res.string.geohash_new_pick_on_map),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-            }
-            SymbolIcon(
-                symbol = MaterialSymbols.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-        }
+    ComposerOptionCard(icon = MaterialSymbols.Public, title = stringRes(Res.string.geohash_teleport_title)) {
+        ComposerActionTile(
+            label = stringRes(Res.string.geohash_new_pick_on_map),
+            icon = MaterialSymbols.LocationOn,
+            onClick = onClick,
+        )
     }
 }
 

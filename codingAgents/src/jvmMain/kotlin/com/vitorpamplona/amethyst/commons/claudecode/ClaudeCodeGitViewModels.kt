@@ -391,8 +391,8 @@ class ClaudeCodeProposeViewModel(
         branch: String?,
     ): LocalTip? {
         val dir = dir ?: return null
-        val tip = LocalGitObjects.resolve(dir, "HEAD") ?: return null
-        val mergeBase = head?.let { LocalGitObjects.mergeBase(dir, it, tip, cloneUrls, branch) }
+        val tip = GitWorkspace.objects.resolve(dir, "HEAD") ?: return null
+        val mergeBase = head?.let { GitWorkspace.objects.mergeBase(dir, it, tip, cloneUrls, branch) }
         return LocalTip(tip, mergeBase)
     }
 
@@ -409,7 +409,7 @@ class ClaudeCodeProposeViewModel(
         return LocalPatches.read(dir, base, numbered = if (withCoverLetter) true else null)
     }
 
-    suspend fun objects(tip: LocalTip) = LocalGitObjects.between(dir ?: throw IOException("no folder"), tip.mergeBase, tip.tip)
+    suspend fun objects(tip: LocalTip) = GitWorkspace.objects.between(dir ?: throw IOException("no folder"), tip.mergeBase, tip.tip)
 
     private val _remotes = MutableStateFlow<List<PushRemote>>(emptyList())
 

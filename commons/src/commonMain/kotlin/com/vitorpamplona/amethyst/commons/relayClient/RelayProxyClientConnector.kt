@@ -70,6 +70,11 @@ class RelayProxyClientConnector(
      * of reconnects actually performed.
      */
     val onTrigger: (String) -> Unit = {},
+    /**
+     * The app's per-url parking of relays that keep failing. Forgiven with the pool's backoffs:
+     * the failures behind both were measured on a network or a transport that is gone.
+     */
+    val dialParking: RelayDialParking? = null,
 ) {
     data class RelayServiceInfra(
         val evaluator: TorRelayEvaluation,
@@ -83,7 +88,7 @@ class RelayProxyClientConnector(
      * Redials the relays that dropped while the app was away. Each window that shows the app
      * reports its visibility to it (`RedialRelaysOnReturn`), on Android and the desktop alike.
      */
-    val foreground = RelayForegroundReconnect(client)
+    val foreground = RelayForegroundReconnect(client, onForgive = { dialParking?.clear() })
 
     // The OkHttp clients in use the last time we forced a reconnect. These are only
     // rebuilt when something connection-relevant changes (Tor's SOCKS port appears,
@@ -246,6 +251,7 @@ class RelayProxyClientConnector(
                     // therefore undercounts exactly the case one would most want it for;
                     // read it as "transport changed WITHOUT the handle changing".
                     onTrigger(UsageKeys.TRIGGER_NETID)
+                    dialParking?.clear()
                     // Full teardown: disconnect() drops the dead sockets AND clears each
                     // relay's backoff, so the new network starts from a clean slate.
                     client.reconnect(onlyIfChanged = false, ignoreRetryDelays = true)
@@ -263,6 +269,7 @@ class RelayProxyClientConnector(
                         // skips the gate once and still doubles the stored delay, so a relay
                         // that fails this one dial would come back worse off than before.
                         client.resetBackoff()
+                        dialParking?.clear()
                     }
 
                     Log.d("ManageRelayServices") {

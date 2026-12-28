@@ -146,7 +146,7 @@ import kotlin.time.TimeSource
  * Main thread only, as WebKit is.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class, ExperimentalNativeApi::class)
-class IosBrowserPage internal constructor(
+internal class IosBrowserPage internal constructor(
     /** The [Route.WebPage.id] (or a pinned app's id) of the screen this page is the content of. */
     val routeId: String,
     /** What the page opened with: its "scope", for the menu's back-to-app. */

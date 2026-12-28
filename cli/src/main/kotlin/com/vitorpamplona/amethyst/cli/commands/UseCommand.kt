@@ -20,9 +20,12 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.NoAccountException
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.SecureFileIO
+import com.vitorpamplona.amethyst.cli.closest
 import java.io.File
 
 /**
@@ -47,13 +50,18 @@ object UseCommand {
 
     fun run(tail: Array<String>): Int {
         if (tail.firstOrNull() == "--help" || tail.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
+        val args = Args(tail)
+        val clear = args.bool("clear")
+        val typed = args.positionalOrNull(0)
+        args.rejectUnknown()
+        if (clear && typed != null) return Output.error("bad_args", "use takes a NAME or --clear, not both")
+
         val rootBase = DataDir.DEFAULT_ROOT
         val markerFile = File(rootBase, DataDir.CURRENT_MARKER_NAME)
 
-        if (tail.isEmpty()) {
+        if (typed == null && !clear) {
             val pinned = if (markerFile.isFile) markerFile.readText().trim().ifEmpty { null } else null
             Output.emit(
                 mapOf(
@@ -65,7 +73,7 @@ object UseCommand {
             return 0
         }
 
-        if (tail[0] == "--clear") {
+        if (typed == null) {
             val existed = markerFile.isFile && markerFile.delete()
             Output.emit(
                 mapOf(
@@ -79,17 +87,11 @@ object UseCommand {
 
         val name =
             try {
-                DataDir.validateName(tail[0])
+                DataDir.validateName(typed)
             } catch (e: IllegalArgumentException) {
                 return Output.error("bad_args", e.message)
             }
-        val accountDir = File(rootBase, name)
-        if (!accountDir.isDirectory) {
-            return Output.error(
-                "no_account",
-                "${accountDir.absolutePath} doesn't exist; create it with `amy --account $name init`",
-            )
-        }
+        if (!DataDir.isAccount(rootBase, name)) throw NoAccountException(name, closest(name, DataDir.listAccounts(rootBase)))
         SecureFileIO.secureMkdirs(rootBase)
         SecureFileIO.writeTextAtomic(markerFile, name)
         Output.emit(

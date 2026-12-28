@@ -74,13 +74,13 @@ object AwaitCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "await key-package <npub>")
-        val args = Args(rest.drop(1).toTypedArray())
-        val timeoutSecs = args.longFlag("timeout", 30)
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "await key-package <npub>")
+        val timeoutSecs = args.longFlag("timeout", 30, min = 0)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val target = ctx.requireUserHex(rest[0])
+            val target = ctx.requireUserHex(given[0])
             // MIP-00: target's KeyPackages live on the relays advertised in
             // their kind:10051 (fallback: kind:10002 write). Resolve the
             // relay lists once up front against bootstrap seeds; the
@@ -138,7 +138,7 @@ object AwaitCommands {
     ): Int {
         val args = Args(rest)
         val wantedName = args.flag("name")
-        val timeoutSecs = args.longFlag("timeout", 30)
+        val timeoutSecs = args.longFlag("timeout", 30, min = 0)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -170,9 +170,9 @@ object AwaitCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int =
-        pollCondition(dataDir, rest, "await member <gid> <npub>", targetIdx = 1) { ctx, rawArgs ->
-            val gid = ctx.resolveGroupId(rawArgs[0])
-            val target = ctx.requireUserHex(rawArgs[1])
+        pollCondition(dataDir, rest, "await member <gid> <npub>") { ctx, given ->
+            val gid = ctx.resolveGroupId(given[0])
+            val target = ctx.requireUserHex(given[1])
             if (!ctx.marmot.isMember(gid)) {
                 null
             } else if (ctx.marmot.memberPubkeys(gid).any { it.pubkey == target }) {
@@ -186,9 +186,9 @@ object AwaitCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int =
-        pollCondition(dataDir, rest, "await admin <gid> <npub>", targetIdx = 1) { ctx, rawArgs ->
-            val gid = ctx.resolveGroupId(rawArgs[0])
-            val target = ctx.requireUserHex(rawArgs[1])
+        pollCondition(dataDir, rest, "await admin <gid> <npub>") { ctx, given ->
+            val gid = ctx.resolveGroupId(given[0])
+            val target = ctx.requireUserHex(given[1])
             if (!ctx.marmot.isMember(gid)) {
                 null
             } else if (ctx.marmot
@@ -206,14 +206,14 @@ object AwaitCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "await rename <gid> --name <name>")
-        val args = Args(rest.drop(1).toTypedArray())
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "await rename <gid> --name <name>")
         val wantedName = args.requireFlag("name")
-        val timeoutSecs = args.longFlag("timeout", 30)
+        val timeoutSecs = args.longFlag("timeout", 30, min = 0)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             val deadline = System.currentTimeMillis() + timeoutSecs * 1000
             while (System.currentTimeMillis() < deadline) {
                 ctx.syncIncoming(timeoutMs = 3_000)
@@ -232,14 +232,14 @@ object AwaitCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "await epoch <gid> --min N")
-        val args = Args(rest.drop(1).toTypedArray())
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "await epoch <gid> --min N")
         val min = args.longFlag("min", 1)
-        val timeoutSecs = args.longFlag("timeout", 30)
+        val timeoutSecs = args.longFlag("timeout", 30, min = 0)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             val deadline = System.currentTimeMillis() + timeoutSecs * 1000
             while (System.currentTimeMillis() < deadline) {
                 ctx.syncIncoming(timeoutMs = 3_000)
@@ -258,14 +258,14 @@ object AwaitCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "await message <gid> --match STRING")
-        val args = Args(rest.drop(1).toTypedArray())
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "await message <gid> --match STRING")
         val needle = args.requireFlag("match")
-        val timeoutSecs = args.longFlag("timeout", 30)
+        val timeoutSecs = args.longFlag("timeout", 30, min = 0)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             val deadline = System.currentTimeMillis() + timeoutSecs * 1000
             while (System.currentTimeMillis() < deadline) {
                 ctx.syncIncoming(timeoutMs = 3_000)
@@ -305,19 +305,18 @@ object AwaitCommands {
         dataDir: DataDir,
         rest: Array<String>,
         usage: String,
-        targetIdx: Int,
-        check: suspend (Context, Array<String>) -> Map<String, Any?>?,
+        check: suspend (Context, List<String>) -> Map<String, Any?>?,
     ): Int {
-        if (rest.size <= targetIdx) return Output.error("bad_args", usage)
-        val args = Args(rest.drop(targetIdx + 1).toTypedArray())
-        val timeoutSecs = args.longFlag("timeout", 30)
+        val args = Args(rest)
+        val given = args.firstPositionals(2, usage)
+        val timeoutSecs = args.longFlag("timeout", 30, min = 0)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val deadline = System.currentTimeMillis() + timeoutSecs * 1000
             while (System.currentTimeMillis() < deadline) {
                 ctx.syncIncoming(timeoutMs = 3_000)
-                val hit = check(ctx, rest)
+                val hit = check(ctx, given)
                 if (hit != null) {
                     Output.emit(hit)
                     return 0

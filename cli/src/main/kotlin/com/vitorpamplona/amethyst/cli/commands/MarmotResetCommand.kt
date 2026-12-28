@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.FlagAlias
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageUpkeep
 
@@ -43,11 +44,15 @@ import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageUpkeep
  * groups that would be wiped and exits with code 2.
  */
 object MarmotResetCommand {
+    private val YES = mapOf("y" to FlagAlias("yes"))
+
     suspend fun run(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val confirmed = rest.any { it == "--yes" || it == "-y" }
+        val args = Args(rest, aliases = YES)
+        val confirmed = args.bool("yes")
+        args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val groupIds =
@@ -92,10 +97,10 @@ object MarmotResetCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, booleanFlags = setOf("yes"))
+        val args = Args(rest, aliases = YES)
         val confirmed = args.bool("yes")
+        val (input) = args.firstPositionals(1, "group reset <group_id> [--yes]")
         args.rejectUnknown()
-        val input = args.positionalOrNull(0) ?: return Output.error("bad_args", "group reset <group_id> [--yes]")
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val gid = ctx.resolveGroupId(input)

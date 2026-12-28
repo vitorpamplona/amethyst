@@ -42,13 +42,11 @@ class SignedRelease(
     val listing: SoftwareApplicationEvent?,
     /** Per asset, what `amy` reports about the file. */
     val files: List<Map<String, Any?>>,
+    /** A listing was asked for, and the published one already says the same: [listing] is null. */
+    val listingUnchanged: Boolean = false,
 ) {
     val events get() = assets + release + listOfNotNull(listing)
 }
-
-class ReleaseFilesException(
-    message: String,
-) : Exception(message)
 
 /**
  * Turns a folder of release files into signed NIP-82 events, for `amy releases publish`: the
@@ -75,6 +73,8 @@ object ReleaseBundles {
         assets: List<HashedDesktopAsset>,
         relays: List<String>,
         withListing: Boolean,
+        /** The listing to update: what the relays hold now, read by the caller. */
+        published: SoftwareApplicationEvent? = null,
     ): SignedRelease =
         signRelease(
             appId = DesktopRelease.APP_ID,
@@ -84,7 +84,8 @@ object ReleaseBundles {
             relays = relays,
             files = assets,
             asset = { asset, _ -> DesktopReleaseEvents.asset(asset, version) },
-            listing = if (withListing) DesktopReleaseEvents.listing() else null,
+            withListing = withListing,
+            listing = if (withListing) SoftwareListings.next(DesktopReleaseEvents.listing(), published) else null,
         ) { asset, event ->
             report(asset.file.filename, listOf(asset.file.platform), asset.file.packageType.mimeType, asset.sha256, asset.sizeInBytes, listOf(asset.url), event)
         }
@@ -100,6 +101,7 @@ object ReleaseBundles {
         flavor: AndroidRelease.Flavor,
         abis: List<String>,
         urlBase: String?,
+        minCheckedSdk: Int? = null,
     ): List<Pair<File, HashedApk>> {
         val apks =
             files(dir).mapNotNull { file ->
@@ -109,7 +111,7 @@ object ReleaseBundles {
             apks.map { (file, name) ->
                 val info =
                     try {
-                        ApkInspector.inspect(file)
+                        ApkInspector.inspect(file, minCheckedSdk)
                     } catch (e: ApkInspector.InvalidApkException) {
                         throw ReleaseFilesException(e.message ?: "${file.name} does not verify")
                     }
@@ -136,6 +138,7 @@ object ReleaseBundles {
         relays: List<String>,
         listing: ListingMedia?,
         config: ZapstoreConfig,
+        published: SoftwareApplicationEvent? = null,
     ): SignedRelease {
         val now = TimeUtils.now()
         val platforms = apks.flatMap { it.info.platforms }.distinct()
@@ -148,7 +151,8 @@ object ReleaseBundles {
             files = apks,
             now = now,
             asset = { apk, createdAt -> AndroidReleaseEvents.asset(apk, version, supportedNips, if (apks.size == 1 || apk.file.abi == "arm64-v8a") createdAt else createdAt - 1) },
-            listing = listing?.let { AndroidReleaseEvents.listing(config, it.iconUrl, it.imageUrls, platforms, now) },
+            withListing = listing != null,
+            listing = listing?.let { SoftwareListings.next(AndroidReleaseEvents.listing(config, it.iconUrl, it.imageUrls, platforms, now), published, AndroidReleaseEvents.MANAGED_LISTING_TAGS) },
         ) { apk, event ->
             report(apk.file.filename, apk.info.platforms, AndroidRelease.APK_MIME_TYPE, apk.sha256, apk.sizeInBytes, apk.urls, event) +
                 mapOf(
@@ -188,6 +192,7 @@ object ReleaseBundles {
         bundles: List<HashedFlatpakBundle>,
         relays: List<String>,
         withListing: Boolean,
+        published: SoftwareApplicationEvent? = null,
     ): SignedRelease =
         signRelease(
             appId = FlatpakRelease.APP_ID,
@@ -197,7 +202,8 @@ object ReleaseBundles {
             relays = relays,
             files = bundles,
             asset = { bundle, _ -> FlatpakReleaseEvents.asset(bundle, version) },
-            listing = if (withListing) FlatpakReleaseEvents.listing() else null,
+            withListing = withListing,
+            listing = if (withListing) SoftwareListings.next(FlatpakReleaseEvents.listing(), published) else null,
         ) { bundle, event ->
             report(bundle.filename, listOf(bundle.platform), FlatpakRelease.MIME_TYPE, bundle.sha256, bundle.sizeInBytes, listOf(bundle.url), event)
         }
@@ -216,6 +222,7 @@ object ReleaseBundles {
         files: List<F>,
         now: Long = TimeUtils.now(),
         asset: (F, Long) -> EventTemplate<SoftwareAssetEvent>,
+        withListing: Boolean,
         listing: EventTemplate<SoftwareApplicationEvent>?,
         report: (F, SoftwareAssetEvent) -> Map<String, Any?>,
     ): SignedRelease {
@@ -228,6 +235,7 @@ object ReleaseBundles {
             release = signer.sign(Nip82ReleaseEvents.release(appId, signer.pubKey, version, notes, signedAssets, hint, now)),
             listing = listing?.let { signer.sign(it) },
             files = files.zip(signedAssets).map { (file, event) -> report(file, event) },
+            listingUnchanged = withListing && listing == null,
         )
     }
 
@@ -251,7 +259,7 @@ object ReleaseBundles {
         dryRun: Boolean = false,
     ): ListingMedia {
         suspend fun host(pathOrUrl: String): String {
-            if (pathOrUrl.startsWith("https://")) return pathOrUrl
+            if (pathOrUrl.startsWith("https://", ignoreCase = true) || pathOrUrl.startsWith("http://", ignoreCase = true)) return pathOrUrl
             val file = File(baseDir, pathOrUrl).takeIf { it.isFile } ?: throw ReleaseFilesException("No such listing image: $pathOrUrl")
             server ?: throw ReleaseFilesException("$pathOrUrl is a local file: pass a Blossom server to host it (zsp uses ${AndroidRelease.ZAPSTORE_BLOSSOM})")
             return mirrorToBlossom(file, imageType(file), server, signer, client, dryRun = dryRun)
@@ -282,15 +290,17 @@ object ReleaseBundles {
         /** The file's SHA-256 when the caller already has it (an APK's, from [androidApks]). */
         sha256: String = ApkInspector.sha256(file),
     ): String {
-        // A dry run uploads nothing and names where the blob would be (BUD-01: <server>/<sha256>).
-        if (dryRun) return "${server.trimEnd('/')}/$sha256"
+        // BUD-01: <server>/<sha256>, with the extension the server's own answer usually carries.
+        val expected = "${server.trimEnd('/')}/$sha256" + file.extension.lowercase().let { if (it.isEmpty()) "" else ".$it" }
+        // A dry run uploads nothing and names where the blob would be.
+        if (dryRun) return expected
         val auth = BlossomAuth.createUploadAuth(sha256, file.length(), "Upload ${file.name}", signer)
         // A release run again sends files the server may already hold, which some refuse.
         val result = client.uploadOrHeld(sha256, file.length(), contentType, server) { client.upload(file, contentType, server, auth, sha256) }
         if (result.sha256 != null && result.sha256 != sha256) {
             throw ReleaseFilesException("$server stored ${file.name} as ${result.sha256}, not $sha256")
         }
-        return result.url ?: "${server.trimEnd('/')}/$sha256"
+        return result.url ?: expected
     }
 
     private fun files(dir: File) =

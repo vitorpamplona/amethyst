@@ -76,12 +76,7 @@ internal object CordnMigrateCommands {
     ): Int {
         val args = Args(tail)
         val servers =
-            args
-                .flag("server")
-                ?.split(",")
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                .orEmpty()
+            args.urlListFlag("server")
         args.rejectUnknown("relay", "server")
 
         if (servers.isEmpty()) {

@@ -98,6 +98,9 @@ object CordnCommands {
         |             [--emoji-media NAME]               the one attachment as :NAME:'s picture
         |  cordn fetch                                    drain the stream and print it
         |  cordn watch [--timeout MS]                     hold a live subscription
+        |  cordn live [--gid GID] [--online] [--typing]   say online / typing for --hold MS
+        |             [--hold MS]                         (then offline / stop), print who
+        |                                                 else was online or typing
         |
         |  moving to another device:
         |  cordn migrate export --relay URL[,URL…]        hand this home's groups over;
@@ -118,7 +121,7 @@ object CordnCommands {
         route(
             "cordn",
             tail,
-            "cordn <coordinator|keypackage|migrate|group|invite|request|requests|welcomes|join|decline|send|fetch|watch|ref|exposure>",
+            "cordn <coordinator|keypackage|migrate|group|invite|request|requests|welcomes|join|decline|send|fetch|watch|live|ref|exposure>",
             help = USAGE,
             routes =
                 mapOf(
@@ -137,6 +140,7 @@ object CordnCommands {
                     "send" to { rest -> CordnGroupCommands.send(dataDir, rest) },
                     "fetch" to { rest -> CordnGroupCommands.fetch(dataDir, rest) },
                     "watch" to { rest -> CordnGroupCommands.watch(dataDir, rest) },
+                    "live" to { rest -> CordnLiveCommands.live(dataDir, rest) },
                 ),
         )
 
@@ -157,14 +161,8 @@ object CordnCommands {
         val args = Args(tail)
         val gid = args.flag("gid") ?: return Output.error("bad_args", "cordn ref encode needs --gid")
         val coordinator = args.flag("coordinator")
-        // The flag map collapses repeats, so several relays arrive comma-separated.
         val relays =
-            args
-                .flag("relay")
-                ?.split(",")
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                .orEmpty()
+            args.listFlag("relay")
         args.rejectUnknown()
 
         val normalized =
@@ -223,9 +221,9 @@ object CordnCommands {
     private fun exposure(tail: Array<String>): Int {
         val args = Args(tail)
         val coordinator = args.flag("coordinator") ?: return Output.error("bad_args", "cordn exposure needs --coordinator")
-        val groups = args.flag("groups")?.toIntOrNull() ?: 1
-        val published = "published" in args.booleans
-        val fromLink = "from-link" in args.booleans
+        val groups = args.intFlag("groups", 1)
+        val published = args.bool("published")
+        val fromLink = args.bool("from-link")
         args.rejectUnknown("published", "from-link")
 
         if (groups < 1) return Output.error("bad_args", "--groups must be at least 1")

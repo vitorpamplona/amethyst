@@ -22,7 +22,11 @@ package com.vitorpamplona.amethyst.commons.model.cache
 
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectEvent
 import com.vitorpamplona.quartz.utils.EventFactory
+import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.LogLevel
+import com.vitorpamplona.quartz.utils.LogSink
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -86,5 +90,24 @@ class EventCacheUnknownKindTest {
         val e = event('4', 24_242, 1_000)
         assertFalse(cache.justConsume(e, null, true))
         assertNull(cache.getNoteIfExists(e.id)?.event)
+    }
+
+    /** `amy bunker` sees one per request: each was dumped whole as "Event Not Supported". */
+    @Test
+    fun remoteSignerTrafficIsNotStoredAndNotWarnedAbout() {
+        val previous = Log.sink
+        val warned = mutableListOf<String>()
+        Log.sink =
+            LogSink { level, tag, message, throwable ->
+                if (level >= LogLevel.WARN && "24133" in message) warned += "$tag $message"
+                previous.log(level, tag, message, throwable)
+            }
+        try {
+            val e = event('5', NostrConnectEvent.KIND, 1_000)
+            assertFalse(EventCache().justConsume(e, null, true))
+            assertEquals(emptyList(), warned)
+        } finally {
+            Log.sink = previous
+        }
     }
 }

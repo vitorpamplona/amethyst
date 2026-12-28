@@ -37,7 +37,7 @@ import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.RpcProbeResult
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.ServerTestResult
 
 /** The configured Namecoin resolver and the live ElectrumX controls the shared settings screen uses. */
-class IosNamecoinServices(
+internal class IosNamecoinServices(
     private val settings: () -> NamecoinSettings,
     private val electrumXClient: IElectrumXClient,
     private val useTor: () -> Boolean,

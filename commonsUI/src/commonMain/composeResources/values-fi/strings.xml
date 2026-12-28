@@ -159,12 +159,9 @@
     <string name="send_payment_onchain_fee">Verkkomaksu</string>
     <string name="lightning_tips">Lightning tipit</string>
     <string name="note_to_receiver">Viesti vastaanottajalle</string>
-    <string name="thank_you_so_much">Kiitos paljon!</string>
     <string name="amount_in_sats">Määrä satseissa</string>
     <string name="send_sats">Lähetä satseja</string>
-    <string name="secret_emoji_maker">Salainen emoji-luoja</string>
     <string name="secret_emoji_maker_explainer">Lisää emoji piiloviestillä julkaisuun</string>
-    <string name="secret_note_to_receiver">Salainen viesti vastaanottajalle</string>
     <string name="secret_note_to_receiver_placeholder">Piiluviestini</string>
     <string name="secret_visible_text">Näkyvä etuliite</string>
     <string name="secret_add_to_text">Lisää julkaisuun</string>
@@ -306,7 +303,6 @@
     <string name="old_bookmarks_explainer">Vanhat kirjanmerkkisi</string>
     <string name="migrate_bookmarks_button">Siirrä kaikki uusiin kirjanmerkkeihin</string>
     <string name="schedule_post">Ajasta</string>
-    <string name="schedule_post_time_label">Ajastettu aika</string>
     <string name="schedule_post_helper">Julkaisut lähetetään noin 15 minuutin kuluessa ajastetusta ajasta.</string>
     <string name="schedule_post_pick_time">Valitse ajastettu aika</string>
     <string name="schedule_post_pick_label">Ajasta…</string>
@@ -750,7 +746,6 @@
     <string name="max_hashtag_limit_explainer">Piilottaa julkaisut, joissa on enemmän hashtageja kuin tämä raja. Aseta 0 poistaaksesi käytöstä</string>
     <string name="zapraiser">Zapkerääjä</string>
     <string name="zapraiser_explainer">Lisää tavoitesumma satseina tämän viestin tukemiseksi. Tuettavat asiakkaat voivat näyttää tämän edistymispalkkina tuen kannustamiseksi</string>
-    <string name="zapraiser_target_amount_in_sats">Tavoitesumma satseina</string>
     <string name="sats_to_complete">Zapraiser %1$s. %2$s satsiin tavoitteesta</string>
     <string name="relay_event_count">Tallennetut tapahtumat</string>
     <string name="owner">Omistaja</string>
@@ -849,7 +844,6 @@
     <string name="nip05_checking">Tarkistetaan Nostr-osoite</string>
     <string name="default_relays">Oletus</string>
     <string name="default_relays_longer">Palauta oletusasetukset</string>
-    <string name="geohash_title">Näytä sijaintina </string>
     <string name="geohash_explainer">Lisää sijaintisi Geohashinä viestiin. On julkisesti nähtävänä, että olet 5 km (3 mailin) säteellä nykyisestä sijainnista</string>
     <string name="hashtag_exclusive">Hashtagiin rajattu julkaisu</string>
     <string name="external_url_scope">Kommentoi verkkosivustoa</string>
@@ -901,7 +895,6 @@
     <string name="error_dialog_button_ok">Ok</string>
     <string name="zap_split_title">Jaa ja ohjaa zapit</string>
     <string name="zap_split_explainer">Asiakkaiden tukeminen jakaa ja välittää zapit käyttäjille, jotka on lisätty tähän sinun sijasta</string>
-    <string name="zap_split_search_and_add_user">Etsi ja lisää käyttäjä</string>
     <string name="zap_split_search_and_add_user_placeholder">Käyttäjänimi tai näyttönimi</string>
     <string name="paid">Maksettu</string>
     <string name="wallet_number">Lompakko %1$s</string>
@@ -1331,7 +1324,6 @@
     <string name="accessibility_play_username">Toista käyttäjänimi ääneen</string>
     <string name="accessibility_pushpin">Nastanuppi</string>
     <string name="accessibility_scan_qr_code">Skannaa QR-koodi</string>
-    <string name="load_from_text">Viestistä</string>
     <string name="dvm_looking_for_app">Etsitään sovellusta</string>
     <string name="dvm_waiting_status">Tehtävä pyydetty, odotetaan vastausta</string>
     <string name="dvm_requesting_job">Pyydetään tehtävää DVM:ltä</string>
@@ -1811,7 +1803,6 @@
     <string name="add_a_nip96_server">Lisää NIP-96-palvelin</string>
     <string name="add_client_tag_explainer">Kun käytössä, Amethyst lisää NIP-89-asiakastunnisteen julkaisemiisi tapahtumiin.</string>
     <string name="add_client_tag_title">Lisää asiakastunniste tapahtumiin</string>
-    <string name="add_sensitive_content_label">Herkkä sisältö</string>
     <string name="add_to_public_bookmarks">Lisää julkisiin kirjanmerkkeihin</string>
     <string name="ai_writing_setting_description">Käyttää laitteen tekoälymallia ehdottamaan tekstikorjauksia ja sävymuutoksia.</string>
     <string name="ai_writing_setting_title">Ehdota tekstiparannuksia</string>
@@ -4776,7 +4767,6 @@
     <string name="geocache_log_type_note">Muistiinpano</string>
     <string name="geocache_log_type_maintenance">Kaipaa huoltoa</string>
     <string name="geocache_log_cache_label">Kätkö</string>
-    <string name="geocache_log_your_log">Lokimerkintäsi</string>
     <string name="geocache_log_placeholder">Miten meni?</string>
     <string name="geocache_log_add_photo">Lisää kuva</string>
     <string name="geocache_log_mission_answer">Vastauksesi Key Questiin</string>
@@ -4922,7 +4912,6 @@
     <string name="send_payment_method_clink">CLINK-tarjous</string>
     <string name="send_payment_method_onchain">On-chain</string>
     <string name="send_payment_method_cashu">Cashu</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="relay_url_not_valid">Relay-osoite ei kelpaa. Käytä isäntänimeä tai hakasulkeissa olevaa IP-osoitetta (esimerkiksi [201:d0e:9ba5:8bbc::1]:8080).</string>
     <string name="my_awesome_name">Strutsi Mahtava</string>
     <string name="pinned_chat_no_messages_loaded">Viimeaikaisia viestejä ei ole ladattu</string>
@@ -5076,7 +5065,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">Amethyst pyytää kaikkia tällä kanavalla poistamaan viestin. Heidän sovellustensa pitäisi poistaa se, mutta ei ole takeita, että jokainen jäsen poistaa kopionsa.</string>
     <string name="quick_action_request_deletion_alert_body_private">Amethyst lähettää salatun poistopyynnön tämän keskustelun osallistujille. Heidän sovellustensa pitäisi poistaa viesti, mutta ei ole takeita, että jokainen kopio poistetaan.</string>
     <string name="muted_chat_content_description">Tämän keskustelun ilmoitukset on mykistetty</string>
-    <string name="report_dialog_reminder_group">Kaikki tässä ryhmässä näkevät ilmiannon ja sen, että sinä lähetit sen. Ylläpitäjät voivat käsitellä sen.</string>
+    <string name="report_dialog_reminder_group">Ilmiantosi menee nimelläsi kaikille tämän ryhmän jäsenille. Jäsenet näkevät viestin merkittynä, ja ylläpitäjät voivat käsitellä sen.</string>
     <string name="app_definition_categories">Luokat</string>
     <string name="app_definition_related">Aiheeseen liittyvää</string>
     <string name="app_definition_implements">Toteuttaa</string>
@@ -7771,17 +7760,12 @@
         <item quantity="one">%1$d ääni ›</item>
         <item quantity="other">%1$d ääntä ›</item>
     </plurals>
-    <string name="poll_remove">Poista kysely</string>
-    <string name="poll_zap_votes">Äänestä zapeilla</string>
     <string name="poll_zap_votes_on">Jokainen ääni on zap, jonka paino on lähetetty satsimäärä</string>
     <string name="poll_zap_votes_off">Ilmaiset äänet, yksi henkilöä kohti</string>
     <string name="poll_pick_one">Jokainen äänestäjä valitsee yhden vastauksen</string>
     <string name="poll_pick_many">Jokainen äänestäjä voi valita useita</string>
-    <string name="poll_zap_value_range">Äänen summa</string>
     <string name="poll_zap_value_range_explainer">Rajat pitävät roskapostin poissa ja estävät yhtä suurta zappaajaa ottamasta valtaa. Jätä tyhjäksi, jos mikä tahansa summa käy.</string>
     <string name="poll_zap_value_range_invalid">Vähimmäismäärä on suurempi kuin enimmäismäärä.</string>
-    <string name="poll_zap_value_any">Mikä tahansa</string>
-    <string name="poll_deadline_custom">Mukautettu</string>
     <string name="poll_deadline_passed">Aika on jo mennyt. Valitse myöhempi.</string>
     <string name="publish">Julkaise</string>
     <string name="composer_pop_out">Avaa erillisessä ikkunassa</string>
@@ -8976,7 +8960,7 @@
     <string name="cordn_info_coordinator_nprofile">Koordinaattorin linkki</string>
     <string name="cordn_info_copy_nprofile">Kopioi koordinaattorin nprofile</string>
     <string name="cordn_info_edit_details">Muokkaa tietoja</string>
-    <string name="cordn_info_egalitarian">Tällä ryhmällä ei ole ylläpitäjiä: kaikki voivat lisätä, poistaa ja nimetä uudelleen, pysyvästi.</string>
+    <string name="cordn_info_egalitarian">Tällä ryhmällä ei ole ylläpitäjiä: kuka tahansa sen jäsen voi lisätä, poistaa ja muuttaa sen tietoja, myös nimetä ylläpitäjiä.</string>
     <string name="cordn_info_epoch">Epookki</string>
     <string name="cordn_info_gid">Ryhmän tunnus</string>
     <string name="cordn_info_has_key_package">Voidaan lisätä tällä koordinaattorilla</string>
@@ -13006,6 +12990,8 @@
     <string name="buzz_invite_join_failed">Liittyminen epäonnistui: %1$s</string>
     <string name="relay_group_host_unknown_title">Ryhmän rele tuntematon</string>
     <string name="relay_group_host_unknown_description">Ei lähetetty: tämä muistiinpano kuuluu ryhmään, jonka releetä tämä laite ei vielä tunne. Avaa ryhmä ja yritä sitten uudelleen.</string>
+    <string name="relay_group_host_refuses_kind_title">Ryhmän rele ei hyväksy tätä</string>
+    <string name="relay_group_host_refuses_kind_description">Ei lähetetty: tämän ryhmän rele ei hyväksy tyypin %1$s tapahtumia, kuten uudelleenjakoja.</string>
     <string name="buzz_channel_field_topic">Aihe</string>
     <string name="concord_members_timeout_failed">Jäsentä ei voitu hiljentää tai hiljennystä poistaa.</string>
     <string name="concord_nickname_failed">Lempinimeä ei voitu asettaa.</string>
@@ -13093,14 +13079,12 @@
     <string name="group_poll_options">Vaihtoehdot</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">Poista vaihtoehto</string>
-    <string name="group_poll_multiple_answers">Useita vastauksia</string>
     <string name="group_poll_pick_one">Jokainen jäsen valitsee yhden vastauksen</string>
     <string name="group_poll_pick_many">Jokainen jäsen voi valita useita</string>
     <string name="group_poll_closes_at">Sulkeutuu %1$s</string>
     <string name="group_poll_stays_open">Pysyy avoinna äänestykselle</string>
     <string name="group_poll_duplicate_option">Kaksi vaihtoehtoa sanoo samaa.</string>
     <string name="group_poll_invalid_text">Teksti on liian pitkä tai siinä on merkkejä, joita kysely ei voi näyttää.</string>
-    <string name="group_poll_has_deadline">Sulje, kun on kulunut</string>
     <string name="group_poll_no_deadline">Ei koskaan</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="one">%1$d tunti</item>
@@ -13115,4 +13099,49 @@
     <string name="relay_auth_prompt_always">Kirjaudu kaikkiin relayhin</string>
     <string name="relay_auth_prompt_only_this">Vain tämä relay</string>
     <string name="relay_auth_prompt_all_accounts">Kaikki tilit</string>
+    <string name="composer_options">Valinnat</string>
+    <string name="composer_options_title">Julkaisun valinnat</string>
+    <plurals name="composer_options_active">
+        <item quantity="one">%1$d päällä</item>
+        <item quantity="other">%1$d päällä</item>
+    </plurals>
+    <string name="composer_options_section_zaps">Zapit</string>
+    <string name="composer_options_section_reach">Tavoittavuus ja näkyvyys</string>
+    <string name="composer_options_section_extras">Lisät</string>
+    <string name="composer_option_zap_split">Zapin jako</string>
+    <string name="composer_option_expiration">Vanhenee</string>
+    <string name="composer_option_secret_emoji">Salainen emoji</string>
+    <string name="composer_option_invoice">Lasku</string>
+    <string name="composer_option_pow">Työtodiste</string>
+    <string name="zap_split_you">Sinä</string>
+    <string name="zap_split_keep_share">Pidä osuus itselläsi</string>
+    <string name="zap_split_keep_share_subtitle">Pois: jokainen zap menee luetelluille henkilöille</string>
+    <string name="zap_split_add_mentioned">Lisää kaikki tekstissä mainitut</string>
+    <string name="zap_split_summary_empty">Lisää, kenelle zapit menevät</string>
+    <string name="zap_split_summary_you">Sinä %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="one">Sinä %1$s · %2$d muu</item>
+        <item quantity="other">Sinä %1$s · %2$d muuta</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="one">Kaikki %1$d henkilölle</item>
+        <item quantity="other">Kaikki %1$d henkilölle</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">Tavoite: %1$s satsia</string>
+    <string name="invoice_summary_to">Maksetaan osoitteeseen %1$s</string>
+    <string name="invoice_create_and_add">Luo ja lisää lasku</string>
+    <string name="composer_content_warning_spoiler">Spoileri</string>
+    <string name="poll_composer_info">Julkaisun teksti on kysymys. Äänestäjät valitsevat alla olevista vaihtoehdoista.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="one">%1$d vaihtoehto</item>
+        <item quantity="other">%1$d vaihtoehtoa</item>
+    </plurals>
+    <string name="secret_emoji_summary">Piilossa emojin %1$s takana</string>
+    <string name="composer_section_details">Tiedot</string>
+    <string name="composer_section_sharing">Jakaminen</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="one">Ryhmäkysely sulkeutuu %1$d päivän kuluessa. Valitse aiempi ajankohta.</item>
+        <item quantity="other">Ryhmäkysely sulkeutuu %1$d päivän kuluessa. Valitse aiempi ajankohta.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Milloin</string>
 </resources>

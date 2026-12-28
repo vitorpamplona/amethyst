@@ -81,10 +81,12 @@ object MarmotMediaCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "media policy <gid>")
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "media policy <gid>")
+        args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 
@@ -108,8 +110,10 @@ object MarmotMediaCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "media set-policy <gid> <base-url>[,<base-url>…]")
-        val urls = rest[1].split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        val args = Args(rest)
+        val given = args.firstPositionals(2, "media set-policy <gid> <base-url>[,<base-url>…]")
+        args.rejectUnknown()
+        val urls = given[1].split(',').map { it.trim() }.filter { it.isNotEmpty() }
         if (urls.isEmpty()) return Output.error("bad_args", "media set-policy needs at least one base URL")
 
         val policy =
@@ -122,7 +126,7 @@ object MarmotMediaCommands {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 
@@ -150,7 +154,7 @@ object MarmotMediaCommands {
         val args = Args(rest)
         val gid = args.positional(0, "gid")
         val path = args.positional(1, "file")
-        val serverFlag = args.flag("server")
+        val serverFlag = BlossomArgs.server(args)
         val caption = args.flag("caption") ?: ""
         val mime = args.flag("mime")
         args.rejectUnknown()

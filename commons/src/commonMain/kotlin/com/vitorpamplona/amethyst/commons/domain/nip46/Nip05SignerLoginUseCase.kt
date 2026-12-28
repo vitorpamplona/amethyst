@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.domain.nip46
 
+import com.vitorpamplona.amethyst.commons.relayClient.auth.ClientKeyAuth
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
@@ -60,11 +61,13 @@ object Nip05SignerLoginUseCase {
         onAuthUrl: ((String) -> Unit)? = null,
         /** How long the signer has to finish the login, on either path (its page or a direct connect). */
         connectTimeoutMs: Long = NostrConnectLoginUseCase.NOSTRCONNECT_TIMEOUT_MS,
+        /** Signs in to the signer's relays when they ask; the app's shared client needs its own ([ClientKeyAuth.on]). */
+        clientKeyAuth: ClientKeyAuth = ClientKeyAuth.on(client),
     ): Nip05Login {
         val login =
             signer.nostrConnectUrl?.let { template ->
-                viaSignerPage(signer, template, transport, client, clientMetadata, authPrompts, onAuthUrl, connectTimeoutMs)
-            } ?: viaDirectConnect(signer, transport, client, clientMetadata, authPrompts, onAuthUrl, connectTimeoutMs)
+                viaSignerPage(signer, template, transport, client, clientMetadata, authPrompts, onAuthUrl, connectTimeoutMs, clientKeyAuth)
+            } ?: viaDirectConnect(signer, transport, client, clientMetadata, authPrompts, onAuthUrl, connectTimeoutMs, clientKeyAuth)
 
         if (login.result.pubKeyHex.lowercase() != signer.userPubKey.lowercase()) {
             login.result.signer.closeSubscription()
@@ -82,13 +85,25 @@ object Nip05SignerLoginUseCase {
         authPrompts: RemoteSignerAuthPrompts?,
         onAuthUrl: ((String) -> Unit)?,
         connectTimeoutMs: Long,
+        clientKeyAuth: ClientKeyAuth,
     ): Nip05Login {
         val code = NostrConnectLoginUseCase.generateUri(transport, signer.relays.map { it.url }, clientMetadata)
         val page = NostrConnectURI.fillNostrConnectUrl(template, code.uri)
-        authPrompts?.report(page)
-        onAuthUrl?.invoke(page)
         try {
-            val result = NostrConnectLoginUseCase.awaitAndLogin(code, client, authPrompts, connectTimeoutMs, onAuthUrl)
+            val result =
+                NostrConnectLoginUseCase.awaitAndLogin(
+                    uriData = code,
+                    client = client,
+                    authPrompts = authPrompts,
+                    connectTimeoutMs = connectTimeoutMs,
+                    onAuthUrl = onAuthUrl,
+                    // The page hands the signer our code: one that answers before we listen is not heard.
+                    onListening = {
+                        authPrompts?.report(page)
+                        onAuthUrl?.invoke(page)
+                    },
+                    clientKeyAuth = clientKeyAuth,
+                )
             return Nip05Login(result, NostrConnectURI.buildBunker(result.signer.remotePubkey, code.relays, secret = null))
         } finally {
             authPrompts?.settled(page)
@@ -103,10 +118,11 @@ object Nip05SignerLoginUseCase {
         authPrompts: RemoteSignerAuthPrompts?,
         onAuthUrl: ((String) -> Unit)?,
         answerTimeoutMs: Long,
+        clientKeyAuth: ClientKeyAuth,
     ): Nip05Login {
         // No secret: the address is all the user gave, so the signer confirms it is them (auth_url).
         val bunkerUri = NostrConnectURI.buildBunker(signer.signerPubKey, signer.relays, secret = null)
-        val result = BunkerLoginUseCase.execute(bunkerUri, NostrSignerInternal(transport), client, clientMetadata, authPrompts, onAuthUrl, answerTimeoutMs)
+        val result = BunkerLoginUseCase.execute(bunkerUri, NostrSignerInternal(transport), client, clientMetadata, authPrompts, onAuthUrl, answerTimeoutMs, clientKeyAuth)
         return Nip05Login(result, bunkerUri)
     }
 }

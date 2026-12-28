@@ -38,6 +38,8 @@ import com.vitorpamplona.amethyst.commons.model.preferences.AccountSettingsSourc
 import com.vitorpamplona.amethyst.commons.model.preferences.AccountSettingsStores
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
 import com.vitorpamplona.amethyst.commons.model.preferences.GeohashIdentitySecrets
+import com.vitorpamplona.amethyst.commons.model.preferences.RelayAuth
+import com.vitorpamplona.amethyst.commons.model.preferences.RelayAuthStore
 import com.vitorpamplona.amethyst.commons.model.preferences.SecretEncryption
 import com.vitorpamplona.amethyst.commons.model.preferences.toAccountSecrets
 import com.vitorpamplona.amethyst.commons.model.preferences.toAccountSettings
@@ -348,6 +350,13 @@ class StoreAccountSessionStore(
         ).toAccountSettings()
             .also { it.rememberKey = remembered }
     }
+
+    /**
+     * The NIP-42 settings [npub] saved, for a caller that must honour them without loading the account;
+     * null when it saved nothing, and then no file is made. Reads through the store the account itself
+     * uses: a second one on the same file is refused by DataStore.
+     */
+    suspend fun savedRelayAuth(npub: String): RelayAuth? = accountStores.getDataStoreIfExists(npub)?.let { RelayAuthStore(it).load() }
 
     /** Drops the in-memory copies, so the next load reads the stores again. */
     internal suspend fun forgetLoadedSettings() = loadMutex.withLock { cachedAccounts.clear() }

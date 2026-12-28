@@ -47,9 +47,8 @@ object TrustCheck {
         val minScore = args.minScore()
         val observerArg = args.flag("observer")
         val timeoutMs = args.timeoutMs(8)
+        val users = args.allPositionals(1, "usage: amy trust check USER… [--observer USER] [--min-score N]")
         args.rejectUnknown()
-        val users = args.positional
-        if (users.isEmpty()) return Output.error("bad_args", "usage: amy trust check USER… [--observer USER] [--min-score N]")
 
         Context.open(dataDir).use { ctx ->
             val me = observerArg?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex

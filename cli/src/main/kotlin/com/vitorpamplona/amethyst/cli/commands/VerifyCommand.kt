@@ -21,70 +21,149 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
+import com.vitorpamplona.amethyst.cli.CliJson
+import com.vitorpamplona.amethyst.cli.InputReader
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.forEachPrepared
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.crypto.EventHasher
+import com.vitorpamplona.quartz.nip01Core.crypto.EventHasherSerializer
 import com.vitorpamplona.quartz.nip01Core.crypto.verifyId
 import com.vitorpamplona.quartz.nip01Core.crypto.verifySignature
+import com.vitorpamplona.quartz.nip59Giftwrap.rumors.Rumor
+import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.LogLevel
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 
 /**
- * `amy verify [EVENT-JSON]` — check a Nostr event's id hash and signature
- * (nak's `verify`). Local, no network, no account. The event JSON is read
- * from the positional argument, or from stdin when the argument is omitted
- * or `-`.
+ * `amy verify [EVENT-JSON…]`: check events' id hash and signature (nak's `verify`). Local, no network, no
+ * account. The events come from the arguments, or from stdin without one or with `-`.
  *
  * Reports `id_ok` (computed id matches the `id` field) and `signature_ok`
- * separately so a caller can tell a tampered id apart from a bad sig.
- * `valid` is the conjunction. Exit code stays 0 — the result is data, not
- * a runtime failure (parse errors are runtime/bad_args).
+ * separately so a caller can tell a tampered id apart from a bad sig, and `expected_id` when the id is
+ * wrong. `valid` is the conjunction. Exit code stays 0: the result is data, not a runtime failure.
+ * `--strict` makes it a gate instead, and `--pass` a stage in a pipe. What isn't a signed event at all,
+ * by its form, is `bad_args` either way.
  */
 object VerifyCommand {
     val USAGE: String =
         """
         |amy verify — check an event's id hash + signature (stateless)
         |
-        |  verify [EVENT-JSON]          reads stdin when the arg is omitted or `-`.
+        |  verify [EVENT-JSON…]         reads stdin when the arg is omitted or `-`: any number of
+        |                                events, one per line or pretty-printed, also the output
+        |                                of `amy --json fetch`. Several give one result each.
         |                                Reports id_ok and signature_ok separately;
         |                                `valid` is the conjunction. Exit stays 0 —
-        |                                the result is data (parse errors are bad_args).
+        |                                the result is data (parse errors and events without an
+        |                                id, pubkey or sig are bad_args). A wrong id comes with
+        |                                the expected_id, and under --verbose with the text it is
+        |                                the hash of (`serialized`).
+        |         [--strict]            exit 1 when any is invalid, and print only those
+        |         [--pass]              print the valid events as they came, one per line, and leave
+        |                                the others out with a warning; with --strict they are errors
         """.trimMargin()
 
-    fun run(rest: Array<String>): Int {
+    suspend fun run(rest: Array<String>): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
         val args = Args(rest)
+        val strict = args.bool("strict")
+        val pass = args.bool("pass")
+        val inputs = InputReader.jsonValues(args, "event JSON")
         args.rejectUnknown()
-        val arg = args.positionalOrNull(0)
-        val json =
-            if (arg == null || arg == "-") {
-                System.`in`
-                    .readBytes()
-                    .decodeToString()
-                    .trim()
-            } else {
-                arg.trim()
+        if (Output.mode == Output.Mode.JSONL && !pass) throw BadArgs("--jsonl prints events, which verify does with --pass; use --json for the results")
+        return forEachPrepared(inputs, ::check) { checked ->
+            when {
+                pass -> pass(checked, strict)
+                else -> report(checked, strict)
             }
-        if (json.isEmpty()) return Output.error("bad_args", "no event JSON on the argument or stdin")
+        }
+    }
 
+    private class Checked(
+        val json: String,
+        val event: Event,
+        val idOk: Boolean,
+        val signatureOk: Boolean,
+    ) {
+        val valid get() = idOk && signatureOk
+    }
+
+    /** What the input is missing to be a signed event, named; [expectedId] is what its id would be. */
+    private class NotSigned(
+        val missing: List<String>,
+        val expectedId: String?,
+    ) : IllegalArgumentException("not a signed event: it has no ${missing.joinToString(" and no ")}")
+
+    private fun check(json: String): Result<Checked> {
+        val fields = CliJson.parseOrNull(json) as? JsonObject ?: return Result.failure(BadArgs("not a JSON object"))
+        val missing = listOf("id", "pubkey", "sig").filter { fields[it] == null || fields[it] is JsonNull }
+        if (missing.isNotEmpty()) return Result.failure(NotSigned(missing, expectedId(json)))
         val event =
             try {
                 Event.fromJson(json)
             } catch (e: Exception) {
-                return Output.error("bad_args", "could not parse event JSON: ${e.message}")
+                return Result.failure(BadArgs("could not parse event JSON: ${e.message}"))
             }
+        return Result.success(Checked(json, event, idOk = event.verifyId(), signatureOk = signatureOk(event)))
+    }
 
-        val idOk = event.verifyId()
-        val sigOk = event.verifySignature()
+    /** About half of all 32-byte values are not a public key; libsecp256k1 throws on those instead of refusing the signature. */
+    private fun signatureOk(event: Event): Boolean =
+        try {
+            event.verifySignature()
+        } catch (e: Exception) {
+            Log.d("VerifyCommand", "could not check the signature of ${event.id}", e)
+            false
+        }
 
-        Output.emit(
-            mapOf(
-                "valid" to (idOk && sigOk),
-                "id" to event.id,
-                "id_ok" to idOk,
-                "signature_ok" to sigOk,
-            ),
-        )
+    private fun expectedId(json: String): String? {
+        val partial = runCatching { Rumor.fromJson(json) }.getOrNull() ?: return null
+        return EventHasher.hashId(partial.pubKey ?: return null, partial.createdAt ?: return null, partial.kind ?: return null, partial.tags ?: emptyArray(), partial.content ?: "")
+    }
+
+    private fun report(
+        result: Result<Checked>,
+        strict: Boolean,
+    ): Int {
+        val checked = result.getOrElse { return malformed(it) }
+        if (strict && checked.valid) return 0
+        Output.emit(describe(checked))
+        return if (strict) 1 else 0
+    }
+
+    private fun pass(
+        result: Result<Checked>,
+        strict: Boolean,
+    ): Int {
+        val checked = result.getOrElse { return malformed(it) }
+        if (checked.valid) {
+            Output.bare(Output.oneLine(checked.json))
+            return 0
+        }
+        if (strict) return Output.error("invalid_event", "event ${checked.event.id} does not verify", describe(checked))
+        Output.warn("event ${checked.event.id} does not verify and was left out (id_ok: ${checked.idOk}, signature_ok: ${checked.signatureOk})")
         return 0
+    }
+
+    private fun malformed(cause: Throwable): Int = Output.error("bad_args", cause.message, mapOf("expected_id" to (cause as? NotSigned)?.expectedId))
+
+    private fun describe(checked: Checked): Map<String, Any?> {
+        val event = checked.event
+        val result =
+            mapOf(
+                "valid" to checked.valid,
+                "id" to event.id,
+                "id_ok" to checked.idOk,
+                "signature_ok" to checked.signatureOk,
+            )
+        if (checked.idOk) return result
+        val why = mapOf("expected_id" to EventHasher.hashId(event.pubKey, event.createdAt, event.kind, event.tags, event.content))
+        if (Log.minLevel != LogLevel.DEBUG) return result + why
+        return result + why + ("serialized" to EventHasherSerializer.fastMakeJsonForId(event.pubKey, event.createdAt, event.kind, event.tags, event.content).decodeToString())
     }
 }

@@ -67,7 +67,7 @@ import kotlin.concurrent.Volatile
  * - Requests that act for the user wait while it isn't on screen: the screen says when it is
  *   ([setAttended]).
  */
-class IosNappletSession(
+internal class IosNappletSession(
     val launch: NappletLaunch,
     /** The account that opened it: it keeps signing as this account, whoever is active later. */
     val accountPubKey: HexKey,

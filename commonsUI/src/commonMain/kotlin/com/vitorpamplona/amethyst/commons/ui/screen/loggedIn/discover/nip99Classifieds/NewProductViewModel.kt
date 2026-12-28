@@ -177,7 +177,7 @@ open class NewProductViewModel :
 
     // NSFW, Sensitive
     override var wantsToMarkAsSensitive by mutableStateOf(false)
-    var contentWarningDescription by mutableStateOf("")
+    override var contentWarningDescription by mutableStateOf("")
 
     // Expiration Date (NIP-40)
     override var wantsExpirationDate by mutableStateOf(false)
@@ -195,7 +195,7 @@ open class NewProductViewModel :
 
     var relayList by mutableStateOf<ImmutableList<NormalizedRelayUrl>?>(null)
 
-    fun lnAddress(): String? = account.userProfile().lnAddress()
+    override fun lnAddress(): String? = account.userProfile().lnAddress()
 
     override fun hasLnAddress(): Boolean = account.userProfile().lnAddress() != null
 
@@ -590,7 +590,7 @@ open class NewProductViewModel :
             category.text.isNotBlank() &&
             multiOrchestrator == null
 
-    fun insertAtCursor(newElement: String) {
+    override fun insertAtCursor(newElement: String) {
         message.insertUrlAtCursor(newElement)
     }
 

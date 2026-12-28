@@ -182,7 +182,6 @@
     <string name="geocache_log_type_note">Notitie</string>
     <string name="geocache_log_type_maintenance">Onderhoud nodig</string>
     <string name="geocache_log_cache_label">Cache</string>
-    <string name="geocache_log_your_log">Jouw log</string>
     <string name="geocache_log_placeholder">Hoe ging het?</string>
     <string name="geocache_log_add_photo">Foto toevoegen</string>
     <string name="geocache_log_mission_answer">Jouw Key Quest-antwoord</string>
@@ -439,15 +438,11 @@
     <string name="send_payment_onchain_fee">Netwerkkosten</string>
     <string name="lightning_tips">Lightning-tips</string>
     <string name="note_to_receiver">Bericht aan ontvanger</string>
-    <string name="thank_you_so_much">Hartelijk bedankt!</string>
     <string name="amount_in_sats">Bedrag in sats</string>
     <string name="send_sats">Sats versturen</string>
-    <string name="secret_emoji_maker">Geheime emoji-maker</string>
     <string name="secret_emoji_maker_explainer">Voeg een emoji toe met een verborgen bericht</string>
-    <string name="secret_note_to_receiver">Geheime note voor ontvanger</string>
     <string name="secret_note_to_receiver_placeholder">Mijn verborgen bericht</string>
     <string name="secret_visible_text">Zichtbaar voorvoegsel</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="secret_add_to_text">Toevoegen aan bericht</string>
     <string name="article">Artikel</string>
     <string name="channel_name">Kanaalnaam</string>
@@ -737,7 +732,6 @@
     <string name="old_bookmarks_explainer">Jouw oude bladwijzers</string>
     <string name="migrate_bookmarks_button">Alles migreren naar nieuwe bladwijzers</string>
     <string name="schedule_post">Inplannen</string>
-    <string name="schedule_post_time_label">Geplande tijd</string>
     <string name="schedule_post_helper">Berichten worden binnen ongeveer 15 minuten na de geplande tijd gepubliceerd.</string>
     <string name="schedule_post_pick_time">Geplande tijd kiezen</string>
     <string name="schedule_post_pick_label">Inplannen voor…</string>
@@ -1625,7 +1619,6 @@
     <string name="security_unlimited">∞</string>
     <string name="zapraiser">Zapraiser</string>
     <string name="zapraiser_explainer">Voegt een streefbedrag in sats toe voor dit bericht. Ondersteunende clients kunnen dit als voortgangsbalk tonen.</string>
-    <string name="zapraiser_target_amount_in_sats">Streefbedrag in sats</string>
     <string name="sats_to_complete">Zapraiser: %1$s. Nog %2$s sats tot doel.</string>
     <string name="relay_event_count">Opgeslagen berichten</string>
     <string name="owner">Eigenaar</string>
@@ -1741,7 +1734,6 @@
     <string name="nip05_checking">Nostr-adres controleren…</string>
     <string name="default_relays">Standaard</string>
     <string name="default_relays_longer">Standaardinstellingen herstellen</string>
-    <string name="geohash_title">Locatie weergeven als</string>
     <string name="geohash_explainer">Voegt een geohash van je locatie toe. Mensen weten dan dat je binnen circa 5 km bent.</string>
     <string name="geohash_teleport_title">Teleport</string>
     <string name="geohash_teleport_action">✈  Hierheen teleporteren</string>
@@ -1931,7 +1923,6 @@
     <string name="error_dialog_button_ok">OK</string>
     <string name="zap_split_title">Zaps delen en doorsturen</string>
     <string name="zap_split_explainer">Ondersteunende clients delen zaps met de hier toegevoegde gebruikers in plaats van alleen met jou.</string>
-    <string name="zap_split_search_and_add_user">Zoek en voeg gebruiker toe</string>
     <string name="zap_split_search_and_add_user_placeholder">Gebruikersnaam of weergavenaam</string>
     <string name="paid">Betaald</string>
     <string name="wallet_number">Wallet %1$s</string>
@@ -2677,7 +2668,6 @@
     <string name="accessibility_scan_qr_code">QR-code scannen</string>
     <string name="draft">Concept</string>
     <string name="bounty_label">Bounty</string>
-    <string name="load_from_text">Van bericht</string>
     <string name="dvm_looking_for_app">Zoeken naar applicatie…</string>
     <string name="dvm_waiting_status">Taak aangevraagd, wachten op antwoord…</string>
     <string name="dvm_requesting_job">Taak aanvragen bij DVM…</string>
@@ -3472,7 +3462,6 @@
     <string name="add_a_nip96_server">NIP-96-server toevoegen</string>
     <string name="add_client_tag_explainer">Wanneer ingeschakeld voegt Amethyst een NIP-89 client-tag toe aan events die je publiceert.</string>
     <string name="add_client_tag_title">Client-tag toevoegen aan mijn events</string>
-    <string name="add_sensitive_content_label">Gevoelige inhoud</string>
     <string name="add_to_messages">Aan Berichten toevoegen</string>
     <string name="add_to_public_bookmarks">Toevoegen aan publieke bladwijzers</string>
     <string name="ai_writing_setting_description">Gebruikt een on-device AI-model om tekstcorrecties en toonwijzigingen voor te stellen.</string>
@@ -8212,14 +8201,12 @@
     <string name="group_poll_options">Opties</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">Optie verwijderen</string>
-    <string name="group_poll_multiple_answers">Meerdere antwoorden</string>
     <string name="group_poll_pick_one">Elk lid kiest één antwoord</string>
     <string name="group_poll_pick_many">Elk lid kan er meerdere kiezen</string>
     <string name="group_poll_closes_at">Sluit %1$s</string>
     <string name="group_poll_stays_open">Blijft open voor stemmen</string>
     <string name="group_poll_duplicate_option">Twee opties zeggen hetzelfde.</string>
     <string name="group_poll_invalid_text">Deze tekst is te lang of bevat tekens die een poll niet kan weergeven.</string>
-    <string name="group_poll_has_deadline">Sluiten na</string>
     <string name="group_poll_no_deadline">Nooit</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="one">%1$d uur</item>
@@ -8925,17 +8912,12 @@
         <item quantity="one">Verwijdert je enige relay</item>
         <item quantity="other">Verwijdert al je %1$d relays</item>
     </plurals>
-    <string name="poll_remove">Poll verwijderen</string>
-    <string name="poll_zap_votes">Stemmen met zaps</string>
     <string name="poll_zap_votes_on">Elke stem is een zap, gewogen naar de verzonden sats</string>
     <string name="poll_zap_votes_off">Gratis stemmen, één per persoon</string>
     <string name="poll_pick_one">Elke stemmer kiest één antwoord</string>
     <string name="poll_pick_many">Elke stemmer kan er meerdere kiezen</string>
-    <string name="poll_zap_value_range">Stembedrag</string>
     <string name="poll_zap_value_range_explainer">Limieten houden spam buiten en voorkomen dat één grote zapper de poll overneemt. Laat leeg om elk bedrag te accepteren.</string>
     <string name="poll_zap_value_range_invalid">Het minimum is hoger dan het maximum.</string>
-    <string name="poll_zap_value_any">Elk</string>
-    <string name="poll_deadline_custom">Aangepast</string>
     <string name="poll_deadline_passed">Dat tijdstip is al voorbij. Kies een later tijdstip.</string>
     <string name="publish">Publiceren</string>
     <string name="composer_pop_out">Openen in een apart venster</string>
@@ -13035,6 +13017,8 @@
     <string name="relay_group_archived_no_posts">Dit kanaal is gearchiveerd en neemt geen nieuwe berichten aan.</string>
     <string name="relay_group_host_unknown_title">Relay van de groep onbekend</string>
     <string name="relay_group_host_unknown_description">Niet verzonden: deze notitie hoort bij een groep waarvan dit apparaat de relay nog niet kent. Open de groep en probeer het opnieuw.</string>
+    <string name="relay_group_host_refuses_kind_title">Niet geaccepteerd door de relay van de groep</string>
+    <string name="relay_group_host_refuses_kind_description">Niet verzonden: de relay van deze groep accepteert geen events van soort %1$s, zoals reposts.</string>
     <string name="buzz_channel_field_topic">Onderwerp</string>
     <string name="concord_members_timeout_failed">Kon dit lid geen time-out geven of de time-out niet opheffen.</string>
     <string name="concord_nickname_failed">Kon de bijnaam niet instellen.</string>
@@ -13115,4 +13099,49 @@
     <string name="relay_auth_prompt_always">Aanmelden bij alle relays</string>
     <string name="relay_auth_prompt_only_this">Alleen deze relay</string>
     <string name="relay_auth_prompt_all_accounts">Alle accounts</string>
+    <string name="composer_options">Opties</string>
+    <string name="composer_options_title">Berichtopties</string>
+    <plurals name="composer_options_active">
+        <item quantity="one">%1$d aan</item>
+        <item quantity="other">%1$d aan</item>
+    </plurals>
+    <string name="composer_options_section_zaps">Zaps</string>
+    <string name="composer_options_section_reach">Bereik en zichtbaarheid</string>
+    <string name="composer_options_section_extras">Extra's</string>
+    <string name="composer_option_zap_split">Zap-verdeling</string>
+    <string name="composer_option_expiration">Verloopt</string>
+    <string name="composer_option_secret_emoji">Geheime emoji</string>
+    <string name="composer_option_invoice">Invoice</string>
+    <string name="composer_option_pow">Proof of work</string>
+    <string name="zap_split_you">Jij</string>
+    <string name="zap_split_keep_share">Een deel voor jezelf houden</string>
+    <string name="zap_split_keep_share_subtitle">Uit: elke zap gaat naar de vermelde personen</string>
+    <string name="zap_split_add_mentioned">Iedereen toevoegen die in de tekst genoemd wordt</string>
+    <string name="zap_split_summary_empty">Voeg toe naar wie de zaps gaan</string>
+    <string name="zap_split_summary_you">Jij %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="one">Jij %1$s · %2$d ander</item>
+        <item quantity="other">Jij %1$s · %2$d anderen</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="one">Alles naar %1$d persoon</item>
+        <item quantity="other">Alles naar %1$d personen</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">Doel: %1$s sats</string>
+    <string name="invoice_summary_to">Betaald aan %1$s</string>
+    <string name="invoice_create_and_add">Invoice maken en toevoegen</string>
+    <string name="composer_content_warning_spoiler">Spoiler</string>
+    <string name="poll_composer_info">De tekst van het bericht is de vraag. Stemmers kiezen uit de opties hieronder.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="one">%1$d optie</item>
+        <item quantity="other">%1$d opties</item>
+    </plurals>
+    <string name="secret_emoji_summary">Verborgen achter %1$s</string>
+    <string name="composer_section_details">Details</string>
+    <string name="composer_section_sharing">Delen</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="one">Een groepspeiling sluit binnen %1$d dag. Kies een eerder tijdstip.</item>
+        <item quantity="other">Een groepspeiling sluit binnen %1$d dagen. Kies een eerder tijdstip.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Wanneer</string>
 </resources>

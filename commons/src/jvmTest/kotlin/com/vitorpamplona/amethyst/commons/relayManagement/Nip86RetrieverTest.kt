@@ -88,7 +88,7 @@ class Nip86RetrieverTest {
                 val stranger = Nip86Client(RelayUrlNormalizer.normalizeOrNull("ws://localhost:${server.address.port}/")!!, NostrSignerInternal(KeyPair()))
                 val answer = retriever.execute(stranger, Nip86Request("stats"))
                 assertEquals(2, refusals.size, "refused, signed again, refused")
-                assertTrue(answer.error!!.startsWith("Unauthorized: invalid NIP-98 Authorization: url mismatch"), answer.error)
+                assertTrue(answer.error!!.startsWith("Unauthorized: relay rejected authentication: invalid NIP-98 Authorization: url mismatch"), answer.error)
             }
         }
 }

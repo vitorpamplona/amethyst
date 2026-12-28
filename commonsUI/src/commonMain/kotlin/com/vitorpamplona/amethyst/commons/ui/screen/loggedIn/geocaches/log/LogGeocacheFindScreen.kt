@@ -26,21 +26,19 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,6 +60,9 @@ import com.vitorpamplona.amethyst.commons.geocaches.log.ScanOutcome
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.composer_option_expiration
+import com.vitorpamplona.amethyst.commons.resources.composer_options_section_reach
+import com.vitorpamplona.amethyst.commons.resources.content_warning
 import com.vitorpamplona.amethyst.commons.resources.geocache_log_add_photo
 import com.vitorpamplona.amethyst.commons.resources.geocache_log_cache_label
 import com.vitorpamplona.amethyst.commons.resources.geocache_log_mission_answer
@@ -75,26 +76,31 @@ import com.vitorpamplona.amethyst.commons.resources.geocache_log_proof_verified
 import com.vitorpamplona.amethyst.commons.resources.geocache_log_proof_wrong_cache
 import com.vitorpamplona.amethyst.commons.resources.geocache_log_scan_again
 import com.vitorpamplona.amethyst.commons.resources.geocache_log_scan_code
-import com.vitorpamplona.amethyst.commons.resources.geocache_log_your_log
 import com.vitorpamplona.amethyst.commons.resources.geocache_unnamed
 import com.vitorpamplona.amethyst.commons.resources.route_log_geocache_find
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.GallerySelectSingle
-import com.vitorpamplona.amethyst.commons.ui.components.FormCard
-import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
-import com.vitorpamplona.amethyst.commons.ui.components.FormRowPadding
-import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
-import com.vitorpamplona.amethyst.commons.ui.components.FormSection
-import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
-import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.PostingTopBar
+import com.vitorpamplona.amethyst.commons.ui.note.creators.contentWarning.ContentWarningOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.expiration.ExpirationOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerActionTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerButton
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerHelpText
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptions
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionsSection
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerToolbar
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerToolsFormStartPadding
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.composerBody
 import com.vitorpamplona.amethyst.commons.ui.note.rememberGeocachePalette
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.geocaches.datasource.GeocachesFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.SimpleQrCodeScanner
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import kotlinx.coroutines.launch
@@ -107,8 +113,10 @@ import kotlinx.coroutines.launch
  * the scanner is the raw-string variant, the result never becomes a route, and the key is
  * consumed inside the view model and dropped.
  *
- * The cache's name sits fixed at the top rather than being editable, so there is no way to log
- * the wrong cache, and the screen says out loud that the finder's own location is not attached —
+ * Two cards: the log, under the cache's fixed name (there is no way to log the wrong cache), with
+ * the Key Quest answer and the photo; then the proof of presence. The options that are on (content
+ * warning, expiration) sit as their cards under the log, toggled from the options in the bottom
+ * toolbar. The screen ends by saying out loud that the finder's own location is not attached —
  * the one privacy question a geocaching client owes an answer to.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -154,80 +162,86 @@ fun LogGeocacheFindScreen(
             )
         },
     ) { pad ->
-        Surface(
+        Column(
             modifier =
                 Modifier
                     .padding(pad)
                     .consumeWindowInsets(pad)
-                    .imePaddingSafe(),
+                    .imePaddingSafe()
+                    .fillMaxSize(),
         ) {
-            FormScreenColumn {
-                FormSection {
-                    // Fixed, not editable: there is no way to log the wrong cache.
-                    CacheHeader(listing?.cacheName()?.trim()?.ifBlank { null } ?: stringRes(Res.string.geocache_unnamed))
+            Column(
+                modifier =
+                    Modifier
+                        .then(composerBody())
+                        .fillMaxWidth()
+                        .keyboardVerticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                // Fixed, not editable: there is no way to log the wrong cache.
+                ComposerOptionCard(
+                    icon = MaterialSymbols.LocationOn,
+                    title = listing?.cacheName()?.trim()?.ifBlank { null } ?: stringRes(Res.string.geocache_unnamed),
+                    summary = stringRes(Res.string.geocache_log_cache_label),
+                ) {
+                    ComposerTextTile(
+                        value = model.message.value,
+                        onValueChange = { model.message.value = it },
+                        placeholder = stringRes(Res.string.geocache_log_placeholder),
+                        minLines = 4,
+                        maxLines = Int.MAX_VALUE,
+                    )
 
-                    LabeledField(Res.string.geocache_log_your_log) {
-                        FormProseField(
-                            value = model.message.value,
-                            onValueChange = { model.message.value = it },
-                            placeholder = stringRes(Res.string.geocache_log_placeholder),
-                            minLines = 4,
+                    if (listing?.hasMission() == true) {
+                        ComposerTextTile(
+                            value = model.missionAnswer.value,
+                            onValueChange = { model.missionAnswer.value = it },
+                            placeholder = stringRes(Res.string.geocache_log_mission_answer),
+                            minLines = 2,
+                            maxLines = Int.MAX_VALUE,
                         )
                     }
 
-                    if (listing?.hasMission() == true) {
-                        LabeledField(Res.string.geocache_log_mission_answer) {
-                            FormTextField(
-                                value = model.missionAnswer.value,
-                                onValueChange = { model.missionAnswer.value = it },
-                                singleLine = false,
-                                minLines = 2,
-                            )
-                        }
-                    }
+                    ComposerActionTile(
+                        label = stringRes(Res.string.geocache_log_add_photo),
+                        icon = MaterialSymbols.AddPhotoAlternate,
+                        enabled = !model.isUploading.value,
+                        onClick = { pickingPhoto = true },
+                        trailing =
+                            when {
+                                model.isUploading.value -> {
+                                    { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) }
+                                }
 
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        FilledTonalButton(
-                            enabled = !model.isUploading.value,
-                            onClick = {
-                                pickingPhoto = true
+                                model.images.isNotEmpty() -> {
+                                    { PhotoCount(model.images.size) }
+                                }
+
+                                else -> {
+                                    null
+                                }
                             },
-                        ) {
-                            if (model.isUploading.value) {
-                                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                            } else {
-                                Icon(MaterialSymbols.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                                Text(stringRes(Res.string.geocache_log_add_photo), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
-                            }
-                        }
-
-                        if (model.images.isNotEmpty()) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Icon(
-                                    symbol = MaterialSymbols.Photo,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Text(
-                                    text = "${model.images.size}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
+                    )
                 }
 
-                FormSection(
+                // Every option that is on, as a card under the log: set it up there, × turns it off.
+                if (model.wantsToMarkAsSensitive) {
+                    ContentWarningOptionCard(
+                        description = model.contentWarningDescription,
+                        onDescriptionChange = { model.contentWarningDescription = it },
+                        onRemove = { model.toggleMarkAsSensitive() },
+                    )
+                }
+
+                if (model.wantsExpirationDate) {
+                    ExpirationOptionCard(model, onRemove = { model.toggleExpirationDate() })
+                }
+
+                ComposerOptionCard(
+                    icon = MaterialSymbols.QrCode2,
                     title = stringRes(Res.string.geocache_log_proof_section),
-                    subtitle = if (listing?.requiresVerification() != true) stringRes(Res.string.geocache_log_proof_optional) else null,
+                    summary = if (listing?.requiresVerification() != true) stringRes(Res.string.geocache_log_proof_optional) else null,
                 ) {
                     if (listing?.requiresVerification() == true) {
                         when (model.scanOutcome.value) {
@@ -261,32 +275,19 @@ fun LogGeocacheFindScreen(
                             ScanOutcome.NONE -> {}
                         }
 
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilledTonalButton(onClick = { scanning = true }, modifier = Modifier.fillMaxWidth()) {
-                                Icon(
-                                    symbol = MaterialSymbols.QrCode2,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(ButtonDefaults.IconSize),
-                                )
-                                Text(
-                                    text =
-                                        if (model.hasProof()) {
-                                            stringRes(Res.string.geocache_log_scan_again)
-                                        } else {
-                                            stringRes(Res.string.geocache_log_scan_code)
-                                        },
-                                    modifier = Modifier.padding(start = ButtonDefaults.IconSpacing),
-                                )
-                            }
+                        ComposerButton(
+                            text =
+                                if (model.hasProof()) {
+                                    stringRes(Res.string.geocache_log_scan_again)
+                                } else {
+                                    stringRes(Res.string.geocache_log_scan_code)
+                                },
+                            icon = MaterialSymbols.QrCode2,
+                            onClick = { scanning = true },
+                        )
 
-                            // How the secret is handled: short, but it stays on screen.
-                            Text(
-                                text = stringRes(Res.string.geocache_log_proof_explain),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.grayText,
-                                modifier = Modifier.padding(horizontal = 4.dp),
-                            )
-                        }
+                        // How the secret is handled: short, but it stays on screen.
+                        ComposerHelpText(stringRes(Res.string.geocache_log_proof_explain))
                     }
 
                     if (scanning) {
@@ -298,64 +299,58 @@ fun LogGeocacheFindScreen(
                 }
 
                 // The one privacy question a geocaching client owes an answer to.
-                Row(
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(
-                        symbol = MaterialSymbols.LocationOff,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.grayText,
-                    )
-                    Text(
-                        text = stringRes(Res.string.geocache_log_no_location_attached),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.grayText,
-                    )
-                }
+                ComposerHelpText(
+                    text = stringRes(Res.string.geocache_log_no_location_attached),
+                    icon = MaterialSymbols.LocationOff,
+                )
+            }
+
+            ComposerToolbar(startPadding = ComposerToolsFormStartPadding) { _ ->
+                FoundLogOptionsButton(model)
             }
         }
     }
 }
 
+/** The log's options (content warning, expiration), one tap away in the options sheet. */
 @Composable
-private fun CacheHeader(name: String) {
-    FormCard {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(FormRowPadding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    symbol = MaterialSymbols.LocationOn,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = stringRes(Res.string.geocache_log_cache_label),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
+private fun FoundLogOptionsButton(model: LogGeocacheFindViewModel) {
+    ComposerOptions(activeCount = model.activeOptionCount()) {
+        ComposerOptionsSection(stringRes(Res.string.composer_options_section_reach)) {
+            ComposerOptionTile(
+                label = stringRes(Res.string.content_warning),
+                icon = MaterialSymbols.VisibilityOff,
+                active = model.wantsToMarkAsSensitive,
+                onToggle = { model.toggleMarkAsSensitive() },
+            )
+            ComposerOptionTile(
+                label = stringRes(Res.string.composer_option_expiration),
+                icon = MaterialSymbols.Timer,
+                active = model.wantsExpirationDate,
+                onToggle = { model.toggleExpirationDate() },
+            )
         }
+    }
+}
+
+/** How many photos the log carries, at the end of the photo tile. */
+@Composable
+private fun PhotoCount(count: Int) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            symbol = MaterialSymbols.Photo,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = "$count",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

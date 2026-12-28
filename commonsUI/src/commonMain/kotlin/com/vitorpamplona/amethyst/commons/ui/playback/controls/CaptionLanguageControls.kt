@@ -103,6 +103,8 @@ internal fun CaptionLanguagePopup(
     onSelectTrack: (CaptionChoice) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    HoldControls()
+
     Popup(
         alignment = Alignment.BottomCenter,
         onDismissRequest = onDismiss,

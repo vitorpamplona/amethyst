@@ -23,12 +23,15 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.geocaches.hunt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -64,20 +67,18 @@ import com.vitorpamplona.amethyst.commons.resources.geocache_unnamed
 import com.vitorpamplona.amethyst.commons.resources.route_edit_geocache_hunt
 import com.vitorpamplona.amethyst.commons.resources.route_new_geocache_hunt
 import com.vitorpamplona.amethyst.commons.resources.save
-import com.vitorpamplona.amethyst.commons.ui.components.FormCard
-import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
-import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
-import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
-import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
-import com.vitorpamplona.amethyst.commons.ui.components.FormSection
-import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenPadding
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ActionTopBar
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileShape
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.composerTileColor
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -136,52 +137,57 @@ fun NewGeocacheHuntScreen(
                     .consumeWindowInsets(pad)
                     .imePaddingSafe(),
         ) {
-            FormScreenColumn {
-                FormSection {
-                    LabeledField(Res.string.geocache_hunt_title) {
-                        FormProseField(
-                            value = model.title.value,
-                            onValueChange = { model.title.value = it },
-                            minLines = 1,
-                            maxLines = 1,
-                        )
-                    }
-
-                    LabeledField(Res.string.geocache_hunt_description) {
-                        FormProseField(
-                            value = model.description.value,
-                            onValueChange = { model.description.value = it },
-                            minLines = 3,
-                        )
-                    }
-
-                    LabeledField(Res.string.geocache_hunt_banner) {
-                        FormTextField(
-                            value = model.bannerUrl.value,
-                            onValueChange = { model.bannerUrl.value = it },
-                            placeholder = "https://",
-                            leadingIcon = MaterialSymbols.Image,
-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Uri),
-                        )
-                    }
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .keyboardVerticalScroll(rememberScrollState())
+                        .padding(FormScreenPadding),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                val titleLabel = stringRes(Res.string.geocache_hunt_title)
+                ComposerOptionCard(icon = MaterialSymbols.Edit, title = titleLabel) {
+                    ComposerTextTile(
+                        value = model.title.value,
+                        onValueChange = { model.title.value = it },
+                        placeholder = titleLabel,
+                    )
                 }
 
-                FormSection(
+                val descriptionLabel = stringRes(Res.string.geocache_hunt_description)
+                ComposerOptionCard(icon = MaterialSymbols.Description, title = descriptionLabel) {
+                    ComposerTextTile(
+                        value = model.description.value,
+                        onValueChange = { model.description.value = it },
+                        placeholder = descriptionLabel,
+                        minLines = 3,
+                        maxLines = 8,
+                    )
+                }
+
+                ComposerOptionCard(icon = MaterialSymbols.Image, title = stringRes(Res.string.geocache_hunt_banner)) {
+                    ComposerTextTile(
+                        value = model.bannerUrl.value,
+                        onValueChange = { model.bannerUrl.value = it },
+                        placeholder = "https://",
+                        prose = false,
+                        leadingIcon = MaterialSymbols.Image,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Uri),
+                    )
+                }
+
+                ComposerOptionCard(
+                    icon = MaterialSymbols.Flag,
                     title = stringRes(Res.string.geocache_hunt_pick_caches),
-                    subtitle = if (model.caches.isEmpty()) stringRes(Res.string.geocache_hunt_needs_caches) else null,
+                    summary = if (model.caches.isEmpty()) stringRes(Res.string.geocache_hunt_needs_caches) else null,
                 ) {
-                    if (model.caches.isNotEmpty()) {
-                        FormCard {
-                            model.caches.forEachIndexed { index, address ->
-                                if (index > 0) FormDivider(FormDividerIconIndent)
-                                CacheStopRow(
-                                    index = index,
-                                    address = address,
-                                    model = model,
-                                    accountViewModel = accountViewModel,
-                                )
-                            }
-                        }
+                    model.caches.forEachIndexed { index, address ->
+                        CacheStopRow(
+                            index = index,
+                            address = address,
+                            model = model,
+                            accountViewModel = accountViewModel,
+                        )
                     }
                 }
             }
@@ -202,16 +208,20 @@ private fun CacheStopRow(
         val listing = cacheNote?.let { observeNoteEvent<GeocacheListingEvent>(it, accountViewModel).value }
 
         Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            Modifier
+                .fillMaxWidth()
+                .clip(ComposerTileShape)
+                .background(composerTileColor())
+                .padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            // The stop's number in the same tonal tile the form rows use for icons.
+            // The stop's number in the same tonal badge the section cards use for icons.
             Box(
                 modifier =
                     Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .size(32.dp)
+                        .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
@@ -227,7 +237,8 @@ private fun CacheStopRow(
                 text =
                     listing?.cacheName()?.trim()?.ifBlank { null }
                         ?: stringRes(Res.string.geocache_unnamed),
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(start = 12.dp),

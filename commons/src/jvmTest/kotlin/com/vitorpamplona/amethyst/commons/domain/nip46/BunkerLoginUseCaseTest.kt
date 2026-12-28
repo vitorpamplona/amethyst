@@ -20,20 +20,31 @@
  */
 package com.vitorpamplona.amethyst.commons.domain.nip46
 
+import com.vitorpamplona.amethyst.commons.relayClient.auth.AuthCoordinator
+import com.vitorpamplona.amethyst.commons.relayClient.auth.ClientKeyAuth
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthSnapshot
+import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthenticator
+import com.vitorpamplona.quartz.nip01Core.relay.client.listeners.RelayConnectionListener
 import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.subscribe
+import com.vitorpamplona.quartz.nip01Core.relay.client.single.IRelayClient
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.EoseMessage
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.Message
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.server.NostrServer
 import com.vitorpamplona.quartz.nip01Core.relay.server.inprocess.InProcessWebSocket
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.FullAuthPolicy
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.VerifyPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebSocket
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebSocketListener
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebsocketBuilder
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.store.sqlite.EventStore
+import com.vitorpamplona.quartz.nip42RelayAuth.RelayAuthEvent
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerClientMetadata
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequest
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestConnect
@@ -45,6 +56,7 @@ import com.vitorpamplona.quartz.nip46RemoteSigner.server.Nip46ConnectDecision
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.Nip46RequestAuthorizer
 import com.vitorpamplona.quartz.nip46RemoteSigner.server.NostrConnectSignerService
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -139,6 +151,123 @@ class BunkerLoginUseCaseTest {
 
                 assertEquals(user.pubKey, result.pubKeyHex)
                 assertEquals("0c7a1e", authorizer.connectSecret, "the pairing secret reaches the signer")
+            } finally {
+                scope.cancel()
+                server.close()
+            }
+        }
+
+    /** Logs in on a relay that requires a login, over [client], and returns the account the signer named. */
+    private suspend fun loginOnAuthRelay(
+        server: NostrServer,
+        scope: CoroutineScope,
+        client: NostrClient,
+        clientKeyAuth: ClientKeyAuth,
+    ) {
+        val user = NostrSignerInternal(KeyPair())
+        val transport = NostrSignerInternal(KeyPair())
+        val signerClient = clientOf(server, scope)
+        val _ = RelayAuthenticator(signerClient, scope) { _, template, _ -> listOf(transport.sign<RelayAuthEvent>(template)) }
+        val listening = CompletableDeferred<Unit>()
+        signerClient.addConnectionListener(
+            object : RelayConnectionListener {
+                override suspend fun onIncomingMessage(
+                    relay: IRelayClient,
+                    msgStr: String,
+                    msg: Message,
+                ) {
+                    if (msg is EoseMessage) listening.complete(Unit)
+                }
+            },
+        )
+        val processor = BunkerRequestProcessor(user, { setOf(relay) }, AllowAuthorizer())
+        scope.launch { NostrConnectSignerService(signerClient, transport, processor, setOf(relay)).run() }
+        // Kind 24133 is ephemeral: a request sent before the signer listens is lost. The relay closes its
+        // subscription until it has logged in, so the first EOSE says that it does.
+        withTimeout(10_000) { listening.await() }
+
+        val result =
+            withTimeout(20_000) {
+                BunkerLoginUseCase.execute(NostrConnectURI.buildBunker(transport.pubKey, setOf(relay), "s"), NostrSignerInternal(KeyPair()), client, clientKeyAuth = clientKeyAuth)
+            }
+        result.signer.closeSubscription()
+        assertEquals(user.pubKey, result.pubKeyHex)
+    }
+
+    private fun clientOf(
+        server: NostrServer,
+        scope: CoroutineScope,
+        socket: (WebSocket) -> WebSocket = { it },
+    ) = NostrClient(
+        object : WebsocketBuilder {
+            override fun build(
+                url: NormalizedRelayUrl,
+                out: WebSocketListener,
+            ) = if (url == relay) socket(InProcessWebSocket(server, out)) else NeverConnects
+        },
+        scope,
+    )
+
+    @Test
+    fun aRelayThatRequiresALoginGetsTheClientKeys() =
+        runBlocking(Dispatchers.Default) {
+            val server = NostrServer(EventStore(null), policyBuilder = { VerifyPolicy + FullAuthPolicy(relay) })
+            val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+            try {
+                val client = clientOf(server, scope)
+                loginOnAuthRelay(server, scope, client, ClientKeyAuth.on(client))
+            } finally {
+                scope.cancel()
+                server.close()
+            }
+        }
+
+    /** The app's shared client was connected, and challenged, before the login began. */
+    @Test
+    fun aSharedClientAlreadyChallengedLogsInToo() =
+        runBlocking(Dispatchers.Default) {
+            val server = NostrServer(EventStore(null), policyBuilder = { VerifyPolicy + FullAuthPolicy(relay) })
+            val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+            try {
+                val client = clientOf(server, scope)
+                val coordinator = AuthCoordinator(client, scope)
+                client.subscribe(relay, Filter(kinds = listOf(1))) {}
+                withTimeout(10_000) {
+                    while (coordinator.receiver.authSnapshot(relay).phase == RelayAuthSnapshot.Phase.IDLE && relay !in client.connectedRelaysFlow().value) delay(20)
+                }
+                delay(300)
+                loginOnAuthRelay(server, scope, client, coordinator)
+            } finally {
+                scope.cancel()
+                server.close()
+            }
+        }
+
+    /**
+     * A relay may work on each frame on its own, so it can pass our request on, and the signer's quick
+     * answer back, before it opens the subscription the answer is for. That answer reached nobody,
+     * and the signer ignores the same request when it comes again.
+     */
+    @Test
+    fun aRelaySlowToOpenTheSubscriptionDoesNotLoseTheAnswer() =
+        runBlocking(Dispatchers.Default) {
+            val server = NostrServer(EventStore(null), policyBuilder = { VerifyPolicy + FullAuthPolicy(relay) })
+            val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+            try {
+                val client =
+                    clientOf(server, scope) { socket ->
+                        object : WebSocket by socket {
+                            override fun send(msg: String): Boolean {
+                                if (!msg.startsWith("[\"REQ\"")) return socket.send(msg)
+                                scope.launch {
+                                    delay(500)
+                                    socket.send(msg)
+                                }
+                                return true
+                            }
+                        }
+                    }
+                loginOnAuthRelay(server, scope, client, ClientKeyAuth.on(client))
             } finally {
                 scope.cancel()
                 server.close()

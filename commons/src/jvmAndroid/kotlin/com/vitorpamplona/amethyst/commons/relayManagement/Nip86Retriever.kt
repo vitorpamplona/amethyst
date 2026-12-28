@@ -67,7 +67,7 @@ class Nip86Retriever(
                     }
                 val body = answer.body
                 if (answer.code == 401) {
-                    Nip86Response(error = unauthorized(body))
+                    Nip86Response(error = unauthorizedMessage(body))
                 } else if (answer.code !in 200..299) {
                     Nip86Response(error = "HTTP ${answer.code}: $body")
                 } else {

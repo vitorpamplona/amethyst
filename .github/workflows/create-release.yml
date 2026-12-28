@@ -512,9 +512,9 @@ jobs:
   # app-image on macOS because it produces an .app bundle (burying the binary
   # at Contents/MacOS/amy) — wrong UX for a CLI.
   #
-  # Windows is intentionally deferred — cli/ has not been validated on Windows
-  # yet (data-dir path handling, file locking on groups/<gid>.mls, line endings
-  # in identity.json).
+  # Windows gets a portable zip, run by the smoke test below and otherwise little tested. The arm64
+  # zip holds an x64 runtime, which Windows emulates: secp256k1 and SQLite have no Windows arm64
+  # build, so amy could not sign or open its store with a native one.
   #
   # Asset naming: amy-<version>-<family>-<arch>.<ext>. See scripts/asset-name.sh.
   # ---------------------------------------------------------------------------
@@ -533,7 +533,7 @@ jobs:
           # under bash on GH windows runners (git-bash is on PATH). collect_cli_assets
           # zips the image on Windows instead of tar.gz.
           - { os: windows-latest,   arch: x64,   family: windows, tasks: "amyImage" }
-          - { os: windows-11-arm,   arch: arm64, family: windows, tasks: "amyImage" }
+          - { os: windows-11-arm,   arch: arm64, family: windows, tasks: "amyImage", jdk_arch: x64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45  # macOS leg also codesigns + notarizes the jlink image
     defaults:
@@ -551,6 +551,8 @@ jobs:
           # cached, so an outage of Adoptium's API failed those legs.
           distribution: 'microsoft'
           java-version: 25
+          # Empty means the runner's own.
+          architecture: ${{ matrix.jdk_arch || '' }}
 
       - name: Resolve tag + version
         id: ver
@@ -584,7 +586,8 @@ jobs:
         uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60  # v4.0.0
         with:
           max_attempts: 2
-          timeout_minutes: 15
+          # An emulated JDK builds slower.
+          timeout_minutes: ${{ matrix.jdk_arch && 20 || 15 }}
           command: ./gradlew --no-daemon :cli:${{ matrix.tasks }}
 
       # amy is headless: the Compose UI render stack (skiko + its native dylibs,
@@ -686,6 +689,18 @@ jobs:
           chmod +x scripts/relax-deb-libicu.sh
           scripts/relax-deb-libicu.sh cli/build/jpackage/*.deb
 
+      # The image as users get it, signed libraries included. On Windows bin/amy.bat, not the sh
+      # launcher beside it, which git-bash would pick.
+      - name: Smoke-test the amy image
+        run: |
+          set -euo pipefail
+          BIN="cli/build/amy-image/amy/bin"
+          if [[ "${{ matrix.family }}" == "windows" ]]; then
+            scripts/amy-smoke-test.sh "$BIN/amy.bat"
+          else
+            scripts/amy-smoke-test.sh "$BIN/amy"
+          fi
+
       - name: Collect + rename assets
         run: |
           set -euo pipefail
@@ -707,16 +722,45 @@ jobs:
           VER="${{ steps.ver.outputs.version }}"
           SRC="cli/build/install/amy"
           test -x "$SRC/bin/amy"
-          ( cd "$SRC" && tar czf "$OLDPWD/dist/amy-${VER}-jvm.tar.gz" bin lib )
+          ( cd "$SRC" && tar --owner=0 --group=0 --numeric-owner -czf "$OLDPWD/dist/amy-${VER}-jvm.tar.gz" bin lib )
           echo "Collected: dist/amy-${VER}-jvm.tar.gz"
+
+      # What users download: the tarball unpacked on another filesystem, which lists the jars in
+      # another order, and the packages installed where they belong. `amy` must be on the PATH, work,
+      # and still start from the AOT cache, which the JVM would otherwise skip without a word.
+      - name: Test the finished Linux packages
+        if: matrix.family == 'linux'
+        run: |
+          set -euo pipefail
+          TREE="$(mktemp -d -p /dev/shm)"
+          tar xzf dist/amy-*-linux-*.tar.gz -C "$TREE"
+          scripts/check-amy-aot-cache.sh "$TREE/amy/bin/amy"
+          rm -rf "$TREE"
+
+          in_container() {
+            docker run --rm -v "$PWD:/repo:ro" -w /tmp "$1" bash -ec "
+              $2
+              test \"\$(command -v amy)\" = /usr/bin/amy
+              /repo/scripts/amy-smoke-test.sh /usr/bin/amy
+              /repo/scripts/check-amy-aot-cache.sh /usr/bin/amy
+              $3
+              test ! -e /usr/bin/amy"
+          }
+          for image in debian:stable fedora:latest; do
+            for attempt in 1 2 3; do docker pull -q "$image" && break || sleep $((attempt * 10)); done
+          done
+          in_container debian:stable \
+            "apt-get update -q && apt-get install -yq /repo/dist/amy-*-linux-*.deb" "apt-get remove -yq amy"
+          in_container fedora:latest "dnf install -yq /repo/dist/amy-*-linux-*.rpm" "dnf remove -yq amy"
 
       - name: Enforce CLI size budget (160 MB per asset)
         run: |
           set -euo pipefail
           # Measured at 1.22.0 (Linux x64, bundling JDK 25): amy-*-jvm.tar.gz
           # 85 MB, .deb/.rpm 115 MB, the jlink image 123 MB. (At 1.15.2, on JDK 21:
-          # 55 MB, 80 MB.) The budget sits ~30% above the largest asset so a
-          # Compose / Skiko / Android leak (+25-40 MB compressed) trips it, while
+          # 55 MB, 80 MB.) The Linux AOT cache adds 13 MB: after 1.22.2, without the
+          # other platforms' native libraries, a .deb is 131 MB and the image and
+          # .rpm 141 MB. The budget once sat ~30% above the largest asset so a Compose / Skiko / Android leak (+25-40 MB compressed) trips it, while
           # the per-OS JRE variance of the jlink image does not. The "Assert no
           # Compose UI" step above is the precise check; this is the coarse one.
           fail=0
@@ -793,7 +837,9 @@ jobs:
           # image writes both `bin/geode` (sh) and `bin/geode.bat`, and the
           # smoke test below runs under bash on the windows runner.
           - { os: windows-latest,   arch: x64,   family: windows, tasks: "geodeImage" }
-          - { os: windows-11-arm,   arch: arm64, family: windows, tasks: "geodeImage" }
+          # jdk_arch: an x64 runtime, emulated, as in build-cli: SQLite and secp256k1 have no
+          # Windows arm64 build, so geode could store and verify nothing on a native one.
+          - { os: windows-11-arm,   arch: arm64, family: windows, tasks: "geodeImage", jdk_arch: x64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45  # macOS leg also codesigns + notarizes the jlink image
     defaults:
@@ -811,6 +857,8 @@ jobs:
           # cached, so an outage of Adoptium's API failed those legs.
           distribution: 'microsoft'
           java-version: 25
+          # Empty means the runner's own.
+          architecture: ${{ matrix.jdk_arch || '' }}
 
       - name: Resolve tag + version
         id: ver
@@ -843,7 +891,8 @@ jobs:
         uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60  # v4.0.0
         with:
           max_attempts: 2
-          timeout_minutes: 15
+          # An emulated JDK builds slower.
+          timeout_minutes: ${{ matrix.jdk_arch && 20 || 15 }}
           command: ./gradlew --no-daemon :geode:${{ matrix.tasks }}
 
       # Boot the bundled jlink image before shipping it. `--version` proves the
@@ -867,6 +916,13 @@ jobs:
             LAUNCHER="$IMG/bin/geode"
           fi
           "$LAUNCHER" --version
+          if [[ "${{ matrix.family }}" != "windows" ]]; then
+            # As a link on the PATH, through a second one.
+            LINKS="$(mktemp -d)"
+            ln -s "$PWD/$LAUNCHER" "$LINKS/current"
+            ln -s current "$LINKS/geode"
+            "$LINKS/geode" --version
+          fi
           "$LAUNCHER" --port 17447 &
           PID=$!
           ok=0
@@ -976,7 +1032,7 @@ jobs:
           VER="${{ steps.ver.outputs.version }}"
           SRC="geode/build/install/geode"
           test -x "$SRC/bin/geode"
-          ( cd "$SRC" && tar czf "$OLDPWD/dist/geode-${VER}-jvm.tar.gz" bin lib )
+          ( cd "$SRC" && tar --owner=0 --group=0 --numeric-owner -czf "$OLDPWD/dist/geode-${VER}-jvm.tar.gz" bin lib )
           echo "Collected: dist/geode-${VER}-jvm.tar.gz"
 
       - name: Enforce geode size budget (200 MB per asset)

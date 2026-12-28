@@ -38,7 +38,7 @@ import platform.AVFAudio.AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
 import platform.AVFAudio.setActive
 
 /** What the lock screen shows for a player: the note's title, author and cover. */
-data class NowPlayingMetadata(
+internal data class NowPlayingMetadata(
     val title: String? = null,
     val artist: String? = null,
     val artworkUrl: String? = null,
@@ -55,7 +55,7 @@ data class NowPlayingMetadata(
  * what lets it go on in the background and on the lock screen ([NowPlaying]).
  */
 @OptIn(ExperimentalForeignApi::class)
-object IosPlayerPool {
+internal object IosPlayerPool {
     private const val TAG = "IosPlayerPool"
     private const val WARM_LIMIT = 3
 

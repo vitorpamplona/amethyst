@@ -27,7 +27,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,20 +37,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.then
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -61,10 +58,12 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -82,8 +81,6 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -98,25 +95,23 @@ import com.vitorpamplona.amethyst.commons.resources.confirm
 import com.vitorpamplona.amethyst.commons.resources.group_poll_add_option
 import com.vitorpamplona.amethyst.commons.resources.group_poll_closes_at
 import com.vitorpamplona.amethyst.commons.resources.group_poll_duplicate_option
-import com.vitorpamplona.amethyst.commons.resources.group_poll_has_deadline
-import com.vitorpamplona.amethyst.commons.resources.group_poll_multiple_answers
 import com.vitorpamplona.amethyst.commons.resources.group_poll_option
+import com.vitorpamplona.amethyst.commons.resources.group_poll_remove_option
 import com.vitorpamplona.amethyst.commons.resources.group_poll_stays_open
 import com.vitorpamplona.amethyst.commons.resources.kind_poll
 import com.vitorpamplona.amethyst.commons.resources.kind_zap_poll
 import com.vitorpamplona.amethyst.commons.resources.next
-import com.vitorpamplona.amethyst.commons.resources.poll_deadline_custom
+import com.vitorpamplona.amethyst.commons.resources.poll_composer_info
+import com.vitorpamplona.amethyst.commons.resources.poll_composer_option_count
 import com.vitorpamplona.amethyst.commons.resources.poll_deadline_passed
+import com.vitorpamplona.amethyst.commons.resources.poll_multiple_choice
 import com.vitorpamplona.amethyst.commons.resources.poll_pick_many
 import com.vitorpamplona.amethyst.commons.resources.poll_pick_one
-import com.vitorpamplona.amethyst.commons.resources.poll_remove
-import com.vitorpamplona.amethyst.commons.resources.poll_zap_value_any
+import com.vitorpamplona.amethyst.commons.resources.poll_single_choice
 import com.vitorpamplona.amethyst.commons.resources.poll_zap_value_max
 import com.vitorpamplona.amethyst.commons.resources.poll_zap_value_min
-import com.vitorpamplona.amethyst.commons.resources.poll_zap_value_range
 import com.vitorpamplona.amethyst.commons.resources.poll_zap_value_range_explainer
 import com.vitorpamplona.amethyst.commons.resources.poll_zap_value_range_invalid
-import com.vitorpamplona.amethyst.commons.resources.poll_zap_votes
 import com.vitorpamplona.amethyst.commons.resources.poll_zap_votes_off
 import com.vitorpamplona.amethyst.commons.resources.poll_zap_votes_on
 import com.vitorpamplona.amethyst.commons.resources.sats
@@ -126,45 +121,82 @@ import com.vitorpamplona.amethyst.commons.search.calendar.SearchDate
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerActionTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerChoiceRow
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerChoiceTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerHelpText
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileShape
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileSpacing
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.composerTileColor
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.amethyst.commons.ui.note.rememberIs24HourClock
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.PollDeadline
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.PollOptionDraft
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.ShortNotePostViewModel
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.text.MentionPreservingInputTransformation
 import com.vitorpamplona.amethyst.commons.ui.text.TransformedTextInputGuard
-import com.vitorpamplona.amethyst.commons.ui.theme.CardSurfaces
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.quartz.nip10Notes.content.findURLs
 import com.vitorpamplona.quartz.nip88Polls.poll.tags.PollType
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.currentTimeMillis
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 
-/** The lengths offered as chips, in seconds; null is "Never". "Custom" opens the calendar. */
+/** The lengths offered as choices, in seconds; null is "Never". The closing-time tile opens the calendar. */
 private val DEADLINES = listOf(null, TimeUtils.ONE_HOUR.toLong(), TimeUtils.ONE_DAY.toLong(), TimeUtils.ONE_WEEK.toLong(), TimeUtils.ONE_MONTH.toLong())
 
 /**
- * The poll part of New Post. The post's text is the question; this adds the options, drawn the
- * way the poll card draws them (round glyph for one answer, square for several, a bolt when
- * votes are zaps), and one card of settings under them: zaps or free votes, how many answers,
- * the zap range and when voting closes.
+ * The poll part of New Post, as an option card. The post's text is the question; the card holds
+ * the options, drawn the way the poll card draws them (round glyph for one answer, square for
+ * several, a bolt when votes are zaps), then the settings: free or zap votes, how many answers,
+ * the zap range and when voting closes. [onRemove] (the card's ×) turns the poll off.
  */
 @Composable
 fun PollComposer(
     postViewModel: ShortNotePostViewModel,
     showImages: Boolean,
     modifier: Modifier = Modifier,
+    onRemove: (() -> Unit)? = { postViewModel.disablePoll() },
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+    val zaps = postViewModel.wantsZapPoll
+    val deadline = postViewModel.pollDeadline
+    val scheduledFor = postViewModel.scheduledForSec
+    // A length counts from when the poll goes out, so a scheduled post moves its closing time.
+    val now by rememberPollClock()
+    LaunchedEffect(now) { postViewModel.pollClockSec = now }
+    val closesAt = remember(deadline, scheduledFor, now) { deadline.closesAt(scheduledFor ?: now) }
+    val passed = remember(deadline, scheduledFor, now) { postViewModel.isPollDeadlinePassed() }
+    val filled by remember(postViewModel.pollOptions) { derivedStateOf { postViewModel.pollOptions.count { !it.isEmpty } } }
+    val deadlineText = pollDeadlineText(closesAt, passed)
+
+    ComposerOptionCard(
+        icon = if (zaps) MaterialSymbols.Bolt else MaterialSymbols.Poll,
+        title = stringRes(if (zaps) Res.string.kind_zap_poll else Res.string.kind_poll),
+        summary = pluralStringRes(Res.plurals.poll_composer_option_count, filled, filled) + " · " + deadlineText,
+        info = stringRes(Res.string.poll_composer_info),
+        onRemove = onRemove,
+        modifier = modifier,
     ) {
         PollOptionsSection(postViewModel, showImages)
-        PollSettings(postViewModel)
+        PollSettings(postViewModel, closesAt, passed, deadlineText)
     }
 }
+
+/** When voting closes, as the summary and the closing-time tile say it. */
+@Composable
+internal fun pollDeadlineText(
+    closesAt: Long?,
+    passed: Boolean,
+): String =
+    when {
+        passed -> stringRes(Res.string.poll_deadline_passed)
+        closesAt != null -> stringRes(Res.string.group_poll_closes_at, formatDateTime(closesAt * 1000, DateTimeStyle.MEDIUM, DateTimeStyle.SHORT))
+        else -> stringRes(Res.string.group_poll_stays_open)
+    }
 
 @Composable
 private fun PollOptionsSection(
@@ -176,29 +208,7 @@ private fun PollOptionsSection(
     val multiple = postViewModel.pollType == PollType.MULTI_CHOICE
     val zaps = postViewModel.wantsZapPoll
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(MaterialSymbols.Poll, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(8.dp))
-            Text(
-                stringRes(if (zaps) Res.string.kind_zap_poll else Res.string.kind_poll),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(
-                onClick = postViewModel::disablePoll,
-                modifier = Modifier.size(32.dp),
-            ) {
-                Icon(
-                    MaterialSymbols.Close,
-                    contentDescription = stringRes(Res.string.poll_remove),
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
+    Column(verticalArrangement = Arrangement.spacedBy(ComposerTileSpacing)) {
         // One pass over the options per edit, rather than one per row.
         val duplicates by remember(options) { derivedStateOf { postViewModel.duplicatePollOptions() } }
 
@@ -209,8 +219,8 @@ private fun PollOptionsSection(
                 val appear = remember { MutableTransitionState(index < initialCount) }.apply { targetState = true }
                 AnimatedVisibility(visibleState = appear, enter = fadeIn() + expandVertically()) {
                     val trailing = postViewModel.isTrailingPollOption(option)
-                    PollOptionRow(
-                        option = option,
+                    PollOptionTile(
+                        state = option.state,
                         placeholder =
                             if (trailing) {
                                 stringRes(Res.string.group_poll_add_option)
@@ -241,20 +251,36 @@ private fun PollOptionsSection(
         }
 
         AnimatedVisibility(visible = duplicates.isNotEmpty(), enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-            Text(stringRes(Res.string.group_poll_duplicate_option), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            PollErrorText(stringRes(Res.string.group_poll_duplicate_option))
         }
     }
 }
 
+/** A validation line, in the card's help-text place and the theme's error colour. */
+@Composable
+internal fun PollErrorText(text: String) {
+    Text(
+        text,
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(horizontal = 4.dp),
+    )
+}
+
 /**
- * One option: a borderless field in the option frame, with the `@` mentions and `:emoji:` of the
- * message field (a mention stays whole and shows as a name). An option is one line of text, so
- * Enter and Tab move on to the next one and a pasted line break becomes a space. An image link
- * shows the picture under it, the way the poll card will.
+ * One option as a filled tile: the glyph, a borderless field with the `@` mentions and `:emoji:`
+ * of the message field (a mention stays whole and shows as a name), and × to remove it. An option
+ * is one line of text, so Enter and Tab move on to the next one and a pasted line break becomes a
+ * space. An image link shows the picture under it, the way the poll card will. The [trailing]
+ * tile is the empty one at the end that the next option is typed into: it shows a +.
+ * [fieldModifier] goes on the text field (a focus requester).
+ *
+ * Not a ComposerTextTile: the option is a TextFieldState with the mention-preserving input and
+ * output transformations, which the kit's String tile can't carry.
  */
 @Composable
-private fun PollOptionRow(
-    option: PollOptionDraft,
+internal fun PollOptionTile(
+    state: TextFieldState,
     placeholder: String,
     trailing: Boolean,
     error: Boolean,
@@ -262,12 +288,11 @@ private fun PollOptionRow(
     onRemove: (() -> Unit)?,
     onEdited: (textChanged: Boolean) -> Unit,
     onNext: () -> Unit,
+    fieldModifier: Modifier = Modifier,
     leading: @Composable () -> Unit,
 ) {
-    var focused by remember { mutableStateOf(false) }
-    val style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
-    val state = option.state
-    val imageUrl by remember(option, showImages) {
+    val style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface)
+    val imageUrl by remember(state, showImages) {
         // The data-saver setting that keeps feed images from loading keeps this one too.
         derivedStateOf { if (showImages) findURLs(state.text.toString()).firstOrNull { RichTextParser.isImageUrl(it) } else null }
     }
@@ -282,47 +307,74 @@ private fun PollOptionRow(
             }
     }
 
-    PollOptionFrame(
-        focused = focused,
-        error = error,
-        trailing = trailing,
-        onRemove = onRemove,
-        leading = leading,
-        below = imageUrl?.let { url -> { OptionImagePreview(url) } },
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(ComposerTileShape)
+            .background(if (error) MaterialTheme.colorScheme.errorContainer else composerTileColor())
+            .padding(start = 14.dp, end = 4.dp),
     ) {
-        TransformedTextInputGuard {
-            BasicTextField(
-                state = state,
-                textStyle = style,
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
-                onKeyboardAction = { onNext() },
-                lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 3),
-                inputTransformation = OptionInputTransformation,
-                outputTransformation = rememberUrlUserTagOutputTransformation(),
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .padding(vertical = 14.dp)
-                        // The field focus moves to (Enter, Tab, a tap) is the one the suggestions complete into.
-                        .onFocusChanged {
-                            focused = it.isFocused
-                            if (it.isFocused) onEdited(false)
-                        }.onPreviewKeyEvent { event ->
-                            if ((event.key == Key.Enter || event.key == Key.Tab) && event.type == KeyEventType.KeyDown && !event.isShiftPressed) {
-                                onNext()
-                                true
-                            } else {
-                                false
-                            }
-                        },
-                decorator = { inner ->
-                    Box {
-                        if (state.text.isEmpty()) Text(placeholder, style = style, color = MaterialTheme.colorScheme.placeholderText)
-                        inner()
-                    }
-                },
-            )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) {
+            if (trailing) {
+                Icon(MaterialSymbols.Add, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                leading()
+            }
+            Spacer(Modifier.width(12.dp))
+            TransformedTextInputGuard {
+                BasicTextField(
+                    state = state,
+                    textStyle = style,
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                    onKeyboardAction = { onNext() },
+                    lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 3),
+                    inputTransformation = OptionInputTransformation,
+                    outputTransformation = rememberUrlUserTagOutputTransformation(),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .padding(vertical = 13.dp)
+                            .then(fieldModifier)
+                            // The field focus moves to (Enter, Tab, a tap) is the one the suggestions complete into.
+                            .onFocusChanged {
+                                if (it.isFocused) onEdited(false)
+                            }.onPreviewKeyEvent { event ->
+                                if ((event.key == Key.Enter || event.key == Key.Tab) && event.type == KeyEventType.KeyDown && !event.isShiftPressed) {
+                                    onNext()
+                                    true
+                                } else {
+                                    false
+                                }
+                            },
+                    decorator = { inner ->
+                        Box {
+                            if (state.text.isEmpty()) Text(placeholder, style = style, color = MaterialTheme.colorScheme.placeholderText)
+                            inner()
+                        }
+                    },
+                )
+            }
+            if (onRemove != null) {
+                IconButton(onClick = onRemove, modifier = Modifier.size(40.dp)) {
+                    Icon(
+                        MaterialSymbols.Close,
+                        contentDescription = stringRes(Res.string.group_poll_remove_option),
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                Spacer(Modifier.width(10.dp))
+            }
+        }
+        val url = imageUrl
+        if (url != null) {
+            // Past the glyph (20) and its gap (12), and clear of the remove button on the right.
+            Box(Modifier.padding(start = 32.dp, end = 12.dp, bottom = 12.dp)) { OptionImagePreview(url) }
         }
     }
 }
@@ -338,7 +390,7 @@ private fun OptionImagePreview(url: String) {
         modifier =
             Modifier
                 .heightIn(max = 160.dp)
-                .clip(RoundedCornerShape(12.dp)),
+                .clip(ComposerTileShape),
     )
 }
 
@@ -355,176 +407,163 @@ internal object NoLineBreaks : InputTransformation {
 }
 
 @Composable
-private fun PollSettings(postViewModel: ShortNotePostViewModel) {
-    PollSettingsCard {
-        if (postViewModel.canUseZapPoll) {
-            val zaps = postViewModel.wantsZapPoll
-            PollSettingRow(
-                symbol = MaterialSymbols.Bolt,
-                title = stringRes(Res.string.poll_zap_votes),
-                subtitle = stringRes(if (zaps) Res.string.poll_zap_votes_on else Res.string.poll_zap_votes_off),
-                modifier =
-                    Modifier.toggleable(value = zaps, role = Role.Switch, onValueChange = {
-                        postViewModel.wantsZapPoll = it
-                        postViewModel.wantsPoll = !it
-                    }),
-            ) {
-                Switch(checked = zaps, onCheckedChange = null)
-            }
-            PollSettingsDivider()
-        }
+private fun PollSettings(
+    postViewModel: ShortNotePostViewModel,
+    closesAt: Long?,
+    passed: Boolean,
+    deadlineText: String,
+) {
+    val zaps = postViewModel.wantsZapPoll
 
-        AnimatedVisibility(visible = !postViewModel.wantsZapPoll, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-            Column {
-                val multiple = postViewModel.pollType == PollType.MULTI_CHOICE
-                PollSettingRow(
-                    symbol = if (multiple) MaterialSymbols.DoneAll else MaterialSymbols.RadioButtonChecked,
-                    title = stringRes(Res.string.group_poll_multiple_answers),
-                    subtitle = stringRes(if (multiple) Res.string.poll_pick_many else Res.string.poll_pick_one),
-                    modifier =
-                        Modifier.toggleable(value = multiple, role = Role.Switch, onValueChange = {
-                            postViewModel.pollType = if (it) PollType.MULTI_CHOICE else PollType.SINGLE_CHOICE
-                        }),
-                ) {
-                    Switch(checked = multiple, onCheckedChange = null)
-                }
-                PollSettingsDivider()
-            }
+    if (postViewModel.canUseZapPoll) {
+        ComposerChoiceRow {
+            ComposerChoiceTile(
+                title = stringRes(Res.string.kind_poll),
+                detail = stringRes(Res.string.poll_zap_votes_off),
+                icon = MaterialSymbols.Poll,
+                selected = !zaps,
+                onClick = {
+                    postViewModel.wantsZapPoll = false
+                    postViewModel.wantsPoll = true
+                },
+                modifier = Modifier.weight(1f),
+            )
+            ComposerChoiceTile(
+                title = stringRes(Res.string.kind_zap_poll),
+                detail = stringRes(Res.string.poll_zap_votes_on),
+                icon = MaterialSymbols.Bolt,
+                selected = zaps,
+                onClick = {
+                    postViewModel.wantsZapPoll = true
+                    postViewModel.wantsPoll = false
+                },
+                modifier = Modifier.weight(1f),
+            )
         }
-
-        AnimatedVisibility(visible = postViewModel.wantsZapPoll, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-            Column {
-                ZapRangeSetting(postViewModel)
-                PollSettingsDivider()
-            }
-        }
-
-        DeadlineSetting(postViewModel)
     }
+
+    AnimatedVisibility(visible = !zaps, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+        val multiple = postViewModel.pollType == PollType.MULTI_CHOICE
+        ComposerChoiceRow {
+            ComposerChoiceTile(
+                title = stringRes(Res.string.poll_single_choice),
+                detail = stringRes(Res.string.poll_pick_one),
+                icon = MaterialSymbols.RadioButtonChecked,
+                selected = !multiple,
+                onClick = { postViewModel.pollType = PollType.SINGLE_CHOICE },
+                modifier = Modifier.weight(1f),
+            )
+            ComposerChoiceTile(
+                title = stringRes(Res.string.poll_multiple_choice),
+                detail = stringRes(Res.string.poll_pick_many),
+                icon = MaterialSymbols.DoneAll,
+                selected = multiple,
+                onClick = { postViewModel.pollType = PollType.MULTI_CHOICE },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+
+    AnimatedVisibility(visible = zaps, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+        ZapRangeSetting(postViewModel)
+    }
+
+    DeadlineSetting(postViewModel, closesAt, passed, deadlineText)
 }
 
 @Composable
 private fun ZapRangeSetting(postViewModel: ShortNotePostViewModel) {
     val valid = postViewModel.isValidValueMinimum.value && postViewModel.isValidValueMaximum.value
-    PollSettingRow(
-        symbol = MaterialSymbols.Tune,
-        title = stringRes(Res.string.poll_zap_value_range),
-        subtitle = stringRes(Res.string.poll_zap_value_range_explainer),
-    )
-    PollSettingDetail {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SatsField(
-                label = stringRes(Res.string.poll_zap_value_min),
-                value = postViewModel.zapPollValueMinimum,
-                error = !valid,
+    val numbers = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)
+    Column(verticalArrangement = Arrangement.spacedBy(ComposerTileSpacing)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(ComposerTileSpacing)) {
+            ComposerTextTile(
+                value = postViewModel.zapPollValueMinimum?.toString() ?: "",
                 onValueChange = { postViewModel.updateMinZapAmountForPoll(it) },
+                placeholder = stringRes(Res.string.poll_zap_value_min),
+                prose = false,
+                suffix = stringRes(Res.string.sats),
+                isError = !valid,
+                keyboardOptions = numbers,
                 modifier = Modifier.weight(1f),
             )
-            SatsField(
-                label = stringRes(Res.string.poll_zap_value_max),
-                value = postViewModel.zapPollValueMaximum,
-                error = !valid,
+            ComposerTextTile(
+                value = postViewModel.zapPollValueMaximum?.toString() ?: "",
                 onValueChange = { postViewModel.updateMaxZapAmountForPoll(it) },
+                placeholder = stringRes(Res.string.poll_zap_value_max),
+                prose = false,
+                suffix = stringRes(Res.string.sats),
+                isError = !valid,
+                keyboardOptions = numbers,
                 modifier = Modifier.weight(1f),
             )
         }
-        AnimatedVisibility(visible = !valid, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-            Text(stringRes(Res.string.poll_zap_value_range_invalid), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        if (valid) {
+            ComposerHelpText(stringRes(Res.string.poll_zap_value_range_explainer))
+        } else {
+            PollErrorText(stringRes(Res.string.poll_zap_value_range_invalid))
         }
     }
 }
 
-/** A small amount field: its label over the number, "sats" after it, "Any" while empty. */
 @Composable
-private fun SatsField(
-    label: String,
-    value: Long?,
-    error: Boolean,
-    onValueChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
+private fun DeadlineSetting(
+    postViewModel: ShortNotePostViewModel,
+    closesAt: Long?,
+    passed: Boolean,
+    deadlineText: String,
 ) {
-    var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(12.dp)
-    val borderColor =
-        when {
-            error -> MaterialTheme.colorScheme.error
-            focused -> MaterialTheme.colorScheme.primary
-            else -> MaterialTheme.colorScheme.outlineVariant
-        }
-    val style: TextStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
-
-    Column(
-        modifier =
-            modifier
-                .clip(shape)
-                .background(CardSurfaces.color)
-                .border(1.dp, borderColor, shape)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-    ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // Deprecated: the TextFieldState overload holds text and selection differently: not a drop-in.
-            @Suppress("DEPRECATION")
-            BasicTextField(
-                value = value?.toString() ?: "",
-                onValueChange = onValueChange,
-                textStyle = style,
-                singleLine = true,
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused },
-                decorationBox = { inner ->
-                    Box {
-                        if (value == null) Text(stringRes(Res.string.poll_zap_value_any), style = style, color = MaterialTheme.colorScheme.placeholderText)
-                        inner()
-                    }
-                },
-            )
-            Text(stringRes(Res.string.sats), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
+    PollDeadlineSetting(
+        deadline = postViewModel.pollDeadline,
+        presets = DEADLINES,
+        deadlineText = deadlineText,
+        pickerStart = closesAt?.takeIf { !passed } ?: TimeUtils.oneDayAhead(),
+        onDeadline = { postViewModel.pollDeadline = it },
+    )
 }
 
+/**
+ * When voting closes: a choice tile per length in [presets] (seconds; null is "Never"), then the
+ * closing-time tile, showing [deadlineText], that opens the calendar at [pickerStart] for a date
+ * and time the choices don't offer. [latest] (epoch seconds) is the last day the calendar offers.
+ */
 @Composable
-private fun DeadlineSetting(postViewModel: ShortNotePostViewModel) {
-    val deadline = postViewModel.pollDeadline
-    val scheduledFor = postViewModel.scheduledForSec
+internal fun PollDeadlineSetting(
+    deadline: PollDeadline,
+    presets: List<Long?>,
+    deadlineText: String,
+    pickerStart: Long,
+    onDeadline: (PollDeadline) -> Unit,
+    latest: Long? = null,
+) {
     var picking by remember { mutableStateOf(false) }
 
-    // A length counts from when the poll goes out, so a scheduled post moves its closing time.
-    val closesAt = remember(deadline, scheduledFor) { deadline.closesAt(scheduledFor ?: TimeUtils.now()) }
-    val passed = remember(deadline, scheduledFor) { postViewModel.isPollDeadlinePassed() }
-    PollSettingRow(
-        symbol = if (deadline == PollDeadline.Never) MaterialSymbols.TimerOff else MaterialSymbols.Timer,
-        title = stringRes(Res.string.group_poll_has_deadline),
-        subtitle =
-            when {
-                passed -> stringRes(Res.string.poll_deadline_passed)
-                closesAt != null -> stringRes(Res.string.group_poll_closes_at, formatDateTime(closesAt * 1000, DateTimeStyle.MEDIUM, DateTimeStyle.SHORT))
-                else -> stringRes(Res.string.group_poll_stays_open)
-            },
-    )
-    PollDeadlineChips {
-        DEADLINES.forEach { seconds ->
+    ComposerChoiceRow {
+        presets.forEach { seconds ->
             val option = seconds?.let { PollDeadline.After(it) } ?: PollDeadline.Never
-            PollDeadlineChip(
+            ComposerChoiceTile(
+                title = pollDeadlineLabel(seconds),
                 selected = deadline == option,
-                label = pollDeadlineLabel(seconds),
-                onClick = { postViewModel.pollDeadline = option },
+                onClick = { onDeadline(option) },
+                modifier = Modifier.weight(1f),
             )
         }
-        PollDeadlineChip(
-            selected = deadline is PollDeadline.At,
-            label = stringRes(Res.string.poll_deadline_custom),
-            onClick = { picking = true },
-        )
     }
+
+    // A date and time the choices don't offer: the calendar, then the clock.
+    ComposerActionTile(
+        label = stringRes(Res.string.closing_time),
+        value = deadlineText,
+        icon = if (deadline == PollDeadline.Never) MaterialSymbols.TimerOff else MaterialSymbols.Timer,
+        onClick = { picking = true },
+    )
 
     if (picking) {
         PollDeadlineDialogs(
-            initial = closesAt?.takeIf { !passed } ?: TimeUtils.oneDayAhead(),
+            initial = pickerStart,
+            latest = latest,
             onPicked = {
-                postViewModel.pollDeadline = PollDeadline.At(it)
+                onDeadline(PollDeadline.At(it))
                 picking = false
             },
             onDismiss = { picking = false },
@@ -532,11 +571,12 @@ private fun DeadlineSetting(postViewModel: ShortNotePostViewModel) {
     }
 }
 
-/** A date, then a time, for a deadline the chips don't offer. [initial] and the result are epoch seconds. */
+/** A date, then a time, for a deadline the choices don't offer. [initial] and the result are epoch seconds. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PollDeadlineDialogs(
     initial: Long,
+    latest: Long?,
     onPicked: (Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -555,8 +595,11 @@ private fun PollDeadlineDialogs(
             yearRange = currentYear..2050,
             selectableDates =
                 object : SelectableDates {
-                    // Only today and later, with a day's slack for the time zones ahead of UTC.
-                    override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= currentTimeMillis() - 86400000
+                    // Only today and later, with a day's slack for the time zones ahead of UTC,
+                    // and up to the latest day a deadline may be (with the same slack).
+                    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                        utcTimeMillis >= currentTimeMillis() - 86400000 &&
+                            (latest == null || utcTimeMillis <= latest * 1000 + 86400000)
                 },
         )
     val timePickerState =
@@ -609,3 +652,18 @@ private fun PollDeadlineDialogs(
 fun PollComposerPreview() {
     PollComposer(ShortNotePostViewModel(), showImages = true)
 }
+
+/**
+ * Now, in unix seconds, ticking every [POLL_CLOCK_TICK_MS], so a closing time the user picked
+ * turns into "already passed" while the composer stays open instead of only when it is edited.
+ */
+@Composable
+internal fun rememberPollClock(): State<Long> =
+    produceState(TimeUtils.now()) {
+        while (true) {
+            delay(POLL_CLOCK_TICK_MS)
+            value = TimeUtils.now()
+        }
+    }
+
+private const val POLL_CLOCK_TICK_MS = 15_000L

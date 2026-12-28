@@ -20,10 +20,13 @@
  */
 package com.vitorpamplona.amethyst.commons.domain.nip46
 
+import com.vitorpamplona.amethyst.commons.relayClient.auth.ClientKeyAuth
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.withTimeoutOrNull
@@ -45,18 +48,22 @@ object RemoteSignerLogoutUseCase {
         transportKeyHex: String,
         client: INostrClient,
     ): Boolean {
+        val transport: NostrSignerInternal
+        val relays: Set<NormalizedRelayUrl>
+        try {
+            transport = NostrSignerInternal(KeyPair(privKey = transportKeyHex.hexToByteArray()))
+            relays = (NostrConnectURI.parseBunker(bunkerUri) ?: throw IllegalArgumentException("no signer in the address")).relays
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Saved remote signer address could not be read; skipping logout", e)
+            return false
+        }
+
+        val signIn = ClientKeyAuth.on(client).open({ relays }, transport)
         // Its own signer on the account's transport key: the account's is closed when the
         // account is removed, possibly before this answer arrives.
-        val remoteSigner =
-            try {
-                NostrSignerRemote.fromBunkerUri(bunkerUri, NostrSignerInternal(KeyPair(privKey = transportKeyHex.hexToByteArray())), client)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Saved remote signer address could not be read; skipping logout", e)
-                return false
-            }
-
+        val remoteSigner = NostrSignerRemote.fromBunkerUri(bunkerUri, transport, client)
         return try {
             withTimeoutOrNull(LOGOUT_TIMEOUT_MS) {
                 remoteSigner.logout()
@@ -68,6 +75,7 @@ object RemoteSignerLogoutUseCase {
             Log.d(TAG, "Remote signer did not take the logout", e)
             false
         } finally {
+            signIn.close()
             remoteSigner.closeSubscription()
         }
     }

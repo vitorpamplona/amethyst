@@ -71,7 +71,7 @@ import kotlin.coroutines.resume
  * declared, or the one its first bytes announce, and a name with that type's extension, never
  * the ciphertext's `.bin` or bare hash. The app's Ktor clients don't decrypt, so this does.
  */
-object IosMediaSaver {
+internal object IosMediaSaver {
     private const val TAG = "IosMediaSaver"
 
     /** Where a save went, the type it was saved as and the file name it was given. */
@@ -297,7 +297,7 @@ object IosMediaSaver {
 }
 
 /** What the toast after a save says, by where it went and what it turned out to be. */
-class SaveMessages(
+internal class SaveMessages(
     private val imageSaved: String,
     private val videoSaved: String,
     private val audioSaved: String,
@@ -331,7 +331,7 @@ class SaveMessages(
 }
 
 @Composable
-fun rememberSaveMessages(): SaveMessages {
+internal fun rememberSaveMessages(): SaveMessages {
     val imageSaved = stringRes(Res.string.image_saved_to_the_gallery)
     val videoSaved = stringRes(Res.string.video_saved_to_the_gallery)
     val audioSaved = stringRes(Res.string.audio_saved_to_files)

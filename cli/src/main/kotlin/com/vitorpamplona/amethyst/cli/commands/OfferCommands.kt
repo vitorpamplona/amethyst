@@ -98,9 +98,10 @@ object OfferCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
+        val address = args.positional(0, "nip05")
         args.rejectUnknown()
         val id =
-            Nip05Id.parse(args.positional(0, "nip05").trim())
+            Nip05Id.parse(address.trim())
                 ?: return Output.error("bad_args", "not a valid NIP-05 address (e.g. bob@example.com)")
 
         Context.open(dataDir).use { ctx ->
@@ -130,9 +131,10 @@ object OfferCommands {
     /** Local decode of a `noffer` pointer — no network, no account needed. */
     internal fun info(rest: Array<String>): Int {
         val args = Args(rest)
+        val pointer = args.positional(0, "noffer")
         args.rejectUnknown()
         val offer =
-            ClinkPointerParser.parse(args.positional(0, "noffer").trim()) as? NOffer
+            ClinkPointerParser.parse(pointer.trim()) as? NOffer
                 ?: return Output.error("bad_args", ERR_NOT_A_NOFFER)
 
         Output.emit(
@@ -153,12 +155,10 @@ object OfferCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val amount = args.flag("amount")?.toLongOrNull()
+        val amount = args.longFlagOrNull("amount", min = 1)
         // A variable-price offer is priced by the service at request time, so its invoice can't be
         // named in advance: the payer approves a ceiling instead.
-        val maxAmountFlag = args.flag("max-amount")
-        val maxAmount = maxAmountFlag?.toLongOrNull()?.takeIf { it > 0 }
-        if (maxAmountFlag != null && maxAmount == null) return Output.error("bad_args", "--max-amount must be a positive number of sats")
+        val maxAmount = args.longFlagOrNull("max-amount", min = 1)
         val timeoutMs = args.timeoutMs(15)
         // Guard ms-era scripts: a value this large is almost certainly milliseconds.
         if (timeoutMs > 3_600_000) return Output.error("bad_args", "--timeout is seconds (max 3600); ${timeoutMs / 1000} looks like milliseconds")
@@ -167,15 +167,16 @@ object OfferCommands {
         // rejects a request missing them as "Invalid Offer" (code 1), so the round-trip
         // is untestable against such offers without a way to attach them.
         val payerData: Map<String, Any?>? =
-            args.flag("payer-data")?.split(',')?.associate { pair ->
+            args.listFlag("payer-data").ifEmpty { null }?.associate { pair ->
                 val idx = pair.indexOf('=')
                 if (idx <= 0) return Output.error("bad_args", "--payer-data expects key=value[,key2=value2…]")
                 pair.take(idx) to pair.substring(idx + 1)
             }
+        val pointer = args.positional(0, "noffer")
         args.rejectUnknown()
 
         val offer =
-            ClinkPointerParser.parse(args.positional(0, "noffer").trim()) as? NOffer
+            ClinkPointerParser.parse(pointer.trim()) as? NOffer
                 ?: return Output.error("bad_args", ERR_NOT_A_NOFFER)
         if (offer.relays.isEmpty()) return Output.error("bad_pointer", "noffer carries no relay to reach")
 
@@ -222,12 +223,10 @@ object OfferCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val amount = args.flag("amount")?.toLongOrNull()
+        val amount = args.longFlagOrNull("amount", min = 1)
         // A variable-price offer is priced by the service at request time, so its invoice can't be
         // named in advance: the payer approves a ceiling instead.
-        val maxAmountFlag = args.flag("max-amount")
-        val maxAmount = maxAmountFlag?.toLongOrNull()?.takeIf { it > 0 }
-        if (maxAmountFlag != null && maxAmount == null) return Output.error("bad_args", "--max-amount must be a positive number of sats")
+        val maxAmount = args.longFlagOrNull("max-amount", min = 1)
         val timeoutMs = args.timeoutMs(15)
         // Guard ms-era scripts: a value this large is almost certainly milliseconds.
         if (timeoutMs > 3_600_000) return Output.error("bad_args", "--timeout is seconds (max 3600); ${timeoutMs / 1000} looks like milliseconds")

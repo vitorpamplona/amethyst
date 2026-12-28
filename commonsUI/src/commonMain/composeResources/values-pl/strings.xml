@@ -192,7 +192,6 @@
     <string name="geocache_log_type_note">Uwaga</string>
     <string name="geocache_log_type_maintenance">Wymaga przeglądu</string>
     <string name="geocache_log_cache_label">Skrzynka</string>
-    <string name="geocache_log_your_log">Twój dziennik</string>
     <string name="geocache_log_placeholder">Jak poszło?</string>
     <string name="geocache_log_add_photo">Dodaj zdjęcie</string>
     <string name="geocache_log_mission_answer">Twoja odpowiedź w „Key Quest”</string>
@@ -455,15 +454,11 @@
     <string name="send_payment_onchain_fee">Opłata sieciowa</string>
     <string name="lightning_tips">Lightning transfer</string>
     <string name="note_to_receiver">Wiadomość dla odbiorcy</string>
-    <string name="thank_you_so_much">Dziękuję bardzo!</string>
     <string name="amount_in_sats">Kwota w satoszach</string>
     <string name="send_sats">Wyślij</string>
-    <string name="secret_emoji_maker">Kreator tajnych emotikonów</string>
     <string name="secret_emoji_maker_explainer">Dodaj emotikon z ukrytą wiadomością do wpisu</string>
-    <string name="secret_note_to_receiver">Tajna notatka dla odbiorcy</string>
     <string name="secret_note_to_receiver_placeholder">Treść tajnej notatki</string>
     <string name="secret_visible_text">Widoczny prefiks</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="secret_add_to_text">Dodaj do wpisu</string>
     <string name="article">Artykuł</string>
     <string name="channel_name">Nazwa</string>
@@ -756,7 +751,6 @@
     <string name="old_bookmarks_explainer">Twoje stare zakładki</string>
     <string name="migrate_bookmarks_button">Przenieś wszystko do nowych zakładek</string>
     <string name="schedule_post">Harmonogram</string>
-    <string name="schedule_post_time_label">Planowany czas</string>
     <string name="schedule_post_helper">Publikacja postów w ciągu ~15 minut od zaplanowanej godziny.</string>
     <string name="schedule_post_pick_time">Wybierz planowany czas</string>
     <string name="schedule_post_pick_label">Harmonogram dla…</string>
@@ -1662,7 +1656,6 @@
     <string name="security_unlimited">∞</string>
     <string name="zapraiser">Zapraiser</string>
     <string name="zapraiser_explainer">Dodaje docelową liczbę satoszy do podniesienia dla tego wpisu. W zależności od aplikacji może być pokazywany to jako pasek postępu, aby zachęcić do darowizn</string>
-    <string name="zapraiser_target_amount_in_sats">Docelowa kwota w Satoszach</string>
     <string name="sats_to_complete">Zapraiser przy: %1$s. %2$s satoszach do celu</string>
     <string name="relay_event_count">Zapisane zdarzenia</string>
     <string name="owner">Operator</string>
@@ -1782,7 +1775,6 @@
     <string name="nip05_checking">Sprawdzanie adresu Nostr</string>
     <string name="default_relays">Domyślne</string>
     <string name="default_relays_longer">Przywróć ustawienia domyślne</string>
-    <string name="geohash_title">Wyświetl lokalizację jako </string>
     <string name="geohash_explainer">Dodaje Geohash twojej lokalizacji do wpisu. Użytkownicy będą wiedzieli, że jesteś mniej niż 5 km od bieżącej lokalizacji</string>
     <string name="geohash_teleport_title">Teleportacja</string>
     <string name="geohash_teleport_action">✈  Teleportuj tutaj</string>
@@ -1978,7 +1970,6 @@
     <string name="error_dialog_button_ok">OK</string>
     <string name="zap_split_title">Podziel i przekaż Zapy</string>
     <string name="zap_split_explainer">Wspierający klient podzieli i przekaże zapy do dodanego tutaj użytkownika, a nie do Ciebie</string>
-    <string name="zap_split_search_and_add_user">Szukaj i dodaj użytkownika</string>
     <string name="zap_split_search_and_add_user_placeholder">Nick lub Login</string>
     <string name="paid">Zapłacone</string>
     <string name="wallet_number">Portfel %1$s</string>
@@ -2728,7 +2719,6 @@
     <string name="accessibility_scan_qr_code">Zeskanuj QR kod</string>
     <string name="draft">Szkic</string>
     <string name="bounty_label">Nagroda</string>
-    <string name="load_from_text">Z sms-a</string>
     <string name="dvm_looking_for_app">Szukanie aplikacji</string>
     <string name="dvm_waiting_status">Wysłano zapytanie, oczekiwanie na odpowiedź</string>
     <string name="dvm_requesting_job">Zapytanie o pracę z DVM</string>
@@ -3552,7 +3542,6 @@
     <string name="add_a_nip96_server">Dodaj serwer NIP-96</string>
     <string name="add_client_tag_explainer">Po włączeniu Amethyst dodaje tag klienta NIP-89 do zdarzeń, które publikujesz.</string>
     <string name="add_client_tag_title">Dodaj tag klienta do moich zdarzeń</string>
-    <string name="add_sensitive_content_label">Treść wrażliwa</string>
     <string name="add_to_messages">Dodaj do wiadomości</string>
     <string name="add_to_public_bookmarks">Dodaj do publicznych zakładek</string>
     <string name="ai_writing_setting_description">Używa modelu sztucznej inteligencji wbudowanego w urządzenie, proponując poprawki tekstu i zmiany tonu wypowiedzi.</string>
@@ -8770,7 +8759,6 @@
     <string name="group_poll_options">Opcje</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">Usuń opcję</string>
-    <string name="group_poll_multiple_answers">Wiele odpowiedzi</string>
     <string name="group_poll_pick_one">Każdy użytkownik wybiera jedną odpowiedź</string>
     <string name="group_poll_pick_many">Każdy członek może wybrać kilka</string>
     <string name="group_poll_no_deadline">Nigdy</string>
@@ -9183,17 +9171,12 @@
         <item quantity="many">Usuwa wszystkie %1$d Twoich transmiterów</item>
         <item quantity="other">Usuwa wszystkie Twoje transmitery (%1$d)</item>
     </plurals>
-    <string name="poll_remove">Usuń ankietę</string>
-    <string name="poll_zap_votes">Głosowanie zapami</string>
     <string name="poll_zap_votes_on">Każdy głos to zap, ważony liczbą wysłanych satoszy</string>
     <string name="poll_zap_votes_off">Darmowe głosy, jeden na osobę</string>
     <string name="poll_pick_one">Każdy głosujący wybiera jedną odpowiedź</string>
     <string name="poll_pick_many">Każdy głosujący może wybrać kilka</string>
-    <string name="poll_zap_value_range">Kwota głosu</string>
     <string name="poll_zap_value_range_explainer">Limity chronią przed spamem i nie pozwalają jednemu dużemu zapującemu zdominować ankiety. Pozostaw puste, aby akceptować dowolną kwotę.</string>
     <string name="poll_zap_value_range_invalid">Minimum jest większe niż maksimum.</string>
-    <string name="poll_zap_value_any">Dowolna</string>
-    <string name="poll_deadline_custom">Własny</string>
     <string name="poll_deadline_passed">Ten czas już minął. Wybierz późniejszy.</string>
     <string name="publish">Opublikuj</string>
     <string name="composer_pop_out">Otwórz w osobnym oknie</string>
@@ -9266,7 +9249,6 @@
     <string name="group_poll_stays_open">Pozostaje otwarta na głosy</string>
     <string name="group_poll_duplicate_option">Dwie opcje mówią to samo.</string>
     <string name="group_poll_invalid_text">Ten tekst jest za długi lub zawiera znaki, których ankieta nie może wyświetlić.</string>
-    <string name="group_poll_has_deadline">Zamknij po</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="one">%1$d godzinie</item>
         <item quantity="few">%1$d godzinach</item>
@@ -14087,6 +14069,8 @@
     <string name="relay_group_archived_no_posts">Ten kanał jest zarchiwizowany, więc nie przyjmuje nowych wiadomości.</string>
     <string name="relay_group_host_unknown_title">Nieznany transmiter grupy</string>
     <string name="relay_group_host_unknown_description">Nie wysłano: ta notatka należy do grupy, której transmitera to urządzenie jeszcze nie zna. Otwórz grupę, a potem spróbuj ponownie.</string>
+    <string name="relay_group_host_refuses_kind_title">Transmiter grupy tego nie przyjmuje</string>
+    <string name="relay_group_host_refuses_kind_description">Nie wysłano: transmiter tej grupy nie przyjmuje zdarzeń rodzaju %1$s, takich jak udostępnienia.</string>
     <string name="buzz_channel_field_topic">Temat</string>
     <string name="concord_members_timeout_failed">Nie udało się wyciszyć tego członka ani zdjąć wyciszenia.</string>
     <string name="concord_nickname_failed">Nie udało się ustawić pseudonimu.</string>
@@ -14171,4 +14155,59 @@
     <string name="relay_auth_prompt_always">Zaloguj się do wszystkich transmiterów</string>
     <string name="relay_auth_prompt_only_this">Tylko ten transmiter</string>
     <string name="relay_auth_prompt_all_accounts">Wszystkie konta</string>
+    <string name="composer_options">Opcje</string>
+    <string name="composer_options_title">Opcje wpisu</string>
+    <plurals name="composer_options_active">
+        <item quantity="one">%1$d włączona</item>
+        <item quantity="few">%1$d włączone</item>
+        <item quantity="many">%1$d włączonych</item>
+        <item quantity="other">%1$d włączonej</item>
+    </plurals>
+    <string name="composer_options_section_zaps">Zapy</string>
+    <string name="composer_options_section_reach">Zasięg i widoczność</string>
+    <string name="composer_options_section_extras">Dodatki</string>
+    <string name="composer_option_zap_split">Podział zapów</string>
+    <string name="composer_option_expiration">Wygasa</string>
+    <string name="composer_option_secret_emoji">Sekretne emoji</string>
+    <string name="composer_option_invoice">Faktura</string>
+    <string name="composer_option_pow">Dowód pracy</string>
+    <string name="zap_split_you">Ty</string>
+    <string name="zap_split_keep_share">Zachowaj część dla siebie</string>
+    <string name="zap_split_keep_share_subtitle">Wyłączone: każdy zap trafia do osób z listy</string>
+    <string name="zap_split_add_mentioned">Dodaj wszystkich wspomnianych w tekście</string>
+    <string name="zap_split_summary_empty">Dodaj, do kogo trafiają zapy</string>
+    <string name="zap_split_summary_you">Ty %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="one">Ty %1$s · %2$d inna osoba</item>
+        <item quantity="few">Ty %1$s · %2$d inne osoby</item>
+        <item quantity="many">Ty %1$s · %2$d innych osób</item>
+        <item quantity="other">Ty %1$s · %2$d innej osoby</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="one">Wszystko dla %1$d osoby</item>
+        <item quantity="few">Wszystko dla %1$d osób</item>
+        <item quantity="many">Wszystko dla %1$d osób</item>
+        <item quantity="other">Wszystko dla %1$d osoby</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">Cel: %1$s satów</string>
+    <string name="invoice_summary_to">Zapłacono na %1$s</string>
+    <string name="invoice_create_and_add">Utwórz i dodaj fakturę</string>
+    <string name="composer_content_warning_spoiler">Spoiler</string>
+    <string name="poll_composer_info">Tekst wpisu jest pytaniem. Głosujący wybierają z opcji poniżej.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="one">%1$d opcja</item>
+        <item quantity="few">%1$d opcje</item>
+        <item quantity="many">%1$d opcji</item>
+        <item quantity="other">%1$d opcji</item>
+    </plurals>
+    <string name="secret_emoji_summary">Ukryte za %1$s</string>
+    <string name="composer_section_details">Szczegóły</string>
+    <string name="composer_section_sharing">Udostępnianie</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="one">Ankieta grupowa zamyka się w ciągu %1$d dnia. Wybierz wcześniejszy termin.</item>
+        <item quantity="few">Ankieta grupowa zamyka się w ciągu %1$d dni. Wybierz wcześniejszy termin.</item>
+        <item quantity="many">Ankieta grupowa zamyka się w ciągu %1$d dni. Wybierz wcześniejszy termin.</item>
+        <item quantity="other">Ankieta grupowa zamyka się w ciągu %1$d dnia. Wybierz wcześniejszy termin.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Kiedy</string>
 </resources>

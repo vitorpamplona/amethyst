@@ -253,7 +253,7 @@ class ChatNewMessageViewModel :
 
     // NSFW, Sensitive
     override var wantsToMarkAsSensitive by mutableStateOf(false)
-    var contentWarningDescription by mutableStateOf("")
+    override var contentWarningDescription by mutableStateOf("")
 
     // Expiration Date (NIP-40)
     override var wantsExpirationDate by mutableStateOf(false)
@@ -269,7 +269,7 @@ class ChatNewMessageViewModel :
     override var wantsZapRaiser by mutableStateOf(false)
     override var zapRaiserAmount = mutableStateOf<Long?>(null)
 
-    fun lnAddress(): String? = account.userProfile().lnAddress()
+    override fun lnAddress(): String? = account.userProfile().lnAddress()
 
     override fun hasLnAddress(): Boolean = account.userProfile().lnAddress() != null
 
@@ -924,7 +924,7 @@ class ChatNewMessageViewModel :
             uploadState?.multiOrchestrator == null &&
             recipientsMissingDmRelays.value.isEmpty()
 
-    fun insertAtCursor(newElement: String) {
+    override fun insertAtCursor(newElement: String) {
         message.insertUrlAtCursor(newElement)
         urlPreviews.update(message.text.toString())
     }

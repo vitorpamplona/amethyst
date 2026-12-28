@@ -64,7 +64,7 @@ class KtorNip86Retriever(
             val body = answer.body
             when {
                 answer.code == 401 -> {
-                    Nip86Response(error = unauthorized(body))
+                    Nip86Response(error = unauthorizedMessage(body))
                 }
 
                 answer.code !in 200..299 -> {

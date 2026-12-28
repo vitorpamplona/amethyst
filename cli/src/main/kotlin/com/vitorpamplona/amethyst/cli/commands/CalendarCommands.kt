@@ -75,7 +75,7 @@ object CalendarCommands {
             val appointment = ActionSupport.load(ctx, ref, args)
             val template = CalendarTemplates.rsvp(ref.address, appointment?.id, ref.relays.firstOrNull(), status, note)
             val targets = RawEventSupport.relayFlag(args).ifEmpty { ctx.outboxRelays() + ref.relays }
-            args.rejectUnknown("relay")
+            RawEventSupport.rejectUnknown(args)
             val signed = ctx.signer.sign(template)
             RawEventSupport.publishAndEmit(
                 ctx,
@@ -103,7 +103,7 @@ object CalendarCommands {
             val calendar = ActionSupport.load(ctx, calRef, args) as? CalendarCollectionEvent ?: return@use Output.error("not_found", "no calendar at ${calRef.address.toValue()}")
             val template = CalendarTemplates.toggle(calendar, appointment.address, add) ?: return@use Output.error("no_change", if (add) "already in that calendar" else "not in that calendar")
             val targets = RawEventSupport.publishTargets(ctx, args)
-            args.rejectUnknown("relay")
+            RawEventSupport.rejectUnknown(args)
             val signed = ctx.signer.sign(template)
             RawEventSupport.publishAndEmit(
                 ctx,

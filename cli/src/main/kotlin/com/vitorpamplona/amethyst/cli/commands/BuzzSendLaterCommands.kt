@@ -78,13 +78,14 @@ object BuzzSendLaterCommands {
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", USAGE)
         val text = args.positionalOrNull(2) ?: return Output.error("bad_args", USAGE)
         if (text.isBlank()) return Output.error("bad_args", "message text must not be blank")
-        val inSecs = args.flag("in")?.toLongOrNull()
-        val atArg = args.flag("at")?.toLongOrNull()
-        val mentions = BuzzMessageCommands.mentionsOf(args.flag("mention")) ?: return Output.error("bad_args", "--mention takes pubkeys, comma separated")
+        val inSecs = args.longFlagOrNull("in", min = 0)
+        val atArg = args.futureFlag("at")
+        val mentions = BuzzMessageCommands.mentionsOf(args) ?: return Output.error("bad_args", "--mention takes pubkeys, comma separated")
         // Checked before the relay is asked anything: `--force` sends what the relay would refuse, for tests.
         val force = args.bool("force")
         args.rejectUnknown()
-        val at = atArg ?: inSecs?.let { TimeUtils.now() + it } ?: return Output.error("bad_args", "give --in SECS or --at UNIX")
+        if (inSecs != null && atArg != null) return Output.error("bad_args", "give --in or --at, not both")
+        val at = atArg ?: inSecs?.let { TimeUtils.now() + it } ?: return Output.error("bad_args", "give --in SECS or --at TS")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

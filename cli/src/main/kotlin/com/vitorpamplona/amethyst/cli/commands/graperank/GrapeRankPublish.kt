@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
+import com.vitorpamplona.amethyst.cli.commands.trust.readOwnProviderList
 import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.quartz.experimental.graperank.GrapeRankPublisher
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -261,7 +262,12 @@ object GrapeRankPublish {
         if (observer != ctx.identity.pubKeyHex) return null
         val service = ProviderTypes.rank
         val outbox = ctx.outboxRelays()
-        val latest = fetchLatestProviderList(ctx, observer, outbox, 8_000)
+        val list = readOwnProviderList(ctx, 8_000)
+        if (list.unknown) {
+            Output.warn(list.whyNotStarted("trust provider list (kind 10040)"))
+            return null
+        }
+        val latest = list.latest
         val alreadyListed =
             latest?.serviceProviders()?.any {
                 it.service == service && it.pubkey == providerPubkey && it.relayUrl == relay

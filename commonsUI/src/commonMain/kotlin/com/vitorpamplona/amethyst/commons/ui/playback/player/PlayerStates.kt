@@ -21,8 +21,10 @@
 package com.vitorpamplona.amethyst.commons.ui.playback.player
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -125,6 +127,25 @@ class PlayPauseButtonState(
             player.removeListener(listener)
         }
     }
+}
+
+/** [AmethystPlayer.isPlaying], kept up to date. A state, so only what reads it recomposes. */
+@Composable
+fun rememberIsPlaying(player: AmethystPlayer): State<Boolean> {
+    val state = remember(player) { mutableStateOf(player.isPlaying) }
+    DisposableEffect(player) {
+        val listener =
+            object : AmethystPlayer.Listener {
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    state.value = isPlaying
+                }
+            }
+        player.addListener(listener)
+        // It may have started or stopped between composition and here.
+        state.value = player.isPlaying
+        onDispose { player.removeListener(listener) }
+    }
+    return state
 }
 
 /** The speed button's state: whether the speed can change, and what it is. */

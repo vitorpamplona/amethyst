@@ -33,7 +33,7 @@ import kotlin.concurrent.Volatile
  * links stay in the app (with Open in Safari in the page's menu). The window's [UriHandler] asks here
  * first; the screen layer that has the navigation ([Opener]) answers while someone is logged in.
  */
-object IosWebLinks {
+internal object IosWebLinks {
     @Volatile
     private var opener: ((url: String, preferTor: Boolean) -> Boolean)? = null
 
@@ -68,7 +68,7 @@ object IosWebLinks {
  * The window's [UriHandler]: `http(s)` links to the in-app browser when it can take them, everything
  * else (and every link while logged out) to [system], which hands it to the app iOS has for it.
  */
-class IosUriHandler(
+internal class IosUriHandler(
     private val system: UriHandler,
 ) : UriHandler {
     override fun openUri(uri: String) {

@@ -51,7 +51,7 @@ import objcnames.classes.AVAudioSession as ForwardAVAudioSession
 private const val TAG = "IosCallKit"
 
 /** Why a call ended, as CallKit's recents and lock screen name it. */
-enum class CallKitEndReason(
+internal enum class CallKitEndReason(
     val code: Long,
 ) {
     REMOTE_ENDED(CXCallEndedReasonRemoteEnded),
@@ -62,7 +62,7 @@ enum class CallKitEndReason(
 }
 
 /** What the system call UI asks the app to do. Called on the main thread. */
-interface CallKitActions {
+internal interface CallKitActions {
     /** The system approved our outgoing call. */
     fun onStartCall(callId: String)
 
@@ -102,7 +102,7 @@ interface CallKitActions {
  *
  * Main thread only: the provider delivers its delegate calls on the main queue.
  */
-class IosCallKit(
+internal class IosCallKit(
     private val actions: CallKitActions,
 ) {
     private val uuids = mutableMapOf<String, NSUUID>()

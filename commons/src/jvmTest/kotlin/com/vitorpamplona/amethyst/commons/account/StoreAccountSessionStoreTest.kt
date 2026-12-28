@@ -127,6 +127,24 @@ class StoreAccountSessionStoreTest {
             assertEquals(listOf(AccountInfo(npub, hasPrivKey = true)), store.allSavedAccounts())
         }
 
+    /** DataStore refuses a second store on a file: reading the saved answer must not stand in the way of the account. */
+    @Test
+    fun theSavedRelayLoginSettingsAreReadBeforeAndAfterTheAccount() =
+        runTest {
+            val store = newStore()
+            val keyPair = KeyPair()
+            val npub = keyPair.pubKey.toNpub()
+            assertNull(store.savedRelayAuth(npub))
+            assertFalse(File(folder.root, "datastore/$npub.preferences_pb").exists())
+
+            store.setDefaultAccount(AccountSettings(keyPair = keyPair, defaultRelayAuthPolicy = MutableStateFlow(RelayAuthPolicy.NEVER)))
+            store.forgetLoadedSettings()
+
+            assertEquals(RelayAuthPolicy.NEVER, store.savedRelayAuth(npub)?.policy)
+            assertEquals(RelayAuthPolicy.NEVER, store.loadAccountConfigFromEncryptedStorage(npub)?.defaultRelayAuthPolicy?.value)
+            assertEquals(RelayAuthPolicy.NEVER, store.savedRelayAuth(npub)?.policy)
+        }
+
     /** The relay login prompt's "All accounts" reaches logins that are not loaded, and those that are. */
     @Test
     fun stoppingTheRelayPromptsSurvivesARestartAndSparesNever() =

@@ -286,7 +286,16 @@ val geodeImage =
             """
             #!/bin/sh
             # geode launcher — uses the bundled jlink'd JRE so no system Java is required.
-            DIR="${'$'}(cd "${'$'}(dirname "${'$'}0")/.." && pwd)"
+            # ${'$'}0 may be a symlink on the PATH, or a chain of them; older macOS has no `readlink -f`.
+            self=${'$'}0
+            while [ -h "${'$'}self" ]; do
+                link=${'$'}(readlink "${'$'}self") || exit 1
+                case ${'$'}link in
+                    /*) self=${'$'}link ;;
+                    *) self=${'$'}(dirname "${'$'}self")/${'$'}link ;;
+                esac
+            done
+            DIR="${'$'}(cd "${'$'}(dirname "${'$'}self")/.." && pwd)"
             exec "${'$'}DIR/runtime/bin/java" -cp "${'$'}DIR/lib/*" $mainClass "${'$'}@"
             """.trimIndent() + "\n"
         // Windows launcher: %~dp0 anchors on the .bat's own directory (drive+

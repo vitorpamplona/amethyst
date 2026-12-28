@@ -72,6 +72,7 @@ import com.vitorpamplona.amethyst.commons.moderation.notifications.KindToggles
 import com.vitorpamplona.amethyst.commons.napplet.permissions.DataStoreNappletPermissionStore
 import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionLedger
 import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
+import com.vitorpamplona.amethyst.commons.relayClient.RelayDialParking
 import com.vitorpamplona.amethyst.commons.relayClient.RelayProxyClientConnector
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.RelayRouteLogger
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
@@ -217,7 +218,7 @@ import kotlin.time.TimeSource
  * fills it. This class is meant to shrink, not grow: A3b moves the wiring all three front ends
  * share into `commons`, and this file then keeps only what is iOS's own.
  */
-class IosAppModules(
+internal class IosAppModules(
     val appVersion: String,
 ) {
     val appAgent = "Amethyst-iOS/$appVersion"
@@ -397,6 +398,9 @@ class IosAppModules(
     // Apple's socket offers permessage-deflate and drops the connection with EPROTO when a relay
     // breaks the extension's rules (nostr.mom sets RSV1 on continuation frames). Such a relay is
     // dialed again without compression.
+    // Relays that keep failing wait out a parking that outlives their relay client (see RelayDialParking).
+    val relayDialParking = RelayDialParking()
+
     val websocketBuilder =
         KtorWebSocket.Builder(
             httpClient = { url -> httpClients.get(torRelayState.shouldUseTorForRelay(url)) },
@@ -427,8 +431,13 @@ class IosAppModules(
                     }
                 torReason ?: jvmNamedFailure(url, e)
             },
-            // A local-only test run dials only its local relays.
-            canDial = { url -> LocalOnlyNetwork.allowsRelay(url) && torManager.canDialRelay(viaTor = torRelayState.shouldUseTorForRelay(url)) },
+            // A local-only test run dials only its local relays, and a relay that keeps failing is
+            // parked until its wait runs out.
+            canDial = { url ->
+                LocalOnlyNetwork.allowsRelay(url) &&
+                    relayDialParking.canDial(url) &&
+                    torManager.canDialRelay(viaTor = torRelayState.shouldUseTorForRelay(url))
+            },
         )
 
     /**
@@ -541,6 +550,7 @@ class IosAppModules(
             override fun baseRelayClient(): INostrClient =
                 NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder())
                     .also { it.expectsAuthChallenge = { relay -> nip11Cache.promisesAuthChallenge(relay) } }
+                    .also { relayDialParking.attach(it) }
 
             // Same sockets as the app (Tor, blocked relays), but never filed into LocalCache.
             override val sideClientBuilder: () -> INostrClient = { NostrClient(websocketBuilder) }
@@ -658,7 +668,7 @@ class IosAppModules(
         torManager.useTorDemand(torRelayDemand(client, torRelayState.flow))
         applicationIOScope.launch {
             torManager.circuitRotations.drop(1).collect {
-                client.redialTorRelays(torRelayState.flow.value)
+                client.redialTorRelays(torRelayState.flow.value, relayDialParking)
             }
         }
     }
@@ -675,6 +685,7 @@ class IosAppModules(
             torBootstrapped = torManager.status.map { it.isFullyBootstrapped },
             client = client,
             scope = applicationIOScope,
+            dialParking = relayDialParking,
         )
 
     // One DEBUG line per relay dial with its route (tor:<port>, direct, bypass) and its outcome, to
@@ -985,6 +996,7 @@ class IosAppModules(
      */
     @OptIn(NativeRuntimeApi::class)
     private suspend fun reclaimMemory(underPressure: Boolean) {
+        IosImageLoaderSetup.trimMemory(underPressure)
         if (underPressure) GC.collect()
         trimmingService.run(accountsCache.accounts.value.values, underPressure)
     }

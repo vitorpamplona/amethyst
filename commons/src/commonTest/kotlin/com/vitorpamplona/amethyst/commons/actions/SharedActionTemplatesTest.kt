@@ -87,6 +87,15 @@ class SharedActionTemplatesTest {
         assertEquals("99", tag(template.tags, "closed_at"))
         assertNull(tag(template.tags, "image"))
         assertNull(ZapGoalTemplates.goal("x", 0, listOf(relay)))
+        assertTrue(template.tags.none { it[0] == "content-warning" || it[0] == "expiration" })
+    }
+
+    @Test
+    fun aZapGoalCarriesItsWarningAndExpirationApartFromItsDeadline() {
+        val template = ZapGoalTemplates.goal("fund it", 21, listOf(relay), closedAt = 99, contentWarning = "graphic", expiration = 1_900_000_000L)!!
+        assertEquals("99", tag(template.tags, "closed_at"))
+        assertEquals("graphic", tag(template.tags, "content-warning"))
+        assertEquals("1900000000", tag(template.tags, "expiration"))
     }
 
     @Test

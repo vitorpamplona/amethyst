@@ -65,8 +65,8 @@ class ArgsTest {
         // `agent set URL --key-file` with no path must not fall back to "no key".
         val args = Args(arrayOf("https://x.example/v1", "--key-file"), valueFlags = setOf("key-file"))
         assertFailsWith<IllegalArgumentException> { args.flag("key-file") }
-        // Unknown to the command, the old reading stays: a bare flag is a boolean.
-        assertEquals(null, Args(arrayOf("--key-file")).flag("key-file"))
+        // Without the declaration too: reading it as a value is what says it takes one.
+        assertFailsWith<BadArgs> { Args(arrayOf("--key-file")).flag("key-file") }
     }
 
     @Test
@@ -146,26 +146,122 @@ class ArgsTest {
     }
 
     @Test
-    fun aRepeatedFlagKeepsTheLastValueUnlessRefused() {
-        val args = Args(arrayOf("--kind", "1", "--kind=7", "--private", "--private", "--title", "T"))
-        assertEquals("7", args.flag("kind"))
-        assertEquals(setOf("kind", "private"), args.repeated)
-        val e = assertFailsWith<IllegalArgumentException> { args.rejectRepeated() }
-        assertTrue(e.message!!.contains("--kind") && e.message!!.contains("--private"), e.message)
+    fun aFlagWithOneValueGivenTwiceIsBadArgs() {
+        val failure = assertFailsWith<BadArgs> { Args(arrayOf("--title", "A", "--title", "B")).flag("title") }
+        assertTrue("--title" in failure.message!!, failure.message)
     }
 
     @Test
-    fun noRepeatedFlagPassesRejectRepeated() {
-        val args = Args(arrayOf("--words", "a,b", "--title", "T", "--", "--title"))
-        assertTrue(args.repeated.isEmpty())
-        args.rejectRepeated()
+    fun theEndCheckAlsoLooksAtFlagsReadLater() {
+        assertFailsWith<BadArgs> { Args(arrayOf("--title", "A", "--title", "B")).rejectUnknown("title") }
+        assertFailsWith<BadArgs> { Args(arrayOf("--title")).rejectUnknown("title") }
+        Args(arrayOf("--relay", "wss://a", "--relay", "wss://b")).rejectUnknown("relay")
     }
 
     @Test
-    fun extraPositionalsAreRefusedWhenAsked() {
+    fun everyValueOfAListCountsRepeatedOrWithCommas() {
+        val args = Args(arrayOf("--kind", "1", "--kind=7, 9", "--author", "a"))
+        assertEquals(listOf(1, 7, 9), args.kindListFlag())
+        assertEquals(listOf("a"), args.listFlag("author"))
+        assertEquals(emptyList(), args.listFlag("id"))
+        assertNull(args.listFlagOrNull("topic"))
+    }
+
+    @Test
+    fun anEmptyListIsBadArgsUnlessTheVerbClearsWithIt() {
+        // `--author "$UNSET"` would otherwise ask for everyone's events.
+        assertFailsWith<BadArgs> { Args(arrayOf("--author", "")).listFlag("author") }
+        assertFailsWith<BadArgs> { Args(arrayOf("--author", " , ")).listFlag("author") }
+        assertEquals(emptyList(), Args(arrayOf("--topic", "")).listFlagOrNull("topic"))
+    }
+
+    @Test
+    fun aUrlKeepsItsCommas() {
+        val cdn = "https://cdn.example/w_300,h_200/a.png"
+        assertEquals(listOf(cdn), Args(arrayOf("--image", cdn)).urlListFlag("image"))
+        assertEquals(listOf(cdn, "https://b.example/x"), Args(arrayOf("--image", "$cdn,https://b.example/x")).urlListFlag("image"))
+        assertFailsWith<BadArgs> { Args(arrayOf("--image", "ftp://x/a")).urlListFlag("image") }
+    }
+
+    @Test
+    fun kindsAreChecked() {
+        assertEquals(30023, Args(arrayOf("--kind", "30023")).kindFlag())
+        for (bad in listOf("70000", "-1", "nosuchkind", "1.5")) assertFailsWith<BadArgs>(bad) { Args(arrayOf("--kind", bad)).kindFlag() }
+    }
+
+    @Test
+    fun numbersHaveALowerBoundWhenTheVerbAsksForOne() {
+        val failure = assertFailsWith<BadArgs> { Args(arrayOf("--limit", "-5")).intFlag("limit", 10, min = 0) }
+        assertTrue("at least 0" in failure.message!!, failure.message)
+        assertFailsWith<BadArgs> { Args(arrayOf("--timeout", "-1")).timeoutMs(8) }
+        assertEquals(2_000, Args(arrayOf("--timeout", "2")).timeoutMs(8))
+    }
+
+    @Test
+    fun twoSpellingsOfOneFlagAreOneFlag() {
+        assertEquals("x", Args(arrayOf("--identifier", "x")).flagOf("d", "identifier"))
+        assertNull(Args(arrayOf()).flagOf("d", "identifier"))
+        assertFailsWith<BadArgs> { Args(arrayOf("--d", "a", "--identifier", "b")).flagOf("d", "identifier") }
+    }
+
+    @Test
+    fun aBooleanTakesTrueAndFalse() {
+        assertTrue(Args(arrayOf("--force=true")).bool("force"))
+        assertFalse(Args(arrayOf("--force=false")).bool("force"))
+        assertTrue(Args(arrayOf("--force", "--force")).bool("force"))
+        assertFailsWith<BadArgs> { Args(arrayOf("--force", "--force=false")).bool("force") }
+    }
+
+    @Test
+    fun aPositionalNobodyReadIsBadArgs() {
         val args = Args(arrayOf("spam", "free", "btc"))
-        args.rejectExtraPositionals(3)
-        val e = assertFailsWith<IllegalArgumentException> { args.rejectExtraPositionals(2) }
-        assertTrue(e.message!!.contains("btc"), e.message)
+        args.firstPositionals(2, "usage")
+        val failure = assertFailsWith<BadArgs> { args.rejectUnknown() }
+        assertTrue("btc" in failure.message!!, failure.message)
+        assertFalse("free" in failure.message!!, failure.message)
+        args.allPositionals(1, "usage")
+        args.rejectUnknown()
+    }
+
+    @Test
+    fun aStrayArgumentIsCutShortAndASensitiveOneIsNotShown() {
+        val key = "nsec1" + "q".repeat(58)
+        assertFalse(key in assertFailsWith<BadArgs> { Args(arrayOf(key)).rejectUnknown() }.message!!)
+        assertFalse("hunter2" in assertFailsWith<BadArgs> { Args(arrayOf("hunter2"), sensitive = true).rejectUnknown() }.message!!)
+    }
+
+    @Test
+    fun aMistypedShortFlagIsNotText() {
+        val args = Args(arrayOf("-k", "1"))
+        val _ = args.positional
+        assertTrue("-k" in assertFailsWith<BadArgs> { args.rejectUnknown() }.message!!)
+        for (text in listOf(arrayOf("-5"), arrayOf("-"), arrayOf("-w- hello"), arrayOf("--", "-k"))) {
+            val fine = Args(text)
+            val _ = fine.positional
+            fine.rejectUnknown()
+        }
+    }
+
+    @Test
+    fun shortFlagsReadAsTheFlagTheyStandFor() {
+        val args = Args(arrayOf("-k", "1", "-l", "5", "-e", "abc", "-h=room"), aliases = ArgNames.FILTER_ALIASES)
+        assertEquals(listOf(1), args.kindListFlag())
+        assertEquals(5, args.intFlag("limit", 1))
+        assertEquals(listOf("e=abc", "h=room"), args.flagAll("tag"))
+        args.rejectUnknown()
+    }
+
+    @Test
+    fun aTypoNamesTheFlagItIsCloseTo() {
+        val args = Args(arrayOf("--limt", "5"))
+        args.intFlag("limit", 1)
+        assertEquals("--limit", assertFailsWith<BadArgs> { args.rejectUnknown() }.didYouMean)
+    }
+
+    @Test
+    fun aDateIsTheWholeDayInUntil() {
+        val day = Args(arrayOf("--since", "2024-03-01", "--until", "2024-03-01"))
+        assertEquals(86_399, day.untilFlag()!! - day.sinceFlag()!!)
+        assertFailsWith<BadArgs> { Args(arrayOf("--since", "soonish")).sinceFlag() }
     }
 }

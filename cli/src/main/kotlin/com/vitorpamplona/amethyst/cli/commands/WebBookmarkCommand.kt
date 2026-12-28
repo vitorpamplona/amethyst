@@ -49,11 +49,7 @@ object WebBookmarkCommand {
         if (!url.startsWith("http://") && !url.startsWith("https://")) return Output.error("bad_args", "URL is an http(s) address")
         val title = args.flag("title")
         val topics =
-            args
-                .flag("topic")
-                ?.split(',')
-                ?.map { it.trim().removePrefix("#") }
-                ?.filter { it.isNotEmpty() }
+            args.listFlagOrNull("topic")?.map { it.removePrefix("#") }
         val description = args.positionalOrNull(1)
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()

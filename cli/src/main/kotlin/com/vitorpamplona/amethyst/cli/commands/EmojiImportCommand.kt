@@ -34,10 +34,8 @@ import com.vitorpamplona.amethyst.commons.service.upload.BlossomPaymentException
 import com.vitorpamplona.amethyst.commons.service.upload.upload
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
-import com.vitorpamplona.quartz.nipB7Blossom.BlossomServersEvent
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -77,7 +75,7 @@ object EmojiImportCommand {
         val source = File(args.positional(1, "source"))
         val isPrivate = args.bool("private")
         val replace = args.bool("replace")
-        val serverFlag = args.flag("server")
+        val serverFlag = BlossomArgs.server(args)
         val dryRun = args.bool("dry-run")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
@@ -172,7 +170,7 @@ object EmojiImportCommand {
                 val failed = ConcurrentLinkedQueue<Map<String, String>>()
                 var server: String? = null
                 if (plan.toUpload.isNotEmpty()) {
-                    val target = serverFlag ?: defaultServer(ctx, timeoutMs) ?: return@withOwnPack Output.error("no_servers", "no --server given and no Blossom server in your kind:10063 list")
+                    val target = serverFlag ?: ctx.accountBlossomServers(timeoutMs).firstOrNull() ?: return@withOwnPack Output.error("no_servers", "no --server given and no Blossom server in your kind:10063 list")
                     server = target
                     val paymentRequired = AtomicReference<BlossomPaymentException?>(null)
                     uploadAll(ctx, target, plan.toUpload.map { (index, code) -> code to images[index] }, uploads, failed, paymentRequired)
@@ -245,15 +243,4 @@ object EmojiImportCommand {
         } else {
             pack.publicEmojiCodes().toSet()
         }
-
-    /** The first server of the user's kind:10063 Blossom server list. */
-    private suspend fun defaultServer(
-        ctx: Context,
-        timeoutMs: Long,
-    ): String? {
-        val self = ctx.identity.pubKeyHex
-        val filter = Filter(kinds = listOf(BlossomServersEvent.KIND), authors = listOf(self), limit = 1)
-        ctx.drain(ctx.outboxRelays().associateWith { listOf(filter) }, timeoutMs)
-        return (ctx.latestReplaceable(self, BlossomServersEvent.KIND) as? BlossomServersEvent)?.servers()?.firstOrNull()
-    }
 }

@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands.cashu
 
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.SecureFileIO
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -66,7 +67,7 @@ internal object CashuSpendLock {
         return inProcess.computeIfAbsent(canonical.path) { Mutex() }.withLock {
             val channel =
                 withContext(Dispatchers.IO) {
-                    canonical.parentFile?.let { dir -> if (!dir.isDirectory && !dir.mkdirs() && !dir.isDirectory) error("could not create $dir") }
+                    canonical.parentFile?.let(SecureFileIO::secureMkdirs)
                     FileChannel.open(canonical.toPath(), StandardOpenOption.CREATE, StandardOpenOption.WRITE)
                 }
             try {

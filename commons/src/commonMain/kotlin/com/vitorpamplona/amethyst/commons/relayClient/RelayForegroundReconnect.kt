@@ -47,6 +47,8 @@ class RelayForegroundReconnect(
     private val minAwayMs: Long = MIN_AWAY_MS,
     private val minIntervalMs: Long = MIN_INTERVAL_MS,
     private val nowMs: () -> Long = { TimeUtils.nowMillis() },
+    /** Forgives what the app holds back besides the pool's backoffs (its [RelayDialParking]) on a return. */
+    private val onForgive: () -> Unit = {},
 ) {
     private var startedWindows = 0
 
@@ -74,6 +76,7 @@ class RelayForegroundReconnect(
         Log.d(TAG) { "Back from ${(now - since) / 1000}s in the background: forgiving relay backoffs and redialing" }
         // Eager, so the debounced reconnect below cannot drop it (see INostrClient.resetBackoff).
         client.resetBackoff()
+        onForgive()
         client.reconnect(onlyIfChanged = true, ignoreRetryDelays = true)
         return true
     }

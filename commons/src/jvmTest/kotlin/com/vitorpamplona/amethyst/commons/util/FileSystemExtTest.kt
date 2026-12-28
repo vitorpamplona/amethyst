@@ -25,9 +25,11 @@ import okio.ForwardingFileSystem
 import okio.IOException
 import okio.Path
 import okio.Path.Companion.toOkioPath
+import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -99,5 +101,33 @@ class FileSystemExtTest {
         assertTrue(FileSystem.SYSTEM.deleteRecursivelyQuietly(dir))
         assertFalse(root.resolve("h").exists())
         assertTrue(root.resolve("outside/keep.txt").exists())
+    }
+
+    /** On Linux these are plain names; okio reads a path in them, one that leads out of the folder. */
+    @Test
+    fun aNameThatReadsAsAPathDeletesNothingElse() {
+        listOf("..\\..", "x\\..\\..", "x\\..", "\\x", "link\\keep.txt").forEachIndexed { i, name ->
+            write("t$i/outside/keep.txt")
+            write("t$i/in/own.txt")
+            Files.createSymbolicLink(root.resolve("t$i/in/link").toPath(), root.resolve("t$i/outside").toPath())
+            // Where a backslash separates folders, no such file can be made.
+            if (File.separatorChar == '\\') return
+            write("t$i/in/$name")
+
+            assertFalse(FileSystem.SYSTEM.deleteRecursivelyQuietly(root.resolve("t$i/in").toOkioPath()), name)
+            assertTrue(root.resolve("t$i/outside/keep.txt").exists(), name)
+            assertEquals(listOf(name), root.resolve("t$i/in").list()?.toList(), name)
+        }
+    }
+
+    @Test
+    fun theContentsGoAndWhatWasThereStays() {
+        write("c/mine/keep.txt")
+        write("c/theirs/a/b.txt")
+        val dir = root.resolve("c").toOkioPath()
+
+        assertTrue(FileSystem.SYSTEM.deleteContentsQuietly(dir, except = setOf(dir / "mine")))
+        assertEquals(listOf("mine"), root.resolve("c").list()?.toList())
+        assertTrue(root.resolve("c/mine/keep.txt").exists())
     }
 }

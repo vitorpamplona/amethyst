@@ -86,6 +86,12 @@ class AccountPreferenceStores(
                 )
             }.store
 
+    /** The store of [npub] if the account saved anything, else null, without opening one or making a file. */
+    fun getDataStoreIfExists(npub: String): DataStore<Preferences>? {
+        storeCache.get(npub)?.let { return it.store }
+        return if (platformFileSystem.exists(file(npub))) getDataStore(npub) else null
+    }
+
     /**
      * Drops the account's stored preferences.
      *

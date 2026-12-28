@@ -419,6 +419,9 @@ val generateIosBuildInfo =
                 |internal object IosBuildInfo {
                 |    const val VERSION_NAME = "$name"
                 |
+                |    /** Whether Xcode built the Debug configuration (Android's BuildConfig.DEBUG). */
+                |    const val DEBUG = ${debug.get()}
+                |
                 |    /** Whether the Cashu and on-chain wallets are offered (App Store guideline 3.1.5(i)). */
                 |    const val IN_APP_WALLETS = ${inAppWallets.get()}
                 |}
