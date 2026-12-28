@@ -50,6 +50,8 @@ class TypedRelayUrlTest {
         assertNull(typed("wss://" + "x".repeat(300) + ".example.com"))
         assertNull(typed("wss://" + "x".repeat(64) + ".example.com"))
         assertNull(typed("wss://relay..example.com"))
+        assertNull(typed("relay..example.com:8080"))
+        assertNull(typed("wss://.example.com"))
         assertNull(typed("wss://"))
         assertNull(typed("not a url at all"))
         assertNull(typed("wss://a.example wss://b.example"))

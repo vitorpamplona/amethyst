@@ -36,7 +36,24 @@ fun typedRelayUrlOrNull(text: String): NormalizedRelayUrl? {
     val typed = text.trim()
     val schemeEnd = typed.indexOf("://")
     val url = if (schemeEnd > 0) typed.substring(0, schemeEnd).lowercase() + typed.substring(schemeEnd) else typed
+    if (hasEmptyLabel(url)) return null
     return RelayUrlNormalizer.normalizeOrNull(url)?.takeIf { hasResolvableHost(it.url) }
+}
+
+/**
+ * Whether the host as typed misses a label, as in `relay..example.com`. Asked before the normalizer
+ * runs: Quartz 2.42.0 repairs that one to `example.com`, which is another server.
+ */
+private fun hasEmptyLabel(url: String): Boolean {
+    val host =
+        url
+            .substringAfter("://")
+            .substringBefore('/')
+            .substringBefore('?')
+            .substringBefore('#')
+            .substringBefore(':')
+            .trimEnd('.')
+    return host.startsWith('.') || ".." in host
 }
 
 private fun hasResolvableHost(url: String): Boolean {
