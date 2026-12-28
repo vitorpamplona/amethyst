@@ -30,6 +30,7 @@ import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.listeners.RelayConnectionListener
 import com.vitorpamplona.quartz.nip01Core.relay.client.single.IRelayClient
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.Message
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.Command
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.ReqCmd
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -47,8 +48,11 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.test.fail
+import kotlin.time.TimeSource
 
 /**
  * In-process relays (one server per url, anything else never connects) and the stores an account's
@@ -87,15 +91,37 @@ internal class Nip46SignerTestNet(
     /** What the client sent each relay, in order. */
     private val sent = ConcurrentHashMap<NormalizedRelayUrl, ConcurrentLinkedQueue<Command>>()
 
+    /** Everything the client did on the wire, both ways, for [withinOrWireLog]. */
+    private val wire = ConcurrentLinkedQueue<String>()
+    private val started = TimeSource.Monotonic.markNow()
+
+    private fun note(
+        relay: IRelayClient,
+        what: String,
+    ) {
+        wire.add("${started.elapsedNow().inWholeMilliseconds} ms ${relay.url.url} ${what.take(200)}")
+    }
+
     init {
         client.addConnectionListener(
             object : RelayConnectionListener {
+                override fun onConnecting(relay: IRelayClient) = note(relay, "connecting")
+
+                override fun onDisconnected(relay: IRelayClient) = note(relay, "disconnected")
+
+                override suspend fun onIncomingMessage(
+                    relay: IRelayClient,
+                    msgStr: String,
+                    msg: Message,
+                ) = note(relay, "<- $msgStr")
+
                 override fun onSent(
                     relay: IRelayClient,
                     cmdStr: String,
                     cmd: Command,
                     success: Boolean,
                 ) {
+                    note(relay, "${if (success) "->" else "-> (not sent)"} $cmdStr")
                     if (success) sent.getOrPut(relay.url) { ConcurrentLinkedQueue() }.add(cmd)
                 }
             },
@@ -104,6 +130,15 @@ internal class Nip46SignerTestNet(
 
     /** Every command the client sent [relay] so far, in order; failed sends are left out. */
     fun sentTo(relay: NormalizedRelayUrl): List<Command> = sent[relay]?.toList().orEmpty()
+
+    /**
+     * [block]'s result, failing with everything that crossed the wire when it takes over [timeoutMs]: these
+     * messages are ephemeral, so a timeout alone never says which of them was lost, or where.
+     */
+    suspend fun <T : Any> withinOrWireLog(
+        timeoutMs: Long,
+        block: suspend () -> T,
+    ): T = withTimeoutOrNull(timeoutMs) { block() } ?: fail("Nothing after $timeoutMs ms. The wire:\n" + wire.joinToString("\n"))
 
     /**
      * Waits until the client has sent [relay] a REQ for events p-tagging [pubKey], as a
