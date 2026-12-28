@@ -24,6 +24,9 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.model.PinnedRumor
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotMediaPolicyServers
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotMentionTags
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomAuth
 import com.vitorpamplona.amethyst.commons.service.upload.MediaMetadataReader
 import com.vitorpamplona.amethyst.commons.service.upload.upload
@@ -54,8 +57,12 @@ object MarmotMediaCommands {
         |  marmot media policy GID                    print the group's media policy
         |  marmot media set-policy GID URL[,URL…]     commit a policy naming these blob stores,
         |                                              in upload/fetch fallback order
+        |  marmot media enable GID                    commit a policy naming your own Blossom servers
+        |                                              (kind 10063, else the app's defaults)
         |  marmot media send GID FILE [--caption TXT] encrypt, upload, and post the kind:9
-        |    [--server URL] [--mime TYPE]              (--server overrides the policy's first endpoint)
+        |    [--server URL] [--mime TYPE]              (--server overrides the policy's first endpoint);
+        |    [--keep-metadata]                         a photo's EXIF (location, camera) is stripped unless
+        |                                              you pass --keep-metadata
         |  marmot media get GID EVENT_ID --out PATH   fetch, decrypt and verify an attachment
         |    [--index N]                               (the Nth of a message's attachments, from 0)
         """.trimMargin()
@@ -67,10 +74,11 @@ object MarmotMediaCommands {
         route(
             "media",
             tail,
-            "media <policy|set-policy|send|get> …",
+            "media <policy|set-policy|enable|send|get> …",
             mapOf(
                 "policy" to { rest -> policy(dataDir, rest) },
                 "set-policy" to { rest -> setPolicy(dataDir, rest) },
+                "enable" to { rest -> enable(dataDir, rest) },
                 "send" to { rest -> send(dataDir, rest) },
                 "get" to { rest -> get(dataDir, rest) },
             ),
@@ -124,11 +132,38 @@ object MarmotMediaCommands {
                 return Output.error("bad_args", e.message ?: "invalid media policy")
             }
 
+        return commitPolicy(dataDir, given[0]) { policy }
+    }
+
+    /** `media enable <gid>`: the policy the app's "enable media" button commits, from the account's own server list. */
+    private suspend fun enable(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "media enable <gid>")
+        args.rejectUnknown()
+        return commitPolicy(dataDir, given[0]) { ctx -> accountPolicy(ctx) }
+    }
+
+    /** The policy naming the account's Blossom servers, or null when it has none a policy can name. */
+    internal suspend fun accountPolicy(ctx: Context): EncryptedMediaPolicyV2? {
+        val own = MarmotMediaPolicyServers.of(ctx.accountBlossomServers())
+        return own.ifEmpty { ctx.account().marmot.marmotMediaPolicyServers() }.takeIf { it.isNotEmpty() }?.let { EncryptedMediaPolicyV2.forBlossom(it) }
+    }
+
+    private suspend fun commitPolicy(
+        dataDir: DataDir,
+        group: String,
+        policyOf: suspend (Context) -> EncryptedMediaPolicyV2?,
+    ): Int {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(given[0])
+            val gid = ctx.resolveGroupId(group)
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
+            if (!ctx.marmot.isGroupAdmin(gid)) return Output.error("not_admin", "only a group admin may set the media policy of $gid")
+            val policy = policyOf(ctx) ?: return Output.error("no_endpoint", "you have no Blossom server a policy can name; publish a server list or use media set-policy")
 
             val commit = ctx.marmot.setEncryptedMediaPolicy(gid, policy)
             val targets = ctx.marmotGroupRelays(gid).ifEmpty { ctx.outboxRelays() }
@@ -157,6 +192,7 @@ object MarmotMediaCommands {
         val serverFlag = BlossomArgs.server(args)
         val caption = args.flag("caption") ?: ""
         val mime = args.flag("mime")
+        val keepMetadata = args.bool("keep-metadata")
         args.rejectUnknown()
 
         val file = File(path)
@@ -181,10 +217,14 @@ object MarmotMediaCommands {
                     )
             val store = BlobStoreEndpointV2(EncryptedMediaPolicyV2.INITIAL_LOCATOR_KIND, endpoint)
 
+            // What is sent is the file without its metadata, as the app's uploader sends it: a photo's
+            // EXIF says where it was taken, and every member would read it.
+            val clean = MediaUploads.cleanBytes(file, keepMetadata, mime)
+            val bytes = clean.bytes
             // `m` has to be byte-for-byte canonical: it feeds both the key
             // derivation and the AEAD associated data, so "image/JPEG" and
             // "image/jpeg" would be different keys for the same file.
-            val rawMediaType = mime ?: guessMediaType(file.name)
+            val rawMediaType = mime ?: clean.mimeType
             // A media type that will not canonicalize is refused rather than
             // guessed at: `m` is inside both the key derivation and the AEAD
             // associated data, so a sender and a receiver that canonicalized it
@@ -194,7 +234,6 @@ object MarmotMediaCommands {
                     ?: return Output.error("bad_args", "'$rawMediaType' is not a usable media type")
             // The message is pinned to the epoch whose key encrypted the file, so a commit that
             // lands during the upload refuses the send instead of delivering an unreadable file.
-            val bytes = file.readBytes()
             // The size and preview a receiver lays the attachment out with before it has fetched
             // and decrypted it, as the app's uploader sends them. Read from the plaintext, so they
             // describe what the receiver will see.
@@ -244,21 +283,22 @@ object MarmotMediaCommands {
                     thumbhash = meta?.thumbhash,
                 )
 
-            val bundle =
+            // The caption goes through the composer's tagger, so whoever it mentions gets a `p`.
+            val tagged = MarmotSendSupport.tag(ctx, caption)
+            val rumor = MarmotMentionTags.added(ctx.marmot.buildMediaRumor(reference, tagged.message))
+            val sent =
                 try {
-                    ctx.marmot.buildMediaMessage(resolved, reference, caption, sourceEpoch = pinned.epoch)
+                    MarmotSendSupport.deliver(ctx, resolved, PinnedRumor(rumor, pinned.epoch))
                 } catch (e: MarmotEpochMovedException) {
                     return Output.error("epoch_moved", e.message ?: "the group moved to a new epoch during the upload; send it again")
                 }
-            val targets = ctx.marmotGroupRelays(resolved).ifEmpty { ctx.outboxRelays() }
-            val ack = ctx.publish(bundle.outbound.signedEvent, targets)
-            RawEventSupport.publishGuard(ack, bundle.outbound.signedEvent.id)?.let { return it }
+            RawEventSupport.publishGuard(sent.ack, sent.outbound.signedEvent.id)?.let { return it }
 
             Output.emit(
                 mapOf(
                     "group_id" to resolved,
-                    "inner_event_id" to bundle.innerEvent.id,
-                    "outer_event_id" to bundle.outbound.signedEvent.id,
+                    "inner_event_id" to sent.rumor.id,
+                    "outer_event_id" to sent.outbound.signedEvent.id,
                     "locator" to uploadedUrl,
                     "ciphertext_sha256" to ciphertextHash,
                     "plaintext_sha256" to encrypted.plaintextSha256.toHexKey(),
@@ -266,7 +306,8 @@ object MarmotMediaCommands {
                     "filename" to file.name,
                     "dim" to dim,
                     "thumbhash" to meta?.thumbhash,
-                ) + RawEventSupport.ackFields(ack),
+                    "metadata_stripped" to !keepMetadata,
+                ) + RawEventSupport.ackFields(sent.ack),
             )
             return 0
         }
@@ -359,19 +400,4 @@ object MarmotMediaCommands {
             return 0
         }
     }
-
-    /** Extension-based guess, only as a default for `--mime`. */
-    private fun guessMediaType(name: String): String =
-        when (name.substringAfterLast('.', "").lowercase()) {
-            "jpg", "jpeg" -> "image/jpeg"
-            "png" -> "image/png"
-            "gif" -> "image/gif"
-            "webp" -> "image/webp"
-            "mp4" -> "video/mp4"
-            "webm" -> "video/webm"
-            "mp3" -> "audio/mpeg"
-            "pdf" -> "application/pdf"
-            "txt" -> "text/plain"
-            else -> "application/octet-stream"
-        }
 }

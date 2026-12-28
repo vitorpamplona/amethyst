@@ -50,6 +50,7 @@ import com.vitorpamplona.amethyst.commons.tor.TorRelaySettings
 import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
 import com.vitorpamplona.amethyst.commons.tor.TorType
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.NoticeToastMsg
+import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.CommentPostViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModelHost
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -81,6 +82,7 @@ import com.vitorpamplona.quartz.nip57Zaps.PrivateZapEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.seals.SealEvent
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
+import com.vitorpamplona.quartz.nip73ExternalIds.topics.HashtagId
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.NostrSignerWithClientTag
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.PersistentMap
@@ -413,6 +415,29 @@ class ShortNotePostSignerFailureTest {
             missing.addReply(parent)
             assertTrue(missing.isKnownOnlyPrivately(), "only a private note cites it")
             assertTrue(parent.isKnownOnlyPrivately())
+        }
+
+    @Test
+    fun anAnonymousCommentsDraftReopensAnonymous() =
+        runTest {
+            val comment = CommentPostViewModel().also { it.init(accountViewModel) }
+            comment.newPostFor(HashtagId("whistle"))
+            comment.message.setTextAndPlaceCursorAtEnd("nobody must know")
+            comment.turnOnAnonymous()
+            comment.sendDraftSync()
+            val draft = accountViewModel.account.getOrCreateDraftNote(comment.draftTag.current)
+            withContext(Dispatchers.Default) {
+                withTimeout(10_000) { while (draft.event !is DraftWrapEvent) delay(50) }
+            }
+
+            val reopened = CommentPostViewModel().also { it.init(accountViewModel) }
+            reopened.editFromDraft(draft)
+            withContext(Dispatchers.Default) {
+                withTimeout(10_000) { while (reopened.message.text.isEmpty()) delay(50) }
+            }
+
+            assertEquals("nobody must know", reopened.message.text.toString())
+            assertTrue(reopened.wantsAnonymousPost, "it would have been posted under the account's key")
         }
 
     /** A friend's private root note addressed to us, as Amethyst sends it, unwrapped into the cache. */

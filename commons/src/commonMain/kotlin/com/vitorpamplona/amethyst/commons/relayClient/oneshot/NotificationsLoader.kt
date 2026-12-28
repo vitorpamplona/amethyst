@@ -23,6 +23,8 @@ package com.vitorpamplona.amethyst.commons.relayClient.oneshot
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationItem
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationKinds
 import com.vitorpamplona.amethyst.commons.service.zaps.ZapReceiptCheck
+import com.vitorpamplona.quartz.experimental.nipsOnNostr.NipTextEvent
+import com.vitorpamplona.quartz.experimental.zapPolls.ZapPollEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
@@ -32,13 +34,45 @@ import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
+import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip28PublicChat.message.ChannelMessageEvent
+import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
+import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
+import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
+import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
+import com.vitorpamplona.quartz.nip34Git.reply.GitReplyEvent
+import com.vitorpamplona.quartz.nip34Git.review.GitReviewEvent
+import com.vitorpamplona.quartz.nip34Git.status.GitStatusAppliedEvent
+import com.vitorpamplona.quartz.nip34Git.status.GitStatusClosedEvent
+import com.vitorpamplona.quartz.nip34Git.status.GitStatusDraftEvent
+import com.vitorpamplona.quartz.nip34Git.status.GitStatusOpenEvent
+import com.vitorpamplona.quartz.nip52Calendar.appt.day.CalendarDateSlotEvent
+import com.vitorpamplona.quartz.nip52Calendar.appt.time.CalendarTimeSlotEvent
+import com.vitorpamplona.quartz.nip52Calendar.rsvp.CalendarRSVPEvent
+import com.vitorpamplona.quartz.nip53LiveActivities.chat.LiveActivitiesChatMessageEvent
+import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEvent
+import com.vitorpamplona.quartz.nip54Wiki.WikiArticleEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlEndpointResolver
+import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
+import com.vitorpamplona.quartz.nip64Chess.challenge.accept.LiveChessGameAcceptEvent
+import com.vitorpamplona.quartz.nip64Chess.move.LiveChessMoveEvent
+import com.vitorpamplona.quartz.nip68Picture.PictureEvent
+import com.vitorpamplona.quartz.nip71Video.AddressableNormalVideoEvent
+import com.vitorpamplona.quartz.nip71Video.AddressableShortVideoEvent
+import com.vitorpamplona.quartz.nip71Video.VideoNormalEvent
+import com.vitorpamplona.quartz.nip71Video.VideoShortEvent
+import com.vitorpamplona.quartz.nip84Highlights.HighlightEvent
+import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
+import com.vitorpamplona.quartz.nipA0VoiceMessages.VoiceEvent
+import com.vitorpamplona.quartz.nipA0VoiceMessages.VoiceReplyEvent
+import com.vitorpamplona.quartz.nipA4PublicMessages.PublicMessageEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * One page of public notifications for an account over a [OneShotRelayAccess]: the
@@ -47,14 +81,55 @@ import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
  * [NotificationItem.classify]. DMs are out: they need the signer to read.
  */
 object NotificationsLoader {
-    /** Every type [NotificationItem.classify] produces for public kinds. */
+    /** Every type [NotificationItem.classify] produces for public kinds: what is read unless asked otherwise. */
     val TYPES = setOf("mention", "reply", "reaction", "repost", "zap")
+
+    /**
+     * The rest of what the app's Notifications tab shows when it tags the user, by type: the kinds
+     * [NotificationItem.classify] makes nothing of.
+     */
+    @Suppress("DEPRECATION")
+    val ACTIVITY_KINDS: Map<String, List<Int>> =
+        mapOf(
+            "highlight" to listOf(HighlightEvent.KIND),
+            "badge" to listOf(BadgeAwardEvent.KIND),
+            "article" to listOf(LongFormContentEvent.KIND, WikiArticleEvent.KIND, NipTextEvent.KIND),
+            "picture" to listOf(PictureEvent.KIND),
+            "video" to listOf(VideoNormalEvent.KIND, VideoShortEvent.KIND, AddressableNormalVideoEvent.KIND, AddressableShortVideoEvent.KIND),
+            "voice" to listOf(VoiceEvent.KIND, VoiceReplyEvent.KIND),
+            "message" to listOf(PublicMessageEvent.KIND),
+            "poll" to listOf(PollEvent.KIND, ZapPollEvent.KIND),
+            "live" to listOf(LiveActivitiesEvent.KIND, LiveActivitiesChatMessageEvent.KIND),
+            "calendar" to listOf(CalendarTimeSlotEvent.KIND, CalendarDateSlotEvent.KIND, CalendarRSVPEvent.KIND),
+            "chess" to listOf(LiveChessGameAcceptEvent.KIND, LiveChessMoveEvent.KIND),
+            "git" to
+                listOf(
+                    GitIssueEvent.KIND,
+                    GitPatchEvent.KIND,
+                    GitPullRequestEvent.KIND,
+                    GitPullRequestUpdateEvent.KIND,
+                    GitReplyEvent.KIND,
+                    GitStatusOpenEvent.KIND,
+                    GitStatusAppliedEvent.KIND,
+                    GitStatusClosedEvent.KIND,
+                    GitStatusDraftEvent.KIND,
+                    GitReviewEvent.KIND,
+                ),
+        )
+
+    /** Every type [load] takes. */
+    val ALL_TYPES: Set<String> = TYPES + ACTIVITY_KINDS.keys
+
+    private val ACTIVITY_TYPES: Map<Int, String> = ACTIVITY_KINDS.flatMap { (type, kinds) -> kinds.map { it to type } }.toMap()
+
+    private fun itemOf(event: Event): NotificationItem? = NotificationItem.classify(event) ?: ACTIVITY_TYPES[event.kind]?.let { NotificationItem.Activity(event, event.createdAt, it) }
 
     /**
      * The newest [limit] notifications for [me] of [types], from the store plus
      * [relays] (normally [me]'s inbox, where others reach them, and outbox). Reactions and reposts count only when
      * their target is [me]'s own note; targets missing from the store are fetched by id
-     * from [outboxRelays], where [me]'s notes live.
+     * from [outboxRelays], where [me]'s notes live. What [hides] says is left out: the mute and
+     * block lists, as the app's Notifications tab applies them.
      */
     suspend fun load(
         access: OneShotRelayAccess,
@@ -67,6 +142,7 @@ object NotificationsLoader {
         types: Set<String> = TYPES,
         timeoutMs: Long = 8_000,
         receiptCheck: (suspend (ZapReceiptEvent) -> ZapReceiptCheck.Verdict)? = null,
+        hides: suspend (NotificationItem) -> Boolean = { false },
     ): List<NotificationItem> {
         val kinds = kindsFor(types)
         if (kinds.isEmpty()) return emptyList()
@@ -82,10 +158,11 @@ object NotificationsLoader {
             events
                 .asSequence()
                 .filter { NotificationKinds.tagsAnEventForUser(it, me) { id -> id in authoredByMe } }
-                .mapNotNull(NotificationItem::classify)
+                .mapNotNull(::itemOf)
                 .filter { it.type in types }
                 .sortedByDescending { it.timestamp }
                 .toList()
+                .filterNot { hides(it) }
         if (receiptCheck == null) return items.take(limit)
 
         // NIP-57 Appendix F, as LocalCache judges every receipt: a forged one is dropped, one
@@ -123,6 +200,8 @@ object NotificationsLoader {
         timeoutMs: Long = 8_000,
     ): suspend (ZapReceiptEvent) -> ZapReceiptCheck.Verdict {
         val lnurls = HashMap<HexKey, String?>()
+        // Receipts are judged several at once: one profile is still looked up once.
+        val lookup = Mutex()
 
         suspend fun storedLnurl(pubKey: HexKey): String? =
             (access.query(Filter(authors = listOf(pubKey), kinds = listOf(MetadataEvent.KIND), limit = 1)).firstOrNull() as? MetadataEvent)
@@ -133,15 +212,17 @@ object NotificationsLoader {
             val recipient = receipt.zappedAuthor().firstOrNull()
             val lnurl =
                 recipient?.let { pubKey ->
-                    if (pubKey !in lnurls) {
-                        // A profile missing from the store is looked up once, like the app's cache would hold it.
-                        lnurls[pubKey] = storedLnurl(pubKey) ?: run {
-                            val filter = Filter(authors = listOf(pubKey), kinds = listOf(MetadataEvent.KIND), limit = 1)
-                            access.fetch(access.indexRelays() + access.bootstrapRelays(), filter, timeoutMs)
-                            storedLnurl(pubKey)
+                    lookup.withLock {
+                        if (pubKey !in lnurls) {
+                            // A profile missing from the store is looked up once, like the app's cache would hold it.
+                            lnurls[pubKey] = storedLnurl(pubKey) ?: run {
+                                val filter = Filter(authors = listOf(pubKey), kinds = listOf(MetadataEvent.KIND), limit = 1)
+                                access.fetch(access.indexRelays() + access.bootstrapRelays(), filter, timeoutMs)
+                                storedLnurl(pubKey)
+                            }
                         }
+                        lnurls[pubKey]
                     }
-                    lnurls[pubKey]
                 }
             ZapReceiptCheck.verify(receipt, lnurl, resolver)
         }
@@ -151,7 +232,9 @@ object NotificationsLoader {
      * The public subscription kinds that can classify as one of [types], so a narrowed request
      * spends its limit on those kinds instead of on what will be dropped.
      */
-    fun kindsFor(types: Set<String>): List<Int> = NotificationKinds.PUBLIC_SUBSCRIPTION_KINDS.filter { kind -> TYPES_BY_KIND[kind].orEmpty().any { it in types } }
+    fun kindsFor(types: Set<String>): List<Int> =
+        NotificationKinds.PUBLIC_SUBSCRIPTION_KINDS.filter { kind -> TYPES_BY_KIND[kind].orEmpty().any { it in types } } +
+            types.flatMap { ACTIVITY_KINDS[it].orEmpty() }
 
     /** What [NotificationItem.classify] can make of each public kind. */
     private val TYPES_BY_KIND: Map<Int, Set<String>> =

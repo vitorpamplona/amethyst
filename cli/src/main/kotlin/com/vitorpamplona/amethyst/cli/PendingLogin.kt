@@ -67,13 +67,21 @@ data class PendingLogin(
             if (!file.delete() && file.exists()) Log.w("PendingLogin") { "could not delete $file" }
         }
 
+        /** Deletes the client [key] of a login that did not end well, unless the account already signs with it (`--replace`). */
+        fun dropKey(
+            dataDir: DataDir,
+            key: IdentitySecret,
+        ) {
+            if (dataDir.loadIdentityFileOrNull()?.secret != key) dataDir.deleteSecret(key)
+        }
+
         /** Deletes the key of [pending], a login that is over, unless it is [keep], the key of the one that replaced it. */
         fun deleteKey(
             dataDir: DataDir,
             pending: PendingLogin,
             keep: IdentitySecret,
         ) {
-            if (pending.secret != keep) dataDir.deleteClientKey(pending.secret)
+            if (pending.secret != keep) dropKey(dataDir, pending.secret)
         }
 
         /** Undoes a login that asked nobody anything: its [key] goes, and the [earlier] pending login is back. */
@@ -82,7 +90,7 @@ data class PendingLogin(
             key: IdentitySecret,
             earlier: PendingLogin?,
         ) {
-            if (earlier?.secret != key) dataDir.deleteClientKey(key)
+            if (earlier?.secret != key) dropKey(dataDir, key)
             if (earlier == null) clear(dataDir) else save(dataDir, earlier)
         }
 
@@ -92,7 +100,7 @@ data class PendingLogin(
             keep: IdentitySecret? = null,
         ): Boolean {
             val pending = load(dataDir)
-            pending?.secret?.takeIf { it != keep }?.let(dataDir::deleteClientKey)
+            pending?.secret?.takeIf { it != keep }?.let { dropKey(dataDir, it) }
             clear(dataDir)
             return pending != null
         }

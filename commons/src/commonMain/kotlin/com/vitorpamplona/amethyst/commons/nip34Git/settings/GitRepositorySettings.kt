@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.nip34Git.settings
 
 import com.vitorpamplona.amethyst.commons.nip34Git.create.NewGitRepository
+import com.vitorpamplona.amethyst.commons.nip34Git.repository.GitPublicUrls
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -100,7 +101,7 @@ object GitRepositorySettings {
 
     /**
      * [previous] with the form's fields replaced. [maintainers] are the others; the owner keeps
-     * the place in the tag they had.
+     * the place in the tag they had. A login in a clone or web URL is left out ([GitPublicUrls]).
      */
     fun edit(
         previous: GitRepositoryEvent,
@@ -115,8 +116,8 @@ object GitRepositorySettings {
     ) = GitRepositoryEvent.build(
         name = name.trim(),
         description = description.trim().ifBlank { null },
-        webUrls = splitEntries(webUrls),
-        cloneUrls = splitEntries(cloneUrls),
+        webUrls = splitEntries(webUrls).map(GitPublicUrls::withoutCredentials).distinct(),
+        cloneUrls = splitEntries(cloneUrls).map(GitPublicUrls::withoutCredentials).distinct(),
         relays = parseRelays(relays, ArrayList()),
         // The form lists the others; the owner stays first when the announcement listed them (ngit does).
         maintainers =
@@ -151,7 +152,7 @@ object GitRepositorySettings {
         val makePrivate: Boolean = false,
     )
 
-    /** [previous] with [changes] made and everything they don't mention kept, for a caller that has no form. */
+    /** [previous] with [changes] made and everything they don't mention kept, for a caller that has no form. A login in a URL is left out ([GitPublicUrls]). */
     fun edit(
         previous: GitRepositoryEvent,
         changes: Changes,
@@ -169,8 +170,8 @@ object GitRepositorySettings {
             .build(
                 name = changes.name?.trim() ?: previous.name().orEmpty(),
                 description = (changes.description?.trim() ?: previous.description())?.ifBlank { null },
-                webUrls = changes.webUrls?.distinct() ?: previous.webs(),
-                cloneUrls = (clones + changes.addGraspServers.mapNotNull { GraspServer.cloneUrl(it, npub, previous.dTag()) }).distinct(),
+                webUrls = (changes.webUrls ?: previous.webs()).map(GitPublicUrls::withoutCredentials).distinct(),
+                cloneUrls = (clones + changes.addGraspServers.mapNotNull { GraspServer.cloneUrl(it, npub, previous.dTag()) }).map(GitPublicUrls::withoutCredentials).distinct(),
                 relays = relays.distinctBy { RelayUrlNormalizer.normalizeOrNull(it) ?: it },
                 maintainers = changes.maintainers?.let { given -> owner + given.distinct().filter { it != previous.pubKey } } ?: previous.maintainers(),
                 hashtags = changes.topics?.let(NewGitRepository::topics) ?: previous.hashtags().filter { it != GitRepositoryEvent.PERSONAL_FORK },

@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
@@ -83,20 +84,27 @@ object ReplyActions {
     /**
      * Builds and signs the reply [options] describe ([replyOptions] plus extras) over [cache].
      * [emojiTags] resolves the text's `:shortcode:`s, as the composer resolves them against its packs.
-     * Refuses private rumors (empty signature): a public reply would e-tag a private id onto
-     * public relays.
+     * Refuses private rumors (empty signature) unless the reply is private too: a public one would
+     * e-tag a private id onto public relays.
      */
     suspend fun reply(
         options: NotePostOptions,
         signer: NostrSigner,
         cache: EventCache,
         emojiTags: (String) -> List<EmojiUrlTag> = { emptyList() },
-    ): Event {
+    ): Event = signer.signTemplate(replyTemplate(options, signer, cache, emojiTags))
+
+    /** What [reply] signs. */
+    suspend fun replyTemplate(
+        options: NotePostOptions,
+        signer: NostrSigner,
+        cache: EventCache,
+        emojiTags: (String) -> List<EmojiUrlTag> = { emptyList() },
+    ): EventTemplate<out Event> {
         check(signer.isWriteable()) { "Cannot reply: signer is not writeable" }
         val parent = checkNotNull(options.replyingTo?.event) { "Cannot reply: the parent event is not loaded" }
-        check(parent.sig.isNotEmpty()) { "Cannot publicly reply to a private rumor" }
-        val template = checkNotNull(NotePostBuilder(cache, emojiTags = emojiTags).build(options)) { "Cannot reply to ${parent.id}" }
-        return signer.signTemplate(template)
+        check(parent.sig.isNotEmpty() || options.privateNote) { "Cannot publicly reply to a private rumor" }
+        return checkNotNull(NotePostBuilder(cache, emojiTags = emojiTags).build(options)) { "Cannot reply to ${parent.id}" }
     }
 
     /** [reply] to [parent] with [message] and nothing else asked for. */

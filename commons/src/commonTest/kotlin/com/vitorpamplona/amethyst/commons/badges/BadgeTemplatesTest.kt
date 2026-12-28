@@ -21,8 +21,10 @@
 package com.vitorpamplona.amethyst.commons.badges
 
 import com.vitorpamplona.amethyst.commons.badges.actions.BadgeTemplates
+import com.vitorpamplona.amethyst.commons.badges.actions.ProfileBadges
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
+import com.vitorpamplona.quartz.nip58Badges.accepted.AcceptedBadgeSetEvent
 import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
 import com.vitorpamplona.quartz.nip58Badges.definition.BadgeDefinitionEvent
 import com.vitorpamplona.quartz.nip58Badges.profile.ProfileBadgesEvent
@@ -58,19 +60,70 @@ class BadgeTemplatesTest {
 
     @Test
     fun acceptingAddsThePairOnceAndDatesItAfterTheOldList() {
-        val accepted = BadgeTemplates.accept(emptyList(), award, definition, latestCreatedAt = 5_000, now = 100)!!
+        val accepted = BadgeTemplates.accept(emptyArray(), award, definition, latestCreatedAt = 5_000, now = 100)!!
         assertEquals(5_001, accepted.createdAt)
         assertEquals(listOf("30009:$issuer:bravery"), accepted.tags.filter { it[0] == "a" }.map { it[1] })
         assertEquals(listOf(award.id), accepted.tags.filter { it[0] == "e" }.map { it[1] })
 
-        val signedList = ProfileBadgesEvent("f".repeat(64), me, 5_001, accepted.tags, "", "0".repeat(128))
-        val current = signedList.acceptedBadges()
+        val current = accepted.tags
         assertNull(BadgeTemplates.accept(current, award, definition, 5_001), "already accepted")
 
         val removed = BadgeTemplates.unaccept(current, award.id, latestCreatedAt = 5_001, now = 100)!!
         assertEquals(5_002, removed.createdAt)
         assertTrue(removed.tags.none { it[0] == "e" })
-        assertNull(BadgeTemplates.unaccept(emptyList(), award.id, 0))
+        assertNull(BadgeTemplates.unaccept(emptyArray(), award.id, 0))
+    }
+
+    @Test
+    fun anEditKeepsWhatItDoesNotName() {
+        val current =
+            BadgeDefinitionEvent(
+                "d".repeat(64),
+                issuer,
+                5_000,
+                arrayOf(arrayOf("d", "bravery"), arrayOf("name", "Bravery"), arrayOf("image", "https://i.example/a.png", "10x20"), arrayOf("description", "Old"), arrayOf("client", "x")),
+                "",
+                "0".repeat(128),
+            )
+        val edited = BadgeTemplates.edit(current, name = "Courage", description = "", now = 100)
+        assertEquals(5_001, edited.createdAt)
+        assertEquals(
+            setOf(listOf("d", "bravery"), listOf("name", "Courage"), listOf("image", "https://i.example/a.png", "10x20"), listOf("client", "x")),
+            edited.tags.map { it.toList() }.toSet(),
+        )
+        // The old size is not the new picture's.
+        assertEquals(
+            listOf("image", "https://i.example/b.png"),
+            BadgeTemplates
+                .edit(current, imageUrl = "https://i.example/b.png")
+                .tags
+                .first { it[0] == "image" }
+                .toList(),
+        )
+    }
+
+    @Test
+    fun onlyTheLegacyProfileSetCountsAsWorn() {
+        val pair = arrayOf(arrayOf("a", "30009:$issuer:bravery"), arrayOf("e", award.id))
+        val collection = AcceptedBadgeSetEvent("b".repeat(64), me, 9, arrayOf(arrayOf("d", "my-collection")) + pair, "", "0".repeat(128))
+        val legacy = AcceptedBadgeSetEvent("b".repeat(64), me, 9, arrayOf(arrayOf("d", "profile_badges")) + pair, "", "0".repeat(128))
+        assertEquals(emptyList(), ProfileBadges.accepted(null, collection))
+        assertEquals(setOf(award.id), ProfileBadges.acceptedAwardIds(null, legacy))
+        // An empty profile event is an answer: the old set is not worn any more.
+        assertEquals(emptyList(), ProfileBadges.accepted(ProfileBadgesEvent("f".repeat(64), me, 10, emptyArray(), "", "0".repeat(128)), legacy))
+    }
+
+    @Test
+    fun acceptedAwardsComeFirstThenTheNewest() {
+        fun award(
+            id: String,
+            at: Long,
+            to: String = me,
+        ) = BadgeAwardEvent(id.repeat(64), issuer, at, arrayOf(arrayOf("a", "30009:$issuer:bravery"), arrayOf("p", to)), "", "0".repeat(128))
+        val old = award("1", 1)
+        val mid = award("2", 2)
+        val new = award("3", 3)
+        assertEquals(listOf(old, new, mid), ProfileBadges.received(listOf(mid, old, award("4", 9, issuer), new), me, setOf(old.id)))
     }
 
     @Test
@@ -78,5 +131,21 @@ class BadgeTemplatesTest {
         val a = RelayUrlNormalizer.normalizeOrNull("wss://a.example")!!
         val b = RelayUrlNormalizer.normalizeOrNull("wss://b.example")!!
         assertEquals(setOf(a, b), BadgeTemplates.awardRelays(setOf(a), listOf(b, a)))
+    }
+
+    @Test
+    fun aListEditKeepsAnAwardListedWithoutItsBadgeAndTheUnknownTags() {
+        val loose = "9".repeat(64)
+        val current = arrayOf(arrayOf("x-other", "1"), arrayOf("e", loose), arrayOf("a", "30009:$issuer:set"), arrayOf("a", "30009:$issuer:bravery"), arrayOf("e", award.id))
+        assertNull(BadgeTemplates.accept(current, award, definition, 1))
+
+        val removed = BadgeTemplates.unaccept(current, award.id, 1)!!
+        assertEquals(listOf("x-other", "e", "a"), removed.tags.map { it[0] })
+        assertEquals("30009:$issuer:set", removed.tags.last()[1])
+        assertEquals(current.size - 1, BadgeTemplates.unaccept(current, loose, 1)!!.tags.size)
+
+        // Listed without its badge: accepting it again gives it one.
+        val paired = BadgeTemplates.accept(arrayOf(arrayOf("e", award.id)), award, definition, 1)!!
+        assertEquals(listOf("a", "e"), paired.tags.map { it[0] })
     }
 }

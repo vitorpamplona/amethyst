@@ -958,7 +958,7 @@
     <string name="media_compression_quality_medium">Vidēja</string>
     <string name="media_compression_quality_high">Augsta</string>
     <string name="media_compression_quality_uncompressed">Nesaspiests</string>
-    <string name="metadata_strip_failed_body">Šis faila formāts neatbalsta metadatu noņemšanu. Privāta informācija, piemēram, atrašanās vieta un ierīces informācija, var tikt iekļauta. Tomēr augšupielādēt?</string>
+    <string name="metadata_strip_failed_body">Privāta informācija, piemēram, atrašanās vieta un ierīces informācija, var tikt iekļauta. Tomēr augšupielādēt?</string>
     <string name="metadata_strip_failed_upload">Tomēr augšupielādēt</string>
     <string name="edit_draft">Rediģēt melnrakstu</string>
     <string name="login_with_qr_code">Pieteikties ar QR kodu</string>
@@ -5435,6 +5435,10 @@
     <string name="nip46_signer_rotate_confirm_title">Vai izveidot jaunu adresi?</string>
     <string name="nip46_signer_rotate_confirm_message">Tiks izveidota jauna bunker adrese un atvienotas visas pašlaik savienotās lietotnes. Ikviens, kam ir vecā adrese, arī surogātpasta sūtītājs, vairs nevarēs jūs sasniegt. Savas lietotnes savienojiet no jauna, noskenējot jauno kodu.</string>
     <string name="nip46_signer_rotate_confirm_button">Izveidot</string>
+    <string name="nip46_signer_new_secret">Jauns savienošanas noslēpums</string>
+    <string name="nip46_signer_new_secret_confirm_title">Vai izveidot jaunu savienošanas noslēpumu?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Šeit redzamā saite un kods mainīsies. Savienotās lietotnes paliks savienotas. Vecās saites kopija, ko vēl nav izmantojusi neviena lietotne, vairs nedarbosies, un aizmirsta lietotne ar to nevarēs atgriezties. Lai atvienotu visas lietotnes, izmantojiet “%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Izveidots jauns savienošanas noslēpums</string>
     <string name="nip46_signer_cancel">Atcelt</string>
     <string name="nip46_signer_connect_label">Savienot lietotni</string>
     <string name="nip46_signer_connect_hint">Ielīmējiet nostrconnect:// saiti</string>

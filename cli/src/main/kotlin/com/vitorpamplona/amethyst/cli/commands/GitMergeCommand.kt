@@ -69,7 +69,7 @@ object GitMergeCommand {
             if (item !is GitPullRequestEvent && item !is GitPatchEvent) return@use Output.error("bad_args", "$ref is not a pull request or patch")
             // A series merges from its first patch (a revision, from the original it revises).
             if (item is GitPatchEvent && !item.isSeriesRoot()) return@use Output.error("bad_args", "$ref is not the first patch of a series: pass the series' root")
-            val locator = GitSupport.locatorOf(ctx, item, args) ?: return@use Output.error("not_found", "$ref names no repository")
+            val locator = GitSupport.locatorOf(ctx, item, args, itemRef.hints) ?: return@use Output.error("not_found", "$ref names no repository")
             val repoAddress = locator.address
 
             // What threads onto the item: revisions, cover notes and renames (and a series' patches).

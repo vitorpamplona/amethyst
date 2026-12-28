@@ -1026,6 +1026,10 @@
     <string name="nip46_signer_rotate_confirm_title">Generera en ny adress?</string>
     <string name="nip46_signer_rotate_confirm_message">Detta skapar en ny bunkeradress och kopplar bort alla appar som är anslutna just nu. Alla som har den gamla adressen — inklusive en spammare — kan inte längre nå dig. Återanslut dina egna appar genom att skanna den nya koden.</string>
     <string name="nip46_signer_rotate_confirm_button">Generera</string>
+    <string name="nip46_signer_new_secret">Ny parkopplingshemlighet</string>
+    <string name="nip46_signer_new_secret_confirm_title">Generera en ny parkopplingshemlighet?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Länken och koden som visas här ändras. Anslutna appar förblir anslutna. En kopia av den gamla länken som ingen app har använt än slutar fungera, och en app som du har glömt kan inte komma tillbaka med den. Använd ”%1$s” för att i stället koppla bort alla appar.</string>
+    <string name="nip46_signer_new_secret_done">Genererade en ny parkopplingshemlighet</string>
     <string name="nip46_signer_cancel">Avbryt</string>
     <string name="nip46_signer_connect_label">Anslut en app</string>
     <string name="nip46_signer_connect_hint">Klistra in en nostrconnect://-länk</string>
@@ -1998,7 +2002,7 @@
     <string name="video_compression_hdr_message">Komprimerad HDR-video ser platt ut. Välj Okomprimerad för att behålla originalfärgerna.</string>
     <string name="video_compression_not_smaller_title">Originalvideon behölls</string>
     <string name="video_compression_not_smaller_message">Komprimeringen gjorde inte videon mindre, så originalet laddas upp med metadata borttagen. Den är redan kompakt för sin storlek.</string>
-    <string name="metadata_strip_failed_body">Detta filformat stöder inte borttagning av metadata. Privat information som plats och enhetsinformation kan ingå. Ladda upp ändå?</string>
+    <string name="metadata_strip_failed_body">Privat information som plats och enhetsinformation kan ingå. Ladda upp ändå?</string>
     <string name="metadata_strip_failed_upload">Ladda upp ändå</string>
     <string name="edit_draft">Redigera utkast</string>
     <string name="login_with_qr_code">Logga in med QR-kod</string>

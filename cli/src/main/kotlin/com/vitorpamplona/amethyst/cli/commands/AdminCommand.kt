@@ -55,7 +55,7 @@ object AdminCommand {
         |  admin RELAY[,RELAY…] METHOD [args]         one or more relays, comma-separated
         |    [--dry-run]                              print the request and stop: no signature, no
         |                                             connection, and no account unless USER is a name
-        |  USER is an npub, nprofile, hex, NIP-05 or alias; ID is hex, note or nevent
+        |  USER is an npub, nprofile, hex, NIP-05 or alias; EVENT is hex, note or nevent
         |  admin RELAY supported-methods              list the methods the relay implements
         |  admin RELAY ban-pubkey USER [--reason R]   ban a pubkey
         |  admin RELAY unban-pubkey USER [--reason R] lift a pubkey ban
@@ -63,11 +63,11 @@ object AdminCommand {
         |  admin RELAY allow-pubkey USER [--reason R] allow-list a pubkey
         |  admin RELAY unallow-pubkey USER [--reason R] remove a pubkey from the allow-list
         |  admin RELAY list-allowed-pubkeys           list allowed pubkeys
-        |  admin RELAY ban-event ID [--reason R]      ban an event id (drops it from the allow-list)
-        |  admin RELAY unban-event ID [--reason R]    lift an event ban (does not allow-list it)
+        |  admin RELAY ban-event EVENT [--reason R]      ban an event id (drops it from the allow-list)
+        |  admin RELAY unban-event EVENT [--reason R]    lift an event ban (does not allow-list it)
         |  admin RELAY list-banned-events             list banned events
-        |  admin RELAY allow-event ID [--reason R]    allow-list an event id (lifts any ban)
-        |  admin RELAY unallow-event ID [--reason R]  remove an event id from the allow-list
+        |  admin RELAY allow-event EVENT [--reason R]    allow-list an event id (lifts any ban)
+        |  admin RELAY unallow-event EVENT [--reason R]  remove an event id from the allow-list
         |  admin RELAY list-allowed-events            list allow-listed events
         |  admin RELAY list-needing-moderation        list events flagged for moderation
         |  admin RELAY create-role ROLE [--label L] [--description D] [--color HUE] [--order N]
@@ -80,7 +80,7 @@ object AdminCommand {
         |  admin RELAY assign-role USER ROLE          give a pubkey a role
         |  admin RELAY unassign-role USER ROLE        take a role from a pubkey
         |  admin RELAY list-claims                    list NIP-43 invite codes the relay accepts
-        |  admin RELAY create-claim CODE              create a NIP-43 invite code
+        |  admin RELAY create-claim [CODE]            create a NIP-43 invite code (a random one without CODE)
         |  admin RELAY delete-claim CODE              revoke a NIP-43 invite code
         |  admin RELAY change-name NAME               set the relay's name
         |  admin RELAY change-description TEXT        set the relay's description
@@ -114,17 +114,19 @@ object AdminCommand {
         val relays = relays(args.positionalOrNull(0) ?: throw BadArgs("usage: admin RELAY METHOD [args]"))
         val dryRun = args.bool("dry-run")
         val call = AdminMethods.read(args, from = 1)
-        val request = call.request(UserArgs.resolve(call.users) { Context.openOrAnonymous(dataDir) })
+        val pubkeys = UserArgs.resolve(call.users) { Context.openOrAnonymous(dataDir) }
+        val request = call.request(pubkeys)
+        val target = call.target(pubkeys)
         if (dryRun) {
             val body = CliJson.parse(JsonMapper.toJson(request))
-            relays.forEach { Output.emit(result(it, call) + mapOf("dry_run" to true, "request" to body)) }
+            relays.forEach { Output.emit(result(it, call) + target + mapOf("dry_run" to true, "request" to body)) }
             return 0
         }
 
         val answers = Context.open(dataDir).use { ctx -> ask(ctx, relays, request) }
         var failed = 0
         relays.zip(answers).forEachIndexed { index, (relay, answer) ->
-            val code = Output.forInput(index.takeIf { relays.size > 1 }) { report(relay, call, answer, several = relays.size > 1) }
+            val code = Output.forInput(index.takeIf { relays.size > 1 }) { report(relay, call, target, answer, several = relays.size > 1) }
             if (code != 0) failed++
         }
         return if (failed > 0) 1 else 0
@@ -159,6 +161,7 @@ object AdminCommand {
     private fun report(
         relay: NormalizedRelayUrl,
         call: AdminMethods.Call,
+        target: Map<String, String>,
         answer: Nip86Response,
         several: Boolean,
     ): Int {
@@ -167,7 +170,7 @@ object AdminCommand {
         if (error != null) {
             return Output.error("relay_error", error, mapOf("relay" to relay.url.takeIf { several }, "result" to answer.result))
         }
-        Output.emit(result(relay, call) + mapOf("result" to answer.result) + (if (call.warning == null) emptyMap() else mapOf("warning" to call.warning)))
+        Output.emit(result(relay, call) + mapOf("result" to answer.result) + target + (if (call.warning == null) emptyMap() else mapOf("warning" to call.warning)))
         return 0
     }
 }

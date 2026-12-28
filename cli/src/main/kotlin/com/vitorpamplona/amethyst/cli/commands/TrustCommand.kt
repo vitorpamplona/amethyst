@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.commands.trust.TrustCheck
 import com.vitorpamplona.amethyst.cli.commands.trust.TrustCopy
+import com.vitorpamplona.amethyst.cli.commands.trust.TrustProvider
 import com.vitorpamplona.amethyst.cli.commands.trust.TrustSetup
 import com.vitorpamplona.amethyst.cli.commands.trust.TrustStatus
 import com.vitorpamplona.amethyst.cli.commands.trust.TrustSync
@@ -39,9 +40,11 @@ import com.vitorpamplona.amethyst.cli.commands.trust.TrustSync
  *    notifications and collapsed replies.
  *  - `setup brainstorm [--private]` — Brainstorm's guided sign-up, then the kind 10040.
  *  - `copy USER [--private]` — use USER's kind 10040 rows: the network as USER sees it.
+ *  - `provider set KEY --relay URL` — any other provider, in place of the current one.
+ *  - `remove --yes` — no provider: Web of Trust off.
  */
 object TrustCommand {
-    const val USAGE = "trust <sync|status|check|setup|copy>"
+    const val USAGE = "trust <sync|status|check|setup|copy|provider|remove>"
 
     suspend fun dispatch(
         dataDir: DataDir,
@@ -57,6 +60,8 @@ object TrustCommand {
                 "check" to { rest -> TrustCheck.run(dataDir, rest) },
                 "setup" to { rest -> TrustSetup.run(dataDir, rest) },
                 "copy" to { rest -> TrustCopy.run(dataDir, rest) },
+                "provider" to { rest -> route("trust provider", rest, "trust provider set KEY --relay URL", mapOf("set" to { set -> TrustProvider.set(dataDir, set) })) },
+                "remove" to { rest -> TrustProvider.remove(dataDir, rest) },
             ),
         )
 }

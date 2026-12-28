@@ -115,4 +115,20 @@ class NestTemplatesTest {
         assertEquals(":party:", custom.content)
         assertNotNull(custom.tags.firstOrNull { it[0] == "emoji" })
     }
+
+    @Test
+    fun anEditKeepsForeignTagsAndIsAlwaysNewer() {
+        val room = signedRoom(arrayOf("color", "gradient", "#fff"))
+        val template = NestTemplates.edit(room, NestTemplates.roomOf(room).copy(name = "New"), StatusTag.STATUS.LIVE)
+        assertTrue(template.createdAt > room.createdAt)
+        assertTrue(template.tags.any { it.toList() == listOf("color", "gradient", "#fff") })
+        assertEquals("New", template.tags.single { it[0] == "title" }[1])
+        assertEquals(listOf(host, speaker), template.tags.filter { it[0] == "p" }.map { it[1] })
+    }
+
+    @Test
+    fun leavingTakesTheHandDownAndLeavesTheStage() {
+        val template = NestTemplates.leave(signedRoom())
+        for (tag in listOf("hand", "publishing", "onstage")) assertEquals("0", template.tags.single { it[0] == tag }[1], tag)
+    }
 }

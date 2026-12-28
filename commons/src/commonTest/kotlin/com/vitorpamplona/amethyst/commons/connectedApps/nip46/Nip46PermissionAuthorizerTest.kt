@@ -157,6 +157,8 @@ class Nip46PermissionAuthorizerTest {
     fun aClientThatNeverPairedIsRefusedWithoutAPrompt() =
         runTest {
             val ledger = ledger()
+            // A grant with no trust level (a stale record) pairs nobody either.
+            ledger.setOpDecision(coordinate, NostrSignerOp.SignKind(TextNoteEvent.KIND), NostrOpDecision.ALLOW)
             var prompts = 0
             val authorizer =
                 Nip46PermissionAuthorizer(
@@ -273,6 +275,35 @@ class Nip46PermissionAuthorizerTest {
             ledger.setOpDecision(coordinate, NostrSignerOp.DecryptFrom(alice), NostrOpDecision.ALLOW)
 
             assertFalse(authorizer.authorize(client, BunkerRequestNip44Decrypt("1", alice, "ct")), "an explicit broad DENY is final")
+        }
+
+    @Test
+    fun aPerCounterpartyDecryptDenyHoldsWhateverTheBroadGrantSays() =
+        runTest {
+            val ledger = ledger()
+            ledger.setPolicy(coordinate, AppSignerPolicy.FULL_TRUST)
+            var gated = false
+            val authorizer =
+                Nip46PermissionAuthorizer(
+                    ledger,
+                    signerPubKey = signer,
+                    validateSecret = { _, _ -> true },
+                    opConsent = { _, _, _, _ -> SignerOpGrant.AllowOnce },
+                    runGate = { _, _ -> if (gated) true else null },
+                )
+            ledger.setOpDecision(coordinate, NostrSignerOp.DecryptFrom(alice), NostrOpDecision.DENY)
+
+            for (policy in AppSignerPolicy.entries) {
+                ledger.setPolicy(coordinate, policy)
+                for (every in listOf(false, true)) {
+                    gated = every
+                    assertFalse(authorizer.authorize(client, BunkerRequestNip44Decrypt("1", alice, "ct")), "$policy gated=$every")
+                    assertTrue(authorizer.authorize(client, BunkerRequestNip44Decrypt("2", bob, "ct")), "$policy gated=$every")
+                }
+            }
+
+            ledger.setTimedOpDecision(coordinate, NostrSignerOp.DecryptFrom(alice), NostrOpDecision.DENY, expiresAt = 1L)
+            assertTrue(authorizer.authorize(client, BunkerRequestNip44Decrypt("3", alice, "ct")), "an expired deny is gone")
         }
 
     @Test
@@ -438,6 +469,9 @@ class Nip46PermissionAuthorizerTest {
             assertEquals(null, ledger.store.loadOpDecision(coordinate, op), "session grant is not persisted")
 
             authorizer.forget(client)
+            assertFalse(authorizer.authorize(client, signRequest(TextNoteEvent.KIND)), "a forgotten client is a stranger")
+            assertEquals(1, prompts, "and a stranger raises no prompt")
+
             ledger.setPolicy(coordinate, AppSignerPolicy.PARANOID)
             assertTrue(authorizer.authorize(client, signRequest(TextNoteEvent.KIND)))
             assertEquals(2, prompts, "forgetting clears the session grant, so it prompts again once it is paired again")
@@ -785,5 +819,29 @@ class Nip46PermissionAuthorizerTest {
             gate = null
             ledger.setOpDecision(coordinate, NostrSignerOp.SignKind(1), NostrOpDecision.DENY)
             assertFalse(authorizer.authorize(client, signRequest(1)), "and so does a standing denial")
+        }
+
+    @Test
+    fun aLevelForTheRunHoldsAClientTrustedForIt() =
+        runTest {
+            val ledger = ledger()
+            var level = AppSignerPolicy.PARANOID
+            val authorizer =
+                Nip46PermissionAuthorizer(
+                    ledger,
+                    signerPubKey = signer,
+                    validateSecret = { who, _ -> who == client },
+                    trustedThisRun = { it == client },
+                    levelThisRun = { level },
+                )
+            assertFalse(authorizer.authorize(client, signRequest(TextNoteEvent.KIND)))
+            level = AppSignerPolicy.REASONABLE
+            assertTrue(authorizer.authorize(client, signRequest(TextNoteEvent.KIND)))
+            assertFalse(authorizer.authorize(client, BunkerRequestNip44Decrypt("2", signer, "ct")))
+            level = AppSignerPolicy.FULL_TRUST
+            assertTrue(authorizer.authorize(client, BunkerRequestNip44Decrypt("3", signer, "ct")))
+
+            ledger.setPolicy(coordinate, AppSignerPolicy.PARANOID)
+            assertFalse(authorizer.authorize(client, signRequest(TextNoteEvent.KIND)), "its own record comes before the run's level")
         }
 }

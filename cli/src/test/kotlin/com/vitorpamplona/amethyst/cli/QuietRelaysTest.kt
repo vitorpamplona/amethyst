@@ -20,27 +20,90 @@
  */
 package com.vitorpamplona.amethyst.cli
 
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.FetchAllResult
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TestTimeSource
+import kotlin.test.assertFalse
 
+/**
+ * What one run remembers about relays that let it wait for nothing. It may only shorten a wait:
+ * a relay that said nothing is never reported as having answered, and gets a full wait again.
+ */
 class QuietRelaysTest {
-    private val live = "wss://live.example.com".normalizeRelayUrl()
-    private val dead = "wss://dead.example.com".normalizeRelayUrl()
+    private val live = RelayUrlNormalizer.normalize("wss://live.example.com")
+    private val silent = RelayUrlNormalizer.normalize("wss://silent.example.com")
+    private val dead = RelayUrlNormalizer.normalize("wss://dead.example.com")
+    private val all = setOf(live, silent, dead)
+
+    private var now = 0L
+    private val quiet = QuietRelays { now }
+
+    private fun result(
+        done: Map<NormalizedRelayUrl, String>,
+        stalled: Set<NormalizedRelayUrl> = emptySet(),
+    ) = FetchAllResult(emptyList(), done, stalled)
+
+    private fun learnOnce() = quiet.learn(result(mapOf(live to "eose", dead to "cannot:refused"), setOf(silent)), 8_000)
 
     @Test
-    fun aRelayThatDidNotAnswerRestsAndIsThenAskedAgain() {
-        val clock = TestTimeSource()
-        val quiet = QuietRelays(clock)
-        quiet.note(setOf(live, dead), quiet = setOf(dead))
-        assertEquals(setOf(dead), quiet.resting(setOf(live, dead)))
-        clock += 61.seconds
-        assertEquals(emptySet(), quiet.resting(setOf(live, dead)))
+    fun quietRelaysAreAskedApartAfterAFullWait() {
+        assertEquals(all, quiet.split(all, 8_000).full)
+        learnOnce()
+        val split = quiet.split(all, 8_000)
+        assertEquals(setOf(live), split.full)
+        assertEquals(setOf(silent), split.silent)
+        assertEquals(setOf(dead), split.unreachable)
+    }
 
-        quiet.note(setOf(dead), quiet = setOf(dead))
-        quiet.note(setOf(dead), quiet = emptySet())
-        assertEquals(emptySet(), quiet.resting(setOf(dead)), "an answer ends the rest")
+    @Test
+    fun anAnswerClearsARelay() {
+        learnOnce()
+        quiet.afterShortWait(result(mapOf(silent to "eose", dead to "closed:no")))
+        assertEquals(all, quiet.split(all, 8_000).full)
+    }
+
+    @Test
+    fun aShortWaitNeitherAnswersForARelayNorKeepsItQuietForLonger() {
+        learnOnce()
+        now = 50_000
+        val after = quiet.afterShortWait(result(emptyMap(), setOf(silent, dead)))
+        assertFalse(after.anyRelayServed)
+        assertEquals(setOf(silent), after.stalled)
+        assertEquals(mapOf(dead to "cannot:refused"), after.doneReasons)
+        now = QuietRelays.FORGET_MS
+        assertEquals(all, quiet.split(all, 8_000).full, "a full wait again, a minute after the last one")
+    }
+
+    @Test
+    fun aMuchLongerWaitIsGivenInFull() {
+        learnOnce()
+        assertEquals(setOf(live, silent), quiet.split(all, 30_000).full)
+    }
+
+    @Test
+    fun theOnlyRelaysOfARequestGetASecondFullWait() {
+        learnOnce()
+        assertEquals(setOf(silent), quiet.split(setOf(silent), 8_000).full)
+        quiet.missed(silent, 8_000)
+        assertEquals(setOf(silent), quiet.split(setOf(silent), 8_000).silent)
+    }
+
+    @Test
+    fun aPublishTeachesTheSame() {
+        quiet.learn(
+            mapOf(
+                live to PublishResult(false, "blocked: no"),
+                silent to PublishResult(false, PublishResult.NO_RESPONSE),
+                dead to PublishResult(false, PublishResult.CANNOT_CONNECT_PREFIX + "refused"),
+            ),
+            15_000,
+        )
+        val split = quiet.split(all, 15_000)
+        assertEquals(setOf(live), split.full)
+        assertEquals(setOf(silent), split.silent)
+        assertEquals(setOf(dead), split.unreachable)
     }
 }

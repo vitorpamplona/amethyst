@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.service.upload
 
+import com.vitorpamplona.amethyst.commons.service.uploads.metadata.TiffOrientation
 import java.awt.geom.AffineTransform
 import java.awt.image.BufferedImage
 import java.io.File
@@ -31,7 +32,7 @@ import java.io.RandomAccessFile
  * the EXIF must apply the turn to the pixels, and a metadata strip must keep the tag.
  */
 object ExifOrientation {
-    const val NORMAL = 1
+    const val NORMAL = TiffOrientation.NORMAL
 
     /** The JPEG's or WebP's orientation, 1 to 8, or [NORMAL] when it has none or is neither. */
     fun read(file: File): Int =
@@ -88,7 +89,7 @@ object ExifOrientation {
             webpOrientation(b)
         } else {
             JpegSegments.leadingSegments(b).firstNotNullOfOrNull { segment ->
-                if (JpegSegments.isExif(b, segment)) orientationInTiff(b, JpegSegments.tiffStart(segment), segment.end) else null
+                if (JpegSegments.isExif(b, segment)) TiffOrientation.read(b, JpegSegments.tiffStart(segment), segment.end) else null
             }
         }
 
@@ -109,7 +110,7 @@ object ExifOrientation {
             val end = minOf(start.toLong() + size, b.size.toLong()).toInt()
             if (fourCc(b, at) == "EXIF") {
                 val tiff = if (end - start >= 6 && fourCc(b, start) == "Exif" && b[start + 4] == 0.toByte() && b[start + 5] == 0.toByte()) start + 6 else start
-                return orientationInTiff(b, tiff, end)
+                return TiffOrientation.read(b, tiff, end)
             }
             // Chunks are padded to an even size.
             val next = start.toLong() + size + (size and 1)
@@ -123,48 +124,6 @@ object ExifOrientation {
         b: ByteArray,
         at: Int,
     ): String = String(b, at, 4, Charsets.ISO_8859_1)
-
-    /** The Orientation tag of IFD0 in the TIFF structure at [start] until [end]. */
-    private fun orientationInTiff(
-        b: ByteArray,
-        start: Int,
-        end: Int,
-    ): Int? {
-        if (end - start < 8) return null
-        val littleEndian =
-            when {
-                b[start] == 'I'.code.toByte() && b[start + 1] == 'I'.code.toByte() -> true
-                b[start] == 'M'.code.toByte() && b[start + 1] == 'M'.code.toByte() -> false
-                else -> return null
-            }
-
-        fun u16(at: Int): Int {
-            val a = b[at].toInt() and 0xFF
-            val c = b[at + 1].toInt() and 0xFF
-            return if (littleEndian) a or (c shl 8) else (a shl 8) or c
-        }
-
-        fun u32(at: Int): Long = if (littleEndian) u16(at).toLong() or (u16(at + 2).toLong() shl 16) else (u16(at).toLong() shl 16) or u16(at + 2).toLong()
-
-        if (u16(start + 2) != 42) return null
-        val ifdOffset = u32(start + 4)
-        if (ifdOffset > end - start - 2) return null
-        val ifd = start + ifdOffset.toInt()
-
-        val entries = u16(ifd)
-        for (k in 0 until entries) {
-            val entry = ifd + 2 + 12 * k
-            if (entry + 12 > end) return null
-            if (u16(entry) == ORIENTATION_TAG) {
-                // A SHORT holding one value, stored in the entry itself.
-                return if (u16(entry + 2) == TYPE_SHORT && u32(entry + 4) >= 1) u16(entry + 8) else null
-            }
-        }
-        return null
-    }
-
-    private const val ORIENTATION_TAG = 0x0112
-    private const val TYPE_SHORT = 3
 
     /** Orientations 5 to 8 turn the picture a quarter: displayed width is the stored height. */
     fun swapsAxes(orientation: Int): Boolean = orientation in 5..8

@@ -44,6 +44,7 @@ object GroupMembershipCommands {
             // commit; removing one leaf would keep it a member through the rest.
             val leafIndices = ctx.marmot.leafIndicesOf(gid, target)
             if (leafIndices.isEmpty()) return Output.error("target_not_member", "$target is not a member of group $gid")
+            if (!ctx.marmot.isGroupAdmin(gid)) return Output.error("not_admin", "only a group admin may remove a member of $gid")
 
             val outbound = ctx.marmot.removeAccount(nostrGroupId = gid, account = target)
             val targets = ctx.marmotGroupRelays(gid).ifEmpty { ctx.outboxRelays() }
@@ -82,6 +83,8 @@ object GroupMembershipCommands {
             // The account's other devices leave too: the decline goes out while this one is a member.
             ctx.marmotDevices?.beforeLeave(gid)
             val departure = ctx.marmot.leave(gid, targets.toList())
+            // Its pin, mute and archive end with it: a later invite to the same chat starts afresh.
+            ctx.marmotChatSettings.forget(gid)
             val ack = departure.selfRemove?.let { ctx.publish(it.signedEvent, targets) }
             Output.emit(
                 mapOf(

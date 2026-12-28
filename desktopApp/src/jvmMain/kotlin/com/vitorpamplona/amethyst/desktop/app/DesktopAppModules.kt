@@ -108,6 +108,7 @@ import com.vitorpamplona.amethyst.commons.service.http.DualHttpClientManagerForR
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.http.OnionLocationCache
 import com.vitorpamplona.amethyst.commons.service.http.RoleBasedHttpClientBuilder
+import com.vitorpamplona.amethyst.commons.service.http.SendOnceMintTransport
 import com.vitorpamplona.amethyst.commons.service.lnurl.OkHttpLnurlTransport
 import com.vitorpamplona.amethyst.commons.service.namecoin.NamecoinServices
 import com.vitorpamplona.amethyst.commons.service.pow.PoWJobStore
@@ -159,7 +160,6 @@ import com.vitorpamplona.quartz.nip05DnsIdentifiers.OkHttpNip05Fetcher
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip19Bech32.toNsec
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerClientMetadata
-import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServersEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OkHttpEsploraTransport
 import com.vitorpamplona.quartz.utils.Log
@@ -442,7 +442,7 @@ class DesktopAppModules(
             // A desktop has no location provider yet: location chats and "around me" ask for a geohash.
             override fun geolocation() = noLocation
 
-            override val cashuMintTransport = OkHttpMintTransport(roleBasedHttpClientBuilder::okHttpClientForMoney)
+            override val cashuMintTransport = SendOnceMintTransport(roleBasedHttpClientBuilder::okHttpClientForMoney)
 
             // NIP-55 signer apps are Android's: an account that used one is read-only here.
             override fun externalSigner(

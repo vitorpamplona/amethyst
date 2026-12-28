@@ -31,8 +31,8 @@ import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 /**
  * `amy git pr REPO` (kind:1618) and `amy git pr-update PR` (kind:1619) —
  * branch-based NIP-34 contributions that reference a pushed tip by clone URL +
- * commit id instead of inlining a patch. Both forms (`--commit/--clone` here,
- * `--source/--branch` in [GitProposeCommands]) run the app's [GitProposals]: on a
+ * commit id instead of inlining a patch. Every form (`--commit/--clone` here,
+ * `--source/--branch` in [GitProposeCommands], `--local` in [GitLocalCommands]) runs the app's [GitProposals]: on a
  * repository with GRASP servers the commits are pushed there before the event goes out.
  */
 object GitPrCommands {
@@ -42,6 +42,8 @@ object GitPrCommands {
     ): Int {
         // --source: push the branch's commits to the GRASP servers first, as the app and ngit do.
         if (rest.any { it == "--source" || it.startsWith("--source=") }) return GitProposeCommands.open(dataDir, rest)
+        // --local: the commits exist only in a checkout on this computer.
+        if ("--local" in rest) return GitLocalCommands.open(dataDir, rest)
         val args = Args(rest)
         val repoArg = GitRepoArg.of(args, rest = 1, strict = true)
         val currentCommit = args.flag("commit") ?: return Output.error("bad_args", "git pr requires --commit <tip-commit-id>")
@@ -50,6 +52,7 @@ object GitPrCommands {
         val subject = args.flag("subject")
         val branchName = args.flag("branch-name")
         val mergeBase = args.flag("merge-base")
+        val into = args.flag("into")
         val labels = args.listFlag("label")
         val eucOverride = args.flag("earliest-commit")
         val text = TextArg.of(repoArg.textOrNull(0), args.flag("file"), "file")
@@ -74,6 +77,7 @@ object GitPrCommands {
                         description = description,
                         labels = labels,
                         branchName = branchName,
+                        targetBranch = into,
                         knownMergeBase = mergeBase,
                         earliestUniqueCommitFallback = eucOverride,
                     )
@@ -90,6 +94,7 @@ object GitPrCommands {
         rest: Array<String>,
     ): Int {
         if (rest.any { it == "--source" || it.startsWith("--source=") }) return GitProposeCommands.update(dataDir, rest)
+        if ("--local" in rest) return GitLocalCommands.update(dataDir, rest)
         val args = Args(rest)
         val prRef = GitItemRef.of(args, args.positional(0, "pull-request-id"))
         val currentCommit = args.flag("commit") ?: return Output.error("bad_args", "git pr-update requires --commit <new-tip-commit-id>")
@@ -105,7 +110,7 @@ object GitPrCommands {
                 prRef.fetch(ctx, args) as? GitPullRequestEvent
                     ?: return@use Output.error("not_found", "no pull request (kind 1618) found for ${prRef.text}")
             val locator =
-                GitSupport.locatorOf(ctx, parent, args)
+                GitSupport.locatorOf(ctx, parent, args, prRef.hints)
                     ?: return@use Output.error("bad_args", "pull request ${prRef.text} carries no repository address")
             val (target, proposals) = GitProposeCommands.targetOf(ctx, locator, args)
             val euc = parent.earliestUniqueCommit() ?: eucOverride

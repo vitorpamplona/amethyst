@@ -26,14 +26,17 @@ import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.InputReader
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.forEachPrepared
+import com.vitorpamplona.amethyst.commons.devtools.EventInspectResult
+import com.vitorpamplona.amethyst.commons.devtools.EventInspection
+import com.vitorpamplona.amethyst.commons.devtools.EventInspector
+import com.vitorpamplona.amethyst.commons.devtools.EventSource
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.EventHasher
 import com.vitorpamplona.quartz.nip01Core.crypto.EventHasherSerializer
-import com.vitorpamplona.quartz.nip01Core.crypto.verifyId
-import com.vitorpamplona.quartz.nip01Core.crypto.verifySignature
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.Rumor
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.LogLevel
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 
@@ -61,6 +64,9 @@ object VerifyCommand {
         |                                id, pubkey or sig are bad_args). A wrong id comes with
         |                                the expected_id, and under --verbose with the text it is
         |                                the hash of (`serialized`).
+        |                                Also takes a relay frame (["EVENT",…]) or an nembed;
+        |                                `issues` lists bad_signature, id_mismatch,
+        |                                created_in_future, unknown_kind.
         |         [--strict]            exit 1 when any is invalid, and print only those
         |         [--pass]              print the valid events as they came, one per line, and leave
         |                                the others out with a warning; with --strict they are errors
@@ -73,10 +79,12 @@ object VerifyCommand {
         val args = Args(rest)
         val strict = args.bool("strict")
         val pass = args.bool("pass")
-        val inputs = InputReader.jsonValues(args, "event JSON")
+        // An nembed is no JSON, so it is opened before the arguments are read as that.
+        val embeds = args.positional.mapNotNull(::openEmbed).toMap()
+        val inputs = InputReader.jsonValues(args.positional.map { embeds[it] ?: it }, "event JSON")
         args.rejectUnknown()
         if (Output.mode == Output.Mode.JSONL && !pass) throw BadArgs("--jsonl prints events, which verify does with --pass; use --json for the results")
-        return forEachPrepared(inputs, ::check) { checked ->
+        return forEachPrepared(inputs, { check(it, embedded = it in embeds.values) }) { checked ->
             when {
                 pass -> pass(checked, strict)
                 else -> report(checked, strict)
@@ -86,11 +94,19 @@ object VerifyCommand {
 
     private class Checked(
         val json: String,
-        val event: Event,
-        val idOk: Boolean,
-        val signatureOk: Boolean,
+        val inspection: EventInspection,
     ) {
-        val valid get() = idOk && signatureOk
+        val event get() = inspection.event
+        val idOk get() = inspection.idValid
+        val signatureOk get() = inspection.signatureValid
+        val valid get() = inspection.isValid
+    }
+
+    /** The JSON of the event that [argument] holds, by the argument; null when it is no nembed. */
+    private fun openEmbed(argument: String): Pair<String, String>? {
+        if (!argument.trim().removePrefix("nostr:").startsWith("nembed1", ignoreCase = true)) return null
+        val opened = EventInspector.inspect(argument) as? EventInspectResult.Parsed ?: throw BadArgs("could not read the nembed")
+        return argument to opened.inspection.event.toJson()
     }
 
     /** What the input is missing to be a signed event, named; [expectedId] is what its id would be. */
@@ -99,8 +115,19 @@ object VerifyCommand {
         val expectedId: String?,
     ) : IllegalArgumentException("not a signed event: it has no ${missing.joinToString(" and no ")}")
 
-    private fun check(json: String): Result<Checked> {
-        val fields = CliJson.parseOrNull(json) as? JsonObject ?: return Result.failure(BadArgs("not a JSON object"))
+    private fun check(
+        json: String,
+        embedded: Boolean,
+    ): Result<Checked> {
+        val element = CliJson.parseOrNull(json)
+        if (element is JsonArray) {
+            return when (val result = EventInspector.inspect(json)) {
+                is EventInspectResult.Parsed -> Result.success(Checked(result.inspection.event.toJson(), result.inspection))
+                is EventInspectResult.Unparseable -> Result.failure(BadArgs("could not parse event JSON: ${result.message}"))
+                EventInspectResult.Empty -> Result.failure(BadArgs("no event JSON"))
+            }
+        }
+        val fields = element as? JsonObject ?: return Result.failure(BadArgs("not a JSON object"))
         val missing = listOf("id", "pubkey", "sig").filter { fields[it] == null || fields[it] is JsonNull }
         if (missing.isNotEmpty()) return Result.failure(NotSigned(missing, expectedId(json)))
         val event =
@@ -109,17 +136,8 @@ object VerifyCommand {
             } catch (e: Exception) {
                 return Result.failure(BadArgs("could not parse event JSON: ${e.message}"))
             }
-        return Result.success(Checked(json, event, idOk = event.verifyId(), signatureOk = signatureOk(event)))
+        return Result.success(Checked(json, EventInspector.inspect(event, if (embedded) EventSource.NEMBED else EventSource.JSON)))
     }
-
-    /** About half of all 32-byte values are not a public key; libsecp256k1 throws on those instead of refusing the signature. */
-    private fun signatureOk(event: Event): Boolean =
-        try {
-            event.verifySignature()
-        } catch (e: Exception) {
-            Log.d("VerifyCommand", "could not check the signature of ${event.id}", e)
-            false
-        }
 
     private fun expectedId(json: String): String? {
         val partial = runCatching { Rumor.fromJson(json) }.getOrNull() ?: return null
@@ -160,9 +178,19 @@ object VerifyCommand {
                 "id" to event.id,
                 "id_ok" to checked.idOk,
                 "signature_ok" to checked.signatureOk,
+                "kind" to event.kind,
+                "kind_name" to checked.inspection.kindName,
+                "kind_nip" to checked.inspection.kindNip,
+                "source" to
+                    checked.inspection.source.name
+                        .lowercase(),
+                "issues" to checked.inspection.issues.map { it.name.lowercase() },
+                "nevent" to checked.inspection.codes.nevent,
+                "naddr" to checked.inspection.codes.naddr,
+                "npub" to checked.inspection.codes.npub,
             )
         if (checked.idOk) return result
-        val why = mapOf("expected_id" to EventHasher.hashId(event.pubKey, event.createdAt, event.kind, event.tags, event.content))
+        val why = mapOf("expected_id" to checked.inspection.computedId)
         if (Log.minLevel != LogLevel.DEBUG) return result + why
         return result + why + ("serialized" to EventHasherSerializer.fastMakeJsonForId(event.pubKey, event.createdAt, event.kind, event.tags, event.content).decodeToString())
     }

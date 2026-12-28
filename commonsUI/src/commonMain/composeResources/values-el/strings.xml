@@ -939,7 +939,7 @@
     <string name="media_compression_quality_medium">Μέτρια</string>
     <string name="media_compression_quality_high">Υψηλή</string>
     <string name="media_compression_quality_uncompressed">Ασυμπίεστα</string>
-    <string name="metadata_strip_failed_body">Αυτή η μορφή αρχείου δεν υποστηρίζει αφαίρεση μεταδεδομένων. Ιδιωτικές πληροφορίες, όπως τοποθεσία και στοιχεία συσκευής, ενδέχεται να συμπεριλαμβάνονται. Ανέβασμα ούτως ή άλλως;</string>
+    <string name="metadata_strip_failed_body">Ιδιωτικές πληροφορίες, όπως τοποθεσία και στοιχεία συσκευής, ενδέχεται να συμπεριλαμβάνονται. Ανέβασμα ούτως ή άλλως;</string>
     <string name="metadata_strip_failed_upload">Ανέβασμα ούτως ή άλλως</string>
     <string name="edit_draft">Επεξεργασία πρόχειρου</string>
     <string name="login_with_qr_code">Σύνδεση με κωδικό QR</string>
@@ -5220,6 +5220,10 @@
     <string name="nip46_signer_rotate_confirm_title">Δημιουργία νέας διεύθυνσης;</string>
     <string name="nip46_signer_rotate_confirm_message">Δημιουργείται μια νέα διεύθυνση bunker και αποσυνδέεται κάθε εφαρμογή που είναι συνδεδεμένη τώρα. Όποιος έχει την παλιά διεύθυνση — ακόμη και ένας spammer — δεν θα μπορεί πλέον να σας βρει. Συνδέστε ξανά τις δικές σας εφαρμογές σαρώνοντας τον νέο κωδικό.</string>
     <string name="nip46_signer_rotate_confirm_button">Δημιουργία</string>
+    <string name="nip46_signer_new_secret">Νέο μυστικό σύζευξης</string>
+    <string name="nip46_signer_new_secret_confirm_title">Δημιουργία νέου μυστικού σύζευξης;</string>
+    <string name="nip46_signer_new_secret_confirm_message">Ο σύνδεσμος και ο κωδικός που εμφανίζονται εδώ αλλάζουν. Οι συνδεδεμένες εφαρμογές παραμένουν συνδεδεμένες. Ένα αντίγραφο του παλιού συνδέσμου που δεν έχει χρησιμοποιήσει ακόμη καμία εφαρμογή παύει να λειτουργεί και μια εφαρμογή που ξεχάσατε δεν μπορεί να επιστρέψει με αυτό. Για να αποσυνδέσετε όλες τις εφαρμογές, χρησιμοποιήστε το «%1$s».</string>
+    <string name="nip46_signer_new_secret_done">Δημιουργήθηκε νέο μυστικό σύζευξης</string>
     <string name="nip46_signer_cancel">Ακύρωση</string>
     <string name="nip46_signer_connect_label">Σύνδεση εφαρμογής</string>
     <string name="nip46_signer_connect_hint">Επικολλήστε έναν σύνδεσμο nostrconnect://</string>

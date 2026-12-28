@@ -938,7 +938,7 @@
     <string name="media_compression_quality_medium">Media</string>
     <string name="media_compression_quality_high">Alta</string>
     <string name="media_compression_quality_uncompressed">Sin comprimir</string>
-    <string name="metadata_strip_failed_body">Este formato de archivo no admite la eliminación de metadatos. Puede que se incluya información privada como la ubicación y los datos del dispositivo. ¿Subir de todas formas?</string>
+    <string name="metadata_strip_failed_body">Puede que se incluya información privada como la ubicación y los datos del dispositivo. ¿Subir de todas formas?</string>
     <string name="metadata_strip_failed_upload">Subir de todas formas</string>
     <string name="edit_draft">Editar borrador</string>
     <string name="login_with_qr_code">Iniciar sesión con código QR</string>
@@ -3641,6 +3641,10 @@
     <string name="nip46_signer_rotate_confirm_title">¿Generar una nueva dirección?</string>
     <string name="nip46_signer_rotate_confirm_message">Esto crea una nueva dirección bunker y desconecta todas las apps conectadas en este momento. Quien tenga la dirección anterior, incluido un spammer, ya no podrá contactarte. Vuelve a conectar tus apps escaneando el nuevo código.</string>
     <string name="nip46_signer_rotate_confirm_button">Generar</string>
+    <string name="nip46_signer_new_secret">Nuevo secreto de vinculación</string>
+    <string name="nip46_signer_new_secret_confirm_title">¿Generar un nuevo secreto de vinculación?</string>
+    <string name="nip46_signer_new_secret_confirm_message">El enlace y el código que se muestran aquí cambian. Las apps conectadas siguen conectadas. Una copia del enlace anterior que ninguna app haya usado todavía deja de funcionar, y una app que olvidaste no puede volver con ella. Para desconectar todas las apps, usa “%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Se generó un nuevo secreto de vinculación</string>
     <string name="nip46_signer_cancel">Cancelar</string>
     <string name="nip46_signer_connect_label">Conectar una app</string>
     <string name="nip46_signer_connect_hint">Pega un enlace nostrconnect://</string>

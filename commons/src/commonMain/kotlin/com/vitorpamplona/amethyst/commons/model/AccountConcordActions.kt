@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model
 
 import com.vitorpamplona.amethyst.commons.actions.ConcordActions
+import com.vitorpamplona.amethyst.commons.actions.ConcordAdmins
 import com.vitorpamplona.amethyst.commons.actions.ConcordChannelPins
 import com.vitorpamplona.amethyst.commons.actions.ConcordLocalEdit
 import com.vitorpamplona.amethyst.commons.actions.ConcordModeration
@@ -32,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.actions.ConcordPinning
 import com.vitorpamplona.amethyst.commons.actions.ConcordPrivateChannels
 import com.vitorpamplona.amethyst.commons.actions.ConcordReceive
 import com.vitorpamplona.amethyst.commons.actions.ConcordSubscriptionPlanner
+import com.vitorpamplona.amethyst.commons.actions.ReservedChannelKey
 import com.vitorpamplona.amethyst.commons.actions.toRumor
 import com.vitorpamplona.amethyst.commons.defaults.DefaultDmIndexerRelays
 import com.vitorpamplona.amethyst.commons.model.ConcordInviteResult
@@ -171,9 +173,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-
-/** Name of the default Concord community Admin role minted by "Make admin". */
-private const val CONCORD_ADMIN_ROLE = "Admin"
 
 /** How long a join waits for the new community's session before handing it the wraps it fetched. */
 private const val SESSION_WAIT_MS = 10_000L
@@ -722,7 +721,7 @@ class AccountConcordActions(
      */
     suspend fun mintConcordInvite(
         communityId: String,
-        base: String = "https://amethyst.social",
+        base: String = ConcordActions.DEFAULT_INVITE_BASE,
     ): String? {
         if (!account.isWriteable()) return null
         val entry =
@@ -810,10 +809,7 @@ class AccountConcordActions(
      */
     suspend fun listConcordInviteLinks(communityId: String): List<ConcordInviteListEntry>? {
         val list = readConcordInviteList() ?: return null
-        val tombstoned = list.tombstones.mapTo(HashSet()) { it.token }
-        return list.entries
-            .filter { it.communityId == communityId && it.token !in tombstoned }
-            .sortedByDescending { it.createdAt }
+        return ConcordActions.liveInviteLinks(list, communityId)
     }
 
     /**
@@ -2032,7 +2028,8 @@ class AccountConcordActions(
         val session = account.concordSessions.sessionFor(communityId) ?: return false
         if (!account.isWriteable()) return false
         val cp = controlKeysForAction(session, ConcordPermissions.MANAGE_ROLES, member) ?: return false
-        val before = session.state.value?.authority
+        val stateBefore = session.state.value
+        val before = stateBefore?.authority
         // A Grant that drops a Role reduces the member's authority: their Tenure goes first (CORD-04 §9),
         // and a strip this account can't seal whole is refused (it waits for someone who can).
         if (before != null && (before.rolesOf(member) - roleIds.toSet()).isNotEmpty()) {
@@ -2060,7 +2057,7 @@ class AccountConcordActions(
             )
         publishConcordWrap(session.entry, wrap)
         // Role-gated channel keys follow the Grant: vend what it opened, rotate what it closed.
-        reconcileConcordChannelAccess(communityId, before)
+        reconcileConcordChannelAccess(communityId, stateBefore)
         return true
     }
 
@@ -2097,10 +2094,9 @@ class AccountConcordActions(
         // (CORD-04 §9), and the edit is refused when this account can't seal one whole.
         val current = publishRoleEditTenures(session, cp, roleId.toHexKey(), role)
         val wrap = ConcordModeration.defineRole(account.signer, cp, communityId.hexToByteArray(), roleId, role, current, TimeUtils.now(), owner = session.entry.owner)
-        val before = state.authority
         publishConcordWrap(session.entry, wrap)
         // A role's permissions can open or close a role-gated private channel, like a Grant.
-        reconcileConcordChannelAccess(communityId, before)
+        reconcileConcordChannelAccess(communityId, state)
         return true
     }
 
@@ -2128,9 +2124,8 @@ class AccountConcordActions(
                 TimeUtils.now(),
                 owner = session.entry.owner,
             )
-        val before = state.authority
         publishConcordWrap(session.entry, wrap)
-        reconcileConcordChannelAccess(communityId, before)
+        reconcileConcordChannelAccess(communityId, state)
         return true
     }
 
@@ -2145,32 +2140,6 @@ class AccountConcordActions(
         val myRank = authority.rank(me) ?: return false
         return ConcordRoleRules.canPlace(myRank, oldPosition, newPosition)
     }
-
-    /**
-     * The default community Admin role: position 1, holding every currently-defined permission —
-     * the reference client's `ADMIN_ALL` bit for bit, so an Admin minted here can pin, read the
-     * audit log and mention everyone exactly like one minted there. There is no all-powerful bit
-     * (CORD-04 §3): a permission added later is not inherited.
-     */
-    private fun concordAdminRole() =
-        RoleEntity(
-            name = CONCORD_ADMIN_ROLE,
-            position = 1,
-            permissions =
-                ConcordPermissions
-                    .of(
-                        ConcordPermissions.MANAGE_ROLES,
-                        ConcordPermissions.MANAGE_CHANNELS,
-                        ConcordPermissions.MANAGE_METADATA,
-                        ConcordPermissions.KICK,
-                        ConcordPermissions.BAN,
-                        ConcordPermissions.MANAGE_MESSAGES,
-                        ConcordPermissions.CREATE_INVITE,
-                        ConcordPermissions.VIEW_AUDIT_LOG,
-                        ConcordPermissions.MENTION_EVERYONE,
-                        ConcordPermissions.PIN_MESSAGES,
-                    ).toWire(),
-        )
 
     /**
      * If [note] is a Concord channel message whose author the OWNER may toggle
@@ -2190,12 +2159,7 @@ class AccountConcordActions(
         // (CORD-02 §2), so don't offer an action the verb would refuse.
         if (!session.controlPlaneKeys().canWrite) return null
         if (state.authority.isOwner(author) || !state.authority.isOwner(account.signer.pubKey)) return null
-        val adminRoleId =
-            state.roles.entries
-                .firstOrNull { it.value.name == CONCORD_ADMIN_ROLE && it.value.position == 1L }
-                ?.key
-        val isAdmin = adminRoleId != null && adminRoleId in state.authority.rolesOf(author)
-        return Triple(communityId, author, isAdmin)
+        return Triple(communityId, author, ConcordAdmins.isAdmin(state, author))
     }
 
     /**
@@ -2210,46 +2174,22 @@ class AccountConcordActions(
         val session = account.concordSessions.sessionFor(communityId) ?: return false
         if (!account.isWriteable()) return false
         val cp = controlKeysForAction(session, ConcordPermissions.MANAGE_ROLES, member) ?: return false
-        val before = session.state.value?.authority
-
-        val existing =
-            session.state.value
-                ?.roles
-                ?.entries
-                ?.firstOrNull { it.value.name == CONCORD_ADMIN_ROLE && it.value.position == 1L }
-        val roleIdHex =
-            existing?.key ?: run {
-                val roleId = RandomInstance.bytes(32)
-                val roleWrap = ConcordModeration.defineRole(account.signer, cp, communityId.hexToByteArray(), roleId, concordAdminRole(), session.controlEditions(), TimeUtils.now(), owner = session.entry.owner)
-                publishConcordWrap(session.entry, roleWrap)
-                roleId.toHexKey()
-            }
-
-        // An Admin role published before Amethyst wrote `role_id` into Role content is invisible
-        // to Armada, which then drops this Grant too. Re-issue it at the same id to heal it.
-        if (existing != null && existing.value.roleId.isNullOrEmpty()) {
-            val healWrap = ConcordModeration.defineRole(account.signer, cp, communityId.hexToByteArray(), roleIdHex.hexToByteArray(), existing.value, session.controlEditions(), TimeUtils.now(), owner = session.entry.owner)
-            publishConcordWrap(session.entry, healWrap)
-        }
-
-        // Admin carries every management bit, so this Grant makes its member staff: it must
-        // deliver the control_root alongside the rank (CORD-04 §3), or the new admin holds
-        // authority it cannot publish under.
-        val grantWrap =
-            ConcordModeration.grantWithStaffDelivery(
+        val state = session.state.value ?: return false
+        val wraps =
+            ConcordAdmins.promote(
                 actor = account.signer,
                 controlPlane = cp,
                 communityId = communityId.hexToByteArray(),
                 member = member,
-                roleIds = (before?.rolesOf(member).orEmpty() + roleIdHex).toList(),
+                state = state,
                 current = session.controlEditions(),
                 createdAt = TimeUtils.now(),
                 owner = session.entry.owner,
                 controlRoot = session.entry.controlRoot?.hexToByteArray(),
                 epoch = session.entry.rootEpoch,
             )
-        publishConcordWrap(session.entry, grantWrap)
-        reconcileConcordChannelAccess(communityId, before)
+        for (wrap in wraps) publishConcordWrap(session.entry, wrap)
+        reconcileConcordChannelAccess(communityId, state)
         return true
     }
 
@@ -2263,15 +2203,11 @@ class AccountConcordActions(
         val cp = controlKeysForAction(session, ConcordPermissions.MANAGE_ROLES, member) ?: return false
         val state = session.state.value ?: return false
         val before = state.authority
-        val adminRoleIds =
-            state.roles.entries
-                .filter { it.value.name == CONCORD_ADMIN_ROLE && it.value.position == 1L }
-                .mapTo(HashSet()) { it.key }
-        val kept = before.rolesOf(member) - adminRoleIds
+        val kept = ConcordAdmins.rolesWithoutAdmin(state, member)
         if (kept.size < before.rolesOf(member).size) publishConcordTenure(session, cp, member)
         val grantWrap = ConcordModeration.grant(account.signer, cp, communityId.hexToByteArray(), member, kept.toList(), session.controlEditions(), TimeUtils.now(), owner = session.entry.owner)
         publishConcordWrap(session.entry, grantWrap)
-        reconcileConcordChannelAccess(communityId, before)
+        reconcileConcordChannelAccess(communityId, state)
         return true
     }
 
@@ -2319,7 +2255,8 @@ class AccountConcordActions(
      * ([com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState.banRequiresRefounding]).
      *
      * Returns whether the ban landed; a Refounding that fails is logged and can be retried with
-     * [refoundConcordCommunity].
+     * [refoundConcordCommunity]. Throws [ConcordNotice.ChannelKeyRotationFailed] when the ban landed but
+     * a Private Channel they could read was not rotated; banning them again finishes it.
      */
     suspend fun banConcordMember(
         communityId: String,
@@ -2328,7 +2265,11 @@ class AccountConcordActions(
         val session = account.concordSessions.sessionFor(communityId) ?: return false
         if (!account.isWriteable()) return false
         val cp = controlKeysForAction(session, ConcordPermissions.BAN, member) ?: return false
-        val before = session.state.value?.authority
+        // Rotations already here are followed first: they stop counting if it is their rotator we ban,
+        // and rotating off the key they replaced would cut nobody who followed them.
+        drainConcordChannelRekeys()
+        val stateBefore = session.state.value
+        val before = stateBefore?.authority
         // CORD-04 §9: the Tenure first, so the Channels, Roles and bans they made outlive the ban.
         publishConcordTenure(session, cp, member)
         val wrap = ConcordModeration.ban(account.signer, cp, communityId.hexToByteArray(), member, session.controlEditions(), TimeUtils.now(), owner = session.entry.owner)
@@ -2350,12 +2291,17 @@ class AccountConcordActions(
         } else {
             // A Public ban keeps the base, so the Private Channels the target could read are cut by
             // their own rekeys (CORD-04 §6: "a Private-Channel rekey for a channel-scoped cut").
-            reconcileConcordChannelAccess(communityId, before)
+            if (!reconcileConcordChannelAccess(communityId, stateBefore, banned = member)) {
+                throw UserNoticeException(ConcordNotice.ChannelKeyRotationFailed)
+            }
         }
         return true
     }
 
-    /** Remove [member] from the community banlist. */
+    /**
+     * Remove [member] from the community banlist, and hand back the keys of the Private Channels the
+     * Roles they still hold open to them: the ban rotated those without them.
+     */
     suspend fun unbanConcordMember(
         communityId: String,
         member: HexKey,
@@ -2365,6 +2311,7 @@ class AccountConcordActions(
         val cp = controlKeysForAction(session, ConcordPermissions.BAN, member) ?: return false
         val cid = communityId.hexToByteArray()
         val editions = session.controlEditions()
+        val stateBefore = session.state.value
         // CORD-04 §6, lifting a Ban: the departure the Ban made goes to the Guestbook first, a Kick
         // dated at the Ban (`ms` "0"), or the member's pre-ban Join would count them again.
         val bannedAt = ConcordBanLift.bannedAt(editions, cid, session.entry.owner, member)
@@ -2379,6 +2326,7 @@ class AccountConcordActions(
         }
         val wrap = ConcordModeration.unban(account.signer, cp, cid, member, editions, TimeUtils.now(), owner = session.entry.owner)
         publishConcordWrap(session.entry, wrap)
+        reconcileConcordChannelAccess(communityId, stateBefore)
         return true
     }
 
@@ -3043,7 +2991,7 @@ class AccountConcordActions(
         for (held in entry.privateChannels) {
             val id = held.channelId.lowercase()
             if (id !in state.privateChannelIds || ConcordChannelKeyring.heldKey(entry, id) == null) continue
-            val keep = ConcordPrivateChannels.keepSet(state.authority, id, me).filterTo(HashSet()) { it in keptLower || it == me }
+            val keep = ConcordPrivateChannels.keepSet(state, id, me).filterTo(HashSet()) { it in keptLower || it == me }
             val newKey = ConcordChannelRekey.mintKey()
             val wraps = ConcordPrivateChannels.buildRotation(account.signer, priorRoot, held, newKey, keep, TimeUtils.now(), citation)
             val landed = wraps.all { runCatching { account.client.publishAndConfirm(it, publishTo) }.getOrDefault(false) }
@@ -3699,14 +3647,15 @@ class AccountConcordActions(
     // Channel keys reserved for a rotation in flight, keyed by (community, channel, new epoch,
     // prevcommit): a retry re-delivers the SAME key rather than minting a sibling that would split
     // the members across two keys at one epoch (Armada `mintOrReuseRotationKey`). Process-local.
-    private val pendingConcordChannelRotations = ConcurrentMap<String, ByteArray>()
+    private val pendingConcordChannelRotations = ConcurrentMap<String, ReservedChannelKey>()
 
     /**
      * Rotates Private Channel [channelIdHex] (a single-channel Rekey, CORD-06 §1-2) to exactly the
      * members entitled to it today plus ourselves, cutting everyone else. [removed] names who the
-     * rotation cuts, for the authority check — the Rotator must hold MANAGE_CHANNELS and strictly
-     * outrank each of them; null takes every known member who is not kept. Every chunk must land on
-     * a relay before we adopt the new key. Returns whether the rotation was published and adopted.
+     * rotation cuts, for the authority check — the Rotator must hold MANAGE_CHANNELS, or BAN, and
+     * strictly outrank each of them (CORD-06 §3); null takes every known member who is not kept.
+     * Every chunk must land on a relay before we adopt the new key. Returns whether the rotation was
+     * published and adopted.
      */
     suspend fun rekeyConcordChannel(
         communityId: String,
@@ -3715,16 +3664,26 @@ class AccountConcordActions(
     ): Boolean {
         val session = account.concordSessions.sessionFor(communityId) ?: return false
         if (!account.isWriteable()) return false
+        return rotateConcordChannel(session, session.entry, channelIdHex, removed)
+    }
+
+    /** [rekeyConcordChannel] off the key [entry] holds, which may be ahead of the session's right after a rotation. */
+    private suspend fun rotateConcordChannel(
+        session: ConcordCommunitySession,
+        entry: ConcordCommunityListEntry,
+        channelIdHex: HexKey,
+        removed: Set<HexKey>?,
+    ): Boolean {
+        val communityId = entry.id
         val state = session.state.value ?: return false
         if (state.dissolved) return false
-        val entry = session.entry
         val me = account.signer.pubKey
         val held = ConcordChannelKeyring.heldKey(entry, channelIdHex) ?: return false
         val authority = state.authority
-        val keep = ConcordPrivateChannels.keepSet(authority, channelIdHex, me)
+        val keep = ConcordPrivateChannels.keepSet(state, channelIdHex, me)
         val cut = removed ?: (session.allMembers() - keep)
         if (!ConcordPrivateChannels.canRotate(authority, me, cut)) {
-            Log.w("Concord") { "Refusing to rotate $channelIdHex in $communityId: not MANAGE_CHANNELS, or does not outrank a cut member (CORD-06 §3)" }
+            Log.w("Concord") { "Refusing to rotate $channelIdHex in $communityId: neither MANAGE_CHANNELS nor BAN, or does not outrank a cut member (CORD-06 §3)" }
             return false
         }
         val editions = session.controlEditions()
@@ -3734,8 +3693,11 @@ class AccountConcordActions(
         if (publishTo.isEmpty()) return false
 
         val newEpoch = held.epoch + 1
-        val reservation = "${entry.id}:${held.channelId.lowercase()}:$newEpoch:${ConcordChannelRekey.prevCommit(held.epoch, held.key.hexToByteArray())}"
-        val newKey = pendingConcordChannelRotations.getOrPut(reservation) { ConcordChannelRekey.mintKey() }
+        val reservation = "${entry.id}:${ConcordPrivateChannels.reservationId(held)}"
+        val reserved = pendingConcordChannelRotations[reservation]
+        val spent = reserved?.mayHaveReachedOthers(keep) == true
+        val newKey = reserved?.key ?: ConcordChannelRekey.mintKey()
+        pendingConcordChannelRotations[reservation] = ReservedChannelKey(newKey, keep + reserved?.keep.orEmpty())
         val wraps = ConcordPrivateChannels.buildRotation(account.signer, entry.root.hexToByteArray(), held, newKey, keep, TimeUtils.now(), citation)
         for (wrap in wraps) {
             if (!runCatching { account.client.publishAndConfirm(wrap, publishTo) }.getOrDefault(false)) {
@@ -3744,32 +3706,48 @@ class AccountConcordActions(
             }
         }
         // Adopt at once: the rotator must never keep writing under the severed key.
+        var moved: ConcordCommunityListEntry? = null
         val adopted =
             updateConcordEntry(entry.id) { cur ->
-                if (ConcordChannelKeyring.heldKey(cur, channelIdHex)?.epoch != held.epoch) null else ConcordChannelKeyring.withRotatedKey(cur, channelIdHex, newKey.toHexKey(), newEpoch)
+                moved = if (ConcordChannelKeyring.heldKey(cur, channelIdHex)?.epoch != held.epoch) null else ConcordChannelKeyring.withRotatedKey(cur, channelIdHex, newKey.toHexKey(), newEpoch)
+                moved
             }
-        if (adopted) pendingConcordChannelRotations.remove(reservation)
-        return adopted
+        if (!adopted) return false
+        pendingConcordChannelRotations.remove(reservation)
+        // The key an earlier attempt addressed to someone cut since: delivered above, since members may
+        // have adopted it, and replaced now by one that person never had.
+        val next = moved
+        return if (spent && next != null) rotateConcordChannel(session, next, channelIdHex, removed) else true
     }
 
     /**
      * Follows a roster change with the keys it implies (Armada `handleToggleRole`): every Private
-     * Channel whose entitled set moved between [before] and the current fold ([ConcordInviteVend.accessChanges])
+     * Channel whose entitled set moved between [before] and the current fold ([ConcordPrivateChannels.accessChanges])
      * — a member who gained one is handed its key by Direct Invite (only the channels gained), and
-     * one who lost one is cut by rotating it. Only keys we hold can move; a channel we can't vend or
-     * rotate is logged, since a revoke that cuts nobody is the failure to hear about.
+     * one who lost one is cut by rotating it. Rotations that failed earlier are finished too, and for a
+     * member just [banned] so are those their first ban left out ([ConcordPrivateChannels.accessPlan]).
+     * Only keys we hold can move; a channel we can't vend or rotate is logged. Returns false when a
+     * rotation we could have made did not land, so whoever lost that channel still reads it.
      */
     private suspend fun reconcileConcordChannelAccess(
         communityId: String,
-        before: AuthorityResolver?,
-    ) {
-        val session = account.concordSessions.sessionFor(communityId) ?: return
-        val state = session.state.value ?: return
-        if (before == null || state.dissolved) return
+        before: ConcordCommunityState?,
+        banned: HexKey? = null,
+    ): Boolean {
+        val session = account.concordSessions.sessionFor(communityId) ?: return true
+        val state = session.state.value ?: return true
+        if (before == null || state.dissolved) return true
         val me = account.signer.pubKey.lowercase()
-        val changes = ConcordInviteVend.accessChanges(before, state.authority, state.privateChannelIds)
-        if (changes.isEmpty()) return
+        val reserved =
+            pendingConcordChannelRotations
+                .asMap()
+                .keys
+                .filter { it.startsWith("$communityId:") }
+                .map { it.removePrefix("$communityId:") }
+        val changes = ConcordPrivateChannels.accessPlan(session.entry, before, state, session.controlEditions(), banned, reserved)
+        if (changes.isEmpty()) return true
 
+        var allRotated = true
         val vend = HashMap<HexKey, MutableSet<HexKey>>()
         for (change in changes) {
             val held = ConcordChannelKeyring.heldKey(session.entry, change.channelIdHex)
@@ -3779,7 +3757,9 @@ class AccountConcordActions(
             }
             for (member in change.gained - me) vend.getOrPut(member) { HashSet() }.add(change.channelIdHex)
             val cut = change.lost - me
-            if (cut.isNotEmpty() && !rekeyConcordChannel(communityId, change.channelIdHex, cut)) {
+            val owed = cut.isNotEmpty() || (change.rotate && change.lost.isEmpty())
+            if (owed && !rekeyConcordChannel(communityId, change.channelIdHex, cut)) {
+                allRotated = false
                 Log.w("Concord") { "Could not rotate ${change.channelIdHex}: ${cut.size} member(s) may keep reading it until someone who can rotates it" }
             }
         }
@@ -3787,6 +3767,7 @@ class AccountConcordActions(
             val sent = sendConcordDirectInvite(communityId, member, onlyChannelIds = channels)
             if (sent != ConcordDirectInviteSendResult.SENT) Log.w("Concord") { "Could not deliver ${channels.size} channel key(s) to $member: $sent" }
         }
+        return allRotated
     }
 
     /**

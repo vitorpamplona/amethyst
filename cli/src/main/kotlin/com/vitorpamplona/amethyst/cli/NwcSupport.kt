@@ -67,7 +67,7 @@ internal class AmyNwcStore(
 
     private val file = File(dataDir.root, "nwc.json")
 
-    fun list(): List<Wallet> = if (file.exists()) CliJson.sparseFiles.decodeFromString(StoreFile.serializer(), file.readText()).wallets else emptyList()
+    fun list(): List<Wallet> = readStoredOrNull<StoreFile>(file, "the wallets you connected with NWC")?.wallets ?: emptyList()
 
     /** The wallet named [nameOrId], or the first one when null. */
     fun find(nameOrId: String?): Wallet? {

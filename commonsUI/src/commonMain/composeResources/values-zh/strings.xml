@@ -558,6 +558,10 @@
     <string name="nip46_signer_rotate_confirm_title">生成一个新地址？</string>
     <string name="nip46_signer_rotate_confirm_message">这会铸造一个新的掩体地址并断开当前连接的每个应用。 任何拥有旧地址的人——包含垃圾邮件发送者——都无法再联系您。通过扫描新代码来重新连接您自己的应用。</string>
     <string name="nip46_signer_rotate_confirm_button">生成</string>
+    <string name="nip46_signer_new_secret">新配对密钥</string>
+    <string name="nip46_signer_new_secret_confirm_title">生成新的配对密钥？</string>
+    <string name="nip46_signer_new_secret_confirm_message">此处显示的链接和二维码会改变。已连接的应用保持连接。尚未被任何应用使用的旧链接会失效，您已忘记的应用也无法用它重新连接。如要断开所有应用，请使用“%1$s”。</string>
+    <string name="nip46_signer_new_secret_done">已生成新的配对密钥</string>
     <string name="nip46_signer_cancel">取消</string>
     <string name="nip46_signer_connect_label">连接一个应用</string>
     <string name="nip46_signer_connect_hint">粘贴一个nostrconnect:// 链接</string>
@@ -1297,7 +1301,7 @@
     <string name="media_compression_quality_medium">中等质量</string>
     <string name="media_compression_quality_high">高质量</string>
     <string name="media_compression_quality_uncompressed">未压缩</string>
-    <string name="metadata_strip_failed_body">此文件格式不支持删除元数据。可以包含位置和设备信息等私人信息。仍然要上传吗？</string>
+    <string name="metadata_strip_failed_body">可以包含位置和设备信息等私人信息。仍然要上传吗？</string>
     <string name="metadata_strip_failed_upload">仍然上传</string>
     <string name="edit_draft">编辑草稿</string>
     <string name="login_with_qr_code">使用二维码登录</string>

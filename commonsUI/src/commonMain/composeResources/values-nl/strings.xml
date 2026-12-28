@@ -1029,6 +1029,10 @@
     <string name="nip46_signer_rotate_confirm_title">Nieuw adres genereren?</string>
     <string name="nip46_signer_rotate_confirm_message">Dit maakt een nieuw bunker-adres aan en verbreekt de verbinding met elke app die momenteel verbonden is. Iedereen die het oude adres heeft — ook een spammer — kan je niet meer bereiken. Verbind je eigen apps opnieuw door de nieuwe code te scannen.</string>
     <string name="nip46_signer_rotate_confirm_button">Genereren</string>
+    <string name="nip46_signer_new_secret">Nieuw koppelgeheim</string>
+    <string name="nip46_signer_new_secret_confirm_title">Nieuw koppelgeheim genereren?</string>
+    <string name="nip46_signer_new_secret_confirm_message">De link en code die hier staan veranderen. Verbonden apps blijven verbonden. Een kopie van de oude link die nog geen app heeft gebruikt werkt niet meer, en een app die je bent vergeten kan er niet mee terugkomen. Gebruik “%1$s” om in plaats daarvan elke app los te koppelen.</string>
+    <string name="nip46_signer_new_secret_done">Nieuw koppelgeheim gegenereerd</string>
     <string name="nip46_signer_cancel">Annuleren</string>
     <string name="nip46_signer_connect_label">Een app verbinden</string>
     <string name="nip46_signer_connect_hint">Plak een nostrconnect://-link</string>
@@ -2001,7 +2005,7 @@
     <string name="video_compression_hdr_message">Gecomprimeerde HDR-video ziet er flets uit. Kies Ongecomprimeerd om de originele kleuren te behouden.</string>
     <string name="video_compression_not_smaller_title">Originele video behouden</string>
     <string name="video_compression_not_smaller_message">Comprimeren maakte de video niet kleiner, dus het origineel wordt geüpload zonder metadata. Hij is al compact voor zijn formaat.</string>
-    <string name="metadata_strip_failed_body">Dit bestandsformaat ondersteunt het verwijderen van metadata niet. Privé-informatie zoals locatie en apparaatgegevens kan worden meegestuurd. Toch uploaden?</string>
+    <string name="metadata_strip_failed_body">Privé-informatie zoals locatie en apparaatgegevens kan worden meegestuurd. Toch uploaden?</string>
     <string name="metadata_strip_failed_upload">Toch uploaden</string>
     <string name="edit_draft">Concept bewerken</string>
     <string name="login_with_qr_code">Inloggen met QR-code</string>

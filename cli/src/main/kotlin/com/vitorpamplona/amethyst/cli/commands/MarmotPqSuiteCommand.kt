@@ -24,7 +24,6 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageUpkeep
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPostQuantumSuite
 

@@ -90,7 +90,7 @@ object GitItems {
     }
 
     /** Every page of [filters]; a relay that lets one time out is no more asked by [reader]. */
-    private suspend fun pages(
+    internal suspend fun pages(
         ctx: Context,
         reader: ChunkedRelayReader,
         filters: Map<NormalizedRelayUrl, List<Filter>>,
@@ -138,14 +138,18 @@ object GitItems {
         /** The latest title, a rename's when there is one, else the first line of the text for an item that has no subject. */
         fun titleOf(item: Event): String? =
             GitItemTitles.titleOf(item, labels.filter { label -> label.tags.any { it.size > 1 && it[0] == "e" && it[1] == item.id } }, authority)
-                ?: item
-                    .takeIf { it is GitIssueEvent || it is GitPullRequestEvent }
-                    ?.content
-                    ?.lineSequence()
-                    ?.map { it.trim() }
-                    ?.firstOrNull { it.isNotEmpty() }
-                    ?.take(MAX_TITLE)
+                ?: firstLineOf(item)
     }
+
+    /** What stands in for the title of an issue or pull request that has none. */
+    internal fun firstLineOf(item: Event): String? =
+        item
+            .takeIf { it is GitIssueEvent || it is GitPullRequestEvent }
+            ?.content
+            ?.lineSequence()
+            ?.map { it.trim() }
+            ?.firstOrNull { it.isNotEmpty() }
+            ?.take(MAX_TITLE)
 
     /** Everything threaded onto [items], paged so that a busy item's oldest status isn't cut off. */
     @Suppress("DEPRECATION") // legacy kind:1622 replies still arrive.
@@ -265,6 +269,6 @@ object GitItems {
     private val SILENT = setOf(PagedFetchResult.End.IDLE, PagedFetchResult.End.CANNOT_CONNECT)
     private const val MAX_SERIES_ROUNDS = 64
     private const val NAMES_CHUNK = 100
-    private const val SHORT_ID = 8
+    internal const val SHORT_ID = 8
     private const val MAX_TITLE = 200
 }

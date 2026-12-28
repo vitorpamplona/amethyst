@@ -27,6 +27,8 @@ import com.vitorpamplona.amethyst.cli.commands.OwnLists
 import com.vitorpamplona.amethyst.cli.commands.graperank.fetchLatestProviderList
 import com.vitorpamplona.amethyst.cli.commands.graperank.providerListOf
 import com.vitorpamplona.amethyst.commons.defaults.Constants
+import com.vitorpamplona.amethyst.commons.defaults.DEFAULT_TRUST_OBSERVER
+import com.vitorpamplona.amethyst.commons.defaults.DefaultTrustObserverRelays
 import com.vitorpamplona.amethyst.commons.model.DefaultMinTrustScore
 import com.vitorpamplona.amethyst.commons.model.trustedAssertions.knownProviders
 import com.vitorpamplona.amethyst.commons.model.trustedAssertions.rankChoice
@@ -61,6 +63,8 @@ internal class TrustSession(
     private val scope: CoroutineScope,
     /** A list was found but its private part could not be read: it may hold the provider. */
     val undecryptable: Boolean = false,
+    /** The account has no list of its own, so this is the network the apps show everyone without one. */
+    val houseDefault: Boolean = false,
 ) : AutoCloseable {
     override fun close() = scope.cancel()
 
@@ -79,27 +83,39 @@ internal class TrustSession(
  */
 internal suspend fun openTrustNetwork(
     ctx: Context,
-    observer: HexKey = ctx.identity.pubKeyHex,
-    minScore: Int = DefaultMinTrustScore,
+    observer: HexKey,
+    minScore: Int,
     refresh: Boolean = false,
     withClient: Boolean = false,
     timeoutMs: Long = 8_000,
 ): TrustSession {
     val isSelf = observer == ctx.identity.pubKeyHex
-    val list =
-        if (refresh) {
-            val relays = if (isSelf) ctx.outboxRelays() + ctx.bootstrapRelays() else ctx.bootstrapRelays() + Constants.eventFinderRelays
-            fetchLatestProviderList(ctx, observer, relays, timeoutMs)
-        } else {
+    // Whether "no list" is an answer, and not a relay that gave none: only then does the house view apply.
+    var knownAbsent = !refresh
+    val own =
+        if (!refresh) {
             providerListOf(ctx, observer)
+        } else if (isSelf) {
+            readOwnProviderList(ctx, timeoutMs).also { knownAbsent = it.served }.latest
+        } else {
+            fetchLatestProviderList(ctx, observer, ctx.bootstrapRelays() + Constants.eventFinderRelays, timeoutMs)
         }
+    val house =
+        if (!isSelf || own != null || !knownAbsent) {
+            null
+        } else if (refresh) {
+            fetchLatestProviderList(ctx, DEFAULT_TRUST_OBSERVER, ctx.bootstrapRelays() + ctx.indexRelays() + DefaultTrustObserverRelays, timeoutMs)
+        } else {
+            providerListOf(ctx, DEFAULT_TRUST_OBSERVER)
+        }
+    val list = own ?: house
     // The account's own list may name its provider only in the encrypted part, which a bunker
     // can decrypt only once its response subscription is open.
-    if (isSelf && list != null && list.content.isNotBlank()) ctx.prepare()
+    if (isSelf && own != null && own.content.isNotBlank()) ctx.prepare()
     // The apps' rule (knownProviders). Someone else's private rows are encrypted to them, so for
     // an observer only the public ones count. A list not found stays unknown rather than absent,
     // which would delete the files: a relay that did not answer is not a removed provider.
-    val resolved = MutableStateFlow(list?.knownProviders { if (isSelf) it.privateTags(ctx.signer) else emptyArray() }?.rankChoice())
+    val resolved = MutableStateFlow(list?.knownProviders { if (own != null && isSelf) it.privateTags(ctx.signer) else emptyArray() }?.rankChoice())
     val provider = resolved.value?.provider
     val dir = if (isSelf) File(ctx.dataDir.root, "wot") else File(ctx.dataDir.root, "wot/observers/$observer")
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -134,13 +150,14 @@ internal suspend fun openTrustNetwork(
             autoSync = false,
         )
     if (resolved.value != null) state.awaitReady() else state.awaitLoaded()
-    return TrustSession(state, provider, list, dir, scope, undecryptable = list != null && resolved.value == null)
+    return TrustSession(state, provider, list, dir, scope, undecryptable = list != null && resolved.value == null, houseDefault = house != null)
 }
 
 /**
  * The account's kind 10040 as it is before a rewrite, from its outbox and the bootstrap relays
- * (then the local store). [OwnListRead.unknown] when none is found and an outbox relay did not
- * answer: a rewrite could then drop every row the user keeps there.
+ * (then the local store). [OwnListRead.unsafeToEdit] when a rewrite could drop rows the user keeps
+ * elsewhere: none was found and an outbox relay did not answer, or no relay answered and the stored
+ * copy may miss what another device added.
  */
 internal suspend fun readOwnProviderList(
     ctx: Context,
@@ -150,8 +167,17 @@ internal suspend fun readOwnProviderList(
 /** The error for a rewrite whose current list could not be read (see [readOwnProviderList]). */
 internal fun OwnListRead<TrustProviderListEvent>.refuseProviderList(): Int = refuse("trust provider list (kind 10040)", "timeout")
 
-/** `--min-score`, 0..100 like the apps' setting (default [DefaultMinTrustScore]). */
-internal fun Args.minScore(): Int = intFlag("min-score", DefaultMinTrustScore).coerceIn(0, 100)
+/** `--min-score`, 0..100 like the apps' setting; null without it, for [minTrustScore] to fill in. */
+internal fun Args.minScore(): Int? = flag("min-score")?.let { intFlag("min-score", DefaultMinTrustScore).coerceIn(0, 100) }
+
+/** [typed], else the account's own minimum score, as the apps apply it to every network they show. */
+internal suspend fun minTrustScore(
+    ctx: Context,
+    typed: Int?,
+): Int =
+    typed ?: ctx
+        .account()
+        .settings.syncedSettings.security.minTrustScore.value
 
 /** "wss://scores.example.com/" for a provider, or null. */
 internal fun ServiceProviderTag?.relayOrNull(): String? = this?.relayUrl?.url

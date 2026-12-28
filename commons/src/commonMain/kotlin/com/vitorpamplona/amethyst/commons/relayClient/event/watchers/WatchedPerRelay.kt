@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.event.watchers
 
+import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
@@ -28,6 +29,12 @@ typealias NoteCursors = (Note) -> Map<NormalizedRelayUrl, Long>
 
 /** Nothing caught up anywhere: every note is asked from scratch. */
 val NoCursors: NoteCursors = { emptyMap() }
+
+/** The only relays a watched addressable may be named to, or null when any will do. */
+typealias RestrictedRelays = (AddressableNote) -> Set<NormalizedRelayUrl>?
+
+/** Only what the note itself says ([Note.privateGitRelays]). */
+val PrivateGitRelays: RestrictedRelays = { it.privateGitRelays() }
 
 /**
  * What the reply watcher asks each relay about (note ids or addresses), split by the only two

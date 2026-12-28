@@ -20,17 +20,23 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.channelMessageTemplate
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.tagChannelMessage
 import com.vitorpamplona.amethyst.commons.model.Channel
+import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayReadFailure
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.customEmojiTagsIn
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.selectedPackEmojis
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.ProfileLoader
+import com.vitorpamplona.amethyst.commons.rendering.EventRendererRegistry
+import com.vitorpamplona.amethyst.commons.rendering.RenderContext
+import com.vitorpamplona.amethyst.commons.rendering.json.JsonEventFormatter
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagedFetchResult
@@ -43,6 +49,7 @@ import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.selection.EmojiListEvent
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarningReason
 import com.vitorpamplona.quartz.nip40Expiration.expiration
+import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -159,6 +166,8 @@ internal object ChatSupport {
         expiresAt: Long? = null,
         nickname: String? = null,
         teleported: Boolean = false,
+        geohash: String? = null,
+        attachments: List<IMetaTag> = emptyList(),
         timeoutMs: Long = 8_000,
     ): EventTemplate<out Event>? {
         notes.tag(text)
@@ -174,6 +183,8 @@ internal object ChatSupport {
             me = ctx.identity.pubKeyHex,
             warning = warning,
             expiresAt = expiresAt,
+            geohash = geohash,
+            attachments = attachments,
             nickname = nickname,
             teleported = teleported,
         )
@@ -226,9 +237,51 @@ internal object ChatSupport {
         return notes.cache.getNoteIfExists(id)?.takeIf { it.event != null }
     }
 
+    /** The `--imeta` files of a message, as `notes post` takes them. */
+    fun attachments(args: Args): List<IMetaTag> =
+        args
+            .flagAll("imeta")
+            .flatMap { it.split('|') }
+            .map(NotePostFlags::parseImeta)
+
+    /** [text] naming every one of [attachments]: the app's composer puts an uploaded file's URL in the message. */
+    fun withAttachmentUrls(
+        text: String,
+        attachments: List<IMetaTag>,
+    ): String = (listOf(text) + attachments.map { it.url }.filter { it !in text }).filter { it.isNotBlank() }.joinToString("\n")
+
+    /** [input] as a geohash, or null when it isn't one. */
+    fun geohash(input: String): String? = input.trim().lowercase().takeIf { it.isNotEmpty() && it.length <= 12 && it.all { char -> char in GEOHASH_ALPHABET } }
+
+    /**
+     * What the account hides, as the app's screens see it: its mute and block lists, the mute sets
+     * it subscribes to and its content settings. Null without an account.
+     */
+    suspend fun hiddenUsers(
+        ctx: Context,
+        timeoutMs: Long,
+    ): LiveHiddenUsers? {
+        if (ctx.anonymous) return null
+        val account = ctx.account()
+        AccountSync.refreshHomeLists(ctx, account, timeoutMs)
+        return account.hiddenUsers.flow.settled()
+    }
+
+    /** The authors' names for [messageJson], from the store only: a list stays one relay round-trip. */
+    suspend fun renderContext(
+        ctx: Context,
+        messages: List<Note>,
+        timeoutMs: Long,
+    ): RenderContext = ProfileLoader.renderContext(NoteSupport.access(ctx), messages.mapNotNull { it.event?.pubKey }, fetchMissing = false, timeoutMs = timeoutMs)
+
     /** One message, as `chat list` and `relaygroup messages` print it. */
-    fun messageJson(note: Note): Map<String, Any?> {
+    fun messageJson(
+        note: Note,
+        renderCtx: RenderContext,
+    ): Map<String, Any?> {
         val event = note.event ?: return mapOf("event_id" to note.idHex)
+        val rendered = EventRendererRegistry.render(event, renderCtx)
+        val details = JsonEventFormatter.toMap(rendered, false)["details"]
         return mapOf(
             "event_id" to event.id,
             "kind" to event.kind,
@@ -239,6 +292,12 @@ internal object ChatSupport {
             "content_warning" to event.tags.contentWarningReason(),
             "expiration" to event.tags.expiration(),
             "relays" to note.relays.map { it.url },
-        )
+            "author_name" to (rendered.author.displayName ?: rendered.author.name),
+            "mentions" to rendered.mentions,
+            "media" to rendered.media.map(JsonEventFormatter::media),
+            "reactions" to note.reactions.mapValues { it.value.size },
+        ) + (details?.let { mapOf("details" to it) } ?: emptyMap())
     }
+
+    private const val GEOHASH_ALPHABET = "0123456789bcdefghjkmnpqrstuvwxyz"
 }

@@ -28,6 +28,9 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.InputReader
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.forEachInput
+import com.vitorpamplona.amethyst.commons.devtools.Nip19Encoding
+import com.vitorpamplona.amethyst.commons.devtools.Nip19Inspection
+import com.vitorpamplona.amethyst.commons.devtools.Nip19Inspector
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Id
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
@@ -57,6 +60,8 @@ object DecodeCommand {
         |                       nrelay|nembed) to their structured parts; accepts a `nostr:` prefix.
         |                       Without one (or with `-`) reads stdin, one per line. Several give one
         |                       result each; a bad one is an error with its input_index and exit 1.
+        |                       `encodings` holds the other ways to write it. Bare 64-hex could be a
+        |                       key or an id: it answers every reading.
         |                       A name@domain or bare domain gives the pubkey and relays its nostr.json
         |                       lists, asked over the network.
         |    [--pubkey | --id]  print only that field, bare: for use in $(…)
@@ -100,8 +105,16 @@ object DecodeCommand {
         return mapOf("type" to "nip05", "identifier" to "${id.name}@${id.domain}", "pubkey" to user.pubKey, "relays" to user.relays.map { it.url })
     }
 
-    /** The parts of a NIP-19 code, or null when [input] is none. */
+    /** The parts of a NIP-19 code and what else it is written as, or null when [input] is none. */
     private fun decode(input: String): Map<String, Any?>? {
+        // The app's converter, which also gives every reading of bare hex.
+        val inspection = Nip19Inspector.inspect(input)
+        if (inspection is Nip19Inspection.RawHex) return mapOf("type" to "hex", "hex" to inspection.hex, "encodings" to encodings(inspection.encodings))
+        val parts = parts(input) ?: return null
+        return parts + ("encodings" to encodings((inspection as? Nip19Inspection.Decoded)?.encodings.orEmpty()))
+    }
+
+    private fun parts(input: String): Map<String, Any?>? {
         val entity = Nip19Parser.uriToRoute(input)?.entity ?: return null
 
         return when (entity) {
@@ -158,4 +171,6 @@ object DecodeCommand {
             }
         }
     }
+
+    private fun encodings(all: List<Nip19Encoding>): Map<String, String> = all.associate { it.prefix to it.value }
 }

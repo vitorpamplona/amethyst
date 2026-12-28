@@ -21,13 +21,20 @@
 package com.vitorpamplona.amethyst.commons.service.cashu.melt
 
 import com.vitorpamplona.amethyst.commons.cashu.melt.MeltResult
+import com.vitorpamplona.amethyst.commons.cashu.ops.MeltNotPaidException
+import com.vitorpamplona.amethyst.commons.cashu.ops.MeltUnconfirmedException
+import com.vitorpamplona.amethyst.commons.cashu.ops.describeMintError
+import com.vitorpamplona.amethyst.commons.cashu.ops.isMeltDeclined
+import com.vitorpamplona.amethyst.commons.notices.CashuMeltNotice
 import com.vitorpamplona.amethyst.commons.notices.CashuRedeemNotice
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
 import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.CashuMintOperations
+import com.vitorpamplona.quartz.nip60Cashu.mintApi.MeltQuoteBolt11ResponseDto
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpClient
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpTransport
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintUrlException
+import com.vitorpamplona.quartz.nip60Cashu.token.CashuProof
 import com.vitorpamplona.quartz.nip60Cashu.token.CashuToken
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -60,6 +67,56 @@ class MeltProcessor {
         lnurl: LnurlHttpTransport,
         knownWalletMints: Set<String> = emptySet(),
     ): MeltResult {
+        val plan = plan(token, lud16, mintTransport, lnurl, knownWalletMints)
+        try {
+            pay(plan)
+        } catch (e: MeltNotPaidException) {
+            throw LightningInvoiceResolver.LightningAddressError(CashuRedeemNotice.Failed(e.cause?.message))
+        } catch (e: MeltUnconfirmedException) {
+            throw LightningInvoiceResolver.LightningAddressError(CashuRedeemNotice.Failed(e.cause?.message))
+        }
+        return MeltResult(
+            token = token,
+            invoice = plan.invoice,
+            fees = plan.feeSats.toInt(),
+        )
+    }
+
+    /** What melting a token will pay: [sats] of it reach the address, [feeSats] at most go to fees. Nothing is spent yet. */
+    class Plan internal constructor(
+        internal val ops: CashuMintOperations,
+        internal val quote: MeltQuoteBolt11ResponseDto,
+        internal val proofs: List<CashuProof>,
+        val invoice: String,
+        val sats: Long,
+        val feeSats: Long,
+    )
+
+    /**
+     * Pays [plan]'s invoice with its token, once. Throws [MeltNotPaidException] when the mint
+     * refused, so the token is still good, and [MeltUnconfirmedException] when it may have paid.
+     */
+    suspend fun pay(plan: Plan) {
+        try {
+            // Without requesting change: there is no wallet to hold leftover proofs, so the
+            // unused fee_reserve stays with the mint.
+            val _ = plan.ops.meltProofs(plan.quote, plan.proofs, requestChange = false)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (e.isMeltDeclined()) throw MeltNotPaidException(CashuMeltNotice.Failed(describeMintError(e)), e)
+            throw MeltUnconfirmedException(CashuMeltNotice.Unconfirmed(describeMintError(e)), e)
+        }
+    }
+
+    /** Quotes melting all of [token] to [lud16]; the parameters are those of [melt]. */
+    suspend fun plan(
+        token: CashuToken,
+        lud16: String,
+        mintTransport: MintHttpTransport,
+        lnurl: LnurlHttpTransport,
+        knownWalletMints: Set<String> = emptySet(),
+    ): Plan {
         try {
             val isOwnMint = knownWalletMints.any { it.trim().trimEnd('/').equals(token.mint.trim().trimEnd('/'), ignoreCase = true) }
             val ops = CashuMintOperations(MintHttpClient(token.mint, userConfigured = isOwnMint, transport = mintTransport))
@@ -86,9 +143,7 @@ class MeltProcessor {
                 )
             }
 
-            // Real invoice for (total − fees), quote it, then melt without
-            // requesting change — there is no wallet to hold leftover proofs,
-            // so the unused fee_reserve stays with the mint.
+            // Real invoice for (total − fees).
             val invoice =
                 LightningInvoiceResolver(lnurl).lnAddressInvoice(
                     lnAddress = lud16,
@@ -96,14 +151,7 @@ class MeltProcessor {
                     message = "Redeem Cashu",
                     onProgress = {},
                 )
-            val quote = ops.requestMeltQuote(invoice)
-            ops.meltProofs(quote, proofs, requestChange = false)
-
-            return MeltResult(
-                token = token,
-                invoice = invoice,
-                fees = fees.toInt(),
-            )
+            return Plan(ops, ops.requestMeltQuote(invoice), proofs, invoice, sendable, fees)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             if (e is LightningInvoiceResolver.LightningAddressError) throw e

@@ -42,6 +42,7 @@ object PaymentTargetsCommand {
         |Payment targets (NIP-A3):
         |  payment-targets list [USER] [--timeout SECS]   a user's kind:10133 targets (yours by default)
         |  payment-targets add TYPE AUTHORITY             add one (btc→bitcoin, cashapp→cashme) and publish
+        |    [--timeout SECS]
         |  payment-targets remove TYPE AUTHORITY          remove one and publish
         """.trimMargin()
 
@@ -109,8 +110,9 @@ object PaymentTargetsCommand {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
+            val relays = RawEventSupport.requireOutbox(ctx) ?: return RawEventSupport.noRelays()
             val list = OwnLists.read<PaymentTargetsEvent>(ctx, PaymentTargetsEvent.KIND, timeoutMs, alsoAsk = ctx.bootstrapRelays())
-            if (list.unknown) return list.refuse("list of payment targets")
+            if (list.unsafeToEdit) return list.refuse("list of payment targets")
             val existing = list.latest
             val current = existing?.paymentTargets().orEmpty()
             val updated =
@@ -120,14 +122,7 @@ object PaymentTargetsCommand {
                     PaymentTargetsEdit.remove(current, type, authority) ?: return Output.error("not_found", "$type:$authority is not a payment target")
                 }
             val event = PaymentTargetsEdit.sign(existing, updated, ctx.signer)
-            val results = ctx.publish(event, ctx.outboxRelays())
-            Output.emit(
-                mapOf(
-                    "event_id" to event.id,
-                    "targets" to describe(updated),
-                ) + RawEventSupport.ackFields(results),
-            )
-            return 0
+            return RawEventSupport.publishAndEmit(ctx, event, relays, mapOf("targets" to describe(updated)))
         }
     }
 }

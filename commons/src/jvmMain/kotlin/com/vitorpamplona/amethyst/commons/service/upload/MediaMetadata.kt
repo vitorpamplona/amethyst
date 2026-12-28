@@ -28,6 +28,7 @@ import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.nio.file.Files
 import javax.imageio.ImageIO
 
 data class MediaMetadata(
@@ -132,6 +133,17 @@ object MediaMetadataReader {
     // Twice the 100 pixels blurhash and thumbhash scale down to.
     private const val HASH_SOURCE_MIN_SIDE = 200
 
+    /** The type of [file]: by its name, else by its first bytes, else as the system knows it. */
+    fun typeOf(file: File): String {
+        val named = guessMimeType(file)
+        if (named != UNKNOWN_TYPE) return named
+        val sniffed = ImageFormatSniffer.sniff(file)
+        if (sniffed !is ImageFormat.Unknown) return sniffed.mimeType
+        return runCatching { Files.probeContentType(file.toPath()) }.getOrNull() ?: UNKNOWN_TYPE
+    }
+
+    private const val UNKNOWN_TYPE = "application/octet-stream"
+
     fun guessMimeType(file: File): String = guessMimeTypeFromExtension(file.extension)
 
     fun guessMimeTypeFromExtension(extension: String): String =
@@ -142,13 +154,20 @@ object MediaMetadataReader {
             "webp" -> "image/webp"
             "svg" -> "image/svg+xml"
             "avif" -> "image/avif"
+            "heic" -> "image/heic"
+            "heif" -> "image/heif"
             "mp4" -> "video/mp4"
+            "m4v" -> "video/x-m4v"
             "webm" -> "video/webm"
             "mov" -> "video/quicktime"
             "mp3" -> "audio/mpeg"
-            "ogg" -> "audio/ogg"
+            "m4a" -> "audio/mp4"
+            "aac" -> "audio/aac"
+            "ogg", "oga", "opus" -> "audio/ogg"
             "wav" -> "audio/wav"
             "flac" -> "audio/flac"
-            else -> "application/octet-stream"
+            "pdf" -> "application/pdf"
+            "txt" -> "text/plain"
+            else -> UNKNOWN_TYPE
         }
 }

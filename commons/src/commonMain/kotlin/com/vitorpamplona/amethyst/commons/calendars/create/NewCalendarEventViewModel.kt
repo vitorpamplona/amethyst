@@ -28,7 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.vitorpamplona.amethyst.commons.calendars.actions.CalendarTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
-import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.composer.EditedEvent
 import com.vitorpamplona.amethyst.commons.model.composer.IExpiration
 import com.vitorpamplona.amethyst.commons.model.nip52Calendar.parseIsoDateToUnixSeconds
 import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
@@ -40,7 +40,6 @@ import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarningReason
 import com.vitorpamplona.quartz.nip36SensitiveContent.isSensitive
 import com.vitorpamplona.quartz.nip40Expiration.expiration
@@ -82,15 +81,18 @@ class NewCalendarEventViewModel :
     override var expirationDate by mutableLongStateOf(TimeUtils.oneDayAhead())
 
     /**
-     * When non-null, [publish] preserves this d-tag and kind so the broadcast replaces an
+     * In edit mode [publish] preserves the event's d-tag and kind so the broadcast replaces an
      * existing addressable appointment instead of minting a new one. The UI also locks the
      * all-day toggle in edit mode — switching kinds mid-edit would leave a stale event under
      * the original kind/d-tag combination.
      */
-    private var editAddress: Address? = null
+    private val edited = EditedEvent({ it.takeIf { it is CalendarTimeSlotEvent || it is CalendarDateSlotEvent } })
+
+    /** Which clock each time of the form is on: the device's, or an edited event's own. */
+    val zones = mutableStateOf(AppointmentZones())
 
     val isEditing: Boolean
-        get() = editAddress != null
+        get() = edited.isEditing
 
     fun init(account: Account) {
         if (::account.isInitialized) return
@@ -110,15 +112,12 @@ class NewCalendarEventViewModel :
         dTag: String,
     ) {
         init(account)
-        if (editAddress != null) return // already loaded
-
-        val address = Address(kind, pubKeyHex, dTag)
-        val existing = LocalCache.addressables.get(address)?.event ?: return
-        editAddress = address
+        val existing = edited.open(Address(kind, pubKeyHex, dTag)) ?: return
 
         when (existing) {
             is CalendarTimeSlotEvent -> {
                 isAllDay.value = false
+                zones.value = AppointmentZones(CalendarTemplates.scheduleOf(existing) as? CalendarTemplates.Schedule.Timed)
                 title.value = existing.title().orEmpty()
                 summary.value = existing.summary().orEmpty().ifBlank { existing.content }
                 location.value = existing.location().orEmpty()
@@ -221,7 +220,7 @@ class NewCalendarEventViewModel :
     }
 
     suspend fun publish(): Boolean {
-        if (!isValid() || !isEndAfterStart()) return false
+        if (!isValid() || !isEndAfterStart() || edited.isMissing) return false
         isPublishing.value = true
         try {
             val parsedHashtags =
@@ -229,36 +228,38 @@ class NewCalendarEventViewModel :
                     .split(',', '\n', ' ')
                     .map { it.trim().trimStart('#') }
                     .filter { it.isNotBlank() }
-            val details =
-                CalendarTemplates.AppointmentDetails(
-                    title = title.value,
-                    summary = summary.value,
-                    location = location.value,
-                    image = imageUrl.value,
-                    hashtags = parsedHashtags,
-                    participants = participants.map { PTag(it) },
-                    contentWarning = if (wantsToMarkAsSensitive) contentWarningDescription else null,
-                    expiration = if (wantsExpirationDate) expirationDate else null,
-                )
-            val targetDTag = editAddress?.dTag
+            // The newest version we hold, so an edit keeps what the form doesn't show.
+            val original = edited.newest()
+            val end = endSeconds.value.takeIf { it > 0L }
 
             account.signAndComputeBroadcast(
-                if (isAllDay.value) {
-                    CalendarTemplates.dayAppointment(
-                        details = details,
-                        startDate = toIsoDate(startSeconds.value),
-                        endDate = endSeconds.value.takeIf { it > 0L }?.let { toIsoDate(it) },
-                        dTag = targetDTag,
-                    )
-                } else {
-                    CalendarTemplates.timeAppointment(
-                        details = details,
-                        start = startSeconds.value,
-                        end = endSeconds.value.takeIf { it > 0L },
-                        tzId = LocalClock.zoneId(),
-                        dTag = targetDTag,
-                    )
-                },
+                CalendarTemplates.appointment(
+                    details =
+                        CalendarTemplates.Appointment(
+                            title = title.value,
+                            summary = summary.value,
+                            imageUrl = imageUrl.value,
+                            // The form edits the first location; an event may list more.
+                            locations =
+                                listOf(location.value) +
+                                    original
+                                        ?.let { CalendarTemplates.detailsOf(it) }
+                                        ?.locations
+                                        .orEmpty()
+                                        .drop(1),
+                            hashtags = parsedHashtags,
+                            participants = participants.toList(),
+                            contentWarning = if (wantsToMarkAsSensitive) contentWarningDescription else null,
+                            expiration = if (wantsExpirationDate) expirationDate else null,
+                        ),
+                    schedule =
+                        if (isAllDay.value) {
+                            CalendarTemplates.Schedule.AllDay(toIsoDate(startSeconds.value), end?.let { toIsoDate(it) })
+                        } else {
+                            zones.value.schedule(startSeconds.value, end)
+                        },
+                    original = original,
+                ),
             )
             return true
         } finally {

@@ -79,6 +79,9 @@ class NamecoinSettingsStore(
         }
     }
 
+    /** The saved settings, read now: what [current] holds only once its first read is done. */
+    suspend fun loaded(): NamecoinSettings = (loadFromDisk() ?: NamecoinSettings.DEFAULT).also { _settings.value = it }
+
     /** Synchronous snapshot — safe to call from `serverListProvider` lambdas. */
     val current: NamecoinSettings get() = _settings.value
 

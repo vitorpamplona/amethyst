@@ -21,6 +21,8 @@
 package com.vitorpamplona.amethyst.commons.account
 
 import com.vitorpamplona.amethyst.commons.cashu.CashuKeysetCounterStore
+import com.vitorpamplona.amethyst.commons.cashu.CashuUnsavedClaimStore
+import com.vitorpamplona.amethyst.commons.cashu.NoCashuUnsavedClaimStore
 import com.vitorpamplona.amethyst.commons.cashu.UnavailableCashuKeysetCounterStore
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
@@ -198,7 +200,7 @@ class AccountSessionManagerTest {
     fun everyLoginCarriesTheHostsCashuCounterStore() =
         runTest {
             val counters =
-                object : CashuKeysetCounterStore {
+                object : CashuKeysetCounterStore, CashuUnsavedClaimStore by NoCashuUnsavedClaimStore {
                     override suspend fun peek(keysetId: String) = 0L
 
                     override suspend fun reserve(

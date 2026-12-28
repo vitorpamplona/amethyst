@@ -30,9 +30,11 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
 import com.vitorpamplona.amethyst.commons.model.serverList.MergedFollowListsState.AllFollows
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavFilter
+import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavPerRelayFilterSet
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.allFollows.AllFollowsByOutboxTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.allFollows.AllFollowsByProxyTopNavFilter
-import com.vitorpamplona.amethyst.commons.relayClient.home.nip65Follows.filterHomePostsByAllFollows
+import com.vitorpamplona.amethyst.commons.relayClient.home.nip65Follows.homeFeedFilters
+import com.vitorpamplona.amethyst.commons.relayClient.home.nip65Follows.removeDisabledHomeKinds
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -53,7 +55,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  *    set of people;
  *  - where and what to ask is the screen's outbox model: [AllFollowsByOutboxTopNavFilter]
  *    groups the follows by their NIP-65 write relays (and communities by their relays) and
- *    [filterHomePostsByAllFollows] writes the per-relay filters (new threads, replies, and the
+ *    [homeFeedFilters] writes the per-relay filters (new threads, replies, and the
  *    low-volume kinds' legs); with proxy relays, [AllFollowsByProxyTopNavFilter] asks only them;
  *  - which notes show is [HomeNewThreadFeedFilter.accepts] (new threads, one card per reposted
  *    note) and [HomeConversationsFeedFilter.accepts] (replies), under the same
@@ -108,6 +110,7 @@ class HomeFeedLoader(
         until: Long? = null,
         blockedRelays: Set<NormalizedRelayUrl> = emptySet(),
         proxyRelays: Set<NormalizedRelayUrl> = emptySet(),
+        enabledTypes: Set<HomeFeedType> = HomeFeedType.DEFAULT_ENABLED,
     ): LoadedFeed {
         // Their relay lists decide where Home asks for their posts, the definitions where a community's are.
         notes.addUsers(follows.authors, fetchMissing = true)
@@ -144,8 +147,37 @@ class HomeFeedLoader(
             }
         val topNav: IFeedTopNavFilter = outboxModel ?: proxied!!
         val perRelay = outboxModel?.startValue(notes.cache) ?: proxied!!.startValue(notes.cache)
+        return load(topNav, perRelay, hidden, limit, since, until, enabledTypes)
+    }
+
+    /**
+     * Home under any other top-bar [selection] (global, one relay, a hashtag, a place, a list of
+     * people, a community…), asking what the screen asks for it ([homeFeedFilters]).
+     */
+    suspend fun load(
+        selection: IFeedTopNavFilter,
+        hidden: LiveHiddenUsers,
+        limit: Int,
+        since: Long? = null,
+        until: Long? = null,
+        enabledTypes: Set<HomeFeedType> = HomeFeedType.DEFAULT_ENABLED,
+    ): LoadedFeed {
+        notes.addUsers(selection.outboxAuthors(), fetchMissing = true)
+        return load(selection, selection.startValue(notes.cache), hidden, limit, since, until, enabledTypes)
+    }
+
+    private suspend fun load(
+        topNav: IFeedTopNavFilter,
+        perRelay: IFeedTopNavPerRelayFilterSet,
+        hidden: LiveHiddenUsers,
+        limit: Int,
+        since: Long?,
+        until: Long?,
+        enabledTypes: Set<HomeFeedType>,
+    ): LoadedFeed {
+        val disabledKinds = HomeFeedType.disabledKinds(enabledTypes)
         val filters =
-            filterHomePostsByAllFollows(perRelay, null, since, since).map {
+            homeFeedFilters(perRelay, null, since, since).removeDisabledHomeKinds(disabledKinds).map {
                 if (until == null) it else RelayBasedFilter(it.relay, it.filter.copy(until = until))
             }
 
@@ -155,7 +187,6 @@ class HomeFeedLoader(
         notes.addAll(access.fetch(filters.groupByRelay(), timeoutMs))
 
         val params = FilterByListParams.create(topNav, hidden)
-        val disabledKinds = HomeFeedType.disabledKinds(HomeFeedType.DEFAULT_ENABLED)
         // What the app's feed card draws as nothing (`isPostHidden`): hidden authors, threads and words.
         val inWindow = { note: Note -> note.event?.createdAt?.let { (since == null || it >= since) && (until == null || it <= until) } == true && !note.isHiddenFor(hidden) }
 

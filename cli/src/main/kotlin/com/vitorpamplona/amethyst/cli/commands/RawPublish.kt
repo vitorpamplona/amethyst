@@ -27,7 +27,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Inputs
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.PreAuth
-import com.vitorpamplona.amethyst.cli.QuietRelays
+import com.vitorpamplona.amethyst.cli.RestingRelays
 import com.vitorpamplona.amethyst.cli.forEachAhead
 import com.vitorpamplona.amethyst.cli.forEachInput
 import com.vitorpamplona.amethyst.cli.secrets.TerminalPrompt
@@ -70,7 +70,7 @@ class RawPublish(
     /** Whom `--outbox` looked up, and the relays that took no event, so that the next event waits for neither. */
     @Volatile
     private var delivery: DeliveryRelays? = null
-    private val quiet = QuietRelays()
+    private val quiet = RestingRelays()
 
     init {
         if (dryRun && confirm) throw BadArgs("--dry-run sends nothing, so there is nothing to --confirm")
@@ -175,7 +175,7 @@ private class RelayListLookups(
     private val ctx: Context,
     private val access: OneShotRelayAccess = NoteSupport.access(ctx),
 ) : OneShotRelayAccess by access {
-    private val quiet = QuietRelays()
+    private val quiet = RestingRelays()
 
     override suspend fun fetch(
         filters: Map<NormalizedRelayUrl, List<Filter>>,

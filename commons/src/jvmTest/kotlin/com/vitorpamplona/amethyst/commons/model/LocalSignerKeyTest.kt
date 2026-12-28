@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model
 
+import com.vitorpamplona.amethyst.commons.actions.ConcordActions
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -113,5 +114,12 @@ class LocalSignerKeyTest {
         val readOnly = NostrSignerInternal(KeyPair(pubKey = keyPair.pubKey))
 
         assertNull(NostrSignerWithClientTag(inner = readOnly, clientName = "Amethyst").localPrivKeyOrNull())
+    }
+
+    /** Without the key, a Concord message carries an owner nobody can derive, and deleting it leaves its wrap on the relays. */
+    @Test
+    fun aConcordWrapOwnerIsDerivedThroughTheDecorators() {
+        val account = NostrSignerWithClientTag(inner = local, clientName = "Amethyst", disabled = { false })
+        assertArrayEquals(keyPair.privKey, ConcordActions.wrapOwnerSecretOf(account))
     }
 }

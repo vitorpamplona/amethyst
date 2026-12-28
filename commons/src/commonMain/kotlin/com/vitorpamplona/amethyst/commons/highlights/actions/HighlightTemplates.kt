@@ -23,8 +23,7 @@ package com.vitorpamplona.amethyst.commons.highlights.actions
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
-import com.vitorpamplona.quartz.nip01Core.tags.people.pTags
-import com.vitorpamplona.quartz.nip01Core.tags.references.references
+import com.vitorpamplona.quartz.nip01Core.tags.references.ReferenceTag
 import com.vitorpamplona.quartz.nip10Notes.content.findHashtags
 import com.vitorpamplona.quartz.nip10Notes.content.findNostrUris
 import com.vitorpamplona.quartz.nip10Notes.content.findURLs
@@ -81,8 +80,9 @@ object HighlightTemplates {
             event = source.eventId,
             author = source.author,
         ) {
-            if (mentions.isNotEmpty()) pTags(mentions)
-            references(findURLs(text))
+            // NIP-84: what the comment cites is a `mention`, so it is never read as the source or its author.
+            mentions.forEach { add(arrayOf(PTag.TAG_NAME, it.pubKey, it.relayHint?.url.orEmpty(), HighlightEvent.MENTION_MARKER)) }
+            findURLs(text).distinct().forEach { add(ReferenceTag.assemble(it) + HighlightEvent.MENTION_MARKER) }
             hashtags(findHashtags(text))
             quotes(findNostrUris(text))
             emojis(emojis)

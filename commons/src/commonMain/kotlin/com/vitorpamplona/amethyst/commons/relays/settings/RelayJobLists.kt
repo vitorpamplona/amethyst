@@ -25,10 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.relayLists.GenericRel
 import com.vitorpamplona.amethyst.commons.model.nip65ListOf
 import com.vitorpamplona.amethyst.commons.model.nip82SoftwareApps.DEFAULT_APP_CATALOG_RELAYS
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
-import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip51Lists.PrivateTagArrayEvent
-import com.vitorpamplona.quartz.nip51Lists.relayLists.tags.relaySet
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -134,7 +131,7 @@ class AccountRelayJobLists(
             else -> privateList(job)?.isDecrypted() ?: true
         }
 
-    override suspend fun listed(job: RelayJob): List<NormalizedRelayUrl> = if (job == RelayJob.APP_CATALOG) account.appCatalogRelayList.listedRelays() else privateList(job)?.listed(account.signer) ?: current(job)
+    override suspend fun listed(job: RelayJob): List<NormalizedRelayUrl> = if (job == RelayJob.APP_CATALOG) account.appCatalogRelayList.listedRelays() else privateList(job)?.listed() ?: current(job)
 
     /** The list of [job] when it can hold private relays. */
     private fun privateList(job: RelayJob): PrivateRelayList<*>? =
@@ -159,16 +156,7 @@ class AccountRelayJobLists(
         /** What is known without asking the signer; null without an event. */
         fun precached(): Set<NormalizedRelayUrl>? = event?.let { cache.cachedRelays(it) }
 
-        suspend fun listed(signer: NostrSigner): List<NormalizedRelayUrl> {
-            if (event == null) return emptyList()
-            if (event.content.isBlank()) return event.tags.relaySet().toList()
-            // The cache answers null when the signer failed: ask once more, and give up if it fails again.
-            val privateTags =
-                cache.cachedPrivateLists.privateTags(event)
-                    ?: event.privateTags(signer)
-                    ?: throw SignerExceptions.UnauthorizedDecryptionException()
-            return (event.tags + privateTags).relaySet().toList()
-        }
+        suspend fun listed(): List<NormalizedRelayUrl> = cache.listedRelays(event).toList()
     }
 
     // As lists: a set equals its reordering, and a new order is a change.

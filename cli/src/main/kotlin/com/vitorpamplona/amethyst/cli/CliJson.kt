@@ -36,6 +36,24 @@ import java.util.Base64
 import java.util.UUID
 
 /**
+ * A file of [CliJson.files] amy keeps, holding [what]; null when there is none. One that is there but
+ * does not read fails the command with `unreadable_file`: read as empty, the next save would replace
+ * what it holds.
+ */
+inline fun <reified T : Any> readStoredOrNull(
+    file: File,
+    what: String,
+): T? {
+    if (!file.exists()) return null
+    return try {
+        CliJson.files.decodeFromString<T>(file.readText())
+    } catch (e: Exception) {
+        // The parser's own message quotes the file, which can hold keys.
+        throw CliFailure("unreadable_file", "could not read $file, which holds $what (${e::class.simpleName}). It was left as it is: repair it, or move it away to start without it")
+    }
+}
+
+/**
  * amy's JSON, on kotlinx.serialization.
  *
  * Two jobs: the `--json` output contract, built from the plain maps, lists and scalars every

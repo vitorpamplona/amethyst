@@ -26,7 +26,6 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.PreAuth
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.count
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip45Count.mergeCountResults
 
 /**
@@ -79,21 +78,22 @@ object CountCommand {
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val relays = RawEventSupport.queryTargets(ctx, named)
-            if (relays.isEmpty()) return Output.error("no_relays", "no relays available; pass --relay or run `amy relay add`")
+            val targets = QueryTargets.of(ctx, named)
+            if (targets.all.isEmpty()) return Output.error("no_relays", "no relays available; pass --relay or run `amy relay add`")
 
-            val login = PreAuth.run(ctx, preAuth, relays, timeoutMs)
-            return filters.forEach(ctx::requireUserHex) { count(ctx, it, relays, timeoutMs, login) }
+            val login = PreAuth.run(ctx, preAuth, targets.relays, timeoutMs)
+            return filters.forEach(ctx::requireUserHex) { count(ctx, it, targets, timeoutMs, login) }
         }
     }
 
     private suspend fun count(
         ctx: Context,
         filter: Filter,
-        relays: Set<NormalizedRelayUrl>,
+        targets: QueryTargets,
         timeoutMs: Long,
         login: Map<String, Any?>,
     ): Int {
+        val relays = targets.relays
         val results = ctx.client.count(relays.associateWith { listOf(filter) }, timeoutMs)
 
         // Quartz's count leaves out a relay that refused, failed or stayed silent, without its reason.
@@ -118,8 +118,8 @@ object CountCommand {
                         )
                     },
             ) + login,
-            relays,
-            silent,
+            targets.all,
+            targets.refused + silent,
             served = results.isNotEmpty(),
         )
     }

@@ -61,6 +61,13 @@ class RelayRoster(
         /** NIP-01's order: of two versions from the same second, the lowest id is the current one. */
         private val NewestFirst = compareByDescending<Event> { it.createdAt }.thenBy { it.id }
 
+        /** What to ask a relay whose own key is [self] for its roster: the list and every role definition. */
+        fun filters(self: HexKey): List<Filter> =
+            listOf(
+                Filter(kinds = listOf(RelayMembershipListEvent.KIND), authors = listOf(self), limit = 1),
+                Filter(kinds = listOf(RelayRoleEvent.KIND), authors = listOf(self)),
+            )
+
         /** The newest of [events] by [self], the key in the relay's NIP-11 document: NIP-43 takes no other author. */
         fun of(
             self: HexKey,
@@ -90,12 +97,7 @@ fun INostrClient.relayRoster(
     self: HexKey,
 ): Flow<RelayRoster> =
     flow {
-        val authors = listOf(self)
-        val filters =
-            listOf(
-                Filter(kinds = listOf(RelayMembershipListEvent.KIND), authors = authors, limit = 1),
-                Filter(kinds = listOf(RelayRoleEvent.KIND), authors = authors),
-            )
+        val filters = RelayRoster.filters(self)
         val client = taggedAs(SubPurpose.RELAY_INFO, "Members")
 
         // By id, since the live flow re-sends its whole list on each event.

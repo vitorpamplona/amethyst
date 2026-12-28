@@ -103,7 +103,8 @@ fun homeFeedFilters(
         else -> emptyList()
     }.scopedTo(feedSettings)
 
-private fun List<RelayBasedFilter>.removeDisabledHomeKinds(disabled: Set<Int>): List<RelayBasedFilter> {
+/** These filters without the [disabled] kinds, and without the ones left asking for nothing. */
+fun List<RelayBasedFilter>.removeDisabledHomeKinds(disabled: Set<Int>): List<RelayBasedFilter> {
     if (disabled.isEmpty()) return this
     return mapNotNull { relayFilter ->
         val kinds = relayFilter.filter.kinds ?: return@mapNotNull relayFilter

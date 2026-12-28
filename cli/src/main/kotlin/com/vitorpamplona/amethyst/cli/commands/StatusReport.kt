@@ -211,7 +211,13 @@ internal object StatusReport {
         val bunkerRelays: List<String>?,
         /** The pubkey a remote signer knows amy by; null when it is only in the encrypted key. */
         val clientPubkey: String? = null,
-    )
+    ) {
+        /** The keys `whoami` reports, named as in `status`. */
+        fun toFields(): Map<String, Any?> =
+            linkedMapOf("signer" to kind, "key_storage" to storage, "can_sign" to canSign) +
+                (bunkerRelays?.let { mapOf("bunker_relays" to it) } ?: emptyMap()) +
+                (clientPubkey?.let { mapOf("client_pubkey" to it) } ?: emptyMap())
+    }
 
     /**
      * Read every account under [rootBase], plus the selection state and the
@@ -291,7 +297,7 @@ internal object StatusReport {
                     keyPackage = File(accountRoot, "marmot/keypackages.bundle").isFile || appMarmotKeyPackage(accountRoot, pubkey),
                     concordCommunities = ConcordStore(File(accountRoot, "concord.json")).load().size,
                     cashuWallet = own.hasWallet,
-                    dmCursorAt = runState.giftWrapSince,
+                    dmCursorAt = runState.dmSince.values.maxOrNull() ?: runState.giftWrapSince,
                     marmotGroupCursors = runState.groupSince.size,
                 ),
         )
@@ -430,7 +436,7 @@ internal object StatusReport {
             }
         }.getOrDefault(0)
 
-    private fun classifySigner(
+    fun classifySigner(
         identity: IdentityFile?,
         fileExists: Boolean,
     ): SignerInfo {

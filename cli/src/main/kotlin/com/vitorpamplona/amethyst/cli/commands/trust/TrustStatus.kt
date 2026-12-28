@@ -42,11 +42,12 @@ object TrustStatus {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val minScore = args.minScore()
+        val minScoreArg = args.minScore()
         val observerArg = args.flag("observer")
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
+            val minScore = minTrustScore(ctx, minScoreArg)
             val observer = observerArg?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
             val started = System.nanoTime()
             openTrustNetwork(ctx, observer, minScore).use { session ->
@@ -58,6 +59,7 @@ object TrustStatus {
                     mapOf(
                         "observer" to observer,
                         "provider" to session.provider?.pubkey,
+                        "house_default" to session.houseDefault,
                         "relay" to session.provider.relayOrNull(),
                         "active" to (network != null),
                         "entries" to (network?.index?.size ?: 0),

@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.mediaServers.probeMediaServer
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerType
+import com.vitorpamplona.amethyst.commons.model.nipB7Blossom.BlossomServerListEdits
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.utils.Log
@@ -126,12 +127,7 @@ class BlossomServersViewModel : ViewModel() {
 
     /** Adds a server to the in-memory list (no persist). Returns true if it was new. */
     private fun addServerInternal(serverUrl: String): Boolean {
-        val normalizedUrl =
-            try {
-                Rfc3986.normalize(serverUrl.trim())
-            } catch (e: Exception) {
-                serverUrl
-            }
+        val normalizedUrl = BlossomServerListEdits.normalize(serverUrl)
         val serverNameReference =
             try {
                 Rfc3986.host(normalizedUrl)

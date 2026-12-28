@@ -208,6 +208,89 @@ sealed interface RenderedDetails {
         val image: String?,
         val publishedAt: Long?,
     ) : RenderedDetails
+
+    /** A NIP-88 poll, or a zap poll (kind 6969) when [zaps]. */
+    data class Poll(
+        /** Code to label, in the poll's order. */
+        val options: List<Pair<String, String>>,
+        val multipleChoice: Boolean,
+        val endsAt: Long?,
+        val zaps: Boolean = false,
+        val minSats: Long? = null,
+        val maxSats: Long? = null,
+    ) : RenderedDetails
+
+    /** A NIP-52 calendar event. Its times are `YYYY-MM-DD` dates when [allDay], else unix seconds. */
+    data class Appointment(
+        val allDay: Boolean,
+        val start: String?,
+        val end: String?,
+        val timeZone: String?,
+        val locations: List<String>,
+        val participants: List<HexKey>,
+    ) : RenderedDetails
+
+    data class Calendar(
+        val appointments: List<String>,
+    ) : RenderedDetails
+
+    /** The [hint] is as its owner wrote it, usually ROT13, so reading a cache never spoils it. */
+    data class Geocache(
+        val geohash: String?,
+        val difficulty: Int?,
+        val terrain: Int?,
+        val size: String?,
+        val type: String?,
+        val archived: Boolean,
+        val hint: String?,
+    ) : RenderedDetails
+
+    /** A NIP-53 live stream or audio room. */
+    data class LiveActivity(
+        val status: String?,
+        val starts: Long?,
+        val url: String?,
+        val image: String?,
+        /** Key to role. */
+        val participants: List<Pair<HexKey, String?>>,
+    ) : RenderedDetails
+
+    /** What was highlighted (the event's content) and where it came from. */
+    data class Highlight(
+        val quote: String,
+        val comment: String?,
+        val context: String?,
+        val sourceUrl: String?,
+        val sourceAddress: String?,
+        val sourceEvent: HexKey?,
+        val sourceAuthor: HexKey?,
+    ) : RenderedDetails
+
+    data class Wiki(
+        val identifier: String,
+        val image: String?,
+        val publishedAt: Long?,
+        val forkOf: String?,
+    ) : RenderedDetails
+
+    data class WikiRedirect(
+        val from: String,
+        val to: String?,
+    ) : RenderedDetails
+
+    data class WikiMergeRequest(
+        val article: String?,
+        val to: HexKey?,
+        val source: HexKey?,
+        val base: HexKey?,
+    ) : RenderedDetails
+
+    /** A NIP-37 draft: its content is encrypted to its author, so only what the wrap says is here. */
+    data class Draft(
+        val identifier: String,
+        val kind: Int?,
+        val deleted: Boolean,
+    ) : RenderedDetails
 }
 
 data class RelayEntry(

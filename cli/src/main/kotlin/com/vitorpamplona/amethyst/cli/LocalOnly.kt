@@ -34,10 +34,12 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.ProxySelector
+import java.net.Socket
 import java.net.SocketAddress
 import java.net.URI
 import java.net.UnknownHostException
 import java.util.concurrent.ConcurrentHashMap
+import javax.net.SocketFactory
 
 /**
  * `AMY_LOCAL_ONLY=1`: amy reaches only hosts on this machine or its private network, whatever a
@@ -53,7 +55,8 @@ import java.util.concurrent.ConcurrentHashMap
  * sockets and plain HTTP (Blossom, NIP-05, zaps, mints) alike. It is enforced three times: by [dns],
  * on the very addresses a connection dials (a resolver's cached answer included); by the proxy
  * selector, on every host a connection is opened for, a redirect's and an IP address included; and by
- * an interceptor, before a request does anything.
+ * an interceptor, before a request does anything. Clients on bare sockets (Namecoin's ElectrumX) take
+ * theirs from [socketFactory].
  */
 object LocalOnly {
     const val ENV = "AMY_LOCAL_ONLY"
@@ -222,6 +225,61 @@ object LocalOnly {
             SystemTrust.install(it)
             if (guarded) guard(it, Proxies.selector() ?: ProxySelector.getDefault())
         }
+
+    /**
+     * The factory for connections that don't go through OkHttp: the system's, whose sockets refuse to
+     * connect off this machine and its private network while [ENV] is on. [guarded] is a test seam.
+     */
+    fun socketFactory(guarded: Boolean = enabled): SocketFactory = if (guarded) GuardedSocketFactory else SocketFactory.getDefault()
+
+    private object GuardedSocketFactory : SocketFactory() {
+        override fun createSocket(): Socket =
+            object : Socket() {
+                override fun connect(
+                    endpoint: SocketAddress?,
+                    timeout: Int,
+                ) {
+                    val host = (endpoint as? InetSocketAddress)?.hostString
+                    if (host == null || !allows(host)) throw IOException("$ENV is set: refusing to reach $host")
+                    super.connect(endpoint, timeout)
+                }
+
+                override fun connect(endpoint: SocketAddress?) = connect(endpoint, 0)
+            }
+
+        private fun connected(
+            address: InetSocketAddress,
+            local: InetSocketAddress? = null,
+        ): Socket =
+            createSocket().apply {
+                local?.let { bind(it) }
+                connect(address)
+            }
+
+        override fun createSocket(
+            host: String?,
+            port: Int,
+        ): Socket = connected(InetSocketAddress(host, port))
+
+        override fun createSocket(
+            host: String?,
+            port: Int,
+            localHost: InetAddress?,
+            localPort: Int,
+        ): Socket = connected(InetSocketAddress(host, port), InetSocketAddress(localHost, localPort))
+
+        override fun createSocket(
+            host: InetAddress?,
+            port: Int,
+        ): Socket = connected(InetSocketAddress(host, port))
+
+        override fun createSocket(
+            address: InetAddress?,
+            port: Int,
+            localAddress: InetAddress?,
+            localPort: Int,
+        ): Socket = connected(InetSocketAddress(address, port), InetSocketAddress(localAddress, localPort))
+    }
 
     /** The guard on a client that would use [proxies]. [named] adds to the hosts the environment names, for tests. */
     internal fun guard(

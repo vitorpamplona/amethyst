@@ -23,8 +23,11 @@ package com.vitorpamplona.amethyst.commons.model
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.model.nip01Core.UserMetadataCache
+import com.vitorpamplona.amethyst.commons.model.nip34Git.GitRepository
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.amethyst.commons.model.nip88Polls.PollResponsesCache
+import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
+import com.vitorpamplona.amethyst.commons.nip34Git.repository.repositoryRelays
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHolder
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursors
 import com.vitorpamplona.amethyst.commons.util.KmpLock
@@ -52,6 +55,11 @@ import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip28PublicChat.base.IsInPublicChatChannel
 import com.vitorpamplona.quartz.nip28PublicChat.message.ChannelMessageEvent
+import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
+import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
+import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
+import com.vitorpamplona.quartz.nip34Git.reply.GitReplyEvent
+import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip36SensitiveContent.isSensitiveOrNSFW
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
 import com.vitorpamplona.quartz.nip47WalletConnect.events.NwcRequestEvent
@@ -91,6 +99,9 @@ import kotlin.concurrent.Volatile
 interface NotesGatherer {
     fun removeNote(note: Note)
 }
+
+/** How many comments up [Note.privateGitRelays] looks for the item a comment is on. */
+private const val MAX_GIT_COMMENT_DEPTH = 4
 
 @Stable
 class AddressableNote(
@@ -421,6 +432,8 @@ open class Note(
     }
 
     fun relayUrlsForReactions(): List<NormalizedRelayUrl> {
+        privateGitRelays()?.let { return it.toList() }
+
         val authorRelay = author?.inboxRelays() ?: emptyList()
 
         // A NIP-CC cache names where its finds belong, and that is exactly where Amethyst writes
@@ -432,6 +445,36 @@ open class Note(
 
         return authorRelay + relays + declaredLogRelays
     }
+
+    /**
+     * GRASP-08: the only relays that may be asked about this note, when it is a private repository's
+     * announcement, an item filed under one, or a comment on such an item: naming it anywhere else
+     * tells that relay the repository exists. Null for every other note.
+     */
+    @Suppress("DEPRECATION") // kind 1622 replies are still around
+    fun privateGitRelays(depth: Int = 0): Set<NormalizedRelayUrl>? =
+        when (val noteEvent = event) {
+            is GitRepositoryEvent -> {
+                if (noteEvent.isPrivate()) noteEvent.repositoryRelays().ifEmpty { relays.toSet() } else null
+            }
+
+            is GitIssueEvent, is GitPatchEvent, is GitPullRequestEvent -> {
+                val filedUnder = GitAuthority.repositoriesOf(noteEvent)
+                val private =
+                    roomGatherersSnapshot.filterIsInstance<GitRepository>().flatMap { repository ->
+                        filedUnder.filter { it.dTag == repository.identifier }.mapNotNull { repository.privateRelaysOf(it.pubKeyHex) }
+                    }
+                if (private.isEmpty()) null else private.flatMapTo(LinkedHashSet()) { it }
+            }
+
+            is CommentEvent, is GitReplyEvent -> {
+                if (depth < MAX_GIT_COMMENT_DEPTH) replyTo?.firstNotNullOfOrNull { it.privateGitRelays(depth + 1) } else null
+            }
+
+            else -> {
+                null
+            }
+        }
 
     fun relayHintUrl(): NormalizedRelayUrl? {
         // checks Community Events first

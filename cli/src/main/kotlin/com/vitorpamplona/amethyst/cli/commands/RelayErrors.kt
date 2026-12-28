@@ -20,6 +20,9 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.Context
+import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.RunOptions
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -42,6 +45,12 @@ internal const val INCOMPLETE = "incomplete"
 
 /** A COUNT nobody answered: quartz does not say why yet. */
 internal const val NO_COUNT = "no_count"
+
+/** Never dialed: in the account's blocked list, or outside what `AMY_LOCAL_ONLY` allows. */
+internal const val BLOCKED = "blocked"
+
+/** The query has no way to say why: refused, unreachable or silent. */
+internal const val NO_ANSWER = "no_answer"
 
 /**
  * Why a relay gave us nothing, in its own words: a CLOSED reason (relay.zapstore.dev
@@ -70,9 +79,24 @@ internal class RelayError(
                 UNSUPPORTED -> "can't compare sets"
                 INCOMPLETE -> "stopped partway"
                 NO_COUNT -> return message
+                BLOCKED -> "was not asked"
+                NO_ANSWER -> "gave no answer"
                 else -> "could not be reached"
             }
         return if (message.isEmpty()) what else "$what: $message"
+    }
+
+    companion object {
+        fun toMap(errors: Map<NormalizedRelayUrl, RelayError>): Map<String, Map<String, Any?>> = errors.entries.sortedBy { it.key.url }.associate { it.key.url to it.value.toMap() }
+
+        /** `no_relay_served` (exit 1): nobody we asked, or were told to ask, answered. */
+        fun noneServed(errors: Map<NormalizedRelayUrl, RelayError>): Int {
+            val detail = errors.entries.sortedBy { it.key.url }.joinToString("; ") { (relay, error) -> "${relay.url}: ${error.detail()}" }
+            return Output.error("no_relay_served", detail, mapOf("relay_errors" to toMap(errors)))
+        }
+
+        /** One warning per refusing relay on stderr. */
+        fun warn(errors: Map<NormalizedRelayUrl, RelayError>) = errors.entries.sortedBy { it.key.url }.forEach { (relay, error) -> Output.warn("${relay.url} ${error.describe()}") }
     }
 }
 
@@ -227,4 +251,40 @@ internal fun incompleteError(
             "relay_errors" to errors,
         ),
     )
+}
+
+/**
+ * The relays a query goes to. One the caller named and we will not dial (the account's blocked
+ * list, or `AMY_LOCAL_ONLY`) is in [refused], so the answer says so instead of looking like that
+ * relay had nothing; one of the account's own is left out without a word, as the apps do.
+ */
+internal class QueryTargets(
+    val relays: Set<NormalizedRelayUrl>,
+    val refused: Map<NormalizedRelayUrl, RelayError>,
+) {
+    /** Every relay the answer accounts for. */
+    val all: Set<NormalizedRelayUrl> get() = relays + refused.keys
+
+    companion object {
+        suspend fun of(
+            ctx: Context,
+            args: Args,
+            default: suspend () -> Set<NormalizedRelayUrl> = { ctx.outboxRelays().ifEmpty { ctx.bootstrapRelays() } },
+        ): QueryTargets = of(ctx, RawEventSupport.relayFlag(args), default)
+
+        suspend fun of(
+            ctx: Context,
+            named: Set<NormalizedRelayUrl>,
+            default: suspend () -> Set<NormalizedRelayUrl> = { ctx.outboxRelays().ifEmpty { ctx.bootstrapRelays() } },
+        ): QueryTargets {
+            if (named.isEmpty()) return QueryTargets(ctx.dialable(default()), emptyMap())
+            val relays = ctx.dialable(named)
+            val blocked = ctx.blockedRelays()
+            val refused =
+                (named - relays).associateWith { relay ->
+                    RelayError(BLOCKED, if (relay in blocked) "in your blocked relay list (kind 10006)" else "${LocalOnly.ENV}: not on this machine or its private network")
+                }
+            return QueryTargets(relays, refused)
+        }
+    }
 }

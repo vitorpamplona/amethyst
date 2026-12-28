@@ -26,6 +26,8 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.nip34Git.DEFAULT_GRASP_SERVERS
 import com.vitorpamplona.amethyst.commons.nip34Git.create.NewGitRepository
+import com.vitorpamplona.amethyst.commons.nip34Git.repository.GitPublicUrls
+import com.vitorpamplona.amethyst.commons.nip34Git.repository.repositoryRelays
 import com.vitorpamplona.amethyst.commons.nip34Git.settings.GitRepositorySettings
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -82,6 +84,7 @@ class GitAnnouncer private constructor(
                 "clone" to event.clones(),
                 "relays" to event.relays(),
                 "grasp" to GraspTarget.of(event).mapNotNull { GraspServer.normalize(it.cloneUrl) },
+                "private" to event.isPrivate(),
                 "unchanged" to unchanged,
             ) + (if (graspSource == null) emptyMap() else mapOf("grasp_source" to graspSource)) + (if (stale) mapOf("stale" to true) else emptyMap())
     }
@@ -99,7 +102,7 @@ class GitAnnouncer private constructor(
 
         suspend fun stored() = ctx.store.query<GitRepositoryEvent>(filter).maxByOrNull { it.createdAt }
         val before = stored()
-        val asked = outbox + before?.relaysNorm().orEmpty() + graspServers.mapNotNull { GraspServer.relayUrl(it)?.let(RelayUrlNormalizer::normalizeOrNull) }
+        val asked = outbox + before?.repositoryRelays().orEmpty() + graspServers.mapNotNull { GraspServer.relayUrl(it)?.let(RelayUrlNormalizer::normalizeOrNull) }
         val served = ctx.drainResult(asked.associateWith { listOf(filter) }, GitSupport.RELAY_IDLE_MS).anyRelayServed
         val previous = stored()
         if (!served && !replace) {
@@ -207,11 +210,14 @@ class GitAnnouncer private constructor(
         fun of(args: Args): GitAnnouncer {
             val servers = args.listFlag("grasp")
             servers.firstOrNull { !NewGitRepository.isValidGraspServer(it) }?.let { throw BadArgs("--grasp: not a server address: '$it'") }
+            val clones = args.listFlagOrNull("clone")
+            val webs = args.urlListFlag("web").ifEmpty { null }
+            requirePublicUrls(clones.orEmpty() + webs.orEmpty())
             return GitAnnouncer(
                 name = args.flag("name")?.takeIf { it.isNotBlank() },
                 description = args.flag("description"),
-                cloneUrls = args.listFlagOrNull("clone"),
-                webUrls = args.urlListFlag("web").ifEmpty { null },
+                cloneUrls = clones,
+                webUrls = webs,
                 relays = args.listFlag("relay"),
                 graspServers = servers,
                 maintainers = args.listFlagOrNull("maintainer"),
@@ -222,6 +228,12 @@ class GitAnnouncer private constructor(
                 replace = args.bool("replace"),
             )
         }
+
+        /** Refuses a URL with a login in it: the announcement would give it to everyone. */
+        fun requirePublicUrls(urls: List<String>) =
+            urls.firstOrNull(GitPublicUrls::hasCredentials)?.let {
+                throw BadArgs("a URL to publish carries a user name or password: pass it as ${GitPublicUrls.withoutCredentials(it)}")
+            }
 
         /** Names each GRASP server whose relay didn't take [event]: it will refuse the pushes that need it. */
         fun warnRefusals(

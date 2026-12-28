@@ -363,6 +363,15 @@ class Args(
         if (words.size > positionalsRead) throw surplus(words.drop(positionalsRead))
     }
 
+    /**
+     * Fail with `bad_args` when more than [max] positionals were given, for a verb whose limit the reads
+     * alone don't show: one that reads some of them later, or takes the whole list for a fixed number.
+     */
+    fun rejectExtraPositionals(max: Int) {
+        positionalsRead = maxOf(positionalsRead, max)
+        if (words.size > max) throw surplus(words.drop(max))
+    }
+
     private fun checkUnread(name: String) {
         val uses = occurrences[name] ?: return
         if (isBoolean(name) || name in ArgNames.DUAL_USE) return

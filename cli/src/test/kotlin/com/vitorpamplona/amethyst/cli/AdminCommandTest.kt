@@ -100,6 +100,15 @@ class AdminCommandTest {
     }
 
     @Test
+    fun aNewClaimMakesItsOwnCodeAndTellsIt() {
+        val made = JsonNode.parse(amy("--json", "admin", "ws://127.0.0.1:1", "create-claim", "--dry-run").stdout)
+        assertEquals("""["${made["claim"].asText()}"]""", made["request"]["params"].toString())
+        assertTrue(made["claim"].asText().length >= 12)
+        assertEquals("createclaim [\"mine\"]", sent("create-claim", "mine"))
+        assertEquals(2, amy("--json", "admin", "ws://127.0.0.1:1", "delete-claim", "--dry-run").exit)
+    }
+
+    @Test
     fun whatIsNotWhatItShouldBeIsNeverSent() =
         asAlice {
             val relay = mock()

@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.actions.BuzzActions
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzJobAggregator
 import com.vitorpamplona.amethyst.commons.model.buzz.JobState
 import com.vitorpamplona.amethyst.commons.model.buzz.JobView
@@ -34,6 +35,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.hTag
 
 /**
  * `amy buzz job …` — the requester side of the Buzz agent-job protocol (kinds
@@ -55,6 +57,7 @@ object BuzzJobCommands {
         |amy buzz job show RELAY JOBID [--timeout SECS] show one job's full lifecycle
         |amy buzz job cancel RELAY JOBID [--reason R]  cancel a job (kind-43005)
         |    [--channel GID]
+        |amy buzz job upvote RELAY JOBID [--channel GID]  raise its priority (a kind-7 like, scoped to the channel)
         """.trimMargin()
 
     /**
@@ -96,6 +99,7 @@ object BuzzJobCommands {
                 "list" to { rest -> list(dataDir, rest) },
                 "show" to { rest -> show(dataDir, rest) },
                 "cancel" to { rest -> cancel(dataDir, rest) },
+                "upvote" to { rest -> upvote(dataDir, rest) },
             ),
         )
 
@@ -109,7 +113,7 @@ object BuzzJobCommands {
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val text = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         if (text.isBlank()) return Output.error("bad_args", "job text must not be blank")
-        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val channel = args.flag("channel")
         val agent = args.flag("agent")?.let { UserInput.requireKey(it, "--agent") }
         args.rejectUnknown("agent", "channel")
@@ -146,7 +150,7 @@ object BuzzJobCommands {
         val args = Args(rest)
         val usage = "buzz job list RELAY [--channel GID] [--mine|--assigned] [--limit N] [--timeout SECS]"
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
-        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val channel = args.flag("channel")
         val mine = args.bool("mine")
         val assigned = args.bool("assigned")
@@ -180,7 +184,7 @@ object BuzzJobCommands {
         val usage = "buzz job show RELAY JOBID [--timeout SECS]"
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val jobId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
-        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val timeoutSecs = args.longFlag("timeout", 8, min = 0)
         args.rejectUnknown("timeout")
 
@@ -214,7 +218,7 @@ object BuzzJobCommands {
         val usage = "buzz job cancel RELAY JOBID [--reason R] [--channel GID]"
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val jobId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
-        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val reason = args.flag("reason") ?: ""
         val channel = args.flag("channel")
         args.rejectUnknown("reason", "channel")
@@ -235,6 +239,27 @@ object BuzzJobCommands {
                 ),
             )
             return 0
+        }
+    }
+
+    /** `buzz job upvote RELAY JOBID [--channel GID]`: the like the board sorts by and `agent serve` picks work by. */
+    private suspend fun upvote(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val usage = "buzz job upvote RELAY JOBID [--channel GID]"
+        val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
+        val jobId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
+        val channelFlag = args.flag("channel")
+        args.rejectUnknown()
+
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val job = BuzzMessageCommands.fetchById(ctx, relay, jobId) ?: return Output.error("not_found", "no job $jobId on ${relay.url}")
+            val channel = channelFlag ?: job.tags.hTag() ?: return Output.error("bad_args", "job $jobId names no channel: pass --channel GID")
+            val signed = ctx.signer.sign(BuzzActions.jobUpvote(channel, job.id, job.pubKey))
+            return BuzzMessageCommands.publishOne(ctx, relay, signed, mapOf("job_id" to job.id, "channel" to channel))
         }
     }
 

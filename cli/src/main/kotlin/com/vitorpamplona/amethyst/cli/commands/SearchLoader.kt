@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Context
+import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.SearchActions
 import com.vitorpamplona.amethyst.commons.actions.SearchRanking
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
@@ -109,7 +110,7 @@ internal class SearchLoader(
     }
 
     /** Null for a query that is a name to search for, or a `name@domain` nobody answers to. */
-    private suspend fun personNamed(query: String): NamedUser? {
+    suspend fun personNamed(query: String): NamedUser? {
         UserInput.refusal(query)?.let { throw UnresolvedUser(it) }
         UserInput.keyOrNull(query)?.let { return it }
         val text = query.trim()
@@ -117,16 +118,16 @@ internal class SearchLoader(
         return try {
             UserInput.resolve(text, ctx.nip05Client)
         } catch (e: UnresolvedUser) {
-            System.err.println("warning: ${e.message}. Searching for the text instead")
+            Output.warn("${e.message}. Searching for the text instead")
             null
         }
     }
 
     /** A search is sent to strangers, who log it. */
-    private fun refuseKeys(text: String) = require(!UserInput.holdsPrivateKey(text)) { "the search holds a private key: it was not sent" }
+    fun refuseKeys(text: String) = require(!UserInput.holdsPrivateKey(text)) { "the search holds a private key: it was not sent" }
 
     /** The write relays of the authors [query] names, as far as they can be searched, and the usual search relays for everything else. */
-    private suspend fun relaysFor(
+    suspend fun relaysFor(
         query: SearchQuery,
         timeoutMs: Long,
     ): Set<NormalizedRelayUrl> {
@@ -141,7 +142,12 @@ internal class SearchLoader(
         return if (theirs.coverAll) theirs.relays else theirs.relays + searchRelays()
     }
 
-    private suspend fun searchRelays(): Set<NormalizedRelayUrl> = SearchActions.resolveSearchRelays(signer = ctx.signer, currentList = loadOwnSearchList())
+    /** The account's search relays. The stock list only stands in for a missing one, and AMY_BOOTSTRAP_RELAYS replaces it. */
+    suspend fun searchRelays(): Set<NormalizedRelayUrl> {
+        val own = loadOwnSearchList()
+        val relays = SearchActions.resolveSearchRelays(signer = ctx.signer, currentList = own)
+        return if (own == null) Context.fallbackRelays(relays) else relays
+    }
 
     private suspend fun drain(
         relays: Set<NormalizedRelayUrl>,
@@ -156,7 +162,7 @@ internal class SearchLoader(
      * A relay cuts its answer to the limit in an order of its own, so a small limit is asked wider:
      * the best hit has to arrive before it can be ranked first.
      */
-    private fun askFor(limit: Int) = maxOf(limit, MIN_ASKED)
+    fun askFor(limit: Int) = maxOf(limit, MIN_ASKED)
 
     /** The caller's own kind:10007 from the local store; null when amy has never seen one. */
     private suspend fun loadOwnSearchList(): SearchRelayListEvent? =

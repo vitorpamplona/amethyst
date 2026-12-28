@@ -26,39 +26,80 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.highlights.actions.HighlightTemplates
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
-import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
+import com.vitorpamplona.quartz.nip84Highlights.HighlightEvent
+import com.vitorpamplona.quartz.nip84Highlights.parse.SharedHighlightParser
 
 /**
- * `amy highlight QUOTE (--url URL | --event NOTE | --article ADDR) [--comment C] [--context C]` —
+ * `amy highlight QUOTE (--url URL | --event NOTE | --article ADDR) [--comment C] [--context C]`:
  * a NIP-84 highlight (kind 9802) built by commons' [HighlightTemplates] (the app's highlight
  * composer): the comment goes through the composer's tagger, the event through its broadcast
- * planner.
+ * planner. A shared text-fragment link (`https://…#:~:text=…`) carries its own quote.
+ * `highlight list [USER]` and `highlight delete ID… --yes` read and remove them.
  */
 object HighlightCommand {
     const val USAGE =
-        "highlight QUOTE (--url URL | --event NOTE | --article ADDR) [--comment TEXT] [--context TEXT] [--prefix P] [--suffix S] [--relay URL]"
+        "highlight QUOTE (--url URL | --event NOTE | --article ADDR) [--comment TEXT] [--context TEXT] [--prefix P] [--suffix S] [--author USER] [--pow BITS] [--relay URL]" +
+            " | highlight 'https://…#:~:text=…' [--comment TEXT] | highlight list [USER] [--url URL | --article ADDR | --event NOTE] [--limit N] | highlight delete ID… --yes"
 
     suspend fun run(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int =
+        when (rest.firstOrNull()) {
+            "list" -> LongformSupport.list(dataDir, rest.drop(1).toTypedArray(), "highlight", listOf(HighlightEvent.KIND), ::about)
+            "delete" -> LongformSupport.delete(dataDir, rest.drop(1).toTypedArray(), "highlight", HighlightEvent.KIND)
+            else -> highlight(dataDir, rest)
+        }
+
+    /** The source `highlight list` is narrowed to. */
+    private fun about(args: Args): Map<String, List<String>>? {
+        val url = args.flag("url")
+        val article = args.flag("article")
+        val event = args.flag("event")
+        require(listOfNotNull(url, article, event).size <= 1) { "name the source once: --url, --event or --article" }
+        return when {
+            url != null -> mapOf("r" to listOf(url))
+            article != null -> mapOf("a" to listOf(ActionSupport.address(article)?.address?.toValue() ?: throw IllegalArgumentException("--article is an naddr1… or <kind>:<pubkey>:<d>")))
+            event != null -> mapOf("e" to listOf(GitSupport.resolveEventId(event) ?: throw IllegalArgumentException("--event is a note/nevent/64-hex id")))
+            else -> null
+        }
+    }
+
+    private suspend fun highlight(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
         if (args.help) return Output.help("amy $USAGE")
-        val quote = args.positionalOrNull(0)?.trim()?.ifBlank { null } ?: return Output.error("bad_args", USAGE)
-        val url = args.flag("url")
+        val typed = args.positionalOrNull(0)?.trim()?.ifBlank { null }
+        val urlArg = args.flag("url")
         val eventArg = args.flag("event")
         val articleArg = args.flag("article")
+        // A browser's "copy link to highlight": the quote is in the link, typed or in --url.
+        val shared =
+            when {
+                eventArg != null || articleArg != null -> null
+                urlArg != null && FRAGMENT in urlArg -> SharedHighlightParser.parse(urlArg)
+                urlArg == null && typed != null && FRAGMENT in typed -> SharedHighlightParser.parse(typed)
+                else -> null
+            }
+        val quote = (if (urlArg == null && shared != null) shared.quote else typed ?: shared?.quote) ?: return Output.error("bad_args", USAGE)
+        val url = shared?.url ?: urlArg
         if (listOfNotNull(url, eventArg, articleArg).size != 1) return Output.error("bad_args", "name the source once: --url, --event or --article")
         val comment = args.flag("comment")
         val context = args.flag("context")
-        val prefix = args.flag("prefix")
-        val suffix = args.flag("suffix")
+        val prefix = args.flag("prefix") ?: shared?.prefix
+        val suffix = args.flag("suffix") ?: shared?.suffix
+        val authorArg = args.flag("author")
+        if (authorArg != null && url == null) return Output.error("bad_args", "--author goes with --url: an event's or article's author is known")
+        val pow = NotePostFlags.parsePow(args)
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
+        if (eventArg != null && ActionSupport.address(eventArg) != null) return Output.error("bad_args", "$eventArg is an addressable event: use --article")
 
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            var source = HighlightTemplates.Source(quote = quote, url = url, prefix = prefix, suffix = suffix, context = context)
+            var source = HighlightTemplates.Source(quote = quote, url = url, prefix = prefix, suffix = suffix, context = context, author = authorArg?.let { ctx.requireUserHex(it) })
             if (eventArg != null) {
                 val id = GitSupport.resolveEventId(eventArg) ?: return@use Output.error("bad_args", "--event is a note/nevent/64-hex id")
                 val event = GitSupport.fetchEvent(ctx, id, args) ?: return@use Output.error("not_found", "no event $eventArg")
@@ -72,15 +113,11 @@ object HighlightCommand {
             val notes = OneShotNoteCache(NoteSupport.access(ctx))
             val tagged = comment?.let { notes.tag(it.trim()) }
             val template =
-                HighlightTemplates.highlight(source, tagged?.message, tagged?.mentions.orEmpty())
+                HighlightTemplates.highlight(source, tagged?.message, tagged?.mentions.orEmpty(), LongformSupport.packEmojis(ctx, tagged?.message.orEmpty()))
                     ?: return@use Output.error("bad_args", "an empty quote")
-            val signed = ctx.signer.sign(template)
-            val planner = NoteSupport.planner(ctx, notes)
-            notes.addUsers(signed.taggedUserIds(), fetchMissing = true)
-            val mine = notes.addMine(signed) ?: return@use Output.error("runtime", "could not cache ${signed.id}")
-            val targets = planner.computeRelayListToBroadcast(mine) + relays
-            if (targets.isEmpty()) return@use RawEventSupport.noRelays()
-            RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind, "source" to (source.url ?: source.address ?: source.eventId)))
+            NoteDelivery.publishLikeTheApp(ctx, notes, template, pow, relays) { mapOf("source" to (source.url ?: source.address ?: source.eventId)) }
         }
     }
+
+    private const val FRAGMENT = ":~:text="
 }

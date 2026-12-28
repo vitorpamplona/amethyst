@@ -934,7 +934,7 @@
     <string name="media_compression_quality_medium">กลาง</string>
     <string name="media_compression_quality_high">สูง</string>
     <string name="media_compression_quality_uncompressed">ไม่บีบอัด</string>
-    <string name="metadata_strip_failed_body">รูปแบบไฟล์นี้ไม่รองรับการลบข้อมูลเมตา ข้อมูลส่วนตัวเช่นตำแหน่งและข้อมูลอุปกรณ์อาจถูกรวมอยู่ด้วย ต้องการอัปโหลดต่อไปหรือไม่?</string>
+    <string name="metadata_strip_failed_body">ข้อมูลส่วนตัวเช่นตำแหน่งและข้อมูลอุปกรณ์อาจถูกรวมอยู่ด้วย ต้องการอัปโหลดต่อไปหรือไม่?</string>
     <string name="metadata_strip_failed_upload">อัปโหลดต่อไป</string>
     <string name="edit_draft">แก้ไขฉบับร่าง</string>
     <string name="login_with_qr_code">เข้าสู่ระบบด้วย qr code</string>
@@ -5170,6 +5170,10 @@
     <string name="nip46_signer_rotate_confirm_title">สร้างที่อยู่ใหม่หรือไม่?</string>
     <string name="nip46_signer_rotate_confirm_message">การดำเนินการนี้จะสร้างที่อยู่ bunker ใหม่และตัดการเชื่อมต่อทุกแอปที่เชื่อมต่ออยู่ ผู้ที่มีที่อยู่เดิม — รวมถึงสแปมเมอร์ — จะติดต่อคุณไม่ได้อีก เชื่อมต่อแอปของคุณใหม่โดยสแกนรหัสใหม่</string>
     <string name="nip46_signer_rotate_confirm_button">สร้าง</string>
+    <string name="nip46_signer_new_secret">รหัสลับจับคู่ใหม่</string>
+    <string name="nip46_signer_new_secret_confirm_title">สร้างรหัสลับจับคู่ใหม่หรือไม่</string>
+    <string name="nip46_signer_new_secret_confirm_message">ลิงก์และโค้ดที่แสดงที่นี่จะเปลี่ยนไป แอปที่เชื่อมต่ออยู่จะยังเชื่อมต่อต่อไป สำเนาลิงก์เก่าที่ยังไม่มีแอปใดใช้จะใช้ไม่ได้อีก และแอปที่คุณลืมไปแล้วจะกลับมาด้วยลิงก์นั้นไม่ได้ หากต้องการตัดการเชื่อมต่อทุกแอป ให้ใช้ “%1$s”</string>
+    <string name="nip46_signer_new_secret_done">สร้างรหัสลับจับคู่ใหม่แล้ว</string>
     <string name="nip46_signer_cancel">ยกเลิก</string>
     <string name="nip46_signer_connect_label">เชื่อมต่อแอป</string>
     <string name="nip46_signer_connect_hint">วางลิงก์ nostrconnect://</string>

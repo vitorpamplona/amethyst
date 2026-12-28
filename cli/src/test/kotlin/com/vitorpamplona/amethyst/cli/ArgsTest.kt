@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli
 
+import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -58,6 +59,18 @@ class ArgsTest {
         val args = Args(arrayOf("--key-stdin=sk-secret"), booleanFlags = setOf("key-stdin"))
         val failure = assertFailsWith<IllegalArgumentException> { args.bool("key-stdin") }
         assertFalse(failure.message!!.contains("sk-secret"))
+    }
+
+    // `publish EVENT --relay $UNSET` went to the default outbox, and `--limit`/`--timeout` took their defaults.
+    @Test
+    fun aRelayListOrANumberGivenBareIsBadArgs() {
+        val args = Args(arrayOf("--relay", "--limit", "--since", "--timeout"))
+        assertFailsWith<IllegalArgumentException> { RawEventSupport.relayFlag(args) }
+        assertFailsWith<IllegalArgumentException> { args.intFlag("limit", 10) }
+        assertFailsWith<IllegalArgumentException> { args.longFlag("since", 0) }
+        assertFailsWith<IllegalArgumentException> { args.timeoutMs(5) }
+        assertFailsWith<IllegalArgumentException> { args.timeoutMsOrNull() }
+        assertEquals(emptySet(), RawEventSupport.relayFlag(Args(emptyArray())))
     }
 
     @Test

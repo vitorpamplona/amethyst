@@ -33,6 +33,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip85TrustedAssertions.assertionMetrics
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.TrustProviderListEvent
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.serviceProviders
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ProviderTypes
@@ -213,6 +214,7 @@ object GrapeRankPublish {
                                 "rank" to card.rank(),
                                 "followers" to card.followerCount(),
                                 "hops" to card.hops(),
+                                "metrics" to card.tags.assertionMetrics().associate { it.name to it.number },
                                 "observer" to providerToObserver[card.pubKey],
                                 "created_at" to card.createdAt,
                                 "event_id" to card.id,
@@ -263,8 +265,9 @@ object GrapeRankPublish {
         val service = ProviderTypes.rank
         val outbox = ctx.outboxRelays()
         val list = readOwnProviderList(ctx, 8_000)
-        if (list.unknown) {
-            Output.warn(list.whyNotStarted("trust provider list (kind 10040)"))
+        if (list.unsafeToEdit) {
+            // The cards are out already: leave the list alone rather than fail the publish.
+            Output.warn("provider list not updated: ${list.whyNotStarted("trust provider list (kind 10040)")}")
             return null
         }
         val latest = list.latest

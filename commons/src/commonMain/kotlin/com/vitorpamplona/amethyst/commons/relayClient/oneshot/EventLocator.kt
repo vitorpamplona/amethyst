@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.relayClient.oneshot
 
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -29,10 +30,11 @@ import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
+import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 
-/** A parsed `hex` / `note1` / `nevent1` / `naddr1` (optionally `nostr:`-prefixed) event reference. */
+/** A parsed `hex` / `note1` / `nevent1` / `naddr1` (optionally `nostr:`-prefixed) or `kind:pubkey:d` event reference. */
 class EventRef(
     val input: String,
     val filter: Filter,
@@ -46,6 +48,7 @@ class EventRef(
             if (code.length == 64 && code.all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }) {
                 return EventRef(input, Filter(ids = listOf(code.lowercase()), limit = 1), emptySet(), null)
             }
+            Address.parse(code)?.let { return ofAddress(input, it, emptySet()) }
             return when (val entity = Nip19Parser.uriToRoute(code)?.entity) {
                 is NNote -> {
                     EventRef(input, Filter(ids = listOf(entity.hex), limit = 1), emptySet(), null)
@@ -56,28 +59,30 @@ class EventRef(
                 }
 
                 is NAddress -> {
-                    EventRef(
-                        input,
-                        filterOf(entity),
-                        entity.relay.toSet(),
-                        entity.author,
-                    )
+                    ofAddress(input, entity.address(), entity.relay.toSet())
                 }
 
                 else -> {
-                    throw IllegalArgumentException("not an event reference: '$input' (expects a 64-hex id, note1…, nevent1… or naddr1…)")
+                    throw IllegalArgumentException("not an event reference: '$input' (expects a 64-hex id, note1…, nevent1…, naddr1… or kind:pubkey:d)")
                 }
             }
         }
+
+        /** The latest version at [address]. */
+        fun ofAddress(
+            input: String,
+            address: Address,
+            hints: Set<NormalizedRelayUrl>,
+        ): EventRef = EventRef(input, filterOf(address), hints, address.pubKeyHex)
 
         /**
          * The event [address] names. A replaceable kind (0, 3, 10000-19999) has no `d` tag: its naddr
          * carries an empty one, and `#d: [""]` would match nothing. Same rule as FilterMissingAddressables.
          */
-        fun filterOf(address: NAddress): Filter =
+        fun filterOf(address: Address): Filter =
             Filter(
                 kinds = listOf(address.kind),
-                authors = listOf(address.author),
+                authors = listOf(address.pubKeyHex),
                 tags = if (address.kind < 25000 && address.dTag.isBlank()) null else mapOf("d" to listOf(address.dTag)),
                 limit = 1,
             )
@@ -101,23 +106,27 @@ object EventLocator {
      * Store-first lookup of [ref], skipping the store when [refresh] is set. Returns the
      * newest match — an `naddr` names a replaceable slot — or null when nobody has it or a
      * deletion in the store covers it. [LocatedEvent.seenOn] is where it came from: on a store
-     * hit the reference's hints, or without any its author's write relays ([storedHints]), else
-     * the relays that served it.
+     * hit the reference's hints, or without any its author's write relays ([storedHints]; none for
+     * NIP-29 group content), else the relays that served it. With [only], a store miss asks those
+     * relays and no others.
      */
     suspend fun locate(
         access: OneShotRelayAccess,
         ref: EventRef,
         refresh: Boolean,
         timeoutMs: Long,
+        only: Set<NormalizedRelayUrl> = emptySet(),
     ): LocatedEvent? {
         if (!refresh) {
             access.query(ref.filter).maxByOrNull { it.createdAt }?.let {
-                return LocatedEvent(it, ref.hints.ifEmpty { storedHints(access, it) }, "cache")
+                // A group's content is on its host relay only: its author's outbox is no place to
+                // look for it, nor to answer it, which would publish the group's talk.
+                return LocatedEvent(it, ref.hints.ifEmpty { if (it.isGroupScoped()) emptySet() else storedHints(access, it) }, "cache")
             }
         }
 
-        val outbox = ref.author?.let { authorOutbox(access, it, timeoutMs) }
-        val relays = ref.hints + outbox?.relays.orEmpty() + access.bootstrapRelays()
+        val outbox = if (only.isEmpty()) ref.author?.let { authorOutbox(access, it, timeoutMs) } else null
+        val relays = only.ifEmpty { ref.hints + outbox?.relays.orEmpty() + access.bootstrapRelays() }
         var received = access.fetch(relays, ref.filter, timeoutMs).filter { (_, event) -> ref.filter.match(event) }
         if (received.isEmpty() && ref.author != null && outbox?.checkedNow == false) {
             // The author may have moved since their list was stored: ask where they write now.

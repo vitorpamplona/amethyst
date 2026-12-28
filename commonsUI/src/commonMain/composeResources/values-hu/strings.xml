@@ -1029,6 +1029,10 @@
     <string name="nip46_signer_rotate_confirm_title">Új címet állít elő?</string>
     <string name="nip46_signer_rotate_confirm_message">Ez egy új bunker címet hoz létre, és minden jelenleg kapcsolódó alkalmazást leválaszt. Bárki, aki rendelkezik a régi címmel — beleértve a spammereket is — többé nem érheti el Önt. Kapcsolja össze újra a saját alkalmazásait az új kód beolvasásával.</string>
     <string name="nip46_signer_rotate_confirm_button">Előállítás</string>
+    <string name="nip46_signer_new_secret">Új párosítási titok</string>
+    <string name="nip46_signer_new_secret_confirm_title">Új párosítási titkot állít elő?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Az itt látható hivatkozás és kód megváltozik. A kapcsolódó alkalmazások kapcsolódva maradnak. A régi hivatkozás olyan másolata, amelyet még egyetlen alkalmazás sem használt, nem működik tovább, és az elfelejtett alkalmazás sem térhet vissza vele. Ha inkább minden alkalmazást le szeretne választani, használja ezt: „%1$s”.</string>
+    <string name="nip46_signer_new_secret_done">Új párosítási titok előállítva</string>
     <string name="nip46_signer_cancel">Mégse</string>
     <string name="nip46_signer_connect_label">Alkalmazás kapcsolása</string>
     <string name="nip46_signer_connect_hint">Illesszen be egy nostrconnect:// hivatkozást</string>
@@ -2001,7 +2005,7 @@
     <string name="video_compression_hdr_message">A tömörített HDR-videó fakónak tűnik. Válassza a tömörítetlent az eredeti színek megtartásához.</string>
     <string name="video_compression_not_smaller_title">Eredeti videó megtartva</string>
     <string name="video_compression_not_smaller_message">Nem csökkentette a videó méretét a tömörítés, ezért az eredeti töltődik fel a metaadatok eltávolításával. A méretéhez képest már így is kompakt.</string>
-    <string name="metadata_strip_failed_body">Ez a fájlformátum nem támogatja a metaadatok eltávolítását. Lehet, hogy a fájl tartalmaz személyes adatokat, például hely- és eszközadatokat. Mindenképp fel akarja tölteni?</string>
+    <string name="metadata_strip_failed_body">Lehet, hogy a fájl tartalmaz személyes adatokat, például hely- és eszközadatokat. Mindenképp fel akarja tölteni?</string>
     <string name="metadata_strip_failed_upload">Feltöltés mindenképp</string>
     <string name="edit_draft">Piszkozat szerkesztése</string>
     <string name="login_with_qr_code">Bejelentkezés QR-kóddal</string>

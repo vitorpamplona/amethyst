@@ -131,6 +131,7 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
 │                              #   syncIncoming: marmot-kmp's MarmotSyncPolicy
 │                              #   for Welcomes, the account's GroupEventHandler
 │                              #   catch-up for kind:445
+├── SignerRunLock.kt           # no edits to `amy signer`'s clients while it runs
 ├── Env.kt                     # the variables that pick key, folder and store (test seam)
 ├── RunOptions.kt              # this run's --auth/--no-auth, --data-dir, --password-file
 ├── OneOffKey.kt               # --sec & co: a key for one run, over a temporary account folder
@@ -138,7 +139,8 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
 ├── RelayAuthGate.kt           # whether a NIP-42 challenge is answered before the account loads
 ├── PreAuth.kt                 # --pre-auth
 ├── ForEachAhead.kt            # forEachInput for verbs that wait for relays: 4 at once, reported in order
-├── QuietRelays.kt             # the relays that gave this run no answer, left alone for a minute
+├── QuietRelays.kt             # relays that did not answer this run: the next wait on them is short
+├── RestingRelays.kt           # the same for a batch of publishes: left alone for a minute
 ├── WithoutKeys.kt             # cuts private keys out of argument errors (BadArgs does it by itself)
 ├── OneOffFolder.kt            # the temporary account folder of --sec & co, and what killed runs left
 ├── nip07/                     # --nip07: the page the browser extension signs through
@@ -254,7 +256,7 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 
 object NoteCommands {
-    // The per-group usage text. `amy note --help` prints it; keep it in
+    // The per-group usage text. `amy notes --help` prints it; keep it in
     // lock-step with printUsage() in Main.kt and the README table.
     val USAGE: String =
         """
@@ -379,6 +381,11 @@ After a publish, call **`RawEventSupport.publishGuard(ack, id)`** — it
 returns the `rejected` (exit 1) error when *every* targeted relay refused
 the event, and `null` otherwise.
 
+Before replacing one of the user's own lists or addressable events, read the
+base with **`ActionSupport.newestOwn`** (or `load` / `latestAddressable`): it
+asks the relays even when the store has a copy, and fails with `no_relays`
+when none answered, so an edit never wipes what it could not read.
+
 Add a top-level branch in `Main.kt`'s `dispatch` and extend both
 `printUsage()` and `printVerbList()`. Keep the command tour in
 [README.md](./README.md) and the parity matrix in
@@ -458,9 +465,13 @@ contract.
   to accept), `not_waiting` / `too_early` (no game to claim, or not yet).
 - **Cashu:** `no_wallet`, `no_mint`, `insufficient_funds`,
   `mint_unreachable`, `mint_http_<status>`, `mint_proofs_spent`,
-  `mint_quote_gone`, `nutzap_locked_to_wrong_key`, `invoice_failed`.
+  `mint_quote_gone`, `nutzap_locked_to_wrong_key`, `invoice_failed`,
+  `exists` (`wallet create` over a wallet), `already_paid` (`receive cancel` of
+  a paid invoice), `nutzaps_unredeemed` (`rotate-key` with nutzaps it could not
+  claim; it and `destroy` with ecash a mint issued not saved, until `maintenance restore`), `move_unfinished` (one mint paid, the other has not issued yet:
+  finish with `receive complete`, do not move again).
   `send ln` tells a melt's outcome apart: `payment_failed` (not paid, safe to
-  pay another way), `payment_unconfirmed` (may still pay: do not pay again) and
+  pay another way), `payment_unconfirmed` (may still pay: do not pay again; exit 124) and
   `paid_unrecorded` (paid; only the wallet's records failed).
 - **CLINK / zaps:** `bad_pointer`, `offer_error`, `debit_error`,
   `no_lightning`, `needs_approval`, `wrong_amount`.
@@ -468,8 +479,11 @@ contract.
   wallet fails the add check: remove it and add it again), `wallet_error` (the
   wallet answered with an error; payload carries its `code`), `not_supported`
   (the wallet's info does not offer the method), `payment_unconfirmed` (no
-  answer in time: it may still pay, do not pay again). `onchain zap` reuses
-  `payment_failed` and `paid_unrecorded` (broadcast, receipt not published).
+  answer in time: it may still pay, do not pay again; exit 124 for every verb
+  that spends), `would_drop` (`nwc backup publish` over a backup with wallets
+  this machine lacks). `onchain send` and `onchain zap` reuse `payment_failed`,
+  `payment_unconfirmed` (with the `txid` to look up) and `paid_unrecorded`
+  (broadcast, receipt not published).
 - **Blossom / nsite:** `upload_failed`, `hash_mismatch` (the bytes are not the
   ones their name promises; nothing was saved), `served_other_file` (an upload
   the server changed), `payment_required` (402),
@@ -482,6 +496,11 @@ contract.
   key: 401/403, or a 400 that blames it), `provider_unreachable` (no answer
   from the key's URL), `no_quorum` (not more than half of the NIP-65 write
   relays answered a NIP-FA or NIP-FB read, or accepted a NIP-FB write).
+- **DVMs (`amy dvm`):** `dvm_error` (the DVM reported a failure), `no_invoice`,
+  `bad_invoice`, `over_limit` (its invoice is over `--pay`; nothing was paid),
+  `payment_failed`.
+- **Local signer:** `signer_running` (another run of this account's `amy signer`
+  holds its clients: stop it, then edit them).
 - **Relay reads (`relaygroup`, `podcast`, `software`):** `fetch_failed`
   (the relay refused, closed or could not be reached; `reason` says which),
   `timeout`, and `incomplete` (part of it came). None of them is an empty answer.
@@ -700,9 +719,13 @@ events.
 ├── alice/                               # one dir per account (`amy --account alice init`)
 │   ├── identity.json                    # nsec/npub/hex — the account
 │   ├── state.json                       # sync cursors (giftWrapSince, groupSince)
+│   ├── bunker.lock, local-signer.lock   # held while `amy bunker` / `amy signer` runs (SignerRunLock)
+│   ├── local-signer.json                # programs logged in over the `amy signer` socket
 │   ├── aliases.json                     # local name → npub map (init writes a self-entry)
 │   ├── relay-list-misses.json           # follows no relay held a kind:10002 for, skipped for 24 h
+│   ├── opened-wraps                     # bunker accounts: opened gift wraps, encrypted (OpenedWraps); else memory only
 │   ├── cashu.json                       # NIP-60 NUT-13 counters: {"keyset_counters":{"<id>":<long>}}
+│   ├── cashu-unsaved.json               # ecash not known to be saved: {"claims":{"<id>":{mint,amount,kind}}}
 │   ├── concord.json                     # Concord community secrets (ConcordStore)
 │   ├── app/                             # the apps' AppGraph for this account (`ctx.account()`, AmyGraph.kt):
 │   │   ├── datastore/                   #   settings records, roster, shared settings (DataStore)

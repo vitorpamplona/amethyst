@@ -38,8 +38,9 @@ import kotlinx.coroutines.launch
 
 /**
  * The listener of `amy subscribe`: prints each verified event once, warns about each relay that
- * refuses or can't be reached, and knows when none is left ([allRefused]). A refusal ends a relay's
- * part; a failed connection does not, because the client keeps retrying it.
+ * refuses or can't be reached, and knows when none is left ([over]). A refusal ends a relay's
+ * part; a failed connection does not, because the client keeps retrying it. A relay that comes back is
+ * asked for what it received meanwhile ([StreamResume]).
  */
 internal class LiveStream(
     private val client: INostrClient,
@@ -48,18 +49,24 @@ internal class LiveStream(
     private val scope: CoroutineScope,
     /** `--no-verify`: print an event whose id or signature is wrong too, and say so. */
     private val unverified: Boolean = false,
+    /** `--new`: leave out what the relays had stored when the stream began. */
+    private val onlyNew: Boolean = false,
+    /** `--limit-events`: the stream is over once it printed this many. */
+    private val stopAfter: Long? = null,
+    private val resume: StreamResume = StreamResume(),
     private val print: (NormalizedRelayUrl, Event) -> Unit = { _, event -> Output.streamed(event) },
 ) : SubscriptionListener {
     private val lock = Any()
     private val unasked = UnaskedEvents(filters, live = true)
     private val printed = RecentIds(REMEMBERED)
+    private var printedCount = 0L
     private val served = mutableSetOf<NormalizedRelayUrl>()
     private val refused = mutableSetOf<NormalizedRelayUrl>()
     private val errors = mutableMapOf<NormalizedRelayUrl, RelayError>()
     private val authMarks = relays.associateWithTo(mutableMapOf()) { client.authSuccessMark(it) }
 
-    /** Completes once every relay has turned the subscription down for good: nothing can arrive any more. */
-    val allRefused = CompletableDeferred<Unit>()
+    /** Completes once nothing more is to come: every relay has turned the subscription down for good, or [stopAfter] events were printed. */
+    val over = CompletableDeferred<Unit>()
 
     /** Whether some relay has answered: sent an event, or said it has no more stored ones. */
     val anyServed: Boolean get() = synchronized(lock) { served.isNotEmpty() }
@@ -79,19 +86,35 @@ internal class LiveStream(
         // A signature says who wrote an event, not that it is what was asked for.
         if (!unasked.asked(relay, event)) return
         answered(relay)
+        resume.onEvent(relay, event, isLive)
+        if (onlyNew && !resume.isNew(relay, event, isLive)) return
         if (synchronized(lock) { event.id in printed }) return
         // Remembered only once verified: a forged copy must not hide the real event.
         val valid = event.verify()
         if (!valid && !unverified) return
-        if (!synchronized(lock) { printed.add(event.id) }) return
+        val last =
+            synchronized(lock) {
+                if (stopAfter != null && printedCount >= stopAfter) return
+                if (!printed.add(event.id)) return
+                ++printedCount == stopAfter
+            }
         if (!valid) Output.warn("${event.id} from ${relay.url} has a wrong id or signature")
         print(relay, event)
+        if (last) over.complete(Unit)
     }
+
+    override fun filtersForSync(
+        relay: NormalizedRelayUrl,
+        filters: List<Filter>,
+    ): List<Filter>? = resume.filtersFor(relay, filters)
 
     override fun onEose(
         relay: NormalizedRelayUrl,
         forFilters: List<Filter>?,
-    ) = answered(relay)
+    ) {
+        answered(relay)
+        resume.onEose(relay, forFilters)
+    }
 
     private fun answered(relay: NormalizedRelayUrl) =
         synchronized(lock) {
@@ -141,13 +164,13 @@ internal class LiveStream(
         forGood: Boolean,
     ) {
         if (relay !in relays) return
-        val (news, over) =
+        val (news, noneLeft) =
             synchronized(lock) {
                 if (forGood) refused += relay
                 (errors.put(relay, error)?.reason != error.reason) to refused.containsAll(relays)
             }
         if (news) Output.warn("${relay.url} ${error.describe()}")
-        if (over) allRefused.complete(Unit)
+        if (noneLeft) over.complete(Unit)
     }
 
     private companion object {

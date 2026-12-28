@@ -82,8 +82,8 @@ internal suspend fun providerListOf(
         .firstOrNull() as? TrustProviderListEvent
 
 /**
- * Fetch the freshest kind:10040 for [pubKey] from [relays] so a register
- * builds on top of the current provider set instead of clobbering it.
+ * Fetch the freshest kind:10040 for [pubKey] from [relays], to read it.
+ * An edit of our own list starts from `readOwnProviderList`.
  */
 internal suspend fun fetchLatestProviderList(
     ctx: Context,

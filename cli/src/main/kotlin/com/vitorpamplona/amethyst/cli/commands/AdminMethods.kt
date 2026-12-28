@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.KindInput
 import com.vitorpamplona.amethyst.cli.closest
+import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip43RelayMembers.roles.RelayRole
 import com.vitorpamplona.quartz.nip86RelayManagement.rpc.Nip86Method
@@ -50,6 +51,10 @@ internal object AdminMethods {
         /** As in "ban-pubkey requires a pubkey argument". */
         val name: String,
         val kind: Kind,
+        /** The key of the reply that says what was named, as the relay got it. */
+        val key: String? = null,
+        /** What stands in for one that is left out; without it the argument is required. */
+        val default: (() -> String)? = null,
     )
 
     /** The checked values of one call, users already as pubkeys. */
@@ -88,6 +93,17 @@ internal object AdminMethods {
             val next = pubkeys.iterator()
             return build(words.mapIndexed { i, word -> if (arguments[i].kind == Kind.USER) next.next() else word })
         }
+
+        /** What the call names, for the reply: a hex pubkey or event id, or the code of a new claim. */
+        fun target(pubkeys: List<HexKey>): Map<String, String> {
+            val next = pubkeys.iterator()
+            val target = linkedMapOf<String, String>()
+            words.forEachIndexed { i, word ->
+                val value = if (arguments[i].kind == Kind.USER) next.next() else word
+                arguments[i].key?.let { target[it] = value }
+            }
+            return target
+        }
     }
 
     private const val REASON = "reason"
@@ -106,10 +122,14 @@ internal object AdminMethods {
     private const val ASSIGN_METHOD = "assignmethod"
     private const val UNASSIGN_METHOD = "unassignmethod"
 
-    private val pubkey = Argument("pubkey", Kind.USER)
-    private val eventId = Argument("event-id", Kind.EVENT_ID)
+    private val pubkey = Argument("pubkey", Kind.USER, key = "pubkey")
+    private val eventId = Argument("event-id", Kind.EVENT_ID, key = "event_id")
     private val role = Argument("role-id", Kind.TEXT)
     private val claim = Argument("claim", Kind.TEXT)
+
+    /** As long as the code the app offers for a new invite. */
+    private const val CLAIM_LENGTH = 12
+    private val newClaim = Argument("claim", Kind.TEXT, key = "claim") { RandomInstance.randomChars(CLAIM_LENGTH) }
     private val kind = Argument("kind", Kind.KIND)
     private val ip = Argument("ip", Kind.IP)
     private val methodName = Argument("method", Kind.TEXT)
@@ -139,7 +159,7 @@ internal object AdminMethods {
             Method("assign-role", Nip86Method.ASSIGN_ROLE, listOf(pubkey, role)) { Nip86Request.assignRole(it.words[0], it.words[1]) },
             Method("unassign-role", Nip86Method.UNASSIGN_ROLE, listOf(pubkey, role)) { Nip86Request.unassignRole(it.words[0], it.words[1]) },
             Method("list-claims", Nip86Method.LIST_CLAIMS) { Nip86Request.listClaims() },
-            Method("create-claim", Nip86Method.CREATE_CLAIM, listOf(claim)) { Nip86Request.createClaim(it.words[0]) },
+            Method("create-claim", Nip86Method.CREATE_CLAIM, listOf(newClaim)) { Nip86Request.createClaim(it.words[0]) },
             Method("delete-claim", Nip86Method.DELETE_CLAIM, listOf(claim)) { Nip86Request.deleteClaim(it.words[0]) },
             Method("change-name", Nip86Method.CHANGE_RELAY_NAME, listOf(Argument("name", Kind.TEXT))) { Nip86Request.changeRelayName(it.words[0]) },
             Method("change-description", Nip86Method.CHANGE_RELAY_DESCRIPTION, listOf(Argument("description", Kind.TEXT))) { Nip86Request.changeRelayDescription(it.words[0]) },
@@ -168,7 +188,7 @@ internal object AdminMethods {
         val name = args.positionalOrNull(from) ?: throw BadArgs("missing method; e.g. supported-methods")
         if (name == CALL) return readRaw(args, from + 1)
         val method = byName[name] ?: throw unknown(name)
-        val words = method.arguments.mapIndexed { i, argument -> checked(argument, args.positionalOrNull(from + 1 + i) ?: throw BadArgs("$name requires a ${argument.name} argument")) }
+        val words = method.arguments.mapIndexed { i, argument -> checked(argument, args.positionalOrNull(from + 1 + i) ?: argument.default?.invoke() ?: throw BadArgs("$name requires a ${argument.name} argument")) }
 
         fun <T> ifTaken(
             flag: String,

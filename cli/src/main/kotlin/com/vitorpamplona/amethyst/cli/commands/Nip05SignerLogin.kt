@@ -93,9 +93,8 @@ object Nip05SignerLogin {
                     clientPrivKeyHex = transport.privKey!!.toHexKey(),
                     userPubkey = login.result.pubKeyHex,
                 )
-            dataDir.saveIdentity(identity, storedKey)
+            LoginCommand.save(dataDir, identity, storedKey)
             saved = true
-            PendingLogin.discard(dataDir, keep = storedKey)
             Output.emit(
                 mapOf(
                     "npub" to identity.npub,
@@ -110,7 +109,7 @@ object Nip05SignerLogin {
             )
             return 0
         } finally {
-            if (!saved) dataDir.deleteClientKey(storedKey)
+            if (!saved) PendingLogin.dropKey(dataDir, storedKey)
             client.close()
         }
     }

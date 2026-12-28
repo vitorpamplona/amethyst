@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Input
@@ -28,29 +29,22 @@ import com.vitorpamplona.amethyst.cli.Inputs
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.cli.forEachInput
-import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
-import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerType
-import com.vitorpamplona.amethyst.commons.notices.UploadNotice
 import com.vitorpamplona.amethyst.commons.service.http.HttpBody
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomAuth
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomBlob
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomDelivery
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomFanOut
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomUploadTokens
+import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
+import com.vitorpamplona.amethyst.commons.service.upload.MetadataStripping
+import com.vitorpamplona.amethyst.commons.service.upload.StrippingFailedException
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomUploadMirror
 import com.vitorpamplona.amethyst.commons.service.upload.blossomAuthority
 import com.vitorpamplona.amethyst.commons.service.upload.file
-import com.vitorpamplona.amethyst.commons.service.uploads.ServerUploader
-import com.vitorpamplona.amethyst.commons.service.uploads.UploadAccount
-import com.vitorpamplona.amethyst.commons.service.uploads.UploadBlob
-import com.vitorpamplona.amethyst.commons.service.uploads.UploadError
-import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
-import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
-import com.vitorpamplona.crypto.sha2.sha256StreamWithCount
-import com.vitorpamplona.quartz.nip01Core.core.toHexKey
+import com.vitorpamplona.amethyst.commons.service.upload.previewHashes
+import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServerUrl
 import com.vitorpamplona.quartz.utils.Log
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.withContext
@@ -60,155 +54,94 @@ import java.io.InputStream
 import java.nio.file.Files
 
 /**
- * `blossom upload|media FILE…`. With one server (or none named) each file goes up the way the apps
- * send one ([ServerUploader]): the chosen server, then the rest of the kind:10063 list, the served
- * file checked. With several named servers each gets the bytes directly ([BlossomFanOut]), and no
- * other server stands in for one that fails. The file goes up byte for byte.
+ * `blossom upload|media FILE…`. Each file is made ready by [MediaUploads]: its metadata removed unless
+ * `--keep-metadata`, re-encoded with `--quality`. With one server (or none named) it goes up the way
+ * the apps send one: the chosen server, then the rest of the kind:10063 list, the served file checked.
+ * With several named servers each gets the bytes directly ([BlossomFanOut]), and no other server
+ * stands in for one that fails.
  */
 internal class BlossomUploadCommand private constructor(
     private val ctx: Context,
     private val verb: String,
-    private val media: Boolean,
+    private val options: MediaUploads.Options,
     private val servers: List<String>,
     private val listed: List<String>,
-    private val mirror: Boolean,
-    private val mimeType: String?,
+    private val alt: String?,
+    private val dimension: DimensionTag?,
 ) {
-    /** A file ready to send, hashed. [name] is what the server and the error messages call it. */
-    private class Ready(
-        val file: File,
-        val name: String,
-        val hash: String,
-        val size: Long,
-        val type: String,
-    )
-
     /** The token that covers the next files, signed for as many as one may name. */
     private val tokens = BlossomUploadTokens(ctx.signer, servers, "Upload files")
     private var batch: BlossomUploadTokens.Batch? = null
     private var batchHashes: Set<String> = emptySet()
 
-    private suspend fun upload(ready: Ready): Int = if (servers.size > 1) toEach(ready) else asTheAppsDo(ready)
-
-    private suspend fun asTheAppsDo(ready: Ready): Int {
-        val chosen = servers.single()
-        val account =
-            object : UploadAccount {
-                override val signer = ctx.signer
-                override val offeredServers = listed.map { ServerName(it, it, ServerType.Blossom) }
-                override val mirrorServers = listed
-                override val optimizeMedia = media
-                override val mirrorUploads = mirror
-                override val mirrorScope: CoroutineScope? = null
-            }
-        var mirrored: List<BlossomUploadMirror.MirrorOutcome> = emptyList()
-        var privateStatus: Int? = null
-        val state =
-            ServerUploader(blossomFor = { ctx.blossom }, contentDigest = true, onPrivateRead = { privateStatus = it }).upload(
-                progress = UploadOrchestrator(),
-                blob = UploadBlob(HttpBody.file(ready.file, ready.type), ready.hash, ready.name),
-                server = ServerName(chosen, chosen, ServerType.Blossom),
-                account = account,
-                alt = ready.name,
-                onMirror = { mirrored = it },
-            )
-        return when (state) {
-            is UploadingState.Finished -> {
-                val result = state.result as UploadOrchestrator.OrchestratorResult.ServerResult
-                // After a fallback the file sits on another of the listed servers: name that one.
-                val used =
-                    result.notices.filterIsInstance<UploadNotice.UploadedToAnotherServer>().firstOrNull()?.let { notice ->
-                        listed.firstOrNull { BlossomServerUrl.domain(it) == notice.usedServer } ?: notice.usedServer
-                    } ?: chosen
-                val notices =
-                    result.notices.map { notice ->
-                        when (notice) {
-                            is UploadNotice.UploadedToAnotherServer -> mapOf("uploaded_to_another_server" to notice.usedServer, "chosen" to notice.chosenServer, "reason" to notice.reason)
-                            else -> mapOf("notice" to notice.toString())
-                        }
-                    }
-                Output.emit(
-                    mapOf(
-                        "url" to result.url,
-                        "sha256" to result.fileHeader.hash,
-                        "original_sha256" to ready.hash,
-                        "size_bytes" to result.fileHeader.size,
-                        "type" to (result.fileHeader.mimeType ?: ready.type),
-                        "server" to used,
-                        "notices" to notices + listOfNotNull(privateStatus?.let { mapOf("not_public" to used, "status" to it) }),
-                    ) + mirrorFields(mirrored),
-                )
-                0
-            }
-
-            is UploadingState.Error -> {
-                val code =
-                    when (state.error) {
-                        UploadError.BLOSSOM_PAYMENT_REQUIRED -> "payment_required"
-                        UploadError.LOGIN_WITH_PRIVATE_KEY -> "read_only"
-                        UploadError.SERVER_RETURNED_DIFFERENT_FILE -> "served_other_file"
-                        else -> "upload_failed"
-                    }
-                Output.error(code, "blossom $verb of ${ready.name} to $chosen failed (${state.error}): ${state.params.joinToString()}")
-            }
-        }
+    private suspend fun upload(ready: MediaUploads.Ready): Int {
+        if (servers.size > 1) return toEach(ready)
+        Output.emit(MediaUploads.upload(ctx, ready, options, alt ?: ready.name, servers = listed).fields(alt))
+        return 0
     }
 
-    private suspend fun toEach(ready: Ready): Int {
-        val blob = BlossomBlob(ready.hash, ready.size, ready.type, HttpBody.file(ready.file, ready.type))
+    private suspend fun toEach(ready: MediaUploads.Ready): Int {
+        val sent = ready.metadata
+        val blob = BlossomBlob(sent.sha256, sent.size, sent.mimeType, HttpBody.file(ready.file, sent.mimeType))
         val fanOut = BlossomFanOut { ctx.blossom }
         val deliveries =
-            if (media) {
-                fanOut.media(blob, servers, BlossomAuth.createMediaAuth(ready.hash, ready.size, "Upload ${ready.name}", ctx.signer, servers = servers))
+            if (options.optimize) {
+                fanOut.media(blob, servers, BlossomAuth.createMediaAuth(sent.sha256, sent.size, "Upload ${ready.name}", ctx.signer, servers = servers))
             } else {
-                fanOut.upload(blob, servers, tokens, batchFor(ready.hash))
+                fanOut.upload(blob, servers, tokens, batchFor(sent.sha256))
             }
-        val perServer = deliveries.map { it.fields(ready) }
+        val perServer = deliveries.map { it.fields(sent.sha256) }
         val held = deliveries.firstOrNull { it.stored != null }
         if (held == null) {
             val code = if (deliveries.all { it.status == 402 }) "payment_required" else "upload_failed"
-            return Output.error(code, "blossom $verb: no server took ${ready.name}", mapOf("original_sha256" to ready.hash, "servers" to perServer))
+            return Output.error(code, "blossom $verb: no server took ${ready.name}", mapOf("original_sha256" to ready.fileHash, "servers" to perServer))
         }
         val stored = held.stored!!
-        val hash = stored.sha256?.lowercase() ?: ready.hash
+        val hash = stored.sha256?.lowercase() ?: sent.sha256
         val url = stored.url ?: BlossomServerUrl.blob(held.server, hash)
+        val size = stored.size ?: sent.size
+        val type = stored.type ?: sent.mimeType
 
         val taken = servers.map(::blossomAuthority).toSet()
-        val others = if (mirror) listed.filter { blossomAuthority(it) !in taken }.distinct() else emptyList()
-        val mirrored = BlossomUploadMirror.mirror(url, hash, stored.size ?: ready.size, stored.type ?: ready.type, others, ctx.signer) { ctx.blossom }
+        val others = if (options.mirror) listed.filter { blossomAuthority(it) !in taken }.distinct() else emptyList()
+        val mirrored = BlossomUploadMirror.mirror(url, hash, size, type, others, ctx.signer) { ctx.blossom }
 
+        // A server that changed the picture (`/media`) holds one these hashes and dimensions don't describe.
+        val previews = if (hash == sent.sha256) sent.previewHashes() else null
+        val uploaded =
+            MediaUploads.Uploaded(
+                url = url,
+                header = FileHeader(type, hash, size.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), previews?.dim, previews?.blurhash, previews?.thumbhash),
+                sentHash = sent.sha256,
+                fileHash = ready.fileHash,
+                mimeType = type,
+                server = held.server,
+                metadata = ready.outcome,
+                reencoded = ready.reencoded,
+                notices = emptyList(),
+                mirrored = mirrored,
+            )
         val alsoStored = deliveries.filter { it.stored != null && it !== held }.map { it.server }
         val failed = deliveries.filter { it.stored == null }
         Output.emit(
-            mapOf(
-                "url" to url,
-                "sha256" to hash,
-                "original_sha256" to ready.hash,
-                "size_bytes" to (stored.size ?: ready.size),
-                "type" to (stored.type ?: ready.type),
-                "server" to held.server,
-                "servers" to perServer,
-                "notices" to emptyList<Any>(),
-                "mirrored" to alsoStored + mirrored.filter { it.error == null }.map { it.server },
-                "mirror_failed" to
-                    failed.map { mapOf("server" to it.server, "error" to it.error?.message, "status" to it.status).filterValues { v -> v != null } } +
-                    mirrored.filter { it.error != null }.map { mapOf("server" to it.server, "error" to it.error) },
-            ),
+            uploaded.fields(alt) +
+                mapOf(
+                    "size_bytes" to size,
+                    "servers" to perServer,
+                    "mirrored" to alsoStored + mirrored.filter { it.error == null }.map { it.server },
+                    "mirror_failed" to
+                        failed.map { mapOf("server" to it.server, "error" to it.error?.message, "status" to it.status).filterValues { v -> v != null } } +
+                        mirrored.filter { it.error != null }.map { mapOf("server" to it.server, "error" to it.error) },
+                ),
         )
         return if (failed.isEmpty()) 0 else 1
     }
 
-    private fun BlossomDelivery.fields(ready: Ready): Map<String, Any?> {
+    private fun BlossomDelivery.fields(sentHash: String): Map<String, Any?> {
         val blob = stored ?: return mapOf("server" to server, "stored" to false, "status" to status, "error" to error?.message).filterValues { it != null }
-        val hash = blob.sha256?.lowercase() ?: ready.hash
+        val hash = blob.sha256?.lowercase() ?: sentHash
         return mapOf("server" to server, "stored" to true, "url" to (blob.url ?: BlossomServerUrl.blob(server, hash)), "sha256" to hash)
     }
-
-    private fun mirrorFields(outcomes: List<BlossomUploadMirror.MirrorOutcome>) =
-        mapOf(
-            "mirrored" to outcomes.filter { it.error == null }.map { it.server },
-            "mirror_failed" to outcomes.filter { it.error != null }.map { mapOf("server" to it.server, "error" to it.error) },
-        )
 
     // ── What to send ─────────────────────────────────────────────────────
 
@@ -224,12 +157,23 @@ internal class BlossomUploadCommand private constructor(
 
     private val hashed = HashMap<File, Hashed>()
 
-    /** The hash and size of [file], read once: a file that covers a token is not read again when its turn comes, unless it changed. */
-    private suspend fun hashOnce(file: File): Hashed {
-        hashed[file]?.takeIf { it.size == file.length() && it.modified == file.lastModified() }?.let { return it }
+    /** The hash of [file], read once: a file that covers a token is not read again when its turn comes, unless it changed. */
+    private suspend fun hashOnce(file: File): String {
+        hashed[file]?.takeIf { it.size == file.length() && it.modified == file.lastModified() }?.let { return it.hash }
+        val size = file.length()
         val modified = file.lastModified()
-        val (hash, size) = hashOf(file)
-        return Hashed(hash, size, modified).also { hashed[file] = it }
+        return MediaUploads.hashOf(file).also { hashed[file] = Hashed(it, size, modified) }
+    }
+
+    /**
+     * The hash [file] will go up under, or null when it takes the real work to know: a re-encode, or a
+     * video or a sound cleaned by ffmpeg. A wrong guess costs one signature, since its turn checks again.
+     */
+    private suspend fun hashAhead(file: File): String? {
+        val type = options.mimeType ?: MediaUploads.mimeTypeOf(file)
+        if (options.quality != null) return null
+        if (!options.keepMetadata && (type.startsWith("video/") || type.startsWith("audio/"))) return null
+        return MetadataStripping.withStripped(file, type, options.keepMetadata) { hashOnce(it.file) }
     }
 
     private suspend fun batchFor(hash: String): BlossomUploadTokens.Batch {
@@ -238,9 +182,11 @@ internal class BlossomUploadCommand private constructor(
         val next =
             ahead.filter { it.isFile }.take(BlossomAuth.MAX_HASHES_PER_TOKEN - 1).mapNotNull { file ->
                 try {
-                    hashOnce(file).hash
+                    hashAhead(file)
                 } catch (e: IOException) {
                     null.also { Log.d(TAG, "could not hash $file ahead", e) }
+                } catch (e: StrippingFailedException) {
+                    null.also { Log.d(TAG, "could not clean $file ahead", e) }
                 }
             }
         val hashes = (listOf(hash) + next).distinct()
@@ -262,9 +208,9 @@ internal class BlossomUploadCommand private constructor(
             val file = spooled ?: given
             val name = if (fromStdin) "stdin" else given.name
             if (fromStdin && file.length() == 0L) return Output.error("bad_args", "stdin was empty: nothing to upload")
-            val ready = if (spooled == null) hashOnce(file) else hashOf(file).let { (hash, size) -> Hashed(hash, size, 0) }
-            val type = mimeType ?: (if (spooled == null) runCatching { Files.probeContentType(given.toPath()) }.getOrNull() else null) ?: UploadBlob.OCTET_STREAM
-            return upload(Ready(file, name, ready.hash, ready.size, type))
+            return MediaUploads.withReady(file, options, name, dimension, ::hashOnce) { upload(it) }
+        } catch (e: CliFailure) {
+            return Output.error(e.code, e.message)
         } finally {
             if (spooled != null && !spooled.delete()) Log.w(TAG) { "could not delete $spooled" }
         }
@@ -282,12 +228,14 @@ internal class BlossomUploadCommand private constructor(
             val args = Args(rest)
             val verb = if (media) "media" else "upload"
             val named = BlossomArgs.servers(args)
-            val mirror = args.bool("mirror")
-            val mimeType = args.flag("mime-type")
+            val options = MediaUploads.options(args, optimize = media, storeOnly = true, server = named.singleOrNull())
+            val alt = args.flag("alt")
+            val dimension = MediaUploads.dimension(args)
             val paths = args.allPositionals(1, "blossom $verb FILE… (- for stdin)")
             args.rejectUnknown()
 
             // Before anything is sent: a typo in the last name must not leave half of them uploaded.
+            if (paths.size > 1 && (alt != null || dimension != null)) return Output.error("bad_args", "--alt and --dim describe one file: upload the ${paths.size} files one by one")
             if (paths.count { it == STDIN } > 1) return Output.error("bad_args", "stdin (-) can be uploaded once")
             if (STDIN in paths) Stdin.requirePiped("the bytes to upload")
             paths.filter { it != STDIN }.forEach { path ->
@@ -298,20 +246,14 @@ internal class BlossomUploadCommand private constructor(
 
             Context.open(dataDir).use { ctx ->
                 ctx.prepare()
-                val listed = if (named.size > 1 && !mirror) emptyList() else ctx.accountBlossomServers()
+                val listed = if (named.size > 1 && !options.mirror) emptyList() else ctx.accountBlossomServers()
                 val servers = named.ifEmpty { listOfNotNull(listed.firstOrNull()) }
-                if (servers.isEmpty()) return Output.error("no_servers", "blossom $verb: no --server given and no Blossom server in your kind:10063 list")
-                val command = BlossomUploadCommand(ctx, verb, media, servers, listed, mirror, mimeType)
+                if (servers.isEmpty()) return Output.error("no_servers", "blossom $verb: no --server given and no Blossom server in your kind:10063 list (see `amy blossom servers add`)")
+                val command = BlossomUploadCommand(ctx, verb, options, servers, listed, alt, dimension)
                 var index = 0
                 return forEachInput(Inputs("file", single = paths.size == 1, paths.map(Input::Value).asFlow())) { path -> command.send(path, paths.drop(++index)) }
             }
         }
-
-        private suspend fun hashOf(file: File): Pair<String, Long> =
-            withContext(Dispatchers.IO) {
-                val (hash, size) = file.inputStream().use { sha256StreamWithCount(it) }
-                hash.toHexKey() to size
-            }
 
         /** [source] in a file only this user can read: an upload reads its body more than once. */
         private suspend fun spool(source: InputStream): File =

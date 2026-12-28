@@ -55,7 +55,15 @@ class ArgSourcesTest {
             .mapNotNull { it.groupValues[1].ifEmpty { constants[it.groupValues[2]] } }
             .toSet()
 
-    private val switches = namesReadWith("bool", "oneOf", "switchNumber") + "help" + setOf("anon", "nonzap", "public", "open", "visible", "unrestricted", "no-livekit")
+    /** `args.switch("x")` reads `--x` and `--no-x`; `either` and `eitherOr` read both the names they get. */
+    private val opposites: Set<String> =
+        files.values
+            .flatMap { source ->
+                Regex("\\bargs\\.switch\\(\"([\\w-]+)\"\\)").findAll(source).flatMap { sequenceOf(it.groupValues[1], "no-" + it.groupValues[1]) } +
+                    Regex("\\beither(?:Or)?\\((?:args, )?\"([\\w-]+)\", \"([\\w-]+)\"\\)").findAll(source).flatMap { it.groupValues.drop(1) }
+            }.toSet()
+
+    private val switches = namesReadWith("bool", "switchNumber") + "help" + setOf("anon", "nonzap") + opposites
     private val lists = namesReadWith("flagAll", "listFlag", "listFlagOrNull", "urlListFlag", "kindListFlag", "occurrences") + setOf("relay", "also-relay", "kind")
     private val values =
         lists +
@@ -93,7 +101,7 @@ class ArgSourcesTest {
             val more = functions.filter { it.name !in checking && checking.any { check -> passesArgsTo(check, it.body) } }
             checking += more.map { it.name }
         } while (more.isNotEmpty())
-        val unchecked = functions.filter { Regex("\\bArgs\\(").containsMatchIn(it.body) && it.name !in checking }.map { "${it.file} ${it.name}" }
+        val unchecked = functions.filter { Regex("\\bArgs\\((?!emptyArray\\(\\)\\))").containsMatchIn(it.body) && it.name !in checking }.map { "${it.file} ${it.name}" }
         assertEquals(emptyList(), unchecked)
     }
 

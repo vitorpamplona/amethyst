@@ -25,18 +25,25 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.lnurlTransport
+import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationItem
 import com.vitorpamplona.amethyst.commons.moderation.notifications.effectiveAuthorPubKey
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.NotificationsLoader
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.ProfileLoader
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.loadHiddenUsers
 import com.vitorpamplona.amethyst.commons.rendering.RenderSupport
 import com.vitorpamplona.amethyst.commons.rendering.json.JsonEventFormatter
 import com.vitorpamplona.amethyst.commons.service.lnurl.HttpLnurlEndpointResolver
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 /**
- * `amy notifications [--type reply,mention,reaction,repost,zap] [--limit N]
+ * `amy notifications [--type reply,mention,reaction,repost,zap,…|all] [--from USER] [--limit N]
  * [--since TS] [--until TS] [--timeout SECS]` — what other people did that
- * involves you: replies, mentions, reactions and reposts of your notes, zaps.
+ * involves you: replies, mentions, reactions and reposts of your notes, zaps, and by name what else
+ * the app's Notifications tab shows ([NotificationsLoader.ACTIVITY_KINDS]; `all` for everything).
+ * Whoever and whatever the mute and block lists hide is left out, as in the app.
  *
  * Loaded by commons' [NotificationsLoader] (the Desktop inbox's subscription filter,
  * its "is this really for me" rule and the shared classifier) and rendered by the
@@ -47,9 +54,12 @@ object NotificationsCommand {
 
     private val USAGE =
         """
-        |amy notifications — replies, mentions, reactions, reposts and zaps aimed at you
+        |amy notifications — replies, mentions, reactions, reposts, zaps and more aimed at you
         |
-        |  notifications [--type ${TYPES.joinToString(",")}] [--limit N] [--since TS] [--until TS] [--timeout SECS]
+        |  notifications [--type T,…|all] [--from USER] [--limit N] [--since TS] [--until TS] [--timeout SECS]
+        |
+        |  Without --type: ${TYPES.joinToString(",")}
+        |  By name:        ${(NotificationsLoader.ALL_TYPES - TYPES).joinToString(",")}
         """.trimMargin()
 
     suspend fun run(
@@ -65,8 +75,11 @@ object NotificationsCommand {
             args
                 .listFlagOrNull("type")
                 ?.map { it.lowercase() }
-                ?.toSet() ?: TYPES
-        (types - TYPES).firstOrNull()?.let { return Output.error("bad_args", "unknown --type '$it' (expected ${TYPES.joinToString(",")})") }
+                ?.toSet()
+                ?.let { if ("all" in it) NotificationsLoader.ALL_TYPES + (it - "all") else it }
+                ?: TYPES
+        val fromArg = args.flag("from")
+        (types - NotificationsLoader.ALL_TYPES).firstOrNull()?.let { return Output.error("bad_args", "unknown --type '$it' (expected ${NotificationsLoader.ALL_TYPES.joinToString(",")} or all)") }
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
 
@@ -76,9 +89,25 @@ object NotificationsCommand {
             val access = NoteSupport.access(ctx)
             val relays = ctx.nip65ReadRelays() + ctx.outboxRelays()
 
+            val from = fromArg?.let { ctx.requireUserHex(it) }
+            val notes = OneShotNoteCache(access, timeoutMs)
+
+            suspend fun hides(
+                item: NotificationItem,
+                hidden: LiveHiddenUsers,
+            ): Boolean {
+                val author = item.effectiveAuthorPubKey
+                return (from != null && author != from) || author in hidden.hiddenUsers || author in hidden.spammers || notes.add(item.event)?.isHiddenFor(hidden) == true
+            }
+
             // Receipts are judged as LocalCache judges them (NIP-57 Appendix F): forged ones are dropped.
             val receiptCheck = NotificationsLoader.receiptCheck(access, HttpLnurlEndpointResolver(ctx.lnurlTransport()), timeoutMs)
-            val items = NotificationsLoader.load(access, me, relays, ctx.outboxRelays(), limit, since, until, types, timeoutMs, receiptCheck)
+            val items =
+                coroutineScope {
+                    // The mutes are asked for beside the notifications, not before them.
+                    val hidden = async { loadHiddenUsers(access, notes, me, ctx.signer.takeIf { it.isWriteable() }, timeoutMs) }
+                    NotificationsLoader.load(access, me, relays, ctx.outboxRelays(), limit, since, until, types, timeoutMs, receiptCheck) { hides(it, hidden.await()) }
+                }
             val renderCtx =
                 ProfileLoader.renderContext(access, items.map { it.effectiveAuthorPubKey } + items.map { it.event.pubKey }, fetchMissing = true, timeoutMs = timeoutMs)
 

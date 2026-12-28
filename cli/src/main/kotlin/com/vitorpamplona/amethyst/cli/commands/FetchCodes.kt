@@ -57,6 +57,7 @@ internal class FetchCodes(
             val flags = RawEventSupport.buildFilter(ctx, input).copy(limit = if (limit == 0) null else limit ?: FetchCommand.DEFAULT_LIMIT)
             ctx.prepare()
             val access = NoteSupport.access(ctx)
+            val refused = if (named.isEmpty()) emptyMap() else QueryTargets.of(ctx, named).refused
             forEachInput(InputReader.lines(codes, "code")) { code ->
                 val found = find(ctx, access, flags, code)
                 emitWithRelayErrors(
@@ -66,8 +67,8 @@ internal class FetchCodes(
                         "queried_relays" to found.asked.map { it.url },
                         "count" to found.events.size,
                     ) + found.login,
-                    found.outcomes.asked,
-                    found.outcomes.errors,
+                    found.outcomes.asked + refused.keys,
+                    found.outcomes.errors + refused,
                     found.incomplete,
                     events = found.events,
                 )

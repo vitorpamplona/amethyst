@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -181,6 +182,17 @@ class Inputs internal constructor(
             each.transformWhile {
                 emit(it)
                 !done()
+            },
+        )
+
+    /** These inputs with each JSON array among them taken apart, for a verb that reads objects. */
+    fun elements(): Inputs =
+        Inputs(
+            what,
+            single,
+            each.transform { input ->
+                val array = (input as? Input.Value)?.let { CliJson.parseOrNull(it.text) as? JsonArray }.orEmpty()
+                if (array.isEmpty()) emit(input) else array.forEach { emit(Input.Value(it.toString())) }
             },
         )
 }
@@ -441,6 +453,8 @@ private suspend fun run(
         Output.error("bad_args", e.message)
     } catch (e: AwaitTimeout) {
         Output.error("timeout", e.message)
+    } catch (e: CliFailure) {
+        Output.error(e.code, e.message, e.extra)
     } catch (e: Exception) {
         Output.error("runtime", "${e::class.simpleName}: ${e.message}")
     }

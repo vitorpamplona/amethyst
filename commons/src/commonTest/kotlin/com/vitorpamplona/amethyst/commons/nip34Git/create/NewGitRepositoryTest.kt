@@ -131,4 +131,12 @@ class NewGitRepositoryTest {
     fun splitsListsOnNewlinesCommasAndSpaces() {
         assertEquals(listOf("a", "b", "c"), NewGitRepository.splitList("a\nb, c\n\na"))
     }
+
+    @Test
+    fun aLoginInAUrlIsNotAnnounced() {
+        val draft = NewGitRepository.Draft(name = "R", identifier = "r", cloneUrls = listOf("https://user:SECRET@host/r.git"), webUrls = listOf("https://SECRET@host/r"))
+        val event = parse(NewGitRepository.build(draft, owner).tags)
+        assertEquals(listOf("https://host/r.git"), event.clones())
+        assertEquals(listOf("https://host/r"), event.webs())
+    }
 }

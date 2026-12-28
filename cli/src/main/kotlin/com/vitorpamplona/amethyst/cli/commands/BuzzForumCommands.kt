@@ -43,10 +43,12 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 object BuzzForumCommands {
     private val FORUM_USAGE =
         """
-        |amy buzz forum post RELAY GID <text>                       a forum post (45001)
-        |amy buzz forum comment RELAY GID ROOT <text> [--parent ID] a comment (45003) on post ROOT
+        |amy buzz forum post RELAY GID <text> [--mention P,P]       a forum post (45001)
+        |amy buzz forum comment RELAY GID ROOT <text> [--parent ID] [--mention P,P]
+        |                                                         a comment (45003) on post ROOT
         |amy buzz forum vote RELAY GID TARGET up|down              a vote (45002) on a post or comment
-        |amy buzz forum read RELAY GID [--root ID] [--timeout S]   posts, or one post's comments and votes
+        |amy buzz forum read RELAY GID [--root ID] [--limit N] [--timeout S]
+        |                                                         posts, or one post, its comments and votes
         """.trimMargin()
 
     private val CANVAS_USAGE =
@@ -90,24 +92,34 @@ object BuzzForumCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val usage = "buzz forum post RELAY GID <text>"
+        val usage = "buzz forum post RELAY GID <text> [--mention P,P]"
         val args = Args(rest)
         val text = args.positionalOrNull(2)?.takeIf { it.isNotBlank() } ?: return Output.error("bad_args", usage)
-        return publishScoped(dataDir, args, usage) { _, groupId -> ForumPostTemplates.forumPost(groupId, text)!! }
+        val mentions = BuzzComposer.mentionsOf(args)
+        return publishToBuzz(dataDir, args, usage) { _, groupId -> ForumPostTemplates.forumPost(groupId, text, mentions)!! }
     }
 
     private suspend fun comment(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val usage = "buzz forum comment RELAY GID ROOT <text> [--parent ID]"
         val args = Args(rest)
+        val usage = "buzz forum comment RELAY GID ROOT <text> [--parent ID] [--mention P,P]"
+        val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
+        val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val root = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
         val text = args.positionalOrNull(3)?.takeIf { it.isNotBlank() } ?: return Output.error("bad_args", usage)
         // A top-level comment's parent is the root, as ForumReplyNewMessageViewModel writes it.
         val parent = args.flag("parent") ?: root
-        return publishScoped(dataDir, args, usage) { _, groupId ->
-            ForumCommentEvent.build(groupId, text.trim(), rootEventId = root, parentEventId = parent)
+        val mentions = BuzzComposer.mentionsOf(args)
+        args.rejectUnknown()
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            // The author answered is told, as the app does; a post this relay no longer has names nobody.
+            val answered = BuzzMessageCommands.fetchById(ctx, relay, parent)?.pubKey?.takeIf { it != ctx.signer.pubKey }
+            val tagged = (listOfNotNull(answered) + mentions).distinct()
+            val signed = ctx.signer.sign(ForumCommentEvent.build(groupId, text.trim(), rootEventId = root, parentEventId = parent, mentions = tagged))
+            return BuzzMessageCommands.publishOne(ctx, relay, signed, mapOf("group_id" to groupId, "root" to root, "parent" to parent, "mentions" to tagged))
         }
     }
 
@@ -124,7 +136,7 @@ object BuzzForumCommands {
                 "down" -> VoteDirection.DOWN
                 else -> return Output.error("bad_args", usage)
             }
-        return publishScoped(dataDir, args, usage) { _, groupId -> ForumVoteEvent.build(groupId, target, direction) }
+        return publishToBuzz(dataDir, args, usage) { _, groupId -> ForumVoteEvent.build(groupId, target, direction) }
     }
 
     private suspend fun forumRead(
@@ -132,24 +144,25 @@ object BuzzForumCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val usage = "buzz forum read RELAY GID [--root ID] [--timeout S]"
+        val usage = "buzz forum read RELAY GID [--root ID] [--limit N] [--timeout S]"
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
-        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val root = args.flag("root")
         val timeoutSecs = args.longFlag("timeout", 8, min = 0)
-        args.rejectUnknown("root", "timeout")
+        val limit = args.intFlag("limit", if (root == null) 100 else 200, min = 0)
+        args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val filter =
                 if (root == null) {
-                    Filter(kinds = listOf(ForumPostEvent.KIND), tags = mapOf("h" to listOf(groupId)), limit = 100)
+                    Filter(kinds = listOf(ForumPostEvent.KIND), tags = mapOf("h" to listOf(groupId)), limit = limit)
                 } else {
                     Filter(
                         kinds = listOf(ForumCommentEvent.KIND, ForumVoteEvent.KIND),
                         tags = mapOf("h" to listOf(groupId), "e" to listOf(root)),
-                        limit = 200,
+                        limit = limit,
                     )
                 }
             val events =
@@ -158,11 +171,34 @@ object BuzzForumCommands {
                     .map { it.second }
                     .distinctBy { it.id }
                     .sortedBy { it.createdAt }
-                    .map { mapOf("id" to it.id, "kind" to it.kind, "author" to it.pubKey, "content" to it.content, "tags" to it.tags.map { t -> t.toList() }) }
-            Output.emit(mapOf("group_id" to groupId, "relay" to relay.url, "root" to root, "count" to events.size, "events" to events))
+            val post = root?.let { BuzzMessageCommands.fetchById(ctx, relay, it) }
+            val rows = events.map(BuzzMessageCommands::row)
+            Output.emit(
+                buildMap {
+                    put("group_id", groupId)
+                    put("relay", relay.url)
+                    put("root", root)
+                    put("count", rows.size)
+                    put("events", rows)
+                    if (root != null) {
+                        put("post", post?.let(BuzzMessageCommands::row))
+                        put("votes", tally(events.filterIsInstance<ForumVoteEvent>()))
+                    }
+                },
+            )
             return 0
         }
     }
+
+    /** Votes per post or comment: a voter counts once, by their newest vote. */
+    private fun tally(votes: List<ForumVoteEvent>): Map<String, Map<String, Int>> =
+        votes
+            .sortedByDescending { it.createdAt }
+            .distinctBy { it.pubKey to it.target() }
+            .groupBy { it.target() }
+            .mapNotNull { (target, cast) ->
+                target?.let { it to mapOf("up" to cast.count { v -> v.direction() == VoteDirection.UP }, "down" to cast.count { v -> v.direction() == VoteDirection.DOWN }) }
+            }.toMap()
 
     private suspend fun fetchCanvasHead(
         ctx: Context,
@@ -184,7 +220,7 @@ object BuzzForumCommands {
         val usage = "buzz canvas get RELAY GID [--timeout S]"
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
-        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val timeoutSecs = args.longFlag("timeout", 8, min = 0)
         args.rejectUnknown("timeout")
         Context.open(dataDir).use { ctx ->
@@ -213,7 +249,7 @@ object BuzzForumCommands {
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val markdown = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
-        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val expectedFlag = args.flag("expected")
         args.rejectUnknown("expected")
         Context.open(dataDir).use { ctx ->

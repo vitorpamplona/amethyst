@@ -43,23 +43,41 @@ import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
+import javax.net.SocketFactory
 
 /**
  * The live Namecoin backends behind `.bit` and `d/`/`id/` lookups: the ElectrumX client, the
  * Namecoin Core JSON-RPC client and the resolver that composes them from [settings]. Every client is
- * built on first use and routed through [httpClients] (Tor when the NIP-05 role says so).
+ * built on first use, on the sockets and clients it is given.
  */
 class NamecoinServices(
     private val settings: NamecoinSettingsStore,
-    private val httpClients: RoleBasedHttpClientBuilder,
     private val scope: CoroutineScope,
+    private val socketFactory: () -> SocketFactory,
+    private val httpClientForUrl: (String) -> OkHttpClient,
+    /** Whether lookups go through Tor now, which changes the default servers. */
+    private val usesTor: () -> Boolean = { false },
 ) : NamecoinClients {
+    /** Routed as the app's NIP-05 role says: through Tor when the user's settings do. */
+    constructor(
+        settings: NamecoinSettingsStore,
+        httpClients: RoleBasedHttpClientBuilder,
+        scope: CoroutineScope,
+    ) : this(
+        settings = settings,
+        scope = scope,
+        socketFactory = { httpClients.socketFactoryForNip05() },
+        httpClientForUrl = httpClients::okHttpClientForNip05,
+        usesTor = { httpClients.shouldUseTorForNIP05(ELECTRUMX_PROBE_URL) },
+    )
+
     // Custom servers still trust the user's pins through ElectrumXClient's shared store
     // (usePinnedTrustStore). Moving each pin onto its server's pinnedCertsPem, as Quartz 3.0.0
     // requires, changes how the pins are stored and is left for that migration.
     @Suppress("DEPRECATION")
     val electrumXClient by lazy {
-        val client = ElectrumXClient(socketFactory = { httpClients.socketFactoryForNip05() })
+        val client = ElectrumXClient(socketFactory = socketFactory)
         scope.launch {
             try {
                 val pinnedCerts = settings.loadPinnedCerts()
@@ -78,7 +96,7 @@ class NamecoinServices(
      * each time the user saves settings, so the hot lookup path never reads the settings file.
      */
     val coreRpcClient by lazy {
-        val client = NamecoinCoreRpcClient(httpClientForUrl = httpClients::okHttpClientForNip05)
+        val client = NamecoinCoreRpcClient(httpClientForUrl = httpClientForUrl)
         // The same pinned trust store the ElectrumX client loads, so user-pinned certificates are
         // available on both backends after a restart.
         scope.launch {
@@ -95,7 +113,7 @@ class NamecoinServices(
         client
     }
 
-    private fun defaultServers(): List<ElectrumxServer> = if (httpClients.shouldUseTorForNIP05(ELECTRUMX_PROBE_URL)) TOR_ELECTRUMX_SERVERS else DEFAULT_ELECTRUMX_SERVERS
+    private fun defaultServers(): List<ElectrumxServer> = if (usesTor()) TOR_ELECTRUMX_SERVERS else DEFAULT_ELECTRUMX_SERVERS
 
     /**
      * The lookup backend the current settings ask for: Namecoin Core RPC or ElectrumX (custom servers,

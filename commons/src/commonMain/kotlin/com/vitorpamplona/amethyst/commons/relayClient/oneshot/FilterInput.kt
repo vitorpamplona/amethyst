@@ -104,6 +104,7 @@ object TagInput {
  *
  * - An `naddr` among [ids] is a whole query of its own: its kind, author and `d`.
  * - An address among [authors] asks for what refers to it, as `#a`.
+ * - A tag named `&t` asks for events with every value given to it (NIP-91), and `t` for any of them.
  */
 class FilterInput(
     private val kinds: List<Int> = emptyList(),
@@ -123,6 +124,8 @@ class FilterInput(
 
     private class Tag(
         val name: String,
+        /** Every value must be there, not just one. */
+        val all: Boolean,
         val typed: String,
         val value: String?,
     )
@@ -142,13 +145,18 @@ class FilterInput(
             Person(typed, UserInput.keyOrNull(typed)?.pubKey)
         }
 
-    private val tagValues: List<Tag> = tags.map { (name, typed) -> Tag(name, typed, TagInput.decodeOrNull(name, typed)) }
+    private val tagValues: List<Tag> =
+        tags.map { (typedName, typed) ->
+            val name = typedName.removePrefix("&")
+            require(name.isNotEmpty()) { "a tag needs a name after the &" }
+            Tag(name, all = name != typedName, typed, TagInput.decodeOrNull(name, typed))
+        }
 
     init {
         require(search == null || !UserInput.holdsPrivateKey(search)) { "--search: that text holds a private key, which relays would see. Nothing was sent" }
         if (address != null) {
             require(ids.size == 1) { "an naddr in --id is a whole query: ask for it on its own, not beside other ids" }
-            require(kinds.isEmpty() && authors.isEmpty() && tags.none { it.first == "d" }) { "an naddr in --id already names the kind, author and identifier" }
+            require(kinds.isEmpty() && authors.isEmpty() && tagValues.none { it.name == "d" }) { "an naddr in --id already names the kind, author and identifier" }
         }
         require(coordinates.isEmpty() || people.isEmpty()) {
             "--author with an address asks for what refers to it, and with a person for what they wrote: a relay would want both at once. Use --tag a=… for the address"
@@ -159,16 +167,18 @@ class FilterInput(
     val hasNames: Boolean get() = people.any { it.key == null } || tagValues.any { it.value == null }
 
     suspend fun toFilter(user: suspend (String) -> HexKey): Filter {
-        val base = address?.let(EventRef::filterOf)
+        val base = address?.let { EventRef.filterOf(it.address()) }
         val byName = LinkedHashMap<String, MutableList<String>>()
         base?.tags?.forEach { (name, values) -> byName.getOrPut(name) { mutableListOf() } += values }
         if (coordinates.isNotEmpty()) byName.getOrPut("a") { mutableListOf() } += coordinates
-        tagValues.forEach { byName.getOrPut(it.name) { mutableListOf() } += it.value ?: naming("tag ${it.name}") { user(it.typed) } }
+        val everyByName = LinkedHashMap<String, MutableList<String>>()
+        tagValues.forEach { (if (it.all) everyByName else byName).getOrPut(it.name) { mutableListOf() } += it.value ?: naming("tag ${it.name}") { user(it.typed) } }
         return Filter(
             ids = eventIds.distinct().ifEmpty { null },
             authors = base?.authors ?: people.map { it.key ?: naming("--author") { user(it.typed) } }.distinct().ifEmpty { null },
             kinds = base?.kinds ?: kinds.distinct().ifEmpty { null },
             tags = byName.mapValues { it.value.distinct() }.ifEmpty { null },
+            tagsAll = everyByName.mapValues { it.value.distinct() }.ifEmpty { null },
             since = since,
             until = until,
             limit = limit,

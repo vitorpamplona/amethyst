@@ -32,9 +32,15 @@ import com.vitorpamplona.amethyst.commons.model.BuzzGroupSettings
 import com.vitorpamplona.amethyst.commons.model.RelayGroupChanges
 import com.vitorpamplona.amethyst.commons.model.RelayGroupKinds
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
+import com.vitorpamplona.amethyst.commons.model.newRelayGroupInviteCode
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupEditBase
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupRead
+import com.vitorpamplona.amethyst.commons.model.relayGroupArchiveTemplate
 import com.vitorpamplona.amethyst.commons.model.relayGroupDeleteEventsTemplate
+import com.vitorpamplona.amethyst.commons.model.relayGroupEditTemplate
+import com.vitorpamplona.amethyst.commons.model.relayGroupInviteTemplate
+import com.vitorpamplona.amethyst.commons.model.relayGroupPutUsersTemplate
+import com.vitorpamplona.amethyst.commons.model.relayGroupShareLink
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.ChannelPinsEvent
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.PinMessageEvent
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.UnpinMessageEvent
@@ -44,11 +50,10 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.FetchAllResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupPinnedEvent
-import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupCreateInviteEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupEditMetadataEvent
-import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupPutUserEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupRemoveUserEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupUpdatePinListEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.BuzzGroupHandleTag
@@ -76,19 +81,19 @@ object RelayGroupModerationCommands {
     ): Int {
         val args = Args(rest, booleanFlags = setOf("root"), aliases = mapOf("kind" to FlagAlias("supported-kinds")))
         val usage =
-            "relaygroup edit ${GroupArg.USAGE} [--name N] [--about A] [--picture URL] [--banner URL] [--parent GID|--orphan] [--children GID,GID] " +
+            "relaygroup edit ${GroupArg.USAGE} [--name N] [--about A] [--picture URL] [--banner URL] [--parent GID|--orphan] [--children GID,GID] [--topics T,T] [--geohash G] " +
                 "[--private|--public] [--closed|--open] [--hidden|--visible] [--restricted|--unrestricted] [--livekit|--no-livekit] " +
                 "[--supported-kinds K,K|--all-kinds] [--accept-unverified] [--force] [--admin-adds true|false] [--unlisted true|false] [--handle H] [--mentionable true|false] [--timeout S]"
         val group = GroupArg.read(args, usage)
         val buzz =
             BuzzGroupSettings(
-                adminAdds = trueOrFalse(args.flag("admin-adds"), "admin-adds"),
-                unlisted = trueOrFalse(args.flag("unlisted"), "unlisted"),
+                adminAdds = RelayGroupSupport.trueFalse("admin-adds", args.flag("admin-adds")),
+                unlisted = RelayGroupSupport.trueFalse("unlisted", args.flag("unlisted")),
                 handle =
                     args.flag("handle")?.let {
                         BuzzGroupHandleTag.normalize(it) ?: throw BadArgs("a handle is 1-${BuzzGroupHandleTag.MAX_LENGTH} characters of a-z, 0-9 and -, not '$it'")
                     },
-                mentionable = trueOrFalse(args.flag("mentionable"), "mentionable"),
+                mentionable = RelayGroupSupport.trueFalse("mentionable", args.flag("mentionable")),
             )
         val newParent = args.flag("parent")
         val root = args.bool("root")
@@ -104,22 +109,25 @@ object RelayGroupModerationCommands {
                 about = args.flag("about"),
                 picture = args.flag("picture"),
                 banner = args.flag("banner"),
-                isPrivate = oneOf(args, "private", "public"),
-                isClosed = oneOf(args, "closed", "open"),
-                isHidden = oneOf(args, "hidden", "visible"),
-                isRestricted = oneOf(args, "restricted", "unrestricted"),
-                livekit = oneOf(args, "livekit", "no-livekit"),
+                isPrivate = RelayGroupSupport.eitherOr(args, "private", "public"),
+                isClosed = RelayGroupSupport.eitherOr(args, "closed", "open"),
+                isHidden = RelayGroupSupport.eitherOr(args, "hidden", "visible"),
+                isRestricted = RelayGroupSupport.eitherOr(args, "restricted", "unrestricted"),
+                livekit = RelayGroupSupport.eitherOr(args, "livekit", "no-livekit"),
                 supportedKinds = if (allKinds || kinds != null) RelayGroupKinds(kinds?.distinct()) else null,
                 parent = newParent,
                 toRoot = toRoot,
                 children = args.listFlagOrNull("children")?.distinct(),
                 buzz = buzz,
             )
+        // An empty value clears them.
+        val topics = args.listFlagOrNull("topics")?.let(RelayGroupSupport::topics)
+        val geohashes = args.flag("geohash")?.let(RelayGroupSupport::geohashes)
         val acceptUnverified = args.bool("accept-unverified")
         val force = args.bool("force")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        if (changes == RelayGroupChanges()) throw BadArgs("nothing to change: $usage")
+        if (changes == RelayGroupChanges() && topics == null && geohashes == null) throw BadArgs("nothing to change: $usage")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -138,13 +146,16 @@ object RelayGroupModerationCommands {
                     BuzzChannelLabels.looksLikeBuzzGroupStateOfAnyVersion(meta) ||
                         (meta == null && (BuzzRelayDialect.isBuzz(relay) || BuzzRelayDialect.looksLikeBuzzRelay(relay, target.relayInfo())))
                 refuseForDialect(changes, isBuzz, relay)?.let { throw BadArgs(it) }
+                if (topics != null && isBuzz) throw BadArgs("Buzz channels have labels, not topics; ${relay.url} is a Buzz relay")
                 val dropped = changes.missingChildren(meta)
                 if (dropped.isNotEmpty()) throw BadArgs("--children sets the order and must name every child; missing: ${dropped.joinToString(", ")}")
+                val strangers = if (meta == null) emptyList() else changes.children.orEmpty() - meta.children().toSet()
+                if (strangers.isNotEmpty()) throw BadArgs("--children orders the group's own subgroups; not one of them: ${strangers.joinToString(", ")}")
                 if (changes.livekit == true) {
                     RelayGroupLivekit(ctx.okhttp).unsupportedReason(relay)?.let { return Output.error("livekit_unsupported", "${relay.url} does not run LiveKit rooms: $it") }
                 }
 
-                val edit = changes.toTemplate(target.id, meta, isBuzz)
+                val edit = editTemplate(target.id, meta, isBuzz, changes, topics, geohashes)
                 if (isBuzz && GroupEditMetadataEvent.changesNothingOnBuzz(edit)) {
                     Output.emit(target.fields() + mapOf("unchanged" to true, "edited_from" to meta?.id, "published" to false))
                     return 0
@@ -174,6 +185,36 @@ object RelayGroupModerationCommands {
                 0
             }
         }
+    }
+
+    /** [RelayGroupChanges.toTemplate], with new [topics] and [geohashes] where given. */
+    private fun editTemplate(
+        groupId: String,
+        current: GroupMetadataEvent?,
+        isBuzz: Boolean,
+        changes: RelayGroupChanges,
+        topics: List<String>?,
+        geohashes: List<String>?,
+    ): EventTemplate<GroupEditMetadataEvent> {
+        if (topics == null && geohashes == null) return changes.toTemplate(groupId, current, isBuzz)
+        return relayGroupEditTemplate(
+            groupId = groupId,
+            current = current,
+            isBuzz = isBuzz,
+            name = changes.name ?: current?.name(),
+            about = changes.about ?: current?.about(),
+            picture = changes.picture ?: current?.picture(),
+            banner = changes.banner ?: current?.banner(),
+            status = changes.status(current),
+            hashtags = topics ?: current?.hashtags().orEmpty(),
+            // A 39000 lists every prefix of its geohash; the edit rebuilds them from the longest.
+            geohashes = geohashes ?: listOfNotNull(current?.geohashes()?.maxByOrNull { it.length }),
+            parent = if (changes.toRoot) null else changes.parent ?: current?.parent(),
+            children = changes.children ?: current?.children().orEmpty(),
+            livekit = changes.livekit,
+            supportedKinds = changes.supportedKinds,
+            buzz = changes.buzz,
+        )
     }
 
     private fun refusedEdit(
@@ -224,27 +265,23 @@ object RelayGroupModerationCommands {
         return if (onlyBuzz.isEmpty()) null else "${onlyBuzz.joinToString(", ")}: a Buzz setting; ${relay.url} does not look like a Buzz relay"
     }
 
-    private fun trueOrFalse(
-        value: String?,
-        name: String,
-    ): Boolean? =
-        when (value) {
-            null -> null
-            "true" -> true
-            "false" -> false
-            else -> throw BadArgs("--$name takes true or false, not $value")
+    /** `relaygroup archive|unarchive ADDRESS` → a 9002 with Buzz's `archived`; the group and its messages stay. */
+    suspend fun archive(
+        dataDir: DataDir,
+        rest: Array<String>,
+        archived: Boolean,
+    ): Int {
+        val args = Args(rest)
+        val group = GroupArg.read(args, "relaygroup ${if (archived) "archive" else "unarchive"} ${GroupArg.USAGE}")
+        args.rejectUnknown()
+        return Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val target = RelayGroupSupport.target(ctx, group)
+            val groupId = target.groupId
+            // On a plain NIP-29 relay this 9002 would be a whole-metadata edit with every field empty.
+            if (!RelayGroupSupport.isBuzz(target)) return@use Output.error("bad_args", "archiving is a Buzz channel setting; ${groupId.relayUrl.url} does not look like a Buzz relay")
+            RelayGroupSupport.send(ctx, groupId, relayGroupArchiveTemplate(groupId.id, archived), mapOf("archived" to archived))
         }
-
-    /** True for `--[yes]`, false for `--[no]`, null for neither. Both is `bad_args`. */
-    private fun oneOf(
-        args: Args,
-        yes: String,
-        no: String,
-    ): Boolean? {
-        val isYes = args.bool(yes)
-        val isNo = args.bool(no)
-        if (isYes && isNo) throw BadArgs("give --$yes or --$no, not both")
-        return if (isYes || isNo) isYes else null
     }
 
     /**
@@ -479,22 +516,54 @@ object RelayGroupModerationCommands {
         return publishScoped(dataDir, args, group) { groupId -> relayGroupDeleteEventsTemplate(groupId, ids) }
     }
 
-    /** `relaygroup invite ADDRESS --code CODE` → 9009. */
+    /**
+     * `relaygroup invite ADDRESS [--code CODE]`: the app's invite dialog. An open group needs
+     * only its link; for a closed one (or with --code) a code is minted (9009) and rides in the link.
+     */
     suspend fun invite(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val usage = "relaygroup invite ${GroupArg.USAGE} --code CODE"
-        val group = GroupArg.read(args, usage)
-        val code = args.flag("code") ?: return Output.error("bad_args", usage)
-        return publishScoped(dataDir, args, group) { groupId ->
-            GroupCreateInviteEvent.build(groupId, code)
+        val group = GroupArg.read(args, "relaygroup invite ${GroupArg.USAGE} [--code CODE]")
+        val asked = args.flag("code")?.trim()
+        if (asked != null && asked.isEmpty()) return Output.error("bad_args", "an empty invite code")
+        args.rejectUnknown()
+        return Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val target = RelayGroupSupport.target(ctx, group)
+            val groupId = target.groupId
+            val state = RelayGroupSupport.state(ctx, target, 6_000)
+            // Without the metadata there is no telling whether the group needs a code.
+            if (asked == null && state.metadata == null) {
+                state.requireFound()
+                return@use Output.error("not_found", "${target.relay.url} shows no metadata for ${target.id}, so whether it needs a code is unknown; name one with --code")
+            }
+            val code = asked ?: if (state.metadata?.isClosed() != false) newRelayGroupInviteCode() else null
+            val naddr = state.channel.toNAddr()
+            val fields = mapOf("code" to code, "naddr" to naddr, "link" to naddr?.let { relayGroupShareLink(it, code) })
+            if (code == null) {
+                Output.emit(mapOf("event_id" to null) + target.fields() + fields + mapOf("published" to false))
+                return@use 0
+            }
+            RelayGroupSupport.send(ctx, groupId, relayGroupInviteTemplate(groupId.id, code), fields)
         }
     }
 
+    /** The users named after [group], a comma between them. */
+    private fun users(
+        args: Args,
+        group: GroupArg,
+    ): List<String> =
+        args
+            .positionalOrNull(group.next)
+            ?.split(',')
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            .orEmpty()
+
     /**
-     * `relaygroup put-user ADDRESS PUBKEY [--role admin|moderator] [--buzz-role ROLE]` → 9000.
+     * `relaygroup put-user ADDRESS USER[,USER…] [--role admin|moderator] [--buzz-role ROLE]` → 9000.
      *
      * Buzz ignores the roles in the `p` tag and reads only a top-level `role` tag
      * (owner|admin|member|guest|bot|writer); `--buzz-role` sets it. Without it a Buzz relay makes no
@@ -505,74 +574,49 @@ object RelayGroupModerationCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val usage = "relaygroup put-user ${GroupArg.USAGE} PUBKEY [--role admin|moderator] [--buzz-role owner|admin|member|guest|bot|writer]"
+        val usage = "relaygroup put-user ${GroupArg.USAGE} USER[,USER…] [--role admin|moderator] [--buzz-role owner|admin|member|guest|bot|writer]"
         val group = GroupArg.read(args, usage)
-        val user = args.positionalOrNull(group.next) ?: throw BadArgs(usage)
-        val roles =
-            args.listFlag("role")
+        val users = users(args, group).ifEmpty { return Output.error("bad_args", usage) }
+        val roles = args.listFlag("role")
         val buzzRole = args.flag("buzz-role")?.trim()?.lowercase()
         if (buzzRole != null && buzzRole !in BUZZ_ROLES) return Output.error("bad_args", usage)
         args.rejectUnknown()
 
-        Context.open(dataDir).use { ctx ->
+        return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            return group.on(ctx) { found ->
-                val relay = found.relay
-                val groupId = found.id
-                val pubkey = ctx.requireUserHex(user)
-                // With --buzz-role the `p` tag stays bare: Buzz reads `p[2]` before the `role` tag and
-                // refuses a NIP-29 role (`moderator`) there.
-                val signed = ctx.signer.sign(GroupPutUserEvent.buildRoleChange(groupId, pubkey, roles, buzzRole))
-                val ack = ctx.publish(signed, setOf(relay))
-                RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-                Output.emit(
-                    mapOf(
-                        "event_id" to signed.id,
-                        "group_id" to groupId,
-                        "relay" to relay.url,
-                        "pubkey" to pubkey,
-                        "roles" to roles,
-                        "buzz_role" to buzzRole,
-                        "published" to ack.values.any { it.accepted },
-                        "pending" to ack.isPendingRequest(),
-                    ),
-                )
-                0
-            }
+            val target = RelayGroupSupport.target(ctx, group)
+            val groupId = target.groupId
+            val pubkeys = users.map { ctx.requireUserHex(it) }.distinct()
+            // Buzz's own clients send it one user per event, so whether it applies more is not known.
+            if (pubkeys.size > 1 && RelayGroupSupport.isBuzz(target)) return@use Output.error("bad_args", "on a Buzz relay, name one user per put-user")
+            RelayGroupSupport.send(
+                ctx,
+                groupId,
+                relayGroupPutUsersTemplate(groupId.id, pubkeys, roles, buzzRole),
+                mapOf("pubkey" to pubkeys.first(), "pubkeys" to pubkeys, "roles" to roles, "buzz_role" to buzzRole),
+            ) { mapOf("pending" to it.isPendingRequest()) }
         }
     }
 
-    /** `relaygroup remove-user ADDRESS PUBKEY` → 9001. */
+    /** `relaygroup remove-user ADDRESS USER[,USER…]` → 9001. */
     suspend fun removeUser(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val usage = "relaygroup remove-user ${GroupArg.USAGE} PUBKEY"
+        val usage = "relaygroup remove-user ${GroupArg.USAGE} USER[,USER…]"
         val group = GroupArg.read(args, usage)
-        val user = args.positionalOrNull(group.next) ?: throw BadArgs(usage)
+        val users = users(args, group).ifEmpty { return Output.error("bad_args", usage) }
         args.rejectUnknown()
 
-        Context.open(dataDir).use { ctx ->
+        return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            return group.on(ctx) { found ->
-                val relay = found.relay
-                val groupId = found.id
-                val pubkey = ctx.requireUserHex(user)
-                val signed = ctx.signer.sign(GroupRemoveUserEvent.build(groupId, listOf(pubkey)))
-                val ack = ctx.publish(signed, setOf(relay))
-                RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-                Output.emit(
-                    mapOf(
-                        "event_id" to signed.id,
-                        "group_id" to groupId,
-                        "relay" to relay.url,
-                        "pubkey" to pubkey,
-                        "published" to ack.values.any { it.accepted },
-                        "pending" to ack.isPendingRequest(),
-                    ),
-                )
-                0
+            val target = RelayGroupSupport.target(ctx, group)
+            val groupId = target.groupId
+            val pubkeys = users.map { ctx.requireUserHex(it) }.distinct()
+            if (pubkeys.size > 1 && RelayGroupSupport.isBuzz(target)) return@use Output.error("bad_args", "on a Buzz relay, name one user per remove-user")
+            RelayGroupSupport.send(ctx, groupId, GroupRemoveUserEvent.build(groupId.id, pubkeys), mapOf("pubkey" to pubkeys.first(), "pubkeys" to pubkeys)) {
+                mapOf("pending" to it.isPendingRequest())
             }
         }
     }

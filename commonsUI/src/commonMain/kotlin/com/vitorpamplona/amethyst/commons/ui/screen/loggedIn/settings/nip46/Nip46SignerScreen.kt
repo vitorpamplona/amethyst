@@ -125,6 +125,10 @@ import com.vitorpamplona.amethyst.commons.resources.nip46_signer_explainer
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_hero_title
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_live
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_manage_apps
+import com.vitorpamplona.amethyst.commons.resources.nip46_signer_new_secret
+import com.vitorpamplona.amethyst.commons.resources.nip46_signer_new_secret_confirm_message
+import com.vitorpamplona.amethyst.commons.resources.nip46_signer_new_secret_confirm_title
+import com.vitorpamplona.amethyst.commons.resources.nip46_signer_new_secret_done
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_paste_link
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_readonly
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_reconnecting
@@ -182,6 +186,7 @@ fun Nip46SignerScreen(
     val clipboard = LocalClipboard.current
     val copiedStr = stringRes(Res.string.nip46_signer_copied)
     val regeneratedStr = stringRes(Res.string.nip46_signer_regenerated)
+    val newSecretStr = stringRes(Res.string.nip46_signer_new_secret_done)
 
     val enabled by account.settings.nip46SignerEnabled.collectAsStateWithLifecycle()
     val secret by account.settings.nip46BunkerSecret.collectAsStateWithLifecycle()
@@ -195,13 +200,15 @@ fun Nip46SignerScreen(
     var refreshKey by remember { mutableIntStateOf(0) }
     var scanning by remember { mutableStateOf(false) }
     var confirmRotate by remember { mutableStateOf(false) }
+    var confirmNewSecret by remember { mutableStateOf(false) }
     var showRelays by remember { mutableStateOf(false) }
 
     var bunkerUri by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(enabled, secret, relays) {
         bunkerUri = if (enabled && writeable && relays.isNotEmpty()) signer.bunkerUri() else null
     }
-    LaunchedEffect(enabled, refreshKey) {
+    // The log too: an app that paired or was forgotten while this is open changes the count.
+    LaunchedEffect(enabled, refreshKey, activity) {
         connectedCount =
             account.signerPermissionLedger.store
                 .allPolicies()
@@ -278,6 +285,7 @@ fun Nip46SignerScreen(
                             scope.launch { clipboard.setText(uri) }
                             shortNotice.show(copiedStr)
                         },
+                        onNewSecret = { confirmNewSecret = true },
                         onRegenerate = { confirmRotate = true },
                     )
                 }
@@ -352,13 +360,29 @@ fun Nip46SignerScreen(
     }
 
     if (confirmRotate) {
-        RotateAddressDialog(
+        ReplaceDialog(
+            title = stringRes(Res.string.nip46_signer_rotate_confirm_title),
+            message = stringRes(Res.string.nip46_signer_rotate_confirm_message),
             onConfirm = {
                 confirmRotate = false
                 signer.rotateAddress()
                 shortNotice.show(regeneratedStr)
             },
             onDismiss = { confirmRotate = false },
+        )
+    }
+
+    if (confirmNewSecret) {
+        ReplaceDialog(
+            title = stringRes(Res.string.nip46_signer_new_secret_confirm_title),
+            message = stringRes(Res.string.nip46_signer_new_secret_confirm_message, stringRes(Res.string.nip46_signer_regenerate)),
+            onConfirm = {
+                confirmNewSecret = false
+                // [secret] feeds the code on screen, so the new link shows at once.
+                val _ = signer.regenerateSecret()
+                shortNotice.show(newSecretStr)
+            },
+            onDismiss = { confirmNewSecret = false },
         )
     }
 }
@@ -395,15 +419,17 @@ private fun ConnectFromLinkDialog(
 }
 
 @Composable
-private fun RotateAddressDialog(
+private fun ReplaceDialog(
+    title: String,
+    message: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(MaterialSymbols.Refresh, contentDescription = null, modifier = Modifier.size(24.dp)) },
-        title = { Text(stringRes(Res.string.nip46_signer_rotate_confirm_title)) },
-        text = { Text(stringRes(Res.string.nip46_signer_rotate_confirm_message)) },
+        title = { Text(title) },
+        text = { Text(message) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(stringRes(Res.string.nip46_signer_rotate_confirm_button))
@@ -665,6 +691,7 @@ private fun LiveDot() {
 private fun QrHeroCard(
     uri: String,
     onCopy: () -> Unit,
+    onNewSecret: () -> Unit,
     onRegenerate: () -> Unit,
 ) {
     Card(
@@ -711,6 +738,9 @@ private fun QrHeroCard(
                     Spacer(Modifier.width(6.dp))
                     Text(stringRes(Res.string.nip46_signer_regenerate))
                 }
+            }
+            TextButton(onClick = onNewSecret) {
+                Text(stringRes(Res.string.nip46_signer_new_secret))
             }
         }
     }

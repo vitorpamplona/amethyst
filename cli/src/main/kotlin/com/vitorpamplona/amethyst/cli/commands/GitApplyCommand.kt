@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitPatches
 import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitRepository
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusAppliedEvent
 import kotlin.coroutines.cancellation.CancellationException
@@ -64,7 +65,7 @@ object GitApplyCommand {
         (if (markApplied) Context.open(dataDir) else Context.openOrAnonymous(dataDir)).use { ctx ->
             ctx.prepare()
             val patch = ref.fetch(ctx, args) as? GitPatchEvent ?: return Output.error("not_found", "no patch (kind 1617) found for ${ref.text}")
-            val series = if (whole) seriesFrom(ctx, patch, args) else listOf(patch)
+            val series = if (whole) seriesFrom(ctx, patch, args, ref.hints) else listOf(patch)
             if (series.isEmpty()) return Output.error("not_found", "${patch.id} is a cover letter and no patch of its series was found")
             if (!whole && patch.isCoverLetter()) return Output.error("bad_args", "${patch.id} is a cover letter: pass --series to apply its patches")
             val about =
@@ -84,7 +85,7 @@ object GitApplyCommand {
             if (patches.isSessionOpen()) {
                 return Output.error("am_in_progress", "a git am or rebase is waiting to be finished in $root: finish it (--continue) or give it up (--abort) first", about)
             }
-            val repo = if (markApplied) GitSupport.repositoryFor(ctx, patch, args) else null
+            val repo = if (markApplied) GitSupport.repositoryFor(ctx, patch, args, ref.hints) else null
             val authorized = if (markApplied) GitStatusCommands.judge(ctx, patch, repo, force) else null
 
             val applied = patches.apply(contents, keepSession = keep)
@@ -108,7 +109,7 @@ object GitApplyCommand {
                 Output.emit(result)
                 return 0
             }
-            return mark(ctx, args, patch, series, repo, result, applied.commits, authorized)
+            return mark(ctx, args, patch, ref.hints, series, repo, result, applied.commits, authorized)
         }
     }
 
@@ -117,6 +118,7 @@ object GitApplyCommand {
         ctx: Context,
         args: Args,
         patch: GitPatchEvent,
+        hints: Set<NormalizedRelayUrl>,
         series: List<GitPatchEvent>,
         repo: GitSupport.LoadedRepository?,
         result: Map<String, Any?>,
@@ -135,6 +137,7 @@ object GitApplyCommand {
                     GitStatusAppliedEvent.KIND,
                     appliedAsCommits = commits,
                     appliedPatches = series.filter { it.id != target.id }.map { EventHintBundle(it) },
+                    hints = hints,
                 )
             } catch (e: CancellationException) {
                 throw e
@@ -174,10 +177,17 @@ object GitApplyCommand {
         ctx: Context,
         first: GitPatchEvent,
         args: Args,
+        hints: Set<NormalizedRelayUrl>,
     ): List<GitPatchEvent> {
-        val relays = GitSupport.repositoryFor(ctx, first, args)?.relays ?: RawEventSupport.queryTargets(ctx, args)
-        val filter = Filter(kinds = listOf(GitPatchEvent.KIND), authors = listOf(first.pubKey), tags = mapOf("e" to listOf(first.id)))
+        val relays = GitSupport.repositoryFor(ctx, first, args, hints)?.relays ?: RawEventSupport.queryTargets(ctx, args)
+        // ngit tags every patch with the series' first one, not with the one before it.
+        val rootId = first.seriesRootId()?.takeIf { it != first.id && !first.isRootRevision() }
+        val root = rootId?.let { GitSupport.fetchEvent(ctx, it, args, relays + hints) as? GitPatchEvent }?.takeIf { it.pubKey == first.pubKey } ?: first
+        val filter = Filter(kinds = listOf(GitPatchEvent.KIND), authors = listOf(root.pubKey), tags = mapOf("e" to listOf(root.id)))
         ctx.drain(relays.associateWith { listOf(filter) }, GitSupport.RELAY_IDLE_MS)
-        return GitItems.seriesOf(ctx, first, ctx.store.query<GitPatchEvent>(filter), relays).filterNot { it.isCoverLetter() }
+        val series = GitItems.seriesOf(ctx, root, ctx.store.query<GitPatchEvent>(filter), relays)
+        // One that forks off the series isn't in its chain.
+        val fromFirst = series.dropWhile { it.id != first.id }.ifEmpty { listOf(first) }
+        return fromFirst.filterNot { it.isCoverLetter() }
     }
 }

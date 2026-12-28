@@ -22,7 +22,9 @@ package com.vitorpamplona.amethyst.cli.stores
 
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.SecureFileIO
+import com.vitorpamplona.amethyst.cli.readStoredOrNull
 import com.vitorpamplona.amethyst.commons.cashu.CashuKeysetCounterStore
+import com.vitorpamplona.amethyst.commons.cashu.CashuUnsavedClaimStore
 import kotlinx.serialization.Serializable
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -44,7 +46,9 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class FileCashuKeysetCounterStore(
     private val file: File,
-) : CashuKeysetCounterStore {
+    unsavedFile: File = File(file.absoluteFile.parentFile, "cashu-unsaved.json"),
+) : CashuKeysetCounterStore,
+    CashuUnsavedClaimStore by FileCashuUnsavedClaimStore(unsavedFile) {
     private val lock = Any()
 
     companion object {
@@ -63,12 +67,14 @@ class FileCashuKeysetCounterStore(
         val mints: MutableSet<String> = mutableSetOf(),
     )
 
-    private fun load(): Persisted =
-        if (file.exists()) {
-            runCatching { CliJson.files.decodeFromString<Persisted>(file.readText()) }.getOrDefault(Persisted())
-        } else {
-            Persisted()
-        }
+    /** Fails with `unreadable_file` when the counters or the unsaved claims are there but do not read. */
+    suspend fun requireReadable() {
+        synchronized(this) { load() }
+        unsavedClaims()
+    }
+
+    /** Fails with `unreadable_file` when the file is there but does not read: from 0, the counters hand out used secrets. */
+    private fun load(): Persisted = readStoredOrNull(file, "how far your Cashu wallet got through its secrets") ?: Persisted()
 
     override suspend fun peek(keysetId: String): Long = synchronized(lock) { load().keyset_counters[keysetId] ?: 0L }
 

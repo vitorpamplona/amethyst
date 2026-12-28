@@ -35,33 +35,42 @@ import com.vitorpamplona.amethyst.commons.podcasts.PodcastPerson
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.fetch
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip51Lists.muteList.tags.UserTag
+import com.vitorpamplona.quartz.nipF4Podcasts.authored.AuthoredPodcastsEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.episode.PodcastEpisodeEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.episode.tags.AudioTag
 import com.vitorpamplona.quartz.nipF4Podcasts.metadata.PodcastMetadataEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.metadata.tags.AuthorTag
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * `amy podcast <metadata|publish|list|info|play>` — NIP-F4 podcasts (nak's `podcast`).
+ * `amy podcast <metadata|publish|list|info|play|authored>` — NIP-F4 podcasts (nak's `podcast`).
  *
  *   metadata  publish a kind:10154 show metadata (replaceable)
  *   publish   publish a kind:54 episode
  *   list      a person's shows + episodes
  *   info      a person's shows alone
  *   play      an episode, in a media player of this machine
+ *   authored  the shows a person says they make (kind:10064)
  *
  * Thin assembly only: events live in quartz (`PodcastMetadataEvent`,
  * `PodcastEpisodeEvent`), finding shows and choosing an episode in commons ([PodcastDirectory]).
  */
 object PodcastCommands {
+    private val ROLES = setOf(AuthorTag.ROLE_HOST, AuthorTag.ROLE_COHOST, AuthorTag.ROLE_EDITOR)
+
     val USAGE: String =
         """
         |Podcasts (NIP-F4):
-        |  podcast metadata --title T --image URL        publish kind:10154 show metadata
-        |      --description D [--website URL[,URL]]
-        |      [--author USER[:ROLE][,…]]                ROLE: host, cohost, editor; each author
-        |      [--relay URL[,URL…]]                     confirms it in a podcast list of their own
+        |  podcast metadata --title T --image URL        publish kind:10154 show metadata. The first time
+        |      --description D [--website URL[,URL]]     all three are needed; later, what you leave out
+        |      [--author USER[:ROLE][,…]]                is kept ("" clears the websites or authors).
+        |      [--relay URL[,URL…]]                     ROLE: host, cohost, editor; each author
+        |                                               confirms it in a podcast list of their own
         |  podcast publish --title T --description D     publish a kind:54 episode
         |      --audio URL[,URL] [--audio-type MIME]
         |      [--image URL] [--content MARKDOWN]
@@ -75,6 +84,9 @@ object PodcastCommands {
         |      [--player CMD] [--print-url]             starts so, in mpv, vlc or ffplay (else what
         |      [--relay URL] [--also-relay URL]         the system opens it with). Several targets
         |      [--timeout S]                            (or - for stdin) play one after another
+        |  podcast authored [USER]                      the shows a person says they make (kind:10064):
+        |  podcast authored set SHOW…                    a show's author counts once both sides say so.
+        |  podcast authored clear --yes                  set replaces the list
         |
         |  Shows are read from their own NIP-65 relays and the relays in the code you give.
         |  --relay reads only there; --also-relay adds to them.
@@ -87,7 +99,7 @@ object PodcastCommands {
         route(
             "podcast",
             tail,
-            "podcast <metadata|publish|list|info|play>",
+            "podcast <metadata|publish|list|info|play|authored>",
             help = USAGE,
             routes =
                 mapOf(
@@ -96,6 +108,7 @@ object PodcastCommands {
                     "list" to { rest -> list(dataDir, rest, withEpisodes = true) },
                     "info" to { rest -> list(dataDir, rest, withEpisodes = false) },
                     "play" to { rest -> play(dataDir, rest) },
+                    "authored" to { rest -> authored(dataDir, rest) },
                 ),
         )
 
@@ -104,26 +117,32 @@ object PodcastCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val title = args.flag("title") ?: return Output.error("bad_args", "podcast metadata requires --title")
-        val image = args.flag("image") ?: return Output.error("bad_args", "podcast metadata requires --image")
-        val description = args.flag("description") ?: return Output.error("bad_args", "podcast metadata requires --description")
-        val websites =
-            args.urlListFlag("website")
-        val authors = args.listFlag("author")
-        RawEventSupport.rejectUnknown(args)
+        val title = args.flag("title")
+        val image = args.flag("image")
+        val description = args.flag("description")
+        val websites = if (args.given("website")) args.urlListFlag("website") else null
+        val authors = args.listFlagOrNull("author")
+        RawEventSupport.relayFlag(args)
+        args.rejectUnknown()
+        require(listOf(title, image, description, websites, authors).any { it != null }) { "podcast metadata needs something to publish" }
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val claims = authors.map { authorTag(ctx, it) }
-            val signed = ctx.signer.sign(PodcastMetadataEvent.build(title, image, description, websites, claims))
+            val existing = ActionSupport.newestOwn(ctx, args, Filter(kinds = listOf(PodcastMetadataEvent.KIND), limit = 1)) as? PodcastMetadataEvent
+            val newTitle = title ?: existing?.title() ?: return Output.error("bad_args", "podcast metadata requires --title")
+            val newImage = image ?: existing?.image() ?: return Output.error("bad_args", "podcast metadata requires --image")
+            val newDescription = description ?: existing?.description() ?: return Output.error("bad_args", "podcast metadata requires --description")
+            val newAuthors = authors?.map { authorTag(ctx, it) } ?: existing?.claimedAuthors().orEmpty()
+            val signed = ctx.signer.sign(PodcastMetadataEvent.build(newTitle, newImage, newDescription, websites ?: existing?.websites().orEmpty(), newAuthors, TimeUtils.nextCreatedAt(existing?.createdAt)))
             val ack = ctx.publish(signed, RawEventSupport.publishTargets(ctx, args))
             RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
             Output.emit(
                 mapOf(
                     "event_id" to signed.id,
                     "kind" to signed.kind,
-                    "title" to title,
-                    "authors" to claims.map { mapOf("pubkey" to it.pubKey, "role" to it.role) },
+                    "title" to newTitle,
+                    "authors" to newAuthors.map { mapOf("pubkey" to it.pubKey, "role" to it.role) },
+                    "replaced" to (existing != null),
                 ) + RawEventSupport.ackFields(ack),
             )
             return 0
@@ -138,23 +157,16 @@ object PodcastCommands {
         val title = args.flag("title") ?: return Output.error("bad_args", "podcast publish requires --title")
         val description = args.flag("description") ?: return Output.error("bad_args", "podcast publish requires --description")
         val audioType = args.flag("audio-type")
-        val audios =
-            args.urlListFlag("audio").map { AudioTag(it, audioType) }
+        val audios = args.urlListFlag("audio").map { AudioTag(it, audioType) }
         if (audios.isEmpty()) return Output.error("bad_args", "podcast publish requires --audio URL[,URL…]")
-        val markdown = args.flag("content", "") ?: ""
+        val markdown = args.flag("content").orEmpty()
         val image = args.flag("image")
-        RawEventSupport.rejectUnknown(args)
+        RawEventSupport.relayFlag(args)
+        args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val template =
-                PodcastEpisodeEvent.build(
-                    title = title,
-                    description = description,
-                    audios = audios,
-                    markdownContent = markdown,
-                    image = image,
-                )
+            val template = PodcastEpisodeEvent.build(title = title, description = description, audios = audios, markdownContent = markdown, image = image)
             val signed = ctx.signer.sign(template)
             val ack = ctx.publish(signed, RawEventSupport.publishTargets(ctx, args))
             RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
@@ -243,14 +255,47 @@ object PodcastCommands {
         }
     }
 
-    private fun showJson(show: PodcastMetadataEvent) = mapOf("title" to show.title(), "description" to show.description(), "image" to show.image(), "websites" to show.websites())
+    /** `podcast authored [USER]`, `authored set SHOW…` and `authored clear --yes`. */
+    private suspend fun authored(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val verb = rest.firstOrNull()?.takeIf { it == "set" || it == "clear" }
+        val args = Args(if (verb != null) rest.drop(1).toTypedArray() else rest)
+        val relays = RawEventSupport.relayFlag(args)
+        val confirmed = if (verb == "clear") args.bool("yes") else true
+        val given = if (verb == "set") args.allPositionals(1, "podcast authored set needs at least one SHOW") else emptyList()
+        val user = if (verb == null) args.positionalOrNull(0) else null
+        args.rejectUnknown()
+        require(confirmed) { "podcast authored clear empties your list; pass --yes to confirm" }
+
+        return AuthoredEvents.reader(dataDir, user).use { ctx ->
+            ctx.prepare()
+            if (verb != null) {
+                val shows = given.map { UserTag(ctx.requireUserHex(it)) }.distinctBy { it.pubKey }
+                return@use ActionSupport.sendToOutbox(ctx, AuthoredPodcastsEvent.build(shows), relays) { mapOf("shows" to shows.map { it.pubKey }) }
+            }
+            val pubkey = user?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
+            val list =
+                ActionSupport
+                    .collectFrom<Event>(ctx, args, pubkey, Filter(kinds = listOf(AuthoredPodcastsEvent.KIND), authors = listOf(pubkey), limit = 1))
+                    .filterIsInstance<AuthoredPodcastsEvent>()
+                    .maxByOrNull { it.createdAt }
+            Output.emit(mapOf("pubkey" to pubkey, "event_id" to list?.id, "shows" to list?.authoredKeys().orEmpty()))
+            0
+        }
+    }
+
+    private fun showJson(show: PodcastMetadataEvent) = mapOf("title" to show.title(), "description" to show.description(), "image" to show.image(), "websites" to show.websites(), "authors" to show.claimedAuthors().map { mapOf("pubkey" to it.pubKey, "role" to it.role) })
 
     private fun episodeJson(episode: PodcastEpisodeEvent) =
         mapOf(
             "event_id" to episode.id,
             "title" to episode.title(),
             "description" to episode.description(),
+            "image" to episode.image(),
             "audios" to episode.audios().map { a -> a.url },
+            "content" to episode.content,
             "created_at" to episode.createdAt,
         )
 
@@ -265,7 +310,7 @@ object PodcastCommands {
             // The user asked for this key by name; elsewhere such a show is left out.
             "mock_spam" to if (listing.isMockSpam) true else null,
         ).filterValues { it != null } +
-            if (withEpisodes) mapOf("episodes" to listing.episodes.map { episodeJson(it) + mapOf("content" to it.content) }) else emptyMap()
+            if (withEpisodes) mapOf("episodes" to listing.episodes.map(::episodeJson)) else emptyMap()
 
     /** `podcast play TARGET… [ID-PREFIX]`. */
     private suspend fun play(
@@ -349,5 +394,4 @@ object PodcastCommands {
     }
 
     private const val PLAY_WINDOW = 500
-    private val ROLES = setOf(AuthorTag.ROLE_HOST, AuthorTag.ROLE_COHOST, AuthorTag.ROLE_EDITOR)
 }

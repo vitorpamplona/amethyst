@@ -63,7 +63,7 @@ object TrustCopy {
             }
 
             val list = readOwnProviderList(ctx, timeoutMs)
-            if (list.unknown) return list.refuseProviderList()
+            if (list.unsafeToEdit) return list.refuseProviderList()
             val mine = list.latest
             val event = withProviderRows(mine, rows, isPrivate, ctx.signer)
             val ack = ctx.publish(event, ctx.outboxRelays())

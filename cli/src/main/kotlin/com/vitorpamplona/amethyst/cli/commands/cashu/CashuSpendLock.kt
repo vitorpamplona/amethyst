@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli.commands.cashu
 
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.SecureFileIO
+import com.vitorpamplona.amethyst.cli.stores.FileCashuKeysetCounterStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -53,10 +54,17 @@ internal object CashuSpendLock {
 
     fun fileFor(dataDir: DataDir): File = File(dataDir.root, FILE_NAME)
 
+    suspend fun requireReadable(dataDir: DataDir) = FileCashuKeysetCounterStore.forFile(dataDir.cashuFile).requireReadable()
+
+    /** Fails with `unreadable_file` before anything starts when the wallet's files don't read. */
     suspend fun <T> withLock(
         dataDir: DataDir,
         block: suspend () -> T,
-    ): T = withLock(fileFor(dataDir), block)
+    ): T =
+        withLock(fileFor(dataDir)) {
+            requireReadable(dataDir)
+            block()
+        }
 
     /** Runs [block] while holding the exclusive OS lock on [file], waiting for any other holder. */
     suspend fun <T> withLock(

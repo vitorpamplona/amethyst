@@ -69,7 +69,7 @@ class AmyPqSeedStore(
         val file = dataDir.pqSeedFile
         if (!file.exists()) return
         try {
-            dataDir.secrets.delete(CliJson.sparseFiles.decodeFromString<IdentitySecret>(file.readText()))
+            dataDir.deleteSecret(CliJson.sparseFiles.decodeFromString<IdentitySecret>(file.readText()))
         } catch (e: Exception) {
             Log.w("AmyPqSeedStore", "could not delete the post-quantum seed from the secret store", e)
         }

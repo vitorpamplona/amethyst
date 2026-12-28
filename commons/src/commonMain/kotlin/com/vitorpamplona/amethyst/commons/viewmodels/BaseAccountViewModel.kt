@@ -119,6 +119,7 @@ import com.vitorpamplona.amethyst.commons.service.notice
 import com.vitorpamplona.amethyst.commons.service.pow.PoWCategory
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.NoticingMediaUploader
+import com.vitorpamplona.amethyst.commons.service.zaps.V4VPlanner
 import com.vitorpamplona.amethyst.commons.state.UiSettingsState
 import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
 import com.vitorpamplona.amethyst.commons.util.DebouncedPublisher
@@ -1344,11 +1345,9 @@ open class BaseAccountViewModel(
         // does, "zapping" it means paying that split — lnaddress recipients go out as real zaps (with
         // receipts, which drive this same button's icon/counter), node recipients go out as keysend.
         // This makes the standard zap button the single payment action for V4V content.
-        val v4v =
-            (note.event as? PodcastEpisode)?.episodeValue()
-                ?: (note.event as? PodcastShow)?.showValue()
+        val v4v = V4VPlanner.payableValueOf(note.event)
         // V4V splits go out as PUBLIC zaps on the note: never for a private one.
-        if (v4v != null && !note.isPrivateRumor() && v4v.recipients.any { it.split > 0 && !it.address.isNullOrBlank() }) {
+        if (v4v != null && !note.isPrivateRumor()) {
             executeV4V(
                 value = v4v,
                 totalMilliSats = amountInMillisats,
@@ -1466,12 +1465,11 @@ open class BaseAccountViewModel(
         onProgress: (Float) -> Unit,
     ) {
         val boostagram =
-            PodcastBoostagram(
-                podcast = podcastName,
-                episode = episodeName,
+            V4VPlanner.boostagram(
+                podcastName = podcastName,
+                episodeName = episodeName,
                 action = if (streaming) PodcastBoostagram.ACTION_STREAM else PodcastBoostagram.ACTION_BOOST,
-                appName = "Amethyst",
-                valueMsatTotal = totalMilliSats,
+                totalMillisats = totalMilliSats,
                 senderName = account.userProfile().toBestDisplayName(),
             )
 

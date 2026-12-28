@@ -156,6 +156,7 @@ class GlobalArgs private constructor(
                 }
             }
             if (command.firstOrNull() == "serve") SERVE_OWN.forEach { if (values.remove(it) != null) command.add(1, it.long) }
+            if (command.take(2) in OWN_PASSWORD_FILE) values.remove(Option.PASSWORD_FILE)?.let { command.addAll(minOf(3, command.size), listOf(Option.PASSWORD_FILE.long, it)) }
             val auth = switch(Option.AUTH)
             val noAuth = switch(Option.NO_AUTH)
             if (auth && noAuth) fail("--auth and --no-auth can't be used together")
@@ -258,6 +259,9 @@ class GlobalArgs private constructor(
 
     companion object {
         private const val CURL = "curl"
+
+        /** The verbs whose `--password-file` is not the password of a key. */
+        private val OWN_PASSWORD_FILE = setOf(listOf("cordn", "backup"), listOf("namecoin", "settings"))
         private val SERVE_OWN = setOf(Option.AUTH, Option.NO_AUTH)
 
         fun parse(argv: Array<String>): GlobalArgs = Parser(argv.toList()).parse()

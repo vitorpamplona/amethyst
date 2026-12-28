@@ -61,10 +61,13 @@ import com.vitorpamplona.quartz.nip29RelayGroups.moderation.previous
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.emojis
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
+import com.vitorpamplona.quartz.nip36SensitiveContent.isSensitiveOrNSFW
 import com.vitorpamplona.quartz.nip40Expiration.expiration
 import com.vitorpamplona.quartz.nip57Zaps.splits.ZapSplitSetup
+import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplits
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiser
+import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiserAmount
 import com.vitorpamplona.quartz.nip7DThreads.ThreadEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.tags.OptionTag
@@ -189,23 +192,7 @@ class NotePostBuilder(
      * The template for [options], or null when it can't be built (a poll without options, a reply to a
      * note not loaded). A private key typed into any of its fields stays, for the signer to refuse ([com.vitorpamplona.amethyst.commons.model.SecretKeyGuardSigner]).
      */
-    suspend fun build(options: NotePostOptions): EventTemplate<out Event>? {
-        val template = buildNow(options) ?: return null
-        val added = addedTags(template.tags, options)
-        if (added.isEmpty() && options.createdAt == null) return template
-        return EventTemplate<Event>(options.createdAt ?: template.createdAt, template.kind, template.tags + added, template.content)
-    }
-
-    /** What [options] adds to a finished template of any kind: the people to notify, then the extra tags. */
-    private fun addedTags(
-        written: Array<Array<String>>,
-        options: NotePostOptions,
-    ): List<Array<String>> {
-        if (options.mentions.isEmpty() && options.extraTags.isEmpty()) return emptyList()
-        val present = written.mapTo(HashSet()) { it.take(2) }
-        val people = options.mentions.map { it.toPTag().toTagArray() }
-        return (people + options.extraTags).filter { it.isNotEmpty() && present.add(it.take(2)) }
-    }
+    suspend fun build(options: NotePostOptions): EventTemplate<out Event>? = buildNow(options)?.let { finish(it, options) }
 
     private suspend fun buildNow(options: NotePostOptions): EventTemplate<out Event>? {
         val tagger = NewMessageTagger(options.message, options.audience, options.threadNotes, dao)
@@ -403,6 +390,18 @@ class NotePostBuilder(
     ): List<EmojiUrlTag> = (messageEmojis + options.flatMap { emojiTags(it.tagger.message) }).distinctBy { it.code }
 
     companion object {
+        /** A finished [template] of any kind, with what [options] adds to it: the people to notify, then the extra tags, and its time. */
+        fun <T : Event> finish(
+            template: EventTemplate<T>,
+            options: NotePostOptions,
+        ): EventTemplate<T> {
+            val present = template.tags.mapTo(HashSet()) { it.take(2) }
+            val people = options.mentions.map { it.toPTag().toTagArray() }
+            val added = (people + options.extraTags).filter { it.isNotEmpty() && present.add(it.take(2)) }
+            if (added.isEmpty() && options.createdAt == null) return template
+            return EventTemplate(options.createdAt ?: template.createdAt, template.kind, template.tags + added, template.content)
+        }
+
         /**
          * Who a reply to [replyNote] notifies: whoever the parent already p-tags, plus the author
          * of every note in the reply chain ([threadNotes]) and of the parent. The composer shows
@@ -426,18 +425,62 @@ class NotePostBuilder(
          * The zap splits a quote of a note by [quotedAuthor] starts with: 90% to the quoted
          * author, 10% to [me], each with their best relay hint. Null when quoting yourself or a
          * note whose author is unknown. The composer pre-fills its split editor with these; amy
-         * uses them unless `--zap-split` says otherwise.
+         * uses them unless `--zap-split` says otherwise. Without [me] (an anonymous post, which these
+         * shares would sign) all of it goes to the quoted author.
          */
         fun quoteZapSplits(
             quotedAuthor: User?,
-            me: User,
+            me: User?,
         ): List<ZapSplitSetup>? {
-            if (quotedAuthor == null || quotedAuthor.pubkeyHex == me.pubkeyHex) return null
+            if (quotedAuthor == null || quotedAuthor.pubkeyHex == me?.pubkeyHex) return null
+            if (me == null) return listOf(ZapSplitSetup(quotedAuthor.pubkeyHex, quotedAuthor.bestRelayHint(), 1.0))
             return listOf(
                 ZapSplitSetup(quotedAuthor.pubkeyHex, quotedAuthor.bestRelayHint(), QUOTED_AUTHOR_SHARE),
                 ZapSplitSetup(me.pubkeyHex, me.bestRelayHint(), QUOTER_SHARE),
             )
         }
+
+        /**
+         * What the composer starts from when it opens as a fork of [forked] with [message] typed:
+         * the original's author notified, its sensitive-content mark and zapraiser kept, and its
+         * zap splits, or without any 80% to its author and 20% to [me], all of it to its author
+         * without [me] (an anonymous fork).
+         */
+        fun forkOptions(
+            forked: Note,
+            message: String,
+            me: User?,
+        ): NotePostOptions {
+            val event = forked.event
+            val author = forked.author
+            val shares = event?.zapSplitSetup()?.filterIsInstance<ZapSplitSetup>().orEmpty()
+            val total = shares.sumOf { it.weight }
+            val splits =
+                if (shares.isNotEmpty() && total > 0) {
+                    shares.map { ZapSplitSetup(it.pubKeyHex, it.relay, it.weight / total) }
+                } else if (author != null && me == null) {
+                    listOf(ZapSplitSetup(author.pubkeyHex, author.bestRelayHint(), 1.0))
+                } else if (author != null && me != null && author.pubkeyHex != me.pubkeyHex) {
+                    listOf(
+                        ZapSplitSetup(author.pubkeyHex, author.bestRelayHint(), FORKED_AUTHOR_SHARE),
+                        ZapSplitSetup(me.pubkeyHex, me.bestRelayHint(), FORKER_SHARE),
+                    )
+                } else {
+                    null
+                }
+            return NotePostOptions(
+                message = message,
+                audience = listOfNotNull(author),
+                forkedFrom = forked,
+                contentWarning = if (event?.isSensitiveOrNSFW() == true) "" else null,
+                zapRaiser = event?.zapraiserAmount(),
+                zapSplits = splits,
+            )
+        }
+
+        /** The original author's share of a fork's zaps ([forkOptions]). */
+        const val FORKED_AUTHOR_SHARE = 0.8
+        private const val FORKER_SHARE = 0.2
 
         /** The quoted author's share of a quote's zaps ([quoteZapSplits]). */
         const val QUOTED_AUTHOR_SHARE = 0.9

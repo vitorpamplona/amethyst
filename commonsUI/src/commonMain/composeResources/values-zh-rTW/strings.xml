@@ -944,7 +944,7 @@
     <string name="media_compression_quality_medium">中</string>
     <string name="media_compression_quality_high">高</string>
     <string name="media_compression_quality_uncompressed">未壓縮</string>
-    <string name="metadata_strip_failed_body">此檔案格式不支援移除中繼資料。位置和裝置資訊等私人資訊可能會包含在內。仍要上傳嗎？</string>
+    <string name="metadata_strip_failed_body">位置和裝置資訊等私人資訊可能會包含在內。仍要上傳嗎？</string>
     <string name="metadata_strip_failed_upload">仍要上傳</string>
     <string name="edit_draft">編輯草稿</string>
     <string name="login_with_qr_code">使用二維碼登錄</string>
@@ -5109,6 +5109,10 @@
     <string name="nip46_signer_rotate_confirm_title">要產生新地址嗎？</string>
     <string name="nip46_signer_rotate_confirm_message">這會產生全新的 bunker 地址，並中斷目前連線的每個應用程式。任何擁有舊地址的人——包括垃圾訊息發送者——都無法再聯絡您。請掃描新代碼來重新連接您自己的應用程式。</string>
     <string name="nip46_signer_rotate_confirm_button">產生</string>
+    <string name="nip46_signer_new_secret">新的配對密鑰</string>
+    <string name="nip46_signer_new_secret_confirm_title">產生新的配對密鑰？</string>
+    <string name="nip46_signer_new_secret_confirm_message">此處顯示的連結和 QR 碼會改變。已連線的應用程式會保持連線。尚未被任何應用程式使用的舊連結會失效，您已忘記的應用程式也無法用它重新連線。若要中斷所有應用程式的連線，請使用「%1$s」。</string>
+    <string name="nip46_signer_new_secret_done">已產生新的配對密鑰</string>
     <string name="nip46_signer_cancel">取消</string>
     <string name="nip46_signer_connect_label">連接應用程式</string>
     <string name="nip46_signer_connect_hint">貼上 nostrconnect:// 連結</string>

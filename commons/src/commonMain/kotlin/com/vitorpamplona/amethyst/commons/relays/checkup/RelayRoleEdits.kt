@@ -35,26 +35,29 @@ import kotlinx.coroutines.CancellationException
 /**
  * Replaces the relays of [role] with [relays], in order. For the NIP-65 roles the other direction
  * is kept as it is. Returns false when the list could not be saved (signer refused, offline, …).
+ *
+ * [relays] was made from what [relaysIn] showed: a private relay it didn't show, since the signer
+ * had not decrypted it, stays in the list.
  */
 suspend fun Account.saveRelays(
     role: RelayRole,
     relays: List<NormalizedRelayUrl>,
 ): Boolean =
+    editRole(role) { listed ->
+        val shown = relaysIn(role).toSet()
+        relays + listed.filter { it !in shown && it !in relays }
+    }
+
+/**
+ * Saves what [edit] makes of the relays listed in [role], unless it changes nothing. False when the
+ * list could not be read or saved.
+ */
+private suspend fun Account.editRole(
+    role: RelayRole,
+    edit: (List<NormalizedRelayUrl>) -> List<NormalizedRelayUrl>?,
+): Boolean =
     try {
-        when (role) {
-            RelayRole.OUTBOX -> sendNip65RelayList(nip65ListOf(writes = relays.toSet(), reads = relaysIn(RelayRole.INBOX).toSet()))
-            RelayRole.INBOX -> sendNip65RelayList(nip65ListOf(writes = relaysIn(RelayRole.OUTBOX).toSet(), reads = relays.toSet()))
-            RelayRole.DM_INBOX -> saveDMRelayList(relays)
-            RelayRole.KEY_PACKAGE -> saveKeyPackageRelayList(relays)
-            RelayRole.PRIVATE_HOME -> savePrivateOutboxRelayList(relays)
-            RelayRole.INDEXER -> saveIndexerRelayList(relays)
-            RelayRole.SEARCH -> saveSearchRelayList(relays)
-            RelayRole.BROADCAST -> saveBroadcastRelayList(relays)
-            RelayRole.PROXY -> saveProxyRelayList(relays)
-            RelayRole.FAVORITE -> saveFavoriteRelayList(relays)
-            RelayRole.TRUSTED -> saveTrustedRelayList(relays)
-            RelayRole.LOCAL -> saveLocalRelayList(relays)
-        }
+        edit(listedRelaysIn(role))?.let { publishRole(role, it) }
         true
     } catch (e: CancellationException) {
         throw e
@@ -62,6 +65,26 @@ suspend fun Account.saveRelays(
         Log.w("RelayRoleEdits", "Could not save the ${role.name} relay list", e)
         false
     }
+
+private suspend fun Account.publishRole(
+    role: RelayRole,
+    relays: List<NormalizedRelayUrl>,
+) {
+    when (role) {
+        RelayRole.OUTBOX -> sendNip65RelayList(nip65ListOf(writes = relays.toSet(), reads = relaysIn(RelayRole.INBOX).toSet()))
+        RelayRole.INBOX -> sendNip65RelayList(nip65ListOf(writes = relaysIn(RelayRole.OUTBOX).toSet(), reads = relays.toSet()))
+        RelayRole.DM_INBOX -> saveDMRelayList(relays)
+        RelayRole.KEY_PACKAGE -> saveKeyPackageRelayList(relays)
+        RelayRole.PRIVATE_HOME -> savePrivateOutboxRelayList(relays)
+        RelayRole.INDEXER -> saveIndexerRelayList(relays)
+        RelayRole.SEARCH -> saveSearchRelayList(relays)
+        RelayRole.BROADCAST -> saveBroadcastRelayList(relays)
+        RelayRole.PROXY -> saveProxyRelayList(relays)
+        RelayRole.FAVORITE -> saveFavoriteRelayList(relays)
+        RelayRole.TRUSTED -> saveTrustedRelayList(relays)
+        RelayRole.LOCAL -> saveLocalRelayList(relays)
+    }
+}
 
 /**
  * Adds [relay] to [role] and, when [replacing] is given, removes it in the same publish (it takes
@@ -73,17 +96,15 @@ suspend fun Account.replaceRelay(
     replacing: NormalizedRelayUrl? = null,
 ): Boolean {
     if (role.list?.accepts(relay) == false) return false
-    val current = relaysIn(role)
-    val updated =
-        if (replacing != null && replacing in current) {
-            current.map { if (it == replacing) relay else it }.distinct()
-        } else if (relay in current) {
-            return true
-        } else {
-            current + relay
-        }
-    if (updated == current) return true
-    return saveRelays(role, updated)
+    return editRole(role) { current ->
+        val updated =
+            when {
+                replacing != null && replacing in current -> current.map { if (it == replacing) relay else it }.distinct()
+                relay in current -> current
+                else -> current + relay
+            }
+        updated.takeIf { it != current }
+    }
 }
 
 suspend fun Account.addRelay(
@@ -94,8 +115,4 @@ suspend fun Account.addRelay(
 suspend fun Account.removeRelay(
     role: RelayRole,
     relay: NormalizedRelayUrl,
-): Boolean {
-    val current = relaysIn(role)
-    if (relay !in current) return true
-    return saveRelays(role, current - relay)
-}
+): Boolean = editRole(role) { current -> if (relay in current) current - relay else null }

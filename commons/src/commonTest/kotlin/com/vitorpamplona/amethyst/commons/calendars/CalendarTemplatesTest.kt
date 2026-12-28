@@ -22,11 +22,12 @@ package com.vitorpamplona.amethyst.commons.calendars
 
 import com.vitorpamplona.amethyst.commons.calendars.actions.CalendarTemplates
 import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip52Calendar.appt.tags.RSVPStatusTag
+import com.vitorpamplona.quartz.nip52Calendar.appt.time.CalendarTimeSlotEvent
 import com.vitorpamplona.quartz.nip52Calendar.calendar.CalendarCollectionEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -75,37 +76,122 @@ class CalendarTemplatesTest {
         assertEquals(emptyList(), CalendarTemplates.toggle(calendar, other, add = false)!!.tags.filter { it[0] == "a" })
     }
 
+    private val dinner =
+        CalendarTimeSlotEvent(
+            "d".repeat(64),
+            me,
+            500,
+            arrayOf(
+                arrayOf("d", "dinner"),
+                arrayOf("title", "Dinner"),
+                arrayOf("start", "1700000000"),
+                arrayOf("end", "1700003600"),
+                arrayOf("start_tzid", "Europe/Lisbon"),
+                arrayOf("p", host, "wss://hint.example.com", "chef"),
+                arrayOf("r", "https://menu.example.com"),
+                arrayOf("g", "ezs42"),
+            ),
+            "Long menu",
+            "0".repeat(128),
+        )
+
+    private fun tags(
+        tags: Array<Array<String>>,
+        name: String,
+    ) = tags.filter { it[0] == name }.map { it.drop(1) }
+
+    @Test
+    fun anEditKeepsWhatItDoesNotCover() {
+        val details = CalendarTemplates.detailsOf(dinner)!!
+        val template = CalendarTemplates.appointment(details.copy(title = "Supper", participants = listOf(host, me)), CalendarTemplates.scheduleOf(dinner)!!, dinner, now = 100)
+
+        assertEquals(501, template.createdAt, "always newer than the version it replaces")
+        assertEquals(listOf(listOf("dinner")), tags(template.tags, "d"))
+        assertEquals(listOf(listOf("Supper")), tags(template.tags, "title"))
+        assertEquals(listOf(listOf(host, "wss://hint.example.com", "chef"), listOf(me)), tags(template.tags, "p"))
+        assertEquals(listOf(listOf("https://menu.example.com")), tags(template.tags, "r"))
+        assertEquals(listOf(listOf("ezs42")), tags(template.tags, "g"))
+        assertEquals("Long menu", template.content)
+        assertEquals(listOf(listOf("Europe/Lisbon")), tags(template.tags, "start_tzid"))
+    }
+
+    @Test
+    fun anEndCanBeTakenOut() {
+        val template = CalendarTemplates.appointment(CalendarTemplates.detailsOf(dinner)!!, CalendarTemplates.Schedule.Timed(1700000000, null, null), dinner)
+        assertEquals(emptyList(), tags(template.tags, "end"))
+        assertEquals(emptyList(), tags(template.tags, "start_tzid"))
+    }
+
+    @Test
+    fun anAllDayEventCannotBecomeTimed() {
+        assertFailsWith<IllegalArgumentException> {
+            CalendarTemplates.appointment(CalendarTemplates.detailsOf(dinner)!!, CalendarTemplates.Schedule.AllDay("2026-01-01", null), dinner)
+        }
+    }
+
+    @Test
+    fun aCalendarEditKeepsHintsAndForeignTags() {
+        val calendar =
+            CalendarCollectionEvent(
+                "c".repeat(64),
+                me,
+                500,
+                arrayOf(arrayOf("d", "mine"), arrayOf("title", "Mine"), arrayOf("a", appointment.toValue(), "wss://hint.example.com"), arrayOf("color", "red")),
+                "about",
+                "0".repeat(128),
+            )
+        val added = Address(31922, host, "other")
+        val template = CalendarTemplates.calendar("Ours", "about", listOf(appointment, added), calendar, now = 100)
+        assertEquals(501, template.createdAt)
+        assertEquals(listOf(listOf("Ours")), tags(template.tags, "title"))
+        assertEquals(listOf(listOf(appointment.toValue(), "wss://hint.example.com"), listOf(added.toValue())), tags(template.tags, "a"))
+        assertEquals(listOf(listOf("red")), tags(template.tags, "color"))
+    }
+
     @Test
     fun anAppointmentCarriesItsWarningAndExpirationApartFromItsEnd() {
         val details =
-            CalendarTemplates.AppointmentDetails(
+            CalendarTemplates.Appointment(
                 title = " Meetup ",
                 summary = " bring snacks ",
-                location = " ",
+                locations = listOf(" "),
                 hashtags = listOf("nostr"),
-                participants = listOf(PTag(me)),
+                participants = listOf(me),
                 contentWarning = "spoilers",
                 expiration = 1_900_000_000L,
             )
-        val timed = CalendarTemplates.timeAppointment(details, start = 1_800_000_000L, end = 1_800_003_600L, tzId = "UTC", dTag = "meetup")
+        val timed = CalendarTemplates.appointment(details, CalendarTemplates.Schedule.Timed(1_800_000_000L, 1_800_003_600L, "UTC"))
         assertEquals(31923, timed.kind)
-        assertEquals("meetup", timed.tags.first { it[0] == "d" }[1])
-        assertEquals("Meetup", timed.tags.first { it[0] == "title" }[1])
+        assertEquals(listOf(listOf("Meetup")), tags(timed.tags, "title"))
         assertEquals("bring snacks", timed.content)
-        assertEquals("1800003600", timed.tags.first { it[0] == "end" }[1])
-        assertEquals("spoilers", timed.tags.first { it[0] == "content-warning" }[1])
-        assertEquals("1900000000", timed.tags.first { it[0] == "expiration" }[1])
-        assertTrue(timed.tags.none { it[0] == "location" }, "a blank location is not set")
-        assertEquals(listOf(me), timed.tags.filter { it[0] == "p" }.map { it[1] })
+        assertEquals(listOf(listOf("1800003600")), tags(timed.tags, "end"))
+        assertEquals(listOf(listOf("spoilers")), tags(timed.tags, "content-warning"))
+        assertEquals(listOf(listOf("1900000000")), tags(timed.tags, "expiration"))
+        assertEquals(emptyList(), tags(timed.tags, "location"), "a blank location is not set")
+        assertEquals(listOf(listOf(me)), tags(timed.tags, "p"))
 
-        val day = CalendarTemplates.dayAppointment(details.copy(contentWarning = "", expiration = null), "2027-01-02", "2027-01-03")
+        val day = CalendarTemplates.appointment(details.copy(contentWarning = "", expiration = null), CalendarTemplates.Schedule.AllDay("2027-01-02", "2027-01-03"))
         assertEquals(31922, day.kind)
-        assertEquals("2027-01-02", day.tags.first { it[0] == "start" }[1])
-        assertEquals(listOf("content-warning"), day.tags.filter { it[0] == "content-warning" }.map { it[0] }, "a blank reason still marks it sensitive")
-        assertTrue(day.tags.none { it[0] == "expiration" })
-        assertNotEquals("meetup", day.tags.first { it[0] == "d" }[1], "no dTag: a new appointment")
+        assertEquals(listOf(listOf("2027-01-02")), tags(day.tags, "start"))
+        assertEquals(1, tags(day.tags, "content-warning").size, "a blank reason still marks it sensitive")
+        assertEquals(emptyList(), tags(day.tags, "expiration"))
+        assertNotEquals(tags(timed.tags, "d"), tags(day.tags, "d"), "no original: a new appointment")
 
-        val plain = CalendarTemplates.timeAppointment(CalendarTemplates.AppointmentDetails(title = "x"), start = 1)
+        val plain = CalendarTemplates.appointment(CalendarTemplates.Appointment(title = "x"), CalendarTemplates.Schedule.Timed(1, null, null))
         assertTrue(plain.tags.none { it[0] == "content-warning" || it[0] == "expiration" })
+    }
+
+    @Test
+    fun anEditKeepsTheWarningAndExpirationUntilTheyAreTakenOut() {
+        val warned = CalendarTimeSlotEvent("d".repeat(64), me, 500, dinner.tags + arrayOf(arrayOf("content-warning", "spicy"), arrayOf("expiration", "1900000000")), "Long menu", "0".repeat(128))
+        val details = CalendarTemplates.detailsOf(warned)!!
+        val schedule = CalendarTemplates.scheduleOf(warned)!!
+
+        val kept = CalendarTemplates.appointment(details.copy(title = "Supper"), schedule, warned).tags
+        assertEquals(listOf(listOf("spicy")), tags(kept, "content-warning"))
+        assertEquals(listOf(listOf("1900000000")), tags(kept, "expiration"))
+
+        val cleared = CalendarTemplates.appointment(details.copy(contentWarning = null, expiration = null), schedule, warned).tags
+        assertTrue(cleared.none { it[0] == "content-warning" || it[0] == "expiration" })
     }
 }

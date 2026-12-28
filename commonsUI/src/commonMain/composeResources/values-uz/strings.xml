@@ -945,7 +945,7 @@
     <string name="media_compression_quality_medium">O'rta</string>
     <string name="media_compression_quality_high">Yuqori</string>
     <string name="media_compression_quality_uncompressed">Siqilmagan</string>
-    <string name="metadata_strip_failed_body">Bu fayl formati metama'lumotlarni olib tashlashni qo'llab-quvvatlamaydi. Joylashuv va qurilma ma'lumotlari kabi shaxsiy ma'lumotlar kiritilishi mumkin. Baribir yuklansinmi?</string>
+    <string name="metadata_strip_failed_body">Joylashuv va qurilma ma'lumotlari kabi shaxsiy ma'lumotlar kiritilishi mumkin. Baribir yuklansinmi?</string>
     <string name="metadata_strip_failed_upload">Baribir yuklash</string>
     <string name="edit_draft">Qoralamani tahrirlash</string>
     <string name="login_with_qr_code">QR kod bilan kirish</string>
@@ -5264,6 +5264,10 @@
     <string name="nip46_signer_rotate_confirm_title">Yangi manzil yaratilsinmi?</string>
     <string name="nip46_signer_rotate_confirm_message">Bu yangi bunker manzilini yaratadi va hozir ulangan barcha ilovalarni uzadi. Eski manzilga ega bo'lganlar — spamchilar ham — endi sizga yeta olmaydi. O'z ilovalaringizni yangi kodni skanerlab qayta ulang.</string>
     <string name="nip46_signer_rotate_confirm_button">Yaratish</string>
+    <string name="nip46_signer_new_secret">Yangi juftlash siri</string>
+    <string name="nip46_signer_new_secret_confirm_title">Yangi juftlash siri yaratilsinmi?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Bu yerda ko‘rsatilgan havola va kod o‘zgaradi. Ulangan ilovalar ulangan holda qoladi. Eski havolaning hali hech bir ilova ishlatmagan nusxasi ishlamay qoladi va siz unutgan ilova u bilan qayta olmaydi. Buning o‘rniga barcha ilovalarni uzish uchun “%1$s”dan foydalaning.</string>
+    <string name="nip46_signer_new_secret_done">Yangi juftlash siri yaratildi</string>
     <string name="nip46_signer_cancel">Bekor qilish</string>
     <string name="nip46_signer_connect_label">Ilovani ulash</string>
     <string name="nip46_signer_connect_hint">nostrconnect:// havolasini qo'ying</string>

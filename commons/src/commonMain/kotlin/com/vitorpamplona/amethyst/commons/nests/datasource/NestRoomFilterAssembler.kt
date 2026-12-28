@@ -32,9 +32,12 @@ import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFil
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.quartz.experimental.nests.admin.AdminCommandEvent
+import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.chat.LiveActivitiesChatMessageEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
@@ -86,57 +89,7 @@ class NestRoomFilterSubAssembler(
     ): List<RelayBasedFilter> {
         val relays = key.account.outboxRelays.flow.value + key.note.relays + ((key.note.event as? MeetingSpaceEvent)?.relays()?.toSet() ?: emptySet())
 
-        return relays.flatMap { relay ->
-            listOf(
-                RelayBasedFilter(
-                    relay = relay,
-                    filter =
-                        ExplainedFilter(
-                            purpose = SubPurpose.LIVE_ROOMS,
-                            kinds =
-                                listOf(
-                                    LiveActivitiesChatMessageEvent.KIND,
-                                    MeetingRoomPresenceEvent.KIND,
-                                    ReactionEvent.KIND,
-                                    ZapReceiptEvent.KIND,
-                                    Bolt12ZapEvent.KIND,
-                                ),
-                            tags = mapOf("a" to listOf(key.note.idHex)),
-                            since = since?.get(relay)?.time,
-                        ),
-                ),
-                RelayBasedFilter(
-                    relay = relay,
-                    filter =
-                        ExplainedFilter(
-                            purpose = SubPurpose.LIVE_ROOMS,
-                            kinds = listOf(AdminCommandEvent.KIND),
-                            tags = mapOf("a" to listOf(key.note.idHex), "p" to listOf(key.account.pubKey)),
-                            since = since?.get(relay)?.time,
-                        ),
-                ),
-                // Live-update subscription for the room event itself.
-                // EventFinder loads it once when missing and stops; the
-                // discovery-side feeds (FilterLiveActivitiesBy*) don't
-                // run while the user is inside a room. So without this
-                // third filter, a kind-30312 edit on the host's end
-                // (remove-from-stage, role change, status flip) never
-                // reaches the in-room screen — the demoted speaker
-                // keeps seeing themselves on stage and broadcasting,
-                // because participantGrid is built from a frozen event.
-                RelayBasedFilter(
-                    relay = relay,
-                    filter =
-                        ExplainedFilter(
-                            purpose = SubPurpose.LIVE_ROOMS,
-                            kinds = listOf(MeetingSpaceEvent.KIND),
-                            authors = listOf(key.note.address.pubKeyHex),
-                            tags = mapOf("d" to listOf(key.note.address.dTag)),
-                            since = since?.get(relay)?.time,
-                        ),
-                ),
-            )
-        }
+        return filterNestRoom(key.note.address, relays, key.account.pubKey, since)
     }
 
     override fun id(key: NestRoomQueryState): String = key.note.idHex
@@ -156,4 +109,68 @@ class NestRoomFilterAssembler(
     override fun invalidateFilters() = sub.invalidateFilters()
 
     override fun destroy() = sub.destroy()
+}
+
+/**
+ * Everything that happens in [room] on [relays]: its chat, presence, reactions and zaps, the host's
+ * commands (only those to [commandsTo], when given), and new versions of the room itself.
+ */
+fun filterNestRoom(
+    room: Address,
+    relays: Set<NormalizedRelayUrl>,
+    commandsTo: HexKey?,
+    since: SincePerRelayMap? = null,
+): List<RelayBasedFilter> {
+    val roomTag = mapOf("a" to listOf(room.toValue()))
+    return relays.flatMap { relay ->
+        listOf(
+            RelayBasedFilter(
+                relay = relay,
+                filter =
+                    ExplainedFilter(
+                        purpose = SubPurpose.LIVE_ROOMS,
+                        kinds =
+                            listOf(
+                                LiveActivitiesChatMessageEvent.KIND,
+                                MeetingRoomPresenceEvent.KIND,
+                                ReactionEvent.KIND,
+                                ZapReceiptEvent.KIND,
+                                Bolt12ZapEvent.KIND,
+                            ),
+                        tags = roomTag,
+                        since = since?.get(relay)?.time,
+                    ),
+            ),
+            RelayBasedFilter(
+                relay = relay,
+                filter =
+                    ExplainedFilter(
+                        purpose = SubPurpose.LIVE_ROOMS,
+                        kinds = listOf(AdminCommandEvent.KIND),
+                        tags = if (commandsTo != null) roomTag + mapOf("p" to listOf(commandsTo)) else roomTag,
+                        since = since?.get(relay)?.time,
+                    ),
+            ),
+            // Live-update subscription for the room event itself.
+            // EventFinder loads it once when missing and stops; the
+            // discovery-side feeds (FilterLiveActivitiesBy*) don't
+            // run while the user is inside a room. So without this
+            // third filter, a kind-30312 edit on the host's end
+            // (remove-from-stage, role change, status flip) never
+            // reaches the in-room screen — the demoted speaker
+            // keeps seeing themselves on stage and broadcasting,
+            // because participantGrid is built from a frozen event.
+            RelayBasedFilter(
+                relay = relay,
+                filter =
+                    ExplainedFilter(
+                        purpose = SubPurpose.LIVE_ROOMS,
+                        kinds = listOf(MeetingSpaceEvent.KIND),
+                        authors = listOf(room.pubKeyHex),
+                        tags = mapOf("d" to listOf(room.dTag)),
+                        since = since?.get(relay)?.time,
+                    ),
+            ),
+        )
+    }
 }
