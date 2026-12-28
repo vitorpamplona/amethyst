@@ -78,6 +78,7 @@ import com.vitorpamplona.amethyst.commons.richtext.MediaUrlContent
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlPdf
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlVideo
+import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
 import com.vitorpamplona.amethyst.commons.richtext.localJavaFile
 import com.vitorpamplona.amethyst.commons.ui.components.LocalZoomSourceGroup
 import com.vitorpamplona.amethyst.commons.ui.components.SlidingCarousel
@@ -211,7 +212,13 @@ private fun DialogContent(
     val onDismiss: () -> Unit = transition::dismiss
 
     val sharePopupExpanded = remember { mutableStateOf(false) }
-    val controllerVisible = rememberViewerControlsVisibility(holdOpen = sharePopupExpanded.value)
+    // A video's player hides these controls itself, and knows what this timer can't: whether the
+    // video plays yet, and whether one of the player's menus is open.
+    val controllerVisible =
+        rememberViewerControlsVisibility(
+            holdOpen = sharePopupExpanded.value,
+            armed = allImages.getOrNull(pagerState.settledPage)?.isVideoWithPicture() != true,
+        )
 
     LaunchedEffect(key1 = pagerState, key2 = imageUrl) {
         val page = allImages.indexOf(imageUrl)
@@ -378,6 +385,14 @@ internal suspend fun saveMediaToGallery(
         }
     }
 }
+
+// Audio links are video content too, but their player doesn't follow the video rule.
+private fun BaseMediaContent.isVideoWithPicture(): Boolean =
+    when (this) {
+        is MediaUrlVideo -> !RichTextParser.isAudioContent(mimeType, url)
+        is MediaLocalVideo -> mimeType?.startsWith("audio/") != true
+        else -> false
+    }
 
 // A video's measured shape beats its `dim` (see MediaAspectRatioCache.videoRatio); images have none.
 private fun BaseMediaContent.aspectRatioOrNull(): Float? =
