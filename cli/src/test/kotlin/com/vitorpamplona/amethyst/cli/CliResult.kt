@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli
 
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import java.io.PrintStream
 import java.nio.file.Files
 
@@ -64,25 +65,46 @@ fun <T> withSharedAmyHome(body: (File) -> T): T {
     }
 }
 
-fun amy(vararg argv: String): CliResult {
-    val outBuf = ByteArrayOutputStream()
-    val errBuf = ByteArrayOutputStream()
+/** One run with an empty stdin, as under `</dev/null`: whether the verb reads it can't hang on the build's own. */
+fun amy(vararg argv: String): CliResult = amyPiped("", *argv)
+
+/** [amy] with [stdin] piped to it. */
+fun amyPiped(
+    stdin: String,
+    vararg argv: String,
+): CliResult = amyFrom(stdin.byteInputStream(), *argv)
+
+fun amyFrom(
+    stdin: InputStream,
+    vararg argv: String,
+): CliResult = amyWith(stdin, ByteArrayOutputStream(), ByteArrayOutputStream(), *argv)
+
+/** [amyFrom] writing to the caller's streams, to watch them during the run or to be a slow reader. */
+fun amyWith(
+    stdin: InputStream,
+    outBuf: ByteArrayOutputStream,
+    errBuf: ByteArrayOutputStream,
+    vararg argv: String,
+): CliResult {
+    val prevIn = System.`in`
     val prevOut = System.out
     val prevErr = System.err
     val prevHome = System.getProperty("amy.home")
     val shared = sharedHome
     val tempHome = shared ?: Files.createTempDirectory("amy-test").toFile()
     System.setProperty("amy.home", tempHome.absolutePath)
-    Output.mode = Output.Mode.TEXT
+    Output.reset(Output.Mode.TEXT)
     return try {
+        System.setIn(stdin)
         System.setOut(PrintStream(outBuf, true, Charsets.UTF_8))
         System.setErr(PrintStream(errBuf, true, Charsets.UTF_8))
         val exit = runCli(argv.toList().toTypedArray())
         CliResult(exit, outBuf.toString(Charsets.UTF_8), errBuf.toString(Charsets.UTF_8))
     } finally {
+        System.setIn(prevIn)
         System.setOut(prevOut)
         System.setErr(prevErr)
-        Output.mode = Output.Mode.TEXT
+        Output.reset(Output.Mode.TEXT)
         if (prevHome == null) System.clearProperty("amy.home") else System.setProperty("amy.home", prevHome)
         if (shared == null) tempHome.deleteRecursively()
     }

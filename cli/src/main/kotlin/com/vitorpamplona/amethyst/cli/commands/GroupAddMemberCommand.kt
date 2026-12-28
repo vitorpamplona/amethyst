@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -52,17 +53,19 @@ object GroupAddMemberCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "group add <group_id> <npub> [<npub> ...]")
+        val args = Args(rest)
+        val given = args.allPositionals(2, "group add <group_id> <npub> [<npub> ...]")
+        args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 
             // Accept any identifier the UI would: npub1…, nprofile1…, 64-hex,
             // NIP-05 (name@domain). Resolution fires NIP-05 HTTP fetches in parallel
             // where applicable; bech32/hex stays fully offline.
-            val invitees = rest.drop(1).map { ctx.requireUserHex(it) }
+            val invitees = given.drop(1).map { ctx.requireUserHex(it) }
 
             val report = invite(ctx, gid, invitees)
             Output.emit(

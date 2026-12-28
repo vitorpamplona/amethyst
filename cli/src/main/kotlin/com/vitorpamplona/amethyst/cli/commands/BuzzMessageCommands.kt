@@ -70,9 +70,8 @@ object BuzzMessageCommands {
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
-        if (args.positionalOrNull(2) == null && args.flag("file") == null) return Output.error("bad_args", usage)
+        if (args.positionalOrNull(2) == null && !args.given("file")) return Output.error("bad_args", usage)
         val draft = BuzzComposer.parse(args, args.positionalOrNull(2).orEmpty())
-        args.rejectExtraPositionals(3)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -92,10 +91,9 @@ object BuzzMessageCommands {
         val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val parentId = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
-        if (args.positionalOrNull(3) == null && args.flag("file") == null) return Output.error("bad_args", usage)
+        if (args.positionalOrNull(3) == null && !args.given("file")) return Output.error("bad_args", usage)
         val draft = BuzzComposer.parse(args, args.positionalOrNull(3).orEmpty())
         val broadcast = args.bool("broadcast")
-        args.rejectExtraPositionals(4)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -123,7 +121,6 @@ object BuzzMessageCommands {
         val text = args.positionalOrNull(3) ?: return Output.error("bad_args", usage)
         if (text.isBlank()) return Output.error("bad_args", "the new text must not be blank")
         val drop = args.bool("drop-attachments")
-        args.rejectExtraPositionals(4)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -165,9 +162,8 @@ object BuzzMessageCommands {
         val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val msgId = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
-        val limit = args.intFlag("limit", 200)
+        val limit = args.intFlag("limit", 200, min = 0)
         val timeoutMs = args.timeoutMs(8)
-        args.rejectExtraPositionals(3)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -215,7 +211,6 @@ object BuzzMessageCommands {
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val msgId = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
         val emoji = args.positionalOrNull(3) ?: "+"
-        args.rejectExtraPositionals(4)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -232,9 +227,9 @@ object BuzzMessageCommands {
         rest: Array<String>,
     ): Int {
         val usage = "buzz delete RELAY GID MSG [MSG…]"
-        val ids = Args(rest).positional.drop(2)
-        if (ids.isEmpty()) return Output.error("bad_args", usage)
-        return publishToBuzz(dataDir, rest, usage, words = Int.MAX_VALUE) { _, groupId, _ ->
+        val args = Args(rest)
+        val ids = args.allPositionals(3, usage).drop(2)
+        return publishToBuzz(dataDir, args, usage) { _, groupId ->
             GroupDeleteEventEvent.build(groupId, ids)
         }
     }
@@ -251,12 +246,10 @@ object BuzzMessageCommands {
         val args = Args(rest)
         val usage = "buzz mentions RELAY [--live SECS] [--since T] [--limit N] [--kinds K,K]"
         val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
-        val liveSecs = args.longFlag("live", 0)
-        val since = args.flag("since")?.toLongOrNull()
-        val limit = args.intFlag("limit", 50)
-        val kinds =
-            args.flag("kinds")?.split(',')?.map { it.trim().toIntOrNull() ?: return Output.error("bad_args", "--kinds takes numbers") }
-        args.rejectExtraPositionals(1)
+        val liveSecs = args.longFlag("live", 0, min = 0)
+        val since = args.sinceFlag()
+        val limit = args.intFlag("limit", 50, min = 0)
+        val kinds = args.kindListFlag("kinds").ifEmpty { null }
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -302,9 +295,8 @@ object BuzzMessageCommands {
         val args = Args(rest)
         val usage = "buzz membership RELAY [--live SECS] [--since T]"
         val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
-        val liveSecs = args.longFlag("live", 0)
-        val since = args.flag("since")?.toLongOrNull()
-        args.rejectExtraPositionals(1)
+        val liveSecs = args.longFlag("live", 0, min = 0)
+        val since = args.sinceFlag()
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->

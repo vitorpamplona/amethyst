@@ -21,29 +21,26 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
-import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
+import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupRead
+import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayReadFailure
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.quartz.buzz.membershipAuthority.MembershipAuthority
-import com.vitorpamplona.quartz.buzz.membershipAuthority.ParsedList
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
-import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
-import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupAdminsEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMembersEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
-import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupRolesEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupAdminTag
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.GroupTag
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.SimpleGroupListEvent
@@ -75,17 +72,7 @@ internal object RelayGroupSupport {
     /** The account's kind-10009 list of joined groups. */
     val LIST = JoinedListSupport.JoinedList(SimpleGroupListEvent.KIND) { it.relayGroupList }
 
-    /** RELAY and GROUP_ID, the first two words of most verbs; `bad_args` with [usage] when missing. */
-    fun groupId(
-        args: Args,
-        usage: String,
-    ): GroupId {
-        val relayUrl = requireNotNull(args.positionalOrNull(0)) { usage }
-        val id = requireNotNull(args.positionalOrNull(1)) { usage }
-        return GroupId(id, relay(relayUrl))
-    }
-
-    fun relay(url: String): NormalizedRelayUrl = requireNotNull(normalizeGroupRelay(url)) { "invalid relay url: $url" }
+    fun relay(url: String): NormalizedRelayUrl = normalizeGroupRelay(url) ?: throw BadArgs("invalid relay url: $url")
 
     /** The [value] given to `--[name] true|false`, or null when not given. */
     fun trueFalse(
@@ -96,7 +83,7 @@ internal object RelayGroupSupport {
             null -> null
             "true" -> true
             "false" -> false
-            else -> throw IllegalArgumentException("--$name takes true or false, not $value")
+            else -> throw BadArgs("--$name takes true or false, not $value")
         }
 
     /** One of two opposite switches (`--private` / `--public`), or null when neither is given. */
@@ -107,7 +94,7 @@ internal object RelayGroupSupport {
     ): Boolean? {
         val isOn = args.bool(on)
         val isOff = args.bool(off)
-        require(!(isOn && isOff)) { "pass one of --$on and --$off, not both" }
+        if (isOn && isOff) throw BadArgs("give --$on or --$off, not both")
         return if (isOn) {
             true
         } else if (isOff) {
@@ -118,102 +105,99 @@ internal object RelayGroupSupport {
     }
 
     /** The topics of `--topics a,b`: without `#`, lower case, once each. */
-    fun topics(value: String): List<String> =
-        value
-            .split(',')
-            .map { it.trim().removePrefix("#").lowercase() }
-            .filter { it.isNotEmpty() }
-            .distinct()
+    fun topics(values: List<String>): List<String> = values.map { it.removePrefix("#").lowercase() }.filter { it.isNotEmpty() }.distinct()
 
     /** `--geohash`: empty clears it. */
-    fun geohashes(value: String): List<String> = if (value.isBlank()) emptyList() else listOf(requireNotNull(ChatSupport.geohash(value)) { "--geohash is not a geohash: $value" })
+    fun geohashes(value: String): List<String> = if (value.isBlank()) emptyList() else listOf(ChatSupport.geohash(value) ?: throw BadArgs("--geohash is not a geohash: $value"))
 
     suspend fun isBuzz(
         ctx: Context,
         relay: NormalizedRelayUrl,
     ): Boolean = BuzzRelayDialect.isBuzz(relay) || BuzzRelayDialect.looksLikeBuzzRelay(relay, ctx.relayInfo(relay))
 
-    /**
-     * A predicate for whether a 39xxx author is the host relay's approved key. NIP-29: metadata is
-     * "signed by the relay keypair directly … as stated by the NIP-11 `self` pubkey". When the relay
-     * publishes `self` we enforce it strictly; when it omits `self` we fall back to the weaker
-     * "advertises NIP-29" signal; a relay with neither yields no genuine groups.
-     */
-    fun relaySignedFilter(info: Nip11RelayInformation?): (HexKey) -> Boolean {
-        val self = info?.self
-        return when {
-            self != null -> { author -> author == self }
-            info?.supported_nips?.any { it == "29" } == true -> { _ -> true }
-            else -> { _ -> false }
-        }
-    }
+    suspend fun isBuzz(target: GroupTarget): Boolean = BuzzRelayDialect.isBuzz(target.relay) || BuzzRelayDialect.looksLikeBuzzRelay(target.relay, target.relayInfo())
 
-    /** A group's relay-signed state. [channel] is the app's model of it, for what it derives. */
+    /** The group [group] names; ends the verb when its address can't be looked up or names another relay's key. */
+    suspend fun target(
+        ctx: Context,
+        group: GroupArg,
+    ): GroupTarget =
+        when (val found = group.resolve(ctx)) {
+            is GroupArg.Resolved.Target -> found.target
+            is GroupArg.Resolved.Failed -> throw CliFailure(found.code, found.detail)
+        }
+
+    /** What its host relay says of a group. [channel] is the app's model of it, for what it derives. */
     class GroupState(
-        val groupId: GroupId,
+        val target: GroupTarget,
         val channel: RelayGroupChannel,
-        val metadata: GroupMetadataEvent?,
-        val adminsEvent: GroupAdminsEvent?,
-        val membersEvent: GroupMembersEvent?,
-        val rolesEvent: GroupRolesEvent?,
-        /** False when the relay did not answer: missing state is then unknown, not absent. */
-        val answered: Boolean,
+        val read: RelayGroupRead,
     ) {
-        val admins: List<GroupAdminTag> = adminsEvent?.admins().orEmpty()
+        private val found = (read as? RelayGroupRead.Found)?.state
+        val metadata: GroupMetadataEvent? = found?.metadata
+        val membersEvent: GroupMembersEvent? = found?.members
+        val admins: List<GroupAdminTag> = found?.admins?.admins().orEmpty()
         val members: List<HexKey> = membersEvent?.members().orEmpty()
         val people: Set<HexKey> = members.toSet() + admins.map { it.pubKey }
-        val exists: Boolean get() = metadata != null || people.isNotEmpty()
+        val exists: Boolean get() = found != null
 
-        /** Ends the verb with `not_found`, or `fetch_failed` when the relay didn't answer. */
+        /** False when the relay did not finish answering: missing state is then unknown, not absent. */
+        val answered: Boolean get() = read !is RelayGroupRead.Failed
+
+        /** Ends the verb with why there is nothing to show, when there is nothing. */
         fun requireFound(): GroupState {
-            if (exists) return this
-            if (!answered) throw CliFailure("fetch_failed", "could not read group ${groupId.id} from ${groupId.relayUrl.url}")
-            throw CliFailure("not_found", "no group ${groupId.id} found on ${groupId.relayUrl.url}")
+            val url = target.relay.url
+            return when (read) {
+                is RelayGroupRead.Found -> {
+                    this
+                }
+
+                is RelayGroupRead.Missing -> {
+                    throw CliFailure("not_found", "no group ${target.id} found on $url")
+                }
+
+                is RelayGroupRead.Unverified -> {
+                    throw CliFailure("unverified", "$url has events for ${target.id}, but its own key signed none of them")
+                }
+
+                is RelayGroupRead.Failed -> {
+                    val why = read.failure
+                    val code = if (why.reason == RelayReadFailure.Reason.TIMEOUT) "timeout" else "fetch_failed"
+                    throw CliFailure(code, "could not read the group ${target.id} from $url (${why.reason.code}${if (why.message.isBlank()) "" else ": ${why.message}"})", mapOf("reason" to why.reason.code))
+                }
+            }
         }
     }
 
-    /** Reads [groupId]'s metadata, roster and roles from its relay, keeping only what the relay's own key signed. */
+    /** Reads [target]'s metadata, roster and roles from its relay, as [RelayGroupReadCommands.readGroup] trusts them. */
+    suspend fun state(
+        ctx: Context,
+        target: GroupTarget,
+        timeoutMs: Long,
+        notes: OneShotNoteCache = OneShotNoteCache(NoteSupport.access(ctx), timeoutMs),
+    ): GroupState = stateOf(ctx, target, RelayGroupReadCommands.readGroup(ctx, target, timeoutMs), notes)
+
+    /** [read] of [target] in the app's own model. */
+    suspend fun stateOf(
+        ctx: Context,
+        target: GroupTarget,
+        read: RelayGroupRead,
+        notes: OneShotNoteCache,
+    ): GroupState {
+        val info = target.relayInfo()
+        info?.self?.let { ctx.state.groupRelayKeys[target.relay.url] = it }
+        BuzzRelayDialect.looksLikeBuzzRelay(target.relay, info)
+        (read as? RelayGroupRead.Found)?.state?.let { state ->
+            notes.addAll(listOfNotNull(state.metadata, state.admins, state.members, state.roles).map { target.relay to it })
+        }
+        return GroupState(target, notes.cache.getOrCreateRelayGroupChannel(target.groupId), read)
+    }
+
     suspend fun state(
         ctx: Context,
         groupId: GroupId,
         timeoutMs: Long,
-        notes: OneShotNoteCache = OneShotNoteCache(NoteSupport.access(ctx), timeoutMs),
-    ): GroupState {
-        val relay = groupId.relayUrl
-        val info = ctx.relayInfo(relay)
-        info?.self?.let { ctx.state.groupRelayKeys[relay.url] = it }
-        val relaySigned = relaySignedFilter(info)
-        BuzzRelayDialect.looksLikeBuzzRelay(relay, info)
-        val filter =
-            Filter(
-                kinds = listOf(GroupMetadataEvent.KIND, GroupAdminsEvent.KIND, GroupMembersEvent.KIND, GroupRolesEvent.KIND),
-                tags = mapOf("d" to listOf(groupId.id)),
-                limit = 10,
-            )
-        val result = ctx.drainResult(mapOf(relay to listOf(filter)), timeoutMs)
-        val served = result.events.map { it.second }
-        val events = served.filter { relaySigned(it.pubKey) }
-
-        val metadata = events.filterIsInstance<GroupMetadataEvent>().maxByOrNull { it.createdAt }
-        val admins = events.filterIsInstance<GroupAdminsEvent>().maxByOrNull { it.createdAt }
-        // NIP-MA: on a relay that advertises it, the key the relay-signed 39000 names signs the
-        // member list instead, and only a well-formed list of that key's is the roster.
-        val authority = metadata?.membershipAuthority()?.takeIf { info?.supportsExtension(MembershipAuthority.NIP11_EXTENSION) == true }
-        val community = metadata?.buzzCommunity()
-        val members =
-            if (authority != null) {
-                served
-                    .filterIsInstance<GroupMembersEvent>()
-                    .filter { community != null && MembershipAuthority.parseList(it, authority, groupId.id, community, metadata.buzzChannelType()) is ParsedList.Ok }
-                    .maxByOrNull { it.createdAt }
-            } else {
-                events.filterIsInstance<GroupMembersEvent>().maxByOrNull { it.createdAt }
-            }
-        val roles = events.filterIsInstance<GroupRolesEvent>().maxByOrNull { it.createdAt }
-
-        notes.addAll(listOfNotNull(metadata, admins, members, roles).map { relay to it })
-        return GroupState(groupId, notes.cache.getOrCreateRelayGroupChannel(groupId), metadata, admins, members, roles, result.anyRelayServed)
-    }
+    ): GroupState = state(ctx, GroupTarget(groupId, null, ctx), timeoutMs)
 
     /** Signs [template], sends it to the group's relay and reports it, with what [after] adds once the relay took it. */
     suspend fun send(
@@ -281,49 +265,12 @@ internal object RelayGroupSupport {
                 else -> ListUpdate(outcome.listed, "no outbox relay accepted the kind-10009 group list (${outcome.refusal()}); the group still works, only your list wasn't changed")
             }
         } catch (e: CliFailure) {
-            ListUpdate(groupId in joinedIds(ctx.account()), "the kind-10009 group list was not updated: ${e.message}")
+            val why = "the kind-10009 group list was not updated: ${e.message}"
+            Output.warn(why)
+            ListUpdate(groupId in joinedIds(ctx.account()), why)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             ListUpdate(groupId in joinedIds(ctx.account()), "the kind-10009 group list was not updated: ${JoinedListSupport.reason(e)}")
         }
-}
-
-/**
- * Shared skeleton for the group-scoped write verbs: parse RELAY + GROUP_ID from
- * positionals 0/1, build a template pinned to that group, sign, publish to the
- * host relay, and emit the ack. The [build] lambda returns the event template.
- * [allowedFlags] names flags a caller consumed on a *separate* [Args] instance
- * (e.g. a Buzz status' `--mention`), so [Args.rejectUnknown] doesn't flag them here.
- */
-internal suspend fun publishScoped(
-    dataDir: DataDir,
-    rest: Array<String>,
-    usage: String,
-    allowedFlags: Array<String> = emptyArray(),
-    build: (relay: NormalizedRelayUrl, groupId: String, args: Args) -> EventTemplate<out Event>,
-): Int {
-    val args = Args(rest)
-    val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
-    val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
-    val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
-
-    Context.open(dataDir).use { ctx ->
-        ctx.prepare()
-        val template = build(relay, groupId, args)
-        args.rejectUnknown(*allowedFlags)
-        val signed = ctx.signer.sign(template)
-        val ack = ctx.publish(signed, setOf(relay))
-        RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-        Output.emit(
-            mapOf(
-                "event_id" to signed.id,
-                "kind" to signed.kind,
-                "group_id" to groupId,
-                "relay" to relay.url,
-                "published" to ack.values.any { it.accepted },
-            ),
-        )
-        return 0
-    }
 }

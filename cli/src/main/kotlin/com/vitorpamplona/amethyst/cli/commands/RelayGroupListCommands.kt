@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -46,19 +47,23 @@ internal object RelayGroupListCommands {
         val args = Args(rest)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            if (ctx.outboxRelays().isEmpty()) return@use Output.error("no_relays", "no relays configured; run `amy relay add`")
-            val fresh = JoinedListSupport.refreshForReading(ctx, listOf(RelayGroupSupport.LIST), emptySet(), timeoutMs)
-            val account = ctx.account()
+            val relays = ctx.outboxRelays()
+            if (relays.isEmpty()) return@use Output.error("no_relays", "no relays configured; run `amy relay add`")
+            val list = RelayGroupReadCommands.readGroupList(ctx, timeoutMs)
             // An unanswered read with nothing stored is not "no groups".
-            if (!fresh && account.relayGroupList.getRelayGroupList() == null) return@use Output.error("fetch_failed", "no relay answered and this account's group list is not stored here")
+            if (list.unknown) {
+                val why = if (list.unanswered.isEmpty()) "no relay answered for your relay list (kind 10002)" else "not every relay answered (${list.whoDidNotAnswer()})"
+                return@use Output.error("fetch_failed", "no group list found, but $why, so there may be one", mapOf("queried_relays" to relays.map { it.url }))
+            }
+            val account = ctx.account()
+            list.latest?.let { account.cache.justConsumeMyOwnEvent(it) }
             val groups = RelayGroupSupport.joined(account).distinctBy { it.groupId to it.relayUrl }
             Output.emit(
                 mapOf(
                     "count" to groups.size,
-                    "up_to_date" to fresh,
+                    "up_to_date" to list.served,
                     "groups" to groups.map { mapOf("group_id" to it.groupId, "relay" to it.relayUrl, "name" to it.name) },
                 ),
             )
@@ -66,24 +71,25 @@ internal object RelayGroupListCommands {
         }
     }
 
-    /** `relaygroup list add|remove RELAY GID`: the app's "Add to / Remove from Messages", with no 9021 or 9022. */
+    /** `relaygroup list add|remove ADDRESS`: the app's "Add to / Remove from Messages", with no 9021 or 9022. */
     suspend fun edit(
         dataDir: DataDir,
         rest: Array<String>,
         add: Boolean,
     ): Int {
         val args = Args(rest)
-        val groupId = RelayGroupSupport.groupId(args, "relaygroup list ${if (add) "add" else "remove"} RELAY GROUP_ID [--timeout S]")
+        val group = GroupArg.read(args, "relaygroup list ${if (add) "add" else "remove"} ${GroupArg.USAGE} [--timeout S]")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val metadata = if (add) RelayGroupSupport.state(ctx, groupId, timeoutMs).requireFound().metadata else null
+            val target = RelayGroupSupport.target(ctx, group)
+            val groupId = target.groupId
+            val metadata = if (add) RelayGroupSupport.state(ctx, target, timeoutMs).requireFound().metadata else null
             // As the app: a group taken off the list isn't offered again as a pending invite.
             val settings = ctx.account().settings
             if (add) settings.undismissChannelInvite(groupId.id) else settings.dismissChannelInvite(groupId.id)
-            emit(RelayGroupSupport.edit(ctx, groupId, add, metadata), mapOf("group_id" to groupId.id, "relay" to groupId.relayUrl.url, "name" to metadata?.name()))
+            emit(RelayGroupSupport.edit(ctx, groupId, add, metadata), target.fields() + mapOf("name" to metadata?.name()))
         }
     }
 
@@ -104,22 +110,25 @@ internal object RelayGroupListCommands {
         return 0
     }
 
-    /** `relaygroup move RELAY GID NEW_RELAY`: the migration bar's "Move": one new version of the list, same group id. */
+    /** `relaygroup move ADDRESS NEW_RELAY`: the migration bar's "Move": one new version of the list, same group id. */
     suspend fun move(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val usage = "relaygroup move RELAY GROUP_ID NEW_RELAY [--force] [--timeout S]"
-        val from = RelayGroupSupport.groupId(args, usage)
-        val to = GroupId(from.id, RelayGroupSupport.relay(requireNotNull(args.positionalOrNull(2)) { usage }))
+        val usage = "relaygroup move ${GroupArg.USAGE} NEW_RELAY [--force] [--timeout S]"
+        val group = GroupArg.read(args, usage)
+        val newRelay = RelayGroupSupport.relay(args.positionalOrNull(group.next) ?: throw BadArgs(usage))
+        // Only an address that has to be looked up waits for the check below.
+        if (group.next == 2 && RelayGroupSupport.relay(args.positional(0, "relay")) == newRelay) throw BadArgs("the group is already on ${newRelay.url}")
         val force = args.bool("force")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(3)
-        if (from == to) return Output.error("bad_args", "the group is already on ${to.relayUrl.url}")
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
+            val from = RelayGroupSupport.target(ctx, group).groupId
+            val to = GroupId(from.id, newRelay)
+            if (from == to) return@use Output.error("bad_args", "the group is already on ${to.relayUrl.url}")
             val account = JoinedListSupport.refresh(ctx, RelayGroupSupport.LIST, emptySet())
             if (from !in RelayGroupSupport.joinedIds(account)) return@use Output.error("not_found", "group ${from.id} on ${from.relayUrl.url} is not in your list")
             val state = RelayGroupSupport.state(ctx, to, timeoutMs)
@@ -132,18 +141,18 @@ internal object RelayGroupListCommands {
         }
     }
 
-    /** `relaygroup moved [RELAY GID]`: the app's migration check, on one group or on every group of the list. */
+    /** `relaygroup moved [ADDRESS]`: the app's migration check, on one group or on every group of the list. */
     suspend fun moved(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val one = if (args.positionalOrNull(0) != null) RelayGroupSupport.groupId(args, "relaygroup moved [RELAY GROUP_ID] [--timeout S]") else null
+        val group = if (args.positionalOrNull(0) != null) GroupArg.read(args, "relaygroup moved [${GroupArg.USAGE}] [--timeout S]") else null
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
+            val one = group?.let { RelayGroupSupport.target(ctx, it).groupId }
             val me = ctx.identity.pubKeyHex
             val account = ctx.account()
             AccountSync.refreshHomeLists(ctx, account, timeoutMs)

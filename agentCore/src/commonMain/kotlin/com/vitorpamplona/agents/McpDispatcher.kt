@@ -63,6 +63,7 @@ object McpDispatcher {
                             put("version", server.version)
                         },
                     )
+                    server.instructions?.let { put("instructions", it) }
                 }
             }
 
@@ -77,6 +78,15 @@ object McpDispatcher {
                                         put("name", tool.name)
                                         put("description", tool.description)
                                         put("inputSchema", tool.inputSchema)
+                                        tool.effect?.let { effect ->
+                                            put(
+                                                "annotations",
+                                                buildJsonObject {
+                                                    put("readOnlyHint", effect == ToolEffect.READS)
+                                                    put("destructiveHint", effect == ToolEffect.WRITES)
+                                                },
+                                            )
+                                        }
                                     },
                                 )
                             }

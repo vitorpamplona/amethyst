@@ -21,11 +21,15 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.podcasts.PodcastDirectory
+import com.vitorpamplona.amethyst.commons.podcasts.PodcastPerson
 import com.vitorpamplona.amethyst.commons.podcasts.PodcastRemoteContent
 import com.vitorpamplona.amethyst.commons.podcasts.PodcastTemplates
+import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.JsonMapper
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -75,7 +79,8 @@ object Podcast20Commands {
         |      [--season N] [--pubdate RFC2822]
         |      [--relay URL[,URL…]]
         |  podcast20 list [USER] [--limit N]            list a creator's metadata + episodes + trailers
-        |      [--relay URL[,URL…]]
+        |      [--relay URL[,URL…]]                     (N of each), from the creator's own relays;
+        |      [--also-relay URL[,URL…]] [--timeout S]  --relay reads only there, --also-relay there too
         |  podcast20 show EPISODE [--chapters]           one episode in full (--chapters and --transcript
         |      [--transcript] [--relay URL[,URL…]]       also fetch the files it links to)
         """.trimMargin()
@@ -113,8 +118,8 @@ object Podcast20Commands {
         val language = args.flag("language")
         val website = args.flag("website")
         val copyright = args.flag("copyright")
-        val categories = args.commaListOrNull("categories")
-        val funding = args.commaListOrNull("funding")
+        val categories = args.listFlagOrNull("categories")
+        val funding = if (args.given("funding")) args.urlListFlag("funding") else null
         val explicit = args.switch("explicit")
         val locked = args.switch("locked")
         val complete = args.switch("complete")
@@ -124,7 +129,6 @@ object Podcast20Commands {
         val value = valueFlag(args)
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         val given = listOf(title, description, author, email, image, language, website, copyright, categories, funding, explicit, locked, complete, type, guid, value)
         require(given.any { it != null }) { "podcast20 metadata needs something to publish" }
 
@@ -188,9 +192,8 @@ object Podcast20Commands {
         val args = Args(rest)
         val title = args.flag("title")
         require(title == null || title.isNotBlank()) { "an episode needs a title" }
-        val audioUrls = args.commaListOrNull("audio")
-        val identifierAlias = args.flag("identifier")
-        val dTagFlag = args.flag("d") ?: identifierAlias
+        val audioUrls = if (args.given("audio")) args.urlListFlag("audio") else null
+        val dTagFlag = args.flagOf("d", "identifier")
         if (dTagFlag == null) {
             title ?: return Output.error("bad_args", "podcast20 episode requires --title")
             if (audioUrls.isNullOrEmpty()) return Output.error("bad_args", "podcast20 episode requires --audio URL[,URL…]")
@@ -207,12 +210,13 @@ object Podcast20Commands {
         val season = args.wholeNumberOrClear("season")
         val transcript = args.flag("transcript")
         val chapters = args.flag("chapters")
-        val topics = args.commaListOrNull("topic")
+        val topics = args.listFlagOrNull("topic")
         val markdown = args.flag("content")
         val pubdate = args.flag("pubdate")
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
+
+        RawEventSupport.rejectUnknown(args)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -265,8 +269,7 @@ object Podcast20Commands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val identifierAlias = args.flag("identifier")
-        val dTagFlag = args.flag("d") ?: identifierAlias
+        val dTagFlag = args.flagOf("d", "identifier")
         val title = args.flag("title")
         val url = args.flag("url")
         if (dTagFlag == null) {
@@ -279,7 +282,6 @@ object Podcast20Commands {
         val pubdate = args.flag("pubdate")
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -325,7 +327,6 @@ object Podcast20Commands {
         val withTranscript = args.bool("transcript")
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val episode = AuthoredEvents.find(ctx, args, ref, Podcasting20EpisodeEvent.KIND) as? Podcasting20EpisodeEvent ?: return@use Output.error("not_found", "no podcast20 episode $ref")
@@ -384,25 +385,38 @@ object Podcast20Commands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val limit = args.wholeInt("limit", 1) ?: 50
-        RawEventSupport.relayFlag(args)
+        val limit = args.intFlag("limit", 50, min = 0)
+        val user = args.positionalOrNull(0)
+        val only = RawEventSupport.relayFlag(args)
+        val also = RawEventSupport.relayFlag(args, "also-relay")
+        if (only.isNotEmpty() && also.isNotEmpty()) throw BadArgs("give --relay (read only there) or --also-relay (read there too), not both")
+        val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         // Read-only: runs anonymously when there is no account (pass a USER to
         // list someone else's episodes).
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val author = args.positionalOrNull(0)?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
-            // The show has its own filter: sharing the limit, newer trailers or the other app data in
-            // kind 30078 would hide it.
+            if (user == null && ctx.anonymous) throw BadArgs("whose podcast? give a USER (there is no account here)")
+            val person = user?.let { UserHints.resolve(ctx, it) }
+            val author = person?.pubKey ?: ctx.identity.pubKeyHex
+            val answers = RelayAnswers()
+            val access = NoteSupport.access(ctx, answers::heard, skipSilent = true)
+            val relays = PodcastDirectory(access, timeoutMs, only, also).relaysOf(PodcastPerson(author, person?.relays.orEmpty()))
+            // One filter each: in a shared one, `limit` episodes would crowd out the show and its trailers.
             val filters =
                 listOf(
+                    Filter(kinds = listOf(AppSpecificDataEvent.KIND), authors = listOf(author), tags = mapOf("d" to listOf(Podcasting20PodcastMetadata.PODCAST_METADATA_D_TAG)), limit = 1),
                     Filter(kinds = listOf(Podcasting20EpisodeEvent.KIND), authors = listOf(author), limit = limit),
                     Filter(kinds = listOf(Podcasting20TrailerEvent.KIND), authors = listOf(author), limit = limit),
-                    Filter(kinds = listOf(AppSpecificDataEvent.KIND), authors = listOf(author), tags = mapOf("d" to listOf(Podcasting20PodcastMetadata.PODCAST_METADATA_D_TAG)), limit = 1),
                 )
-            val received = ctx.drain(RawEventSupport.queryTargets(ctx, args).associateWith { filters })
-            val events = received.map { it.second }.distinctBy { it.id }
+            val received = access.fetch(relays.associateWith { filters }, timeoutMs).map { it.second }
+            // An addressable event has as many versions as relays that missed an edit: the newest is the episode.
+            val events =
+                received
+                    .distinctBy { it.id }
+                    .sortedByDescending { it.createdAt }
+                    .distinctBy { if (it is AddressableEvent) it.addressTag() else it.id }
+            if (events.isEmpty()) answers.failure()?.let { return it }
             val show =
                 events
                     .filterIsInstance<AppSpecificDataEvent>()
@@ -411,13 +425,11 @@ object Podcast20Commands {
             val episodes =
                 events
                     .filterIsInstance<Podcasting20EpisodeEvent>()
-                    .latestByDTag { it.dTag() }
                     .take(limit)
                     .map(::describe)
             val trailers =
                 events
                     .filterIsInstance<Podcasting20TrailerEvent>()
-                    .latestByDTag { it.dTag() }
                     .take(limit)
                     .map {
                         mapOf(
@@ -461,14 +473,11 @@ object Podcast20Commands {
                     "episodes" to episodes,
                     "trailer_count" to trailers.size,
                     "trailers" to trailers,
-                ),
+                ) + answers.warnings(),
             )
             return 0
         }
     }
-
-    /** The newest version of each, newest first: two relays can hold different versions of one episode. */
-    private fun <T : Event> List<T>.latestByDTag(dTag: (T) -> String): List<T> = groupBy(dTag).values.map { versions -> versions.maxBy { it.createdAt } }.sortedByDescending { it.createdAt }
 
     /** A flag that was given: its [value], or null for the empty one, which clears the field. */
     private class Given<T>(

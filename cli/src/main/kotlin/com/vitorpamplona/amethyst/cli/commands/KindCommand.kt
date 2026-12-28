@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.KindInput
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.devtools.KindSampler
 import com.vitorpamplona.amethyst.commons.devtools.KindVariant
@@ -37,8 +38,8 @@ import com.vitorpamplona.quartz.nip01Core.core.isReplaceable
  * accountless. A number prints that kind's label + defining NIP; a text query
  * searches labels.
  *
- *   kind 1              -> {"kind":1,"name":"Short Text Note","nip":"10",...}
- *   kind "text note"    -> {"query":…,"matches":[…]}
+ *   kind 1              -> {"kind":1,"name":"Notes","nip":"10",...}
+ *   kind reaction       -> {"query":…,"matches":[…]}
  *
  * Thin assembly only: the canonical kind registry lives in quartz
  * (`KindNames`) — the same data the Android relay view localizes on top of.
@@ -49,23 +50,28 @@ object KindCommand {
         |amy kind — look up a Nostr event kind (local, accountless)
         |
         |  kind N                       print kind N's label + defining NIP
-        |  kind NAME                    search kind labels by name
-        |  kind usage N [--relay URL[,URL…]] [--examples]
-        |                               sample recent events of kind N from relays and group them
+        |  kind NAME                    search kind labels by name, closest first
+        |  kind usage KIND [--relay URL[,URL…]] [--examples]
+        |                               sample recent events of that kind from relays and group them
         |                               by client and by shape (tag names | content format)
+        |
+        |  A whole name works wherever a kind is asked for: `amy fetch --kind reaction`.
         """.trimMargin()
 
     fun run(rest: Array<String>): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
         val args = Args(rest)
+        // A name may be several words: `kind relay list`.
+        val words = args.positional
+        val arg = words.joinToString(" ").trim()
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
-        val arg = args.positional(0, "kind-number-or-name").trim()
+        if (words.size > 1 && words[0].toIntOrNull() != null) return Output.error("bad_args", "one kind at a time: got $arg")
+        if (arg.isEmpty()) return Output.error("bad_args", "missing positional arg: kind-number-or-name")
         val n = arg.toIntOrNull()
         if (n != null) {
+            if (KindInput.numberOrNull(arg) == null) return Output.error("bad_args", "a kind is a number from 0 to 65535, got $arg")
             val info = KindNames.infoFor(n)
             Output.emit(
                 mapOf(
@@ -78,7 +84,7 @@ object KindCommand {
             )
             return 0
         }
-        val matches = KindNames.search(arg)
+        val matches = KindInput.search(arg)
         Output.emit(
             mapOf(
                 "query" to arg,
@@ -104,13 +110,10 @@ object KindCommand {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val raw = args.positional(0, "kind-number")
-        val kind = raw.toIntOrNull()?.takeIf { it >= 0 } ?: return Output.error("bad_args", "kind usage expects a number, got '$raw'")
+        val kind = KindInput.parse(args.positional(0, "kind"), "kind usage")
         val examples = args.bool("examples")
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectRepeated()
-        args.rejectExtraPositionals(1)
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val targets = QueryTargets.of(ctx, args)

@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.GeohashChatIdentityState
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.geohashChat.GeohashChatChannel
+import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.service.georelay.GeoRelayCsvLoader
 import com.vitorpamplona.amethyst.commons.service.georelay.GeoRelayDirectory
@@ -49,7 +50,6 @@ import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.GeoHash
 import com.vitorpamplona.quartz.nip13Pow.miner.PoWRankEvaluator
@@ -152,15 +152,14 @@ object GeochatCommands {
     ): Int {
         val args = Args(rest)
         val geohash =
-            args.positional.firstOrNull()?.lowercase()
+            args.positionalOrNull(0)?.lowercase()
                 ?: return Output.error("bad_args", "geochat listen <geohash> [--seconds N] [--limit N] [--relay …] [--no-fetch]")
         if (!isGeohash(geohash)) return Output.error("bad_args", "not a geohash: $geohash")
 
         val seconds = args.longFlag("seconds", DEFAULT_LISTEN_SECONDS)
-        val limit = args.intFlag("limit", DEFAULT_LIMIT)
+        val limit = args.intFlag("limit", DEFAULT_LIMIT, min = 0)
         val includeHidden = args.bool("include-hidden")
-        rejectLeftovers(args, positionals = 1)
-        val relays = resolveRelays(args, geohash)
+        val relays = resolveRelays(args, geohash, from = 1)
         if (relays.isEmpty()) return Output.error("no_relays", "no relays for geohash $geohash (directory empty / bad --relay)")
 
         val since = TimeUtils.now() - seconds.coerceAtLeast(1)
@@ -211,8 +210,8 @@ object GeochatCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest, valueFlags = setOf("reply-to"))
-        val geohash = args.positional.getOrNull(0)?.lowercase()
-        val message = args.positional.getOrNull(1)
+        val geohash = args.positionalOrNull(0)?.lowercase()
+        val message = args.positionalOrNull(1)
         if (geohash == null || message == null) {
             return Output.error("bad_args", "geochat send <geohash> <message> [--nick NAME] [--teleport] [--as-self] [--reply-to ID] [--pow BITS] [--seed HEX] [--relay …] [--no-fetch]")
         }
@@ -225,11 +224,10 @@ object GeochatCommands {
         val asSelf = args.bool("as-self")
         val replyId = args.flag("reply-to")?.let { ChatSupport.eventId(it) ?: return Output.error("bad_args", "not an event id: $it") }
         val powBits = args.intFlag("pow", GeohashChatPow.DEFAULT_BITS)
-        val powBudget = args.flag("pow-timeout")?.let { (it.toDoubleOrNull() ?: return Output.error("bad_args", "--pow-timeout must be seconds")).seconds } ?: GeohashChatPow.DEFAULT_BUDGET
+        val powBudget = args.doubleFlagOrNull("pow-timeout")?.seconds ?: GeohashChatPow.DEFAULT_BUDGET
         if (asSelf && explicitSeed != null) return Output.error("bad_args", "--as-self signs with your account; it can't be combined with --seed")
 
-        rejectLeftovers(args, positionals = 2)
-        val relays = resolveRelays(args, geohash)
+        val relays = resolveRelays(args, geohash, from = 2)
         if (relays.isEmpty()) return Output.error("no_relays", "no relays for geohash $geohash (directory empty / bad --relay)")
 
         Context.openOrAnonymous(dataDir).use { ctx ->
@@ -248,6 +246,8 @@ object GeochatCommands {
                         ChatSupport.compose(ctx, notes, channel, message, reply, nickname = nickname, teleported = teleported)
                     } ?: return Output.error("bad_args", "not a geohash chat: $geohash")
 
+                // The cell's key signs, not the account's signer that checks this.
+                ctx.signer.refuseSecretKey(template)
                 val post =
                     if (identity != null && explicitSeed == null) {
                         prepareGeohashChatPost(template, geohash, identity, ctx.signer, asSelf, defaultThreads(), powBits, powBudget)
@@ -295,17 +295,17 @@ object GeochatCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val words = words(args)
         val usage = "geochat react GEOHASH EVENT [REACTION] [--as-self] [--undo] [--relay URL[,URL…]] [--no-fetch]"
-        if (words.size !in 2..3) return Output.error("bad_args", usage)
-        val geohash = words[0].lowercase()
+        val geohash = args.positionalOrNull(0)?.lowercase()
+        val target = args.positionalOrNull(1)
+        if (geohash == null || target == null) return Output.error("bad_args", usage)
         if (!isGeohash(geohash)) return Output.error("bad_args", "not a geohash: $geohash")
-        val targetId = ChatSupport.eventId(words[1]) ?: return Output.error("bad_args", "not an event id: ${words[1]}")
-        val reaction = words.getOrNull(2) ?: "+"
+        val targetId = ChatSupport.eventId(target) ?: return Output.error("bad_args", "not an event id: $target")
+        val given = args.positionalOrNull(2)?.takeUnless { isRelayWord(it) }
+        val reaction = given ?: "+"
         val asSelf = args.bool("as-self")
         val undo = args.bool("undo")
-        rejectLeftovers(args, positionals = 3)
-        val relays = resolveRelays(args, geohash)
+        val relays = resolveRelays(args, geohash, from = if (given == null) 2 else 3)
         if (relays.isEmpty()) return Output.error("no_relays", "no relays for geohash $geohash (directory empty / bad --relay)")
 
         Context.open(dataDir).use { ctx ->
@@ -313,11 +313,11 @@ object GeochatCommands {
             CellIdentities(ctx, dataDir).use { identities ->
                 val signer = if (asSelf) ctx.signer else NostrSignerInternal(identities.state.keyPair(geohash))
                 val notes = OneShotNoteCache(NoteSupport.access(ctx))
-                val target = heardMessage(ctx, notes, geohash, targetId, relays) ?: return notHeard(targetId, geohash)
+                val message = heardMessage(ctx, notes, geohash, targetId, relays) ?: return notHeard(targetId, geohash)
                 val filter = Filter(kinds = listOf(ReactionEvent.KIND), authors = listOf(signer.pubKey), tags = mapOf("e" to listOf(targetId)))
                 notes.addAll(ctx.store.query<Event>(filter).map { null to it } + ctx.drain(relays.associateWith { listOf(filter) }))
                 val mine =
-                    target.reactions[reaction]
+                    message.reactions[reaction]
                         ?.filter { it.author?.pubkeyHex == signer.pubKey }
                         ?.mapNotNull { it.event }
                         .orEmpty()
@@ -327,7 +327,7 @@ object GeochatCommands {
                     Output.emit(fields + mapOf("changed" to false, "event_id" to mine.first().id))
                     return 0
                 }
-                val hint = target.toEventHint<Event>() ?: return notHeard(targetId, geohash)
+                val hint = message.toEventHint<Event>() ?: return notHeard(targetId, geohash)
                 val signed: Event = signer.sign(geohashReactionTemplate(hint, reaction, mine))
                 return RawEventSupport.publishAndEmit(ctx, signed, relays.toSet(), fields + mapOf("changed" to true, "kind" to signed.kind))
             }
@@ -340,12 +340,11 @@ object GeochatCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val geohash = words(args).singleOrNull()?.lowercase() ?: return Output.error("bad_args", "geochat presence GEOHASH [--nick NAME] [--as-self] [--relay URL[,URL…]] [--no-fetch]")
+        val geohash = args.positionalOrNull(0)?.lowercase() ?: return Output.error("bad_args", "geochat presence GEOHASH [--nick NAME] [--as-self] [--relay URL[,URL…]] [--no-fetch]")
         if (!isGeohash(geohash)) return Output.error("bad_args", "not a geohash: $geohash")
         val nick = args.flag("nick")?.trim()?.ifEmpty { null }
         val asSelf = args.bool("as-self")
-        rejectLeftovers(args, positionals = 1)
-        val relays = resolveRelays(args, geohash)
+        val relays = resolveRelays(args, geohash, from = 1)
         if (relays.isEmpty()) return Output.error("no_relays", "no relays for geohash $geohash (directory empty / bad --relay)")
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -379,7 +378,6 @@ object GeochatCommands {
         if (!isGeohash(geohash)) return Output.error("bad_args", "not a geohash: $geohash")
         val extra = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val outcome =
@@ -398,7 +396,6 @@ object GeochatCommands {
         val timeoutMs = args.timeoutMs(8)
         val extra = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val fresh = JoinedListSupport.refreshForReading(ctx, listOf(CELLS), extra, timeoutMs)
@@ -413,10 +410,9 @@ object GeochatCommands {
         val args = Args(rest)
         val geohash = args.positionalOrNull(0)?.lowercase() ?: return Output.error("bad_args", "geochat relays GEOHASH [--no-fetch]")
         if (!isGeohash(geohash)) return Output.error("bad_args", "not a geohash: $geohash")
-        args.bool("no-fetch")
+        val noFetch = args.bool("no-fetch")
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
-        val relays = resolveRelays(args, geohash)
+        val relays = nearestRelays(geohash, noFetch)
         Output.emit(mapOf("geohash" to geohash, "count" to relays.size, "relays" to relays.map { it.url }))
         return 0
     }
@@ -426,7 +422,6 @@ object GeochatCommands {
         val args = Args(rest)
         val parts = args.positionalOrNull(0)?.split(',')?.map { it.trim().toDoubleOrNull() }
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val latitude = parts?.getOrNull(0)
         val longitude = parts?.getOrNull(1)
         if (parts?.size != 2 || latitude == null || longitude == null || latitude !in -90.0..90.0 || longitude !in -180.0..180.0) {
@@ -453,7 +448,7 @@ object GeochatCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val geohash = args.positional.firstOrNull()?.lowercase() ?: return Output.error("bad_args", "geochat keys <geohash> [--seed HEX]")
+        val geohash = args.positionalOrNull(0)?.lowercase() ?: return Output.error("bad_args", "geochat keys <geohash> [--seed HEX]")
         if (!isGeohash(geohash)) return Output.error("bad_args", "not a geohash: $geohash")
         val seedHex = args.flag("seed")
         args.rejectUnknown()
@@ -505,22 +500,7 @@ object GeochatCommands {
     /** The key [com.vitorpamplona.amethyst.cli.HeardChatStore] keeps a cell's messages under. */
     private fun heardKey(geohash: String) = "geohash:$geohash"
 
-    /** The positionals that aren't the bare `wss://…` relays this command also accepts. */
-    private fun words(args: Args): List<String> = args.positional.filterNot { isRelayWord(it) }
-
     private fun isRelayWord(word: String) = word.startsWith("wss://") || word.startsWith("ws://")
-
-    /** Refuses unknown flags and words before anything is dialed. */
-    private fun rejectLeftovers(
-        args: Args,
-        positionals: Int,
-    ) {
-        args.bool("no-fetch")
-        RawEventSupport.relayFlag(args)
-        args.rejectUnknown()
-        val extra = words(args).drop(positionals)
-        require(extra.isEmpty()) { "unexpected argument: ${extra.first()}" }
-    }
 
     /** The message [id] of a cell: what `listen` heard, or the copy of a relay that stores it. */
     private suspend fun heardMessage(
@@ -540,22 +520,25 @@ object GeochatCommands {
     ) = Output.error("not_found", "no message $id in $geohash: relays don't store location chat, so it must have been heard with `geochat listen $geohash` in the last day")
 
     /**
-     * Explicit `--relay URL[,URL…]` list wins (strictly validated — a bad entry
-     * is a `bad_args` failure, like every other `--relay` in amy); bare
-     * `wss://…` positionals are still accepted for back-compat. Otherwise the
-     * closest relays from the (optionally refreshed) directory.
+     * `--relay` and the relay arguments from index [from] on win. Otherwise the closest relays from
+     * the (optionally refreshed) directory. This ends with [Args.rejectUnknown], so nothing is
+     * downloaded for a command that is wrong.
      */
     private suspend fun resolveRelays(
         args: Args,
         geohash: String,
+        from: Int,
     ): List<NormalizedRelayUrl> {
-        // Read eagerly so `--relay X --no-fetch` doesn't trip rejectUnknown()
-        // when the explicit-relay early return skips the directory branch.
         val noFetch = args.bool("no-fetch")
-        val explicit = RawEventSupport.relayFlag(args).toList()
-        val allExplicit = (explicit + args.positional.mapNotNull { if (it.startsWith("wss://") || it.startsWith("ws://")) RelayUrlNormalizer.normalizeOrNull(it) else null })
-        if (allExplicit.isNotEmpty()) return allExplicit.distinct()
+        val explicit = RawEventSupport.targetRelays(args, from, schemeRequired = true).toList()
+        args.rejectUnknown()
+        return explicit.ifEmpty { nearestRelays(geohash, noFetch) }
+    }
 
+    private suspend fun nearestRelays(
+        geohash: String,
+        noFetch: Boolean,
+    ): List<NormalizedRelayUrl> {
         val directory = GeoRelayDirectory()
         if (!noFetch) {
             val _ = runCatchingCancellable { GeoRelayCsvLoader { LocalOnly.httpClient() }.refresh(directory) }

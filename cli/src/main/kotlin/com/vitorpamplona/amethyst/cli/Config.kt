@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.cli.secrets.SecretStore
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip19Bech32.bech32.bechToBytes
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip19Bech32.toNsec
@@ -37,6 +38,8 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
 
 private const val TAG = "Config"
 
@@ -54,11 +57,13 @@ data class Identity(
     val nsec: String?,
     val npub: String,
     val bunker: Bunker? = null,
+    /** The browser extension that signs for this run (`--nip07`); never saved. */
+    val browser: NostrSigner? = null,
 ) {
     val hasPrivateKey: Boolean get() = privKeyHex != null
 
-    /** Whether this identity can sign — directly (local key) or via a bunker. */
-    val canSign: Boolean get() = privKeyHex != null || bunker != null
+    /** Whether this identity can sign — directly (local key), via a bunker or via a browser extension. */
+    val canSign: Boolean get() = privKeyHex != null || bunker != null || browser != null
 
     fun keyPair(): KeyPair =
         if (privKeyHex != null) {
@@ -85,12 +90,15 @@ data class Identity(
         /**
          * Parse a `bunker://<remote-pubkey>?relay=…&secret=…` URI into a
          * remote-signer identity. The account acts as `remote-pubkey` (the
-         * key the bunker signs with); a fresh local keypair is minted for the
-         * NIP-46 transport. Parsing (including percent-encoded relay/secret
+         * key the bunker signs with); [clientKey], fresh unless given, is the local
+         * NIP-46 transport key. Parsing (including percent-encoded relay/secret
          * params, as emitted by nak: `relay=wss%3A%2F%2F…`) is delegated to
          * Quartz's [NostrConnectURI.parseBunker].
          */
-        fun fromBunkerUri(uri: String): Identity {
+        fun fromBunkerUri(
+            uri: String,
+            clientKey: KeyPair = KeyPair(),
+        ): Identity {
             require(uri.startsWith(NostrConnectURI.BUNKER_SCHEME)) { "not a bunker:// uri" }
             val parsed =
                 requireNotNull(NostrConnectURI.parseBunker(uri)) {
@@ -101,7 +109,7 @@ data class Identity(
                 signerPubkey = parsed.remoteSignerPubKey.lowercase(),
                 relays = parsed.relays.map { it.url },
                 connectSecret = parsed.secret,
-                clientPrivKeyHex = KeyPair().privKey!!.toHexKey(),
+                clientPrivKeyHex = clientKey.privKey!!.toHexKey(),
             )
         }
 
@@ -219,10 +227,8 @@ data class RunState(
  *
  * Per-account state (identity, sync cursors, MLS material, aliases)
  * lives at `<root>/<name>/`; the event store is shared across accounts
- * at `<root>/shared/events-store/`. `<root>` is always `~/.amy/`
- * (Java's `user.home` + `/.amy`); test harnesses isolate by overriding
- * `$HOME` for the amy subprocess, exactly the pattern `git`, `gpg`,
- * `npm` etc. use.
+ * at `<root>/shared/events-store/`. `<root>` is `~/.amy/` unless
+ * `--data-dir` or `AMY_HOME` names another folder ([DEFAULT_ROOT]).
  *
  * Use [resolve] to construct one from CLI flags. [secrets] is the
  * [SecretStore] that mediates private-key persistence. Owning it here
@@ -245,10 +251,23 @@ class DataDir(
     val hasAccount: Boolean = true,
     /** Human-readable reason there is no account, for the signing-verb error. */
     val noAccountDetail: String? = null,
+    /** `<root>` itself, where what belongs to the machine and not to one account is kept. */
+    private val amyHome: File = root.parentFile ?: root,
+    /** The key of this run alone ([OneOffKey]): [root] is a temporary folder then, and no identity is ever written to it. */
+    private val oneOffKey: Lazy<Identity>? = null,
 ) {
-    val identityFile = File(root, "identity.json")
+    /** Whether this run has a key of its own. Unlike [oneOff], asking opens no browser and prompts for no password. */
+    val isOneOff: Boolean get() = oneOffKey != null
+
+    /** That key. The first read may ask the user, a browser or a bunker for it. */
+    val oneOff: Identity? get() = oneOffKey?.value
+
+    val identityFile = File(root, IDENTITY_FILE_NAME)
     val stateFile = File(root, "state.json")
     val aliasesFile = File(root, "aliases.json")
+
+    /** A remote-signer login that was asked for and never answered ([PendingLogin]). */
+    val pendingLoginFile = File(root, "pending-login.json")
 
     /** Follows no relay held a kind:10002 for, and when that was found ([RelayListMisses]). */
     val relayListMissesFile = File(root, "relay-list-misses.json")
@@ -256,9 +275,8 @@ class DataDir(
     /** Clients logged in to `amy signer` (NIP-5F): their ids, which are hashes of their secrets. */
     val localSignerFile = File(root, "local-signer.json")
 
-    /** Held while `amy signer` / `amy bunker` serves ([SignerRunLock]). */
+    /** Held while `amy signer` serves ([SignerRunLock]). */
     val localSignerLockFile = File(root, "local-signer.lock")
-    val bunkerLockFile = File(root, "bunker.lock")
     val cashuFile = File(root, "cashu.json")
 
     /**
@@ -332,17 +350,25 @@ class DataDir(
      */
     val dnsCacheFile: File = File(eventsDir.parentFile ?: root, "dns-cache.bin")
 
+    /** Until when each stored relay list may be used without asking for it again ([RelayListChecks]). */
+    val relayListChecksFile: File = File(eventsDir.parentFile ?: root, "relay-list-checks.json")
+
     /**
      * Machine-level operator keys for GrapeRank trusted-assertion publishing,
-     * rooted at `~/.amy/operator/` (the account root's parent) so a single
-     * operator master is shared across accounts. See [OperatorKeys].
+     * rooted at `~/.amy/operator/` so a single operator master is shared across
+     * accounts, a one-off key's run included. See [OperatorKeys].
      */
-    fun operatorKeys(): OperatorKeys = OperatorKeys(root.parentFile ?: root, secrets)
+    fun operatorKeys(): OperatorKeys = OperatorKeys(amyHome, secrets)
+
+    /** Events are kept in memory for this run only: asked for ([StoreBackend.MEMORY]), or there is nowhere to write. */
+    val storeInMemory: Boolean
 
     init {
-        // An account's directory comes with its first file (every writer makes it): made here, a mistyped
-        // --account, even with --help, would leave one behind that counts as an account from then on.
-        if (hasAccount && !root.exists()) root.parentFile?.let { SecureFileIO.secureMkdirs(it) } else SecureFileIO.secureMkdirs(root)
+        // `shared/`, and `~/.amy` above it, exist owner-only from the first run. The account's own directory
+        // appears with the first file saved in it (the identity): made here, `--account typo` would leave an
+        // empty account behind.
+        storeInMemory = StoreFactory.backend(eventsDbFile) == StoreBackend.MEMORY || !canWrite(eventsDir.parentFile ?: root)
+        SecureFileIO.tighten(root)
         // The accountless dir only ever exposes the shared event store; don't
         // seed per-account marmot dirs / tighten identity files under it.
         if (hasAccount) {
@@ -361,9 +387,34 @@ class DataDir(
      * for "does an identity exist?" / "what's the npub?" checks that must
      * not pop a keychain prompt or ask for a passphrase.
      */
-    fun loadIdentityFileOrNull(): IdentityFile? = if (identityFile.exists()) CliJson.sparseFiles.decodeFromString<IdentityFile>(identityFile.readText()) else null
+    fun loadIdentityFileOrNull(): IdentityFile? {
+        oneOff?.let { key -> return IdentityFile(key.pubKeyHex, key.npub, bunker = key.bunker?.let { BunkerFile(it.remotePubkey, it.relays) }) }
+        return if (identityFile.exists()) CliJson.sparseFiles.decodeFromString<IdentityFile>(identityFile.readText()) else null
+    }
 
-    fun identityExists(): Boolean = identityFile.exists()
+    fun identityExists(): Boolean = isOneOff || identityFile.exists()
+
+    /**
+     * Makes the shared folder [dir] ready to write. Where that can't be done, a run without an account
+     * goes on with its events in memory, and says so once; one with an account fails here, by name,
+     * instead of losing what it would save.
+     */
+    private fun canWrite(dir: File): Boolean {
+        val problem =
+            try {
+                SecureFileIO.secureMkdirs(dir)
+                if (dir.isDirectory && Files.isWritable(dir.toPath())) return true
+                if (dir.isDirectory) "no permission to write" else "it is not a folder"
+            } catch (e: IOException) {
+                e::class.simpleName
+            }
+        val asked = Env[StoreFactory.ENV] != null
+        check(!asked && (!hasAccount || isOneOff)) {
+            "amy can't write to its folder ${dir.path} ($problem): fix its permissions, or name another with --data-dir or ${Env.HOME}" + if (hasAccount) "" else ", or run with ${StoreFactory.ENV}=memory"
+        }
+        System.err.println("warning: amy can't write to ${dir.path} ($problem): this run keeps its events in memory and saves nothing")
+        return false
+    }
 
     /**
      * Load the identity from disk. Resolves the private key through the
@@ -373,6 +424,7 @@ class DataDir(
      * [saveIdentity] on the next explicit save, not eagerly on load.
      */
     fun loadIdentityOrNull(): Identity? {
+        oneOff?.let { return it }
         val file = loadIdentityFileOrNull() ?: return null
         // Bunker (NIP-46) account: `secret` holds the local transport key, and
         // `bunker` records the remote signer. The account has no user privkey.
@@ -401,19 +453,24 @@ class DataDir(
      * called to push it to the selected backend (keychain / ncryptsec /
      * plaintext); only the resulting [IdentitySecret] reference is written
      * to disk. Read-only identities persist `secret: null`.
+     *
+     * A bunker login passes [storedKey], from [storeClientKey], so the user isn't asked twice.
      */
-    fun saveIdentity(id: Identity) {
+    fun saveIdentity(
+        id: Identity,
+        storedKey: IdentitySecret? = null,
+    ) {
+        check(!isOneOff) { "a one-off key is never saved" }
         if (id.bunker != null) {
             // Persist the local transport key under its own pubkey; record the
             // remote signer connection alongside it.
-            val clientPub = id.clientKeyPair().pubKey.toHexKey()
-            val secret = secrets.store(clientPub, id.bunker.clientPrivKeyHex)
+            val secret = storedKey ?: storeClientKey(id.clientKeyPair())
             val file =
                 IdentityFile(
                     pubKeyHex = id.pubKeyHex,
                     npub = id.npub,
                     secret = secret,
-                    bunker = BunkerFile(id.bunker.remotePubkey, id.bunker.relays, id.bunker.connectSecret, id.bunker.relaysCheckedAt),
+                    bunker = BunkerFile(id.bunker.remotePubkey, id.bunker.relays, id.bunker.connectSecret, id.bunker.relaysCheckedAt, id.clientKeyPair().pubKey.toHexKey()),
                 )
             SecureFileIO.writeTextAtomic(identityFile, CliJson.sparseFiles.encodeToString(file))
             return
@@ -424,6 +481,12 @@ class DataDir(
     }
 
     /**
+     * Keeps the local transport key of a remote-signer login under its own pubkey. Done before the
+     * signer is asked: a login that can't save its key must not use up a single-use address.
+     */
+    fun storeClientKey(key: KeyPair): IdentitySecret = secrets.store(key.pubKey.toHexKey(), key.privKey!!.toHexKey())
+
+    /**
      * Rewrites a bunker account's relays (NIP-46 `switch_relays`) and when the signer was asked, in
      * the identity file only: the secret reference stays as it is, so no keychain write and no
      * passphrase prompt.
@@ -432,6 +495,7 @@ class DataDir(
         relays: List<String>,
         checkedAt: Long,
     ) {
+        if (isOneOff) return
         val file = loadIdentityFileOrNull() ?: return
         val bunker = file.bunker ?: return
         val updated = file.copy(bunker = bunker.copy(relays = relays, relaysCheckedAt = checkedAt))
@@ -486,7 +550,8 @@ class DataDir(
 
     companion object {
         /**
-         * Per-user root under which `shared/` and `<account>/` live.
+         * Per-user root under which `shared/` and `<account>/` live: the folder `--data-dir` names, else
+         * the one `AMY_HOME` does, else `~/.amy`.
          *
          * Reads `$HOME` directly rather than `user.home` because JDK 21
          * resolves the latter from `getpwuid` and ignores `$HOME`,
@@ -495,7 +560,16 @@ class DataDir(
          * follow). Falls back to `user.home` only when `$HOME` is unset
          * (Windows, weird containers).
          */
-        val DEFAULT_ROOT: File get() {
+        val DEFAULT_ROOT: File get() = chosenRoot() ?: homeRoot()
+
+        /** The folder named with `--data-dir` or `AMY_HOME`, null when neither was. */
+        private fun chosenRoot(): File? = (RunOptions.dataDir ?: Env[Env.HOME])?.let { File(it).absoluteFile.normalize() }
+
+        /** Whether this run's folder is one the user named, and not `~/.amy` spelled out. */
+        val isCustomRoot: Boolean get() = chosenRoot()?.let { it != homeRoot().absoluteFile.normalize() } ?: false
+
+        /** `~/.amy`, whatever folder this run uses. */
+        fun homeRoot(): File {
             // In-process seam for the JVM test suite only: a subprocess can
             // isolate with `HOME=… amy`, but a test driving runCli() in the
             // same JVM cannot change its own environment.
@@ -520,14 +594,15 @@ class DataDir(
          * graperank crawl/probe creates — counting it as an account broke
          * single-account auto-selection with "multiple accounts (operator, …)".
          */
-        private val NAME_REGEX = Regex("^[a-zA-Z0-9_-]{1,64}$")
+        private val NAME_REGEX = Regex("^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$")
+        private const val IDENTITY_FILE_NAME = "identity.json"
         private const val SHARED_DIR_NAME = "shared"
         private const val OPERATOR_DIR_NAME = "operator"
         private val RESERVED_NAMES = setOf(SHARED_DIR_NAME, CURRENT_MARKER_NAME, OPERATOR_DIR_NAME)
 
         fun validateName(name: String): String {
             require(NAME_REGEX.matches(name)) {
-                "--account must match [a-zA-Z0-9_-]{1,64} (got '$name')"
+                "--account takes 1 to 64 letters, digits, _ and -, not starting with - (got '$name')"
             }
             require(name !in RESERVED_NAMES) {
                 "'$name' is reserved (cannot be used as an account name)"
@@ -562,7 +637,7 @@ class DataDir(
 
         /**
          * Like [resolve], but never throws when there is no account: read-only
-         * verbs can run without one. When `--account` is given it is honoured;
+         * verbs can run without one. When `--account` is given it must exist ([NoAccountException]);
          * otherwise the pin / sole-account are used if unambiguous. Failing
          * that, returns an *accountless* [DataDir] (`hasAccount = false`) whose
          * [root] is the shared sibling and whose [eventsDir] is still the
@@ -578,6 +653,7 @@ class DataDir(
             val sharedEvents = sharedEventsDir(rootBase)
             if (accountFlag != null) {
                 val name = validateName(accountFlag)
+                if (!isAccount(rootBase, name)) throw NoAccountException(name, closest(name, listAccounts(rootBase)))
                 return DataDir(File(rootBase, name).absoluteFile, sharedEvents, name, secrets)
             }
             val picked = pickAccountOptional(rootBase)
@@ -595,6 +671,21 @@ class DataDir(
             }
         }
 
+        /** The [DataDir] of a run with a [OneOffKey]: [folder] stands in for the account's, everything shared is the real one. */
+        fun forOneOff(
+            folder: File,
+            identity: Lazy<Identity>,
+            secrets: SecretStore,
+        ): DataDir =
+            DataDir(
+                root = folder,
+                eventsDir = sharedEventsDir(DEFAULT_ROOT),
+                accountName = "one-off",
+                secrets = secrets,
+                amyHome = DEFAULT_ROOT,
+                oneOffKey = identity,
+            )
+
         /** Result of [pickAccountOptional]: an account [name], or null plus a [detail] reason. */
         private data class OptionalPick(
             val name: String?,
@@ -606,11 +697,11 @@ class DataDir(
             val current = File(rootBase, CURRENT_MARKER_NAME)
             if (current.isFile) {
                 val pinned = current.readText().trim()
-                if (pinned.isNotEmpty() && File(rootBase, pinned).isDirectory) {
+                if (pinned.isNotEmpty() && isAccount(rootBase, pinned)) {
                     return OptionalPick(pinned, null)
                 }
             }
-            val accounts = selectableAccounts(rootBase)
+            val accounts = listAccounts(rootBase)
             return when (accounts.size) {
                 0 -> {
                     OptionalPick(null, "no account configured (create one with `amy --account <name> init`)")
@@ -644,13 +735,13 @@ class DataDir(
                 require(pinned.isNotEmpty()) {
                     "${current.absolutePath} is empty; rewrite with `amy use <name>` or pass --account"
                 }
-                require(File(rootBase, pinned).isDirectory) {
-                    "${current.absolutePath} pins '$pinned' but ${File(rootBase, pinned).absolutePath} doesn't exist; " +
+                require(isAccount(rootBase, pinned)) {
+                    "${current.absolutePath} pins '$pinned' but there is no account at ${File(rootBase, pinned).absolutePath}; " +
                         "rewrite with `amy use <name>` or pass --account"
                 }
                 return pinned
             }
-            val accounts = selectableAccounts(rootBase)
+            val accounts = listAccounts(rootBase)
             return when (accounts.size) {
                 0 -> {
                     throw IllegalArgumentException(
@@ -682,18 +773,24 @@ class DataDir(
 
         fun sharedEventsDbFile(rootBase: File): File = File(rootBase, "$SHARED_DIR_NAME/events.db").absoluteFile
 
-        /** The accounts to pick from without `--account`: a directory with no identity counts only when none has one. */
-        private fun selectableAccounts(rootBase: File): List<String> {
-            val all = listAccounts(rootBase)
-            return all.filter { File(rootBase, "$it/identity.json").isFile }.ifEmpty { all }
-        }
+        /** Whether `<root>/<name>/` holds an identity. A directory without one is a leftover, not an account. */
+        fun isAccount(
+            rootBase: File,
+            name: String,
+        ): Boolean = File(File(rootBase, name), IDENTITY_FILE_NAME).isFile
 
-        /** Subdirectories of `<root>/` that look like accounts (excludes `shared/`). */
+        /** The accounts under `<root>/`. */
         fun listAccounts(rootBase: File): List<String> =
             rootBase
-                .listFiles { f -> f.isDirectory && f.name !in RESERVED_NAMES }
+                .listFiles { f -> f.name !in RESERVED_NAMES && isAccount(rootBase, f.name) }
                 ?.map { it.name }
                 ?.sorted()
                 .orEmpty()
     }
 }
+
+/** `--account NAME` with no such account: `no_account`, exit 1, naming the closest account there is. */
+class NoAccountException(
+    name: String,
+    val didYouMean: String? = null,
+) : IllegalStateException("no account named '$name'${didYouMean?.let { " (did you mean $it?)" }.orEmpty()}; create it with `amy --account $name init`, or see `amy use` for the accounts there are")

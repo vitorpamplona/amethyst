@@ -106,6 +106,18 @@ appimage_asset_name() {
     printf 'amethyst-desktop-%s-%s.AppImage' "$version" "$appimage_arch"
 }
 
+# tar.gz whose files belong to root, not to the build's user: unpacked by root, they would otherwise go to
+# whichever user has that number there. GNU tar, or macOS's bsdtar.
+# Usage: tar_as_root <file.tar.gz> <path>...
+tar_as_root() {
+    local tarball="$1"
+    shift
+    case "$(tar --version)" in
+        *"GNU tar"*) tar --owner=0 --group=0 --numeric-owner -czf "$tarball" "$@" ;;
+        *)           tar --uid 0 --gid 0 --numeric-owner -czf "$tarball" "$@" ;;
+    esac
+}
+
 # Copy + rename build outputs into <dest_dir> using the canonical naming scheme.
 # Usage: collect_assets <family> <arch> <version> <dest_dir>
 # Expects build outputs under desktopApp/build/... (Compose binaries + custom tasks + portable archives).
@@ -201,7 +213,7 @@ PY
             echo "Collected: $zipfile"
         else
             local tarball="$abs_dest/$(cli_asset_name "$family" "$arch" "$version" tar.gz)"
-            ( cd "$(dirname "$app_image")" && tar czf "$tarball" "$(basename "$app_image")" )
+            ( cd "$(dirname "$app_image")" && tar_as_root "$tarball" "$(basename "$app_image")" )
             echo "Collected: $tarball"
         fi
     fi
@@ -272,7 +284,7 @@ PY
             echo "Collected: $zipfile"
         else
             local tarball="$abs_dest/$(geode_asset_name "$family" "$arch" "$version" tar.gz)"
-            ( cd "$(dirname "$app_image")" && tar czf "$tarball" "$(basename "$app_image")" )
+            ( cd "$(dirname "$app_image")" && tar_as_root "$tarball" "$(basename "$app_image")" )
             echo "Collected: $tarball"
         fi
     fi

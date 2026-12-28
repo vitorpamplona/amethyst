@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.cli.commands.graperank
 
 import com.vitorpamplona.amethyst.cli.Context
-import com.vitorpamplona.amethyst.cli.commands.ActionSupport
 import com.vitorpamplona.amethyst.commons.defaults.DefaultIndexerRelayList
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -83,17 +82,8 @@ internal suspend fun providerListOf(
         .firstOrNull() as? TrustProviderListEvent
 
 /**
- * This account's newest kind:10040, so an edit builds on the current provider set instead of
- * clobbering it. Fails when no relay answered ([ActionSupport.newestOwn]).
- */
-internal suspend fun ownProviderListToEdit(
-    ctx: Context,
-    timeoutMs: Long,
-): TrustProviderListEvent? = ActionSupport.newestOwn(ctx, Filter(kinds = listOf(TrustProviderListEvent.KIND), limit = 1), timeoutMs = timeoutMs) as? TrustProviderListEvent
-
-/**
  * Fetch the freshest kind:10040 for [pubKey] from [relays], to read it.
- * An edit of our own list starts from [ownProviderListToEdit].
+ * An edit of our own list starts from `readOwnProviderList`.
  */
 internal suspend fun fetchLatestProviderList(
     ctx: Context,

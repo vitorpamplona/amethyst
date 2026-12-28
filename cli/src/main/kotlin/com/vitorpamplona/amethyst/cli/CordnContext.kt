@@ -260,14 +260,10 @@ class CordnContext(
     /** Whether anything is stored for [coordinatorPubKey]; `forget` keeps it, `purge` does not. */
     fun hasStateFor(coordinatorPubKey: HexKey): Boolean = CordnStorageLayout.directoryFor(migrationRoot, accountPubKey, coordinatorPubKey).toFile().exists()
 
-    /** `--relay URL[,URL…]`; the flag map collapses repeats, so they arrive comma-separated. */
+    /** `--relay URL[,URL…]`; repeated or comma-separated. */
     fun relayFlag(args: Args): List<NormalizedRelayUrl> =
         args
-            .valueFlag("relay")
-            ?.split(",")
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            .orEmpty()
+            .listFlag("relay")
             .map { url ->
                 RelayUrlNormalizer.normalizeOrNull(url) ?: throw CordnArgException("not a relay URL: $url")
             }

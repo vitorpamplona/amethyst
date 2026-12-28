@@ -44,19 +44,15 @@ import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
  */
 internal fun buzzRelay(url: String): NormalizedRelayUrl? = normalizeGroupRelay(url)?.also(BuzzRelayDialect::mark)
 
-/** [publishScoped] for a Buzz workspace, refusing more than [words] positionals before anything is signed. */
+/** [publishScoped] for a Buzz workspace. The caller has read its own flags and words from [args]. */
 internal suspend fun publishToBuzz(
     dataDir: DataDir,
-    rest: Array<String>,
+    args: Args,
     usage: String,
-    words: Int,
-    allowedFlags: Array<String> = emptyArray(),
-    build: (relay: NormalizedRelayUrl, groupId: String, args: Args) -> EventTemplate<out Event>,
+    build: (relay: NormalizedRelayUrl, groupId: String) -> EventTemplate<out Event>,
 ): Int {
-    val args = Args(rest)
-    args.rejectExtraPositionals(words)
     args.positionalOrNull(0)?.let(::buzzRelay)
-    return publishScoped(dataDir, rest, usage, allowedFlags, build)
+    return publishScoped(dataDir, args, usage, build)
 }
 
 /** The relays a verb that isn't about one workspace reads, and the workspaces this account joined. */
@@ -86,23 +82,22 @@ internal object BuzzWorkspaceRelays {
         return true
     }
 
+    /** `--relay`, or `--relays` as these verbs first spelled it. */
+    fun named(args: Args): Set<NormalizedRelayUrl> = (RawEventSupport.relayFlag(args) + args.listFlag("relays").map(RawEventSupport::relayUrl)).onEach(BuzzRelayDialect::mark)
+
     /**
-     * The `--relays` given, else the joined workspaces, else ([outbox]) the account's outbox, where a
+     * The [named] relays, else the joined workspaces, else ([outbox]) the account's outbox, where a
      * persona may also live. Fails with `no_relays` rather than reading nothing and reporting none.
      */
     suspend fun of(
         ctx: Context,
-        relaysFlag: String?,
+        named: Set<NormalizedRelayUrl>,
         outbox: Boolean = true,
     ): Set<NormalizedRelayUrl> {
-        if (relaysFlag != null) {
-            return relaysFlag.split(",").mapNotNullTo(LinkedHashSet()) { buzzRelay(it) }.ifEmpty {
-                throw CliFailure("no_relays", "no usable relays in --relays: expected comma-separated ws:// or wss:// urls, got '$relaysFlag'")
-            }
-        }
+        if (named.isNotEmpty()) return named
         joined(ctx).ifEmpty { null }?.let { return it.onEach(BuzzRelayDialect::mark) }
         val fallback = if (outbox) ctx.outboxRelays() else emptySet()
-        return fallback.ifEmpty { throw CliFailure("no_relays", "no Buzz workspace joined: pass --relays wss://…, or remember one with `amy buzz workspaces add RELAY`") }
+        return fallback.ifEmpty { throw CliFailure("no_relays", "no Buzz workspace joined: pass --relay wss://…, or remember one with `amy buzz workspaces add RELAY`") }
     }
 }
 

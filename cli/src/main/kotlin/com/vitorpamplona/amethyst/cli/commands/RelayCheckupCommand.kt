@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupState
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupSubject
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
+import com.vitorpamplona.amethyst.commons.relays.settings.typedRelayUrlOrNull
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -39,7 +40,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrlOrNull
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSocket
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
@@ -86,9 +86,8 @@ object RelayCheckupCommand {
         val removeDead = args.bool("remove-dead")
         val dryRun = args.bool("dry-run")
         val yes = args.bool("yes")
+        val single = args.positionalOrNull(0)?.let { typedRelayUrlOrNull(it) ?: return Output.invalidRelayUrl(it) }
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
-        val single = args.positionalOrNull(0)?.let { it.normalizeRelayUrlOrNull() ?: return Output.invalidRelayUrl(it) }
         val roles =
             roleArg?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.map {
                 ROLE_NAMES[it] ?: return Output.error("bad_args", "unknown role: $it (one of ${ROLE_NAMES.keys.joinToString(", ")})")
@@ -227,7 +226,7 @@ object RelayCheckupCommand {
             // The checkup only drops relays, from the lists as they were when it started.
             RelayCommands.saveAndPublish(ctx, lists.mapValues { (role, wanted) -> RelayListEdit.removing(relaysIn(role), wanted) })
 
-        override fun anonymousClient(): INostrClient = NostrClient(BasicOkHttpWebSocket.Builder { ctx.okhttp })
+        override fun anonymousClient(): INostrClient = NostrClient(BasicOkHttpWebSocket.Builder { ctx.sockets })
 
         override suspend fun relayInfo(relay: NormalizedRelayUrl): Nip11Answer {
             val info = ctx.relayInfo(relay)

@@ -202,6 +202,18 @@ class BroadcastRelayPlannerTest {
             assertEquals(myOutbox + myBroadcast + seenOn, planner(cache).computeDeletionRelays(listOf(note)))
         }
 
+    /** The app sends a follow set to our outbox alone, so its deletion has nobody else to reach. */
+    @Test
+    fun aDeletedFollowSetDoesNotReachTheFewItNames() =
+        runTest {
+            val (cache, bobNote) = cacheWithBob()
+            val set = me.sign<Event>(1_700_000_000, 30000, arrayOf(arrayOf("d", "friends"), arrayOf("p", bobNote.author!!.pubkeyHex)), "")
+            cache.justConsume(set, null, true)
+            assertEquals(listOf(me.pubKey), BroadcastRelayPlanner.addressedPeople(set))
+            val note = cache.getAddressableNoteIfExists(Address(30000, me.pubKey, "friends"))!!
+            assertTrue(bobInbox !in planner(cache).computeDeletionRelays(listOf(note)))
+        }
+
     @Test
     fun deletingGroupContentGoesToTheHostAloneWithTheGroupsHTag() =
         runTest {

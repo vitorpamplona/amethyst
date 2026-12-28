@@ -52,20 +52,29 @@ import kotlinx.coroutines.coroutineScope
 object NotificationsCommand {
     private val TYPES = NotificationsLoader.TYPES
 
+    private val USAGE =
+        """
+        |amy notifications — replies, mentions, reactions, reposts, zaps and more aimed at you
+        |
+        |  notifications [--type T,…|all] [--from USER] [--limit N] [--since TS] [--until TS] [--timeout SECS]
+        |
+        |  Without --type: ${TYPES.joinToString(",")}
+        |  By name:        ${(NotificationsLoader.ALL_TYPES - TYPES).joinToString(",")}
+        """.trimMargin()
+
     suspend fun run(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val limit = args.intFlag("limit", 50)
-        if (limit <= 0) return Output.error("bad_args", "--limit must be > 0")
-        val since = args.flag("since")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--since expects unix seconds") }
-        val until = args.flag("until")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--until expects unix seconds") }
+        if (args.help) return Output.help(USAGE)
+        val limit = args.intFlag("limit", 50, min = 1)
+        val since = args.sinceFlag()
+        val until = args.untilFlag()
         val types =
             args
-                .flag("type")
-                ?.split(',')
-                ?.map { it.trim().lowercase() }
+                .listFlagOrNull("type")
+                ?.map { it.lowercase() }
                 ?.toSet()
                 ?.let { if ("all" in it) NotificationsLoader.ALL_TYPES + (it - "all") else it }
                 ?: TYPES
@@ -73,7 +82,6 @@ object NotificationsCommand {
         (types - NotificationsLoader.ALL_TYPES).firstOrNull()?.let { return Output.error("bad_args", "unknown --type '$it' (expected ${NotificationsLoader.ALL_TYPES.joinToString(",")} or all)") }
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

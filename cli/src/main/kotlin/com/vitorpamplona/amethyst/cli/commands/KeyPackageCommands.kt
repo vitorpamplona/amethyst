@@ -79,7 +79,6 @@ object KeyPackageCommands {
     ): Int {
         val args = Args(rest)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val relays = ctx.keyPackagePublishRelays()
@@ -110,7 +109,6 @@ object KeyPackageCommands {
     ): Int {
         val args = Args(rest)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             // The app's KeyPackage relays (AccountMarmotActions.keyPackageRelayChoice).
@@ -250,8 +248,8 @@ object KeyPackageCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "key-package check <npub> [--ciphersuite 0x0020 | --all]")
-        val args = Args(rest.drop(1).toTypedArray(), booleanFlags = setOf("all"))
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "key-package check <npub> [--ciphersuite 0x0020 | --all]")
         // Which ciphersuite's KeyPackage to look for: `0x0001` (the default) or another one.
         val suiteArg = args.flag("ciphersuite", "")!!
         val all = args.bool("all")
@@ -265,7 +263,7 @@ object KeyPackageCommands {
             }
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val targetHex = ctx.requireUserHex(rest[0])
+            val targetHex = ctx.requireUserHex(given[0])
             // Per MIP-00: a user's KeyPackages live on the relays advertised
             // in their kind:10051 event (fallback: kind:10002 write marker).
             // Look those up first from bootstrap seeds so `check` works even

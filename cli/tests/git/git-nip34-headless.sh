@@ -5,9 +5,9 @@
 # end-to-end: repository announcement + state, patches, pull requests, issues,
 # NIP-22 comments, and status events — plus the status-deriving reads.
 #
-# The verbs mirror `ngit` and `nak git`. The verbs that move git objects are in
-# git-grasp-e2e.sh, so this harness only exercises the events amy publishes and
-# reads back.
+# The verbs mirror `ngit` and `nak git`. This harness exercises the events amy publishes
+# and reads back. Clone, fetch, pull, status, sync, pushes to a GRASP server and the other
+# verbs that move git objects are in git-grasp-e2e.sh.
 #
 # Flow (single maintainer account against one relay):
 #   announce (30617) → state (30618) → issue (1621) → patch (1617) →
@@ -111,6 +111,8 @@ amy_run() {
 M_HOME="$(mk_home)"
 amy_run "$M_HOME" m init >/dev/null
 M() { amy_run "$M_HOME" m "$@"; }
+# A command that must fail: its error line, which goes to stderr.
+M_error() { HOME="$M_HOME" "$AMY_BIN" --account m --secret-backend plaintext --json "$@" 2>&1 >/dev/null | grep '^{"error"'; }
 
 step "Starting amy serve on $RELAY_URL…"
 HOME="$M_HOME" "$AMY_BIN" --account m --secret-backend plaintext \
@@ -138,18 +140,44 @@ echo "hello" >"$INITREPO/README.md"
 git -C "$INITREPO" add README.md
 git -C "$INITREPO" commit -qm "initial commit"
 ROOT_COMMIT="$(git -C "$INITREPO" rev-list --max-parents=0 --first-parent HEAD | tail -1)"
-INIT="$(M git init --repo "$INITREPO" --relay "$RELAY_URL")"
+# With no remote, no --clone and no GRASP list there is no server to announce, and amy picks none by itself.
+assert_eq "$(M_error git init --repo "$INITREPO" --relay "$RELAY_URL" | jq -r .error)" "no_servers" init.no_server "without a server it publishes nothing"
+INIT="$(M git init --repo "$INITREPO" --relay "$RELAY_URL" --no-grasp)"
 info "init: $INIT"
 assert_eq "$(echo "$INIT" | jq -r '.from_git_repo')" "true" init.from_git "init derived fields from the git repo"
 assert_nonempty "$(echo "$INIT" | jq -r '.name')" init.name "repo name derived"
 assert_eq "$(echo "$INIT" | jq -r '.earliest_commit')" "$ROOT_COMMIT" init.euc "earliest-unique-commit is the first-parent root"
 assert_nonempty "$(echo "$INIT" | jq -r '.state_event_id')" init.state "init also published a 30618 state event"
 
+# Again, naming one field: the rest of the announcement and the signed state stay.
+M git init --repo "$INITREPO" --relay "$RELAY_URL" --description "What it is" --web https://demo.example >/dev/null
+AGAIN="$(M git init --repo "$INITREPO" --relay "$RELAY_URL")"
+info "init again: $AGAIN"
+assert_eq "$(echo "$AGAIN" | jq -r '.unchanged')" "true" init.unchanged "a second run without changes signs nothing"
+assert_eq "$(echo "$AGAIN" | jq -r '.published_to | length')" "1" init.resent "but sends the signed announcement again"
+INITADDR="$(echo "$INIT" | jq -r '.address')"
+assert_eq "$(M git show "$INITADDR" --relay "$RELAY_URL" | jq -r '[.description, .web[0]] | join("|")')" "What it is|https://demo.example" init.merged "the description and page a run set are kept by the next"
+assert_eq "$(git -C "$INITREPO" status --porcelain)" "" init.clean "what init writes to the checkout stays out of git's sight"
+assert_nonempty "$(git -C "$INITREPO" config nostr.repo)" init.names_checkout "the checkout names its repository"
+
+# nak keeps its tracking branches under refs/heads/nip34/: they are not the project's.
+NAKREPO="$(mk_home)/nakrepo"
+git clone -q "$INITREPO" "$NAKREPO" 2>/dev/null
+git -C "$NAKREPO" update-ref refs/heads/nip34/state/main HEAD
+NAKINIT="$(M git init --repo "$NAKREPO" --d nak-made --clone https://example.com/n.git --relay "$RELAY_URL")"
+assert_eq "$(M fetch --id "$(echo "$NAKINIT" | jq -r .state_event_id)" --relay "$RELAY_URL" | jq -r '[.events[0].tags[] | select(.[0] | startswith("refs/heads/")) | .[0]] | join(" ")')" "refs/heads/$(git -C "$INITREPO" branch --show-current)" init.no_bookkeeping "nak's tracking branches are not published"
+
+# --no-local leaves the checkout alone.
+QUIETREPO="$(mk_home)/quietrepo"
+git clone -q "$INITREPO" "$QUIETREPO" 2>/dev/null
+M git init --repo "$QUIETREPO" --d quiet --clone https://example.com/q.git --relay "$RELAY_URL" --no-local >/dev/null
+assert_eq "$(git -C "$QUIETREPO" config nostr.repo; ls "$QUIETREPO/nip34.json" 2>/dev/null)" "" init.no_local "--no-local writes nothing to the checkout"
+
 # A SHALLOW clone must NOT invent an euc (it can't know the true root).
 SHALLOWREPO="$(mk_home)/shallowrepo"
 git clone -q --depth 1 "file://$INITREPO" "$SHALLOWREPO" 2>/dev/null || git clone -q --depth 1 "$INITREPO" "$SHALLOWREPO"
 if [[ "$(git -C "$SHALLOWREPO" rev-parse --is-shallow-repository)" == "true" ]]; then
-  SINIT="$(M git init --repo "$SHALLOWREPO" --d shallow-test --relay "$RELAY_URL")"
+  SINIT="$(M git init --repo "$SHALLOWREPO" --d shallow-test --no-grasp --relay "$RELAY_URL")"
   assert_eq "$(echo "$SINIT" | jq -r '.earliest_commit')" "null" init.shallow_euc "shallow clone omits the euc (no wrong identity)"
 else
   skip_msg "could not create a shallow clone for init.shallow_euc"
@@ -170,6 +198,13 @@ STATE="$(M git state "$ADDR" --head main --branch main=deadbeef,dev=cafe00 --tag
 info "state: $STATE"
 assert_eq "$(echo "$STATE" | jq -r '.branches')" "2" state.branches "two branch refs"
 assert_eq "$(echo "$STATE" | jq -r '.head')" "main" state.head "HEAD=main"
+
+# One ref more: the others and HEAD stay.
+M git state "$ADDR" --branch next=beef00 --relay "$RELAY_URL" >/dev/null
+MERGED="$(M git state "$ADDR" --remove refs/heads/dev --relay "$RELAY_URL")"
+info "state merged: $MERGED"
+assert_eq "$(M fetch --id "$(echo "$MERGED" | jq -r .event_id)" --relay "$RELAY_URL" | jq -r '[.events[0].tags[] | select(.[0] | test("^(refs/|HEAD)")) | .[0]] | sort | join(" ")')" "HEAD refs/heads/main refs/heads/next refs/tags/v1.0" state.merged "a state keeps every ref the command does not name"
+M git state "$ADDR" --head main --branch main=deadbeef,dev=cafe00 --tag v1.0=abc123 --replace --relay "$RELAY_URL" >/dev/null
 
 # --- ngit interop: wire-format checks --------------------------------------
 banner "ngit interop wire format"
@@ -263,6 +298,27 @@ info "apply: $APPLY"
 assert_eq "$(echo "$APPLY" | jq -r '.applied')" "true" apply.applied "patch applied via git am"
 assert_eq "$(git -C "$SCRATCH" log --oneline | head -1 | sed 's/^[0-9a-f]* //')" "add line2" apply.commit "commit landed in the working tree"
 
+# The target moved under the patch: a three-way merge still places it.
+git -C "$SCRATCH" reset -q --hard HEAD~1
+assert_eq "$(M git apply "$APID" --repo "$SCRATCH" --mark-applied --relay "$RELAY_URL" | jq -r '.commits | length')" "1" apply.commits "apply names the commits it made"
+assert_eq "$(M git patches "$ADDR" --applied --relay "$RELAY_URL" | jq -r '.count')" "1" apply.marked "--mark-applied published the status"
+
+# An am of the user's own is not ours to abort.
+git -C "$SCRATCH" reset -q --hard HEAD~1
+echo "mine" >>"$SCRATCH/f.txt"
+git -C "$SCRATCH" commit -qam "mine"
+printf '%s\n' "$PATCHTXT" | git -C "$SCRATCH" am -q >/dev/null 2>&1
+BUSY="$(M_error git apply "$APID" --repo "$SCRATCH")"
+assert_eq "$(echo "$BUSY" | jq -r '.error')" "am_in_progress" apply.in_progress "apply refuses while an am is open"
+assert_eq "$([[ -d "$SCRATCH/.git/rebase-apply" ]] && echo kept)" "kept" apply.session_kept "and leaves that session alone"
+git -C "$SCRATCH" am --abort
+CONF="$(M_error git apply "$APID" --repo "$SCRATCH")"
+assert_eq "$(echo "$CONF" | jq -r '.conflicts[0]')" "f.txt" apply.conflict "a conflict names the file"
+assert_eq "$([[ -d "$SCRATCH/.git/rebase-apply" ]] || echo undone)" "undone" apply.conflict_undone "and is undone"
+
+# Naming an item by the start of its id.
+assert_eq "$(M git thread "${ISSID:0:8}" --repo-addr "$ADDR" --relay "$RELAY_URL" | jq -r '.event_id // .id')" "$ISSID" prefix.thread "8 characters name the issue"
+
 # =============================================================================
 # Status-deriving reads
 # =============================================================================
@@ -275,7 +331,7 @@ PRS="$(M git prs "$ADDR" --relay "$RELAY_URL")"
 assert_eq "$(echo "$PRS" | jq -r '.items[0].status')" "applied" prs.status "applied pr reads as applied"
 
 PATCHES="$(M git patches "$ADDR" --relay "$RELAY_URL")"
-assert_eq "$(echo "$PATCHES" | jq -r '.items[0].status')" "open" patches.status "un-statused patch reads as open"
+assert_eq "$(echo "$PATCHES" | jq -r --arg id "$(echo "$PATCH" | jq -r .event_id)" '.items[] | select(.event_id == $id) | .status')" "open" patches.status "un-statused patch reads as open"
 
 # --status filter: closed issues present, open issues empty.
 FILTERED="$(M git issues "$ADDR" --closed --relay "$RELAY_URL")"

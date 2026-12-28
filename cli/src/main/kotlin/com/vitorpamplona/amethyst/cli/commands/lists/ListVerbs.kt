@@ -122,7 +122,7 @@ internal class ListVerbs(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val userArg = args.positionalOrNull(0)
         val relays = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
@@ -141,7 +141,7 @@ internal class ListVerbs(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val ref = args.positional(0, spec.setName)
         val relays = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
@@ -216,7 +216,7 @@ internal class ListVerbs(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest)
+        val args = Args(rest)
         val title = args.positional(0, "title")
         val refs = ListSupport.words(args, 1)
         val description = args.flag("description")
@@ -248,7 +248,7 @@ internal class ListVerbs(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val ref = args.positional(0, spec.setName)
         val title = args.flag("title")
         val description = args.flag("description")
@@ -271,7 +271,7 @@ internal class ListVerbs(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val ref = args.positional(0, spec.setName)
         val yes = args.bool("yes")
         val relays = RawEventSupport.relayFlag(args)
@@ -290,7 +290,7 @@ internal class ListVerbs(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val ref = args.positional(0, spec.setName)
         val title = args.flag("title")
         val relays = RawEventSupport.relayFlag(args)
@@ -322,7 +322,7 @@ internal class ListVerbs(
         adding: Boolean,
         isSet: Boolean,
     ): Int {
-        val args = ListSupport.args(rest)
+        val args = Args(rest)
         val ref = if (isSet) args.positional(0, spec.setName) else null
         val refs = ListSupport.words(args, if (isSet) 1 else 0)
         val side = sideFlag(args)
@@ -365,7 +365,7 @@ internal class ListVerbs(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest)
+        val args = Args(rest)
         val ref = args.positional(0, spec.setName)
         val refs = ListSupport.words(args, 1)
         val to = ListSide.entries.firstOrNull { it.name.equals(args.requireFlag("to"), ignoreCase = true) } ?: throw IllegalArgumentException("--to is public or private")
@@ -395,7 +395,7 @@ internal class ListVerbs(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val userArg = args.positionalOrNull(0)
         val relays = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)

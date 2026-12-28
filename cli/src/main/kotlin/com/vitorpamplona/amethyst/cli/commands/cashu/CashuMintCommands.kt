@@ -76,11 +76,9 @@ object CashuMintCommands {
     ): Int {
         val args = Args(rest)
         val search = args.flag("search").orEmpty()
-        val limit = args.intFlag("limit", 50)
+        val limit = args.intFlag("limit", 50, min = 1)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
-        require(limit > 0) { "--limit must be positive" }
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val filters = listOf(Filter(kinds = listOf(CashuMintEvent.KIND), limit = 500), Filter(kinds = listOf(MintRecommendationEvent.KIND), limit = 1000))
@@ -129,7 +127,6 @@ object CashuMintCommands {
         val args = Args(rest)
         val url = args.positional(0, "mint-url")
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return try {
             // userConfigured: the operator typed this URL on the command line.
             val dto = MintHttpClient(url, userConfigured = true) { okhttp }.info()
@@ -155,7 +152,6 @@ object CashuMintCommands {
         val args = Args(rest)
         val url = args.positional(0, "mint-url")
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return try {
             val dto = MintHttpClient(url, userConfigured = true) { okhttp }.info(force = true)
             Output.emit(mapOf("mint_url" to url, "mint_info" to dto))

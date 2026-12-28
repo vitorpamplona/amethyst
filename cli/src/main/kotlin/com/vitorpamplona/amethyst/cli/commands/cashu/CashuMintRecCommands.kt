@@ -80,7 +80,6 @@ object CashuMintRecCommands {
         val args = Args(rest)
         val author = args.flag("author")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val recs =
@@ -109,8 +108,6 @@ object CashuMintRecCommands {
         val dTag = args.flag("dtag")
         val review = args.flag("review")
         args.rejectUnknown()
-        args.rejectRepeated()
-        args.rejectExtraPositionals(1)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             // The app keys a recommendation by the mint's announcement. One keyed by the URL would
@@ -143,7 +140,6 @@ object CashuMintRecCommands {
         val args = Args(rest)
         val target = args.positional(0, "event-id or mint-url")
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val mine = ctx.cashuSnapshot().recommendations

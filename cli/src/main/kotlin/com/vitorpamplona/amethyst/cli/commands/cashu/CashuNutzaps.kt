@@ -137,10 +137,8 @@ internal object CashuNutzaps {
         val args = Args(rest)
         val pendingOnly = args.bool("pending")
         val sync = args.bool("sync")
-        val limit = args.intFlag("limit", 50)
+        val limit = args.intFlag("limit", 50, min = 1)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
-        require(limit > 0) { "--limit must be positive" }
         Context.open(dataDir).use { ctx ->
             if (sync) ctx.cashu.sync()
             val snap = ctx.cashuSnapshot()

@@ -187,8 +187,9 @@ object PrivateNotes {
         ref: EventRef,
         refresh: Boolean,
         timeoutMs: Long,
+        /** What asks the relays, for a caller with more of them to ask. */
+        access: OneShotRelayAccess = NoteSupport.access(ctx),
     ): Found? {
-        val access = NoteSupport.access(ctx)
         val byId = !ref.filter.ids.isNullOrEmpty()
 
         suspend fun held(fetch: Boolean): Found? {

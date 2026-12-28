@@ -28,13 +28,12 @@ import com.vitorpamplona.amethyst.commons.actions.BuzzActions
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzJobAggregator
 import com.vitorpamplona.amethyst.commons.model.buzz.JobState
 import com.vitorpamplona.amethyst.commons.model.buzz.JobView
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.quartz.buzz.jobs.JobCancelEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobRequestEvent
-import com.vitorpamplona.quartz.nip01Core.core.isValid
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.hTag
 
@@ -116,11 +115,7 @@ object BuzzJobCommands {
         if (text.isBlank()) return Output.error("bad_args", "job text must not be blank")
         val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val channel = args.flag("channel")
-        val agent =
-            args.flag("agent")?.let {
-                decodePublicKeyAsHexOrNull(it.trim())?.takeIf { hex -> hex.isValid() }
-                    ?: return Output.error("bad_args", "invalid agent public key (npub or 64-char hex): $it")
-            }
+        val agent = args.flag("agent")?.let { UserInput.requireKey(it, "--agent") }
         args.rejectUnknown("agent", "channel")
 
         Context.open(dataDir).use { ctx ->
@@ -159,8 +154,8 @@ object BuzzJobCommands {
         val channel = args.flag("channel")
         val mine = args.bool("mine")
         val assigned = args.bool("assigned")
-        val limit = args.flag("limit")?.toIntOrNull() ?: 50
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
+        val limit = args.intFlag("limit", 50, min = 0)
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
         args.rejectUnknown("channel", "mine", "assigned", "limit", "timeout")
 
         Context.open(dataDir).use { ctx ->
@@ -190,7 +185,7 @@ object BuzzJobCommands {
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val jobId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
         args.rejectUnknown("timeout")
 
         Context.open(dataDir).use { ctx ->
@@ -257,7 +252,6 @@ object BuzzJobCommands {
         val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
         val jobId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val channelFlag = args.flag("channel")
-        args.rejectExtraPositionals(2)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->

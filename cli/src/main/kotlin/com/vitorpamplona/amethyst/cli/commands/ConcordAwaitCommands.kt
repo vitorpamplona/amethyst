@@ -85,7 +85,6 @@ object ConcordAwaitCommands {
         val match = args.requireFlag("match")
         val timeoutMs = args.timeoutMs(30)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             return poll(timeoutMs, "no message containing '$match'") {
@@ -109,7 +108,6 @@ object ConcordAwaitCommands {
         val userRef = args.positional(1, "user")
         val timeoutMs = args.timeoutMs(30)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         val sc = ConcordStore(dataDir.concordFile).find(handle) ?: return ConcordCommands.notFound(handle)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -132,7 +130,6 @@ object ConcordAwaitCommands {
         val community = args.flag("community")?.lowercase()
         val timeoutMs = args.timeoutMs(30)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val sender = from?.let { ctx.requireUserHex(it).lowercase() }

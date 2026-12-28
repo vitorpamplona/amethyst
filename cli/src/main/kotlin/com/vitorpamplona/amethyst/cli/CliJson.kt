@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli
 
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -82,6 +83,13 @@ object CliJson {
 
     /** A JSON text as a tree, for embedding parsed JSON (an event, a profile's content) in a result. */
     fun parse(json: String): JsonElement = Json.parseToJsonElement(json)
+
+    fun parseOrNull(json: String): JsonElement? =
+        try {
+            parse(json)
+        } catch (e: SerializationException) {
+            null
+        }
 
     /**
      * A tag list given on the command line (`[["option","0","Pizza"],["polltype","singlechoice"]]`),

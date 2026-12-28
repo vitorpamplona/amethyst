@@ -52,16 +52,6 @@ import kotlinx.coroutines.CancellationException
  * so a list deleted on another device neither shows up nor comes back. No event building.
  */
 internal object ListSupport {
-    /** [rest] parsed, refusing a repeated flag and more than [positionals] words (any number without it). */
-    fun args(
-        rest: Array<String>,
-        positionals: Int? = null,
-    ): Args =
-        Args(rest).also {
-            it.rejectRepeated()
-            if (positionals != null) it.rejectExtraPositionals(positionals)
-        }
-
     /** The rest of the words after the first [skip], each one also split at its commas. */
     fun words(
         args: Args,

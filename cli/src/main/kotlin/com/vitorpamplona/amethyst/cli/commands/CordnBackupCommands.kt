@@ -63,7 +63,6 @@ internal object CordnBackupCommands {
         val passwordFile = args.requireFlag("password-file")
         val force = args.bool("force")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         if (out.exists() && !force) return Output.error("exists", "$out exists; pass --force to replace it")
         val password = password(passwordFile) ?: return Output.error("bad_args", "$passwordFile holds no password")
 
@@ -98,7 +97,6 @@ internal object CordnBackupCommands {
         val passwordFile = args.requireFlag("password-file")
         val yes = args.bool("yes")
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         if (!file.isFile) return Output.error("bad_args", "no such file: $file")
         val password = password(passwordFile) ?: return Output.error("bad_args", "$passwordFile holds no password")
 

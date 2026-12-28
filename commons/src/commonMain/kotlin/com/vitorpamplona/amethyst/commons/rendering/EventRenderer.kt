@@ -36,6 +36,7 @@ import com.vitorpamplona.amethyst.commons.rendering.renderers.PollRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.ReactionRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.RepostRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.TextNoteRenderer
+import com.vitorpamplona.amethyst.commons.rendering.renderers.ThreadRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.WikiMergeRequestRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.WikiRedirectRenderer
 import com.vitorpamplona.amethyst.commons.rendering.renderers.WikiRenderer
@@ -63,6 +64,7 @@ import com.vitorpamplona.quartz.nip54Wiki.WikiMergeRequestEvent
 import com.vitorpamplona.quartz.nip54Wiki.WikiRedirectEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
+import com.vitorpamplona.quartz.nip7DThreads.ThreadEvent
 import com.vitorpamplona.quartz.nip84Highlights.HighlightEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
@@ -95,6 +97,7 @@ object EventRendererRegistry {
             DeletionRequestEvent.KIND to DeletionRenderer,
             RepostEvent.KIND to RepostRenderer,
             ReactionEvent.KIND to ReactionRenderer,
+            ThreadEvent.KIND to ThreadRenderer,
             GenericRepostEvent.KIND to RepostRenderer,
             CommentEvent.KIND to CommentRenderer,
             ZapReceiptEvent.KIND to ZapReceiptRenderer,

@@ -46,13 +46,15 @@ import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
  * the group's `h`, to the group's host alone.
  */
 object DeleteCommand {
+    private const val USAGE = "delete EVENT… [--refresh] [--timeout SECS] [--relay URL]"
+
     suspend fun run(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val refs = args.positional
-        if (refs.isEmpty()) return Output.error("bad_args", "delete EVENT… [--relay URL]")
+        if (args.help) return Output.help("amy $USAGE")
+        val refs = args.allPositionals(1, USAGE)
         val extraRelays = RawEventSupport.relayFlag(args)
         val refresh = args.bool("refresh")
         val timeoutMs = args.timeoutMs(8)

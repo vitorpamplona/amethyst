@@ -23,7 +23,6 @@ package com.vitorpamplona.amethyst.commons.claudecode
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitObjects
 import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalPatches
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.LocalPatch
 import com.vitorpamplona.quartz.nip34Git.patch.ParsedPatch
@@ -393,8 +392,8 @@ class ClaudeCodeProposeViewModel(
         branch: String?,
     ): LocalTip? {
         val dir = dir ?: return null
-        val tip = LocalGitObjects.resolve(dir, "HEAD", WorkspaceGit) ?: return null
-        val mergeBase = head?.let { LocalGitObjects.mergeBase(dir, it, tip, cloneUrls, branch, WorkspaceGit) }
+        val tip = GitWorkspace.objects.resolve(dir, "HEAD") ?: return null
+        val mergeBase = head?.let { GitWorkspace.objects.mergeBase(dir, it, tip, cloneUrls, branch) }
         return LocalTip(tip, mergeBase)
     }
 
@@ -408,10 +407,10 @@ class ClaudeCodeProposeViewModel(
     ): List<LocalPatch>? {
         val dir = dir ?: return null
         val base = mergeBase ?: withContext(Dispatchers.IO) { GitWorkspace.git(dir, "merge-base", "HEAD", "@{upstream}")?.trim() } ?: return null
-        return LocalPatches.read(dir, base, numbered = if (withCoverLetter) true else null, git = WorkspaceGit)
+        return LocalPatches.read(dir, base, numbered = if (withCoverLetter) true else null, git = GitWorkspace.runner)
     }
 
-    suspend fun objects(tip: LocalTip) = LocalGitObjects.between(dir ?: throw IOException("no folder"), tip.mergeBase, tip.tip, WorkspaceGit)
+    suspend fun objects(tip: LocalTip) = GitWorkspace.objects.between(dir ?: throw IOException("no folder"), tip.mergeBase, tip.tip)
 
     private val _remotes = MutableStateFlow<List<PushRemote>>(emptyList())
 

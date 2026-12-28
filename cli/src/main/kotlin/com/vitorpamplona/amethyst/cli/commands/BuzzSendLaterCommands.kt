@@ -42,9 +42,9 @@ import kotlinx.coroutines.delay
 object BuzzSendLaterCommands {
     private val USAGE =
         """
-        |amy buzz send-later schedule RELAY GID <text> (--in SECS | --at UNIX) [--force]
+        |amy buzz send-later schedule RELAY GID <text> (--in SECS | --at T) [--force]
         |    [--reply-to MSG [--broadcast]] [--mention P,P] [--mention-group H,H]
-        |    [--file PATH[,PATH]] [--cw REASON] [--expiration UNIX]
+        |    [--file PATH[,PATH]] [--cw REASON] [--expiration T]
         |amy buzz send-later list RELAY
         |amy buzz send-later status RELAY SEND_ID [--wait SECS]
         |amy buzz send-later cancel RELAY SEND_ID
@@ -78,18 +78,18 @@ object BuzzSendLaterCommands {
         val args = Args(rest)
         val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", USAGE)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", USAGE)
-        if (args.positionalOrNull(2) == null && args.flag("file") == null) return Output.error("bad_args", USAGE)
+        if (args.positionalOrNull(2) == null && !args.given("file")) return Output.error("bad_args", USAGE)
         val draft = BuzzComposer.parse(args, args.positionalOrNull(2).orEmpty())
-        val inSecs = args.flag("in")?.toLongOrNull()
-        val atArg = args.flag("at")?.toLongOrNull()
+        val inSecs = args.longFlagOrNull("in", min = 0)
+        val atArg = args.futureFlag("at")
         val replyTo = args.flag("reply-to")
         val broadcast = args.bool("broadcast")
         if (broadcast && replyTo == null) return Output.error("bad_args", "--broadcast shows a thread reply in the channel too: give --reply-to MSG")
         // Checked before the relay is asked anything: `--force` sends what the relay would refuse, for tests.
         val force = args.bool("force")
-        args.rejectExtraPositionals(3)
         args.rejectUnknown()
-        val at = atArg ?: inSecs?.let { TimeUtils.now() + it } ?: return Output.error("bad_args", "give --in SECS or --at UNIX")
+        if (inSecs != null && atArg != null) return Output.error("bad_args", "give --in or --at, not both")
+        val at = atArg ?: inSecs?.let { TimeUtils.now() + it } ?: return Output.error("bad_args", "give --in SECS or --at TS")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

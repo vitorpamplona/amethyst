@@ -23,9 +23,11 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.FlagAlias
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.StoreFactory
 import com.vitorpamplona.amethyst.commons.domain.nip46.RemoteSignerLogoutUseCase
+import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -34,6 +36,8 @@ import com.vitorpamplona.quartz.nip01Core.store.IEventStore
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -48,7 +52,8 @@ import kotlin.coroutines.cancellation.CancellationException
  *  - the rest of the per-account directory `~/.amy/<account>/` (run-state
  *    cursors, aliases, cashu counters, all MLS/Marmot state),
  *  - the active-account pin at `~/.amy/current`, if it points here,
- *  - and the account's events in the SHARED store under `~/.amy/shared/`.
+ *  - and the account's events in the SHARED stores, `~/.amy/shared/events.db`
+ *    and the file store `~/.amy/shared/events-store/`, whichever exist.
  *
  * The event store is shared across every account on the machine, so this
  * does NOT wipe it wholesale — it deletes only the events that involve this
@@ -97,16 +102,14 @@ object LogoffCommand {
         tail: Array<String>,
     ): Int {
         if (tail.firstOrNull() == "--help" || tail.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
-        // Strict: a mistyped `--keep-events` must not end in a purge.
-        val args = Args(tail.map { if (it == "-y") "--yes" else it }.toTypedArray())
+        val args = Args(tail, aliases = mapOf("y" to FlagAlias("yes")))
         val confirmed = args.bool("yes")
         val keepEvents = args.bool("keep-events")
         val offline = args.bool("offline")
+        // Before anything is deleted: `--kep-events --yes` must not purge the cache it meant to keep.
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
 
         // Read the on-disk identity metadata only — no SecretStore round-trip,
         // so we never prompt for a passphrase or trip a keychain dialog just
@@ -123,14 +126,14 @@ object LogoffCommand {
         val marker = File(DataDir.DEFAULT_ROOT, DataDir.CURRENT_MARKER_NAME)
         val isPinned = marker.isFile && marker.readText().trim() == dataDir.accountName
 
-        // Everything the account touched in the shared store: authored by it,
+        // Everything the account touched in the shared stores: authored by it,
         // or addressed to it via a #p tag (gift wraps, nutzaps, reactions…).
-        // Minus what the other local accounts wrote: this store may hold the only copy.
+        // Minus what the other local accounts wrote: these stores may hold the only copy.
         val othersHere = dataDir.siblings().mapNotNullTo(HashSet()) { runCatching { it.loadIdentityFileOrNull()?.pubKeyHex }.getOrNull() }
         val sameUserStays = pubkey in othersHere
 
         if (!confirmed) {
-            val eventCount = if (keepEvents || sameUserStays) 0 else withStore(dataDir) { countInvolved(it, pubkey, othersHere) }
+            val eventCount = if (keepEvents || sameUserStays) 0 else sumOverStores(dataDir) { countInvolved(it, pubkey, othersHere) }
             Output.emit(
                 mapOf(
                     "dry_run" to true,
@@ -155,23 +158,25 @@ object LogoffCommand {
         val deviceGroupSignedOut = if (!offline && dataDir.deviceGroupSwitchFile.exists()) signOutOfDeviceGroup(dataDir) else null
         val signerNotified = if (notifySigner) tellSigner(dataDir) else null
 
-        // 1. Purge the account's events from the shared store.
-        var purged = 0
-        if (!keepEvents && !sameUserStays) {
-            withStore(dataDir) { store ->
-                val before = countInvolved(store, pubkey, othersHere)
-                deleteInvolved(store, pubkey, othersHere)
-                purged = (before - countInvolved(store, pubkey, othersHere)).coerceAtLeast(0)
+        // 1. Purge the account's events from the shared stores.
+        val purged =
+            if (keepEvents || sameUserStays) {
+                0
+            } else {
+                sumOverStores(dataDir) { store ->
+                    val before = countInvolved(store, pubkey, othersHere)
+                    deleteInvolved(store, pubkey, othersHere)
+                    (before - countInvolved(store, pubkey, othersHere)).coerceAtLeast(0)
+                }
             }
-        }
 
         // 2. Remove the identity file and any backend-held secret.
         dataDir.deleteIdentity()
 
         // 3. Wipe the rest of the per-account directory (run-state, aliases,
-        //    cashu counters, Marmot/MLS state). The shared event store lives
-        //    outside this directory, so it is not affected.
-        val dirFullyRemoved = dataDir.root.deleteRecursively()
+        //    cashu counters, Marmot/MLS state). The shared stores live
+        //    outside this directory, so they are not affected.
+        val dirFullyRemoved = FileSystem.SYSTEM.deleteRecursivelyQuietly(dataDir.root.toOkioPath())
 
         // 4. Drop the active-account pin if it pointed at this account.
         val clearedPin = isPinned && marker.delete()
@@ -234,7 +239,7 @@ object LogoffCommand {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                System.err.println("warning: could not unlock the key; this device was not signed out of the device group: ${e.message}")
+                Output.warn("could not unlock the key; this device was not signed out of the device group: ${e.message}")
                 return false
             }
         return ctx.use {
@@ -243,9 +248,9 @@ object LogoffCommand {
             if (!devices.state.value.linked) return@use null
             try {
                 withTimeout(DEVICE_GROUP_SIGN_OUT_TIMEOUT_MS) { devices.signOutThroughSiblings() }
-                    .also { ok -> if (!ok) System.err.println("warning: no relay confirmed the device-group sign-out") }
+                    .also { ok -> if (!ok) Output.warn("no relay confirmed the device-group sign-out") }
             } catch (e: TimeoutCancellationException) {
-                System.err.println("warning: the device-group sign-out timed out")
+                Output.warn("the device-group sign-out timed out")
                 false
             }
         }
@@ -264,7 +269,7 @@ object LogoffCommand {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                System.err.println("warning: could not unlock the bunker transport key; the remote signer was not told: ${e.message}")
+                Output.warn("could not unlock the bunker transport key; the remote signer was not told: ${e.message}")
                 return false
             }
         return ctx.use {
@@ -273,23 +278,24 @@ object LogoffCommand {
             val relays = bunker.relays.mapNotNull { url -> RelayUrlNormalizer.normalizeOrNull(url) }.toSet()
             RemoteSignerLogoutUseCase
                 .execute(NostrConnectURI.buildBunker(bunker.remotePubkey, relays, secret = null), bunker.clientPrivKeyHex, it.client)
-                .also { acked -> if (!acked) System.err.println("warning: the remote signer did not acknowledge the logout") }
+                .also { acked -> if (!acked) Output.warn("the remote signer did not acknowledge the logout") }
         }
     }
 
     /**
-     * Opens the shared event store directly: logoff needs it but no identity, signer or relays, so it
-     * skips [Context.open], which requires a bootstrapped identity.
+     * Runs [body] on every event store on this machine and adds up its results. Both kinds, whatever
+     * AMY_STORE says now: one that was in use before still holds the account's events. Logoff needs no
+     * identity, signer or relays, so it skips [Context.open].
      */
-    private suspend inline fun <T> withStore(
+    private suspend fun sumOverStores(
         dataDir: DataDir,
-        body: (IEventStore) -> T,
-    ): T {
-        val store = StoreFactory.open(dataDir)
+        body: suspend (IEventStore) -> Int,
+    ): Int {
+        val stores = StoreFactory.openAllExisting(dataDir)
         try {
-            return body(store)
+            return stores.sumOf { body(it) }
         } finally {
-            store.close()
+            stores.forEach { it.close() }
         }
     }
 }

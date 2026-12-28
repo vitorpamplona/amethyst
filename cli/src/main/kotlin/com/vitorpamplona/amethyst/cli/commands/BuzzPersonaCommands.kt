@@ -35,7 +35,7 @@ import java.io.File
 
 /**
  * `amy buzz personas` and `amy buzz persona …` — my agent personas (NIP-AP kind 30175), built by the
- * same [AgentPersonas] as the app's form. They are read from and written to `--relays`, else the
+ * same [AgentPersonas] as the app's form. They are read from and written to `--relay`, else the
  * joined workspaces, else the outbox.
  */
 object BuzzPersonaCommands {
@@ -43,9 +43,9 @@ object BuzzPersonaCommands {
         """
         |amy buzz persona set SLUG --name NAME [--prompt TEXT | --prompt-file F] [--model M] [--runtime R]
         |    [--provider P] [--avatar URL] [--description T] [--shared | --private]
-        |    [--thread-sessions | --channel-sessions] [--relays R,R]   create it, or change only what is given
-        |amy buzz persona show SLUG [--relays R,R]    the full definition, system prompt included
-        |amy buzz persona delete SLUG --yes [--relays R,R]  ask the relays to delete it (kind 5)
+        |    [--thread-sessions | --channel-sessions] [--relay R,R]    create it, or change only what is given
+        |amy buzz persona show SLUG [--relay R,R]     the full definition, system prompt included
+        |amy buzz persona delete SLUG --yes [--relay R,R]   ask the relays to delete it (kind 5)
         """.trimMargin()
 
     suspend fun dispatch(
@@ -63,20 +63,19 @@ object BuzzPersonaCommands {
             ),
         )
 
-    /** `buzz personas [--relays R,R] [--timeout SECS]` → lists my kind-30175 persona definitions. */
+    /** `buzz personas [--relay R,R] [--timeout SECS]` → lists my kind-30175 persona definitions. */
     suspend fun list(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val relaysFlag = args.flag("relays")
+        val named = BuzzWorkspaceRelays.named(args)
         val timeoutMs = args.timeoutMs(15)
-        args.rejectExtraPositionals(0)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val relays = BuzzWorkspaceRelays.of(ctx, relaysFlag)
+            val relays = BuzzWorkspaceRelays.of(ctx, named)
             val personas =
                 fetch(ctx, relays, null, timeoutMs)
                     .sortedBy { (persona, _) -> persona.personaOrNull()?.displayName ?: persona.slug() }
@@ -102,7 +101,7 @@ object BuzzPersonaCommands {
         if (!read.anyRelayServed) throw CliFailure("no_relays", "no relay answered: ${relays.joinToString { it.url }}")
         val silent = relays.filter { read.doneReasons[it] != "eose" }
         if (every && silent.isNotEmpty()) {
-            throw CliFailure("incomplete_read", "no answer from ${silent.joinToString { it.url }}, which may hold a newer $slug that this would replace; try again, or name the relays to use with --relays")
+            throw CliFailure("incomplete_read", "no answer from ${silent.joinToString { it.url }}, which may hold a newer $slug that this would replace; try again, or name the relays to use with --relay")
         }
         val found = read.events.mapNotNull { (relay, event) -> (event as? PersonaEvent)?.let { relay to it } }
         return found.groupBy { it.second.slug() }.values.map { versions ->
@@ -131,15 +130,14 @@ object BuzzPersonaCommands {
         if (description != null && description.length > PersonaContent.DESCRIPTION_MAX_CHARS) return Output.error("bad_args", "--description takes at most ${PersonaContent.DESCRIPTION_MAX_CHARS} characters")
         val shared = either(args, "shared", "private")
         val threads = either(args, "thread-sessions", "channel-sessions")
-        val relaysFlag = args.flag("relays")
-        args.rejectExtraPositionals(1)
+        val named = BuzzWorkspaceRelays.named(args)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val workspaces = BuzzWorkspaceRelays.of(ctx, relaysFlag)
+            val workspaces = BuzzWorkspaceRelays.of(ctx, named)
             // The app's composer also keeps personas on the outbox, which the workspaces need not have.
-            val read = if (relaysFlag == null) workspaces + ctx.outboxRelays() else workspaces
+            val read = if (named.isEmpty()) workspaces + ctx.outboxRelays() else workspaces
             val held = fetch(ctx, read, slug, READ_TIMEOUT_MS, every = true).firstOrNull()
             val existing = held?.first
             // Wherever the version it replaces is, so none of them keeps the old one.
@@ -189,12 +187,11 @@ object BuzzPersonaCommands {
     ): Int {
         val args = Args(rest)
         val slug = args.positionalOrNull(0) ?: return Output.error("bad_args", USAGE)
-        val relaysFlag = args.flag("relays")
-        args.rejectExtraPositionals(1)
+        val named = BuzzWorkspaceRelays.named(args)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val relays = BuzzWorkspaceRelays.of(ctx, relaysFlag)
+            val relays = BuzzWorkspaceRelays.of(ctx, named)
             val (persona, seenOn) = fetch(ctx, relays, slug, READ_TIMEOUT_MS).firstOrNull() ?: return Output.error("not_found", "no persona $slug on ${relays.joinToString { it.url }}")
             Output.emit(row(persona) + mapOf("relays" to seenOn))
             return 0
@@ -208,13 +205,12 @@ object BuzzPersonaCommands {
         val args = Args(rest)
         val slug = args.positionalOrNull(0) ?: return Output.error("bad_args", USAGE)
         val yes = args.bool("yes")
-        val relaysFlag = args.flag("relays")
-        args.rejectExtraPositionals(1)
+        val named = BuzzWorkspaceRelays.named(args)
         args.rejectUnknown()
         if (!yes) return Output.error("bad_args", "this deletes the persona $slug: pass --yes")
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val relays = BuzzWorkspaceRelays.of(ctx, relaysFlag)
+            val relays = BuzzWorkspaceRelays.of(ctx, named)
             val persona = fetch(ctx, relays, slug, READ_TIMEOUT_MS).firstOrNull()?.first ?: return Output.error("not_found", "no persona $slug on ${relays.joinToString { it.url }}")
             val deletion = DeletionActions.delete(listOf(persona), ctx.signer).single()
             val ack = ctx.publish(deletion, relays)

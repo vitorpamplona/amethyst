@@ -24,6 +24,7 @@ import androidx.collection.LruCache
 import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.buzz.withBuzzAttestation
+import com.vitorpamplona.amethyst.commons.model.innermostSigner
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthContext
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthDecision
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
@@ -36,11 +37,16 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthenticator
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.nip42RelayAuth.RelayAuthEvent
+import com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.concurrent.Volatile
 
 class ScreenAuthAccount(
     val account: Account,
@@ -51,20 +57,46 @@ class AuthCoordinator(
     val client: INostrClient,
     private val scope: CoroutineScope,
     val promptBus: RelayAuthPromptBus = RelayAuthPromptBus(),
-) {
+) : ClientKeyAuth {
+    /**
+     * Answers every challenge this way instead of by each account's own settings: a command-line
+     * run's `--auth` ([RelayAuthPolicy.ALWAYS]) or `--no-auth` ([RelayAuthPolicy.NEVER], which holds
+     * back the Concord stream-key AUTHs too). Null, as in the apps, follows the settings.
+     */
+    @Volatile
+    var runPolicy: RelayAuthPolicy? = null
+
     private val authWithAccounts = ListWithUniqueSetCache<ScreenAuthAccount, Account> { it.account }
 
-    val receiver =
+    private class LoginKey(
+        val relays: () -> Set<NormalizedRelayUrl>,
+        val key: NostrSignerInternal,
+    )
+
+    /** The keys of remote-signer logins under way, which no account holds yet. */
+    private val loginKeys = MutableStateFlow<Set<LoginKey>>(emptySet())
+
+    /** The account AUTHs of remote-signer accounts on their own signer's relays. */
+    private val backgroundAuths = BackgroundAuths(scope, ::resendAuths)
+
+    private fun resendAuths(relay: NormalizedRelayUrl) = receiver.reauthenticate(relay)
+
+    val receiver: RelayAuthenticator =
         RelayAuthenticator(
             client,
             scope,
-            signWithAllLoggedInUsers = { relayUrl, authTemplate, interactive ->
+            signWithAllLoggedInUsers = signAll@{ relayUrl, authTemplate, interactive ->
+                if (runPolicy == RelayAuthPolicy.NEVER) return@signAll emptyList()
+
                 // Concord plane traffic is gated behind NIP-42 as the derived *stream key*, not the
                 // user: a relay serves a plane's kind-1059 wraps only to a connection authenticated
                 // as that stream key. These AUTHs expose no user identity (ephemeral derived keys)
                 // and are signed locally, so we always attach them — independent of the per-account
                 // policy below — or Concord channels/messages never load. No-op for non-Concord relays.
                 val streamAuths = signConcordStreamAuths(relayUrl, authTemplate)
+
+                val onlySignerTraffic = isOnlySignerTraffic(client.activeRequests(relayUrl), client.activeOutboxEvents(relayUrl))
+                val signerAuths = signSignerKeyAuths(relayUrl, authTemplate, onlySignerTraffic)
 
                 // Reconstruct *why* this relay wants auth from what the shared client is doing with
                 // it. Built lazily so accounts that fail the first-party gate below don't pay for it.
@@ -97,6 +129,10 @@ class AuthCoordinator(
                     val account = screen.account
                     if (!account.signer.isWriteable()) return@forEachAccount
 
+                    // The account's signature would come through this very relay: it must not be waited
+                    // for here, and the client key above already opens the relay to it.
+                    val signsThroughHere = relayUrl in account.remoteSignerRelays()
+
                     // Not a gate any more, an input. Failing it only rules out the *automatic* grants
                     // (see RelayAuthResolver): a relay this account has no first-party reason to be on
                     // is never silently authenticated, but a challenge we can explain still becomes a
@@ -109,8 +145,12 @@ class AuthCoordinator(
                     // category instead of narrowing it. RelayAuthResolver.customAllows has the detail.
                     val firstParty = isFirstParty(account, relayUrl)
 
+                    // Only NIP-46 messages go here, and they are not the account's: the device's key
+                    // towards the signer (or the signer's transport key) is who the relay is asking.
+                    if (onlySignerTraffic && !firstParty && (signsThroughHere || account.nip46Signer.transportKeyOn(relayUrl) != null)) return@forEachAccount
+
                     val approve =
-                        when (account.relayAuthLedger.decide(context, firstParty)) {
+                        when (if (runPolicy == RelayAuthPolicy.ALWAYS) RelayAuthVerdict.ALLOW else account.relayAuthLedger.decide(context, firstParty)) {
                             RelayAuthVerdict.ALLOW -> {
                                 true
                             }
@@ -136,7 +176,7 @@ class AuthCoordinator(
                                     // unauthenticated on every Concord relay: it could not read its own
                                     // gift wraps there (Direct Invites, DMs). Ask it in the background
                                     // instead; an approval re-authenticates with the stored challenge.
-                                    streamAuths.isNotEmpty() -> {
+                                    streamAuths.isNotEmpty() || signsThroughHere -> {
                                         askInBackground(account, relayUrl, context)
                                         false
                                     }
@@ -157,17 +197,59 @@ class AuthCoordinator(
                     if (approve) {
                         // Remember why we granted this relay so the settings screen can explain it.
                         account.relayAuthLedger.recordGrant(context)
+                        val template = buzzAugmented(authTemplate, account, relayUrl)
+                        if (signsThroughHere) {
+                            backgroundAuths.signed(account.pubKey, relayUrl, template) { account.signer.sign(template) }?.let(signed::add)
+                            return@forEachAccount
+                        }
                         try {
-                            signed.add(account.signer.sign(buzzAugmented(authTemplate, account, relayUrl)))
+                            signed.add(account.signer.sign(template))
                         } catch (e: Exception) {
                             Log.e("AuthCoordinator", "Failed trying to authenticate a writeable account", e)
                         }
                     }
                 }
 
-                signed + streamAuths
+                signerAuths + signed + streamAuths
             },
         )
+
+    /** Lets a remote-signer login on the shared client in, also on a relay that sent its challenge before it. */
+    override fun open(
+        relays: () -> Set<NormalizedRelayUrl>,
+        clientKey: NostrSignerInternal,
+    ): AutoCloseable {
+        val login = LoginKey(relays, clientKey)
+        loginKeys.update { it + login }
+        relays().forEach(receiver::reauthenticate)
+        return AutoCloseable { loginKeys.update { it - login } }
+    }
+
+    /**
+     * The AUTHs of this device's own NIP-46 keys on [relayUrl], signed locally: the client keys towards
+     * remote signers reached there and, on a relay that serves nothing else, the transport key of an
+     * account that is a signer for other apps. That key is kept off a relay the account itself uses:
+     * on one connection the two would name each other.
+     */
+    private suspend fun signSignerKeyAuths(
+        relayUrl: NormalizedRelayUrl,
+        template: EventTemplate<RelayAuthEvent>,
+        onlySignerTraffic: Boolean,
+    ): List<RelayAuthEvent> {
+        val keys =
+            buildList {
+                loginKeys.value.forEach { if (relayUrl in it.relays()) add(it.key) }
+                authWithAccounts.distinct().forEach { account ->
+                    if (relayUrl in account.remoteSignerRelays()) account.remoteSigner()?.let { add(it.signer) }
+                    if (onlySignerTraffic && !isFirstParty(account, relayUrl)) account.nip46Signer.transportKeyOn(relayUrl)?.let { add(it) }
+                }
+            }
+        return keys.distinctBy { it.pubKey }.map { signInWith(it, template) }
+    }
+
+    private fun Account.remoteSigner(): NostrSignerRemote? = signer.innermostSigner() as? NostrSignerRemote
+
+    private fun Account.remoteSignerRelays(): Set<NormalizedRelayUrl> = remoteSigner()?.relays ?: emptySet()
 
     private suspend fun prompt(
         account: Account,

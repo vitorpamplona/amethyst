@@ -58,7 +58,7 @@ internal object JoinedListSupport {
 
     /**
      * The account with the newest version of its [list] applied: asked of [relays] and the outbox.
-     * Fails with `no_relays` when none answers (see [ActionSupport.newestOwn]).
+     * Fails with `fetch_failed` when none answers (see [ActionSupport.newestOwn]).
      */
     suspend fun refresh(
         ctx: Context,

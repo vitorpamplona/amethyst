@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.actions.ClassifiedTemplates
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.isInCatalog
@@ -44,14 +45,16 @@ object ClassifiedCommand {
         """
         |Classified listings (NIP-99 kind:30402):
         |  classified publish --title T --price N      put something up for sale
-        |        [DESCRIPTION|-] [--currency C]          (price in sats unless --currency; --frequency
-        |        [--frequency month|week|…]              for a recurring one)
+        |        [DESCRIPTION|-|--file PATH]             (price in sats unless --currency; --frequency
+        |        [--currency C]                          for a recurring one)
+        |        [--frequency month|week|…]
         |        [--summary S] [--stock N]               --condition: $CONDITIONS
         |        [--location L] [--condition C]
         |        [--category C] [--image URL,URL]
         |        [--geohash HASH] [--cw REASON]
         |        [--expire WHEN] [--zapraiser SATS]
-        |        [--zap-split USER[:W],…] [--relay URL]
+        |        [--zap-split USER[:W],…] [--tag NAME=VALUE]…
+        |        [--created-at WHEN] [--relay URL]
         |  classified edit LISTING [--title …]         change a listing of yours: any of publish's flags up
         |        [--description TEXT|-]                  to --image. What you leave out is kept; "" clears
         |  classified status LISTING active|sold       mark a listing sold, or for sale again
@@ -89,7 +92,7 @@ object ClassifiedCommand {
             require(raw.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 } != null) { "--price expects a number, got '$raw'" }
         }
 
-    private fun images(args: Args): List<ProductImageMeta>? = args.commaListOrNull("image")?.map { ProductImageMeta(url = it) }
+    private fun images(args: Args): List<ProductImageMeta>? = args.urlListFlag("image").takeIf { args.given("image") }?.map { ProductImageMeta(url = it) }
 
     /** The app's marketplace screens skip a listing without the fields it needs, so say so. */
     private fun warnWhenHidden(event: Event) {
@@ -120,16 +123,16 @@ object ClassifiedCommand {
         val frequency = args.flag("frequency")?.trim()?.ifEmpty { null }
         val summary = args.flag("summary")
         val stock = args.wholeNumber("stock")
-        val description = ActionSupport.text(args, 0).orEmpty()
+        val text = TextArg.at(args, 0)
         val condition = condition(args)
         val location = args.flag("location")
         val category = args.flag("category")
         val images = images(args).orEmpty()
-        val flags = NotePostFlags.parse(args, allowPoll = false)
-        require(args.flag("subject") == null && args.flag("pow") == null) { "a listing takes no --subject and no --pow" }
+        val flags = NotePostFlags.parse(args, allowPoll = false, forNote = false, delivered = false)
+        require(flags.pow == null) { "a listing takes no --pow" }
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
+        val description = text.orNull().orEmpty()
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val notes = OneShotNoteCache(NoteSupport.access(ctx))
@@ -158,7 +161,7 @@ object ClassifiedCommand {
                         stock = stock,
                     ),
                 )
-            ActionSupport.broadcastLikeTheApp(ctx, template, relays, ::outcome, notes)
+            ActionSupport.broadcastLikeTheApp(ctx, flags.finish(template), relays, ::outcome, notes)
         }
     }
 
@@ -184,7 +187,7 @@ object ClassifiedCommand {
         val price = price(args)
         val currency = args.flag("currency")?.trim()?.uppercase()
         val frequency = args.flag("frequency")?.trim()
-        val description = args.flag("description")?.let { if (it == "-") System.`in`.readBytes().decodeToString() else it }
+        val descriptionArg = args.flag("description")
         val changes =
             ClassifiedTemplates.Changes(
                 title = title,
@@ -197,8 +200,8 @@ object ClassifiedCommand {
             )
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
-        require(changes != ClassifiedTemplates.Changes() || price != null || currency != null || frequency != null || description != null) { "classified edit needs something to change" }
+        require(changes != ClassifiedTemplates.Changes() || price != null || currency != null || frequency != null || descriptionArg != null) { "classified edit needs something to change" }
+        val description = if (descriptionArg == "-") Stdin.readText().trimEnd() else descriptionArg
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val (listing, code) = own(ctx, args, ref)
@@ -231,7 +234,6 @@ object ClassifiedCommand {
             }
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val (listing, code) = own(ctx, args, ref)
@@ -265,7 +267,6 @@ object ClassifiedCommand {
         val ref = args.positional(0, "listing")
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val listing = AuthoredEvents.find(ctx, args, ref, ClassifiedsEvent.KIND) as? ClassifiedsEvent ?: return@use Output.error("not_found", "no listing $ref")

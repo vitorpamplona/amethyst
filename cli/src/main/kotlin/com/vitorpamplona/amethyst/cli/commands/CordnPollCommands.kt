@@ -58,11 +58,10 @@ internal object CordnPollCommands {
     ): Int {
         val args = Args(tail)
         val question = args.requireFlag("question")
-        val options = CordnMessageCommands.commaList(args.flag("options"))
+        val options = args.listFlag("options")
         val multiple = args.bool("multiple")
-        val endsAt = args.flag("ends")?.let { NotePostFlags.parseWhen(it, "--ends") }
+        val endsAt = args.futureFlag("ends")
         args.rejectUnknown("coordinator", "relay", "gid")
-        args.rejectExtraPositionals(0)
         if (endsAt != null && endsAt <= TimeUtils.now()) return Output.error("bad_args", "--ends is in the past")
 
         val type = if (multiple) CordnPolls.Type.MULTIPLE else CordnPolls.Type.SINGLE
@@ -92,7 +91,6 @@ internal object CordnPollCommands {
         val args = Args(tail)
         val id = args.requireFlag("id")
         args.rejectUnknown("coordinator", "relay", "gid")
-        args.rejectExtraPositionals(0)
 
         return CordnRun.withSession(dataDir, args) { _, scope ->
             val gid = CordnRun.gid(args, scope)
@@ -112,9 +110,8 @@ internal object CordnPollCommands {
     ): Int {
         val args = Args(tail)
         val id = args.requireFlag("id")
-        val options = CordnMessageCommands.commaList(args.requireFlag("option")).distinct()
+        val options = args.listFlag("option").distinct()
         args.rejectUnknown("coordinator", "relay", "gid")
-        args.rejectExtraPositionals(0)
         if (options.isEmpty()) return Output.error("bad_args", "--option needs an option id")
 
         return CordnRun.withSession(dataDir, args) { _, scope ->
@@ -144,7 +141,6 @@ internal object CordnPollCommands {
         val id = args.requireFlag("id")
         val rawStatus = args.requireFlag("status")
         args.rejectUnknown("coordinator", "relay", "gid")
-        args.rejectExtraPositionals(0)
         val status =
             CordnCalendar.RsvpStatus.of(rawStatus)
                 ?: return Output.error("bad_args", "--status takes ${CordnCalendar.RsvpStatus.entries.joinToString(", ") { it.wire }}")
@@ -187,7 +183,6 @@ internal object CordnPollCommands {
     ): Int {
         val args = Args(tail)
         args.rejectUnknown("coordinator", "relay", "gid")
-        args.rejectExtraPositionals(0)
 
         return CordnRun.withSession(dataDir, args) { _, scope ->
             val gid = CordnRun.gid(args, scope)

@@ -26,7 +26,7 @@ import java.nio.channels.OverlappingFileLockException
 import java.nio.file.StandardOpenOption
 
 /**
- * Keeps a verb that edits a signer's clients (`bunker forget`, `signer logout`, …) from running
+ * Keeps a verb that edits a signer's clients (`signer logout`, …) from running
  * beside the signer itself, which holds them in memory: the edit would not reach it, and its next
  * write would undo it. Every running signer holds [file] shared, an edit takes it exclusive. The
  * kernel drops the lock when a process exits, so a crashed run leaves nothing held.

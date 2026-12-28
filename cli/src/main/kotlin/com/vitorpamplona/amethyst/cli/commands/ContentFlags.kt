@@ -32,28 +32,16 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 internal fun Args.wholeNumber(
     name: String,
     min: Long = 0,
-): Long? =
-    flag(name)?.let { raw ->
-        requireNotNull(raw.trim().toLongOrNull()?.takeIf { it >= min }) { "--$name expects a whole number of at least $min, got '$raw'" }
-    }
+): Long? = longFlagOrNull(name, min)
 
 /** [wholeNumber] for a field kept as an `Int`. */
 internal fun Args.wholeInt(
     name: String,
     min: Int = 0,
-): Int? =
-    flag(name)?.let { raw ->
-        requireNotNull(raw.trim().toIntOrNull()?.takeIf { it >= min }) { "--$name expects a whole number of at least $min, got '$raw'" }
-    }
+): Int? = intFlagOrNull(name, min)
 
 /** `--name N` as a decimal number that is not negative; null when absent. */
-internal fun Args.decimal(name: String): Double? =
-    flag(name)?.let { raw ->
-        requireNotNull(raw.trim().toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }) { "--$name expects a number, got '$raw'" }
-    }
-
-/** `--name A,B` split and trimmed; null when absent, empty for `--name ""`, which clears the field in an edit. */
-internal fun Args.commaListOrNull(name: String): List<String>? = flag(name)?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }
+internal fun Args.decimal(name: String): Double? = doubleFlagOrNull(name)?.also { require(it >= 0) { "--$name expects a number of at least 0, got '$it'" } }
 
 /** `--name` / `--no-name`: true, false, or null when neither was given. */
 internal fun Args.switch(name: String): Boolean? = either(name, "no-$name")
@@ -63,18 +51,10 @@ internal fun Args.either(
     yes: String,
     no: String,
 ): Boolean? {
-    val on = yes in booleans || yes in flags
-    val off = no in booleans || no in flags
-    bool(yes)
-    bool(no)
-    require(!(on && off)) { "--$yes and --$no exclude each other" }
-    return if (on) {
-        true
-    } else if (off) {
-        false
-    } else {
-        null
-    }
+    val on = if (given(yes)) bool(yes) else null
+    val off = if (given(no)) bool(no) else null
+    require(on == null || off == null) { "--$yes and --$no exclude each other" }
+    return on ?: off?.not()
 }
 
 /** What the `… list [USER]` verbs of the content groups share: one author's events, newest first. */
@@ -98,7 +78,6 @@ internal object AuthoredEvents {
         val limit = args.wholeInt("limit", 1) ?: DEFAULT_LIMIT
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return reader(dataDir, user).use { ctx ->
             ctx.prepare()
             val pubkey = user?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex

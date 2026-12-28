@@ -89,23 +89,15 @@ object CashuWalletCommands {
                 ),
         )
 
-    private fun Args.csv(key: String): List<String> =
-        flag(key)
-            ?.split(',')
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            .orEmpty()
-
     private suspend fun create(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val mints = (args.csv("mint") + args.csv("mints") + args.positional.toList()).distinct()
+        val mints = (args.urlListFlag("mint") + args.urlListFlag("mints") + args.positional).distinct()
         val privkey = args.flag("privkey")
         val explicitRelays = RawEventSupport.relayFlag(args).toList()
         args.rejectUnknown()
-        args.rejectRepeated()
         if (mints.isEmpty()) return Output.error("bad_args", "at least one --mint URL is required")
         mints.forEach(::requireMintUrl)
         requireKey(privkey)
@@ -150,7 +142,6 @@ object CashuWalletCommands {
         val args = Args(rest)
         val sync = args.bool("sync")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             if (sync) ctx.cashu.sync()
             val snap = ctx.cashuSnapshot()
@@ -194,7 +185,6 @@ object CashuWalletCommands {
     ): Int {
         val args = Args(rest)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             val wallet = ctx.cashuSnapshot().walletEvent ?: return Output.error("no_wallet", "no wallet to export a key from")
             val priv =
@@ -212,7 +202,6 @@ object CashuWalletCommands {
         val args = Args(rest)
         val yes = args.bool("yes")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         if (!yes) return Output.error("bad_args", "this deletes your Cashu wallet and its key from your relays; run `amy cashu wallet export-key` first, then pass --yes")
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -289,12 +278,10 @@ object CashuWalletCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val add = args.csv("add-mint")
-        val remove = args.csv("remove-mint")
+        val add = args.urlListFlag("add-mint")
+        val remove = args.listFlag("remove-mint")
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectRepeated()
-        args.rejectExtraPositionals(0)
         if (add.isEmpty() && remove.isEmpty() && relays.isEmpty()) return Output.error("bad_args", "nothing to change; pass --add-mint, --remove-mint or --relay")
         add.forEach(::requireMintUrl)
         Context.open(dataDir).use { ctx ->
@@ -338,7 +325,6 @@ object CashuWalletCommands {
     ): Int {
         val args = Args(rest)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val now = current(ctx)
@@ -360,8 +346,6 @@ object CashuWalletCommands {
         val args = Args(rest)
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectRepeated()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val now = current(ctx)
@@ -392,8 +376,6 @@ object CashuWalletCommands {
         val privkey = args.flag("privkey")
         val yes = args.bool("yes")
         args.rejectUnknown()
-        args.rejectRepeated()
-        args.rejectExtraPositionals(0)
         requireKey(privkey)
         if (!yes) return Output.error("bad_args", "nutzaps still locked to the old key are lost, and ecash only it can restore; run `amy cashu wallet export-key` first, then pass --yes")
         Context.open(dataDir).use { ctx ->

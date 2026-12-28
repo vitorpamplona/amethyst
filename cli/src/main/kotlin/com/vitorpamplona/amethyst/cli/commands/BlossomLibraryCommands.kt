@@ -59,9 +59,13 @@ internal object BlossomLibraryCommands {
         val targets: List<String>,
     )
 
-    private suspend fun scan(ctx: Context): BlossomBlobScan {
+    /** A scan of [servers], the only ones its token is good for. */
+    private suspend fun scan(
+        ctx: Context,
+        servers: List<String>,
+    ): BlossomBlobScan {
         // One token for every server: a remote signer is asked once.
-        val auth = BlossomAuth.createListAuth("List blobs", ctx.signer)
+        val auth = BlossomAuth.createListAuth("List blobs", ctx.signer, servers = servers)
         return BlossomBlobScan(ctx.identity.pubKeyHex, { auth }) { ctx.blossom }
     }
 
@@ -80,11 +84,10 @@ internal object BlossomLibraryCommands {
         val args = Args(rest)
         val onlyMissing = args.bool("missing")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val servers = myServers(ctx) ?: return 1
-            val scan = scan(ctx)
+            val scan = scan(ctx, servers)
             val listings = scan.list(servers)
             if (listings.all { it.blobs == null }) return unlistable(listings)
             val rows = scan.matrix(servers, listings)
@@ -120,11 +123,10 @@ internal object BlossomLibraryCommands {
         val dryRun = args.bool("dry-run")
         val limit = limit(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val servers = myServers(ctx) ?: return 1
-            val scan = scan(ctx)
+            val scan = scan(ctx, servers)
             val listings = scan.list(servers)
             if (listings.all { it.blobs == null }) return unlistable(listings)
             val copies =
@@ -142,23 +144,22 @@ internal object BlossomLibraryCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val from = StaticSiteFetch.commaList(args.requireFlag("from")).map(BlossomServerListEdits::normalize).distinct()
+        val from = args.urlListFlag("from").map(BlossomServerListEdits::normalize).distinct()
         val dryRun = args.bool("dry-run")
         val limit = limit(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         require(from.isNotEmpty()) { "--from needs a server URL" }
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val servers = myServers(ctx) ?: return 1
             val listings = mutableListOf<BlossomBlobScan.Listing>()
-            val candidates = scan(ctx).importCandidates(from, servers) { synchronized(listings) { listings.add(it) } }
+            val candidates = scan(ctx, from + servers).importCandidates(from, servers) { synchronized(listings) { listings.add(it) } }
             if (listings.all { it.blobs == null }) return unlistable(listings)
             return copy(ctx, candidates.map { Copy(it.hash, it.sourceUrl, it.size, it.type, it.missingTargets) }, dryRun, limit, mapOf("from" to listings.map(::listing)))
         }
     }
 
-    private fun limit(args: Args): Int = args.intFlag("limit", Int.MAX_VALUE).also { require(it > 0) { "--limit must be at least 1" } }
+    private fun limit(args: Args): Int = args.intFlag("limit", Int.MAX_VALUE, min = 1)
 
     private fun unlistable(listings: List<BlossomBlobScan.Listing>): Int =
         Output.error(

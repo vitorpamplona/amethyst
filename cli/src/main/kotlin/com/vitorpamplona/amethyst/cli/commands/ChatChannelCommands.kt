@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -76,11 +77,8 @@ internal object ChatChannelCommands {
         flag: String,
     ): List<NormalizedRelayUrl>? =
         args
-            .flag(flag)
-            ?.split(',')
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            ?.map { RelayUrlNormalizer.normalizeOrNull(it) ?: throw IllegalArgumentException("--$flag: invalid relay url: $it") }
+            .listFlagOrNull(flag)
+            ?.map { RelayUrlNormalizer.normalizeOrNull(it) ?: throw BadArgs("--$flag: invalid relay url: $it") }
             ?.distinct()
 
     suspend fun create(
@@ -96,7 +94,6 @@ internal object ChatChannelCommands {
         val noJoin = args.bool("no-join")
         val extra = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -144,7 +141,6 @@ internal object ChatChannelCommands {
         val extra = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -184,7 +180,6 @@ internal object ChatChannelCommands {
         val extra = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
@@ -234,7 +229,6 @@ internal object ChatChannelCommands {
         val extra = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -278,7 +272,6 @@ internal object ChatChannelCommands {
         val timeoutMs = args.timeoutMs(8)
         val extra = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val fresh = JoinedListSupport.refreshForReading(ctx, listOf(CHANNELS, ROOMS), extra, timeoutMs)
@@ -320,7 +313,6 @@ internal object ChatChannelCommands {
         val ref = channelRef(args, "chat ${if (mute) "mute" else "unmute"} CHANNEL [--timeout S]") ?: return 2
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -385,7 +377,6 @@ internal object ChatChannelCommands {
         val extra = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val channel = open(ctx, ref, extra, timeoutMs) ?: return notFound(ref)
@@ -407,7 +398,6 @@ internal object ChatChannelCommands {
         val args = Args(rest)
         val request = BrowseRequest.parse(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val relays = RawEventSupport.queryTargets(ctx, args)
@@ -475,7 +465,7 @@ internal object ChatChannelCommands {
                 val hashtag = args.flag("hashtag")?.trim()?.removePrefix("#")
                 require(hashtag == null || hashtag.isNotEmpty()) { "--hashtag needs a tag" }
                 require(!following || hashtag == null) { "pass at most one of --following and --hashtag" }
-                val limit = args.intFlag("limit", 50)
+                val limit = args.intFlag("limit", 50, min = 0)
                 require(limit > 0) { "--limit must be positive" }
                 RawEventSupport.relayFlag(args)
                 return BrowseRequest(following, hashtag, limit, args.timeoutMs(8))

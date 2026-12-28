@@ -31,19 +31,17 @@ import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposalHost
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposalResult
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposalTarget
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposals
-import com.vitorpamplona.amethyst.commons.nip34Git.state.GitSignedState
-import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
-import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip34Git.git.GitPerson
 import com.vitorpamplona.quartz.nip34Git.git.OkHttpGitTransport
+import com.vitorpamplona.quartz.nip34Git.merge.GraspTarget
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
+import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -53,13 +51,17 @@ import kotlin.coroutines.cancellation.CancellationException
  * servers, and the event is published once they hold them, naming only those that do.
  */
 object GitProposeCommands {
-    private const val RELAY_IDLE_MS = 1_500L
-
-    /** amy's [GitProposalHost]: its signer, its profile's name, and its publish. */
+    /**
+     * amy's [GitProposalHost]: its signer, its profile's name, and its publish. [only] (`--relay`)
+     * replaces the repository's other relays and the outbox, but never the relays of the GRASP
+     * servers that took the commits: a server drops them when their event doesn't reach it.
+     */
     private class AmyHost(
         private val ctx: Context,
         private val name: String?,
         private val nip05: String?,
+        private val servers: List<GraspTarget>,
+        private val only: Set<NormalizedRelayUrl>,
     ) : GitProposalHost {
         override val signer: NostrSigner get() = ctx.signer
 
@@ -69,33 +71,53 @@ object GitProposeCommands {
             event: Event,
             repositoryRelays: Set<NormalizedRelayUrl>,
             private: Boolean,
-        ): Map<NormalizedRelayUrl, PublishResult> = ctx.publish(event, if (private) repositoryRelays else repositoryRelays + ctx.outboxRelays())
+        ): Map<NormalizedRelayUrl, PublishResult> =
+            ctx.publish(
+                event,
+                when {
+                    only.isNotEmpty() -> only + holding(event)
+                    private -> repositoryRelays
+                    else -> repositoryRelays + ctx.outboxRelays()
+                },
+            )
+
+        /** The relays of the GRASP servers [event] names, which hold its commits. */
+        private fun holding(event: Event): List<NormalizedRelayUrl> {
+            val named =
+                when (event) {
+                    is GitPullRequestEvent -> event.cloneUrls()
+                    is GitPullRequestUpdateEvent -> event.cloneUrls()
+                    else -> emptyList()
+                }
+            return servers.filter { it.cloneUrl in named }.map { it.relay }
+        }
     }
 
-    /** The repository at [address] as a proposal target: its confirmed announcements, signed state and GRASP servers. */
+    /** The repository at [locator] as a proposal target: its confirmed announcements, signed state and GRASP servers. */
     internal suspend fun targetOf(
         ctx: Context,
-        address: Address,
+        locator: RepoLocator,
         args: Args,
-        hints: Collection<NormalizedRelayUrl> = emptyList(),
-    ): Pair<GitProposalTarget, GitProposals>? {
-        val repo = GitSupport.loadRepository(ctx, address, args, RELAY_IDLE_MS, hints = hints) ?: return null
-        val lead = repo.lead ?: return null
+    ): Pair<GitProposalTarget, GitProposals> {
+        val repo = GitSupport.load(ctx, locator, args, withStates = true)
+        val lead = repo.requireLead(locator.address.toValue())
         val target =
             GitProposalTarget(
-                address,
+                repo.address,
                 lead,
-                repo.relays.firstOrNull(),
-                repo.membership.confirmedAnnouncements,
-                GitSignedState.latest(repo.states),
-                GitMergeTargets.of(repo.membership.confirmedAnnouncements),
+                lead.relaysNorm().firstOrNull() ?: repo.relays.firstOrNull(),
+                repo.confirmed,
+                repo.state.signed,
+                GitMergeTargets.of(repo.confirmed),
             )
-        val me =
-            ctx.store
-                .query<MetadataEvent>(Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(ctx.identity.pubKeyHex), limit = 1))
-                .firstOrNull()
+        val me = ctx.identity.pubKeyHex
+        val nip05 =
+            GitItems
+                .metadataOf(ctx, me)
                 ?.contactMetaData()
-        val host = AmyHost(ctx, me?.let { it.displayName ?: it.name }?.takeIf { it.isNotBlank() }, me?.nip05?.takeIf { it.isNotBlank() })
+                ?.nip05
+                ?.takeIf { it.isNotBlank() }
+        val host = AmyHost(ctx, GitItems.nameOf(ctx, me), nip05, target.targets.grasp, RawEventSupport.relayFlag(args))
         val proposals = GitProposals(host, OkHttpGitTransport { ctx.okhttp }, EventCache(), repo.authority, repo.httpAuth(ctx))
         return target to proposals
     }
@@ -135,19 +157,18 @@ object GitProposeCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val repository = GitSupport.requireRepository(args)
-        val address = repository.address
+        val repoArg = GitRepoArg.of(args, rest = 1, strict = true)
         val source = args.flag("source") ?: return Output.error("bad_args", "--source <clone url of the branch>")
         val branch = args.flag("branch") ?: return Output.error("bad_args", "--branch <name> to propose")
         val into = args.flag("into")
         val subject = args.flag("subject") ?: branch
-        val labels = GitSupport.csv(args, "label")
-        val description = args.positionalOrNull(1) ?: ""
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(2)
+        val labels = args.listFlag("label")
+        val text = TextArg.of(repoArg.textOrNull(0), args.flag("file"), "file")
+        RawEventSupport.rejectUnknown(args)
+        val description = text.orNull().orEmpty()
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val (target, proposals) = targetOf(ctx, address, args, repository.relays) ?: return@use Output.error("not_found", "no announcement for ${address.toValue()}")
+            val (target, proposals) = targetOf(ctx, repoArg.resolve(ctx), args)
             val branches = runCatching { proposals.branches(source) }.getOrElse { return@use Output.error("push_failed", "cannot read $source: ${it.message}") }
             val tip = branches.firstOrNull { it.first == branch }?.second ?: return@use Output.error("not_found", "$source has no branch $branch")
             emit(proposing { proposals.openPullRequest(target, listOf(source), tip, subject, description, labels, branchName = branch, targetBranch = into) }, mapOf("tip" to tip))
@@ -160,20 +181,19 @@ object GitProposeCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = GitSupport.requireEventRef(args, 0, "pull-request id")
+        val ref = GitItemRef.of(args, args.positional(0, "pull-request-id"))
         val source = args.flag("source") ?: return Output.error("bad_args", "--source <clone url of the branch>")
         val branchFlag = args.flag("branch")
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(1)
+        RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val pr = GitSupport.fetchEvent(ctx, ref, args) as? GitPullRequestEvent ?: return@use Output.error("not_found", "no pull request (kind 1618) for ${ref.input}")
-            val address = pr.repositoryAddress() ?: return@use Output.error("bad_args", "${ref.input} names no repository")
-            val (target, proposals) = targetOf(ctx, address, args, ref.relays) ?: return@use Output.error("not_found", "no announcement for ${address.toValue()}")
+            val pr = ref.fetch(ctx, args) as? GitPullRequestEvent ?: return@use Output.error("not_found", "no pull request (kind 1618) for ${ref.text}")
+            val locator = GitSupport.locatorOf(ctx, pr, args, ref.hints) ?: return@use Output.error("bad_args", "${ref.text} names no repository")
+            val (target, proposals) = targetOf(ctx, locator, args)
             val branch = branchFlag ?: pr.branchName() ?: return@use Output.error("bad_args", "--branch: the PR names none")
             val branches = runCatching { proposals.branches(source) }.getOrElse { return@use Output.error("push_failed", "cannot read $source: ${it.message}") }
             val tip = branches.firstOrNull { it.first == branch }?.second ?: return@use Output.error("not_found", "$source has no branch $branch")
-            emit(proposing { proposals.updatePullRequest(EventHintBundle(pr), target, listOf(source), tip) }, mapOf("tip" to tip))
+            emit(proposing { proposals.updatePullRequest(EventHintBundle(pr), target, listOf(source), tip) }, mapOf("pull_request" to pr.id, "tip" to tip))
         }
     }
 
@@ -186,8 +206,7 @@ object GitProposeCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest, booleanFlags = setOf("delete"))
-        val repository = GitSupport.requireRepository(args)
-        val address = repository.address
+        val repoArg = GitRepoArg.of(args)
         val path = args.flag("path")?.split('/')?.filter { it.isNotEmpty() } ?: return Output.error("bad_args", "--path <file in the repository>")
         if (!GitProposals.isSafePath(path)) return Output.error("bad_args", "--path must name a file in the repository, not .git or ..")
         val file = args.flag("file")?.let { File(it) }
@@ -197,18 +216,17 @@ object GitProposeCommands {
         if (listOf(file != null, text != null, delete).count { it } != 1) return Output.error("bad_args", "git edit takes one of --file <local file>, --text <content> or --delete")
         val bytes = if (delete) null else file?.readBytes() ?: text?.encodeToByteArray()
         val subject = args.flag("subject")
-        val description = args.flag("description")
+        val description = args.flag("description").orEmpty()
         val message = args.flag("message") ?: return Output.error("bad_args", "--message <commit message>")
         val branchFlag = args.flag("branch")
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(1)
+        RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val (target, proposals) = targetOf(ctx, address, args, repository.relays) ?: return@use Output.error("not_found", "no announcement for ${address.toValue()}")
+            val (target, proposals) = targetOf(ctx, repoArg.resolve(ctx), args)
             val branch = branchFlag ?: target.defaultBranch ?: return@use Output.error("bad_args", "--branch: the repository signs no default branch")
             val parent = target.signedState?.commitFor(branch) ?: return@use Output.error("not_found", "the maintainers sign no tip for $branch")
             val clones = target.targets.grasp.map { it.cloneUrl } + target.targets.others
-            emit(proposing { proposals.proposeEdit(target, clones, branch, parent, mapOf(path to bytes), message, description.orEmpty(), subject) }, mapOf("parent" to parent))
+            emit(proposing { proposals.proposeEdit(target, clones, branch, parent, mapOf(path to bytes), message, description, subject) }, mapOf("parent" to parent))
         }
     }
 }

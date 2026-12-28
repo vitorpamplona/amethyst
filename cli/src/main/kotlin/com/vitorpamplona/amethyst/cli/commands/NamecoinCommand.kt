@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.AmyNamecoin
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.LocalOnly
@@ -165,7 +166,6 @@ object NamecoinCommand {
                 else -> throw IllegalArgumentException("namecoin settings [show|set SETTING VALUE|reset]")
             }
         args.rejectUnknown()
-        args.rejectExtraPositionals(if (verb == "set") 3 else 1)
         return withNamecoin(dataDir) { namecoin ->
             namecoin.settings.loaded()
             edit?.invoke(namecoin.settings)
@@ -264,12 +264,9 @@ object NamecoinCommand {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val serverFlag = args.flag("server")
-        val asked = parseServerFlag(serverFlag)
+        val asked = serverFlag(args)
         val name = args.flag("name")?.trim()
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
-        require(asked == null || asked.isNotEmpty()) { "--server: no valid host:port entries in '$serverFlag'" }
         require(name == null || name.startsWith("d/") || name.startsWith("id/")) { "--name takes a d/ or id/ name" }
 
         val servers = asked ?: withNamecoin(dataDir) { it.settings.loaded().toElectrumxServers() } ?: DEFAULT_ELECTRUMX_SERVERS
@@ -315,25 +312,10 @@ object NamecoinCommand {
             )
         }
 
-        val serverFlag = args.flag("server")
-        val servers = parseServerFlag(serverFlag)
-        if (servers != null && servers.isEmpty()) {
-            return Output.error("bad_args", "--server: no valid host:port entries in '$serverFlag'")
-        }
+        val servers = serverFlag(args)
 
-        val timeoutFlag = args.flag("timeout")
+        val timeoutSecs = args.longFlag("timeout", DEFAULT_TIMEOUT_SECS, min = 1)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
-        val timeoutSecs =
-            if (timeoutFlag != null) {
-                timeoutFlag.toLongOrNull()
-                    ?: return Output.error("bad_args", "--timeout must be an integer (was '$timeoutFlag')")
-            } else {
-                DEFAULT_TIMEOUT_SECS
-            }
-        if (timeoutSecs <= 0) {
-            return Output.error("bad_args", "--timeout must be positive (was $timeoutSecs)")
-        }
         val timeoutMs = timeoutSecs * 1000
 
         val outcome =
@@ -453,9 +435,6 @@ object NamecoinCommand {
         // additions don't silently break.
         val args = Args(rest)
         args.rejectUnknown()
-        if (args.positionalOrNull(0) != null) {
-            return Output.error("bad_args", "namecoin servers takes no arguments")
-        }
         Output.emit(
             mapOf(
                 "count" to DEFAULT_ELECTRUMX_SERVERS.size,
@@ -473,8 +452,8 @@ object NamecoinCommand {
     }
 
     /**
-     * Parse the `--server HOST:PORT[:tcp][,…]` flag — one or more comma-separated
-     * entries in the same `host:port[:tcp]` form the Android/Desktop Namecoin
+     * Parse the `--server HOST:PORT[:tcp][,…]` flag — one or more entries, repeated or
+     * comma-separated, in the same `host:port[:tcp]` form the Android/Desktop Namecoin
      * Settings accept (TLS by default; a trailing `:tcp` selects plaintext).
      *
      * Each entry is parsed by the shared [NamecoinSettings.parseServerString], so
@@ -483,17 +462,12 @@ object NamecoinCommand {
      * Namecoin ElectrumX servers use (a hand-rolled parser that left it `false`
      * would fail the TLS handshake against those servers).
      *
-     * Returns null when the flag is absent (caller falls back to the default server
-     * list). Returns an empty list when the flag is present but produced zero valid
-     * entries — the caller treats that as a hard `bad_args` rather than silently
-     * using defaults, so a fat-fingered `--server foo:bar` is impossible to overlook.
+     * Returns null when the flag is absent (the caller then uses the saved or default servers). An
+     * entry that is no server is `bad_args`, so a fat-fingered `--server foo:bar` is impossible to overlook.
      */
-    private fun parseServerFlag(raw: String?): List<ElectrumxServer>? {
-        if (raw == null) return null
-        return raw
-            .split(',')
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .mapNotNull { NamecoinSettings.parseServerString(it) }
-    }
+    private fun serverFlag(args: Args): List<ElectrumxServer>? =
+        args
+            .listFlagOrNull("server")
+            ?.ifEmpty { throw BadArgs("--server is empty") }
+            ?.map { NamecoinSettings.parseServerString(it) ?: throw BadArgs("--server: not a HOST:PORT[:tcp] server: $it") }
 }

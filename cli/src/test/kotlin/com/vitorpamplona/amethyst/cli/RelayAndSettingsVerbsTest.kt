@@ -33,6 +33,7 @@ class RelayAndSettingsVerbsTest {
             for (argv in listOf(
                 arrayOf("relay", "frobnicate"),
                 arrayOf("relay", "add"),
+                arrayOf("relay", "add", "wss://relay..example.com"),
                 arrayOf("relay", "add", "ws://127.0.0.1:1", "--forse"),
                 arrayOf("relay", "dm", "add"),
                 arrayOf("relay", "dm", "clear", "ws://127.0.0.1:1"),

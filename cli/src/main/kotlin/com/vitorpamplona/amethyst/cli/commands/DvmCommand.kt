@@ -124,7 +124,7 @@ object DvmCommand {
         val args = Args(rest, valueFlags = setOf("pay"))
         val dvmArg = args.positionalOrNull(0) ?: return Output.error("bad_args", "dvm request DVM [--relay URL] [--await] [--pay MAX_SATS]")
         val relays = RawEventSupport.relayFlag(args)
-        val maxSats = args.flag("pay")?.let { it.toLongOrNull()?.takeIf { sats -> sats > 0 } ?: return Output.error("bad_args", "--pay takes the most sats to spend, got '$it'") }
+        val maxSats = args.longFlagOrNull("pay", min = 1)
         val wallet = args.flag("wallet")
         val timeoutMs = args.timeoutMsOrNull()
         val await = args.bool("await") || maxSats != null
@@ -363,7 +363,7 @@ object DvmCommand {
                     limit = 500,
                 )
             val drained = ctx.drainResult(targets.relays.associateWith { listOf(announced) })
-            val errors = targets.refused + RelayError.ofDrain(drained)
+            val errors = targets.refused + relayErrorsOf(drained)
             if (!drained.anyRelayServed) return@use RelayError.noneServed(errors)
             val apps =
                 drained.events

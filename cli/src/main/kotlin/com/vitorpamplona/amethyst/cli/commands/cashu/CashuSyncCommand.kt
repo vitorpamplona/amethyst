@@ -57,7 +57,6 @@ object CashuSyncCommand {
         val args = Args(rest)
         val scrub = args.bool("scrub")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             val downloaded = ctx.cashu.sync().events
             val settled = ctx.cashu.settleCounters()

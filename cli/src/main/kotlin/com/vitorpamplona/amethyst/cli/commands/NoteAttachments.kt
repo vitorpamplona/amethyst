@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
@@ -70,25 +71,21 @@ class NoteAttachments private constructor(
     companion object {
         const val USAGE = "[--attach FILE|… [--alt TEXT|…] [--server URL] [--keep-metadata]]"
 
+        /** No `--attach`. */
+        val NONE = NoteAttachments(emptyList(), emptyList(), server = null, keepMetadata = false)
+
         val NOTHING = Uploaded(emptyList(), emptyList())
 
         fun parse(args: Args): NoteAttachments {
             val files =
                 args
-                    .flag("attach")
-                    ?.split('|')
-                    ?.map { it.trim() }
-                    ?.filter { it.isNotEmpty() }
-                    ?.map { File(it) }
-                    .orEmpty()
-            require("attach" !in args.booleans) { "--attach needs a file" }
-            files.firstOrNull { !it.isFile }?.let { throw IllegalArgumentException("--attach: no such file: $it") }
-            val alts =
-                args
-                    .flag("alt")
-                    ?.split('|')
-                    ?.map { it.trim() }
-                    .orEmpty()
+                    .flagAll("attach")
+                    .flatMap { it.split('|') }
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .map { File(it) }
+            files.firstOrNull { !it.isFile }?.let { throw BadArgs("--attach: no such file: $it") }
+            val alts = args.flagAll("alt").flatMap { it.split('|') }.map { it.trim() }
             val server = args.flag("server")
             val keepMetadata = args.bool("keep-metadata")
             require(files.isNotEmpty() || (alts.isEmpty() && server == null && !keepMetadata)) { "--alt, --server and --keep-metadata go with --attach" }

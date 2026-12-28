@@ -38,7 +38,7 @@ internal object RelayGroupAwaitCommands {
         route(
             "relaygroup await",
             tail,
-            "relaygroup await <message|member|metadata> RELAY GROUP_ID",
+            "relaygroup await <message|member|metadata> ADDRESS|RELAY GID",
             mapOf(
                 "message" to { rest -> message(dataDir, rest) },
                 "member" to { rest -> member(dataDir, rest) },
@@ -63,23 +63,24 @@ internal object RelayGroupAwaitCommands {
         }
     }
 
-    private fun timeout(args: Args): Long = args.longFlag("timeout", 30L).also { require(it > 0) { "--timeout must be positive" } }
+    private fun timeout(args: Args): Long = args.longFlag("timeout", 30L, min = 1)
 
     private suspend fun message(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val groupId = RelayGroupSupport.groupId(args, "relaygroup await message RELAY GROUP_ID [--match TEXT] [--timeout S]")
+        val group = GroupArg.read(args, "relaygroup await message ${GroupArg.USAGE} [--match TEXT] [--timeout S]")
         val match = args.flag("match")
         val timeoutSecs = timeout(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         // With --match a message already there counts, so a script that is a moment late still sees it.
         val since = if (match == null) TimeUtils.now() else 0L
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            RelayGroupSupport.isBuzz(ctx, groupId.relayUrl)
+            val target = RelayGroupSupport.target(ctx, group)
+            val groupId = target.groupId
+            RelayGroupSupport.isBuzz(target)
             val notes = OneShotNoteCache(NoteSupport.access(ctx), READ_MS)
             val channel = notes.cache.getOrCreateRelayGroupChannel(groupId)
             poll(timeoutSecs, if (match == null) "no new message in ${groupId.id}" else "no message matching '$match' in ${groupId.id}") {
@@ -88,7 +89,7 @@ internal object RelayGroupAwaitCommands {
                     ChatSupport.messages(channel, WINDOW).lastOrNull { note ->
                         (note.createdAt() ?: 0L) >= since && (match == null || note.event?.content?.contains(match) == true)
                     }
-                found?.let { mapOf("group_id" to groupId.id, "relay" to groupId.relayUrl.url) + ChatSupport.messageJson(it, ChatSupport.renderContext(ctx, listOf(it), READ_MS)) }
+                found?.let { target.fields() + ChatSupport.messageJson(it, ChatSupport.renderContext(ctx, listOf(it), READ_MS)) }
             }
         }
     }
@@ -98,28 +99,28 @@ internal object RelayGroupAwaitCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val groupId = RelayGroupSupport.groupId(args, "relaygroup await member RELAY GROUP_ID [USER] [--timeout S]")
-        val user = args.positionalOrNull(2)
+        val group = GroupArg.read(args, "relaygroup await member ${GroupArg.USAGE} [USER] [--timeout S]")
+        val user = args.positionalOrNull(group.next)
         val timeoutSecs = timeout(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(3)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
+            val target = RelayGroupSupport.target(ctx, group)
+            val groupId = target.groupId
             val pubkey = user?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
             poll(timeoutSecs, "$pubkey is not a member of ${groupId.id}") {
-                val state = RelayGroupSupport.state(ctx, groupId, READ_MS)
+                val state = RelayGroupSupport.state(ctx, target, READ_MS)
                 if (pubkey !in state.people) return@poll null
-                mapOf(
-                    "group_id" to groupId.id,
-                    "relay" to groupId.relayUrl.url,
-                    "pubkey" to pubkey,
-                    "membership" to if (state.admins.any { it.pubKey == pubkey }) "admin" else "member",
-                    "roles" to
-                        state.admins
-                            .firstOrNull { it.pubKey == pubkey }
-                            ?.roles
-                            .orEmpty(),
-                )
+                target.fields() +
+                    mapOf(
+                        "pubkey" to pubkey,
+                        "membership" to if (state.admins.any { it.pubKey == pubkey }) "admin" else "member",
+                        "roles" to
+                            state.admins
+                                .firstOrNull { it.pubKey == pubkey }
+                                ?.roles
+                                .orEmpty(),
+                    )
             }
         }
     }
@@ -129,17 +130,18 @@ internal object RelayGroupAwaitCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val groupId = RelayGroupSupport.groupId(args, "relaygroup await metadata RELAY GROUP_ID [--name N] [--timeout S]")
+        val group = GroupArg.read(args, "relaygroup await metadata ${GroupArg.USAGE} [--name N] [--timeout S]")
         val name = args.flag("name")
         val timeoutSecs = timeout(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
+            val target = RelayGroupSupport.target(ctx, group)
+            val groupId = target.groupId
             // Without --name anything that replaces what is there now counts, a first version included.
-            val before = if (name == null) RelayGroupSupport.state(ctx, groupId, READ_MS).metadata?.id else null
+            val before = if (name == null) RelayGroupSupport.state(ctx, target, READ_MS).metadata?.id else null
             poll(timeoutSecs, if (name == null) "the metadata of ${groupId.id} did not change" else "${groupId.id} is not named '$name'") {
-                val metadata = RelayGroupSupport.state(ctx, groupId, READ_MS).metadata ?: return@poll null
+                val metadata = RelayGroupSupport.state(ctx, target, READ_MS).metadata ?: return@poll null
                 val done = if (name != null) metadata.name() == name else metadata.id != before
                 if (!done) return@poll null
                 RelayGroupReadCommands.metadataFields(groupId.relayUrl, metadata) + mapOf("created_at" to metadata.createdAt)

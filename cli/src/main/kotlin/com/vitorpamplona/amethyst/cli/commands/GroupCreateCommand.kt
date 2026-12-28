@@ -46,15 +46,9 @@ object GroupCreateCommand {
         val description = args.flag("description", "")!!
         val legacy = args.bool("legacy")
         val imagePath = args.flag("image")
-        val server = args.flag("server")
+        val server = BlossomArgs.server(args)
         val withMedia = args.bool("media")
-        val invite =
-            args
-                .flag("invite")
-                ?.split(',')
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                .orEmpty()
+        val invite = args.listFlag("invite")
         // Disappearing messages (`marmot.group.message-retention.v1`, 0x8005).
         // Fixed at creation: promoting a component to required later needs its
         // state installed first, which is a second commit this command does not
@@ -81,7 +75,6 @@ object GroupCreateCommand {
                     ?: return Output.error("bad_args", "--ciphersuite must be one ciphersuite id, such as 0x0020")
             }
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         val image = imagePath?.let { File(it) }
         if (image != null && !image.isFile) return Output.error("bad_args", "no such file: $imagePath")
         if (image != null && server == null) return Output.error("bad_args", "--image needs --server URL: nobody could download the avatar otherwise")

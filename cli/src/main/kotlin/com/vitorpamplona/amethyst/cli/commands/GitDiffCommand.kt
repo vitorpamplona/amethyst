@@ -48,23 +48,21 @@ object GitDiffCommand {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = GitSupport.requireEventRef(args, 0, "pull request or patch id")
+        val ref = GitItemRef.of(args, args.positional(0, "pull request or patch id"))
         val stat = args.bool("stat")
         val nameOnly = args.bool("name-only")
-        val asked = args.flag("revision")?.let { requireNotNull(it.toIntOrNull()) { "--revision expects a number, got '$it'" } }
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(1)
-        require(asked == null || asked > 0) { "--revision counts from 1, the original" }
+        val asked = args.intFlagOrNull("revision", min = 1)
+        RawEventSupport.rejectUnknown(args)
         if (stat && nameOnly) return Output.error("bad_args", "--stat and --name-only don't go together")
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val target = GitSupport.fetchEvent(ctx, ref, args) ?: return Output.error("not_found", "no event found for ${ref.input}")
-            if (target !is GitPullRequestEvent && target !is GitPatchEvent) return Output.error("bad_args", "${ref.input} is not a pull request or patch")
-            val loaded = GitReadCommands.loadItem(ctx, target, args, ref.relays)
+            val target = ref.fetch(ctx, args)
+            if (target !is GitPullRequestEvent && target !is GitPatchEvent) return Output.error("bad_args", "${ref.text} is not a pull request or patch")
+            val loaded = GitReadCommands.loadItem(ctx, target, args, ref.hints)
             val revisions = 1 + if (target is GitPullRequestEvent) loaded.details.updates.size else loaded.details.seriesRevisions.size
             val revision = asked ?: revisions
-            if (revision !in 1..revisions) return Output.error("not_found", "${ref.input} has $revisions revision${if (revisions == 1) "" else "s"}, not $revision")
+            if (revision !in 1..revisions) return Output.error("not_found", "${ref.text} has $revisions revision${if (revisions == 1) "" else "s"}, not $revision")
             val head = mapOf("event_id" to target.id, "subject" to GitReadCommands.summary(loaded.details)["subject"], "revision" to revision, "revisions" to revisions)
 
             fun files(patch: ParsedPatch): List<Any?> =
@@ -86,7 +84,7 @@ object GitDiffCommand {
             val root: Event = if (revision == 1) target else loaded.details.seriesRevisions[revision - 2]
             // A series can be upgraded to a pull request: its diff is then the pull request's.
             if (root is GitPullRequestEvent) {
-                val pr = GitReadCommands.loadItem(ctx, root, args, ref.relays)
+                val pr = GitReadCommands.loadItem(ctx, root, args, ref.hints)
                 val tip = pr.details.currentCommit
                 val base = pr.details.mergeBase
                 return pullRequestDiff(ctx, pr, root, tip, base, pr.details.cloneUrls) { patch ->
@@ -95,7 +93,7 @@ object GitDiffCommand {
             }
             val first = root as GitPatchEvent
             val known = ctx.store.query<GitPatchEvent>(Filter(kinds = listOf(GitPatchEvent.KIND), authors = listOf(first.pubKey), tags = mapOf("e" to listOf(first.id))))
-            val series = GitMergeCommand.seriesOf(ctx, first, known, loaded.relays).map { it to UnifiedDiffParser.parse(it.content) }
+            val series = GitItems.seriesOf(ctx, first, known, loaded.relays).map { it to UnifiedDiffParser.parse(it.content) }
             Output.emit(
                 head + mapOf("revision_event_id" to first.id.takeIf { it != target.id }) + totals(series.map { it.second }) +
                     mapOf(
@@ -119,11 +117,17 @@ object GitDiffCommand {
         fields: (ParsedPatch) -> Map<String, Any?>,
     ): Int {
         if (tip.isNullOrBlank()) return Output.error("not_found", "the pull request names no commit")
-        val lead = loaded.home.lead
-        val clones = (cloneUrls + pullRequest.cloneUrls() + lead?.clones().orEmpty()).distinct()
+        val clones =
+            (
+                cloneUrls + pullRequest.cloneUrls() +
+                    loaded.repo
+                        ?.lead
+                        ?.clones()
+                        .orEmpty()
+            ).distinct()
         val patch =
             try {
-                GitPullRequestDiffs.compute(GitSupport.gitClient(ctx, listOfNotNull(lead)), clones, tip, base)
+                GitPullRequestDiffs.compute(GitSupport.gitClient(ctx, loaded.repo?.confirmed.orEmpty()), clones, tip, base)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -29,10 +29,9 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip38UserStatus.UserStatusEvent
 import com.vitorpamplona.quartz.nip40Expiration.expiration
 import com.vitorpamplona.quartz.nip40Expiration.isExpired
-import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
- * `amy user-status show [USER]`, `amy user-status set [TEXT] [--emoji E] [--type general|music] [--url URL] [--expiration UNIX]` and
+ * `amy user-status show [USER]`, `amy user-status set [TEXT] [--emoji E] [--type general|music] [--url URL] [--expiration WHEN]` and
  * `amy user-status clear [--type T]` — NIP-38 statuses through commons' [UserStatusAction] (the app's
  * status editor), sent to your outbox.
  */
@@ -42,7 +41,7 @@ object StatusCommands {
         |amy user-status — NIP-38 statuses (kind 30315)
         |
         |  user-status show [USER] [--type T]      someone's current statuses (yours without USER)
-        |  user-status set [TEXT] [--emoji E] [--type general|music] [--url URL] [--expiration UNIX|30m|12h|7d]
+        |  user-status set [TEXT] [--emoji E] [--type general|music] [--url URL] [--expiration WHEN]
         |  user-status clear [--type T]            blank it, and ask relays to delete the blank one
         |
         |--relay URL[,URL] overrides the relays.
@@ -60,7 +59,6 @@ object StatusCommands {
                 "show" to { rest -> show(dataDir, rest) },
                 "set" to { rest -> set(dataDir, rest) },
                 "clear" to { rest -> clear(dataDir, rest) },
-                "show" to { rest -> show(dataDir, rest) },
             ),
             help = USAGE,
         )
@@ -74,7 +72,6 @@ object StatusCommands {
         val type = args.flag("type")
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             if (user == null && ctx.anonymous) return@use Output.error("no_account", "user-status show USER")
@@ -133,11 +130,9 @@ object StatusCommands {
         val text = args.positionalOrNull(0)?.trim()?.ifBlank { null } ?: if (emoji != null) "" else return Output.error("bad_args", USAGE)
         val type = args.flag("type") ?: UserStatusEvent.GENERAL
         val url = args.flag("url")
-        val expiration = args.flag("expiration")?.let { NotePostFlags.parseWhen(it, "--expiration") }
-        require(expiration == null || expiration > TimeUtils.now()) { "--expiration is in the past" }
+        val expiration = args.futureFlag("expiration")
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val signed = UserStatusAction.create(text, ctx.signer, type, expiration, url, emoji)
@@ -153,7 +148,6 @@ object StatusCommands {
         val type = args.flag("type") ?: UserStatusEvent.GENERAL
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val current =

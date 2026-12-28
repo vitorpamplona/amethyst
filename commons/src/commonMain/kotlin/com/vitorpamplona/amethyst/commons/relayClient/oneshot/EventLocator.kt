@@ -32,6 +32,7 @@ import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
+import com.vitorpamplona.quartz.utils.TimeUtils
 
 /** A parsed `hex` / `note1` / `nevent1` / `naddr1` (optionally `nostr:`-prefixed) or `kind:pubkey:d` event reference. */
 class EventRef(
@@ -72,19 +73,18 @@ class EventRef(
             input: String,
             address: Address,
             hints: Set<NormalizedRelayUrl>,
-        ): EventRef =
-            EventRef(
-                input,
-                Filter(
-                    kinds = listOf(address.kind),
-                    authors = listOf(address.pubKeyHex),
-                    // A replaceable kind (0, 3, 10000-19999) has no `d` tag: its naddr carries an
-                    // empty one, and `#d: [""]` would match nothing. Same rule as FilterMissingAddressables.
-                    tags = if (address.kind < 25000 && address.dTag.isBlank()) null else mapOf("d" to listOf(address.dTag)),
-                    limit = 1,
-                ),
-                hints,
-                address.pubKeyHex,
+        ): EventRef = EventRef(input, filterOf(address), hints, address.pubKeyHex)
+
+        /**
+         * The event [address] names. A replaceable kind (0, 3, 10000-19999) has no `d` tag: its naddr
+         * carries an empty one, and `#d: [""]` would match nothing. Same rule as FilterMissingAddressables.
+         */
+        fun filterOf(address: Address): Filter =
+            Filter(
+                kinds = listOf(address.kind),
+                authors = listOf(address.pubKeyHex),
+                tags = if (address.kind < 25000 && address.dTag.isBlank()) null else mapOf("d" to listOf(address.dTag)),
+                limit = 1,
             )
     }
 }
@@ -125,8 +125,14 @@ object EventLocator {
             }
         }
 
-        val relays = only.ifEmpty { ref.hints + (ref.author?.let { authorOutboxRelays(access, it, timeoutMs) } ?: emptySet()) + access.bootstrapRelays() }
-        val received = access.fetch(relays, ref.filter, timeoutMs).filter { (_, event) -> ref.filter.match(event) }
+        val outbox = if (only.isEmpty()) ref.author?.let { authorOutbox(access, it, timeoutMs) } else null
+        val relays = only.ifEmpty { ref.hints + outbox?.relays.orEmpty() + access.bootstrapRelays() }
+        var received = access.fetch(relays, ref.filter, timeoutMs).filter { (_, event) -> ref.filter.match(event) }
+        if (received.isEmpty() && ref.author != null && outbox?.checkedNow == false) {
+            // The author may have moved since their list was stored: ask where they write now.
+            val moved = movedTo(access, ref.author, relays, timeoutMs)
+            received = access.fetch(moved, ref.filter, timeoutMs).filter { (_, event) -> ref.filter.match(event) }
+        }
         val live = access.withoutStoredDeletions(received.map { it.second }.distinctBy { it.id }).mapTo(HashSet()) { it.id }
         val matches = received.filter { it.second.id in live }
         val newest = matches.maxByOrNull { it.second.createdAt }?.second ?: return null
@@ -151,18 +157,108 @@ object EventLocator {
             ?.dialableWriteRelays()
             ?.toSet() ?: emptySet()
 
-    /** [author]'s NIP-65 write relays, fetching their kind:10002 from the bootstrap set on a store miss. */
+    /**
+     * Where [author] writes that was not [asked] yet, by their relay list as it is now: for a lookup
+     * that found nothing through a stored one. Empty where lists are kept current some other way.
+     */
+    suspend fun movedTo(
+        access: OneShotRelayAccess,
+        author: HexKey,
+        asked: Set<NormalizedRelayUrl>,
+        timeoutMs: Long,
+    ): Set<NormalizedRelayUrl> = if (access.relayListTrust == null) emptySet() else authorOutboxRelays(access, author, timeoutMs, refresh = true) - asked
+
+    /** [author]'s NIP-65 write relays: [authorOutbox] for a caller that only wants those. */
     suspend fun authorOutboxRelays(
         access: OneShotRelayAccess,
         author: HexKey,
         timeoutMs: Long,
-    ): Set<NormalizedRelayUrl> {
-        val list =
-            access.relayListOf(author) ?: run {
-                val filter = Filter(authors = listOf(author), kinds = listOf(AdvertisedRelayListEvent.KIND), limit = 1)
-                access.fetch(access.bootstrapRelays(), filter, timeoutMs)
-                access.relayListOf(author)
+        refresh: Boolean = false,
+        hints: Set<NormalizedRelayUrl> = emptySet(),
+    ): Set<NormalizedRelayUrl> = authorOutbox(access, author, timeoutMs, refresh, hints).relays
+
+    /**
+     * [author]'s NIP-65 write relays. The stored list answers while it is trusted
+     * ([OneShotRelayAccess.relayListTrust]); on a miss, once it is older than that, or with [refresh],
+     * the bootstrap and index relays, the ones the old list names and the [hints] that came with the
+     * author's name are asked. When none of them
+     * has a list, the stored one still counts.
+     */
+    suspend fun authorOutbox(
+        access: OneShotRelayAccess,
+        author: HexKey,
+        timeoutMs: Long,
+        refresh: Boolean = false,
+        hints: Set<NormalizedRelayUrl> = emptySet(),
+    ): AuthorOutbox = authorOutboxes(access, listOf(author), timeoutMs, refresh, hints).getValue(author)
+
+    /** [authorOutbox] of each of [authors], those that have to be looked up all in one request per relay. */
+    suspend fun authorOutboxes(
+        access: OneShotRelayAccess,
+        authors: Collection<HexKey>,
+        timeoutMs: Long,
+        refresh: Boolean = false,
+        hints: Set<NormalizedRelayUrl> = emptySet(),
+    ): Map<HexKey, AuthorOutbox> {
+        val known = LinkedHashMap<HexKey, AuthorOutbox>()
+        val toAsk = LinkedHashMap<HexKey, Set<NormalizedRelayUrl>>()
+        authors.distinct().forEach { author ->
+            val stored = access.relayListOf(author)
+            if (stored != null && !refresh && isTrusted(access, author)) {
+                known[author] = AuthorOutbox(stored.dialableOutbox(), checkedNow = false)
+            } else {
+                toAsk[author] = stored.dialableOutbox()
             }
-        return list?.dialableWriteRelays()?.toSet() ?: emptySet()
+        }
+        if (toAsk.isEmpty()) return known
+
+        val everywhere = hints + access.bootstrapRelays() + access.indexRelays()
+        val asked = HashMap<NormalizedRelayUrl, MutableList<HexKey>>()
+        toAsk.forEach { (author, oldOutbox) -> (everywhere + oldOutbox).forEach { asked.getOrPut(it) { mutableListOf() }.add(author) } }
+        val filters = asked.mapValues { (_, people) -> people.chunked(AUTHORS_PER_FILTER) { Filter(authors = it.toList(), kinds = listOf(AdvertisedRelayListEvent.KIND), limit = it.size) } }
+        val answered = if (filters.isEmpty()) emptySet() else access.fetch(filters, timeoutMs).mapTo(HashSet()) { it.second.pubKey }
+        toAsk.keys.forEach { known[it] = checked(access, it, answered = it in answered) }
+        return known
     }
+
+    /**
+     * [author]'s write relays right after relays were asked for their list, and [answered] with one or did
+     * not. Remembers that the stored list is current.
+     */
+    internal suspend fun checked(
+        access: OneShotRelayAccess,
+        author: HexKey,
+        answered: Boolean,
+    ): AuthorOutbox {
+        val current = access.relayListOf(author)
+        if (current != null) {
+            access.relayListTrust?.trust(author, TimeUtils.now() + if (answered) RELAY_LIST_TRUST_SECS else RELAY_LIST_RETRY_SECS)
+        }
+        return AuthorOutbox(current.dialableOutbox(), checkedNow = true)
+    }
+
+    private suspend fun isTrusted(
+        access: OneShotRelayAccess,
+        author: HexKey,
+    ): Boolean {
+        val trust = access.relayListTrust ?: return true
+        return (trust.trustedUntil(author) ?: 0) > TimeUtils.now()
+    }
+
+    private fun AdvertisedRelayListEvent?.dialableOutbox(): Set<NormalizedRelayUrl> = this?.dialableWriteRelays()?.toSet().orEmpty()
+
+    /** People change relays rarely, and a lookup that comes back empty asks again anyway. */
+    private const val RELAY_LIST_TRUST_SECS = 3 * 24 * 60 * 60L
+
+    /** After a check no relay answered with a list: offline, or the list is gone from all of them. */
+    private const val RELAY_LIST_RETRY_SECS = 60 * 60L
+
+    /** How many authors one filter names: relays cap them. */
+    private const val AUTHORS_PER_FILTER = 100
 }
+
+/** An author's write relays, and whether the network was asked for them in this very call. */
+class AuthorOutbox(
+    val relays: Set<NormalizedRelayUrl>,
+    val checkedNow: Boolean,
+)

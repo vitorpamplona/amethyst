@@ -77,11 +77,11 @@ of the protocol are covered; pick the one that matches who initiates.
 
 ```bash
 # Signer machine: host alice's key. Prints a bunker:// URI and blocks.
-amy --account alice bunker --relay wss://relay.nip46.com --secret s3cret
-#   → bunker://<alice-pubkey>?relay=wss://relay.nip46.com/&secret=s3cret
+amy --account alice bunker wss://relay.nip46.com
+#   → bunker://<bunker-key>?relay=wss%3A%2F%2Frelay.nip46.com%2F&secret=…
 
 # Client machine: log in through it (quote the URI — & is shell-special).
-amy --account remote login 'bunker://<alice-pubkey>?relay=wss://relay.nip46.com/&secret=s3cret'
+amy --account remote login 'bunker://<bunker-key>?relay=wss%3A%2F%2Frelay.nip46.com%2F&secret=…'
 
 # Every signing verb now round-trips to the signer:
 amy --account remote notes post "signed over NIP-46"   # authored by alice
@@ -102,7 +102,19 @@ amy --account alice bunker connect 'nostrconnect://…'
 gates exist — `--perms sign_event:1,nip44_encrypt,get_public_key` allows only
 the listed operations (everything else rejected), and `--interactive` prompts
 y/N on the signer's terminal for anything not pre-allowed (needs a TTY; it is
-the one deliberate exception to amy's no-prompts rule).
+the one deliberate exception to amy's no-prompts rule). They hold every client
+of the run, also one paired earlier without them.
+
+**Who may pair:** anyone with the address, as often as they like. `--one-time`
+gives each app an address of its own instead, `-k PUBKEY` lets a client key in
+without one, and for the bunker already running, from another terminal:
+
+```bash
+amy --account alice bunker clients              # who is paired
+amy --account alice bunker forget <client-key>  # unpair one
+amy --account alice bunker rotate               # new secret: the old address pairs nobody
+amy --account alice bunker connect 'nostrconnect://…'   # pair one more app with it
+```
 
 **Gotchas:** if the signer answers with an `auth_url` challenge, amy prints
 the URL to stderr and keeps waiting — open it in a browser to authorize. The

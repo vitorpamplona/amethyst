@@ -169,13 +169,16 @@ object MediaCommands {
         val args = Args(rest)
         val user = args.positionalOrNull(0)
         val kinds =
-            args.flag("type")?.let { type ->
-                StaticSiteFetch.commaList(type).flatMap { TYPES[it] ?: throw IllegalArgumentException("--type expects ${TYPES.keys.joinToString("|")}, got '$it'") }
+            args.flag("type")?.let { types ->
+                types
+                    .split(',')
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .flatMap { TYPES[it] ?: throw IllegalArgumentException("--type expects ${TYPES.keys.joinToString("|")}, got '$it'") }
             } ?: TYPES.values.flatten()
-        val limit = args.intFlag("limit", 50)
+        val limit = args.intFlag("limit", 50, min = 1)
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
 
         val open = if (user == null) Context.open(dataDir) else Context.openOrAnonymous(dataDir)
         open.use { ctx ->

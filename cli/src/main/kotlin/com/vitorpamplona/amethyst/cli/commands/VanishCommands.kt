@@ -159,12 +159,11 @@ object VanishCommands {
         val args = Args(rest)
         val timeoutMs = args.timeoutMs(8)
         val relays = RawEventSupport.relayFlag(args)
-        args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val id =
             args.positionalOrNull(0)?.let {
                 decodeEventIdAsHexOrNull(it) ?: return Output.error("bad_args", "not an event reference: $it")
             }
+        args.rejectUnknown()
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val requests = ownRequests(ctx, relays, timeoutMs)

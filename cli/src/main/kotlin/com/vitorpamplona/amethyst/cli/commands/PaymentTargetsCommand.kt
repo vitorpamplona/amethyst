@@ -87,7 +87,6 @@ object PaymentTargetsCommand {
         val timeoutMs = args.timeoutMs(8)
         val userArg = args.positionalOrNull(0)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val user = userArg?.let { ctx.requireUserHex(it) } ?: ctx.signer.pubKey
@@ -107,13 +106,14 @@ object PaymentTargetsCommand {
         val authority = args.positional(1, "authority")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         if (PaymentTargetsEdit.normalize(type, authority) == null) return Output.error("bad_args", "type and authority must not be blank")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val relays = RawEventSupport.requireOutbox(ctx) ?: return RawEventSupport.noRelays()
-            val existing = ActionSupport.newestOwn(ctx, Filter(kinds = listOf(PaymentTargetsEvent.KIND), limit = 1), timeoutMs = timeoutMs) as? PaymentTargetsEvent
+            val list = OwnLists.read<PaymentTargetsEvent>(ctx, PaymentTargetsEvent.KIND, timeoutMs, alsoAsk = ctx.bootstrapRelays())
+            if (list.unsafeToEdit) return list.refuse("list of payment targets")
+            val existing = list.latest
             val current = existing?.paymentTargets().orEmpty()
             val updated =
                 if (adding) {

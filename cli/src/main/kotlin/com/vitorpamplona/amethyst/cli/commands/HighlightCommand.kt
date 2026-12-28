@@ -56,7 +56,6 @@ object HighlightCommand {
         val url = args.flag("url")
         val article = args.flag("article")
         val event = args.flag("event")
-        require(listOf("url", "article", "event").none { it in args.booleans }) { USAGE }
         require(listOfNotNull(url, article, event).size <= 1) { "name the source once: --url, --event or --article" }
         return when {
             url != null -> mapOf("r" to listOf(url))
@@ -71,6 +70,7 @@ object HighlightCommand {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
+        if (args.help) return Output.help("amy $USAGE")
         val typed = args.positionalOrNull(0)?.trim()?.ifBlank { null }
         val urlArg = args.flag("url")
         val eventArg = args.flag("event")
@@ -95,7 +95,6 @@ object HighlightCommand {
         val pow = NotePostFlags.parsePow(args)
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         if (eventArg != null && ActionSupport.address(eventArg) != null) return Output.error("bad_args", "$eventArg is an addressable event: use --article")
 
         return Context.open(dataDir).use { ctx ->

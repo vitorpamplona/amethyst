@@ -84,16 +84,15 @@ object WikiCommand {
     ): Int {
         val args = Args(rest)
         val slug = args.positional(0, "slug")
-        val body = ActionSupport.text(args, 1)
+        val text = TextArg.at(args, 1)
         val title = args.flag("title")
         val summary = args.flag("summary")
         val image = args.flag("image")
         val forkArg = if (edit) null else args.flag("fork")
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
-        if (!edit && body == null) return Output.error("bad_args", "wiki publish SLUG --title T [BODY|-|--file PATH]")
         if (!edit && title == null) return Output.error("bad_args", "wiki publish needs --title")
+        val body = if (edit) text.orNull() else text.orStdin("article body")
         if (edit && listOfNotNull(body, title, summary, image).isEmpty()) return Output.error("bad_args", "nothing to change: pass a body, --title, --summary or --image")
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -132,12 +131,10 @@ object WikiCommand {
         val args = Args(rest)
         val slug = WikiRedirectEvent.normalizeSlug(args.positional(0, "slug"))
         if (slug.isEmpty()) return Output.error("bad_args", "wiki topic SLUG")
-        val limit = args.intFlag("limit", 50)
-        require(limit > 0) { "--limit must be > 0" }
+        val limit = args.intFlag("limit", 50, min = 1)
         val timeoutMs = args.timeoutMs(8)
         val chosen = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val filter = Filter(kinds = WikiTopics.KINDS, tags = mapOf("d" to listOf(slug)), limit = limit)
@@ -167,7 +164,6 @@ object WikiCommand {
         val targetArg = args.positional(1, "article")
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         if (WikiRedirectEvent.normalizeSlug(slug).isEmpty()) return Output.error("bad_args", "wiki redirect SLUG ARTICLE")
         val target = ActionSupport.address(targetArg)?.takeIf { it.address.kind == WikiArticleEvent.KIND } ?: return Output.error("bad_args", "ARTICLE is an naddr1… or 30818:<pubkey>:<d>")
         return Context.open(dataDir).use { ctx ->
@@ -187,7 +183,6 @@ object WikiCommand {
         val message = args.flag("message").orEmpty()
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val into = ActionSupport.address(intoArg)?.takeIf { it.address.kind == WikiArticleEvent.KIND } ?: return Output.error("bad_args", "--into is an naddr1… or 30818:<pubkey>:<d>")
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()

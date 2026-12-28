@@ -94,9 +94,10 @@ object DebitCommands {
     /** Local decode of an `ndebit` pointer — no network, no account needed. */
     internal fun info(rest: Array<String>): Int {
         val args = Args(rest)
+        val pointer = args.positional(0, "ndebit")
         args.rejectUnknown()
         val debit =
-            ClinkPointerParser.parse(args.positional(0, "ndebit").trim()) as? NDebit
+            ClinkPointerParser.parse(pointer.trim()) as? NDebit
                 ?: return Output.error("bad_args", "not a valid ndebit pointer")
 
         Output.emit(
@@ -119,7 +120,6 @@ object DebitCommands {
         val raw = args.positional(0, "ndebit").trim()
         val name = args.flag("name")?.ifBlank { null } ?: "Debit"
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val pointer = ClinkPointerParser.parse(raw) as? NDebit ?: return Output.error("bad_args", "not a valid ndebit pointer")
         if (pointer.relays.isEmpty()) return Output.error("bad_pointer", "ndebit carries no relay to reach")
         val store = DebitWalletStore(dataDir)
@@ -138,7 +138,6 @@ object DebitCommands {
     ): Int {
         val args = Args(rest)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         val all = DebitWalletStore(dataDir).list()
         Output.emit(mapOf("count" to all.size, "debits" to all.map(::describe)))
         return 0
@@ -151,7 +150,6 @@ object DebitCommands {
         val args = Args(rest)
         val which = args.positional(0, "debit")
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val store = DebitWalletStore(dataDir)
         val entry = store.find(which) ?: return Output.error("not_found", "no stored debit pointer named $which")
         store.remove(entry)
@@ -198,11 +196,10 @@ object DebitCommands {
         val args = Args(rest)
         val pointerArg = args.positional(0, "ndebit")
         val bolt11 = args.positional(1, "bolt11").trim()
-        val amount = args.flag("amount")?.let { it.toLongOrNull()?.takeIf { sats -> sats > 0 } ?: return Output.error("bad_args", "--amount must be a positive number of sats") }
+        val amount = args.longFlagOrNull("amount", min = 1)
         val timeoutMs = timeoutMs(args)
         val dryRun = args.bool("dry-run")
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         val debit = pointerOf(dataDir, pointerArg)
         val invoiceSats = InvoiceInfo.of(bolt11)?.sats
 
@@ -229,12 +226,11 @@ object DebitCommands {
         val args = Args(rest)
         val pointerArg = args.positional(0, "ndebit")
         val amount =
-            args.flag("amount")?.toLongOrNull()?.takeIf { it > 0 }
+            args.longFlagOrNull("amount", min = 1)
                 ?: return Output.error("bad_args", "--amount SATS is required for a budget")
         val frequency = parseFrequency(args.flag("frequency")) ?: return Output.error("bad_args", "unknown --frequency '${args.flag("frequency")}' (day|week|month)")
         val timeoutMs = timeoutMs(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val debit = pointerOf(dataDir, pointerArg)
 
         Context.open(dataDir).use { ctx ->

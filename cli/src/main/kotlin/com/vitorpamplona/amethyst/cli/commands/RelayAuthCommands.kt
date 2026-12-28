@@ -25,7 +25,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthDecision
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrlOrNull
+import com.vitorpamplona.amethyst.commons.relays.settings.typedRelayUrlOrNull
 
 /**
  * `amy relay auth …`: the per-relay NIP-42 login exceptions of the app's relay login settings
@@ -39,9 +39,8 @@ internal object RelayAuthCommands {
     ): Int {
         val verb = rest.firstOrNull() ?: "list"
         val args = Args(rest.drop(1).toTypedArray())
-        args.rejectUnknown()
         if (verb == "list") {
-            args.rejectExtraPositionals(0)
+            args.rejectUnknown()
             return Context.open(dataDir).use { ctx ->
                 val account = ctx.account()
                 val decisions = account.relayAuthLedger.allDecisions().toSortedMap()
@@ -65,8 +64,8 @@ internal object RelayAuthCommands {
                 else -> return Output.error("bad_args", "relay auth $verb (list|allow|deny|forget)")
             }
         val raw = args.positional(0, "relay-url")
-        args.rejectExtraPositionals(1)
-        val relay = raw.normalizeRelayUrlOrNull() ?: return Output.invalidRelayUrl(raw)
+        args.rejectUnknown()
+        val relay = typedRelayUrlOrNull(raw) ?: return Output.invalidRelayUrl(raw)
         return Context.open(dataDir).use { ctx ->
             val ledger = ctx.account().relayAuthLedger
             val before = ledger.allDecisions()[relay.url]

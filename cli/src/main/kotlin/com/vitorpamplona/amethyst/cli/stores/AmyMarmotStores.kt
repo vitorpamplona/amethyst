@@ -124,7 +124,7 @@ class AmyMarmotStores(
         override fun setEnabled(enabled: Boolean) {
             if (enabled) {
                 val dir = marker.parentFile
-                if (!dir.exists() && !dir.mkdirs()) Log.w(TAG) { "could not create $dir" }
+                SecureFileIO.secureMkdirs(dir)
                 if (!marker.exists() && !marker.createNewFile()) Log.w(TAG) { "could not create $marker" }
             } else if (marker.exists() && !marker.delete()) {
                 Log.w(TAG) { "could not delete $marker" }
@@ -187,7 +187,7 @@ object MarmotStoreMigration {
         val entries = legacyEntries(dataDir).filter { hasData(it) }
         if (entries.isEmpty()) return null
 
-        if (!accountDir.exists() && !accountDir.mkdirs()) throw IllegalStateException("could not create $accountDir")
+        SecureFileIO.secureMkdirs(accountDir)
         val dir = accountDir.toOkioPath()
         copy(dataDir, dir, encryption)
         if (!marker.createNewFile() && !marker.exists()) throw IllegalStateException("could not write $marker")

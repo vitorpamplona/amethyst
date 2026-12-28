@@ -115,6 +115,15 @@ interface BlossomBlobClient {
         paymentProof: BlossomPaymentProof? = null,
     ): BlossomUploadResult
 
+    /** [mirrorOrUpload] to one of several servers, which can share the download of [source]. */
+    suspend fun mirrorOrUpload(
+        source: BlossomMirrorSource,
+        contentType: String,
+        serverBaseUrl: String,
+        authHeader: String?,
+        paymentProof: BlossomPaymentProof? = null,
+    ): BlossomUploadResult = mirrorOrUpload(source.url, source.hash, contentType, serverBaseUrl, authHeader, paymentProof)
+
     /** BUD-02 `GET /list/<pubkey>`. */
     suspend fun list(
         serverBaseUrl: String,

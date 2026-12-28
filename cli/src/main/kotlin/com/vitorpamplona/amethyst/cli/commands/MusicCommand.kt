@@ -38,17 +38,19 @@ object MusicCommand {
         """
         |Music (tracks kind:36787, playlists kind:34139):
         |  music publish --title T --artist A          publish a track. --edit makes a new version of one
-        |        --audio URL [DESCRIPTION]               of yours: what you leave out is kept, and "" clears
-        |        [--cover URL] [--album A]               the cover or the album
+        |        --audio URL [DESCRIPTION|-]             of yours: what you leave out is kept, and "" clears
+        |        [--file PATH]                           the cover or the album. The description may come
+        |        [--cover URL] [--album A]               from stdin (-) or a file
         |        [--duration SECS] [--format F]
         |        [--edit TRACK] [--relay URL]
         |  music list [USER] [--limit N]               a user's tracks (default: yours)
         |  music show TRACK|PLAYLIST                   one track, or a playlist with its tracks
-        |  music playlist create --title T [NOTES]     publish a playlist (--description is the short one)
+        |  music playlist create --title T [NOTES|-]   publish a playlist (--description is the short one)
         |        [--description D] [--cover URL]
-        |        [--track TRACK,…] [--private]
+        |        [--file PATH] [--track TRACK,…]
+        |        [--private]
         |        [--collaborative] [--relay URL]
-        |  music playlist edit PLAYLIST [--title …]    change one of yours: create's flags, plus --notes,
+        |  music playlist edit PLAYLIST [--title …]    change one of yours: create's flags, plus --notes TEXT|-,
         |        [--tracks A,B,C] [--public|--private]   --no-collaborative, and --tracks for the whole
         |                                                list in a new order. What you leave out is kept
         |  music playlist add|remove PLAYLIST TRACK…   add tracks to a playlist, or take them out
@@ -85,14 +87,14 @@ object MusicCommand {
         val audioArg = args.flag("audio")
         val cover = args.flag("cover")
         val album = args.flag("album")
-        val duration = args.wholeInt("duration", 1)
+        val duration = args.intFlagOrNull("duration", min = 1)
         val format = args.flag("format")
-        val description = ActionSupport.text(args, 0)
+        val text = TextArg.at(args, 0)
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         // Checked before the account is opened: an edit takes them from the track instead.
         require(editArg != null || (titleArg != null && artistArg != null && audioArg != null)) { "music publish needs --title, --artist and --audio (or --edit TRACK)" }
+        val description = text.orNull()
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val existing =
@@ -133,7 +135,6 @@ object MusicCommand {
         val ref = args.positional(0, "track-or-playlist")
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val event =

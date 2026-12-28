@@ -24,12 +24,15 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.withoutKeys
 import com.vitorpamplona.amethyst.commons.actions.BuzzActions
 import com.vitorpamplona.amethyst.commons.buzz.latestWorkflowDefs
 import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRun
 import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRunAggregator
 import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRunPayload
 import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRunState
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
+import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
 import com.vitorpamplona.quartz.buzz.workflow.ApprovalDenyEvent
 import com.vitorpamplona.quartz.buzz.workflow.ApprovalGrantEvent
 import com.vitorpamplona.quartz.buzz.workflow.BuzzApprovalToken
@@ -45,11 +48,9 @@ import com.vitorpamplona.quartz.buzz.workflow.WorkflowTriggeredEvent
 import com.vitorpamplona.quartz.buzz.workflow.workflowChannel
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.core.isValid
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMembersEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -58,6 +59,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -117,7 +120,7 @@ object BuzzWorkflowCommands {
             tail,
             USAGE,
             mapOf(
-                "def" to { rest -> if (rest.firstOrNull() == "show") defShow(dataDir, rest.copyOfRange(1, rest.size)) else def(dataDir, rest) },
+                "def" to { rest -> if (rest.firstOrNull() == "show") defShow(dataDir, rest.drop(1).toTypedArray()) else def(dataDir, rest) },
                 "defs" to { rest -> defs(dataDir, rest) },
                 "trigger" to { rest -> trigger(dataDir, rest) },
                 "list" to { rest -> list(dataDir, rest) },
@@ -225,7 +228,6 @@ object BuzzWorkflowCommands {
         val expected = args.flag("expected")
         if (expected != null && existingId == null) return Output.error("bad_args", "--expected goes with --id: a new workflow has no earlier version")
         val workflowId = existingId ?: Uuid.random().toString()
-        args.rejectExtraPositionals(1)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -256,7 +258,6 @@ object BuzzWorkflowCommands {
         val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
         val channel = args.flag("channel") ?: return Output.error("bad_args", MISSING_CHANNEL_MSG)
         val timeoutMs = args.timeoutMs(8)
-        args.rejectExtraPositionals(1)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -276,7 +277,6 @@ object BuzzWorkflowCommands {
         val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
         val workflowId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val timeoutMs = args.timeoutMs(8)
-        args.rejectExtraPositionals(2)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -317,7 +317,7 @@ object BuzzWorkflowCommands {
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val channel = args.flag("channel") ?: return Output.error("bad_args", MISSING_CHANNEL_MSG)
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
         args.rejectUnknown("channel", "timeout")
 
         Context.open(dataDir).use { ctx ->
@@ -337,7 +337,7 @@ object BuzzWorkflowCommands {
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val runId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
         args.rejectUnknown("timeout")
 
         Context.open(dataDir).use { ctx ->
@@ -438,9 +438,7 @@ object BuzzWorkflowCommands {
         val exec = args.flag("exec") ?: return Output.error("bad_args", "pass --exec CMD (the agent's work step)")
         val channel = args.flag("channel") ?: return Output.error("bad_args", MISSING_CHANNEL_MSG)
         val approverInput = args.flag("approver") ?: return Output.error("bad_args", "pass --approver NPUB (who signs off the gate)")
-        val approver =
-            decodePublicKeyAsHexOrNull(approverInput.trim())?.takeIf { it.isValid() }
-                ?: return Output.error("bad_args", "invalid --approver key: $approverInput")
+        val approver = UserInput.requireKey(approverInput, "--approver")
         val onApprove = args.flag("on-approve") // push + open PR; runs in the worktree after grant
         // The worktree defaults to the current directory: the runner isolates each run in its own
         // git worktree off it, and the common case is "run me inside my checkout." Pass --worktree to
@@ -448,19 +446,16 @@ object BuzzWorkflowCommands {
         val worktreeBase = args.flag("worktree") ?: System.getProperty("user.dir")
         val baseRef = args.flag("base-ref") ?: "HEAD"
         val once = args.bool("once")
-        val pollSecs = args.flag("poll")?.toLongOrNull() ?: 5
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
+        val pollSecs = args.longFlag("poll", 5, min = 0)
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
         // As `buzz agent serve`: a command that hangs would otherwise stop the runner, approvals included.
-        val execTimeoutSecs = args.longFlag("exec-timeout", EXEC_TIMEOUT_SECS)
+        val execTimeoutSecs = args.longFlag("exec-timeout", EXEC_TIMEOUT_SECS, min = 0)
         val fromChannel = args.bool("accept-from-channel")
         val explicitAccept =
             args
-                .flag("accept-from")
-                ?.split(",")
-                ?.mapNotNull { it.trim().ifBlank { null } }
-                ?.map {
-                    decodePublicKeyAsHexOrNull(it)?.takeIf { hex -> hex.isValid() } ?: return Output.error("bad_args", "invalid --accept-from key: $it")
-                }?.toSet()
+                .listFlagOrNull("accept-from")
+                ?.map { UserInput.requireKey(it, "--accept-from") }
+                ?.toSet()
         args.rejectUnknown("exec", "channel", "approver", "on-approve", "worktree", "base-ref", "once", "poll", "timeout", "exec-timeout", "accept-from", "accept-from-channel")
 
         if (!File(worktreeBase).isDirectory) return Output.error("bad_args", "--worktree is not a directory: $worktreeBase")
@@ -591,7 +586,7 @@ object BuzzWorkflowCommands {
             val wt = worktreeDirFor(runId)
             wt.parentFile?.mkdirs()
             git(worktreeBase, "worktree", "prune")
-            wt.deleteRecursively()
+            FileSystem.SYSTEM.deleteRecursivelyQuietly(wt.toOkioPath())
             val add = git(worktreeBase, "worktree", "add", "-B", branch, wt.absolutePath, baseRef)
             if (add.exit != 0) {
                 emit(ctx, relay, WorkflowFailedEvent.build(channel, payload(WorkflowRunPayload(run = runId, error = "worktree: ${add.err.take(500)}"))))
@@ -690,7 +685,7 @@ object BuzzWorkflowCommands {
         vararg gitArgs: String,
     ): ExecResult =
         withContext(Dispatchers.IO) {
-            val proc = ProcessBuilder(listOf("git", "-C", dir) + gitArgs).start()
+            val proc = ProcessBuilder(listOf("git", "-C", dir) + gitArgs).withoutKeys().start()
             coroutineScope {
                 val out = async { proc.inputStream.readBytes().decodeToString() }
                 val err = async { proc.errorStream.readBytes().decodeToString() }

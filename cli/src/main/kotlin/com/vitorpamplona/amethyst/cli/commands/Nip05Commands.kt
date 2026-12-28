@@ -60,9 +60,8 @@ object Nip05Commands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val typed = args.positional(0, "address")
+        args.rejectUnknown()
         val address = Nip05Id.parse(typed) ?: return Output.error("bad_args", "not a NIP-05 address: $typed")
         return Context.openOrAnonymous(dataDir).use { ctx ->
             val info =
@@ -91,11 +90,10 @@ object Nip05Commands {
     ): Int {
         val args = Args(rest)
         val timeoutMs = args.timeoutMs(8)
+        val user = args.positionalOrNull(0)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val user = args.positionalOrNull(0)
             if (user == null && ctx.anonymous) return@use Output.error("bad_args", "nip05 verify USER (there is no account to default to)")
             val pubKey = user?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
             val profile = ProfileCommands.refreshProfile(ctx, pubKey, timeoutMs).metadata

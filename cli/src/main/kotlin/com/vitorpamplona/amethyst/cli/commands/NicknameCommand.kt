@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
@@ -72,7 +73,7 @@ object NicknameCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 2)
+        val args = Args(rest)
         val userArg = args.positional(0, "USER")
         val name = args.positionalOrNull(1)
         val summary = args.flag("summary")
@@ -95,7 +96,7 @@ object NicknameCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val userArg = args.positional(0, "USER")
         val relays = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
@@ -151,7 +152,7 @@ object NicknameCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val userArg = args.positional(0, "USER")
         val relays = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
@@ -169,7 +170,7 @@ object NicknameCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 0)
+        val args = Args(rest)
         val relays = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()

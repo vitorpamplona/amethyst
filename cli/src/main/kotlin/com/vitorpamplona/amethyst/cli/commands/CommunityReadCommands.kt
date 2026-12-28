@@ -124,8 +124,7 @@ internal object CommunityReadCommands {
     ): Int {
         val args = Args(rest)
         val communityArg = args.positional(0, "community")
-        val limit = args.intFlag("limit", 50)
-        if (limit < 1) return Output.error("bad_args", "--limit must be positive")
+        val limit = args.intFlag("limit", 50, min = 1)
         val includeHidden = args.bool("include-hidden")
         val includeViolations = args.bool("include-violations")
         val hideViolationsFlag = args.bool("hide-violations")

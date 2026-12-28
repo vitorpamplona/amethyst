@@ -47,13 +47,14 @@ object ChatCommands {
     val USAGE: String =
         """
         |Public chats (NIP-28 channels, ephemeral rooms, live-activity chat):
-        |  chat send CHANNEL TEXT [--reply-to ID]     post as the app's chat composer does
-        |    [--cw REASON] [--expiration TS]          (mentions, q, custom emoji, reply shape);
-        |    [--geohash HASH] [--imeta 'URL k=v'|…]   --imeta attaches uploaded files, whose URL
-        |    [--pow BITS [--pow-timeout S]]           is added to the text when it isn't there
+        |  chat send CHANNEL TEXT|-|--file PATH       post as the app's chat composer does
+        |    [--reply-to ID] [--cw REASON]            (mentions, q, custom emoji, reply shape);
+        |    [--expiration T] [--geohash HASH]        --imeta attaches uploaded files, whose URL
+        |    [--imeta 'URL k=v'|…]                    is added to the text when it isn't there
+        |    [--pow BITS [--pow-timeout S]]
         |    [--relay URL[,URL…]] [--timeout S]
         |  chat list CHANNEL [--limit N]              the newest messages, oldest first (default
-        |    [--since TS] [--until TS]                --limit 50), without the people and words
+        |    [--since T] [--until T]                  --limit 50), without the people and words
         |    [--include-hidden]                       you hide. An ephemeral room lists what
         |    [--relay URL[,URL…]] [--timeout S]       `chat listen` heard in the last day
         |    [--activity]                             also a live chat's zaps, raids and clips
@@ -117,22 +118,22 @@ object ChatCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest, valueFlags = setOf("reply-to"))
-        val usage = "chat send CHANNEL TEXT [--reply-to ID] [--cw REASON] [--expiration TS] [--geohash HASH] [--imeta 'URL k=v'|…] [--relay URL[,URL…]] [--pow BITS [--pow-timeout S]] [--timeout S]"
+        val usage = "chat send CHANNEL TEXT|-|--file PATH [--reply-to ID] [--cw REASON] [--expiration T] [--geohash HASH] [--imeta 'URL k=v'|…] [--relay URL[,URL…]] [--pow BITS [--pow-timeout S]] [--timeout S]"
         val refInput = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
-        val typed = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
+        val textArg = TextArg.at(args, 1)
         val ref = ChatChannels.parse(refInput) ?: return Output.error("bad_args", "not a channel: $refInput (${ChatChannels.EXPECTED})")
         val replyId = args.flag("reply-to")?.let { ChatSupport.eventId(it) ?: return Output.error("bad_args", "not an event id: $it") }
         val warning = args.flag("cw")
-        val expiration = args.flag("expiration")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--expiration must be a unix time") }
+        val expiration = args.futureFlag("expiration")
         val geohash = args.flag("geohash")?.let { ChatSupport.geohash(it) ?: return Output.error("bad_args", "--geohash must be a geohash, not '$it'") }
         val attachments = ChatSupport.attachments(args)
-        val text = ChatSupport.withAttachmentUrls(typed, attachments)
-        if (text.isBlank()) return Output.error("bad_args", "message text must not be blank")
         val extra = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
         val pow = NotePostFlags.parsePow(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
+        val typed = textArg.orNull() ?: return Output.error("bad_args", usage)
+        val text = ChatSupport.withAttachmentUrls(typed, attachments)
+        if (text.isBlank()) return Output.error("bad_args", "message text must not be blank")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -174,18 +175,17 @@ object ChatCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val usage = "chat list CHANNEL [--limit N] [--since TS] [--until TS] [--activity] [--include-hidden] [--relay URL[,URL…]] [--timeout S]"
+        val usage = "chat list CHANNEL [--limit N] [--since T] [--until T] [--activity] [--include-hidden] [--relay URL[,URL…]] [--timeout S]"
         val refInput = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val ref = ChatChannels.parse(refInput) ?: return Output.error("bad_args", "not a channel: $refInput (${ChatChannels.EXPECTED})")
-        val limit = args.intFlag("limit", 50)
-        val since = args.flag("since")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--since must be a unix time") }
-        val until = args.flag("until")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--until must be a unix time") }
+        val limit = args.intFlag("limit", 50, min = 0)
+        val since = args.sinceFlag()
+        val until = args.untilFlag()
         val includeHidden = args.bool("include-hidden")
         val extra = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
         val activity = args.bool("activity")
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
@@ -224,14 +224,12 @@ object ChatCommands {
         val usage = "chat listen CHANNEL [--seconds N] [--limit N] [--include-hidden] [--relay URL[,URL…]] [--timeout S]"
         val refInput = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val ref = ChatChannels.parse(refInput) ?: return Output.error("bad_args", "not a channel: $refInput (${ChatChannels.EXPECTED})")
-        val seconds = args.longFlag("seconds", 30L)
-        if (seconds < 1) return Output.error("bad_args", "--seconds must be at least 1")
-        val limit = args.intFlag("limit", 50)
+        val seconds = args.longFlag("seconds", 30L, min = 1)
+        val limit = args.intFlag("limit", 50, min = 0)
         val includeHidden = args.bool("include-hidden")
         val extra = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()

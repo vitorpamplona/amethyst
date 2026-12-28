@@ -83,6 +83,7 @@ object ReplyActions {
 
     /**
      * Builds and signs the reply [options] describe ([replyOptions] plus extras) over [cache].
+     * [emojiTags] resolves the text's `:shortcode:`s, as the composer resolves them against its packs.
      * Refuses private rumors (empty signature) unless the reply is private too: a public one would
      * e-tag a private id onto public relays.
      */
@@ -90,7 +91,6 @@ object ReplyActions {
         options: NotePostOptions,
         signer: NostrSigner,
         cache: EventCache,
-        /** Resolves the text's `:shortcode:`s, as [NotePostBuilder] takes it. */
         emojiTags: (String) -> List<EmojiUrlTag> = { emptyList() },
     ): Event = signer.signTemplate(replyTemplate(options, signer, cache, emojiTags))
 

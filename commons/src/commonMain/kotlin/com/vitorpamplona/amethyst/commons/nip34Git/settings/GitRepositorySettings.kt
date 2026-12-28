@@ -20,11 +20,15 @@
  */
 package com.vitorpamplona.amethyst.commons.nip34Git.settings
 
+import com.vitorpamplona.amethyst.commons.nip34Git.create.NewGitRepository
 import com.vitorpamplona.amethyst.commons.nip34Git.repository.GitPublicUrls
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
+import com.vitorpamplona.quartz.nip19Bech32.toNpub
+import com.vitorpamplona.quartz.nip34Git.grasp.GraspServer
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 
@@ -126,6 +130,88 @@ object GitRepositorySettings {
         createdAt = maxOf(now, previous.createdAt + 1),
     ) {
         previous.unmanagedTags().forEach { add(it) }
+    }
+
+    /**
+     * What to change in an announcement; whatever is null or empty stays as it is. The lists replace
+     * the ones published, but servers and relays are only ever added, since dropping one cuts the
+     * repository off from where it lives.
+     */
+    class Changes(
+        val name: String? = null,
+        val description: String? = null,
+        val webUrls: List<String>? = null,
+        /** The other git hosts. The clone URLs of the GRASP servers stay beside them. */
+        val cloneUrls: List<String>? = null,
+        val addGraspServers: List<String> = emptyList(),
+        val addRelays: List<String> = emptyList(),
+        val maintainers: List<HexKey>? = null,
+        val topics: List<String>? = null,
+        val earliestUniqueCommit: String? = null,
+        val personalFork: Boolean? = null,
+        val makePrivate: Boolean = false,
+    )
+
+    /** [previous] with [changes] made and everything they don't mention kept, for a caller that has no form. A login in a URL is left out ([GitPublicUrls]). */
+    fun edit(
+        previous: GitRepositoryEvent,
+        changes: Changes,
+        now: Long = TimeUtils.now(),
+    ): EventTemplate<GitRepositoryEvent> {
+        val npub = previous.pubKey.hexToByteArray().toNpub()
+        val oldRelays = previous.relays()
+        val graspClones = previous.clones().filter { GraspServer.pairedRelay(it, oldRelays) != null }
+        val clones = changes.cloneUrls?.let { it + graspClones } ?: previous.clones()
+        val relays =
+            oldRelays + changes.addGraspServers.mapNotNull { GraspServer.relayUrl(it) } +
+                changes.addRelays.mapNotNull { url -> RelayUrlNormalizer.normalizeOrNull(url)?.url?.let(NewGitRepository::withoutRootSlash) }
+        val owner = if (previous.pubKey in previous.maintainers()) listOf(previous.pubKey) else emptyList()
+        return GitRepositoryEvent
+            .build(
+                name = changes.name?.trim() ?: previous.name().orEmpty(),
+                description = (changes.description?.trim() ?: previous.description())?.ifBlank { null },
+                webUrls = (changes.webUrls ?: previous.webs()).map(GitPublicUrls::withoutCredentials).distinct(),
+                cloneUrls = (clones + changes.addGraspServers.mapNotNull { GraspServer.cloneUrl(it, npub, previous.dTag()) }).map(GitPublicUrls::withoutCredentials).distinct(),
+                relays = relays.distinctBy { RelayUrlNormalizer.normalizeOrNull(it) ?: it },
+                maintainers = changes.maintainers?.let { given -> owner + given.distinct().filter { it != previous.pubKey } } ?: previous.maintainers(),
+                hashtags = changes.topics?.let(NewGitRepository::topics) ?: previous.hashtags().filter { it != GitRepositoryEvent.PERSONAL_FORK },
+                earliestUniqueCommit =
+                    changes.earliestUniqueCommit
+                        ?.trim()
+                        ?.lowercase()
+                        ?.ifBlank { null } ?: previous.earliestUniqueCommit(),
+                personalFork = changes.personalFork ?: previous.isPersonalFork(),
+                dTag = previous.dTag(),
+                createdAt = maxOf(now, previous.createdAt + 1),
+            ) {
+                previous.unmanagedTags().forEach { add(it) }
+                if (changes.makePrivate && !previous.isPrivate()) add(arrayOf(NewGitRepository.PRIVATE, "true"))
+            }.let { if (previous.content.isEmpty()) it else EventTemplate(it.createdAt, it.kind, it.tags, previous.content) }
+    }
+
+    /**
+     * Whether [previous] already says everything [changes] asks for, whichever client wrote it:
+     * unlike [isUnchanged], a tag this app would only write differently doesn't count.
+     */
+    fun changesNothing(
+        previous: GitRepositoryEvent,
+        changes: Changes,
+    ): Boolean {
+        val edited = edit(previous, changes).let { GitRepositoryEvent(previous.id, previous.pubKey, it.createdAt, it.tags, it.content, "") }
+
+        fun said(event: GitRepositoryEvent) =
+            listOf(
+                event.name().orEmpty(),
+                event.description().orEmpty(),
+                event.webs(),
+                event.clones(),
+                event.relaysNorm(),
+                event.maintainers(),
+                event.hashtags().toSet(),
+                event.earliestUniqueCommit(),
+                event.isPrivate(),
+            )
+        return said(previous) == said(edited)
     }
 
     /** True when [template] says what [previous] already says (same tags, in any order): there is nothing to republish. */

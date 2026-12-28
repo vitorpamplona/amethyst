@@ -103,8 +103,6 @@ object CashuReceiveCommands {
         if (sats <= 0) return Output.error("bad_args", "sats must be positive")
         val mintFlag = args.flag("mint")
         args.rejectUnknown()
-        args.rejectRepeated()
-        args.rejectExtraPositionals(1)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val mint = pickMint(mintFlag, ctx.cashuSnapshot().mints) ?: return Output.error("no_mint", "no mint configured; pass --mint URL")
@@ -132,9 +130,8 @@ object CashuReceiveCommands {
     ): Int {
         val args = Args(rest)
         val quoteId = args.positional(0, "quote-id")
-        val waitSecs = args.flag("wait")?.let { requireNotNull(it.toLongOrNull()?.takeIf { secs -> secs > 0 }) { "--wait is a positive number of seconds" } }
+        val waitSecs = args.longFlagOrNull("wait", min = 1)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val snap = ctx.cashuSnapshot()
@@ -195,7 +192,6 @@ object CashuReceiveCommands {
         val args = Args(rest)
         val sync = args.bool("sync")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             if (sync) ctx.cashu.sync()
             val snap = ctx.cashuSnapshot()
@@ -236,7 +232,6 @@ object CashuReceiveCommands {
         val quoteId = args.positional(0, "quote-id")
         val force = args.bool("force")
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val event = pendingQuote(ctx, ctx.cashuSnapshot(), quoteId) ?: return Output.error("mint_quote_gone", "no pending kind:7374 quote with id $quoteId")
@@ -263,7 +258,6 @@ object CashuReceiveCommands {
         val args = Args(rest)
         val raw = args.positional(0, "token").trim()
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val parsed = CashuTokenB64Parser.parse(raw) ?: return Output.error("bad_args", "could not parse cashu token")
         if (parsed.isEmpty()) return Output.error("bad_args", "token has no proofs")
         Context.open(dataDir).use { ctx ->
@@ -335,7 +329,6 @@ object CashuReceiveCommands {
         val args = Args(rest)
         val mint = args.flag("mint")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val result = CashuNutzaps.sweep(ctx, mint)

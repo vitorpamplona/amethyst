@@ -21,116 +21,173 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
-import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.commons.nip34Git.local.SystemGit
+import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitCheckout
+import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitPatches
+import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitRepository
+import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
-import java.io.File
+import com.vitorpamplona.quartz.nip34Git.status.GitStatusAppliedEvent
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * `amy git apply PATCH_ID` — fetch a NIP-34 kind:1617 patch and apply it to the
- * local git working tree (the `nak git patch apply` / `ngit pr apply` surface).
- * The patch content is `git format-patch` output, so by default it is fed to
- * `git am` (applied as a commit); `--check` dry-runs `git apply --check` and
- * `--print` just emits the patch without touching the tree.
+ * `amy git apply PATCH_ID` — commit a NIP-34 kind:1617 patch to the local checkout (the
+ * `nak git patch apply` / `ngit pr apply` surface). The content is `git format-patch` output, so it
+ * goes to `git am --3way`; with `--series` so do the patches after it, in order. `--check` tries it on
+ * a copy of HEAD's index and `--print` just emits it: neither touches the checkout.
  *
- * This shells out to `git`, like `git init` — it operates on the local checkout.
+ * It never starts over a `git am` or rebase of the user's, and undoes its own when it fails, unless
+ * `--keep` asks for the conflict to resolve by hand.
  */
 object GitApplyCommand {
-    /** Safety ceiling for the local `git am`/`git apply` invocation so a wedged git can't hang the CLI. */
-    private const val GIT_TIMEOUT_SEC = 60L
-
     suspend fun apply(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = GitSupport.requireEventRef(args, 0, "patch id")
-        val patchRef = ref.input
-        val wholeSeries = args.bool("series")
-        val repoDir = File(args.flag("repo") ?: ".").absoluteFile
+        val ref = GitItemRef.of(args, args.positional(0, "patch-event-id"))
+        val dir = GitLocal.dir(args.flag("repo"))
         val check = args.bool("check")
         val print = args.bool("print")
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(1)
+        val whole = args.bool("series")
+        val keep = args.bool("keep")
+        val markApplied = args.bool("mark-applied")
+        val force = args.bool("force")
+        RawEventSupport.rejectUnknown(args)
+        if (markApplied && (check || print)) return Output.error("bad_args", "--mark-applied needs the patch applied: leave out --check and --print")
+        if (keep && (check || print)) return Output.error("bad_args", "--keep is for a patch that is applied: leave out --check and --print")
 
-        Context.openOrAnonymous(dataDir).use { ctx ->
+        // Reading a patch needs no account; saying it was applied does, and is asked for before anything changes.
+        (if (markApplied) Context.open(dataDir) else Context.openOrAnonymous(dataDir)).use { ctx ->
             ctx.prepare()
-            val patch =
-                GitSupport.fetchEvent(ctx, ref, args) as? GitPatchEvent
-                    ?: return Output.error("not_found", "no patch (kind 1617) found for $patchRef")
-            val series = if (wholeSeries) seriesOf(ctx, patch, args, ref.relays) else listOf(patch)
-            // One mailbox, so git takes every patch or, on a conflict, leaves the branch as it was.
-            val content = if (wholeSeries) series.joinToString("") { asMail(it) } else patch.content
-            val subject = patch.subject()
-            val seriesFields = if (wholeSeries) mapOf("series" to series.map { it.id }) else emptyMap()
+            val patch = ref.fetch(ctx, args) as? GitPatchEvent ?: return Output.error("not_found", "no patch (kind 1617) found for ${ref.text}")
+            val series = if (whole) seriesFrom(ctx, patch, args, ref.hints) else listOf(patch)
+            if (series.isEmpty()) return Output.error("not_found", "${patch.id} is a cover letter and no patch of its series was found")
+            if (!whole && patch.isCoverLetter()) return Output.error("bad_args", "${patch.id} is a cover letter: pass --series to apply its patches")
+            val about =
+                mapOf("patch_id" to patch.id, "subject" to patch.subject()) +
+                    (if (whole) mapOf("patches" to series.map { it.id }) else emptyMap())
 
             if (print) {
-                Output.emit(mapOf("patch_id" to patch.id, "subject" to subject, "content" to content) + seriesFields)
+                Output.emit(about + mapOf("content" to series.joinToString("\n") { it.content.trimEnd('\n') + "\n" }.takeIf { whole }.let { it ?: patch.content }))
                 return 0
             }
+            val git = GitLocal.git
+            val root = LocalGitCheckout(git).root(dir) ?: return Output.error("bad_args", "$dir is not in a git repository")
+            val patches = LocalGitPatches(git, root)
+            val contents = series.map { it.content }
+            if (check) return tryOut(patches, LocalGitRepository(git, root), contents, about)
 
-            val (mode, gitArgs) =
-                if (check) {
-                    "check" to arrayOf("apply", "--check", "-")
-                } else {
-                    "am" to arrayOf("am", "--")
-                }
-            // Someone's own unfinished `git am` would make this one fail, and its abort would undo theirs.
-            if (mode == "am" && amInProgress(repoDir)) {
-                return Output.error("am_in_progress", "a git am or rebase is in progress in $repoDir; finish it (git am --continue) or drop it (git am --abort) first", extra = mapOf("patch_id" to patch.id))
+            if (patches.isSessionOpen()) {
+                return Output.error("am_in_progress", "a git am or rebase is waiting to be finished in $root: finish it (--continue) or give it up (--abort) first", about)
             }
-            val result = SystemGit.run(repoDir, listOf("git", *gitArgs), GIT_TIMEOUT_SEC, input = content)
-            val output = result.output
-            if (result.code != 0) {
-                // Leave the tree clean on a failed `git am` so a retry isn't blocked.
-                if (mode == "am" && amInProgress(repoDir)) SystemGit.git(repoDir, "am", "--abort")
+            val repo = if (markApplied) GitSupport.repositoryFor(ctx, patch, args, ref.hints) else null
+            val authorized = if (markApplied) GitStatusCommands.judge(ctx, patch, repo, force) else null
+
+            val applied = patches.apply(contents, keepSession = keep)
+            val result =
+                about +
+                    mapOf(
+                        "mode" to "am",
+                        "applied" to applied.ok,
+                        "commits" to applied.commits,
+                        "git_output" to applied.output.trim(),
+                    )
+            if (!applied.ok) {
+                val what = if (applied.sessionOpen) ": resolve the conflicts, then run `git am --continue`" else ""
                 return Output.error(
                     "apply_failed",
-                    "git $mode failed for patch ${patch.id}",
-                    extra = mapOf("patch_id" to patch.id, "mode" to mode, "git_output" to output.trim()),
+                    "git am failed for patch ${patch.id}$what",
+                    result + mapOf("conflicts" to applied.conflicts, "session_open" to applied.sessionOpen),
                 )
             }
-            Output.emit(
-                mapOf(
-                    "patch_id" to patch.id,
-                    "subject" to subject,
-                    "mode" to mode,
-                    "applied" to (mode == "am"),
-                    "git_output" to output.trim(),
-                ) + seriesFields,
-            )
-            return 0
+            if (!markApplied) {
+                Output.emit(result)
+                return 0
+            }
+            return mark(ctx, args, patch, ref.hints, series, repo, result, applied.commits, authorized)
         }
     }
 
-    /** The series [patch] starts, or is in, from its first patch. */
-    private suspend fun seriesOf(
+    /** Publishes the applied status for [commits], which stay whatever becomes of it. */
+    private suspend fun mark(
         ctx: Context,
+        args: Args,
         patch: GitPatchEvent,
+        hints: Set<NormalizedRelayUrl>,
+        series: List<GitPatchEvent>,
+        repo: GitSupport.LoadedRepository?,
+        result: Map<String, Any?>,
+        commits: List<String>,
+        authorized: Boolean?,
+    ): Int {
+        val target = series.firstOrNull { it.id == patch.id } ?: patch
+        val retry = "amy git applied ${target.id} --commit ${commits.joinToString(",")}"
+        val sent =
+            try {
+                GitStatusCommands.send(
+                    ctx,
+                    target,
+                    repo,
+                    args,
+                    GitStatusAppliedEvent.KIND,
+                    appliedAsCommits = commits,
+                    appliedPatches = series.filter { it.id != target.id }.map { EventHintBundle(it) },
+                    hints = hints,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                return Output.error("not_marked", "applied, but the status could not be signed: ${e.message}. Retry with `$retry`", result + mapOf("retry" to retry))
+            }
+        RawEventSupport.publishGuard(sent.ack, sent.event.id, result + mapOf("retry" to retry))?.let { return it }
+        Output.emit(result + mapOf("status_event_id" to sent.event.id, "authorized" to authorized) + RawEventSupport.ackFields(sent.ack))
+        return 0
+    }
+
+    private fun tryOut(
+        patches: LocalGitPatches,
+        repository: LocalGitRepository,
+        contents: List<String>,
+        about: Map<String, Any?>,
+    ): Int {
+        val trial = patches.tryOut(contents)
+        val result =
+            about +
+                mapOf(
+                    "mode" to "check",
+                    "applied" to false,
+                    "clean" to trial.clean,
+                    "three_way" to trial.threeWay,
+                    "conflicts" to trial.conflicts,
+                    "dirty" to repository.isDirty(),
+                    "git_output" to trial.output.trim(),
+                )
+        if (!trial.applies) return Output.error("apply_failed", "patch ${about["patch_id"]} does not apply to HEAD", result)
+        Output.emit(result)
+        return 0
+    }
+
+    /** [first] and the patches after it, without the cover letter, which has nothing to apply. */
+    private suspend fun seriesFrom(
+        ctx: Context,
+        first: GitPatchEvent,
         args: Args,
         hints: Set<NormalizedRelayUrl>,
     ): List<GitPatchEvent> {
-        val root = patch.seriesRootId()?.takeIf { it != patch.id }?.let { GitSupport.fetchEvent(ctx, it, args, hints) as? GitPatchEvent } ?: patch
-        val home = GitSupport.homeOf(ctx, root, args, hints)
-        val relays = GitSupport.readTargets(ctx, home.lead, args, hints)
+        val relays = GitSupport.repositoryFor(ctx, first, args, hints)?.relays ?: RawEventSupport.queryTargets(ctx, args)
+        // ngit tags every patch with the series' first one, not with the one before it.
+        val rootId = first.seriesRootId()?.takeIf { it != first.id && !first.isRootRevision() }
+        val root = rootId?.let { GitSupport.fetchEvent(ctx, it, args, relays + hints) as? GitPatchEvent }?.takeIf { it.pubKey == first.pubKey } ?: first
         val filter = Filter(kinds = listOf(GitPatchEvent.KIND), authors = listOf(root.pubKey), tags = mapOf("e" to listOf(root.id)))
-        ctx.drain(relays.associateWith { listOf(filter) })
-        val series = GitMergeCommand.seriesOf(ctx, root, ctx.store.query(filter), relays)
-        // A cover letter opens a series but changes nothing.
-        return series.filter { !it.isCoverLetter() }.ifEmpty { throw CliFailure("not_found", "${patch.id} is a cover letter with no patches after it") }
+        ctx.drain(relays.associateWith { listOf(filter) }, GitSupport.RELAY_IDLE_MS)
+        val series = GitItems.seriesOf(ctx, root, ctx.store.query<GitPatchEvent>(filter), relays)
+        // One that forks off the series isn't in its chain.
+        val fromFirst = series.dropWhile { it.id != first.id }.ifEmpty { listOf(first) }
+        return fromFirst.filterNot { it.isCoverLetter() }
     }
-
-    /** [patch] as one mail of a mailbox: `format-patch` output is one already, a bare diff gets the line that starts it. */
-    private fun asMail(patch: GitPatchEvent): String {
-        val content = patch.content.trimEnd('\n') + "\n\n"
-        return if (content.startsWith("From ")) content else "From ${patch.commit() ?: "0".repeat(40)} Mon Sep 17 00:00:00 2001\n$content"
-    }
-
-    /** Whether a `git am`, or a rebase that applies patches, is stopped halfway in [repoDir]: git keeps its place there. */
-    private fun amInProgress(repoDir: File): Boolean = SystemGit.git(repoDir, "rev-parse", "--git-path", "rebase-apply")?.trim()?.let { repoDir.resolve(it).exists() } ?: false
 }

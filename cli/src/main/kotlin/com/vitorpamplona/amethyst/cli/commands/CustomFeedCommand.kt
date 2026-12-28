@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.KindInput
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.commands.lists.ListSupport
 import com.vitorpamplona.amethyst.commons.feeds.custom.FeedBuilderState
@@ -73,7 +74,7 @@ object CustomFeedCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 0)
+        val args = Args(rest)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
         return ListSupport.reading(dataDir) { ctx ->
@@ -91,7 +92,7 @@ object CustomFeedCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val ref = args.positional(0, "FEED")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
@@ -197,29 +198,22 @@ object CustomFeedCommand {
         }
     }
 
-    private fun filters(args: Args): Filters {
-        fun values(flag: String): List<String>? =
-            args
-                .flag(flag)
-                ?.split(',')
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-        return Filters(
-            hashtags = values("hashtag")?.map { it.removePrefix("#").lowercase() }?.filter { it.isNotEmpty() },
-            authors = values("author"),
-            relays = values("relay")?.map { url -> requireNotNull(RelayUrlNormalizer.normalizeOrNull(url)) { "not a relay url: $url" }.url },
-            kinds = values("kind")?.map { raw -> requireNotNull(raw.toIntOrNull()?.takeIf { it in 0..65535 }) { "not a kind: $raw" } },
-            excludeAuthors = values("exclude-author"),
-            excludeWords = values("exclude-word"),
+    private fun filters(args: Args): Filters =
+        Filters(
+            hashtags = args.listFlagOrNull("hashtag")?.map { it.removePrefix("#").lowercase() }?.filter { it.isNotEmpty() },
+            authors = args.listFlagOrNull("author"),
+            relays = args.listFlagOrNull("relay")?.map { url -> requireNotNull(RelayUrlNormalizer.normalizeOrNull(url)) { "not a relay url: $url" }.url },
+            kinds = args.listFlagOrNull("kind")?.map { KindInput.parse(it, "--kind") },
+            excludeAuthors = args.listFlagOrNull("exclude-author"),
+            excludeWords = args.listFlagOrNull("exclude-word"),
             emoji = args.flag("emoji"),
         )
-    }
 
     private suspend fun create(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val name = args.positional(0, "NAME")
         val filters = filters(args)
         val timeoutMs = args.timeoutMs(8)
@@ -239,7 +233,7 @@ object CustomFeedCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val ref = args.positional(0, "FEED")
         val name = args.flag("name")
         val filters = filters(args)
@@ -264,7 +258,7 @@ object CustomFeedCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val ref = args.positional(0, "FEED")
         val yes = args.bool("yes")
         val timeoutMs = args.timeoutMs(8)

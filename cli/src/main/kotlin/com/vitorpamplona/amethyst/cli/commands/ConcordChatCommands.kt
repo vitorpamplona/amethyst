@@ -104,7 +104,6 @@ object ConcordChatCommands {
         val targetId = id(args.positional(2, "rumor-id"))
         val text = args.positional(3, "text")
         args.rejectUnknown()
-        args.rejectExtraPositionals(4)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val (channel, code) = ConcordOpenChannel.open(ctx, dataDir, handle, channelRef)
@@ -131,7 +130,6 @@ object ConcordChatCommands {
         val channelRef = args.positional(1, "channel")
         val wanted = ids(args.positional(2, "rumor-id[,rumor-id…]"))
         args.rejectUnknown()
-        args.rejectExtraPositionals(3)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val (channel, code) = ConcordOpenChannel.open(ctx, dataDir, handle, channelRef, allowDissolved = true)
@@ -219,7 +217,6 @@ object ConcordChatCommands {
         val targetId = id(args.positional(2, "rumor-id"))
         val reaction = args.positionalOrNull(3) ?: "+"
         args.rejectUnknown()
-        args.rejectExtraPositionals(4)
         require(reaction.isNotBlank()) { "a reaction can't be blank" }
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -245,7 +242,6 @@ object ConcordChatCommands {
         val targetId = id(args.positional(2, "rumor-id"))
         val reaction = args.positionalOrNull(3)
         args.rejectUnknown()
-        args.rejectExtraPositionals(4)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val (channel, code) = ConcordOpenChannel.open(ctx, dataDir, handle, channelRef, allowDissolved = true)
@@ -282,14 +278,12 @@ object ConcordChatCommands {
         val channelRef = args.positional(1, "channel")
         val targetId = id(args.positional(2, "rumor-id"))
         val filePaths = args.flag("file")
-        val server = args.flag("server")
+        val server = BlossomArgs.server(args)
         val mime = args.flag("mime")
         val keepMetadata = args.bool("keep-metadata")
         val thread = args.bool("thread")
         val text = if (filePaths != null) args.positionalOrNull(3) ?: "" else args.positional(3, "text")
         args.rejectUnknown()
-        args.rejectRepeated()
-        args.rejectExtraPositionals(4)
         // The app offers attachments on a thread reply only: a quote is a plain message with a `q`.
         require(filePaths == null || thread) { "--file on a reply needs --thread (a quote carries no attachment)" }
         require(filePaths != null || (server == null && mime == null)) { "--server and --mime go with --file" }
@@ -334,7 +328,6 @@ object ConcordChatCommands {
         // can check that the OTHER client refuses it too (cli/tests/concord/armada-interop.sh).
         val unchecked = args.bool("unchecked")
         args.rejectUnknown()
-        args.rejectExtraPositionals(3)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val (channel, code) = ConcordOpenChannel.open(ctx, dataDir, handle, channelRef)
@@ -380,7 +373,6 @@ object ConcordChatCommands {
         val handle = args.positional(0, "community")
         val channelRef = args.positional(1, "channel")
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val (channel, code) = ConcordOpenChannel.open(ctx, dataDir, handle, channelRef)

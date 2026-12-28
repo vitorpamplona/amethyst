@@ -21,27 +21,23 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Aliases
+import com.vitorpamplona.amethyst.cli.ArgNames
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.EventsFile
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip01Core.store.NdjsonImportExport
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import java.io.File
-import java.io.FileDescriptor
-import java.io.FileInputStream
-import java.io.FileOutputStream
-import java.io.IOException
-import java.io.InputStream
-import java.util.zip.GZIPInputStream
-import java.util.zip.GZIPOutputStream
 
 /**
- * `amy store <query|import|export|delete|missing-outbox>` — the events of the local store, with
- * no relay involved. The filter grammar is [QueryFlags], the one `fetch` uses; names resolve
+ * `amy store <query|import|export|delete|missing-outbox>`: the events of the local store, with
+ * no relay involved. The filter flags are the ones `fetch` takes ([FilterInputs]); names resolve
  * through the account's aliases only, never over the network. Reading and writing the lines is
- * quartz's [NdjsonImportExport].
+ * [EventsFile]'s.
  */
 object StoreEventCommands {
     private const val DEFAULT_LIMIT = 100
@@ -50,30 +46,30 @@ object StoreEventCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, booleanFlags = setOf("count"))
-        val query = QueryFlags.parse(args)
+        val args = filterArgs(rest, "count")
+        val query = filters(args)
+        val limit = args.intFlagOrNull("limit", min = 0)
         val countOnly = args.bool("count")
         val idsOnly = args.bool("ids")
-        args.done(0)
-        require(!countOnly || !idsOnly) { "--count and --ids are two different answers: pass one" }
-        val filters = filters(dataDir, query)
+        args.rejectUnknown()
+        if (countOnly && idsOnly) throw BadArgs("--count and --ids are two different answers: pass one")
 
-        return StoreCommands.withStore(dataDir) { store ->
-            if (countOnly) {
-                Output.emit(mapOf("count" to store.count(filters)))
-                return@withStore 0
-            }
-            val limited = filters.map { it.copy(limit = if (query.limit == 0) null else (it.limit ?: DEFAULT_LIMIT)) }
-            val found = store.query<Event>(limited).distinctBy { it.id }.sortedByDescending { it.createdAt }
-            val events = if (query.limit == null || query.limit == 0) found else found.take(query.limit)
-            Output.emit(
+        return query.all(aliases(dataDir)) { filters ->
+            StoreCommands.withStore(dataDir) { store ->
+                if (countOnly) {
+                    Output.emit(mapOf("count" to store.count(filters)))
+                    return@withStore 0
+                }
+                val limited = filters.map { it.copy(limit = if (limit == 0) null else (it.limit ?: DEFAULT_LIMIT)) }
+                val found = store.query<Event>(limited).distinctBy { it.id }.sortedByDescending { it.createdAt }
+                val events = if (limit == null || limit == 0) found else found.take(limit)
                 if (idsOnly) {
-                    mapOf("count" to events.size, "ids" to events.map { it.id })
+                    Output.emit(mapOf("count" to events.size, "ids" to events.map { it.id }))
                 } else {
-                    mapOf("count" to events.size, "events" to events.map { CliJson.parse(it.toJson()) })
-                },
-            )
-            0
+                    Output.events(mapOf("count" to events.size), events)
+                }
+                0
+            }
         }
     }
 
@@ -82,35 +78,16 @@ object StoreEventCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val path = args.positional(0, "file (or - for stdin)")
+        val source = args.positional(0, "file (- for stdin)")
         val verify = !args.bool("no-verify")
-        args.done(1)
-        val input =
-            try {
-                open(path)
-            } catch (e: IOException) {
-                return Output.error("bad_args", "cannot read $path: ${e.message}")
+        args.rejectUnknown()
+        return EventsFile.open(source).use { events ->
+            StoreCommands.withStore(dataDir) { store ->
+                val stats = events.importInto(store, verify)
+                Output.emit(EventsFile.asResult(stats))
+                // A run that kept nothing because every signature was bad is a failed run.
+                if (stats.failed > 0 || (stats.read > 0 && stats.invalid == stats.read)) 1 else 0
             }
-        return StoreCommands.withStore(dataDir) { store ->
-            val stats =
-                try {
-                    input.bufferedReader().use { NdjsonImportExport.import(store, it.lineSequence(), verify) }
-                } catch (e: IOException) {
-                    return@withStore Output.error("runtime", "reading $path failed: ${e.message}")
-                }
-            Output.emit(
-                mapOf(
-                    "read" to stats.read,
-                    "imported" to stats.imported,
-                    // Overwhelmingly events the store already holds; also expired or deleted ones.
-                    "rejected" to stats.rejected,
-                    "failed" to stats.failed,
-                    "bad_signature" to stats.invalid,
-                    "malformed" to stats.malformed,
-                ),
-            )
-            // A run that kept nothing because nothing in the file was an event is a failed run.
-            if (stats.failed > 0 || (stats.read > 0 && stats.malformed + stats.invalid == stats.read)) 1 else 0
         }
     }
 
@@ -118,37 +95,27 @@ object StoreEventCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
-        val query = QueryFlags.parse(args)
+        val args = filterArgs(rest)
+        val query = filters(args)
+        val limit = args.intFlagOrNull("limit", min = 0)
+        val word = args.positionalOrNull(0)
         val out = args.flag("out")
-        args.done(0)
-        require("out" !in args.booleans) { "--out needs a value" }
-        val filters = filters(dataDir, query).map { if (query.limit == 0) it.copy(limit = null) else it }
+        args.rejectUnknown()
+        if (word != null && out != null) throw BadArgs("give the file once: as an argument or as --out")
+        val target = word ?: out ?: "-"
 
-        return StoreCommands.withStore(dataDir) { store ->
-            var count = 0L
-            val line = StringBuilder()
-            val file = out?.let { File(it) }
-            try {
-                val raw = (file?.outputStream() ?: FileOutputStream(FileDescriptor.out)).buffered(1 shl 16)
-                (if (file?.name?.endsWith(".gz") == true) GZIPOutputStream(raw, 1 shl 16) else raw).bufferedWriter().use { writer ->
-                    store.rawQuery(filters) { event ->
-                        line.clear()
-                        event.appendJsonObjectTo(line)
-                        writer.append(line).append('\n')
-                        count++
-                    }
+        return query.all(aliases(dataDir)) { asked ->
+            val filters = if (limit == 0) asked.map { it.copy(limit = null) } else asked
+            StoreCommands.withStore(dataDir) { store ->
+                if (target == "-") {
+                    // Stdout holds the events and nothing else.
+                    val count = EventsFile.exportToStdout(store, filters)
+                    System.err.println(if (Output.mode == Output.Mode.TEXT) "[store] exported $count events" else CliJson.encode(mapOf("exported" to count)))
+                } else {
+                    Output.emit(mapOf("exported" to EventsFile.export(store, File(target), filters), "file" to File(target).absolutePath))
                 }
-            } catch (e: IOException) {
-                return@withStore Output.error("runtime", "writing ${file?.path ?: "stdout"} failed: ${e.message}", mapOf("out" to file?.path, "count" to count))
+                0
             }
-            if (file == null) {
-                // stdout is the file: a summary there would be one more line of it.
-                System.err.println("exported $count events")
-                return@withStore 0
-            }
-            Output.emit(mapOf("count" to count, "out" to file.path))
-            0
         }
     }
 
@@ -156,58 +123,52 @@ object StoreEventCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
-        val query = QueryFlags.parse(args)
+        val args = filterArgs(rest)
+        val query = filters(args)
         val everything = args.bool("all")
         val confirmed = args.bool("yes")
-        args.done(0)
-        val filters = filters(dataDir, query)
-        require(query.limit == null && filters.none { it.limit != null }) { "a deletion takes no limit: narrow it with --since, --until or --id" }
-        val unbounded = filters.any { it.isEmpty() }
-        require(!unbounded || everything) { "no filter matches every stored event; pass --all to mean that" }
-        require(unbounded || !everything) { "--all and a filter contradict each other: pass one" }
+        args.rejectUnknown()
 
-        return StoreCommands.withStore(dataDir) { store ->
-            val matching = store.count(filters)
-            if (!confirmed) {
-                return@withStore Output.error("needs_confirmation", "this drops $matching stored event(s), your own unpublished ones included; pass --yes", mapOf("matching" to matching))
+        return query.all(aliases(dataDir)) { filters ->
+            if (filters.any { it.limit != null }) throw BadArgs("a deletion takes no limit: narrow it with --since, --until or --id")
+            val unbounded = filters.any { it.isEmpty() }
+            if (unbounded && !everything) throw BadArgs("no filter matches every stored event; pass --all to mean that")
+            if (!unbounded && everything) throw BadArgs("--all and a filter contradict each other: pass one")
+
+            StoreCommands.withStore(dataDir) { store ->
+                val matching = store.count(filters)
+                if (!confirmed) {
+                    return@withStore Output.error("needs_confirmation", "this drops $matching stored event(s), your own unpublished ones included; pass --yes", mapOf("matching" to matching))
+                }
+                store.delete(filters)
+                val left = store.count(filters)
+                Output.emit(mapOf("deleted" to matching - left, "remaining" to left))
+                if (left == 0) 0 else 1
             }
-            store.delete(filters)
-            val left = store.count(filters)
-            Output.emit(mapOf("deleted" to matching - left, "remaining" to left))
-            if (left == 0) 0 else 1
         }
     }
 
-    suspend fun missingOutbox(
-        dataDir: DataDir,
-        rest: Array<String>,
-    ): Int {
-        Args(rest).done(0)
-        return StoreCommands.withStore(dataDir) { store ->
+    suspend fun missingOutbox(dataDir: DataDir): Int =
+        StoreCommands.withStore(dataDir) { store ->
             val authors = store.authorsMissingOutbox().sorted()
             Output.emit(mapOf("count" to authors.size, "authors" to authors))
             0
         }
-    }
 
-    private suspend fun filters(
-        dataDir: DataDir,
-        query: QueryFlags,
-    ): List<Filter> {
-        val aliases = if (dataDir.hasAccount) Aliases.load(dataDir) else emptyMap()
-        return query.localFilters { aliases[it] }
-    }
+    private fun filterArgs(
+        rest: Array<String>,
+        vararg switches: String,
+    ) = Args(rest, booleanFlags = switches.toSet(), aliases = ArgNames.FILTER_ALIASES)
 
-    private fun Args.done(positionals: Int) {
-        rejectUnknown()
-        rejectRepeated()
-        rejectExtraPositionals(positionals)
-    }
+    /** Stdin is read for `--filter -` alone: these verbs have an answer for no filter at all. */
+    private fun filters(args: Args): FilterInputs = FilterInputs.of(args, RawEventSupport.filterInput(args), stdin = false)
 
-    private fun open(path: String): InputStream {
-        if (path == "-") return System.`in`
-        val raw = FileInputStream(path).buffered(1 shl 16)
-        return if (path.endsWith(".gz")) GZIPInputStream(raw, 1 shl 16) else raw
+    /** Turns a name into a key with the account's aliases. */
+    private fun aliases(dataDir: DataDir): suspend (String) -> HexKey {
+        val known = if (dataDir.hasAccount) Aliases.load(dataDir) else emptyMap()
+        return { name ->
+            known[name]?.let { UserInput.keyOrNull(it)?.pubKey }
+                ?: throw BadArgs("'$name' is not an npub, nprofile or 64-hex key, nor one of your aliases (this verb is local: it can't look a name up)")
+        }
     }
 }

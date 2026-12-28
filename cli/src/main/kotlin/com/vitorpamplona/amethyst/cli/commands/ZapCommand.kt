@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.CliNwcTransport
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
@@ -148,13 +149,12 @@ object ZapCommand {
     private fun parse(
         dataDir: DataDir,
         rest: Array<String>,
-        targetName: String,
+        usage: String,
         allowPoll: Boolean,
     ): Options {
         val args = Args(rest)
-        val target = args.positional(0, targetName)
-        val satsArg = args.positional(1, "sats")
-        val sats = requireNotNull(satsArg.toLongOrNull()?.takeIf { it > 0 }) { "sats must be a positive integer (got '$satsArg')" }
+        val (target, satsArg) = args.firstPositionals(2, usage)
+        val sats = satsArg.toLongOrNull()?.takeIf { it > 0 } ?: throw BadArgs("sats must be a positive integer (got '$satsArg')")
         val comment = args.flag("comment") ?: ""
         val flags = listOf("anon", "private", "nonzap").filter { args.bool(it) }
         require(flags.size <= 1) { "pick one of --anon, --private, --nonzap" }
@@ -169,16 +169,13 @@ object ZapCommand {
         val payTimeoutMs = args.timeoutMsOrNull() ?: DEBIT_TIMEOUT_MS
         val pollOption =
             if (allowPoll) {
-                args.flag("poll-option")?.let { requireNotNull(it.toIntOrNull()?.takeIf { n -> n >= 0 }) { "--poll-option must be a non-negative integer" } }
+                args.intFlagOrNull("poll-option", min = 0)
             } else {
                 null
             }
         val with = args.flag("with")
-        require("with" !in args.booleans) { "--with needs a value: ${PaySource.SYNTAX}" }
         val dryRun = args.bool("dry-run")
         args.rejectUnknown()
-        args.rejectRepeated()
-        args.rejectExtraPositionals(2)
         return Options(target, sats, comment, zapType, timeoutMs, payTimeoutMs, args.timeoutMsOrNull() ?: NWC_TIMEOUT_MS, with?.let { PaySource.parse(dataDir, it) }, pollOption, dryRun)
     }
 
@@ -186,7 +183,7 @@ object ZapCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val opts = parse(dataDir, rest, "user", allowPoll = false)
+        val opts = parse(dataDir, rest, "zap user <user> <sats> [--comment X] [--anon|--private|--nonzap] [--with ${PaySource.SYNTAX}] [--dry-run] [--timeout SECS]", allowPoll = false)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -217,7 +214,7 @@ object ZapCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val opts = parse(dataDir, rest, "event", allowPoll = true)
+        val opts = parse(dataDir, rest, "zap event <event> <sats> [--comment X] [--anon|--private|--nonzap] [--poll-option N] [--with ${PaySource.SYNTAX}] [--dry-run] [--timeout SECS]", allowPoll = true)
         // A bad reference throws, which is a bad_args.
         val ref = EventRef.parse(opts.target)
 

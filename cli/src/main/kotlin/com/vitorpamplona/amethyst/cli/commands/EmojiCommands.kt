@@ -27,7 +27,6 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.EmojiPackActions
 import com.vitorpamplona.amethyst.commons.actions.EmojiPackActions.OnConflict
 import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -299,14 +298,13 @@ object EmojiCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        args.rejectExtraPositionals(0)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val self = ctx.identity.pubKeyHex
-            val selection = fetchEmojiList(ctx, self, timeoutMs)
+            val selection = OwnLists.read<EmojiListEvent>(ctx, EmojiListEvent.KIND, timeoutMs).latest
             Output.emit(
                 mapOf(
                     "event_id" to selection?.id,
@@ -333,7 +331,9 @@ object EmojiCommands {
             val outbox = RawEventSupport.requireOutbox(ctx) ?: return RawEventSupport.noRelays()
             val address = resolvePack(ctx, packArg) ?: return badPack(packArg)
             val pack = fetchPack(ctx, address, timeoutMs) ?: return Output.error("not_found", "no emoji pack at ${address.toValue()}")
-            val selection = ActionSupport.newestOwn(ctx, Filter(kinds = listOf(EmojiListEvent.KIND), limit = 1), timeoutMs = timeoutMs) as? EmojiListEvent
+            val list = OwnLists.read<EmojiListEvent>(ctx, EmojiListEvent.KIND, timeoutMs)
+            if (list.unsafeToEdit) return list.refuse("emoji list (kind 10030)")
+            val selection = list.latest
             val listed = selection?.hasEmojiPack(pack.addressTag()) == true
             val fields = mapOf("address" to pack.addressTag(), "op" to if (add) "use" else "unuse", "based_on" to selection?.id)
 
@@ -426,22 +426,12 @@ object EmojiCommands {
         return ctx.store.query<EmojiPackEvent>(filter).maxByOrNull { it.createdAt }
     }
 
-    /** One of the user's own packs, for an edit: fails with `no_relays` when no relay could say what its newest version is. */
+    /** One of the user's own packs, for an edit: fails with `fetch_failed` when no relay could say what its newest version is. */
     private suspend fun ownPack(
         ctx: Context,
         address: Address,
         timeoutMs: Long,
     ): EmojiPackEvent? = ActionSupport.newestOwn(ctx, Filter(kinds = listOf(address.kind), tags = mapOf("d" to listOf(address.dTag)), limit = 1), timeoutMs = timeoutMs) as? EmojiPackEvent
-
-    private suspend fun fetchEmojiList(
-        ctx: Context,
-        self: HexKey,
-        timeoutMs: Long,
-    ): EmojiListEvent? {
-        val filter = Filter(kinds = listOf(EmojiListEvent.KIND), authors = listOf(self), limit = 1)
-        ctx.drain(ctx.outboxRelays().associateWith { listOf(filter) }, timeoutMs)
-        return ctx.latestReplaceable(self, EmojiListEvent.KIND) as? EmojiListEvent
-    }
 
     private suspend fun packSummary(
         ctx: Context,

@@ -41,9 +41,10 @@ object ZapGoalCommand {
     val USAGE: String =
         """
         |Zap goals (NIP-75):
-        |  goal create --amount SATS [DESCRIPTION]    publish a kind:9041 goal, counted on your
-        |    [--summary S] [--image URL]                outbox relays
-        |    [--website URL] [--closed-at UNIX]
+        |  goal create --amount SATS                  publish a kind:9041 goal, counted on your
+        |    [DESCRIPTION|-] [--file PATH]              outbox relays. The description may come from
+        |    [--summary S] [--image URL]                stdin (-) or a file; --closed-at takes unix
+        |    [--website URL] [--closed-at TIME]         seconds, a date or a span (30d)
         |    [--relay URL]
         |  goal show EVENT [--limit N] [--relay R]    a goal and its progress: checked zaps from its
         |    [--explorer URL] [--timeout SECS]          own relays, none made after it closed
@@ -95,13 +96,11 @@ object ZapGoalCommand {
     ): Int {
         val args = Args(rest)
         val target = args.positional(0, "event")
-        val limit = args.intFlag("limit", 500)
-        require(limit > 0) { "--limit must be positive" }
+        val limit = args.intFlag("limit", 500, min = 1)
         val explorer = args.flag("explorer")
         val timeoutMs = args.timeoutMs(8)
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         EventRef.parse(target)
 
         Context.open(dataDir).use { ctx ->
@@ -130,12 +129,10 @@ object ZapGoalCommand {
     ): Int {
         val args = Args(rest)
         val userArg = args.positionalOrNull(0)
-        val limit = args.intFlag("limit", 50)
-        require(limit > 0) { "--limit must be positive" }
+        val limit = args.intFlag("limit", 50, min = 1)
         val timeoutMs = args.timeoutMs(8)
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -158,16 +155,15 @@ object ZapGoalCommand {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val description = ActionSupport.text(args, 0).orEmpty()
-        val amount = args.flag("amount")?.toLongOrNull() ?: return Output.error("bad_args", "goal create needs --amount SATS")
-        val closedAtRaw = args.flag("closed-at")
-        val closedAt = closedAtRaw?.toLongOrNull()
-        if (closedAtRaw != null && closedAt == null) return Output.error("bad_args", "--closed-at is unix seconds")
+        val text = TextArg.at(args, 0)
+        val amount = args.longFlagOrNull("amount", min = 0) ?: return Output.error("bad_args", "goal create needs --amount SATS")
+        val closedAt = args.futureFlag("closed-at")
         val summary = args.flag("summary")
         val image = args.flag("image")
         val website = args.flag("website")
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
+        val description = text.orNull().orEmpty()
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val outbox = ctx.outboxRelays()

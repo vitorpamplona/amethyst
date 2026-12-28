@@ -67,24 +67,25 @@ object GitFollowCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = GitSupport.requireRepository(args)
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(1)
+        val repoArg = GitRepoArg.of(args)
+        RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             // Read first: whether it is private decides which half of the list may name it.
-            val repo = GitSupport.fetchRepo(ctx, ref.address, args, ref.relays) ?: return@use Output.error("not_found", "no repository announcement found for ${ref.address.toValue()}")
+            val loaded = GitSupport.load(ctx, repoArg.resolve(ctx), args)
+            val repo = loaded.requireLead(repoArg.text)
+            val address = loaded.address
             val list = ActionSupport.newestOwn(ctx, args, LIST) as? GitRepositoryListEvent
-            val public = list?.publicRepositories().orEmpty().any { it.address == ref.address }
-            val private = privateOf(ctx, list).orEmpty().any { it.address == ref.address }
+            val public = list?.publicRepositories().orEmpty().any { it.address == address }
+            val private = privateOf(ctx, list).orEmpty().any { it.address == address }
             if (public || private) {
-                Output.emit(mapOf("repository" to ref.address.toValue(), "following" to true, "private" to private, "changed" to false))
+                Output.emit(mapOf("repository" to address.toValue(), "following" to true, "private" to private, "changed" to false))
                 return@use 0
             }
-            val bookmark = AddressBookmark(ref.address, repo.repositoryRelays().firstOrNull())
-            val signed = GitRepositoryFollows.follow(list, bookmark, repo.isPrivate(), ctx.signer)
+            val bookmark = AddressBookmark(address, repo.repositoryRelays().firstOrNull())
+            val signed = GitRepositoryFollows.follow(list, bookmark, loaded.isPrivate, ctx.signer)
             ActionSupport.sendSigned(ctx, signed, RawEventSupport.relayFlag(args)) {
-                mapOf("repository" to ref.address.toValue(), "following" to true, "private" to repo.isPrivate(), "changed" to true)
+                mapOf("repository" to address.toValue(), "following" to true, "private" to loaded.isPrivate, "changed" to true)
             }
         }
     }
@@ -94,20 +95,20 @@ object GitFollowCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = GitSupport.requireRepository(args)
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(1)
+        val repoArg = GitRepoArg.of(args)
+        RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
+            val address = repoArg.resolve(ctx).address
             val list = ActionSupport.newestOwn(ctx, args, LIST) as? GitRepositoryListEvent
-            val private = privateOf(ctx, list).orEmpty().any { it.address == ref.address }
-            val signed = list?.let { GitRepositoryFollows.unfollow(it, AddressBookmark(ref.address), private, ctx.signer) }
+            val private = privateOf(ctx, list).orEmpty().any { it.address == address }
+            val signed = list?.let { GitRepositoryFollows.unfollow(it, AddressBookmark(address), private, ctx.signer) }
             if (signed == null) {
-                Output.emit(mapOf("repository" to ref.address.toValue(), "following" to false, "changed" to false))
+                Output.emit(mapOf("repository" to address.toValue(), "following" to false, "changed" to false))
                 return@use 0
             }
             ActionSupport.sendSigned(ctx, signed, RawEventSupport.relayFlag(args)) {
-                mapOf("repository" to ref.address.toValue(), "following" to false, "changed" to true)
+                mapOf("repository" to address.toValue(), "following" to false, "changed" to true)
             }
         }
     }
@@ -118,11 +119,11 @@ object GitFollowCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(1)
+        val who = args.positionalOrNull(0)
+        RawEventSupport.rejectUnknown(args)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val user = args.positionalOrNull(0)?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
+            val user = who?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
             val list = latestList(ctx, user, args)
             val private = if (user == ctx.identity.pubKeyHex) privateOf(ctx, list) else null
             val entries = list?.publicRepositories().orEmpty().map { it to false } + private.orEmpty().map { it to true }
@@ -212,12 +213,10 @@ object GitFollowCommands {
     ): Int {
         val args = Args(rest)
         val following = args.bool("following")
-        val hashtags = GitSupport.csv(args, "hashtag").map { it.removePrefix("#").lowercase() }
-        val geohashes = GitSupport.csv(args, "geohash").map { it.lowercase() }
-        val limit = args.intFlag("limit", 50)
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(0)
-        require(limit > 0) { "--limit must be at least 1" }
+        val hashtags = args.listFlag("hashtag").map { it.removePrefix("#").lowercase() }
+        val geohashes = args.listFlag("geohash").map { it.lowercase() }
+        val limit = args.intFlag("limit", 50, min = 1)
+        RawEventSupport.rejectUnknown(args)
 
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
@@ -275,10 +274,8 @@ object GitFollowCommands {
         val unread = args.bool("unread")
         val all = args.bool("all")
         val markRead = args.bool("mark-read")
-        val limit = args.intFlag("limit", 50)
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(0)
-        require(limit > 0) { "--limit must be at least 1" }
+        val limit = args.intFlag("limit", 50, min = 1)
+        RawEventSupport.rejectUnknown(args)
         if (listOf(needsYou, unread, all).count { it } > 1) return Output.error("bad_args", "give one of --needs-you, --unread and --all")
 
         return Context.open(dataDir).use { ctx ->

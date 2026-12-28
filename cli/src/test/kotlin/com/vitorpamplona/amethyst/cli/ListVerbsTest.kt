@@ -156,7 +156,7 @@ class ListVerbsTest {
         for ((group, words) in verbs) {
             val r = amy(group, "--help")
             assertEquals(0, r.exit, group)
-            for (verb in words.split(' ')) assertTrue(Regex("\\b$verb\\b").containsMatchIn(r.stderr), "help of $group should mention $verb")
+            for (verb in words.split(' ')) assertTrue(Regex("\\b$verb\\b").containsMatchIn(r.stdout), "help of $group should mention $verb")
         }
     }
 }

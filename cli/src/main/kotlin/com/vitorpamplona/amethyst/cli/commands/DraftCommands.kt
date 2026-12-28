@@ -60,8 +60,10 @@ object DraftCommands {
         """
         |amy draft: your private NIP-37 drafts (kind 31234), the app's Drafts screen
         |
-        |  draft save TEXT|- [--tag TAG] [composer flags]   save a note; TAG replaces that draft.
-        |                                                   Every composer flag of `notes post` works
+        |  draft save [TEXT|-] [--file PATH] [--draft-tag TAG] [composer flags]
+        |                                                   save a note; TAG replaces that draft. Every
+        |                                                   composer flag of `notes post` works, but
+        |                                                   --created-at
         |  draft edit TAG [TEXT|-] [composer flags]         new text and flags for a note's draft; what it
         |                                                   answers and the flags not given stay
         |  draft list [--kind K,…] [--limit N]              every draft, newest first
@@ -214,15 +216,14 @@ object DraftCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val tag = args.flag("tag")?.trim()
-        require("tag" !in args.booleans && tag != "") { "--tag needs a value" }
+        val textArg = TextArg.at(args, 0)
+        val tag = args.flag("draft-tag")?.trim()
+        require(tag != "") { "--draft-tag needs a value" }
         val flags = NotePostFlags.parse(args)
         val delivery = NoteDelivery.parse(args, draftTag = tag ?: newTag())
-        val text = ActionSupport.text(args, 0) ?: "".takeIf { !flags.attachments.isEmpty() } ?: return Output.error("bad_args", "draft save TEXT|- [--tag TAG]")
-        if (text.isBlank() && flags.attachments.isEmpty()) return Output.error("bad_args", "draft text must not be blank")
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
+        val text = flags.textOf(textArg, "draft text")
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val notes = OneShotNoteCache(NoteSupport.access(ctx))
@@ -239,10 +240,11 @@ object DraftCommands {
         val tag = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val flags = NotePostFlags.parse(args)
         if (flags.pow != null) return Output.error("bad_args", "a draft is not mined: pass --pow to `draft publish`")
-        val typed = ActionSupport.text(args, 1)
+        if (flags.createdAt != null) return Output.error("bad_args", "a draft is dated when it is published: --created-at has no effect on it")
+        val textArg = TextArg.at(args, 1)
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
+        val typed = textArg.orNull()
         if (typed != null && typed.isBlank() && flags.attachments.isEmpty()) return Output.error("bad_args", "draft text must not be blank")
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -271,12 +273,10 @@ object DraftCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val kinds = args.flag("kind")?.split(',')?.map { it.trim().toIntOrNull() ?: throw IllegalArgumentException("--kind expects a number, got '$it'") }
-        val limit = args.intFlag("limit", 100)
-        require(limit > 0) { "--limit must be > 0" }
+        val kinds = args.kindListFlag().ifEmpty { null }
+        val limit = args.intFlag("limit", 100, min = 1)
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             // The kind is inside the encryption for a relay, so --kind narrows what came back.
@@ -317,7 +317,6 @@ object DraftCommands {
         val tag = args.positionalOrNull(0) ?: return Output.error("bad_args", "draft show TAG")
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val draft = one(ctx, relays, tag)
@@ -345,7 +344,6 @@ object DraftCommands {
         val pow = NotePostFlags.parsePow(args)
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val draft = one(ctx, emptySet(), tag)

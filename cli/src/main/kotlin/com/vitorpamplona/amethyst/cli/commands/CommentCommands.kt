@@ -39,9 +39,9 @@ import com.vitorpamplona.quartz.nipA4PublicMessages.tags.ReceiverTag
  * message. Built by commons' [ExternalCommentTemplates] and [PublicMessageTemplates].
  */
 object CommentCommands {
-    const val COMMENT_USAGE = "notes comment '#TAG'|geo:HASH|URL|NIP73-ID TEXT|- [--file PATH] ${NotePostFlags.POST_USAGE} [--anonymous | --at WHEN] [--draft [--draft-tag TAG]] [--relay URL …]"
+    const val COMMENT_USAGE = "notes comment '#TAG'|geo:HASH|URL|NIP73-ID [TEXT…|-] [--file PATH] ${NotePostFlags.POST_USAGE} [--anonymous | --at WHEN] [--draft [--draft-tag TAG]] [--dry-run] [--relay URL …]"
     const val COMMENTS_USAGE = "notes comments '#TAG'|geo:HASH|URL|NIP73-ID [--limit N] [--relay URL …]"
-    const val MESSAGE_USAGE = "notes message USER[,USER] TEXT|- [--file PATH] ${NotePostFlags.POST_USAGE} [--anonymous | --at WHEN] [--draft [--draft-tag TAG]] [--relay URL …]"
+    const val MESSAGE_USAGE = "notes message USER[,USER] [TEXT…|-] [--file PATH] ${NotePostFlags.POST_USAGE} [--anonymous | --at WHEN] [--draft [--draft-tag TAG]] [--dry-run] [--relay URL …]"
 
     private const val SUBJECT_ERROR = "expected a web address, '#hashtag', geo:GEOHASH or another NIP-73 id (isbn:…, isan:…, doi:…, podcast:guid:…)"
 
@@ -52,7 +52,7 @@ object CommentCommands {
         val args = Args(rest)
         val input = args.positionalOrNull(0) ?: return Output.error("bad_args", COMMENT_USAGE)
         val subject = ExternalCommentTemplates.subject(input) ?: return Output.error("bad_args", SUBJECT_ERROR)
-        return write(dataDir, args, COMMENT_USAGE, mapOf("subject" to subject.toScope())) { ctx, notes, flags, tagged, uploaded ->
+        return write(dataDir, args, "comment text", mapOf("subject" to subject.toScope())) { ctx, notes, flags, tagged, uploaded ->
             val extras = flags.extras(ctx, notes, tagged.message, uploaded)
             val notified = flags.audience(ctx, notes, null).orEmpty().map { it.toPTag() }
             ExternalCommentTemplates.comment(subject, tagged.message, (tagged.mentions + notified).distinctBy { it.pubKey }.ifEmpty { null }, extras)
@@ -72,7 +72,7 @@ object CommentCommands {
                 ?.filter { it.isNotEmpty() }
                 .orEmpty()
         if (to.isEmpty()) return Output.error("bad_args", MESSAGE_USAGE)
-        return write(dataDir, args, MESSAGE_USAGE, emptyMap()) { ctx, notes, flags, tagged, uploaded ->
+        return write(dataDir, args, "message text", emptyMap()) { ctx, notes, flags, tagged, uploaded ->
             val people = NoteDelivery.resolve(ctx, notes, to) + flags.audience(ctx, notes, null).orEmpty() + tagged.mentions.map { notes.user(it.pubKey) }
             val receivers = people.distinct().map { ReceiverTag(it.pubkeyHex, it.bestRelayHint()) }
             PublicMessageTemplates.message(receivers, tagged.message, flags.extras(ctx, notes, tagged.message, uploaded))
@@ -82,18 +82,17 @@ object CommentCommands {
     private suspend fun write(
         dataDir: DataDir,
         args: Args,
-        usage: String,
+        what: String,
         fields: Map<String, Any?>,
         build: NoteDelivery.Builder,
     ): Int {
         val flags = NotePostFlags.parse(args, allowPoll = false)
         val delivery = NoteDelivery.parse(args)
         if (delivery.isPrivate) return Output.error("bad_args", "--private is for notes (`notes post --private`, `dm send`)")
-        val text = ActionSupport.text(args, 1) ?: "".takeIf { !flags.attachments.isEmpty() } ?: return Output.error("bad_args", usage)
-        if (text.isBlank() && flags.attachments.isEmpty()) return Output.error("bad_args", "the text must not be blank")
+        val textArg = TextArg.words(args, 1)
         val extraRelays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
+        val text = flags.textOf(textArg, what)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val notes = OneShotNoteCache(NoteSupport.access(ctx))
@@ -110,12 +109,10 @@ object CommentCommands {
         val args = Args(rest)
         val input = args.positionalOrNull(0) ?: return Output.error("bad_args", COMMENTS_USAGE)
         val subject = ExternalCommentTemplates.subject(input) ?: return Output.error("bad_args", SUBJECT_ERROR)
-        val limit = args.intFlag("limit", 50)
-        require(limit > 0) { "--limit must be > 0" }
+        val limit = args.intFlag("limit", 50, min = 1)
         val timeoutMs = args.timeoutMs(8)
         val chosen = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val access = NoteSupport.access(ctx)

@@ -33,7 +33,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 /** `amy buzz console|observe` — what my agents cost and what they are doing now, as the app's Agent Console shows it. */
 object BuzzConsoleCommands {
     /**
-     * `buzz console [--relays R,R] [--timeout SECS]` → fetches my kind-44200 turn metrics
+     * `buzz console [--relay R,R] [--timeout SECS]` → fetches my kind-44200 turn metrics
      * (`#p` = me), NIP-44-decrypts them, and aggregates fleet + per-agent cost via the same
      * [AgentFleetAggregator] the app's Agent Console uses.
      */
@@ -42,15 +42,14 @@ object BuzzConsoleCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val relaysFlag = args.flag("relays")
+        val named = BuzzWorkspaceRelays.named(args)
         val timeoutMs = args.timeoutMs(15)
-        args.rejectExtraPositionals(0)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val me = ctx.identity.pubKeyHex
-            val relays = BuzzWorkspaceRelays.of(ctx, relaysFlag)
+            val relays = BuzzWorkspaceRelays.of(ctx, named)
 
             val filter = Filter(kinds = listOf(AgentTurnMetricEvent.KIND), tags = mapOf("p" to listOf(me)))
             val decrypted =
@@ -109,9 +108,8 @@ object BuzzConsoleCommands {
     ): Int {
         val args = Args(rest)
         val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", "buzz observe RELAY [--live SECS]")
-        val liveSecs = args.longFlag("live", 30)
+        val liveSecs = args.longFlag("live", 30, min = 0)
         require(liveSecs > 0) { "--live takes a number of seconds above 0" }
-        args.rejectExtraPositionals(1)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->

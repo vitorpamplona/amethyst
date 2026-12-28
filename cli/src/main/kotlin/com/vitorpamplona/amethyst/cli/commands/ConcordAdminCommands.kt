@@ -61,7 +61,6 @@ object ConcordAdminCommands {
         val handle = args.positional(0, "community")
         val userRef = args.positional(1, "user")
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         val store = ConcordStore(dataDir.concordFile)
         val sc = store.find(handle) ?: return ConcordCommands.notFound(handle)
         Context.open(dataDir).use { ctx ->

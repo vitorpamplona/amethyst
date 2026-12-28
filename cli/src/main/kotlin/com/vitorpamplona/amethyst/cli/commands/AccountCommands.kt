@@ -51,10 +51,9 @@ object AccountCommands {
 
     private fun rename(rest: Array<String>): Int {
         val args = Args(rest)
-        args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         val old = DataDir.validateName(args.positional(0, "old name"))
         val new = DataDir.validateName(args.positional(1, "new name"))
+        args.rejectUnknown()
         val root = DataDir.DEFAULT_ROOT
         val from = File(root, old)
         val to = File(root, new)

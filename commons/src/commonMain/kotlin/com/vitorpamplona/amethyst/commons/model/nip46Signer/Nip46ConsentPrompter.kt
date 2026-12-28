@@ -35,13 +35,6 @@ import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerRequestConnect
  * [SignerOpGrant.DenyOnce]) if they never do.
  */
 interface Nip46ConsentPrompter {
-    /**
-     * True to be asked ([requestOp]) for every operation, even one the ledger would allow by itself:
-     * for a front end whose user restricts one run (`amy bunker --perms`), whatever trust an earlier
-     * run stored. A stored deny still denies. The apps leave it false: their ledger is the answer.
-     */
-    val asksEveryOp: Boolean get() = false
-
     /** First connect over `bunker://`: the client's self-declared identity, and a trust level to pick. */
     suspend fun requestConnect(
         coordinate: String,

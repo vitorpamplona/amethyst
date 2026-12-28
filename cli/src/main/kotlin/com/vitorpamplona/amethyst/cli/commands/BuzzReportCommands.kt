@@ -29,10 +29,9 @@ import com.vitorpamplona.amethyst.commons.actions.BuzzReportsReader
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzReport
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzReportAction
 import com.vitorpamplona.amethyst.commons.moderation.actions.ReportTemplates
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.amethyst.commons.service.http.Nip98Auth
-import com.vitorpamplona.quartz.nip01Core.core.isValid
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip29RelayGroups.hTag
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupDeleteEventEvent
 import com.vitorpamplona.quartz.nip56Reports.ReportType
@@ -76,7 +75,7 @@ object BuzzReportCommands {
         val usage = "buzz report file RELAY (MSG | --user PUBKEY) $types [NOTE] [--channel GID]"
         val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
         val userFlag = args.flag("user")
-        val user = userFlag?.let { input -> decodePublicKeyAsHexOrNull(input.trim())?.takeIf { it.isValid() } ?: return Output.error("bad_args", "invalid public key (npub or 64-char hex): $input") }
+        val user = userFlag?.let { UserInput.requireKey(it, "--user") }
         // Without --user the message comes first.
         val at = if (user == null) 2 else 1
         val messageId = if (user == null) args.positionalOrNull(1) ?: return Output.error("bad_args", usage) else null
@@ -102,7 +101,7 @@ object BuzzReportCommands {
         val args = Args(rest)
         val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", USAGE)
         val status = args.flag("status")
-        val limit = args.intFlag("limit", 50)
+        val limit = args.intFlag("limit", 50, min = 0)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

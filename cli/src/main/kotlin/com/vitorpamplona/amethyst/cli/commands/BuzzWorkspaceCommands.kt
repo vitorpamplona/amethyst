@@ -60,9 +60,8 @@ object BuzzWorkspaceCommands {
         val args = Args(rest)
         val usage = "buzz invite RELAY [--ttl SECS] [--max-uses N]"
         val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
-        val ttl = args.flag("ttl")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--ttl takes seconds") }
-        val maxUses = args.flag("max-uses")?.let { it.toIntOrNull() ?: return Output.error("bad_args", "--max-uses takes a number") }
-        args.rejectExtraPositionals(1)
+        val ttl = args.longFlagOrNull("ttl", min = 1)
+        val maxUses = args.intFlagOrNull("max-uses", min = 1)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -91,8 +90,8 @@ object BuzzWorkspaceCommands {
         tail: Array<String>,
     ): Int =
         when (tail.firstOrNull()) {
-            "accept" -> accept(dataDir, tail.copyOfRange(1, tail.size))
-            "decline" -> decline(dataDir, tail.copyOfRange(1, tail.size))
+            "accept" -> accept(dataDir, tail.drop(1).toTypedArray())
+            "decline" -> decline(dataDir, tail.drop(1).toTypedArray())
             else -> pending(dataDir, tail)
         }
 
@@ -141,7 +140,6 @@ object BuzzWorkspaceCommands {
         val args = Args(rest)
         val usage = "buzz invites RELAY | buzz invites accept|decline RELAY GID"
         val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
-        args.rejectExtraPositionals(1)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -185,7 +183,6 @@ object BuzzWorkspaceCommands {
         val usage = "buzz invites accept RELAY GID"
         val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
-        args.rejectExtraPositionals(2)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -211,7 +208,6 @@ object BuzzWorkspaceCommands {
         val usage = "buzz invites decline RELAY GID"
         val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
-        args.rejectExtraPositionals(2)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -241,7 +237,6 @@ object BuzzWorkspaceCommands {
         val usage = "buzz channels RELAY [--add-all]"
         val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
         val addAll = args.bool("add-all")
-        args.rejectExtraPositionals(1)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -308,7 +303,6 @@ object BuzzWorkspaceCommands {
     ): Int {
         val args = Args(rest)
         val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", "buzz profile-share RELAY")
-        args.rejectExtraPositionals(1)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

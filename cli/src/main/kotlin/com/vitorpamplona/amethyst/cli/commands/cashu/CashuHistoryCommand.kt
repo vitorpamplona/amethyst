@@ -34,13 +34,11 @@ internal object CashuHistoryCommand {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val limit = args.intFlag("limit", 50)
-        val since = args.longFlag("since", 0L)
-        val until = args.longFlag("until", Long.MAX_VALUE)
+        val limit = args.intFlag("limit", 50, min = 1)
+        val since = args.sinceFlag() ?: 0L
+        val until = args.untilFlag() ?: Long.MAX_VALUE
         val sync = args.bool("sync")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
-        require(limit > 0) { "--limit must be positive" }
         Context.open(dataDir).use { ctx ->
             if (sync) ctx.cashu.sync()
             val matching = ctx.cashuSnapshot().history.filter { it.createdAt in since..until }

@@ -24,20 +24,22 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.SecureFileIO
+import com.vitorpamplona.amethyst.cli.withoutKeys
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzJobAggregator
 import com.vitorpamplona.amethyst.commons.model.buzz.JobState
 import com.vitorpamplona.amethyst.commons.model.buzz.JobView
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
+import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
 import com.vitorpamplona.quartz.buzz.jobs.JobAcceptedEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobErrorEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobProgressEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobResultEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.core.isValid
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMembersEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
 import kotlinx.coroutines.CancellationException
@@ -52,6 +54,8 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.util.Collections
 
@@ -149,8 +153,8 @@ object BuzzAgentCommands {
         if (!File(repo).resolve(".git").exists()) return Output.error("bad_args", "--repo is not a git repository: $repo")
         val approver = args.flag("approver") ?: return Output.error("bad_args", "pass --approver NPUB (the human who signs off each run)")
         val baseRef = args.flag(FLAG_BASE_REF)
-        val poll = args.flag("poll")
-        val timeout = args.flag("timeout")
+        val poll = args.longFlagOrNull("poll", min = 0)
+        val timeout = args.longFlagOrNull("timeout", min = 0)
         val once = args.bool("once")
         val explicitChannel = args.flag("channel")
         args.rejectUnknown("repo", "approver", "channel", FLAG_BASE_REF, "poll", "timeout", "once")
@@ -159,7 +163,7 @@ object BuzzAgentCommands {
             explicitChannel
                 ?: Context.open(dataDir).use { ctx ->
                     ctx.prepare()
-                    resolveSingleChannel(ctx, relay, timeout?.toLongOrNull() ?: 8)
+                    resolveSingleChannel(ctx, relay, timeout ?: 8)
                         ?: return Output.error("bad_args", "couldn't pick a channel automatically — pass --channel GID (this relay hosts none or several)")
                 }
 
@@ -185,11 +189,11 @@ object BuzzAgentCommands {
                 }
                 poll?.let {
                     add("--poll")
-                    add(it)
+                    add(it.toString())
                 }
                 timeout?.let {
                     add("--timeout")
-                    add(it)
+                    add(it.toString())
                 }
                 if (once) add("--once")
             }.toTypedArray()
@@ -215,7 +219,7 @@ object BuzzAgentCommands {
 
     /** Extract the bundled gated wrappers to ~/.amy/buzz-agent and return (agentStepPath, shipStepPath). */
     private fun extractWrappers(): Pair<String, String> {
-        val dir = File(System.getProperty("user.home"), ".amy/buzz-agent").apply { mkdirs() }
+        val dir = File(DataDir.DEFAULT_ROOT, "buzz-agent").also(SecureFileIO::secureMkdirs)
 
         fun extract(name: String): String {
             val out = File(dir, name)
@@ -324,23 +328,19 @@ object BuzzAgentCommands {
         val claimUntargeted = args.bool("claim-untargeted")
         val postProgress = !args.bool("no-progress")
         val once = args.bool("once")
-        val parallel = args.flag("parallel")?.toIntOrNull()?.coerceAtLeast(1) ?: 1
-        val pollSecs = args.flag("poll")?.toLongOrNull() ?: 5
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
-        val execTimeoutSecs = args.flag("exec-timeout")?.toLongOrNull() ?: 1800
+        val parallel = args.intFlag("parallel", 1, min = 1)
+        val pollSecs = args.longFlag("poll", 5, min = 0)
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
+        val execTimeoutSecs = args.longFlag("exec-timeout", 1800, min = 0)
         val worktreeBase = args.flag("worktree")
         val baseRef = args.flag(FLAG_BASE_REF) ?: "HEAD"
         val branchPrefix = args.flag("branch-prefix") ?: "claude/job-"
         val fromChannel = args.bool("accept-from-channel")
         val acceptFrom =
             args
-                .flag("accept-from")
-                ?.split(",")
-                ?.mapNotNull { it.trim().ifBlank { null } }
-                ?.map {
-                    decodePublicKeyAsHexOrNull(it)?.takeIf { hex -> hex.isValid() }
-                        ?: return Output.error("bad_args", "invalid --accept-from key (npub or 64-char hex): $it")
-                }?.toMutableSet()
+                .listFlagOrNull("accept-from")
+                ?.map { UserInput.requireKey(it, "--accept-from") }
+                ?.toMutableSet()
         args.rejectUnknown(
             "exec",
             "channel",
@@ -402,8 +402,8 @@ object BuzzAgentCommands {
                 Runtime.getRuntime().addShutdownHook(
                     Thread {
                         activeWorktrees.toList().forEach { (path, branch) ->
-                            val _ = runCatching { ProcessBuilder("git", "-C", worktreeBase, "worktree", "remove", "--force", path).start().waitFor() }
-                            val _ = runCatching { ProcessBuilder("git", "-C", worktreeBase, "branch", "-D", branch).start().waitFor() }
+                            val _ = runCatching { ProcessBuilder("git", "-C", worktreeBase, "worktree", "remove", "--force", path).withoutKeys().start().waitFor() }
+                            val _ = runCatching { ProcessBuilder("git", "-C", worktreeBase, "branch", "-D", branch).withoutKeys().start().waitFor() }
                         }
                     },
                 )
@@ -586,7 +586,7 @@ object BuzzAgentCommands {
                         // (reset-or-create) makes the branch idempotent so a leftover branch from a
                         // hard-killed run doesn't make the job permanently un-runnable.
                         git(opts.worktreeBase, "worktree", "prune")
-                        wt.deleteRecursively()
+                        FileSystem.SYSTEM.deleteRecursivelyQuietly(wt.toOkioPath())
                         git(opts.worktreeBase, "worktree", "add", "-B", branch, worktreePath, opts.baseRef)
                     }
                 if (add.exit != 0) {
@@ -666,7 +666,7 @@ object BuzzAgentCommands {
         vararg gitArgs: String,
     ): ExecResult =
         withContext(Dispatchers.IO) {
-            val proc = ProcessBuilder(listOf("git", "-C", dir) + gitArgs).start()
+            val proc = ProcessBuilder(listOf("git", "-C", dir) + gitArgs).withoutKeys().start()
             coroutineScope {
                 // Drain both pipes concurrently (same rationale as [ShellExec]) before waiting.
                 val outDeferred = async { proc.inputStream.readBytes().decodeToString() }

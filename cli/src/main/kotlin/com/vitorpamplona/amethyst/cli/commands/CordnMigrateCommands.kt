@@ -76,13 +76,7 @@ internal object CordnMigrateCommands {
         tail: Array<String>,
     ): Int {
         val args = Args(tail)
-        val servers =
-            args
-                .flag("server")
-                ?.split(",")
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                .orEmpty()
+        val servers = args.urlListFlag("server")
         args.rejectUnknown("relay", "server")
 
         if (servers.isEmpty()) {
@@ -207,7 +201,6 @@ internal object CordnMigrateCommands {
     ): Int {
         val args = Args(tail)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         return Context.open(dataDir).use { ctx ->
             Output.emit(
                 mapOf(

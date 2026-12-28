@@ -34,7 +34,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * `amy store <stat|sweep-expired|scrub|compact>` — direct introspection
+ * `amy store <stat|sweep-expired|scrub|compact|reindex-fts|…>` — direct introspection
  * and maintenance of the shared event store under `<data-dir>/shared/`.
  *
  * The store backend is selected by `AMY_STORE` (SQLite by default, or the
@@ -70,45 +70,52 @@ object StoreCommands {
         |  store compact                              fs: drop dangling idx entries; sqlite: VACUUM
         |  store reindex-fts                          rebuild the NIP-50 search index (after a searchable-kinds change)
         |  store query [<filter flags>]               the stored events a filter matches, newest first
-        |       [--count] [--ids]                      (same flags as fetch; default --limit 100, 0 = all)
-        |  store import FILE|- [--no-verify]          add events, one JSON per line (.gz is read gzipped);
-        |                                             each is verified first
-        |  store export [<filter flags>]              write events one JSON per line, newest first, to
-        |       [--out FILE]                           stdout or FILE (gzipped for .gz)
+        |       [--count | --ids]                      (same flags as fetch; default --limit 100, 0 = all)
+        |  store import FILE|- [--no-verify]          add the events of an NDJSON file (.gz too) or stdin;
+        |                                             bad signatures are left out
+        |  store export [FILE|-] [<filter flags>]     write the events as NDJSON, newest first, to a file
+        |       [--out FILE]                           (gzipped for .gz) or stdout, the default
         |  store delete <filter flags> --yes          drop matching events from this store only (no
         |       [--all]                                kind-5: a later sync can bring them back). No
         |                                             filter at all needs --all
         |  store missing-outbox                       authors with stored events but no kind:10002
+        |
+        |  A name in --author or a p tag is looked up in your aliases only, never over the network.
         """.trimMargin()
 
     suspend fun dispatch(
         dataDir: DataDir,
         tail: Array<String>,
-    ): Int =
-        route(
+    ): Int {
+        if (dataDir.storeInMemory && tail.firstOrNull() != "--help") {
+            return Output.error("no_store", "this run keeps its events in memory (${StoreFactory.ENV}=memory, or a folder amy can't write to): nothing is saved, so there is nothing to maintain")
+        }
+        return route(
             "store",
             tail,
             "store <stat|sweep-expired|scrub|compact|reindex-fts|query|import|export|delete|missing-outbox>",
             help = USAGE,
             routes =
                 mapOf(
-                    "stat" to { _ -> stat(dataDir) },
-                    "sweep-expired" to { _ -> sweepExpired(dataDir) },
-                    "scrub" to { _ -> scrub(dataDir) },
-                    "compact" to { _ -> compact(dataDir) },
-                    "reindex-fts" to { _ -> reindexFts(dataDir) },
+                    "stat" to noArgs(USAGE) { stat(dataDir) },
+                    "sweep-expired" to noArgs(USAGE) { sweepExpired(dataDir) },
+                    "scrub" to noArgs(USAGE) { scrub(dataDir) },
+                    "compact" to noArgs(USAGE) { compact(dataDir) },
+                    "reindex-fts" to noArgs(USAGE) { reindexFts(dataDir) },
                     "query" to { rest -> StoreEventCommands.query(dataDir, rest) },
                     "import" to { rest -> StoreEventCommands.import(dataDir, rest) },
                     "export" to { rest -> StoreEventCommands.export(dataDir, rest) },
                     "delete" to { rest -> StoreEventCommands.delete(dataDir, rest) },
-                    "missing-outbox" to { rest -> StoreEventCommands.missingOutbox(dataDir, rest) },
+                    "missing-outbox" to noArgs(USAGE) { StoreEventCommands.missingOutbox(dataDir) },
                 ),
         )
+    }
 
     private suspend fun stat(dataDir: DataDir): Int =
-        when (StoreFactory.backend()) {
+        when (StoreFactory.backend(dataDir.eventsDbFile)) {
             StoreBackend.SQLITE -> sqliteStat(dataDir)
             StoreBackend.FS -> fsStat(dataDir)
+            StoreBackend.MEMORY -> error("answered by dispatch")
         }
 
     /**

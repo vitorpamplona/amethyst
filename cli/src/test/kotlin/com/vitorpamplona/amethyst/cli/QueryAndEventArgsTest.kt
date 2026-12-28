@@ -43,16 +43,19 @@ class QueryAndEventArgsTest {
     fun queriesNeverDropWhatTheyCannotRead() =
         refused(
             words("fetch --kind one"),
-            words("fetch --author npub1junk"),
-            words("fetch --since yesterday"),
+            words("fetch --author npub1junk --relay ws://127.0.0.1:9"),
+            words("fetch --since sometime"),
             words("fetch --tag e=junk"),
             words("fetch --kind 1 extra words"),
-            words("fetch $key --kind 1"),
             words("fetch garbage!code"),
-            listOf("fetch", "--filter", "{\"kindz\":[1]}"),
-            listOf("fetch", "--filter", "{\"kinds\":[1]}", "--kind", "1"),
+            listOf("fetch", "--relay", "ws://127.0.0.1:9", "--filter", "{\"kindz\":[1]}"),
+            listOf("fetch", "--relay", "ws://127.0.0.1:9", "--filter", "{\"kinds\":\"1\"}"),
+            listOf("fetch", "--relay", "ws://127.0.0.1:9", "--filter", "{\"authors\":[\"ab\"]}"),
+            listOf("fetch", "--relay", "ws://127.0.0.1:9", "--filter", "[]"),
+            words("fetch $key --paginate"),
+            words("fetch --kind 1 --seen-on --paginate"),
             words("subscribe --kind 1 --limit-events 0"),
-            words("subscribe --new --limit 5"),
+            words("subscribe --new --limit 5 --relay ws://127.0.0.1:9"),
             words("count --kind 1 stray"),
             words("count --bogus x"),
             words("filter --id junk"),
@@ -69,12 +72,13 @@ class QueryAndEventArgsTest {
     fun eventsAndCodes() =
         refused(
             words("event --content hi"),
-            words("event --kind 1 --created-at yesterday"),
+            words("event --kind 1 --created-at sometime"),
             words("event --kind 70000"),
             words("event --kind 1 --content a --content-file b"),
             words("event --kind 1 --tag &t=x"),
             words("event --kind 1 --pow 0x"),
             words("event --kind 1 stray"),
+            words("event --kind 1 --client-tag --no-client-tag"),
             listOf("event", "--template", "{\"content\":\"no kind\"}"),
             listOf("event", "--template", "{\"kind\":1}", "--kind", "1"),
             listOf("event", "--template", "{\"kind\":1,\"tags\":[1]}"),
@@ -83,10 +87,8 @@ class QueryAndEventArgsTest {
             words("encode nevent $key --identifier x"),
             words("encode nprofile $key --relay wss://"),
             words("encode naddr --kind 30023 --pubkey $key"),
-            words("encode npub $key extra"),
             words("encode bogus $key"),
-            words("decode one two"),
-            words("verify {} extra"),
+            words("verify {}"),
             words("kind usage one"),
             words("kind 1 2"),
             words("nip list extra"),
@@ -160,19 +162,26 @@ class QueryAndEventArgsTest {
 
     @Test
     fun aFilterIsPrintedWholeWithItsAddresses() {
-        val filter = amy("--json", "filter", "--kind", "1,7", "--tag", "t=a\\,b,&p=$key", "--limit", "3")
+        val filter = amy("--json", "filter", "--kind", "1,7", "--tag", "t=a,b", "--tag", "&p=$key", "--limit", "3")
         assertEquals(0, filter.exit, filter.stderr)
         val json = JsonNode.parse(filter.stdout).toString()
         assertTrue(json.contains("\"#t\":[\"a,b\"]"), json)
         assertTrue(json.contains("\"&p\":[\"$key\"]"), json)
     }
 
+    @Test
+    fun severalFiltersMayComeAsAnArray() {
+        val filters = amy("--json", "filter", "--filter", "[{\"kinds\":[1]},{\"kinds\":[7]}]", "--limit", "5")
+        assertEquals(0, filters.exit, filters.stderr)
+        assertEquals(2, filters.stdoutLines.size, filters.stdout)
+        assertTrue(filters.stdoutLines.all { "\"limit\":5" in it }, filters.stdout)
+    }
+
     // The last --relay used to win, so the event never reached the first one.
     @Test
-    fun publishingEventJsonNamesTheRelayFlagOnce() {
-        val json = "{\"id\":\"$key\",\"pubkey\":\"$key\",\"created_at\":1,\"kind\":1,\"tags\":[],\"content\":\"\",\"sig\":\"$key$key\"}"
-        val argv = arrayOf("publish", json, "--relay", "ws://127.0.0.1:1", "--relay", "ws://127.0.0.1:2")
-        refused(argv.toList())
-        assertTrue(amy(*argv).stderr.contains("--relay"))
+    fun everyRelayFlagIsAsked() {
+        val event = amy("--json", "event", "--kind", "1", "--content", "x", "--relay", "ws://127.0.0.1:1", "--relay", "wss://")
+        assertEquals(2, event.exit, event.stderr)
+        assertTrue(event.stderr.contains("invalid relay url"), event.stderr)
     }
 }

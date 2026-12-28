@@ -139,7 +139,7 @@ class MoneyVerbsTest {
         for (group in listOf("zap", "nwc", "onchain", "debit", "offer")) {
             val r = amy(group, "--help")
             assertEquals(0, r.exit)
-            assertTrue("--dry-run" in r.stderr, "amy $group --help should mention --dry-run")
+            assertTrue("--dry-run" in r.stdout, "amy $group --help should mention --dry-run")
         }
     }
 }

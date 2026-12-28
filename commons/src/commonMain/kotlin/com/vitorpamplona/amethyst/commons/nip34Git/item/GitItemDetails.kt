@@ -100,7 +100,7 @@ class GitItemDetails(
 
     /** A pull request's updates that count, oldest first: the last names its current tip. */
     val updates: List<GitPullRequestUpdateEvent> =
-        (item as? GitPullRequestEvent)?.let { GitPullRequestRevisions.authorised(events.filterIsInstance<GitPullRequestUpdateEvent>(), it, authority) }.orEmpty()
+        (item as? GitPullRequestEvent)?.let { GitPullRequestRevisions.tipOf(it, events.filterIsInstance<GitPullRequestUpdateEvent>(), authority).updates }.orEmpty()
 
     /** The later versions of a patch series, oldest first. */
     val seriesRevisions: List<Event> = if (item is GitPatchEvent) GitPatchSeries.revisions(item, events, authority) else emptyList()
@@ -113,8 +113,8 @@ class GitItemDetails(
             else -> null
         }
 
-    /** What a pull request's [currentCommit] is compared with, when it says. */
-    val mergeBase: String? get() = (item as? GitPullRequestEvent)?.let { updates.lastOrNull()?.mergeBase() ?: it.mergeBase() }?.takeIf { it.isNotBlank() }
+    /** What a pull request's [currentCommit] is compared with, null when the event that set it doesn't say. */
+    val mergeBase: String? get() = (item as? GitPullRequestEvent)?.let { if (updates.isEmpty()) it.mergeBase() else updates.last().mergeBase() }?.takeIf { it.isNotBlank() }
 
     /** Where a pull request's tip can be fetched: the latest update's servers, then the pull request's. */
     val cloneUrls: List<String> get() = (updates.lastOrNull()?.cloneUrls().orEmpty() + (item as? GitPullRequestEvent)?.cloneUrls().orEmpty()).filter { it.isNotBlank() }.distinct()

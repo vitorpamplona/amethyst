@@ -113,7 +113,6 @@ object CashuMaintenanceCommands {
         val args = Args(rest)
         val mintFilter = args.flag("mint")?.trimEnd('/')
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val done = scrubAll(ctx, mintFilter)
@@ -132,7 +131,6 @@ object CashuMaintenanceCommands {
         val all = args.bool("all")
         val mint = (if (all) args.positionalOrNull(0) else args.positional(0, "mint-url"))?.trimEnd('/')
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         require(mint == null || !all) { "pass a mint or --all, not both" }
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -192,7 +190,6 @@ object CashuMaintenanceCommands {
         val args = Args(rest)
         val mintFilter = args.flag("mint")?.trimEnd('/')
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             // A migration swaps the account's proofs: under the spend lock, so a concurrent

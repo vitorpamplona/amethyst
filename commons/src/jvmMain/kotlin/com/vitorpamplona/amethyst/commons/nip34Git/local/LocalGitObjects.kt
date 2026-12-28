@@ -33,21 +33,23 @@ import java.io.InputStream
 /**
  * Reads, from a local checkout, the git objects a branch adds on top of a base: what a GRASP
  * server needs to hold a proposal made on this computer. Uses the user's `git`, so packed objects,
- * alternates and worktrees all just work.
+ * alternates and worktrees all just work. [git] runs it where the checkout is.
  */
-object LocalGitObjects {
+class LocalGitObjects(
+    private val git: GitRunner,
+) {
     /** Every object reachable from [tip] and not from [base]: the new commits, trees and blobs. */
     suspend fun between(
         dir: File,
         base: String?,
         tip: String,
-        git: LocalGit = SystemGit,
     ): List<GitObject> =
         withContext(Dispatchers.IO) {
             val range = listOfNotNull(tip, base?.let { "^$it" })
-            val listing = git.git(dir, "rev-list", "--objects", *range.toTypedArray()) ?: throw IOException("git rev-list failed in $dir")
+            val listing = git.run(dir, "rev-list", "--objects", *range.toTypedArray())
+            if (!listing.ok) throw IOException("git rev-list failed in $dir")
             val oids =
-                listing
+                listing.stdout
                     .lineSequence()
                     .mapNotNull { it.substringBefore(' ').trim().takeIf { oid -> oid.length >= 40 } }
                     .distinct()
@@ -59,8 +61,7 @@ object LocalGitObjects {
     suspend fun resolve(
         dir: File,
         rev: String,
-        git: LocalGit = SystemGit,
-    ): String? = withContext(Dispatchers.IO) { git.git(dir, "rev-parse", "--verify", "--quiet", "$rev^{commit}")?.trim()?.takeIf { it.isNotEmpty() } }
+    ): String? = withContext(Dispatchers.IO) { git.line(dir, "rev-parse", "--verify", "--quiet", "$rev^{commit}") }
 
     /**
      * The merge base of [tip] and [head], fetching [head] from [cloneUrls] first when the checkout
@@ -72,19 +73,18 @@ object LocalGitObjects {
         tip: String,
         cloneUrls: List<String>,
         branch: String?,
-        git: LocalGit = SystemGit,
     ): String? =
         withContext(Dispatchers.IO) {
-            if (!GitInputs.isCommitId(head) || !GitInputs.isCommitId(tip)) return@withContext null
-            if (git.git(dir, "cat-file", "-e", "$head^{commit}") == null) {
+            if (!GitSafety.isCommitId(head) || !GitSafety.isCommitId(tip)) return@withContext null
+            if (!git.run(dir, "cat-file", "-e", "$head^{commit}").ok) {
                 // From the repository's events: only plain transports, and after `--`.
-                val ref = branch?.takeIf(GitInputs::isSafeBranchName) ?: head
-                for (url in cloneUrls.filter(GitInputs::isSafeRemoteUrl)) {
-                    git.run(dir, listOf("git", "fetch", "--no-tags", "--", url, ref), timeoutSeconds = 300, noLoginWindow = true)
-                    if (git.git(dir, "cat-file", "-e", "$head^{commit}") != null) break
+                val ref = branch?.takeIf(GitSafety::isSafeBranchName) ?: head
+                for (url in cloneUrls.filter(GitSafety::isSafeRemoteUrl)) {
+                    git.run(dir, listOf("fetch", "--no-tags", "--", url, ref), GitNetwork(url, timeoutSeconds = 300), null)
+                    if (git.run(dir, "cat-file", "-e", "$head^{commit}").ok) break
                 }
             }
-            git.git(dir, "merge-base", head, tip)?.trim()?.takeIf { it.isNotEmpty() }
+            git.line(dir, "merge-base", head, tip)
         }
 
     /** Reads [oids] through one `git cat-file --batch`. */
@@ -97,7 +97,7 @@ object LocalGitObjects {
             ProcessBuilder("git", "cat-file", "--batch")
                 .directory(dir)
                 .redirectError(ProcessBuilder.Redirect.DISCARD)
-                .apply { LocalCommands.forgetInheritedRepository(environment()) }
+                .apply { environment().forgetInheritedGitRepository() }
                 .start()
         // Write the ids from another thread: git answers as it reads, and both pipes have limits.
         val writer =

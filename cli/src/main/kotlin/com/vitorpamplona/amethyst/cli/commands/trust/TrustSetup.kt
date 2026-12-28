@@ -88,7 +88,9 @@ object TrustSetup {
                     return Output.error("provider_" + e.reason.name.lowercase(), e.message)
                 }
 
-            val latest = (readOwnProviderList(ctx, timeoutMs) ?: return ownListUnreachable()).event
+            val list = readOwnProviderList(ctx, timeoutMs)
+            if (list.unsafeToEdit) return list.refuseProviderList()
+            val latest = list.latest
             // Read before the rewrite: each decrypt is a signer round trip (a bunker, a prompt).
             val replaced = latest?.rankProvider(ctx.signer)?.pubkey?.takeIf { it != registration.serviceKey }
             val event = withProviderRows(latest, registration.rows, isPrivate, ctx.signer)

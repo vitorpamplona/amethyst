@@ -82,11 +82,10 @@ object WebBookmarkCommand {
         val url = webAddress(args.positional(0, "url"))
         val from = args.flag("from")?.let(::webAddress)
         val title = args.flag("title")
-        val topics = args.commaListOrNull("topic")?.map { it.removePrefix("#") }
+        val topics = args.listFlagOrNull("topic")?.map { it.removePrefix("#") }
         val description = args.positionalOrNull(1)
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val editing = if (from != null) bookmarkOf(ctx, args, from) ?: return@use Output.error("not_found", "you have no bookmark of $from") else bookmarkOf(ctx, args, url)
@@ -123,7 +122,7 @@ object WebBookmarkCommand {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val topics = args.commaListOrNull("topic")?.map { it.removePrefix("#").lowercase() }
+        val topics = args.listFlagOrNull("topic")?.map { it.removePrefix("#").lowercase() }
         return AuthoredEvents.list(
             dataDir,
             args,
@@ -154,7 +153,6 @@ object WebBookmarkCommand {
         val confirmed = args.bool("yes")
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         require(confirmed) { "webbookmark delete removes the bookmark everywhere; pass --yes to confirm" }
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()

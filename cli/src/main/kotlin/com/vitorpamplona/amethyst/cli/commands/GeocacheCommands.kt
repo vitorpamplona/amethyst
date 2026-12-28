@@ -123,7 +123,6 @@ object GeocacheCommands {
         val scope = ListScope.parse(args)
         val archived = args.bool("archived")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val found = scope.load(ctx, { makeGeocachesFilter(it, null) })
@@ -149,7 +148,6 @@ object GeocacheCommands {
         val reveal = args.bool("reveal")
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return withListing(dataDir, args, cacheArg, read = true) { ctx, listing, _ ->
             val address = listing.address().toValue()
             val logRelays = listing.logRelays().toSet() + ActionSupport.inboxesOf(ctx, args, listOf(listing.pubKey))
@@ -239,7 +237,6 @@ object GeocacheCommands {
         GeocacheTemplates.problem(typed)?.let { return Output.error("bad_args", problemText(it)) }
         val only = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             ActionSupport.sendLikeTheApp(ctx, GeocacheTemplates.listing(typed), only, typed.logRelays.toSet()) { fields(it) + flags.newKeyFields() }
@@ -256,7 +253,6 @@ object GeocacheCommands {
         require(!flags.isEmpty()) { "nothing to change: pass at least one of --name, --description, --geohash, …" }
         val only = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return withListing(dataDir, args, cacheArg, ownerOnly = true) { ctx, listing, _ ->
             val edited = flags.applyTo(GeocacheTemplates.detailsOf(listing))
             GeocacheTemplates.problem(edited)?.let { return@withListing Output.error("bad_args", problemText(it)) }
@@ -273,7 +269,6 @@ object GeocacheCommands {
         val cacheArg = args.positional(0, "cache")
         val only = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return withListing(dataDir, args, cacheArg, ownerOnly = true) { ctx, listing, _ ->
             val template =
                 when (verb) {
@@ -311,13 +306,13 @@ object GeocacheCommands {
         val cacheArg = args.positional(0, "cache")
         val message = args.positionalOrNull(1).orEmpty()
         val answer = args.flag("answer").orEmpty()
-        // "-" reads it from stdin, out of the shell's history.
-        val key = args.flag("key")?.let { if (it == "-") readlnOrNull()?.trim().orEmpty() else it }
-        require(key == null || GeocacheFindProof.parseKey(key) != null) { "--key is not a key: it is the nsec1… or hex code printed in the box" }
-        val images = args.flag("image")?.let(::urls).orEmpty()
+        val keyArg = args.flag("key")
+        val images = args.listFlag("image")
         val only = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
+        // "-" reads it from stdin, out of the shell's history.
+        val key = if (keyArg == "-") readlnOrNull()?.trim().orEmpty() else keyArg
+        require(key == null || GeocacheFindProof.parseKey(key) != null) { "--key is not a key: it is the nsec1… or hex code printed in the box" }
         return withListing(dataDir, args, cacheArg) { ctx, listing, naddrRelays ->
             if (listing.isArchived()) return@withListing Output.error("archived", "this cache is archived")
             val proof = key?.let { GeocacheFindProof.prove(it, listing, ctx.identity.pubKeyHex) }
@@ -345,7 +340,6 @@ object GeocacheCommands {
         if (message.isEmpty()) return Output.error("bad_args", "an empty log")
         val only = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(3)
         return withListing(dataDir, args, cacheArg) { ctx, listing, naddrRelays ->
             ActionSupport.sendLikeTheApp(ctx, GeocacheTemplates.log(type, message, listing), only, listing.logRelays().toSet() + naddrRelays, listOf(listing)) {
                 mapOf("kind" to it.kind, "cache" to listing.address().toValue(), "type" to type.name.lowercase())
@@ -393,8 +387,6 @@ object GeocacheCommands {
             GeocacheTemplates.Problem.NOT_A_GEOHASH -> "--geohash is not a geohash"
             GeocacheTemplates.Problem.RATING_OUT_OF_RANGE -> "--difficulty and --terrain go from 1 to 5"
         }
-
-    private fun urls(raw: String): List<String> = raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
     /** What `create` and `edit` can set; null is "not given", blank is "take it out". */
     private class ListingFlags(
@@ -444,17 +436,15 @@ object GeocacheCommands {
                     name = args.flag("name"),
                     description = args.flag("description"),
                     geohash = args.flag("geohash")?.trim()?.lowercase(),
-                    difficulty = rating(args, "difficulty"),
-                    terrain = rating(args, "terrain"),
+                    difficulty = args.intFlagOrNull("difficulty"),
+                    terrain = args.intFlagOrNull("terrain"),
                     size = args.flag("size")?.let { CacheSize.fromCode(it.trim().lowercase()) ?: throw IllegalArgumentException("--size is ${CacheSize.entries.joinToString("|") { s -> s.code }}") },
                     type = args.flag("type")?.let { CacheType.fromCode(it.trim().lowercase()) ?: throw IllegalArgumentException("--type is ${CacheType.entries.joinToString("|") { t -> t.code }}") },
                     modifiers =
-                        args.flag("modifiers")?.let { raw ->
-                            urls(raw).map { TypeModifier.fromCode(it.lowercase()) ?: throw IllegalArgumentException("--modifiers takes ${TypeModifier.entries.joinToString(",") { m -> m.code }}") }
-                        },
+                        args.listFlagOrNull("modifiers")?.map { TypeModifier.fromCode(it.lowercase()) ?: throw IllegalArgumentException("--modifiers takes ${TypeModifier.entries.joinToString(",") { m -> m.code }}") },
                     hint = args.flag("hint"),
                     mission = args.flag("mission"),
-                    images = args.flag("image")?.let(::urls),
+                    images = args.listFlagOrNull("image"),
                     verificationKey =
                         when {
                             made != null -> made.pubKey.toHexKey()
@@ -463,17 +453,10 @@ object GeocacheCommands {
                         },
                     clearVerificationKey = key != null && key.isEmpty(),
                     logRelays =
-                        args.flag("log-relay")?.let { raw ->
-                            urls(raw).map { RelayUrlNormalizer.normalizeOrNull(it) ?: throw IllegalArgumentException("--log-relay: not a relay url: $it") }
-                        },
+                        args.listFlagOrNull("log-relay")?.map { RelayUrlNormalizer.normalizeOrNull(it) ?: throw IllegalArgumentException("--log-relay: not a relay url: $it") },
                     newKeyNsec = made?.privKey?.toNsec(),
                 )
             }
-
-            private fun rating(
-                args: Args,
-                name: String,
-            ): Int? = args.flag(name)?.let { it.trim().toIntOrNull() ?: throw IllegalArgumentException("--$name goes from 1 to 5") }
 
             private fun pubKeyOf(raw: String): HexKey {
                 require(!raw.startsWith("nsec")) { "--verification-key is the public half: never publish the one printed in the box" }

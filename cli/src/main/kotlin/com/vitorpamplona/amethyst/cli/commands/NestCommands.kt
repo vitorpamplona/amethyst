@@ -76,9 +76,9 @@ object NestCommands {
         |  nest chat send|list ROOM …                          the room's chat (see `amy chat --help`)
         |
         |  nest create --name N [--service URL --endpoint URL] open a room (kind 30312) you host
-        |      [--summary S] [--image URL] [--starts UNIX]      (--starts schedules it: status planned)
+        |      [--summary S] [--image URL] [--starts TIME]      (--starts schedules it: status planned)
         |  nest edit ROOM [--name N] [--summary S] [--image URL] [--service URL] [--endpoint URL]
-        |      [--status live|private|planned|ended] [--starts UNIX]
+        |      [--status live|private|planned|ended] [--starts TIME]
         |  nest close ROOM                                     end the room (status ended)
         |  nest presence ROOM [--hand] [--muted|--unmuted]     your presence (kind 10312); send it
         |      [--publishing] [--onstage]                       again about every 30 seconds
@@ -142,7 +142,6 @@ object NestCommands {
         val scope = ListScope.parse(args)
         val status = status(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val found = scope.load(ctx, { makeNestsFilter(it, null) })
@@ -171,7 +170,6 @@ object NestCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        args.rejectExtraPositionals(1)
         return withRoom(dataDir, args, read = true) { call ->
             val now = TimeUtils.now()
             val filter =
@@ -252,7 +250,6 @@ object NestCommands {
     ): Int {
         val args = Args(rest)
         val timeoutMs = args.timeoutMsOrNull()
-        args.rejectExtraPositionals(1)
         return withRoom(dataDir, args, read = true) { call ->
             val filters = filterNestRoom(call.room.address(), call.targets, commandsTo = null).groupBy({ it.relay }) { it.filter.copy(since = TimeUtils.now()) }
             // The same event comes from every relay of the room.
@@ -311,11 +308,10 @@ object NestCommands {
                 serviceUrl = service ?: DEFAULT_NEST_SERVER.auth,
                 endpointUrl = endpoint ?: DEFAULT_NEST_SERVER.relay,
             )
-        val startsAt = starts(args)
+        val startsAt = args.futureFlag("starts")
         NestTemplates.problem(typed, startsAt)?.let { return Output.error("bad_args", problemText(it)) }
         val only = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val room =
@@ -345,9 +341,8 @@ object NestCommands {
         val service = args.flag("service")
         val endpoint = args.flag("endpoint")
         val status = status(args)
-        val startsAt = starts(args)
+        val startsAt = args.futureFlag("starts")
         require(listOf(name, summary, image, service, endpoint, status, startsAt).any { it != null }) { "nothing to change: pass at least one of --name, --summary, --image, --service, --endpoint, --status, --starts" }
-        args.rejectExtraPositionals(1)
         return withRoom(dataDir, args, host = true) { call ->
             val current = NestTemplates.roomOf(call.room)
             val edited =
@@ -368,7 +363,6 @@ object NestCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        args.rejectExtraPositionals(1)
         return withRoom(dataDir, args, host = true) { call -> call.sendToEveryone(NestTemplates.close(call.room)) }
     }
 
@@ -377,16 +371,14 @@ object NestCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        args.positional(0, "room")
-        val user = args.positional(1, "user")
+        val (_, user, roleArg) = args.firstPositionals(3, "nest role ROOM USER speaker|moderator|listener")
         val newRole =
-            when (args.positional(2, "role").lowercase()) {
+            when (roleArg.lowercase()) {
                 "speaker" -> ROLE.SPEAKER
                 "moderator" -> ROLE.MODERATOR
                 "listener", "participant" -> null
                 else -> return Output.error("bad_args", "role must be speaker, moderator or listener")
             }
-        args.rejectExtraPositionals(3)
         return withRoom(dataDir, args, host = true) { call ->
             val target = call.ctx.requireUserHex(user)
             val template =
@@ -401,9 +393,7 @@ object NestCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        args.positional(0, "room")
-        val user = args.positional(1, "user")
-        args.rejectExtraPositionals(2)
+        val (_, user) = args.firstPositionals(2, "nest remove ROOM USER")
         return withRoom(dataDir, args, host = true) { call ->
             val template =
                 RoomParticipantActions.removeParticipant(call.room, call.ctx.requireUserHex(user))
@@ -449,7 +439,6 @@ object NestCommands {
         val args = Args(rest)
         args.positional(0, "room")
         val user = args.positional(1, "user")
-        args.rejectExtraPositionals(2)
         return withRoom(dataDir, args) { call ->
             val me = call.ctx.identity.pubKeyHex
             if (!call.isHost && call.room.participants().none { it.pubKey == me && (it.isHost() || it.isModerator()) }) {
@@ -474,7 +463,6 @@ object NestCommands {
         val hand = args.bool("hand")
         val publishing = args.bool("publishing")
         val onstage = args.bool("onstage")
-        args.rejectExtraPositionals(1)
         return withRoom(dataDir, args) { call ->
             call.sendTo(
                 NestTemplates.presence(
@@ -500,7 +488,6 @@ object NestCommands {
                 "down" -> false
                 else -> return Output.error("bad_args", "nest hand ROOM up|down")
             }
-        args.rejectExtraPositionals(2)
         return withRoom(dataDir, args) { call -> call.sendTo(NestTemplates.presence(call.room, handRaised = up)) }
     }
 
@@ -509,7 +496,6 @@ object NestCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        args.rejectExtraPositionals(1)
         return withRoom(dataDir, args) { call -> call.sendTo(NestTemplates.leave(call.room)) }
     }
 
@@ -521,7 +507,6 @@ object NestCommands {
         args.positional(0, "room")
         val reaction = args.positional(1, "emoji").trim()
         require(reaction.isNotEmpty()) { "nest react ROOM EMOJI" }
-        args.rejectExtraPositionals(2)
         return withRoom(dataDir, args) { call -> call.sendTo(NestTemplates.reactAllowingRepeat(EventHintBundle<Event>(call.room), reaction)) }
     }
 
@@ -545,7 +530,6 @@ object NestCommands {
         val user = args.positionalOrNull(0)
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             if (user == null && ctx.anonymous) return@use Output.error("no_account", "nest servers USER")
@@ -613,8 +597,6 @@ object NestCommands {
         args.flag("status")?.let { raw ->
             StatusTag.STATUS.entries.firstOrNull { it.code.equals(raw.trim(), ignoreCase = true) } ?: throw IllegalArgumentException(STATUSES)
         }
-
-    private fun starts(args: Args): Long? = args.flag("starts")?.let { it.trim().toLongOrNull() ?: throw IllegalArgumentException("--starts takes a unix time") }
 
     /**
      * Loads the room the first positional names, then runs [block] with it. Every flag must have

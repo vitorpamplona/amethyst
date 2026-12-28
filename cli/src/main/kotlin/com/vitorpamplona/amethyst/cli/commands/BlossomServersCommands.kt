@@ -80,7 +80,6 @@ internal object BlossomServersCommands {
         val health = args.bool("health")
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
 
         val open = if (user != null) Context.openOrAnonymous(dataDir) else Context.open(dataDir)
         open.use { ctx ->
@@ -133,7 +132,7 @@ internal object BlossomServersCommands {
     ): Int {
         val args = Args(rest)
         // Not checked as a new one is: an entry that is no URL must be removable.
-        val gone = args.positional.flatMap { StaticSiteFetch.commaList(it) }
+        val gone = words(args)
         require(gone.isNotEmpty()) { "blossom servers remove needs a server URL" }
         return edit(dataDir, args) { BlossomServerListEdits.remove(it, gone) }
     }
@@ -154,13 +153,18 @@ internal object BlossomServersCommands {
     ): Int {
         val args = Args(rest)
         require(args.bool("yes")) { "blossom servers clear empties your media server list; pass --yes to confirm" }
-        args.rejectExtraPositionals(0)
         return edit(dataDir, args) { emptyList() }
     }
 
+    private fun words(args: Args): List<String> =
+        args.positional
+            .flatMap { it.split(',') }
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+
     /** The servers given as words or comma lists, each an http(s) address. */
     private fun urls(args: Args): List<String> =
-        args.positional.flatMap { StaticSiteFetch.commaList(it) }.onEach { url ->
+        words(args).onEach { url ->
             val uri = runCatching { URI(url) }.getOrNull()
             require(uri != null && (uri.scheme == "https" || uri.scheme == "http") && !uri.host.isNullOrEmpty()) { "'$url' is not a server address (https://host)" }
         }

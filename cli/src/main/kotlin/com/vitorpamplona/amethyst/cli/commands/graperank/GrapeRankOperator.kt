@@ -21,10 +21,13 @@
 package com.vitorpamplona.amethyst.cli.commands.graperank
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
+import com.vitorpamplona.amethyst.cli.commands.trust.readOwnProviderList
+import com.vitorpamplona.amethyst.cli.commands.trust.refuseProviderList
 import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.model.trustedAssertions.rankProvider
 import com.vitorpamplona.quartz.experimental.graperank.GrapeRankUpdater
@@ -32,7 +35,6 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
@@ -63,7 +65,11 @@ object GrapeRankOperator {
      * operator/service-key state, and the persisted card set per observer.
      * No network, no signing, no side effects.
      */
-    suspend fun status(dataDir: DataDir): Int {
+    suspend fun status(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        Args(rest).rejectUnknown()
         Context.openOrAnonymous(dataDir).use { ctx ->
             // Deliberately no ctx.prepare(): status must stay offline (nothing here
             // needs a relay connection or marmot state).
@@ -269,12 +275,14 @@ object GrapeRankOperator {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
+        val args = Args(rest)
+        val verb = args.positionalOrNull(0)
+        val urls = if (verb == "relay") args.allPositionals(2, "usage: amy graperank operator relay <wss://…> [<wss://…> …]").drop(1) else emptyList()
+        val normalized = urls.map(RawEventSupport::relayUrl)
+        args.rejectUnknown()
         val opKeys = dataDir.operatorKeys()
-        return when (rest.firstOrNull()) {
+        return when (verb) {
             "relay" -> {
-                val urls = rest.drop(1).filter { it.isNotBlank() }
-                val normalized = urls.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }
-                if (normalized.isEmpty()) return Output.error("bad_args", "usage: amy graperank operator relay <wss://…> [<wss://…> …]")
                 opKeys.setRelays(urls)
                 Output.emit(mapOf("master_pubkey" to opKeys.masterPubKey(), "relays" to normalized.map { it.url }))
                 0
@@ -307,7 +315,7 @@ object GrapeRankOperator {
             }
 
             else -> {
-                Output.error("bad_args", "unknown operator subcommand '${rest.first()}' (status | relay | keys)")
+                Output.error("bad_args", "unknown operator subcommand '$verb' (status | relay | keys)")
             }
         }
     }
@@ -321,6 +329,15 @@ object GrapeRankOperator {
      * tag per run.
      */
     private fun parseAssertionService(raw: String): ServiceType? = ServiceType.parse(raw)?.takeIf { it.kind in ServiceProviderTag.ASSERTION_KINDS }
+
+    /** PROVIDER as an argument or as `--provider`, but not both. */
+    private fun onlyOne(
+        argument: String?,
+        flag: String?,
+    ): String? {
+        if (argument != null && flag != null) throw BadArgs("give the provider once: as an argument or as --provider")
+        return argument ?: flag
+    }
 
     private fun badServiceArg() =
         Output.error(
@@ -347,9 +364,9 @@ object GrapeRankOperator {
         // Read `--provider` eagerly so a positional PROVIDER plus the flag
         // spelling doesn't trip rejectUnknown().
         val providerFlag = args.flag("provider")
-        val providerArg = args.positionalOrNull(0) ?: providerFlag
+        val providerArg = onlyOne(args.positionalOrNull(0), providerFlag)
         val serviceArg = args.flag("service")
-        val relayArg = args.valueFlag("relay")
+        val relayArg = args.flag("relay")?.let(RawEventSupport::relayUrl)
         val isPrivate = args.bool("private")
         val timeoutMs = args.timeoutMs(8L)
         args.rejectUnknown()
@@ -366,11 +383,13 @@ object GrapeRankOperator {
 
             val outbox = ctx.outboxRelays()
             val relay =
-                relayArg?.let { RelayUrlNormalizer.normalizeOrNull(it) ?: throw IllegalArgumentException("invalid relay url: $it") }
+                relayArg
                     ?: outbox.firstOrNull()
                     ?: return Output.error("no_relays", "no relay hint; pass --relay URL or configure outbox relays")
 
-            val latest = ownProviderListToEdit(ctx, timeoutMs)
+            val list = readOwnProviderList(ctx, timeoutMs)
+            if (list.unsafeToEdit) return list.refuseProviderList()
+            val latest = list.latest
             val alreadyListed =
                 latest?.serviceProviders()?.any {
                     it.service == service && it.pubkey == provider && it.relayUrl == relay
@@ -439,11 +458,10 @@ object GrapeRankOperator {
         // spelling doesn't trip rejectUnknown().
         val providerFlag = args.flag("provider")
         val providerArg =
-            args.positionalOrNull(0)
-                ?: providerFlag
+            onlyOne(args.positionalOrNull(0), providerFlag)
                 ?: return Output.error("bad_args", "usage: amy graperank unregister PROVIDER [--service KIND:TAG] [--relay URL]")
         val serviceArg = args.flag("service")
-        val relayArg = args.valueFlag("relay")
+        val relay = args.flag("relay")?.let(RawEventSupport::relayUrl)
         val timeoutMs = args.timeoutMs(8L)
         args.rejectUnknown()
 
@@ -451,18 +469,16 @@ object GrapeRankOperator {
             serviceArg?.let {
                 parseAssertionService(it) ?: return badServiceArg()
             }
-        val relay =
-            relayArg?.let {
-                RelayUrlNormalizer.normalizeOrNull(it) ?: return Output.error("bad_args", "--relay is not a valid relay URL")
-            }
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val provider = ctx.requireUserHex(providerArg)
             val outbox = ctx.outboxRelays()
 
+            val list = readOwnProviderList(ctx, timeoutMs)
+            if (list.unsafeToEdit) return list.refuseProviderList()
             val latest =
-                ownProviderListToEdit(ctx, timeoutMs)
+                list.latest
                     ?: return Output.error("not_found", "no kind:10040 provider list found for this account")
 
             fun matches(tag: ServiceProviderTag) =

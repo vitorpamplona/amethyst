@@ -28,10 +28,9 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzHeldAttestations
 import com.vitorpamplona.amethyst.commons.model.buzz.ParsedAttestation
 import com.vitorpamplona.amethyst.commons.model.preferences.BuzzAttestationStore
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.quartz.buzz.oaOwnerAttestation.AttestationConditions
 import com.vitorpamplona.quartz.buzz.oaOwnerAttestation.OwnerAttestation
-import com.vitorpamplona.quartz.nip01Core.core.isValid
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
@@ -42,7 +41,7 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 object BuzzAttestCommands {
     private val USAGE =
         """
-        |amy buzz attest AGENT [--kind K] [--after UNIX] [--before UNIX]  issue one (offline; prints the auth tag)
+        |amy buzz attest AGENT [--kind K] [--after T] [--before T]  issue one (offline; prints the auth tag)
         |amy buzz attest hold TAG_JSON               keep the one my owner gave me: '["auth",OWNER,CONDITIONS,SIG]'
         |amy buzz attest show                        the one I hold, and whether it is valid now
         |amy buzz attest clear --yes                 drop it
@@ -52,7 +51,7 @@ object BuzzAttestCommands {
         dataDir: DataDir,
         tail: Array<String>,
     ): Int {
-        val rest = if (tail.isEmpty()) tail else tail.copyOfRange(1, tail.size)
+        val rest = tail.drop(1).toTypedArray()
         return when (tail.firstOrNull()) {
             "hold" -> hold(dataDir, rest)
             "show" -> show(dataDir, rest)
@@ -72,13 +71,10 @@ object BuzzAttestCommands {
     ): Int {
         val args = Args(rest)
         val agentInput = args.positionalOrNull(0) ?: return Output.error("bad_args", USAGE)
-        val agentHex =
-            decodePublicKeyAsHexOrNull(agentInput.trim())?.takeIf { it.isValid() }
-                ?: return Output.error("bad_args", "invalid agent public key (npub or 64-char hex): $agentInput")
-        val kind = args.flag("kind")?.let { it.toIntOrNull() ?: return Output.error("bad_args", "kind must be an integer") }
-        val after = args.flag("after")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "after must be a unix time") }
-        val before = args.flag("before")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "before must be a unix time") }
-        args.rejectExtraPositionals(1)
+        val agentHex = UserInput.requireKey(agentInput, "AGENT")
+        val kind = args.kindFlag()
+        val after = args.sinceFlag("after")
+        val before = args.futureFlag("before")
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -110,7 +106,6 @@ object BuzzAttestCommands {
     ): Int {
         val args = Args(rest)
         val tag = args.positionalOrNull(0) ?: return Output.error("bad_args", USAGE)
-        args.rejectExtraPositionals(1)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             val me = ctx.identity.pubKeyHex
@@ -132,7 +127,6 @@ object BuzzAttestCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        args.rejectExtraPositionals(0)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             val held = held(ctx)
@@ -147,7 +141,6 @@ object BuzzAttestCommands {
     ): Int {
         val args = Args(rest)
         val yes = args.bool("yes")
-        args.rejectExtraPositionals(0)
         args.rejectUnknown()
         if (!yes) return Output.error("bad_args", "this drops the attestation; only its owner can issue it again: pass --yes")
         Context.open(dataDir).use { ctx ->

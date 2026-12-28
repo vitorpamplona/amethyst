@@ -165,7 +165,7 @@ object LlamaGardenCommands {
         val args = Args(rest)
         val name = args.positional(0, "name").trim()
         require(name.isNotEmpty()) { "NAME is empty" }
-        val links = args.commaListOrNull("link").orEmpty()
+        val links = args.listFlagOrNull("link").orEmpty()
         val type = choice(args, "type", REQUEST_TYPES, RequestTypeTag.ALL)
         val vram = args.wholeInt("vram", 1)
         val relays = RawEventSupport.relayFlag(args)

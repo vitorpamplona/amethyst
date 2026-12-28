@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli.commands.trust
 
+import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
@@ -30,7 +31,6 @@ import com.vitorpamplona.amethyst.commons.model.trustedAssertions.emptyProviderL
 import com.vitorpamplona.amethyst.commons.model.trustedAssertions.rankProvider
 import com.vitorpamplona.amethyst.commons.model.trustedAssertions.withProviderRows
 import com.vitorpamplona.amethyst.commons.model.trustedAssertions.withoutScoreProvider
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ProviderTypes
 
 /**
@@ -43,16 +43,14 @@ object TrustProvider {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val who = args.positional(0, "KEY")
-        val relay = requireNotNull(RelayUrlNormalizer.normalizeOrNull(args.requireFlag("relay"))) { "--relay is not a relay url" }
+        val relay = RawEventSupport.relayUrl(args.requireFlag("relay"))
         val names =
             args
-                .flag("service")
-                ?.split(',')
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                ?.distinct() ?: SCORE_SERVICES.map { it.toValue() }
+                .listFlag("service")
+                .distinct()
+                .ifEmpty { SCORE_SERVICES.map { it.toValue() } }
         val isPrivate = args.bool("private")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
@@ -61,7 +59,9 @@ object TrustProvider {
 
         return ListSupport.editing(dataDir) { ctx ->
             val provider = ctx.requireUserHex(who)
-            val latest = (readOwnProviderList(ctx, timeoutMs) ?: return@editing ownListUnreachable()).event
+            val list = readOwnProviderList(ctx, timeoutMs)
+            if (list.unsafeToEdit) return@editing list.refuseProviderList()
+            val latest = list.latest
             val replaced = latest?.rankProvider(ctx.signer)?.pubkey?.takeIf { it != provider }
             val event = withProviderRows(latest, names.map { TrustProviderRow(it, provider, relay) }, isPrivate, ctx.signer)
             RawEventSupport.publishAndEmit(
@@ -81,14 +81,16 @@ object TrustProvider {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 0)
+        val args = Args(rest)
         val yes = args.bool("yes")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
         if (!yes) return Output.error("bad_args", "trust remove turns your Web of Trust off; pass --yes")
 
         return ListSupport.editing(dataDir) { ctx ->
-            val latest = (readOwnProviderList(ctx, timeoutMs) ?: return@editing ownListUnreachable()).event
+            val list = readOwnProviderList(ctx, timeoutMs)
+            if (list.unsafeToEdit) return@editing list.refuseProviderList()
+            val latest = list.latest
             val fields = mapOf("removed" to latest?.rankProvider(ctx.signer)?.pubkey, "based_on" to latest?.id)
             val event = if (latest == null) emptyProviderList(ctx.signer) else withoutScoreProvider(latest, ctx.signer)
             if (event == null) {

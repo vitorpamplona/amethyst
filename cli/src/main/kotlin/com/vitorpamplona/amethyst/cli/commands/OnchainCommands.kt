@@ -118,7 +118,6 @@ object OnchainCommands {
         val args = Args(rest)
         val userArg = args.positionalOrNull(0)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         Context.open(dataDir).use { ctx ->
             val user = userArg?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
             val address = runCatching { TaprootAddress.fromPubKey(user) }.getOrNull() ?: return Output.error("bad_key", "this public key has no Taproot address")
@@ -149,7 +148,6 @@ object OnchainCommands {
         val args = Args(rest)
         val explorer = args.flag("explorer")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             val me = ctx.identity.pubKeyHex
             val funds = funds(me, ctx.onchainBackend(explorer)) ?: return explorerFailed()
@@ -176,7 +174,6 @@ object OnchainCommands {
         val args = Args(rest)
         val explorer = args.flag("explorer")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             val rates =
                 try {
@@ -196,15 +193,13 @@ object OnchainCommands {
     ): Int {
         val args = Args(rest)
         val explorer = args.flag("explorer")
-        val limit = args.intFlag("limit", 25)
-        require(limit > 0) { "--limit must be positive" }
+        val limit = args.intFlag("limit", 25, min = 1)
         val after = args.flag("after")
         val zapsOnly = args.bool("zaps-only")
         val nonZaps = args.bool("non-zaps")
         require(!(zapsOnly && nonZaps)) { "pick one of --zaps-only, --non-zaps" }
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val me = ctx.identity.pubKeyHex
@@ -250,9 +245,7 @@ object OnchainCommands {
     }
 
     /** `--fee-rate`, or null to use the explorer's. */
-    private fun feeRateFlag(args: Args): Double? = args.flag("fee-rate")?.let { requireNotNull(it.toDoubleOrNull()?.takeIf { rate -> rate > 0 && rate.isFinite() }) { "--fee-rate must be a positive number of sat/vB" } }
-
-    private fun maxFeeFlag(args: Args): Long? = args.flag("max-fee")?.let { requireNotNull(it.toLongOrNull()?.takeIf { sats -> sats > 0 }) { "--max-fee must be a positive number of sats" } }
+    private fun feeRateFlag(args: Args): Double? = args.doubleFlagOrNull("fee-rate")?.also { require(it > 0) { "--fee-rate must be a positive number of sat/vB" } }
 
     /** Stops before anything is signed when the previewed fee is over `--max-fee`. */
     private fun checkMaxFee(
@@ -273,12 +266,10 @@ object OnchainCommands {
         val max = args.bool("max")
         val satsArg = args.positionalOrNull(1)
         val feeRateFlag = feeRateFlag(args)
-        val maxFee = maxFeeFlag(args)
+        val maxFee = args.longFlagOrNull("max-fee", min = 1)
         val dryRun = args.bool("dry-run")
         val explorer = args.flag("explorer")
         args.rejectUnknown()
-        args.rejectRepeated()
-        args.rejectExtraPositionals(2)
         val request = OnchainWithdrawPlanner.parseDestination(destination) ?: return Output.error("bad_args", "not a Bitcoin mainnet address, bitcoin: URI or silent payment address")
         require(!max || satsArg == null) { "give an amount or --max, not both" }
         val typed = satsArg?.let { requireNotNull(it.toLongOrNull()?.takeIf { sats -> sats > 0 }) { "sats must be a positive integer (got '$it')" } }
@@ -331,20 +322,17 @@ object OnchainCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val mode = args.positional(0, "user or event")
-        require(mode == "user" || mode == "event") { "onchain zap <user|event> <target> <sats> [--fee-rate N] [--max-fee SATS] [--comment X] [--dry-run] [--explorer URL]" }
-        val target = args.positional(1, mode)
-        val satsArg = args.positional(2, "sats")
-        val sats = requireNotNull(satsArg.toLongOrNull()?.takeIf { it > 0 }) { "sats must be a positive integer (got '$satsArg')" }
+        val usage = "onchain zap <user|event> <target> <sats> [--fee-rate N] [--max-fee SATS] [--comment X] [--dry-run] [--explorer URL] [--timeout SECS]"
+        val (mode, target, amount) = args.firstPositionals(3, usage)
+        if (mode != "user" && mode != "event") return Output.error("bad_args", usage)
+        val sats = amount.toLongOrNull()?.takeIf { it > 0 } ?: return Output.error("bad_args", "sats must be a positive integer (got '$amount')")
         val feeRateFlag = feeRateFlag(args)
-        val maxFee = maxFeeFlag(args)
+        val maxFee = args.longFlagOrNull("max-fee", min = 1)
         val comment = args.flag("comment") ?: ""
         val dryRun = args.bool("dry-run")
         val explorer = args.flag("explorer")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectRepeated()
-        args.rejectExtraPositionals(3)
         if (mode == "event") EventRef.parse(target)
 
         Context.open(dataDir).use { ctx ->

@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.model.buzz.BuzzChannelInvites
 import com.vitorpamplona.amethyst.commons.model.buzz.toMembershipNotice
 import com.vitorpamplona.amethyst.commons.model.buzzDmAddRefusedHistoryTag
 import com.vitorpamplona.amethyst.commons.model.buzzDmAddResult
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.amethyst.commons.service.http.Nip98Auth
 import com.vitorpamplona.quartz.buzz.dm.BuzzDmRules
 import com.vitorpamplona.quartz.buzz.dm.DmAddMemberEvent
@@ -44,10 +45,8 @@ import com.vitorpamplona.quartz.buzz.notifications.MemberRemovedNotificationEven
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageV2Event
 import com.vitorpamplona.quartz.buzz.stream.SystemMessageEvent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.core.isValid
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip29RelayGroups.hTag
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -93,7 +92,7 @@ object BuzzCommands {
         |    [--mention-group H,H]                   …and these mentionable groups (a `g` each, `@H` in
         |                                            the text), on a relay with buzz-mentionable-groups
         |    [--file PATH[,PATH]]                    …with files, on the workspace's own media server
-        |    [--cw REASON] [--expiration UNIX]
+        |    [--cw REASON] [--expiration T]
         |amy buzz reply RELAY GID PARENT <text>      reply in PARENT's thread [--broadcast] + post's flags
         |amy buzz edit RELAY GID MSG <text>          edit a message (kind 40003); its attachments stay
         |    [--drop-attachments]                    …unless dropped
@@ -113,16 +112,16 @@ object BuzzCommands {
         |amy buzz canvas get|set RELAY GID …         the channel canvas (40100, expected-revision)
         |amy buzz huddle RELAY GID                   the voice huddles live in a channel now (48104)
         |amy buzz attest AGENT [--kind K]            issue a NIP-OA attestation (offline; prints the auth tag)
-        |    [--after UNIX] [--before UNIX]
+        |    [--after T] [--before T]
         |amy buzz attest hold TAG_JSON|show|clear    keep the attestation my owner gave me; every sign-in to
         |                                            a workspace then carries it
-        |amy buzz console [--relays R,R]             decrypt + aggregate my kind-44200 turn metrics
+        |amy buzz console [--relay R,R]              decrypt + aggregate my kind-44200 turn metrics
         |    [--timeout SECS]
         |amy buzz observe RELAY [--live SECS]        my agents' live telemetry (24200, decrypted)
-        |amy buzz personas [--relays R,R]            list my kind-30175 personas
+        |amy buzz personas [--relay R,R]             list my kind-30175 personas
         |    [--timeout SECS]
         |amy buzz persona set|show|delete SLUG …     create, change, read or delete one
-        |amy buzz dm list [--relays R,R]             list my DMs (44100 member-added + 40099 dm_created)
+        |amy buzz dm list [--relay R,R]              list my DMs (44100 member-added + 40099 dm_created)
         |    [--limit N] [--timeout SECS] [--hidden] …only the ones I hid
         |amy buzz dm open RELAY PUBKEY [PUBKEY…]     open a DM (up to 8 more people; agents extra) (kind-41010)
         |amy buzz dm hide|unhide RELAY CHANNEL       hide a DM from my sidebar (kind-41012), or show it again
@@ -185,7 +184,7 @@ object BuzzCommands {
     ): Int {
         val usage =
             """
-            |amy buzz dm list [--relays R,R] [--hidden] [--limit N] [--timeout SECS]
+            |amy buzz dm list [--relay R,R] [--hidden] [--limit N] [--timeout SECS]
             |amy buzz dm open RELAY PUBKEY [PUBKEY…]
             |amy buzz dm hide RELAY CHANNEL
             |amy buzz dm unhide RELAY CHANNEL
@@ -217,18 +216,17 @@ object BuzzCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val relaysFlag = args.flag("relays")
-        val limit = args.intFlag("limit", 50)
+        val named = BuzzWorkspaceRelays.named(args)
+        val limit = args.intFlag("limit", 50, min = 0)
         val timeoutMs = args.timeoutMs(8)
         val onlyHidden = args.bool("hidden")
-        args.rejectExtraPositionals(0)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val me = listOf(ctx.identity.pubKeyHex)
             // A DM lives on its workspace alone: the outbox would only ever answer "none".
-            val relays = BuzzWorkspaceRelays.of(ctx, relaysFlag, outbox = false)
+            val relays = BuzzWorkspaceRelays.of(ctx, named, outbox = false)
 
             val inboxFilter = Filter(kinds = listOf(MemberAddedNotificationEvent.KIND, MemberRemovedNotificationEvent.KIND, DmVisibilityEvent.KIND), tags = mapOf("p" to me))
             val inbox = ctx.drain(relays.associateWith { listOf(inboxFilter) }, timeoutMs, pendingOnAuthRequired = true)
@@ -317,7 +315,6 @@ object BuzzCommands {
         val usage = "buzz dm unhide RELAY CHANNEL"
         val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
         val channelId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
-        args.rejectExtraPositionals(2)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -356,7 +353,6 @@ object BuzzCommands {
         val usage = "buzz huddle RELAY GID"
         val relay = args.positionalOrNull(0)?.let(::buzzRelay) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
-        args.rejectExtraPositionals(2)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -390,16 +386,12 @@ object BuzzCommands {
         val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
 
         val participants = mutableListOf<HexKey>()
-        var i = 1
-        while (true) {
-            val raw = args.positionalOrNull(i) ?: break
-            val hex =
-                decodePublicKeyAsHexOrNull(raw.trim())?.takeIf { it.isValid() }
-                    ?: return Output.error("bad_args", "invalid public key (npub or 64-char hex): $raw")
-            if (hex !in participants) participants.add(hex)
-            i++
-        }
+        val others = args.allPositionals(2, usage).drop(1)
         args.rejectUnknown()
+        for (raw in others) {
+            val hex = UserInput.requireKey(raw, "a participant")
+            if (hex !in participants) participants.add(hex)
+        }
         // At most 9 people, me included, but agents don't count: only the relay knows who is an
         // agent, so the cap is its to enforce (`invalid: a DM may hold at most 9 people…`).
         if (participants.isEmpty()) {
@@ -448,7 +440,7 @@ object BuzzCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int =
-        publishToBuzz(dataDir, rest, "buzz dm hide RELAY CHANNEL", words = 2) { _, channelId, _ ->
+        publishToBuzz(dataDir, Args(rest), "buzz dm hide RELAY CHANNEL") { _, channelId ->
             DmHideEvent.build(channelId)
         }
 
@@ -478,13 +470,10 @@ object BuzzCommands {
         val channelId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val memberInput = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
         val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
-        val member =
-            decodePublicKeyAsHexOrNull(memberInput.trim())?.takeIf { it.isValid() }
-                ?: return Output.error("bad_args", "invalid public key (npub or 64-char hex): $memberInput")
+        val member = UserInput.requireKey(memberInput, "PUBKEY")
         val legacyInclude = args.bool("include-history")
         val history = args.flag("history")?.trim()?.lowercase() ?: if (legacyInclude) HISTORY_INCLUDE else HISTORY_ASK
         if (history !in setOf(HISTORY_ASK, HISTORY_INCLUDE, HISTORY_EXCLUDE, HISTORY_AGENTS)) return Output.error("bad_args", usage)
-        args.rejectExtraPositionals(3)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -562,7 +551,6 @@ object BuzzCommands {
         val usage = "buzz join <invite-url> [--accept-policy]"
         val urlArg = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val acceptPolicy = args.bool("accept-policy")
-        args.rejectExtraPositionals(1)
         args.rejectUnknown()
 
         val invite = BuzzInviteLink.parse(urlArg) ?: return Output.error("bad_args", "not a Buzz invite link: $urlArg")
@@ -706,15 +694,15 @@ object BuzzCommands {
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
-        val limit = args.intFlag("limit", 50)
+        val limit = args.intFlag("limit", 50, min = 0)
         val timeoutMs = args.timeoutMs(8)
-        val since = args.flag("since")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--since must be a unix time") }
-        val until = args.flag("until")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--until must be a unix time") }
+        val since = args.sinceFlag()
+        val until = args.untilFlag()
         val kinds =
-            args.flag("kinds")?.split(',')?.map { it.trim().toIntOrNull() ?: return Output.error("bad_args", "--kinds takes numbers") }
-                ?: listOf(ChatEvent.KIND, StreamMessageV2Event.KIND, SystemMessageEvent.KIND)
+            args.kindListFlag("kinds").ifEmpty {
+                listOf(ChatEvent.KIND, StreamMessageV2Event.KIND, SystemMessageEvent.KIND)
+            }
         val withEdits = args.bool("with-edits")
-        args.rejectExtraPositionals(2)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->

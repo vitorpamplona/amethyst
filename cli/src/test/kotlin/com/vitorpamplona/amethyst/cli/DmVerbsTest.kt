@@ -52,6 +52,12 @@ class DmVerbsTest {
             arrayOf("dm", "send", id),
             arrayOf("dm", "send", id, "hi", "there"),
             arrayOf("dm", "send", id, "hi", "--pow", "many"),
+            // What a DM can't carry is refused, not dropped.
+            arrayOf("dm", "send", id, "hi", "--attach", "/dev/null"),
+            arrayOf("dm", "send", id, "hi", "--no-notify"),
+            arrayOf("dm", "send", id, "hi", "--mention", id),
+            arrayOf("dm", "send", id, "hi", "--tag", "t=x"),
+            arrayOf("dm", "send", id, "hi", "--created-at", "1h"),
             arrayOf("dm", "send-file", id),
             arrayOf("dm", "get-file", id),
             arrayOf("dm", "get-file", "--out", "x"),

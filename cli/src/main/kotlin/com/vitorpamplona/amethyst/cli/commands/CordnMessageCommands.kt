@@ -75,18 +75,17 @@ internal object CordnMessageCommands {
         val deleteTo = args.flag("delete")
         val pinTo = args.flag("pin")
         val unpinTo = args.flag("unpin")
-        val rawKind = args.flag("kind")?.let { it.toIntOrNull() ?: return Output.error("bad_args", "--kind takes a number") }
+        val rawKind = args.kindFlag()
         val rawTags = args.flag("tags")
-        val attach = commaList(args.flag("attach"))
-        val blossom = args.flag("blossom")
+        val attach = args.listFlag("attach")
+        val blossom = BlossomArgs.server(args, "blossom")
         val emojiMedia = args.flag("emoji-media")
         val keepMetadata = args.bool("keep-metadata")
         val alt = args.flag("alt")
         val dim = args.flag("dim")
         val blurhash = args.flag("blurhash")
-        val duration = args.flag("duration-ms")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--duration-ms takes a number") }
+        val duration = args.longFlagOrNull("duration-ms", min = 0)
         args.rejectUnknown("coordinator", "relay", "gid")
-        args.rejectExtraPositionals(0)
 
         val referenced = listOfNotNull(replyTo, reactionTo, editTo, deleteTo, pinTo, unpinTo)
         if (referenced.size > 1) {
@@ -303,7 +302,6 @@ internal object CordnMessageCommands {
         val args = Args(tail)
         val timeoutMs = args.timeoutMs(DEFAULT_WATCH_SECS)
         args.rejectUnknown("coordinator", "relay")
-        args.rejectExtraPositionals(0)
 
         if (timeoutMs < 1) return Output.error("bad_args", "--timeout must be positive")
 
@@ -404,12 +402,11 @@ internal object CordnMessageCommands {
         tail: Array<String>,
     ): Int {
         val args = Args(tail)
-        val limit = args.intFlag("limit", DEFAULT_LIMIT)
+        val limit = args.intFlag("limit", DEFAULT_LIMIT, min = 0)
         val since = args.longFlag("since", 0L)
         val raw = args.bool("raw")
         val unread = args.bool("unread")
         args.rejectUnknown("coordinator", "relay", "gid")
-        args.rejectExtraPositionals(0)
         if (limit < 1) return Output.error("bad_args", "--limit must be at least 1")
         if (raw && unread) return Output.error("bad_args", "--unread goes with the folded view, not --raw")
 
@@ -441,10 +438,9 @@ internal object CordnMessageCommands {
     ): Int {
         val args = Args(tail)
         val all = args.bool("all")
-        val cursor = args.flag("cursor")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--cursor takes a number") }
+        val cursor = args.longFlagOrNull("cursor")
         val gid = args.flag("gid")
         args.rejectUnknown("coordinator", "relay")
-        args.rejectExtraPositionals(0)
         if (all && (gid != null || cursor != null)) return Output.error("bad_args", "--all marks every room; it takes no --gid or --cursor")
 
         return CordnRun.withSession(dataDir, args) { _, scope ->
@@ -493,7 +489,6 @@ internal object CordnMessageCommands {
         val out = args.requireFlag("out")
         val index = args.intFlag("index", 0)
         args.rejectUnknown("coordinator", "relay", "gid")
-        args.rejectExtraPositionals(0)
 
         return CordnRun.withSession(dataDir, args) { ctx, scope ->
             val gid = CordnRun.gid(args, scope)
@@ -553,14 +548,6 @@ internal object CordnMessageCommands {
     ): CordnDeliveredMessage =
         scope.manager.storedMessages(gid).firstOrNull { it.envelope.id == id }
             ?: throw CliFailure("not_found", "no message $id stored for group $gid (amy cordn fetch brings in what is new)")
-
-    /** A flag's comma-separated values; the flag map keeps only the last of a repeated flag. */
-    internal fun commaList(raw: String?): List<String> =
-        raw
-            ?.split(",")
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            .orEmpty()
 
     private val DIMENSIONS = Regex("[1-9][0-9]*x[1-9][0-9]*")
 

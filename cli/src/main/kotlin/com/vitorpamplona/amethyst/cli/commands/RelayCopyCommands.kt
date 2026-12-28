@@ -36,9 +36,9 @@ import com.vitorpamplona.amethyst.commons.relays.move.MoveStep
 import com.vitorpamplona.amethyst.commons.relays.move.RelayMove
 import com.vitorpamplona.amethyst.commons.relays.move.RelayMoveHost
 import com.vitorpamplona.amethyst.commons.relays.move.RelayMoveState
+import com.vitorpamplona.amethyst.commons.relays.settings.typedRelayUrlOrNull
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrlOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -193,8 +193,7 @@ internal object RelayCopyCommands {
         val verb = rest.firstOrNull() ?: "list"
         val args = Args(rest.drop(1).toTypedArray())
         if (verb == "sync") return localSync(dataDir, args)
-        args.rejectUnknown()
-        val urls = args.positional.map { it.normalizeRelayUrlOrNull() ?: return Output.invalidRelayUrl(it) }
+        val urls = args.positional.map { typedRelayUrlOrNull(it) ?: return Output.invalidRelayUrl(it) }
         when (verb) {
             "add", "remove", "rm" -> {
                 args.positional(0, "url")
@@ -213,6 +212,7 @@ internal object RelayCopyCommands {
                 return Output.error("bad_args", "relay local $verb (list|add|remove|set|clear|sync)")
             }
         }
+        args.rejectUnknown()
 
         return Context.open(dataDir).use { ctx ->
             val state = ctx.account().localRelayList
@@ -414,7 +414,7 @@ internal object RelayCopyCommands {
     private fun relays(raw: String?): Set<NormalizedRelayUrl> =
         raw
             ?.split(',')
-            ?.map { it.trim().normalizeRelayUrlOrNull() ?: throw IllegalArgumentException("invalid relay url: ${it.trim()}") }
+            ?.map { typedRelayUrlOrNull(it) ?: throw IllegalArgumentException("invalid relay url: ${it.trim()}") }
             ?.toSet()
             .orEmpty()
 

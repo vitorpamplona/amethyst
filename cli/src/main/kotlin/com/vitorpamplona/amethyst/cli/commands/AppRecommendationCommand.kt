@@ -45,6 +45,8 @@ import com.vitorpamplona.quartz.utils.TimeUtils
  * sent to your outbox. APP is the naddr1… or `31990:<pubkey>:<d>` of its handler announcement.
  */
 object AppRecommendationCommand {
+    private const val READ_TIMEOUT_MS = 8_000L
+
     val USAGE: String =
         """
         |amy app — NIP-89 app handlers and who recommends them
@@ -90,7 +92,6 @@ object AppRecommendationCommand {
         val relays = RawEventSupport.relayFlag(args)
         val platform = if (add) args.flag("platform")?.lowercase() else null
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         if (platform != null && PlatformType.entries.none { it.code == platform }) return Output.error("bad_args", "--platform is one of ${PlatformType.entries.joinToString("|") { it.code }}")
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -107,15 +108,21 @@ object AppRecommendationCommand {
                         .distinct()
                 }
             if (kinds.isEmpty()) return@use Output.error("no_change", if (add) "the app declares no kinds it handles" else "you do not recommend it")
-            // One read for all of them, as a read per kind waits for the slowest relay each time. It
-            // fails when no relay answers, so no list is replaced by the one app being added.
+            // One read for all of them, as a read per kind waits for the slowest relay each time. Nothing
+            // is written unless every one was found or is sure not to exist, so no list is replaced by the one app being added.
             val mine = Filter(kinds = listOf(AppRecommendationEvent.KIND), authors = listOf(me), tags = mapOf("d" to kinds))
-            val _ = ActionSupport.newestOwn(ctx, args, mine)
+            val outboxKnown = ctx.relaysOf(me) != null || ctx.refreshOwnRelayList()
+            val asked = ctx.outboxRelays() + relays
+            val answers = ctx.drainResult(asked.associateWith { listOf(mine) }, READ_TIMEOUT_MS)
             val held =
                 ctx.store
                     .query<AppRecommendationEvent>(mine)
                     .groupBy { it.dTag() }
                     .mapValues { (_, versions) -> versions.maxBy { it.createdAt } }
+            for (kind in kinds) {
+                val read = OwnLists.of(held[kind], answers, ctx.dialable(asked), outboxKnown)
+                if (read.unsafeToEdit) return@use read.refuse("recommendation of kind $kind handlers")
+            }
             val sent = mutableListOf<String>()
             for (kind in kinds) {
                 val current = held[kind]
@@ -197,7 +204,6 @@ object AppRecommendationCommand {
         val who = args.positionalOrNull(0)
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return (if (who == null) Context.open(dataDir) else Context.openOrAnonymous(dataDir)).use { ctx ->
             ctx.prepare()
             val user = who?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
@@ -227,12 +233,10 @@ object AppRecommendationCommand {
     ): Int {
         val args = Args(rest)
         val text = args.positionalOrNull(0).orEmpty()
-        val kind = args.flag("kind")?.let { it.toIntOrNull()?.takeIf { k -> k >= 0 } ?: return Output.error("bad_args", "--kind must be a number, got '$it'") }
-        val limit = args.intFlag("limit", 50)
+        val kind = args.kindFlag()
+        val limit = args.intFlag("limit", 50, min = 1)
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
-        if (limit < 1) return Output.error("bad_args", "--limit must be at least 1")
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val filter = Filter(kinds = listOf(AppDefinitionEvent.KIND), tags = kind?.let { mapOf("k" to listOf(it.toString())) }, limit = 500)
@@ -263,7 +267,6 @@ object AppRecommendationCommand {
         val ref = args.positionalOrNull(0)?.let { ActionSupport.address(it) }?.takeIf { it.address.kind == AppDefinitionEvent.KIND } ?: return Output.error("bad_args", "app show APP (naddr1… or 31990:<pubkey>:<d>)")
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val app = ActionSupport.load(ctx, ref, args) as? AppDefinitionEvent ?: return@use Output.error("not_found", "no app at ${ref.address.toValue()}")

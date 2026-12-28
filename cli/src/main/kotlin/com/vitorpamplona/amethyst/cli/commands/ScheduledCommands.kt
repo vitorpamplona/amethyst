@@ -87,7 +87,6 @@ object ScheduledCommands {
         val args = Args(rest)
         val all = args.bool("all")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         val done = setOf(ScheduledPostStatus.SENT, ScheduledPostStatus.CANCELLED)
         val posts = store(dataDir).list().filter { all || it.status !in done }.sortedBy { it.publishAtSec }
         Output.emit(mapOf("count" to posts.size, "posts" to posts.map(::describe)))
@@ -116,7 +115,7 @@ object ScheduledCommands {
         ids: List<String>,
     ): List<ScheduledPost> {
         val all = store.list()
-        return ids.distinct().map { id -> all.firstOrNull { it.id == id } ?: throw IllegalArgumentException("no scheduled post $id (see `amy notes scheduled list --all`)") }
+        return ids.map { id -> all.firstOrNull { it.id == id } ?: throw IllegalArgumentException("no scheduled post $id (see `amy notes scheduled list --all`)") }
     }
 
     private suspend fun cancel(
@@ -124,10 +123,11 @@ object ScheduledCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
+        val ids = args.positional.distinct()
         args.rejectUnknown()
-        if (args.positional.isEmpty()) return Output.error("bad_args", "notes scheduled cancel ID…")
+        if (ids.isEmpty()) return Output.error("bad_args", "notes scheduled cancel ID…")
         val store = store(dataDir)
-        val rows = rows(store, args.positional)
+        val rows = rows(store, ids)
         rows.firstOrNull { it.status == ScheduledPostStatus.SENT }?.let {
             return Output.error("no_change", "${it.id} was already sent; delete the note with `amy notes delete`")
         }
@@ -142,13 +142,14 @@ object ScheduledCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
+        val ids = args.positional.distinct()
         args.rejectUnknown()
-        if (args.positional.isEmpty()) return Output.error("bad_args", "notes scheduled publish-now ID…")
+        if (ids.isEmpty()) return Output.error("bad_args", "notes scheduled publish-now ID…")
         val store = store(dataDir)
-        rows(store, args.positional).forEach { row ->
+        rows(store, ids).forEach { row ->
             if (row.status == ScheduledPostStatus.SENT) return Output.error("no_change", "${row.id} was already sent")
         }
-        args.positional.distinct().forEach { store.publishNow(it) }
+        ids.forEach { store.publishNow(it) }
         return drain(dataDir, store)
     }
 
@@ -158,7 +159,6 @@ object ScheduledCommands {
     ): Int {
         val args = Args(rest)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         return drain(dataDir, store(dataDir))
     }
 

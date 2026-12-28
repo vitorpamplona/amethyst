@@ -78,7 +78,7 @@ object MarmotTreeBlobCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, valueFlags = setOf("now"))
+        val args = Args(rest)
         val now = args.longFlag("now", TimeUtils.now())
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->

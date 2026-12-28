@@ -59,7 +59,7 @@ internal object FollowPeople {
         rest: Array<String>,
         following: Boolean,
     ): Int {
-        val args = ListSupport.args(rest)
+        val args = Args(rest)
         val refs = ListSupport.words(args)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
@@ -129,7 +129,7 @@ internal object FollowPeople {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val ref = args.positional(0, "PACK")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
@@ -147,7 +147,7 @@ internal object FollowPeople {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val userArg = args.positionalOrNull(0)
         val relays = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
@@ -183,8 +183,8 @@ internal object FollowPeople {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 0)
-        val days = args.flag("since")?.let { raw -> requireNotNull(raw.toLongOrNull()?.takeIf { it > 0 }) { "--since expects a number of days, got '$raw'" } }
+        val args = Args(rest)
+        val days = args.longFlagOrNull("since", min = 1)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
         return ListSupport.reading(dataDir) { ctx ->

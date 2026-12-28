@@ -31,12 +31,9 @@ import com.vitorpamplona.amethyst.commons.nip34Git.merge.GitMergeInputs
 import com.vitorpamplona.amethyst.commons.nip34Git.pr.GitPatchSeries
 import com.vitorpamplona.amethyst.commons.nip34Git.status.GitMergeStatuses
 import com.vitorpamplona.amethyst.commons.nip34Git.status.GitStatuses
-import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
-import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
 import com.vitorpamplona.quartz.nip34Git.coverNote.GitCoverNoteEvent
@@ -60,32 +57,29 @@ object GitMergeCommand {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val target = GitSupport.requireEventRef(args, 0, "pull request or patch id")
-        val ref = target.input
+        val ref = args.positional(0, "pr-or-patch-id")
+        val itemRef = GitItemRef.of(args, ref)
         val confirm = args.bool("yes")
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(1)
+        val allowStale = args.bool("allow-stale")
+        RawEventSupport.rejectUnknown(args)
 
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val item = GitSupport.fetchEvent(ctx, target, args) ?: return@use Output.error("not_found", "no event found for $ref")
+            val item = itemRef.fetch(ctx, args)
             if (item !is GitPullRequestEvent && item !is GitPatchEvent) return@use Output.error("bad_args", "$ref is not a pull request or patch")
             // A series merges from its first patch (a revision, from the original it revises).
             if (item is GitPatchEvent && !item.isSeriesRoot()) return@use Output.error("bad_args", "$ref is not the first patch of a series: pass the series' root")
-            val repoTag = GitSupport.repositoryOf(item) ?: return@use Output.error("not_found", "$ref names no repository")
-            val dTag = repoTag.dTag
-            val repoAddress = Address(repoTag.kind, repoTag.pubKeyHex, dTag)
+            val locator = GitSupport.locatorOf(ctx, item, args, itemRef.hints) ?: return@use Output.error("not_found", "$ref names no repository")
+            val repoAddress = locator.address
 
             // What threads onto the item: revisions, cover notes and renames (and a series' patches).
             val threadFilter = Filter(kinds = listOf(GitPatchEvent.KIND, GitPullRequestEvent.KIND, GitCoverNoteEvent.KIND, LabelEvent.KIND), tags = mapOf("e" to listOf(item.id)))
-            val repo =
-                GitSupport.loadRepository(ctx, repoAddress, args, RELAY_IDLE_MS, listOf(threadFilter), target.relays)
-                    ?: return@use Output.error("not_found", "no announcement for ${repoTag.toTag()}")
-            // The merge signs a state on top of the newest one: an older one would undo what others pushed since.
-            if (confirm) GitStateCommands.requireStates(repo)
-            val membership = repo.membership
+            val repo = GitSupport.load(ctx, locator, args, withStates = true, extraFilters = listOf(threadFilter), stateIdleMs = GitSupport.CURRENT_STATE_IDLE_MS)
+            val membership = repo.membership ?: return@use Output.error("not_found", "no announcement for ${repoAddress.toValue()}")
             val me = ctx.identity.pubKeyHex
             if (!membership.isMaintainer(me)) return@use Output.error("not_maintainer", "only a confirmed maintainer can merge")
+            // A merge signs a new state; its plan only reads this one.
+            if (confirm) GitSupport.requireCurrent(repo.state, allowStale)
             val repoRelays = repo.relays
             val authority = repo.authority
             val threaded = ctx.store.query<Event>(threadFilter)
@@ -98,9 +92,9 @@ object GitMergeCommand {
                     Filter(kinds = listOf(GitPatchEvent.KIND), authors = listOf(source.pubKey), tags = mapOf("e" to listOf(source.id))),
                     Filter(kinds = listOf(GitPullRequestUpdateEvent.KIND), tags = mapOf("E" to listOf(source.id))),
                 )
-            if (revision != null || item is GitPullRequestEvent) ctx.drain(repoRelays.associateWith { sourceFilters }, RELAY_IDLE_MS)
+            if (revision != null || item is GitPullRequestEvent) ctx.drain(repoRelays.associateWith { sourceFilters }, GitSupport.RELAY_IDLE_MS)
             val sourceEvents = if (source.id == item.id) threaded + ctx.store.query<Event>(sourceFilters[1]) else ctx.store.query<Event>(sourceFilters)
-            val series = (source as? GitPatchEvent)?.let { seriesOf(ctx, it, sourceEvents.filterIsInstance<GitPatchEvent>(), repoRelays) } ?: emptyList()
+            val series = (source as? GitPatchEvent)?.let { GitItems.seriesOf(ctx, it, sourceEvents.filterIsInstance<GitPatchEvent>(), repoRelays) } ?: emptyList()
 
             val inputs =
                 GitMergeInputs.build(
@@ -110,16 +104,21 @@ object GitMergeCommand {
                     updatesOf = { pr -> sourceEvents.filterIsInstance<GitPullRequestUpdateEvent>().filter { it.parentPullRequestId() == pr.id } },
                     repository = repoAddress,
                     announcements = membership.confirmedAnnouncements,
-                    states = repo.states,
+                    states = listOfNotNull(repo.state.signed?.event),
                     authority = authority,
-                    authorName = nameOf(ctx, item.pubKey),
+                    authorName = GitItems.nameOf(ctx, item.pubKey),
                     relayHint = repoRelays.firstOrNull(),
                 )
             val patches = inputs.patches
 
             val engine = GitMergeEngine(OkHttpGitTransport { ctx.okhttp }, repo.httpAuth(ctx))
-            val email = metadataOf(ctx, me)?.contactMetaData()?.nip05?.takeIf { it.isNotBlank() } ?: "${NPub.create(me)}@nostr"
-            val check = engine.check(inputs, GitMergeEngine.committer(nameOf(ctx, me) ?: "Anonymous", email))
+            val email =
+                GitItems
+                    .metadataOf(ctx, me)
+                    ?.contactMetaData()
+                    ?.nip05
+                    ?.takeIf { it.isNotBlank() } ?: "${NPub.create(me)}@nostr"
+            val check = engine.check(inputs, GitMergeEngine.committer(GitItems.nameOf(ctx, me) ?: "Anonymous", email))
             val ready =
                 when (check) {
                     is GitMergeCheck.Ready -> check.merge
@@ -140,7 +139,7 @@ object GitMergeCommand {
                     "servers" to ready.targets.map { it.cloneUrl },
                     "not_grasp" to ready.otherClones,
                     "merged_from" to inputs.source.id,
-                )
+                ) + repo.staleField
             if (!confirm) {
                 Output.emit(plan + mapOf("merged" to false, "hint" to "pass --yes to sign the state, push and mark it merged"))
                 return@use 0
@@ -149,8 +148,12 @@ object GitMergeCommand {
             val push = engine.push(ready, ctx.signer, ctx.client)
             if (!push.result.isSuccess) return@use Output.error("push_failed", push.result.describeFailures())
             // A private repository's state stays on its own relays (GRASP-08).
-            val stateRelays = repoRelays + ready.targets.map { it.relay }
-            ctx.publish(push.state, if (repo.isPrivate) stateRelays else stateRelays + ctx.outboxRelays())
+            val serverRelays = ready.targets.map { it.relay }
+            // --relay replaces every relay but the servers' own, which take no push without the state.
+            val only = RawEventSupport.relayFlag(args)
+            val stateRelays = if (only.isEmpty()) repoRelays + serverRelays else only + serverRelays
+            ctx.publish(push.state, if (repo.isPrivate || only.isNotEmpty()) stateRelays else stateRelays + ctx.outboxRelays())
+            val statusRelays = only.ifEmpty { repoRelays }
 
             val coordinates = membership.confirmedCoordinates()
             val euc = membership.confirmedAnnouncements.firstNotNullOfOrNull { it.earliestUniqueCommit() }
@@ -167,7 +170,7 @@ object GitMergeCommand {
                         appliedAsCommits = ready.plan.appliedCommits,
                     ),
                 )
-            val ack = ctx.publish(status, repoRelays)
+            val ack = ctx.publish(status, statusRelays)
 
             // Issues its commits close, on the default branch only, each once and only while open.
             val resolved =
@@ -186,19 +189,19 @@ object GitMergeCommand {
                                 ?.let { Filter(ids = it, kinds = listOf(GitIssueEvent.KIND)) },
                             if (references.any { it.isPrefix }) Filter(kinds = listOf(GitIssueEvent.KIND), tags = mapOf("a" to coordinates.map { it.toValue() })) else null,
                         )
-                    if (issueFilters.isNotEmpty()) ctx.drain(repoRelays.associateWith { issueFilters }, RELAY_IDLE_MS)
+                    if (issueFilters.isNotEmpty()) ctx.drain(repoRelays.associateWith { issueFilters }, GitSupport.RELAY_IDLE_MS)
                     val issues = if (issueFilters.isEmpty()) emptyList() else ctx.store.query<GitIssueEvent>(issueFilters)
                     // Statuses only for the issues the commits name, not the whole tracker.
                     val named = GitMergeStatuses.resolutions(commits, issues, coordinates.toSet()) { true }.map { it.issue }
                     val statusFilter = Filter(kinds = listOf(GitStatusEvent.KIND_OPEN, GitStatusEvent.KIND_APPLIED, GitStatusEvent.KIND_CLOSED, GitStatusEvent.KIND_DRAFT), tags = mapOf("e" to named.map { it.id }))
-                    if (named.isNotEmpty()) ctx.drain(repoRelays.associateWith { listOf(statusFilter) }, RELAY_IDLE_MS)
+                    if (named.isNotEmpty()) ctx.drain(repoRelays.associateWith { listOf(statusFilter) }, GitSupport.RELAY_IDLE_MS)
                     val latest = if (named.isEmpty()) emptyMap() else GitStatuses.latestByItem(ctx.store.query<GitStatusEvent>(statusFilter), named.associateBy { it.id }, authority)
                     GitMergeStatuses.resolutions(commits, named, coordinates.toSet()) { !GitStatuses.isClosedOrResolved(latest[it.id]) }.map { resolution ->
                         val signed =
                             ctx.signer.sign(
                                 GitMergeStatuses.resolved(resolution, EventHintBundle<Event>(resolution.issue), ready.plan.mergeCommit, itemHint, coordinates, euc, me),
                             )
-                        ctx.publish(signed, repoRelays)
+                        ctx.publish(signed, statusRelays)
                         resolution.issue.id
                     }
                 }
@@ -209,6 +212,8 @@ object GitMergeCommand {
                         "merged" to true,
                         "merge_commit" to ready.plan.mergeCommit,
                         "state_event_id" to push.state.id,
+                        "state_relays" to stateRelays.map { it.url },
+                        "resolved_issues" to resolved,
                         "status_event_id" to status.id,
                         "pushed" to
                             push.result.servers
@@ -223,55 +228,4 @@ object GitMergeCommand {
             0
         }
     }
-
-    /** Small queries: a relay quiet this long has nothing more to send. */
-    private const val RELAY_IDLE_MS = 3_000L
-
-    /**
-     * [root]'s series in order. ngit tags every patch with the root, but a client that only marks
-     * `reply` threads each patch under the one before, so the chain is followed relay by relay
-     * until it stops: a series is never merged with its tail cut off.
-     */
-    internal suspend fun seriesOf(
-        ctx: Context,
-        root: GitPatchEvent,
-        known: List<GitPatchEvent>,
-        relays: Set<NormalizedRelayUrl>,
-    ): List<GitPatchEvent> {
-        val found = LinkedHashMap<String, GitPatchEvent>()
-
-        fun belongs(patch: GitPatchEvent) =
-            patch.id != root.id && patch.pubKey == root.pubKey && !patch.isCoverLetter() && !patch.isRootRevision() &&
-                (patch.seriesRootId() == null || patch.seriesRootId() == root.id)
-        known.filter(::belongs).forEach { found[it.id] = it }
-        var chain = GitPatchSeries.chain(root, found.values)
-        // ngit tags every patch with the root, so a series whose patches all carry it is complete.
-        if (found.isNotEmpty() && found.values.all { it.seriesRootId() == root.id } && chain.size == found.size + 1) return chain
-        repeat(MAX_SERIES_ROUNDS) {
-            val last = chain.last()
-            val next = Filter(kinds = listOf(GitPatchEvent.KIND), authors = listOf(root.pubKey), tags = mapOf("e" to listOf(last.id)))
-            ctx.drain(relays.associateWith { listOf(next) }, RELAY_IDLE_MS)
-            val before = found.size
-            ctx.store
-                .query<GitPatchEvent>(next)
-                .filter(::belongs)
-                .forEach { found[it.id] = it }
-            val longer = GitPatchSeries.chain(root, found.values)
-            if (found.size == before || longer.size == chain.size) return longer
-            chain = longer
-        }
-        return chain
-    }
-
-    private const val MAX_SERIES_ROUNDS = 64
-
-    private suspend fun metadataOf(
-        ctx: Context,
-        pubKey: String,
-    ): MetadataEvent? = ctx.store.query<MetadataEvent>(Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(pubKey), limit = 1)).firstOrNull()
-
-    private suspend fun nameOf(
-        ctx: Context,
-        pubKey: String,
-    ): String? = metadataOf(ctx, pubKey)?.contactMetaData()?.let { it.displayName ?: it.name }?.takeIf { it.isNotBlank() }
 }

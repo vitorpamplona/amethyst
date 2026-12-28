@@ -78,13 +78,13 @@ internal object MusicPlaylistCommands {
         require(title.isNotEmpty()) { "--title is empty" }
         val description = args.flag("description")
         val cover = args.flag("cover")
-        val tracks = args.commaListOrNull("track").orEmpty()
+        val tracks = args.listFlag("track")
         val private = args.bool("private")
         val collaborative = args.bool("collaborative")
-        val notes = ActionSupport.text(args, 0).orEmpty()
+        val text = TextArg.at(args, 0)
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
+        val notes = text.orNull().orEmpty()
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val playlist = MusicPlaylistTemplates.Playlist(title, description, notes, cover, trackAddresses(ctx, args, tracks), private, collaborative)
@@ -112,14 +112,14 @@ internal object MusicPlaylistCommands {
         val title = args.flag("title")?.trim()
         require(title == null || title.isNotEmpty()) { "a playlist needs a title" }
         val description = args.flag("description")
-        val notes = args.flag("notes")?.let { if (it == "-") System.`in`.readBytes().decodeToString() else it }
+        val text = TextArg.of(args.flag("notes"), args.flag("file"), "file")
         val cover = args.flag("cover")
-        val tracks = args.commaListOrNull("tracks")
+        val tracks = args.listFlagOrNull("tracks")
         val private = args.either("private", "public")
         val collaborative = args.switch("collaborative")
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
+        val notes = text.orNull()
         require(listOf(title, description, notes, cover, tracks, private, collaborative).any { it != null }) { "music playlist edit needs something to change" }
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -148,12 +148,12 @@ internal object MusicPlaylistCommands {
     ): Int {
         val args = Args(rest)
         val ref = args.positional(0, "playlist")
-        require(args.positional.size > 1) { "missing positional arg: track" }
+        val given = args.allPositionals(2, "missing positional arg: track").drop(1)
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val named = trackAddresses(ctx, args, args.positional.drop(1))
+            val named = trackAddresses(ctx, args, given)
             val (playlist, code) = own(ctx, args, ref)
             if (playlist == null) return@use code
             val held = playlist.trackAddresses().toSet()

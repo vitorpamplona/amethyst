@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli.commands.lists
 
+import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -40,7 +41,7 @@ object ListCommands {
     private const val COMMON =
         """
         |Every verb takes --relay URL[,URL] and --timeout SECS (default 8). An edit reads your newest
-        |list first and fails with no_relays when no relay answers; it reports changed, based_on and,
+        |list first and fails with fetch_failed when no relay answers; it reports changed, based_on and,
         |per entry, what changed and what already was that way."""
 
     val BOOKMARK_USAGE: String =
@@ -210,7 +211,7 @@ object ListCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 0)
+        val args = Args(rest)
         val relays = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()

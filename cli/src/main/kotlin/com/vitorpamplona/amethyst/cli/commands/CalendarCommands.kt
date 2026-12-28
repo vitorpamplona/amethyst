@@ -141,7 +141,6 @@ object CalendarCommands {
         val upcoming = args.bool("upcoming")
         require(!calendars || !upcoming) { "a calendar has no date: pass --upcoming or --calendars" }
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val found = scope.load(ctx, { makeCalendarsFilter(it, null) })
@@ -205,7 +204,6 @@ object CalendarCommands {
         val input = args.positional(0, "appointment or calendar")
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val ref = anyRef(ctx, input) ?: return@use Output.error("bad_args", "$BAD_APPOINTMENT, or a calendar (31924)")
@@ -220,9 +218,8 @@ object CalendarCommands {
     ): Int {
         val args = Args(rest)
         val scope = ListScope.parse(args, topics = false, places = false)
-        val within = args.flag("within")?.let { requireNotNull(it.trim().toLongOrNull()?.takeIf { n -> n > 0 }) { "--within takes minutes" } }
+        val within = args.longFlagOrNull("within", min = 1)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val now = TimeUtils.now()
@@ -260,7 +257,6 @@ object CalendarCommands {
         val input = args.positional(0, "appointment or calendar")
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val ref = anyRef(ctx, input) ?: return@use Output.error("bad_args", "$BAD_APPOINTMENT, or a calendar (31924)")
@@ -300,7 +296,6 @@ object CalendarCommands {
         require(!flags.title.isNullOrBlank()) { "--title is required" }
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val template = CalendarTemplates.appointment(flags.applyTo(CalendarTemplates.Appointment(title = ""), ctx), schedule)
@@ -320,7 +315,6 @@ object CalendarCommands {
         require(flags.title == null || flags.title.isNotBlank()) { "--title can't be blank" }
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             if (ref.address.pubKeyHex != ctx.identity.pubKeyHex) return@use Output.error("not_yours", "only the author can edit an event")
@@ -341,15 +335,10 @@ object CalendarCommands {
         val description = args.flag("description").orEmpty()
         val events =
             args
-                .flag("events")
-                ?.split(',')
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                ?.map { appointmentRef(it) ?: return Output.error("bad_args", "$BAD_APPOINTMENT: $it") }
-                .orEmpty()
+                .listFlag("events")
+                .map { appointmentRef(it) ?: return Output.error("bad_args", "$BAD_APPOINTMENT: $it") }
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             ActionSupport.sendLikeTheApp(ctx, CalendarTemplates.calendar(title, description, events.map { it.address }), relays) { row(it) }
@@ -368,7 +357,6 @@ object CalendarCommands {
         require(title == null || title.isNotBlank()) { "--title can't be blank" }
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return withOwnCalendar(dataDir, args, input) { ctx, calendar ->
             val template =
                 CalendarTemplates.calendar(
@@ -391,7 +379,6 @@ object CalendarCommands {
         val appointment = appointmentRef(args.positional(1, "appointment")) ?: return Output.error("bad_args", BAD_APPOINTMENT)
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         return withOwnCalendar(dataDir, args, input) { ctx, calendar ->
             val template = CalendarTemplates.toggle(calendar, appointment.address, add) ?: return@withOwnCalendar Output.error("no_change", if (add) "already in that calendar" else "not in that calendar")
             ActionSupport.sendLikeTheApp(ctx, template, relays) {
@@ -430,7 +417,6 @@ object CalendarCommands {
         val note = args.flag("note").orEmpty()
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             // The revision answered, when it can be found; an RSVP to an unseen appointment still names its address.

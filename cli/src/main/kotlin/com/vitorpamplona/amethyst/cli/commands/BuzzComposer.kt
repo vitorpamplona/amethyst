@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.model.mediaServers.buzzWorkspaceServer
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.customEmojiTagsIn
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
 import com.vitorpamplona.amethyst.commons.service.http.HttpBody
 import com.vitorpamplona.amethyst.commons.service.uploads.ServerUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadAccount
@@ -46,7 +47,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.BuzzMentionableTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
@@ -146,38 +146,28 @@ internal class BuzzComposer private constructor(
     )
 
     companion object {
-        const val FLAGS_USAGE = "[--mention P,P] [--mention-group H,H] [--file PATH[,PATH] [--keep-metadata]] [--cw REASON] [--expiration UNIX]"
+        const val FLAGS_USAGE = "[--mention P,P] [--mention-group H,H] [--file PATH[,PATH] [--keep-metadata]] [--cw REASON] [--expiration T]"
 
         /** Reads the shared message flags off [args]; a file alone needs no [text]. Throws bad_args. */
         fun parse(
             args: Args,
             text: String,
         ): BuzzComposer {
-            val files = args.flag("file")?.let(ConcordComposer::files).orEmpty()
+            val files = args.flagAll("file").flatMap(ConcordComposer::files)
             require(text.isNotBlank() || files.isNotEmpty()) { "message text must not be blank" }
-            val expiration = args.flag("expiration")?.let { requireNotNull(it.toLongOrNull()) { "--expiration must be a unix time" } }
             return BuzzComposer(
                 text = text,
-                mentions = requireNotNull(mentionsOf(args.flag("mention"))) { "--mention takes pubkeys (hex or npub), comma separated" },
-                groupHandles =
-                    args
-                        .flag("mention-group")
-                        ?.split(',')
-                        ?.map { it.trim() }
-                        ?.filter { it.isNotEmpty() }
-                        .orEmpty(),
+                mentions = mentionsOf(args),
+                groupHandles = args.listFlag("mention-group"),
                 files = files,
                 keepMetadata = args.bool("keep-metadata"),
                 warning = args.flag("cw"),
-                expiresAt = expiration,
+                expiresAt = args.futureFlag("expiration"),
             )
         }
 
-        /** Comma-separated hex/npub pubkeys, or null when one is not a pubkey. */
-        fun mentionsOf(raw: String?): List<HexKey>? {
-            if (raw.isNullOrBlank()) return emptyList()
-            return raw.split(',').map { decodePublicKeyAsHexOrNull(it.trim()) ?: return null }
-        }
+        /** `--mention P,P`, each an npub, nprofile or hex key. */
+        fun mentionsOf(args: Args): List<HexKey> = args.listFlag("mention").map { UserInput.requireKey(it, "--mention") }
 
         /** [text] with each cited npub as a `nostr:` reference, who they are, and the account's custom emoji it uses. */
         suspend fun cite(

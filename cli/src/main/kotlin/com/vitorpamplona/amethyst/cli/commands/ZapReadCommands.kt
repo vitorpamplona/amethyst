@@ -126,13 +126,11 @@ internal object ZapReadCommands {
     ): Int {
         val args = Args(rest)
         val target = args.positional(0, "event")
-        val limit = args.intFlag("limit", DEFAULT_LIMIT)
-        require(limit > 0) { "--limit must be positive" }
+        val limit = args.intFlag("limit", DEFAULT_LIMIT, min = 1)
         val explorer = args.flag("explorer")
         val timeoutMs = args.timeoutMs(8)
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         EventRef.parse(target)
 
         Context.open(dataDir).use { ctx ->
@@ -168,15 +166,13 @@ internal object ZapReadCommands {
     ): Int {
         val args = Args(rest)
         val userArg = args.positionalOrNull(0)
-        val limit = args.intFlag("limit", DEFAULT_LIMIT)
-        require(limit > 0) { "--limit must be positive" }
-        val since = args.flag("since")?.let { requireNotNull(it.toLongOrNull()) { "--since expects unix seconds, got '$it'" } }
-        val until = args.flag("until")?.let { requireNotNull(it.toLongOrNull()) { "--until expects unix seconds, got '$it'" } }
+        val limit = args.intFlag("limit", DEFAULT_LIMIT, min = 1)
+        val since = args.sinceFlag()
+        val until = args.untilFlag()
         val explorer = args.flag("explorer")
         val timeoutMs = args.timeoutMs(8)
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -204,7 +200,6 @@ internal object ZapReadCommands {
         val explorer = args.flag("explorer")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         EventRef.parse(target)
 
         Context.open(dataDir).use { ctx ->

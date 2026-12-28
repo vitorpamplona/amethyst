@@ -48,8 +48,6 @@ internal object CashuMoveCommand {
         val toFlag = requireNotNull(args.flag("to")) { "cashu move needs --to MINT" }
         val dryRun = args.bool("dry-run")
         args.rejectUnknown()
-        args.rejectRepeated()
-        args.rejectExtraPositionals(1)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val snap = ctx.cashuSnapshot()

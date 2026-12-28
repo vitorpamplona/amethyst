@@ -48,6 +48,9 @@ import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
  * [ProfileBadges], sent where the app sends them.
  */
 object BadgeCommands {
+    /** The `d` of the legacy (kind 30008) list of accepted badges; other sets of that kind are not it. */
+    private const val LEGACY_LIST = "profile_badges"
+
     val USAGE: String =
         """
         |amy badge — NIP-58 badges
@@ -104,7 +107,7 @@ object BadgeCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 0)
+        val args = Args(rest)
         val id = args.flag("id")?.trim()?.ifBlank { null } ?: return Output.error("bad_args", "badge define needs --id")
         val image = args.flag("image")
         val thumbs =
@@ -137,7 +140,7 @@ object BadgeCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val ref = args.positional(0, "DEFINITION")
         val name = args.flag("name")
         val image = args.flag("image")
@@ -160,7 +163,7 @@ object BadgeCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val ref = args.positional(0, "DEFINITION")
         val yes = args.bool("yes")
         val relays = RawEventSupport.relayFlag(args)
@@ -189,7 +192,7 @@ object BadgeCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 2)
+        val args = Args(rest)
         val definitionArg = args.positional(0, "definition")
         val usersArg = args.positional(1, "users")
         val relays = RawEventSupport.relayFlag(args)
@@ -217,7 +220,7 @@ object BadgeCommands {
         rest: Array<String>,
         accept: Boolean,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val awardRef = args.positional(0, "award")
         val awardId = GitSupport.resolveEventId(awardRef) ?: return Output.error("bad_args", "AWARD is a note/nevent/64-hex id")
         val relays = RawEventSupport.relayFlag(args)
@@ -226,8 +229,12 @@ object BadgeCommands {
         return ListSupport.editing(dataDir) { ctx ->
             val me = ctx.identity.pubKeyHex
             // The current list: the profile badges event, else the legacy accepted-badge set, as the app reads it.
-            ActionSupport.newestOwn(ctx, args, profileFilter(me), timeoutMs = timeoutMs)
-            val (profile, legacy) = profileOf(ctx, me)
+            val profileRead = OwnLists.read<ProfileBadgesEvent>(ctx, ProfileBadgesEvent.KIND, timeoutMs, relays = relays)
+            val profile = profileRead.latest
+            // The profile event wins when there is one, so the legacy set is only read without it.
+            val legacyRead = if (profile == null) OwnLists.read<AcceptedBadgeSetEvent>(ctx, AcceptedBadgeSetEvent.KIND, timeoutMs, dTag = LEGACY_LIST, relays = relays) else null
+            val legacy = legacyRead?.latest
+            listOfNotNull(profileRead, legacyRead).firstOrNull { !it.served || (legacy == null && it.unknown) }?.let { return@editing it.refuse("list of accepted badges") }
             val current = ProfileBadges.acceptedTags(profile, legacy)
             val latest = maxOf(profile?.createdAt ?: 0L, legacy?.createdAt ?: 0L)
             val template =
@@ -331,7 +338,7 @@ object BadgeCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 0)
+        val args = Args(rest)
         val relays = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
@@ -358,7 +365,7 @@ object BadgeCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val userArg = args.positionalOrNull(0)
         val worn = args.bool("worn")
         val relays = RawEventSupport.relayFlag(args)
@@ -392,7 +399,7 @@ object BadgeCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val ref = args.positional(0, "DEFINITION")
         val relays = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)

@@ -161,9 +161,8 @@ object ConcordModCommands {
         val editId = args.flag("id")?.lowercase()
         val nameFlag = args.flag("name")
         val positionFlag = args.flag("position")
-        val addPerms = args.flag("add-perm")
-        val removePerms = args.flag("remove-perm")
-        args.rejectUnknown()
+        val addPerms = args.listFlagOrNull("add-perm")
+        val removePerms = args.listFlagOrNull("remove-perm")
         require(deleteId == null || editId == null) { "--delete and --id are two different actions" }
         if (deleteId != null) {
             args.rejectExtraPositionals(1)
@@ -190,9 +189,10 @@ object ConcordModCommands {
         val position = positionText?.let { requireNotNull(it.toLongOrNull()) { "position must be an integer" } }
         // Permission words replace the Role's whole set (`none` empties it); --add-perm/--remove-perm edit it.
         val permWords = args.positional.drop(next)
+        args.rejectUnknown()
         val permBits = if (permWords.isEmpty()) null else permBitsOf(permWords.filterNot { it.equals("none", ignoreCase = true) })
-        val addBits = permBitsOf(addPerms?.split(',').orEmpty())
-        val removeBits = permBitsOf(removePerms?.split(',').orEmpty())
+        val addBits = permBitsOf(addPerms.orEmpty())
+        val removeBits = permBitsOf(removePerms.orEmpty())
         // The CORD-04 §2/§3 rules every reader enforces at fold, refused here as bad input.
         require(name == null || name.isNotBlank()) { "a role needs a name" }
         require(name == null || ConcordLimits.nameFits(name)) { "role name exceeds ${ConcordLimits.NAME_MAX_BYTES} bytes" }
@@ -543,7 +543,7 @@ object ConcordModCommands {
         val args = Args(rest)
         val handle = args.positional(0, "community")
         val userRef = args.positional(1, "user")
-        val forSecs = args.flag("for")?.let { it.toLongOrNull()?.takeIf { s -> s >= 1 } ?: return Output.error("bad_args", "--for takes a number of seconds").let { 2 } }
+        val forSecs = args.longFlagOrNull("for", min = 1)
         val lift = args.bool("lift")
         args.rejectUnknown()
         if ((forSecs == null) == !lift) return Output.error("bad_args", "give --for SECONDS or --lift").let { 2 }
@@ -801,7 +801,7 @@ object ConcordModCommands {
     ): Int {
         val args = Args(rest)
         val handle = args.positional(0, "community")
-        val removeArg = args.flag("remove")
+        val removeArg = args.listFlagOrNull("remove")
         // CORD-06 §3 "converting a Public Community to Private": a Refounding that removes nobody,
         // owed when the last live invite link is retired (CORD-05 §2/§5).
         val privatize = args.bool("privatize")
@@ -813,9 +813,6 @@ object ConcordModCommands {
             ctx.prepare()
             val removed =
                 removeArg
-                    ?.split(',')
-                    ?.map { it.trim() }
-                    ?.filter { it.isNotEmpty() }
                     ?.map { ctx.requireUserHex(it).lowercase() }
                     ?.toSet()
                     .orEmpty()
@@ -1076,7 +1073,7 @@ object ConcordModCommands {
      */
     private fun boundRecipients(
         candidates: Set<String>,
-        authority: com.vitorpamplona.quartz.concord.cord04Roles.AuthorityResolver,
+        authority: AuthorityResolver,
     ): List<String> {
         if (candidates.size <= MAX_REFOUNDING_RECIPIENTS) return candidates.toList()
         val vouched = (authority.roleHolders() + authority.staffMembers()).mapTo(HashSet()) { it.lowercase() }
@@ -1088,13 +1085,13 @@ object ConcordModCommands {
         }
         val dropped = candidates.size - kept.size
         if (dropped > 0) {
-            System.err.println("[concord] refounding recipient set trimmed to ${kept.size} of ${candidates.size}: $dropped member(s) will be stranded on the prior epoch")
+            Output.warn("refounding recipient set trimmed to ${kept.size} of ${candidates.size}: $dropped member(s) will be stranded on the prior epoch")
         }
         return kept.toList()
     }
 
     /** Owner + everyone holding a role — owner-rooted, so it cannot be padded from outside. */
-    private fun rosterOf(authority: com.vitorpamplona.quartz.concord.cord04Roles.AuthorityResolver): Set<String> = (authority.roleHolders() + authority.staffMembers()).mapTo(HashSet()) { it.lowercase() }
+    private fun rosterOf(authority: AuthorityResolver): Set<String> = (authority.roleHolders() + authority.staffMembers()).mapTo(HashSet()) { it.lowercase() }
 
     /** Live Guestbook membership at this epoch (joins minus later leaves, CORD-02 §5). */
     private suspend fun guestbookMembersOf(

@@ -89,10 +89,12 @@ object MarmotMediaCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size != 1) return Output.error("bad_args", "media policy <gid>")
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "media policy <gid>")
+        args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 
@@ -116,8 +118,10 @@ object MarmotMediaCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size != 2) return Output.error("bad_args", "media set-policy <gid> <base-url>[,<base-url>…]")
-        val urls = rest[1].split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        val args = Args(rest)
+        val given = args.firstPositionals(2, "media set-policy <gid> <base-url>[,<base-url>…]")
+        args.rejectUnknown()
+        val urls = given[1].split(',').map { it.trim() }.filter { it.isNotEmpty() }
         if (urls.isEmpty()) return Output.error("bad_args", "media set-policy needs at least one base URL")
 
         val policy =
@@ -128,7 +132,7 @@ object MarmotMediaCommands {
                 return Output.error("bad_args", e.message ?: "invalid media policy")
             }
 
-        return commitPolicy(dataDir, rest[0]) { policy }
+        return commitPolicy(dataDir, given[0]) { policy }
     }
 
     /** `media enable <gid>`: the policy the app's "enable media" button commits, from the account's own server list. */
@@ -136,8 +140,10 @@ object MarmotMediaCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size != 1) return Output.error("bad_args", "media enable <gid>")
-        return commitPolicy(dataDir, rest[0]) { ctx -> accountPolicy(ctx) }
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "media enable <gid>")
+        args.rejectUnknown()
+        return commitPolicy(dataDir, given[0]) { ctx -> accountPolicy(ctx) }
     }
 
     /** The policy naming the account's Blossom servers, or null when it has none a policy can name. */
@@ -183,12 +189,11 @@ object MarmotMediaCommands {
         val args = Args(rest)
         val gid = args.positional(0, "gid")
         val path = args.positional(1, "file")
-        val serverFlag = args.flag("server")
+        val serverFlag = BlossomArgs.server(args)
         val caption = args.flag("caption") ?: ""
         val mime = args.flag("mime")
         val keepMetadata = args.bool("keep-metadata")
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
 
         val file = File(path)
         if (!file.isFile) return Output.error("bad_args", "no such file: $path")
@@ -319,7 +324,6 @@ object MarmotMediaCommands {
         // A message can carry several attachments, one imeta tag each, in the order sent.
         val index = args.intFlag("index", 0)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

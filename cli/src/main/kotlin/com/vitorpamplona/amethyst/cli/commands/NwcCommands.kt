@@ -149,7 +149,6 @@ object NwcCommands {
         val raw = args.positional(0, "uri").trim()
         val name = args.flag("name")
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         // The add-wallet screen's check: pubkey, relay and secret, and a usable key pair.
         val uri =
             when (val checked = NwcConnectionCheck.check(raw)) {
@@ -170,7 +169,6 @@ object NwcCommands {
     ): Int {
         val args = Args(rest)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         val wallets = AmyNwcStore(dataDir).list()
         Output.emit(mapOf("count" to wallets.size, "wallets" to wallets.map(::describe)))
         return 0
@@ -183,7 +181,6 @@ object NwcCommands {
         val args = Args(rest)
         val which = args.positional(0, "wallet")
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val store = AmyNwcStore(dataDir)
         val wallet = store.find(which) ?: return Output.error("not_found", "no stored wallet named $which")
         store.remove(wallet)
@@ -198,7 +195,6 @@ object NwcCommands {
         val args = Args(rest)
         val which = args.positional(0, "wallet")
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val entry = entry(dataDir, which)
         Output.emit(mapOf("id" to entry.id, "name" to entry.name, "uri" to entry.uri.toConnectionString()))
         return 0
@@ -212,7 +208,6 @@ object NwcCommands {
         val which = args.flag("wallet")
         val timeoutMs = args.timeoutMs(DEFAULT_TIMEOUT_SECS)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         return withWallet(dataDir, which, timeoutMs) { _, wallet, service ->
             val published = service.capabilities(wallet.uri)
             emitResult(service.info(wallet.uri)) { info ->
@@ -243,7 +238,6 @@ object NwcCommands {
         val which = args.flag("wallet")
         val timeoutMs = args.timeoutMs(DEFAULT_TIMEOUT_SECS)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         return withWallet(dataDir, which, timeoutMs) { _, wallet, service ->
             emitResult(service.budget(wallet.uri)) { budget ->
                 val total = budget?.total_budget
@@ -279,7 +273,6 @@ object NwcCommands {
         val which = args.flag("wallet")
         val timeoutMs = args.timeoutMs(DEFAULT_TIMEOUT_SECS)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         return withWallet(dataDir, which, timeoutMs) { _, wallet, service ->
             emitResult(service.balanceSats(wallet.uri)) { mapOf("wallet" to wallet.name, "balance_sats" to it) }
         }
@@ -292,17 +285,16 @@ object NwcCommands {
         val args = Args(rest)
         val which = args.flag("wallet")
         val offset = args.intFlag("offset", 0)
-        val limit = args.intFlag("limit", NwcWalletService.PAGE_SIZE)
+        val limit = args.intFlag("limit", NwcWalletService.PAGE_SIZE, min = 0)
         if (offset < 0 || limit <= 0) return Output.error("bad_args", "--offset must be >= 0 and --limit > 0")
         val type = args.flag("type")?.lowercase()
         require(type == null || type == NwcTransactionType.INCOMING || type == NwcTransactionType.OUTGOING) { "--type is incoming or outgoing" }
-        val since = args.flag("since")?.let { requireNotNull(it.toLongOrNull()) { "--since expects unix seconds, got '$it'" } }
-        val until = args.flag("until")?.let { requireNotNull(it.toLongOrNull()) { "--until expects unix seconds, got '$it'" } }
+        val since = args.sinceFlag()
+        val until = args.untilFlag()
         val query = NwcHistoryQuery(type, since, until, args.bool("unpaid"))
         val zapsOnly = args.bool("zaps-only")
         val timeoutMs = args.timeoutMs(DEFAULT_TIMEOUT_SECS)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         return withWallet(dataDir, which, timeoutMs) { _, wallet, service ->
             emitResult(service.transactions(wallet.uri, offset, limit, query)) { page ->
                 val transactions = page.transactions.filter { !zapsOnly || it.parsedMetadata()?.nostr != null }
@@ -354,7 +346,6 @@ object NwcCommands {
         val await = args.bool("await")
         val timeoutMs = args.timeoutMs(if (await) AWAIT_TIMEOUT_SECS else DEFAULT_TIMEOUT_SECS)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         require(Hex.isHexKey(target) || InvoiceInfo.of(target) != null) { "not a BOLT11 invoice nor a 64-hex payment hash" }
         val requestMs = minOf(timeoutMs, DEFAULT_TIMEOUT_SECS * 1000)
         return withWallet(dataDir, which, requestMs) { _, wallet, service ->
@@ -389,13 +380,11 @@ object NwcCommands {
     ): Int {
         val args = Args(rest)
         val target = args.positional(0, "bolt11 or lightning address").trim()
-        val sats = args.flag("sats")?.let { it.toLongOrNull()?.takeIf { s -> s > 0 } ?: return Output.error("bad_args", "--sats must be a positive integer") }
+        val sats = args.longFlagOrNull("sats", min = 1)
         val which = args.flag("wallet")
         val timeoutMs = args.timeoutMs(DEFAULT_TIMEOUT_SECS)
         val dryRun = args.bool("dry-run")
         args.rejectUnknown()
-        args.rejectRepeated()
-        args.rejectExtraPositionals(1)
         val isAddress = target.contains('@') || target.lowercase().startsWith("lnurl")
         if (isAddress && sats == null) return Output.error("bad_args", "paying a lightning address needs --sats")
         val given = if (isAddress) null else InvoiceInfo.of(target) ?: return Output.error("bad_args", "not a readable BOLT11 invoice or lightning address")
@@ -459,7 +448,7 @@ object NwcCommands {
         val satsArg = args.positional(1, "sats")
         val sats = requireNotNull(satsArg.toLongOrNull()?.takeIf { it > 0 }) { "sats must be a positive integer (got '$satsArg')" }
         val records =
-            args.flag("tlv")?.split(',')?.map { pair ->
+            args.listFlag("tlv").ifEmpty { null }?.map { pair ->
                 val type = pair.substringBefore('=').trim().toLongOrNull()
                 val value = pair.substringAfter('=', "").trim()
                 require(type != null && type >= 0 && value.isNotEmpty() && Hex.isHex(value)) { "--tlv expects TYPE=HEX[,TYPE=HEX…]" }
@@ -469,8 +458,6 @@ object NwcCommands {
         val timeoutMs = args.timeoutMs(DEFAULT_TIMEOUT_SECS)
         val dryRun = args.bool("dry-run")
         args.rejectUnknown()
-        args.rejectRepeated()
-        args.rejectExtraPositionals(2)
         return withWallet(dataDir, which, timeoutMs) { _, wallet, service ->
             val fields = mapOf("wallet" to wallet.name, "node" to node, "amount_sats" to sats)
             if (dryRun) {
@@ -507,11 +494,10 @@ object NwcCommands {
         val args = Args(rest)
         val sats = args.positional(0, "sats").toLongOrNull()?.takeIf { it > 0 } ?: return Output.error("bad_args", "sats must be a positive integer")
         val description = args.flag("description")
-        val expiry = args.flag("expiry")?.let { requireNotNull(it.toLongOrNull()?.takeIf { secs -> secs > 0 }) { "--expiry is a positive number of seconds" } }
+        val expiry = args.longFlagOrNull("expiry", min = 1)
         val which = args.flag("wallet")
         val timeoutMs = args.timeoutMs(DEFAULT_TIMEOUT_SECS)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return withWallet(dataDir, which, timeoutMs) { _, wallet, service ->
             when (val result = service.makeInvoiceDetails(wallet.uri, sats, description, expiry)) {
                 is NwcResult.Ok -> {
@@ -545,9 +531,8 @@ object NwcCommands {
         val args = Args(rest)
         val which = args.flag("wallet")
         val timeoutMs = args.timeoutMsOrNull()
-        val since = args.flag("since")?.let { requireNotNull(it.toLongOrNull()) { "--since expects unix seconds, got '$it'" } } ?: TimeUtils.now()
+        val since = args.sinceFlag() ?: TimeUtils.now()
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         return withWallet(dataDir, which, DEFAULT_TIMEOUT_SECS * 1000) { ctx, wallet, _ ->
             val relay = wallet.uri.relayUri
             if (ctx.dialable(setOf(relay)).isEmpty()) return@withWallet Output.error("relay_unreachable", CliNwcTransport.notDialable(wallet.uri))

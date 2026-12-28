@@ -82,7 +82,6 @@ internal object CashuTokenCommands {
         val tokens = parse(args.positional(0, "token"))
         val check = args.bool("check")
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val states =
             if (check) {
                 try {
@@ -129,8 +128,6 @@ internal object CashuTokenCommands {
         val to = args.flag("to")
         val dryRun = args.bool("dry-run")
         args.rejectUnknown()
-        args.rejectRepeated()
-        args.rejectExtraPositionals(1)
         // One melt per mint would be several payments with several outcomes.
         if (tokens.size > 1) return Output.error("bad_args", "this token holds ecash of ${tokens.size} mints or keysets; redeem it into the wallet with `amy cashu receive token`")
         val token = tokens.single()

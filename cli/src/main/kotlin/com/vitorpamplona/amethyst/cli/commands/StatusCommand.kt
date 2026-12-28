@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.OneOffKey
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.StoreFactory
 
@@ -64,18 +65,18 @@ object StatusCommand {
         """
         |amy status — who is signed in and what each account has saved
         |locally. Read-only: no keychain prompt, no network. Takes no
-        |arguments. For event-store size and backend, see `amy store stat`.
+        |arguments; with a one-off key (--sec, …) it also names that, as far
+        |as it can without asking you, a browser or a bunker. For event-store size and backend, see `amy store stat`.
         """.trimMargin()
 
-    suspend fun run(tail: Array<String>): Int {
+    suspend fun run(
+        tail: Array<String>,
+        oneOff: OneOffKey? = null,
+    ): Int {
         if (tail.firstOrNull() == "--help" || tail.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
-        Args(tail).run {
-            rejectUnknown()
-            rejectExtraPositionals(0)
-        }
+        Args(tail).rejectUnknown()
         val rootBase = DataDir.DEFAULT_ROOT
 
         // One store handle for every account — it's shared. Null when the
@@ -89,7 +90,11 @@ object StatusCommand {
                 val _ = runCatching { store?.close() }
             }
 
-        Output.emit(overview.toJson()) { color -> StatusText.render(overview, color) }
+        val key = oneOff?.describeWithoutAsking()
+        Output.emit(overview.toJson() + key?.let { mapOf("one_off_key" to it) }.orEmpty()) { color ->
+            val signing = key?.let { "This run signs with a one-off key: ${it["npub"] ?: "asked for when a command needs it"} (${it["signer"] ?: "typed in"})\n\n" }.orEmpty()
+            signing + StatusText.render(overview, color)
+        }
         return 0
     }
 }

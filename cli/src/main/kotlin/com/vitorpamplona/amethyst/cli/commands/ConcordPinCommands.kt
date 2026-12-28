@@ -185,7 +185,6 @@ object ConcordPinCommands {
         val channelRef = args.positional(1, "channel")
         val settle = args.bool("settle")
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         val sc = ConcordStore(dataDir.concordFile).find(handle) ?: return ConcordCommands.notFound(handle)
 
         Context.open(dataDir).use { ctx ->

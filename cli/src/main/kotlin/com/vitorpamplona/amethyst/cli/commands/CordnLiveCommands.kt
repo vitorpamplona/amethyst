@@ -60,7 +60,6 @@ internal object CordnLiveCommands {
         val typing = args.bool("typing")
         val holdMs = args.longFlag("hold", DEFAULT_HOLD_MS)
         args.rejectUnknown("coordinator", "relay", "gid", "online", "typing", "hold")
-        args.rejectExtraPositionals(0)
         if (holdMs < 1) return Output.error("bad_args", "--hold must be positive")
 
         return CordnRun.withSession(dataDir, args) { _, scope ->

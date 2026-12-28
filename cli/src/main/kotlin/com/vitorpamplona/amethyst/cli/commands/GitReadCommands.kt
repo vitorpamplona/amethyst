@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -31,17 +32,21 @@ import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
 import com.vitorpamplona.amethyst.commons.nip34Git.ci.CiRunAttempt
 import com.vitorpamplona.amethyst.commons.nip34Git.item.GitItemDetails
 import com.vitorpamplona.amethyst.commons.nip34Git.item.GitThreadComment
+import com.vitorpamplona.amethyst.commons.nip34Git.thread.GitDiscussion
+import com.vitorpamplona.amethyst.commons.nip34Git.thread.GitDiscussionReply
 import com.vitorpamplona.amethyst.commons.relayClient.gitRepo.RepositoryCiKinds
 import com.vitorpamplona.amethyst.commons.relayClient.gitRepo.filterRepositoryItemEssentials
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.ChunkedRelayReader
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip34Git.ci.jobResult.CiJobResultEvent
-import com.vitorpamplona.quartz.nip34Git.gitThreadRootId
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
+import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
+import com.vitorpamplona.quartz.nip34Git.status.GitStatusAppliedEvent
 
 /**
  * Read-side `amy git` verbs: a repository's issues, patches and pull requests as they stand now
@@ -49,17 +54,17 @@ import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
  * counts is decided by [GitItemDetails], the rules the app's screens use. All anonymous-capable.
  */
 object GitReadCommands {
-    /** Idle timeout for the list reads — tighter than `drainAllPages`' 30s default so a dead relay can't stall a list. */
-    private const val READ_TIMEOUT_MS = 12_000L
-
     /** For filters read from the store: the shared builder names a relay beside each. */
     private val NO_RELAY = NormalizedRelayUrl("")
 
-    /** Ids per filter: many relays cap a tag filter's values around 100. */
-    private const val IDS_PER_FILTER = 100
+    /** Ids per filter: many relays cap a tag filter's values around 100, so stay well under. */
+    private const val IDS_PER_FILTER = 50
 
     /** How many items a filtered list looks through: the filters read what only a loaded item says. */
     private const val MAX_FILTERED = 5_000
+
+    /** Items whose threads are read between two looks at whether a filtered list is full. */
+    private const val PAGE = 200
 
     suspend fun issues(
         dataDir: DataDir,
@@ -83,48 +88,52 @@ object GitReadCommands {
         itemKind: Int,
     ): Int {
         val args = Args(rest)
-        val ref = GitSupport.requireRepository(args)
-        val limit = args.intFlag("limit", 100)
+        val repoArg = GitRepoArg.of(args)
+        val limit = args.intFlag("limit", 100, min = 0)
         val wanted = statusFilter(args)
-        val labels = GitSupport.csv(args, "label").map { it.removePrefix("#").lowercase() }
+        val labels = args.listFlag("label").map { it.removePrefix("#").lowercase() }
         val search = args.flag("search")?.trim()?.takeIf { it.isNotEmpty() }
         val author = args.flag("author")
         // A patch after a series' first has no row of its own in the app; --parts shows those too.
         val parts = itemKind == GitPatchEvent.KIND && args.bool("parts")
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(1)
-        require(limit > 0) { "--limit must be at least 1" }
+        RawEventSupport.rejectUnknown(args)
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val authorKey = author?.let { ctx.requireUserHex(it) }
-            val address = ref.address
             // The announcement supplies both who counts and the relays the events actually live on:
             // reading only from general relays misses GRASP-hosted repositories.
-            val repo = GitSupport.fetchRepo(ctx, address, args, ref.relays)
-            val relays = GitSupport.readTargets(ctx, repo, args, ref.relays)
-            val authority = GitSupport.authorityFor(ctx, address, repo, args, ref.relays)
-            val coordinates = repositoryCoordinateSet(address, authority)
+            val repo = GitSupport.load(ctx, repoArg.resolve(ctx), args)
+            val reader = ChunkedRelayReader(repo.relays)
 
+            // One more than asked for tells whether there are more. With a filter, --limit counts
+            // what passes it, so older items are looked at until it is full.
             val filtersLoaded = wanted != null || labels.isNotEmpty() || search != null
             val everyItem = filtersLoaded || authorKey != null || itemKind == GitPatchEvent.KIND
-            val found = loadItems(ctx, relays, coordinates, itemKind, if (everyItem) MAX_FILTERED else limit)
+            val scan = if (everyItem) MAX_FILTERED else limit + 1
+            val found = if (limit == 0) emptyList() else loadItems(ctx, reader, repositoryCoordinateSet(repo.address, repo.authority), itemKind, scan)
             val listed = found.filter { (parts || isListed(it)) && (authorKey == null || it.pubKey == authorKey) }
-            val shown = if (filtersLoaded) listed else listed.take(limit)
-            val related = loadRelated(ctx, relays, shown.map { it.id })
-            // Again from the store: what came with the rest may include an item's own deletion.
-            val kept = storedIds(ctx, shown)
-            val items =
-                shown
+            val shown = ArrayList<GitItemDetails>()
+            for (page in (if (filtersLoaded) listed else listed.take(limit + 1)).chunked(PAGE)) {
+                if (shown.size > limit) break
+                val related = loadRelated(ctx, reader, page.mapTo(LinkedHashSet()) { it.id })
+                // Again from the store: what came with the rest may include an item's own deletion.
+                val kept = storedIds(ctx, page)
+                page
                     .filter { it.id in kept }
-                    .map { details(it, related[it.id].orEmpty(), authority) }
-                    .filter { matches(it, wanted, labels, search) }
-                    .take(limit)
-                    .map(::summary)
+                    .map { details(it, related[it.id].orEmpty(), repo.authority) }
+                    .filterTo(shown) { matches(it, wanted, labels, search) }
+            }
+            val truncated = shown.size > limit || (everyItem && found.size >= MAX_FILTERED)
+            val rows = shown.take(limit)
+            GitItems.warnSilent(reader)
+            val names = GitItems.namesOf(ctx, reader.answering, rows.mapTo(HashSet()) { it.item.pubKey }, args)
+            val items = rows.map { summary(it) + mapOf("author_name" to names[it.item.pubKey]) }
 
             Output.emit(
-                mapOf("repository" to GitSupport.repoCoordinate(address), "count" to items.size, "items" to items) +
-                    if (itemKind == GitPatchEvent.KIND) mapOf("series_parts" to found.count { !isListed(it) }) else emptyMap(),
+                mapOf("repository" to GitSupport.repoCoordinate(repo.address), "count" to items.size, "truncated" to truncated, "items" to items) +
+                    (if (itemKind == GitPatchEvent.KIND) mapOf("series_parts" to found.count { !isListed(it) }) else emptyMap()) +
+                    repo.staleField,
             )
             return 0
         }
@@ -150,9 +159,17 @@ object GitReadCommands {
         coordinates: Set<String>,
         kind: Int,
         max: Int,
+    ): List<Event> = loadItems(ctx, ChunkedRelayReader(relays), coordinates, kind, max)
+
+    private suspend fun loadItems(
+        ctx: Context,
+        reader: ChunkedRelayReader,
+        coordinates: Set<String>,
+        kind: Int,
+        max: Int,
     ): List<Event> {
         val filter = Filter(kinds = listOf(kind), tags = mapOf("a" to coordinates.sorted()), limit = max)
-        ctx.drainAllPages(relays.associateWith { listOf(filter) }, idleTimeoutMs = READ_TIMEOUT_MS)
+        reader.read(listOf(listOf(filter))) { asked -> GitItems.pages(ctx, reader, asked) }
         return ctx.store
             .query<Event>(filter)
             .filter { isFiledUnder(it, coordinates) }
@@ -167,9 +184,16 @@ object GitReadCommands {
         ctx: Context,
         relays: Set<NormalizedRelayUrl>,
         itemIds: List<HexKey>,
+    ): Map<HexKey, List<Event>> = loadRelated(ctx, ChunkedRelayReader(relays), itemIds.toSet())
+
+    private suspend fun loadRelated(
+        ctx: Context,
+        reader: ChunkedRelayReader,
+        itemIds: Set<HexKey>,
     ): Map<HexKey, List<Event>> {
-        val ids = itemIds.toSet()
-        return loadRelated(ctx, relays.associateWith { ids }, ids)
+        if (itemIds.isEmpty()) return emptyMap()
+        reader.read(itemIds.chunked(IDS_PER_FILTER).map { relatedFilters(NO_RELAY, it.toSet()) }) { asked -> GitItems.pages(ctx, reader, asked) }
+        return GitItemDetails.relatedByItem(ctx.store.query<Event>(relatedFilters(NO_RELAY, itemIds)), itemIds)
     }
 
     /** [loadRelated] asking each relay only about [wanted]'s ids for it: an id of a private repository names it. */
@@ -179,7 +203,7 @@ object GitReadCommands {
         itemIds: Set<HexKey>,
     ): Map<HexKey, List<Event>> {
         if (itemIds.isEmpty()) return emptyMap()
-        ctx.drainAllPages(wanted.filterValues { it.isNotEmpty() }.mapValues { (relay, ids) -> relatedFilters(relay, ids) }, idleTimeoutMs = READ_TIMEOUT_MS)
+        ctx.drainAllPages(wanted.filterValues { it.isNotEmpty() }.mapValues { (relay, ids) -> relatedFilters(relay, ids) }, idleTimeoutMs = GitItems.READ_TIMEOUT_MS)
         return GitItemDetails.relatedByItem(ctx.store.query<Event>(relatedFilters(NO_RELAY, itemIds)), itemIds)
     }
 
@@ -209,7 +233,8 @@ object GitReadCommands {
     /** An item, its repository, and everything known about it. */
     class LoadedItem(
         val details: GitItemDetails,
-        val home: GitSupport.Home,
+        /** Null for an item that names no repository. */
+        val repo: GitSupport.LoadedRepository?,
         val authority: GitAuthority,
         val relays: Set<NormalizedRelayUrl>,
     ) {
@@ -223,24 +248,25 @@ object GitReadCommands {
         args: Args,
         hints: Set<NormalizedRelayUrl> = emptySet(),
     ): LoadedItem {
-        val home = GitSupport.homeOf(ctx, target, args, hints)
-        val authority = home.address?.let { GitSupport.authorityFor(ctx, it, home.lead, args, hints) } ?: GitAuthority.EMPTY
-        val own =
-            home.address
-                ?.let { authority.membership(it) }
-                ?.confirmedAnnouncements
-                .orEmpty()
-        val relays = GitSupport.readTargets(ctx, home.lead, args, hints) + own.flatMap { it.relaysNorm() }
-        val related = loadRelated(ctx, relays, listOf(target.id))
-        return LoadedItem(details(target, related[target.id].orEmpty(), authority), home, authority, relays)
+        val repo = GitSupport.repositoryFor(ctx, target, args, hints)
+        val authority = repo?.authority ?: GitAuthority.EMPTY
+        val relays = repo?.relays ?: GitSupport.relaysToAsk(ctx, args, hints)
+        val reader = ChunkedRelayReader(relays)
+        val related = loadRelated(ctx, reader, setOf(target.id))
+        GitItems.warnSilent(reader)
+        return LoadedItem(details(target, related[target.id].orEmpty(), authority), repo, authority, relays)
     }
 
     /** An item as a row: what it says now, with the title it was opened with beside a new one. */
     internal fun summary(details: GitItemDetails): Map<String, Any?> {
         val base = GitSupport.targetSummary(details.item)
         val original = base["subject"]
+        val applied = details.status as? GitStatusAppliedEvent
+        val pullRequest = details.item as? GitPullRequestEvent
         return base +
             mapOf(
+                "short_id" to details.item.id.take(GitItems.SHORT_ID),
+                "title" to (details.title ?: GitItems.firstLineOf(details.item)),
                 "subject" to if (details.renames.isEmpty()) original else details.title,
                 "original_subject" to original.takeIf { details.renames.isNotEmpty() },
                 "labels" to details.labels,
@@ -251,12 +277,17 @@ object GitReadCommands {
                     details.ci.state
                         ?.name
                         ?.lowercase(),
+                "merge_commit" to applied?.mergeCommit(),
+                "applied_as_commits" to applied?.appliedAsCommits().orEmpty(),
             ) +
-            if (details.item is GitPullRequestEvent) {
+            if (pullRequest != null) {
+                // `current_commit` and `clone` are the latest update's, `original_commit` what it opened with.
                 mapOf(
                     "current_commit" to details.currentCommit,
                     "merge_base" to details.mergeBase,
                     "clone" to details.cloneUrls,
+                    "original_commit" to pullRequest.currentCommit(),
+                    "tip_event_id" to (details.updates.lastOrNull() ?: details.item).id,
                     "update_count" to details.updates.size,
                 )
             } else {
@@ -274,31 +305,31 @@ object GitReadCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = GitSupport.requireEventRef(args, 0, "target-event-id")
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(1)
+        val ref = GitItemRef.of(args, args.positional(0, "target-event-id"))
+        RawEventSupport.rejectUnknown(args)
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val asked = GitSupport.fetchEvent(ctx, ref, args) ?: return Output.error("not_found", "no event found for ${ref.input}")
-            val target = itemOf(ctx, asked, args, ref.relays)
-            val loaded = loadItem(ctx, target, args, ref.relays)
+            val named = ref.fetch(ctx, args)
+            val target = GitSupport.itemOf(ctx, named, args, ref.hints) ?: named
+            val loaded = loadItem(ctx, target, args, ref.hints)
             val details = loaded.details
-            val series = (target as? GitPatchEvent)?.let { GitMergeCommand.seriesOf(ctx, it, ctx.store.query(Filter(kinds = listOf(GitPatchEvent.KIND), authors = listOf(it.pubKey), tags = mapOf("e" to listOf(it.id)))), loaded.relays) }
+            val series = (target as? GitPatchEvent)?.let { GitItems.seriesOf(ctx, it, ctx.store.query(Filter(kinds = listOf(GitPatchEvent.KIND), authors = listOf(it.pubKey), tags = mapOf("e" to listOf(it.id)))), loaded.relays) }
+            val discussion = GitDiscussion.of(target.id, details.comments.map { it.event }).associateBy { it.event.id }
 
             Output.emit(
                 summary(details) +
                     mapOf(
-                        "requested" to asked.id.takeIf { it != target.id },
-                        "repository" to loaded.home.address?.toValue(),
+                        "repository" to loaded.repo?.address?.toValue(),
                         "content" to target.content,
                         "cover_note" to details.coverNotes.lastOrNull()?.content,
                         "status_event_id" to details.status?.id,
                         "status_events" to
                             details.statusEvents.map {
-                                eventFields(it) + mapOf("status" to GitSupport.statusLabel(it.kind), "content" to it.content)
+                                eventFields(it) + mapOf("status" to GitSupport.statusLabel(it.kind), "content" to it.content) +
+                                    ((it as? GitStatusAppliedEvent)?.let { applied -> mapOf("merge_commit" to applied.mergeCommit(), "applied_as_commits" to applied.appliedAsCommits()) }.orEmpty())
                             },
-                        "comments" to details.comments.map(::commentFields),
+                        "comments" to details.comments.map { commentFields(it, discussion.getValue(it.event.id)) },
                         "reviews" to
                             details.reviews.map {
                                 eventFields(it) + mapOf("verdict" to it.verdict()?.code, "summary" to it.content, "comment_ids" to it.commentIds())
@@ -310,12 +341,7 @@ object GitReadCommands {
                     ) +
                     when (target) {
                         is GitPullRequestEvent -> {
-                            mapOf(
-                                "updates" to
-                                    details.updates.map {
-                                        eventFields(it) + mapOf("commit" to it.currentCommit(), "merge_base" to it.mergeBase(), "clone" to it.cloneUrls())
-                                    },
-                            )
+                            mapOf("revisions" to details.updates.map(::revision))
                         }
 
                         is GitPatchEvent -> {
@@ -328,30 +354,25 @@ object GitReadCommands {
                         else -> {
                             emptyMap()
                         }
-                    },
+                    } +
+                    (if (named.id == target.id) emptyMap() else mapOf("requested_id" to named.id)) +
+                    loaded.repo?.staleField.orEmpty(),
             )
             return 0
         }
     }
 
-    /** The issue, patch or PR [event] is about, or [event] itself when it is one or none is found. */
-    private suspend fun itemOf(
-        ctx: Context,
-        event: Event,
-        args: Args,
-        hints: Set<NormalizedRelayUrl>,
-    ): Event {
-        if (event is GitIssueEvent || event is GitPatchEvent || event is GitPullRequestEvent) return event
-        val rootId = event.gitThreadRootId()?.takeIf { it != event.id } ?: GitSupport.parentIdOf(event) ?: return event
-        return GitSupport.fetchEvent(ctx, rootId, args, hints) ?: event
-    }
-
     private fun eventFields(event: Event): Map<String, Any?> = mapOf("event_id" to event.id, "author" to event.pubKey, "created_at" to event.createdAt)
 
-    private fun commentFields(comment: GitThreadComment): Map<String, Any?> {
+    private fun revision(update: GitPullRequestUpdateEvent): Map<String, Any?> = eventFields(update) + mapOf("commit" to update.currentCommit(), "merge_base" to update.mergeBase(), "clone" to update.cloneUrls())
+
+    private fun commentFields(
+        comment: GitThreadComment,
+        place: GitDiscussionReply,
+    ): Map<String, Any?> {
         val location = comment.location
         return eventFields(comment.event) +
-            mapOf("kind" to comment.event.kind, "content" to comment.event.content, "parent_id" to comment.parentId) +
+            mapOf("kind" to comment.event.kind, "content" to comment.event.content, "parent_id" to place.parentId, "depth" to place.depth) +
             if (location == null) {
                 emptyMap()
             } else {
@@ -388,17 +409,16 @@ object GitReadCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = GitSupport.requireEventRef(args, 0, "pr-or-patch-id")
+        val ref = GitItemRef.of(args, args.positional(0, "pr-or-patch-id"))
         val logs = args.bool("logs")
         val all = args.bool("all")
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(1)
+        RawEventSupport.rejectUnknown(args)
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val target = GitSupport.fetchEvent(ctx, ref, args) ?: return Output.error("not_found", "no event found for ${ref.input}")
-            if (target !is GitPullRequestEvent && target !is GitPatchEvent) return Output.error("bad_args", "${ref.input} is not a pull request or patch")
-            val loaded = loadItem(ctx, target, args, ref.relays)
+            val target = ref.fetch(ctx, args)
+            if (target !is GitPullRequestEvent && target !is GitPatchEvent) return Output.error("bad_args", "${ref.text} is not a pull request or patch")
+            val loaded = loadItem(ctx, target, args, ref.hints)
             val ci = loaded.details.ci
             val attempts = ci.workflows.flatMap { if (all) it.attempts else listOf(it.current) }
             val quotes = attempts.flatMap { it.jobs }
@@ -451,8 +471,8 @@ object GitReadCommands {
 
     /** Translate `--status a,b` plus the `--open/--applied/--closed/--draft/--all` bools into a wanted set (null = all). */
     private fun statusFilter(args: Args): Set<String>? {
-        val explicit = GitSupport.csv(args, "status").mapTo(LinkedHashSet()) { it.lowercase() }
-        (explicit - STATUSES).firstOrNull()?.let { throw IllegalArgumentException("--status takes ${STATUSES.joinToString(", ")}, not '$it'") }
+        val explicit = args.listFlag("status").mapTo(LinkedHashSet()) { it.lowercase() }
+        (explicit - STATUSES).firstOrNull()?.let { throw BadArgs("--status takes ${STATUSES.joinToString(", ")}, not '$it'") }
         if (args.bool("open")) explicit.add("open")
         if (args.bool("applied")) explicit.add("applied")
         if (args.bool("closed")) explicit.add("closed")

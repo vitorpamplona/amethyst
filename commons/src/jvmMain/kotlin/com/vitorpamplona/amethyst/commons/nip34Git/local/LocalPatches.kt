@@ -40,12 +40,14 @@ object LocalPatches {
         dir: File,
         base: String,
         numbered: Boolean?,
-        git: LocalGit = SystemGit,
+        git: GitRunner = LocalGit(),
     ): List<LocalPatch>? =
         withContext(Dispatchers.IO) {
             val records =
                 git
-                    .git(dir, "log", "--reverse", "--format=$FORMAT%x1e", "$base..HEAD")
+                    .run(dir, "log", "--reverse", "--format=$FORMAT%x1e", "$base..HEAD")
+                    .takeIf { it.ok }
+                    ?.stdout
                     ?.split(RECORD)
                     ?.map { it.trimStart('\n') }
                     ?.filter { it.isNotEmpty() }
@@ -65,7 +67,7 @@ object LocalPatches {
             val number = numbered ?: (records.size > 1)
             val mails =
                 git
-                    .git(
+                    .run(
                         dir,
                         "-c",
                         "diff.noprefix=false",
@@ -76,7 +78,9 @@ object LocalPatches {
                         "--src-prefix=a/",
                         "--dst-prefix=b/",
                         "$base..HEAD",
-                    )?.let(::splitMails) ?: return@withContext null
+                    ).takeIf { it.ok }
+                    ?.stdout
+                    ?.let(::splitMails) ?: return@withContext null
             val signatures = signatures(dir, records.map { it[0] }, git)
             records.map { f ->
                 val sha = f[0]
@@ -119,13 +123,13 @@ object LocalPatches {
     private fun signatures(
         dir: File,
         commits: List<String>,
-        git: LocalGit,
+        git: GitRunner,
     ): Map<String, String> {
         val mark = "commit-${UUID.randomUUID()} "
-        val out = git.run(dir, listOf("git", "cat-file", "--batch=$mark%(objectname)"), input = commits.joinToString("\n", postfix = "\n"))
-        if (out.code != 0) return emptyMap()
+        val out = git.run(dir, listOf("cat-file", "--batch=$mark%(objectname)"), null, commits.joinToString("\n", postfix = "\n"))
+        if (!out.ok) return emptyMap()
         val result = HashMap<String, String>()
-        for (part in out.output.splitToSequence(mark).drop(1)) {
+        for (part in out.stdout.splitToSequence(mark).drop(1)) {
             pgpSignature(part.substringAfter('\n'))?.let { result[part.substringBefore('\n')] = it }
         }
         return result

@@ -396,12 +396,15 @@ class ShortNotePostSignerFailureTest {
             val friend = NostrSignerInternal(KeyPair())
             val root = TextNoteEvent.build("for your eyes only") { pTags(listOf(PTag(bunker.pubKey, null))) }
             val wrap = NIP17Factory().createNoteNIP17(root, friend).wraps.first { it.recipientPubKey() == bunker.pubKey }
-            LocalCache.getOrCreateNote(wrap.id).loadEvent(wrap, LocalCache.getOrCreateUser(wrap.pubKey), emptyList())
+            // Held for the whole test: the cache keeps notes weakly.
+            val wrapNote = LocalCache.getOrCreateNote(wrap.id)
+            wrapNote.loadEvent(wrap, LocalCache.getOrCreateUser(wrap.pubKey), emptyList())
             postViewModel.message.setTextAndPlaceCursorAtEnd("see nostr:${NNote.create(wrap.id)}")
 
             assertTrue(postViewModel.tryStartPosting())
             assertFalse(postViewModel.sendPostSync())
             assertEquals(0, bunker.signedCount(TextNoteEvent.KIND))
+            assertEquals(wrap.id, wrapNote.idHex)
         }
 
     @Test

@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
@@ -29,10 +30,12 @@ import com.vitorpamplona.amethyst.cli.lnurlTransport
 import com.vitorpamplona.amethyst.commons.actions.ReplyActions
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostBuilder
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
+import com.vitorpamplona.amethyst.commons.actions.notes.ReplyForm
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.privateDeletion
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
+import com.vitorpamplona.amethyst.commons.model.composer.EditorTemplate
 import com.vitorpamplona.amethyst.commons.model.composer.quoteMessage
 import com.vitorpamplona.amethyst.commons.model.nip18Reposts.RepostAction
 import com.vitorpamplona.amethyst.commons.model.nip25Reactions.ReactionAction
@@ -78,9 +81,9 @@ import kotlin.coroutines.cancellation.CancellationException
  * app makes for that action.
  */
 object NoteActionCommands {
-    const val REPLY_USAGE = "notes reply EVENT TEXT|- [--file PATH] ${NotePostFlags.POST_USAGE} ${NoteDelivery.USAGE} [--relay URL …]"
-    const val QUOTE_USAGE = "notes quote EVENT [TEXT|-] [--file PATH] ${NotePostFlags.USAGE} ${NoteDelivery.USAGE} [--relay URL …]"
-    const val FORK_USAGE = "notes fork EVENT TEXT|- [--file PATH] ${NotePostFlags.POST_USAGE} ${NoteDelivery.USAGE} [--relay URL …]"
+    const val REPLY_USAGE = "notes reply EVENT [TEXT…|-] [--file PATH|--edit] [--as comment|reply] ${NotePostFlags.POST_USAGE} ${NoteDelivery.USAGE} [--relay URL …]"
+    const val QUOTE_USAGE = "notes quote EVENT [TEXT…|-] [--file PATH] ${NotePostFlags.USAGE} ${NoteDelivery.USAGE} [--relay URL …]"
+    const val FORK_USAGE = "notes fork EVENT [TEXT…|-] [--file PATH] ${NotePostFlags.POST_USAGE} ${NoteDelivery.USAGE} [--relay URL …]"
 
     /** The event a verb acts on, loaded with what routing and hints need. */
     private class Target(
@@ -109,21 +112,49 @@ object NoteActionCommands {
     suspend fun reply(
         dataDir: DataDir,
         rest: Array<String>,
+        /** The text, for a caller that already read it. */
+        readText: String? = null,
     ): Int {
-        val args = Args(rest)
+        val args = Args(rest, booleanFlags = setOf("edit"))
         val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", REPLY_USAGE)
+        val textArg = TextArg.words(args, 1)
+        val edit = args.bool("edit")
         // The composer offers no poll on a reply.
         val flags = NotePostFlags.parse(args, allowPoll = false)
         val delivery = NoteDelivery.parse(args)
-        val text = ActionSupport.text(args, 1) ?: "".takeIf { !flags.attachments.isEmpty() } ?: return Output.error("bad_args", REPLY_USAGE)
-        if (text.isBlank() && flags.attachments.isEmpty()) return Output.error("bad_args", "reply text must not be blank")
-        return withTarget(dataDir, args, ref, words = 2) { target ->
+        val form =
+            when (val asked = args.flag("as")) {
+                null -> ReplyForm.AUTO
+                "comment" -> ReplyForm.COMMENT
+                "reply" -> ReplyForm.REPLY
+                else -> throw BadArgs("--as takes comment (kind 1111) or reply (kind 1), not '$asked'")
+            }
+        if (form == ReplyForm.COMMENT && delivery.isPrivate) throw BadArgs("only a kind 1 is sent privately: --as comment doesn't go with --private")
+        var text = ""
+        val takeText: () -> Unit = {
+            if (edit) {
+                EditorCompose.check(textArg)
+            } else {
+                text = readText ?: flags.textOf(textArg, "reply text")
+            }
+        }
+        return withTarget(dataDir, args, ref, takeText) { target ->
             refuseInPublic(target, delivery)
-            // Every author up the chain is notified: their notes must be loaded to be known.
-            target.notes.loadReplyChain(target.note, if (target.isPrivate) emptySet() else target.located.seenOn)
-            compose(target, flags, delivery, text, ReplyActions.replyOptions(target.note, text, target.notes.cache))
+            if (form == ReplyForm.REPLY && target.event !is TextNoteEvent) throw BadArgs("--as reply answers a kind 1 only: this is a kind ${target.event.kind}, which takes a comment")
+
+            suspend fun post(message: String): Int {
+                // Every author up the chain is notified: their notes must be loaded to be known.
+                target.notes.loadReplyChain(target.note, if (target.isPrivate) emptySet() else target.located.seenOn)
+                return compose(target, flags, delivery, message, ReplyActions.replyOptions(target.note, message, target.notes.cache).copy(replyForm = form))
+            }
+            if (!edit) return@withTarget post(text)
+            delivery.lookUp(target.ctx, target.notes, flags)
+            EditorCompose.compose(replyPage(target.event), EditorTemplate::read, keep = delivery.dryRun) { post(it) }
         }
     }
+
+    /** The page a reply is written on, over the text it answers. */
+    private fun replyPage(parent: Event): String = EditorTemplate.page("Write your reply above this line and save. Leave it empty to post nothing.\n\nYou are answering:\n" + parent.content)
 
     /** NIP-18 quote: a new kind:1 embedding `nostr:nevent…` with a `q` tag. */
     suspend fun quote(
@@ -132,10 +163,11 @@ object NoteActionCommands {
     ): Int {
         val args = Args(rest)
         val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", QUOTE_USAGE)
-        val text = ActionSupport.text(args, 1).orEmpty()
+        val textArg = TextArg.words(args, 1)
         val flags = NotePostFlags.parse(args)
         val delivery = NoteDelivery.parse(args)
-        return withTarget(dataDir, args, ref, words = 2, scopesToGroup = false) { target ->
+        var text = ""
+        return withTarget(dataDir, args, ref, readText = { text = textArg.orNull().orEmpty() }, scopesToGroup = false) { target ->
             refuseInPublic(target, delivery)
             // Exactly the app's quote: the composer's pre-filled text and zap splits, posted as a note.
             val base = NotePostOptions("", zapSplits = NotePostBuilder.quoteZapSplits(target.note.author, sharer(target, delivery)))
@@ -150,11 +182,15 @@ object NoteActionCommands {
     ): Int {
         val args = Args(rest)
         val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", FORK_USAGE)
-        val text = ActionSupport.text(args, 1) ?: return Output.error("bad_args", FORK_USAGE)
-        if (text.isBlank()) return Output.error("bad_args", "fork text must not be blank")
+        val textArg = TextArg.words(args, 1)
         val flags = NotePostFlags.parse(args, allowPoll = false)
         val delivery = NoteDelivery.parse(args)
-        return withTarget(dataDir, args, ref, words = 2, scopesToGroup = false) { target ->
+        var text = ""
+        val readText: () -> Unit = {
+            text = textArg.orStdin("fork text")
+            if (text.isBlank()) throw BadArgs("fork text must not be blank")
+        }
+        return withTarget(dataDir, args, ref, readText, scopesToGroup = false) { target ->
             if (target.event !is TextNoteEvent) return@withTarget Output.error("bad_args", "only a kind 1 note can be forked, this is a kind ${target.event.kind}")
             refuseInPublic(target, delivery)
             compose(target, flags, delivery, text, NotePostBuilder.forkOptions(target.note, text, sharer(target, delivery)))
@@ -203,7 +239,7 @@ object NoteActionCommands {
         val content = args.flag("content") ?: args.positionalOrNull(1) ?: "+"
         if (content.isEmpty()) return Output.error("bad_args", "--content must not be empty")
         val pow = NotePostFlags.parsePow(args)
-        return withTarget(dataDir, args, ref, words = 2) { target ->
+        return withTarget(dataDir, args, ref) { target ->
             val ctx = target.ctx
             val notes = target.notes
             val me = notes.user(ctx.identity.pubKeyHex)
@@ -253,7 +289,7 @@ object NoteActionCommands {
         val args = Args(rest)
         val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", "notes unreact EVENT [--content +|-|EMOJI|:CODE:]")
         val content = args.flag("content") ?: args.positionalOrNull(1)
-        return withTarget(dataDir, args, ref, words = 2) { target ->
+        return withTarget(dataDir, args, ref) { target ->
             val ctx = target.ctx
             target.notes.loadInteractionsOf(ctx.identity.pubKeyHex, target.note, listOf(ReactionEvent.KIND), target.interactionRelays())
             val mine = myReactions(target, content).mapNotNull { it.event }
@@ -275,7 +311,7 @@ object NoteActionCommands {
         val pow = NotePostFlags.parsePow(args)
         // A repost of a NIP-29 group's message stays in the group: [RepostAction] copies its `h`
         // tag and the planner routes it to the group's host alone, as the app does.
-        return withTarget(dataDir, args, ref, words = 1) { target ->
+        return withTarget(dataDir, args, ref) { target ->
             val ctx = target.ctx
             // The app neither offers nor sends a repost a group's host refuses (Buzz takes no kind
             // 6/16): the same rule, after reading the hosts' NIP-11, all amy knows of their dialect.
@@ -308,7 +344,7 @@ object NoteActionCommands {
     ): Int {
         val args = Args(rest)
         val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", "notes unrepost EVENT")
-        return withTarget(dataDir, args, ref, words = 1) { target ->
+        return withTarget(dataDir, args, ref) { target ->
             val me = target.ctx.identity.pubKeyHex
             target.notes.loadInteractionsOf(me, target.note, REPOST_KINDS, target.interactionRelays())
             val mine =
@@ -328,7 +364,7 @@ object NoteActionCommands {
     ): Int {
         val args = Args(rest)
         val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", "notes broadcast EVENT [--relay URL …]")
-        return withTarget(dataDir, args, ref, words = 1, signs = false) { target ->
+        return withTarget(dataDir, args, ref, signs = false) { target ->
             if (target.isPrivate) return@withTarget Output.error("private_note", "a private note is not broadcast")
             val relays = NoteSupport.route(target.ctx, target.notes) { it.computeRelayListToBroadcast(target.note) } + target.extraRelays
             if (relays.isEmpty()) return@withTarget RawEventSupport.noRelays()
@@ -343,9 +379,8 @@ object NoteActionCommands {
     ): Int {
         val args = Args(rest)
         val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", "notes interactions EVENT [--limit N]")
-        val limit = args.intFlag("limit", 100)
-        require(limit > 0) { "--limit must be > 0" }
-        return withTarget(dataDir, args, ref, words = 1, signs = false) { target ->
+        val limit = args.intFlag("limit", 100, min = 1)
+        return withTarget(dataDir, args, ref, signs = false) { target ->
             val ctx = target.ctx
             val access = target.access
             // Answers land in the author's inbox, where this looks besides the relays the event is on.
@@ -474,7 +509,7 @@ object NoteActionCommands {
     }
 
     /**
-     * Locates [refInput] and runs [use] on it. [words] is how many positionals the verb takes.
+     * Locates [refInput] and runs [use] on it.
      * [scopesToGroup]: whether what the verb makes stays in the target's NIP-29 group (it copies
      * the `h` tag); a repost or quote does not. [signs] false: a verb that signs nothing runs
      * without an account.
@@ -483,7 +518,8 @@ object NoteActionCommands {
         dataDir: DataDir,
         args: Args,
         refInput: String,
-        words: Int,
+        /** Reads the text of the note, which may wait for stdin: after every argument was checked. */
+        readText: () -> Unit = {},
         scopesToGroup: Boolean = true,
         signs: Boolean = true,
         use: suspend (Target) -> Int,
@@ -492,8 +528,8 @@ object NoteActionCommands {
         val refresh = args.bool("refresh")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(words)
         val ref = EventRef.parse(refInput)
+        readText()
 
         (if (signs) Context.open(dataDir) else Context.openOrAnonymous(dataDir)).use { ctx ->
             if (signs && !ctx.signer.isWriteable()) return Output.error("read_only", "this account can't sign (npub-only login)")

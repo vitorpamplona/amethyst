@@ -46,7 +46,7 @@ object FollowCommand {
         |USER: npub|nprofile|hex|name@domain. Hashtags and geohashes are kept private, as the app keeps
         |them; --public puts them in the open half (and moves one that was private), --private back.
         |Every verb takes --timeout SECS (default 8). An edit reads your newest list first and fails
-        |with no_relays when no relay answers. A whole follow pack: amy pack follow PACK.
+        |with fetch_failed when no relay answers, or when none has it and one did not answer. A whole follow pack: amy pack follow PACK.
         """.trimMargin()
 
     suspend fun follow(
@@ -67,7 +67,7 @@ object FollowCommand {
         val tail = rest.drop(1).toTypedArray()
         return when (rest.firstOrNull()) {
             null -> Output.error("bad_args", "${if (following) "follow" else "unfollow"} USER… | hashtag TAG… | geohash CELL…")
-            "--help", "-h", "help" -> usage()
+            "--help", "-h", "help" -> Output.help(USAGE)
             "hashtag" -> ListKinds.followedHashtags.edit(dataDir, tail, following, isSet = false)
             "geohash" -> ListKinds.followedGeohashes.edit(dataDir, tail, following, isSet = false)
             "list" if following -> FollowPeople.list(dataDir, tail)
@@ -76,10 +76,5 @@ object FollowCommand {
             "geohashes" if following -> ListKinds.followedGeohashes.listEntries(dataDir, tail)
             else -> FollowPeople.edit(dataDir, rest, following)
         }
-    }
-
-    private fun usage(): Int {
-        System.err.println(USAGE)
-        return 0
     }
 }

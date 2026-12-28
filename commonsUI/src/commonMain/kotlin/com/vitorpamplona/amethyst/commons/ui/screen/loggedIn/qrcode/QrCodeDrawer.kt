@@ -43,6 +43,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.qrcode.QrMatrix
+import com.vitorpamplona.amethyst.commons.qrcode.encodeQrMatrix
 import com.vitorpamplona.amethyst.commons.ui.theme.QuoteBorder
 
 /**

@@ -821,9 +821,9 @@ class AccountRelayGroupActions(
         // (re-sending `visibility open` on every rename posted "made this channel open" each time),
         // so a Buzz edit carries only what changed, and one that changes nothing is not sent.
         val edit =
-            GroupEditMetadataEvent.buildEdit(
-                channel.groupId.id,
-                currentMetadata = channel.event,
+            relayGroupEditTemplate(
+                groupId = channel.groupId.id,
+                current = channel.event,
                 isBuzz = isBuzz,
                 name = name,
                 about = about,
@@ -834,10 +834,9 @@ class AccountRelayGroupActions(
                 geohashes = geohashes,
                 parent = parent,
                 children = children,
-                buzzLabels = null,
                 topic = topic,
-                buzzUnlisted = buzzUnlisted,
-                onlyChanges = isBuzz,
+                // Buzz's unlisted flag rides the same 9002 only when it changes: an absent tag keeps it as is.
+                buzz = BuzzGroupSettings(unlisted = buzzUnlisted),
             )
         if (!isBuzz) {
             account.broadcaster.signAndSendPrivatelyOrBroadcast(edit) { channel.relays().toList() }

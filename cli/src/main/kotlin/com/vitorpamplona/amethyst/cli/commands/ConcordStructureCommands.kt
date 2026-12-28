@@ -64,9 +64,8 @@ object ConcordStructureCommands {
         val relays = RawEventSupport.relayFlag(args).map { it.url }
         val iconArg = args.flag("icon")
         val bannerArg = args.flag("banner")
-        val server = args.flag("server")
+        val server = BlossomArgs.server(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         require(name != null || description != null || relays.isNotEmpty() || iconArg != null || bannerArg != null) { "pass at least one of --name, --description, --relay, --icon and --banner" }
         val iconFile = pictureFile(iconArg)
         val bannerFile = pictureFile(bannerArg)

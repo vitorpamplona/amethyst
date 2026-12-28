@@ -95,7 +95,6 @@ internal object CordnRun {
     ): Int {
         if (!args.bool("all-coordinators")) {
             args.rejectUnknown("coordinator", "relay")
-            args.rejectExtraPositionals(0)
             return withSession(dataDir, args) { _, scope ->
                 Output.emit(read(scope))
                 0
@@ -103,7 +102,6 @@ internal object CordnRun {
         }
         // Read by nobody here, so naming one as well fails as an unknown flag would.
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
 
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()

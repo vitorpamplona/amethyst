@@ -70,18 +70,13 @@ object ReportCommand {
 
     private fun isUser(target: String) = target.startsWith("npub1") || target.startsWith("nprofile1") || target.contains('@')
 
-    private fun help(
-        rest: Array<String>,
-        usage: String,
-    ): Boolean = (rest.firstOrNull() in setOf("--help", "-h", "help")).also { if (it) System.err.println(usage) }
-
     suspend fun report(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (help(rest, USAGE)) return 0
+        val args = Args(rest)
+        if (args.help) return Output.help(USAGE)
         if (rest.firstOrNull() == "list") return reports(dataDir, rest.drop(1).toTypedArray())
-        val args = ListSupport.args(rest, positionals = 3)
         val target = args.positionalOrNull(0) ?: return Output.error("bad_args", USAGE)
         val type = args.positionalOrNull(1)?.let { ReportTemplates.parseType(it) } ?: return Output.error("bad_args", USAGE)
         val reason = args.positionalOrNull(2).orEmpty()
@@ -211,7 +206,7 @@ object ReportCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val ref = args.positional(0, "EVENT|USER")
         val followsOnly = args.bool("follows")
         val relays = RawEventSupport.relayFlag(args)
@@ -253,12 +248,12 @@ object ReportCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (help(rest, LABEL_USAGE)) return 0
+        val args = Args(rest)
+        if (args.help) return Output.help(LABEL_USAGE)
         when (rest.firstOrNull()) {
             "list" -> return labels(dataDir, rest.drop(1).toTypedArray())
             "find" -> return labeledWith(dataDir, rest.drop(1).toTypedArray())
         }
-        val args = ListSupport.args(rest, positionals = 2)
         val target = args.positionalOrNull(0) ?: return Output.error("bad_args", LABEL_USAGE)
         val labels = args.positionalOrNull(1)?.split(',') ?: return Output.error("bad_args", LABEL_USAGE)
         val namespace = args.flag("namespace")?.trim()
@@ -301,7 +296,7 @@ object ReportCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val ref = args.positional(0, "EVENT|USER")
         val followsOnly = args.bool("follows")
         val relays = RawEventSupport.relayFlag(args)
@@ -321,7 +316,7 @@ object ReportCommand {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val hashtag = args.positional(0, "HASHTAG").trim().removePrefix("#")
         val relays = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)

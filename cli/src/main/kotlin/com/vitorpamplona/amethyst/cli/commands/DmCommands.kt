@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.FlagAlias
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
 import com.vitorpamplona.amethyst.commons.chats.privateDM.history.DmInboxReader
@@ -45,6 +46,7 @@ import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.customEmojiTag
 import com.vitorpamplona.amethyst.commons.relayClient.nip17Dm.filterEphemeralWrapsToPubkey
 import com.vitorpamplona.amethyst.commons.relayClient.nip17Dm.filterGiftWrapsToPubkey
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.fetchAllBounded
 import com.vitorpamplona.amethyst.commons.service.upload.FileUploader
 import com.vitorpamplona.amethyst.commons.service.upload.MediaMetadataReader
 import com.vitorpamplona.amethyst.commons.service.upload.MetadataOutcome
@@ -56,7 +58,6 @@ import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -122,7 +123,7 @@ object DmCommands {
         |  dm await [USER] [--match TEXT] [--from U]  wait for one message (default 30s, exit 124 on
         |    [--type T[,T]] [--nip04] [--new]         timeout); --new, implied without --match,
         |    [--timeout SECS]                         ignores what had already arrived
-        |  dm send R[,R…] TEXT                        send a gift-wrapped DM (kind:14), as the app's
+        |  dm send R[,R…] TEXT|-|--file PATH          send a gift-wrapped DM (kind:14), as the app's
         |    [--subject S] [--cw REASON]              composer does; --reply-to answers a DM in your
         |    [--expire WHEN] [--pow BITS]             inbox in its room: recipients may be left out,
         |    [--reply-to EVENT_ID] [--timeout SECS]   any given must be in that room; wraps are mined
@@ -153,8 +154,9 @@ object DmCommands {
         |  dm pin R[,R…] [on|off] [--timeout SECS]    pin a room on every device (default on)
         |  dm mark-read R[,R…]|--all|--known|--requests   move the read marker (this machine only)
         |    [--nip04] [--timeout SECS]
-        |  dm draft save R[,R…] TEXT [--tag TAG]      save an encrypted draft (NIP-37) the app shows
-        |    [the text flags of dm send] [--relay URL]  in that room; --tag overwrites that draft
+        |  dm draft save R[,R…] TEXT|-|--file PATH    save an encrypted draft (NIP-37) the app shows
+        |    [the text flags of dm send]              in that room; --draft-tag TAG overwrites that one
+        |    [--relay URL]
         |  dm draft list [--relay URL]                your DM drafts
         |  dm draft delete TAG [--relay URL]          delete one
         """.trimMargin()
@@ -162,6 +164,9 @@ object DmCommands {
     /** Flags that never take a value, so `--strict npub1… text` keeps its positionals. */
     internal val BOOLEAN_FLAGS =
         setOf("strict", "allow-fallback", "keep-metadata", "unencrypted", "nip04", "known", "requests", "unread", "all", "new", "remove")
+
+    /** `--expiration`, as `dm send` first spelled `--expire`. */
+    internal val EXPIRE_ALIAS = mapOf("expiration" to FlagAlias("expire"))
 
     suspend fun dispatch(
         dataDir: DataDir,
@@ -210,11 +215,11 @@ object DmCommands {
                     "[--emoji CODE=URL,…] [--imeta 'URL k=v'|…] [--pow BITS] [--reply-to EVENT_ID [--timeout SECS]]"
 
             fun parse(args: Args): TextFlags {
-                val post = NotePostFlags.parse(args, allowPoll = false)
+                val post = NotePostFlags.parse(args, allowPoll = false, delivered = false, retagged = false)
                 require(args.flag("pow-timeout") == null) { "--pow-timeout doesn't apply to a DM: its wraps are mined to the end" }
                 val pow = post.pow?.target
                 require(pow == null || pow <= MAX_POW) { "--pow must be between 0 and $MAX_POW leading zero bits" }
-                return TextFlags(post, pow, args.flag("reply-to"), args.longFlag("timeout", 8))
+                return TextFlags(post, pow, args.flag("reply-to"), args.longFlag("timeout", 8, min = 0))
             }
         }
     }
@@ -281,14 +286,13 @@ object DmCommands {
         rest: Array<String>,
     ): Int {
         // `--expiration` came first here; `--expire` is what every other verb calls it.
-        val args = Args(rest.map { if (it == "--expiration" || it.startsWith("--expiration=")) it.replaceFirst("--expiration", "--expire") else it }.toTypedArray(), booleanFlags = BOOLEAN_FLAGS)
+        val args = Args(rest, booleanFlags = BOOLEAN_FLAGS, aliases = EXPIRE_ALIAS)
         val strict = strict(args)
         val flags = TextFlags.parse(args)
+        val usage = "dm send <recipient>[,<recipient>…] <text|-|--file PATH> ${TextFlags.USAGE} [--strict]"
+        val (recipientInput, textArg) = recipientAndText(args, flags) ?: return Output.error("bad_args", usage)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
-        // A reply's room is the replied message's, so its recipients may be left out: `dm send --reply-to ID TEXT`.
-        val recipientInput = if (args.positional.size == 1 && flags.replyTo != null) null else args.positional(0, "recipient")
-        val text = args.positionalOrNull(if (recipientInput == null) 0 else 1) ?: return Output.error("bad_args", "dm send <recipient>[,<recipient>…] <text> ${TextFlags.USAGE} [--strict]")
+        val text = textArg.orNull() ?: return Output.error("bad_args", usage)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -303,6 +307,22 @@ object DmCommands {
         }
     }
 
+    /**
+     * Whom a text goes to and the text, in that order; null when either is missing. A reply's room is
+     * the replied message's, so its recipients may be left out: `dm send --reply-to ID TEXT`.
+     */
+    internal fun recipientAndText(
+        args: Args,
+        flags: TextFlags,
+    ): Pair<String?, TextArg>? {
+        val words = args.positionalCount + if (args.given("file")) 1 else 0
+        return when {
+            words >= 2 -> args.positional(0, "recipient") to TextArg.at(args, 1)
+            words == 1 && flags.replyTo != null -> null to TextArg.at(args, 0)
+            else -> null
+        }
+    }
+
     /** `dm rename R,R SUBJECT`: the message the app's group header sends when a room is renamed. */
     private suspend fun rename(
         dataDir: DataDir,
@@ -311,10 +331,9 @@ object DmCommands {
         val args = Args(rest, booleanFlags = BOOLEAN_FLAGS)
         val strict = strict(args)
         val message = args.flag("message").orEmpty()
-        args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         val recipientInput = args.positional(0, "recipient")
         val subject = args.positional(1, "subject").trim()
+        args.rejectUnknown()
         if (subject.isEmpty()) return Output.error("bad_args", "a room's name can't be empty: a message without a subject keeps the old one")
 
         Context.open(dataDir).use { ctx ->
@@ -340,12 +359,9 @@ object DmCommands {
         val args = Args(rest, booleanFlags = BOOLEAN_FLAGS)
         val strict = strict(args)
         val remove = args.bool("remove")
-        val timeoutSecs = args.longFlag("timeout", 8)
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
+        val (targetId, emoji) = args.firstPositionals(2, "dm react <event_id> <emoji> [--remove] [--strict]")
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
-        if (args.positional.size < 2) return Output.error("bad_args", "dm react <event_id> <emoji> [--remove] [--strict]")
-        val targetId = args.positional(0, "event_id")
-        val emoji = args.positional(1, "emoji")
         if (emoji.isBlank()) return Output.error("bad_args", "the reaction can't be empty")
 
         Context.open(dataDir).use { ctx ->
@@ -400,12 +416,11 @@ object DmCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, booleanFlags = BOOLEAN_FLAGS)
+        val args = Args(rest)
         val strict = strict(args)
-        val timeoutSecs = args.longFlag("timeout", 8)
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
+        val (targetId) = args.firstPositionals(1, "dm delete <event_id> [--timeout SECS] [--strict]")
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
-        val targetId = args.positionalOrNull(0) ?: return Output.error("bad_args", "dm delete <event_id> [--timeout SECS] [--strict]")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -668,7 +683,7 @@ object DmCommands {
         }
         return try {
             for (req in reqs) {
-                ctx.client.fetchAllWithHooks(ctx.dialable(req), idleTimeoutMs = timeoutSecs * 1000, pendingOnAuthRequired = true) { _, event ->
+                ctx.client.fetchAllBounded(ctx.dialable(req), idleTimeoutMs = timeoutSecs * 1000) { _, event ->
                     val kept = ctx.verifyAndStore(event)
                     if (event is GiftWrapEvent && opened.add(event.id)) {
                         val inner = event.unwrapAndUnsealOrNull(ctx.signer)
@@ -723,16 +738,17 @@ object DmCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, booleanFlags = BOOLEAN_FLAGS)
+        val args = Args(rest)
         val strict = strict(args)
         val pow = (powFlag(args) as? PowFlag.Ok ?: return 2).bits
         val caption = args.flag("alt")
         val warning = args.flag("cw")
         val unencrypted = args.bool("unencrypted")
         val file = args.flag("file")?.let(::File)
-        args.rejectUnknown("server", FLAG_MIME_TYPE, "key", "nonce", "hash", "original-hash", "size", "dim", "blurhash", "thumbhash", "keep-metadata")
-        args.rejectExtraPositionals(if (file != null) 1 else 2)
         val recipientInput = args.positionalOrNull(0) ?: return Output.error("bad_args", USAGE_SEND_FILE)
+        val url = if (file != null) null else args.positionalOrNull(1) ?: return Output.error("bad_args", USAGE_SEND_FILE)
+        val serverFlag = BlossomArgs.server(args)
+        args.rejectUnknown(FLAG_MIME_TYPE, "key", "nonce", "hash", "original-hash", "size", "dim", "blurhash", "thumbhash", "keep-metadata")
         if (file != null && !file.isFile) return Output.error("bad_args", "file does not exist: ${file.absolutePath}")
         if (unencrypted && file == null) return Output.error("bad_args", "--unencrypted goes with --file; send an existing link with `dm send`")
 
@@ -743,7 +759,7 @@ object DmCommands {
                 if (file == null) {
                     ""
                 } else {
-                    args.flag("server") ?: ctx.accountBlossomServers().firstOrNull()
+                    serverFlag ?: ctx.accountBlossomServers().firstOrNull()
                         ?: return Output.error("no_server", "you have no media server list (kind 10063); pass --server URL")
                 }
             val notes = roomCache(ctx, (recipients + ctx.signer.pubKey).distinct())
@@ -756,7 +772,7 @@ object DmCommands {
                 if (file != null) {
                     uploadedFile(ctx, args, file, server) ?: return 1
                 } else {
-                    referencedFile(args) ?: return 1
+                    referencedFile(url!!, args) ?: return 1
                 }
 
             val template: EventTemplate<ChatMessageEncryptedFileHeaderEvent> =
@@ -867,12 +883,10 @@ object DmCommands {
      * hands us the URL + cipher key/nonce + whatever metadata they want
      * stamped onto the kind:15.
      */
-    private fun referencedFile(args: Args): Pair<DmFileUpload, Map<String, Any?>>? {
-        val url =
-            args.positionalOrNull(1) ?: run {
-                Output.error("bad_args", USAGE_SEND_FILE)
-                return null
-            }
+    private fun referencedFile(
+        url: String,
+        args: Args,
+    ): Pair<DmFileUpload, Map<String, Any?>>? {
         val keyHex = args.requireFlag("key")
         val nonceHex = args.requireFlag("nonce")
         val keyBytes =
@@ -902,7 +916,7 @@ object DmCommands {
                 mimeType = args.flag(FLAG_MIME_TYPE),
                 hash = args.flag("hash"),
                 originalHash = args.flag("original-hash"),
-                size = args.flag("size")?.toIntOrNull(),
+                size = args.intFlagOrNull("size", min = 0),
                 dimension = dimension,
                 blurhash = args.flag("blurhash"),
                 thumbhash = args.flag("thumbhash"),

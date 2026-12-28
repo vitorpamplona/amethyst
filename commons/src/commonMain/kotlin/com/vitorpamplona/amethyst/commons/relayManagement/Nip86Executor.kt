@@ -36,3 +36,16 @@ fun interface Nip86Executor {
         val None = Nip86Executor { _, _ -> Nip86Response(error = "Relay management is not available on this platform") }
     }
 }
+
+/** The most of a relay's own words an error repeats. */
+private const val MAX_REASON = 300
+
+/**
+ * What a 401 says to the user: with the relay's reason when it gave one, since "url mismatch" (the
+ * relay knows itself by another address) and "not an admin" need different fixes.
+ */
+internal fun unauthorizedMessage(body: String): String {
+    val reason = body.trim().take(MAX_REASON)
+    val message = "Unauthorized: relay rejected authentication"
+    return if (reason.isEmpty()) message else "$message: $reason"
+}

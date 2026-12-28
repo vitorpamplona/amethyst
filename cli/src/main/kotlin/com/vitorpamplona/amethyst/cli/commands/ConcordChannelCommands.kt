@@ -106,7 +106,7 @@ object ConcordChannelCommands {
         // --file PATH[,PATH…]: encrypted attachments (CORD-03 §3), each sealed with a fresh AES-256-GCM
         // key, the ciphertext uploaded to --server or the account's own Blossom server; TEXT is the caption.
         val filePath = args.flag("file")
-        val server = args.flag("server")
+        val server = BlossomArgs.server(args)
         val mime = args.flag("mime")
         val keepMetadata = args.bool("keep-metadata")
         val text = if (filePath != null) args.positionalOrNull(2) ?: "" else args.positional(2, "text")
@@ -118,8 +118,6 @@ object ConcordChannelCommands {
         // readers would drop it, so the send is refused rather than going out untitled (as the app).
         val title = args.flag("title")?.trim()?.takeIf { it.isNotEmpty() }
         args.rejectUnknown()
-        args.rejectRepeated()
-        args.rejectExtraPositionals(3)
         val files = filePath?.let { ConcordComposer.files(it) }.orEmpty()
         if (title != null && !ConcordForum.isValidTitle(title)) {
             return Output.error("bad_args", "a post title is at most ${ConcordForum.SUBJECT_MAX_BYTES} UTF-8 bytes (CORD-03 §3)").let { 2 }
@@ -193,10 +191,10 @@ object ConcordChannelCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
+        val args = Args(rest, booleanFlags = setOf("history"))
         val handle = args.positional(0, "community")
         val channelRef = args.positional(1, "channel")
-        val limit = args.intFlag("limit", 50)
+        val limit = args.intFlag("limit", 50, min = 0)
         // --history: also page back across every earlier plane this account can read — held prior
         // roots, older channel keys and the planes the Channel's `history` publishes (CORD-03 §2).
         val withHistory = args.bool("history")
@@ -373,7 +371,6 @@ object ConcordChannelCommands {
         val out = args.flag("out")
         val index = args.intFlag("index", 0)
         args.rejectUnknown()
-        args.rejectExtraPositionals(3)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val (channel, code) = ConcordOpenChannel.open(ctx, dataDir, handle, channelRef, readOnly = true)

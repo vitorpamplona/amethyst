@@ -63,7 +63,7 @@ object MuteCommands {
         |
         |New entries are encrypted, as the app writes them. One already muted changes nothing.
         |Every verb takes --relay URL[,URL] and --timeout SECS (default 8). An edit reads your newest list
-        |first and fails with no_relays when no relay answers. Shareable word sets: amy muteset.
+        |first and fails with fetch_failed when no relay answers. Shareable word sets: amy muteset.
         """.trimMargin()
 
     private enum class Kind(
@@ -104,7 +104,7 @@ object MuteCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = ListSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val userArg = args.positionalOrNull(0)
         val relays = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
@@ -148,7 +148,7 @@ object MuteCommands {
         kind: Kind,
         muting: Boolean,
     ): Int {
-        val args = ListSupport.args(rest)
+        val args = Args(rest)
         val refs = ListSupport.words(args)
         val relays = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)

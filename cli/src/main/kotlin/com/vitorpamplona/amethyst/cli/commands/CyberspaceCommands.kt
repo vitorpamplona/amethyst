@@ -164,7 +164,7 @@ object CyberspaceCommands {
      */
     private fun hint(rest: Array<String>): Int {
         val args = Args(rest)
-        val json = RawEventSupport.readArgOrStdin(args)
+        val json = RawEventSupport.readArgOrStdin(args, "event JSON")
         args.rejectUnknown()
 
         val event =
@@ -223,10 +223,10 @@ object CyberspaceCommands {
      */
     private fun open(rest: Array<String>): Int {
         val args = Args(rest)
-        val json = RawEventSupport.readArgOrStdin(args)
+        val json = RawEventSupport.readArgOrStdin(args, "bag event JSON")
         val keyHex = args.flag("key")
         val coordHex = args.flag("coord")
-        val heightRaw = args.flag("height")
+        val heightFlag = args.intFlagOrNull("height")
         val maxHeight = args.intFlag(MAX_HEIGHT_FLAG, CantorTree.DEFAULT_MAX_COMPUTE_HEIGHT)
         args.rejectUnknown()
 
@@ -243,12 +243,7 @@ object CyberspaceCommands {
             return Output.error("bad_event", "no [\"encrypted\", \"${CyberspaceBagEvent.ALGORITHM}\", …] tag to open")
         }
 
-        val height =
-            if (heightRaw == null) {
-                bag.height() ?: 0
-            } else {
-                heightRaw.toIntOrNull() ?: return Output.error("bad_args", "--height expects a number, got '$heightRaw'")
-            }
+        val height = heightFlag ?: bag.height() ?: 0
 
         val key =
             if (keyHex != null) {
@@ -320,9 +315,9 @@ object CyberspaceCommands {
      */
     private fun sweep(rest: Array<String>): Int {
         val args = Args(rest)
-        val json = RawEventSupport.readArgOrStdin(args)
+        val json = RawEventSupport.readArgOrStdin(args, "bag event JSON")
         val maxGap = args.intFlag("max-gap", DEFAULT_MAX_GAP)
-        val limit = args.longFlag("limit", Long.MAX_VALUE)
+        val limit = args.longFlag("limit", Long.MAX_VALUE, min = 0)
         val wantIds = args.bool("ids")
         val maxHeight = args.intFlag(MAX_HEIGHT_FLAG, CantorTree.DEFAULT_MAX_COMPUTE_HEIGHT)
         args.rejectUnknown()

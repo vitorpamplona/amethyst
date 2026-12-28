@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.relayClient.napplets.NAPPLET_PAGE_LIMIT
+import com.vitorpamplona.amethyst.commons.service.upload.SiteBlobServers
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip5dNapplets.NappletManifest
 import com.vitorpamplona.quartz.nip5dNapplets.named.NamedNappletEvent
@@ -39,7 +40,9 @@ object NappletCommands {
 
     val USAGE: String =
         """
-        |Napplets (NIP-5D kind:5129/15129/35129). AUTHOR is a user, or the naddr1/nevent1 of one napplet:
+        |Napplets (NIP-5D kind:5129/15129/35129). AUTHOR: npub|nprofile|hex|name@domain|alias; or the naddr,
+        |nevent or note of one napplet, or --snapshot EVENT-ID in its place. Relays, servers and sizes as in
+        |`nsite`: only --server can name a Blossom server on this machine or its network.
         |  napplet fetch AUTHOR [--d ID] [--path P]    like `nsite fetch`, plus NIP-5D verification:
         |        [--server URL[,URL]] [--relay URL[,URL]]  verify the single `x` artifact hash and
         |        [--out FILE] [--timeout SECS]          report required R and optional O domains
@@ -48,13 +51,14 @@ object NappletCommands {
         |        [--path P] …                            immutable snapshot; --identifier aliases --d)
         |  napplet show AUTHOR [--d ID]                 the manifest: artifact hash, icon, source, the
         |        [--snapshot EVENT-ID] [--relay …]       domains, archetypes and intents it declares
-        |  napplet publish DIR [--server URL[,URL]]    upload one self-contained index.html to Blossom
-        |        [--requires identity,relay,…]           (default: your kind:10063 servers) and
-        |        [--d ID] [--relay URL[,URL]]            broadcast its NIP-5D manifest (kind:15129
+        |  napplet publish DIR [--server URL[,URL]]    upload one self-contained index.html to every server
+        |        [--requires identity,relay,…]           (default: your kind:10063 list) and
+        |        [--d ID | --root] [--relay URL[,URL]]   broadcast its NIP-5D manifest (kind:15129
         |        [--title T] --description D             root, or 35129 named with --d); adds the x
         |        [--source URL] [--icon HASH --icon-mime MIME]             artifact hash and the R/O
         |        [--optional theme,…] [--archetypes feed,…]              capability tags the shell gates on
-        |        [--intents "napplet:feed/edit filters relays"] [--dry-run]
+        |        [--intents "napplet:feed/edit filters relays"]
+        |        [--dry-run] [--tag NAME=VALUE] [--outbox]  as in `nsite publish`
         |  napplet unpublish [--d ID] [--delete-blobs] delete your napplet's manifest, and with
         |        --yes [--relay …]                       --delete-blobs its file unless another site,
         |                                                napplet or snapshot of yours uses it
@@ -97,15 +101,15 @@ object NappletCommands {
     ): Int {
         val args = Args(rest)
         val author = args.positionalOrNull(0)
-        val options = StaticSiteManifests.Options(args)
+        val options = StaticSiteManifests.Options(args, relaysFrom = 1)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
 
         val open = if (author == null) Context.open(dataDir) else Context.openOrAnonymous(dataDir)
         open.use { ctx ->
             ctx.prepare()
-            val authorHex = author?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
-            val items = StaticSiteManifests.all(ctx, authorHex, KINDS, options).mapNotNull { describe(ctx, it) }
+            val site = author?.let { SiteLocator.author(ctx, it) } ?: SiteRef(ctx.identity.pubKeyHex, null)
+            val authorHex = site.pubKey
+            val items = StaticSiteManifests.all(ctx, site, KINDS, options).mapNotNull { describe(ctx, it) }
             Output.emit(mapOf("pubkey" to authorHex, "count" to items.size, "napplets" to items))
             return 0
         }
@@ -148,7 +152,7 @@ object NappletCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int =
-        withNapplet(dataDir, rest, "napplet show AUTHOR [--d ID] | --snapshot EVENT-ID") { ctx, event, _, _ ->
+        withNapplet(dataDir, rest, "napplet show AUTHOR [--d ID] | --snapshot EVENT-ID") { ctx, event, _, _, _ ->
             Output.emit(mapOf("pubkey" to event.pubKey) + describe(ctx, event).orEmpty())
             0
         }
@@ -163,8 +167,8 @@ object NappletCommands {
         rest: Array<String>,
     ): Int {
         var port = 0
-        return withNapplet(dataDir, rest, "napplet serve AUTHOR [--d ID] [--port N] [--server S] [--relay R]", { port = it.intFlag("port", 8080) }) { ctx, event, manifest, options ->
-            StaticSiteServe.serve(listOfNotNull(manifest.artifactFile()), StaticSiteManifests.servers(ctx, event.pubKey, manifest.servers(), options), port, ctx.blossom)
+        return withNapplet(dataDir, rest, "napplet serve AUTHOR [--d ID] [--port N] [--server S] [--relay R]", { port = it.intFlag("port", 8080, min = 0) }) { ctx, _, manifest, servers, options ->
+            StaticSiteServe.serve(listOfNotNull(manifest.artifactFile()), servers(), port, ctx.siteBlossom(options.servers))
         }
     }
 
@@ -181,7 +185,7 @@ object NappletCommands {
         StaticSitePublish.run(
             dataDir,
             rest,
-            "napplet publish DIR --description D [--server URL[,URL]] [--requires identity,relay,…] [--d ID] [--relay R] [--title T] [--icon HASH --icon-mime MIME] [--dry-run]",
+            "napplet publish DIR --description D [--server URL[,URL]] [--requires identity,relay,…] [--d ID | --root] [--relay R] [--title T] [--icon HASH --icon-mime MIME] [--tag NAME=VALUE] [--outbox] [--dry-run]",
             napplet = true,
         ) { m ->
             // StaticSitePublish.run has already checked the single index.html, description, icon and source.
@@ -229,11 +233,11 @@ object NappletCommands {
             requestPath = it.flag("path", "/")!!
             outFile = it.flag("out")
             maxInlineBytes = it.longFlag("max-inline-bytes", 65_536L)
-        }) { ctx, event, manifest, options ->
+        }) { ctx, event, manifest, servers, options ->
             StaticSiteFetch.resolveAndEmit(
                 requestPath = requestPath,
                 paths = listOfNotNull(manifest.artifactFile()),
-                servers = StaticSiteManifests.servers(ctx, event.pubKey, manifest.servers(), options),
+                servers = servers(),
                 manifestFields =
                     mapOf(
                         "kind" to event.kind,
@@ -245,7 +249,7 @@ object NappletCommands {
                     ),
                 outFile = outFile,
                 maxInlineBytes = maxInlineBytes,
-                blossom = ctx.blossom,
+                blossom = ctx.siteBlossom(options.servers),
             )
         }
     }
@@ -256,28 +260,23 @@ object NappletCommands {
         rest: Array<String>,
         usage: String,
         own: (Args) -> Unit = {},
-        block: suspend (Context, Event, NappletManifest, StaticSiteManifests.Options) -> Int,
+        block: suspend (Context, Event, NappletManifest, servers: () -> SiteBlobServers, StaticSiteManifests.Options) -> Int,
     ): Int {
         val args = Args(rest)
-        val target = StaticSiteManifests.target(args, KINDS, usage)
-        val options = StaticSiteManifests.Options(args)
+        val named = StaticSiteManifests.Named(args, usage)
+        val options = StaticSiteManifests.Options(args, relaysFrom = named.words)
         own(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val event =
-                StaticSiteManifests.find(ctx, target, KINDS, options)
-                    ?: return Output.error(
-                        "not_found",
-                        "no napplet manifest found",
-                        mapOf("pubkey" to target.author?.let { ctx.requireUserHex(it) }, "snapshot" to target.eventId, "d" to target.identifier),
-                    )
+            val ref = named.resolve(ctx, KINDS)
+            val found = StaticSiteManifests.find(ctx, ref, KINDS, options) ?: return StaticSiteManifests.notFound(ref, KINDS, "napplet manifest")
+            val event = found.event
             val manifest =
                 (event as? NappletManifest)?.takeIf { it.isValid() }
                     ?: return Output.error("invalid_manifest", "Invalid current NIP-5D manifest")
-            return block(ctx, event, manifest, options)
+            return block(ctx, event, manifest, { SiteLocator.serversFor(ctx, event.pubKey, manifest.servers(), options.servers, found.relays) }, options)
         }
     }
 }

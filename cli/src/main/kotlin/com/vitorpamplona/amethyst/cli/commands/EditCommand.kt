@@ -37,7 +37,7 @@ import com.vitorpamplona.quartz.nip40Expiration.isExpired
  * `edit list EVENT` shows both, `edit accept PROPOSAL` publishes a proposal's text as your own edit.
  */
 object EditCommand {
-    const val USAGE = "edit EVENT TEXT|- [--summary WHY] [--relay URL] | edit list EVENT | edit accept PROPOSAL [--relay URL]"
+    const val USAGE = "edit EVENT [TEXT|-] [--file PATH] [--summary WHY] [--relay URL] | edit list EVENT | edit accept PROPOSAL [--relay URL]"
 
     suspend fun run(
         dataDir: DataDir,
@@ -54,12 +54,13 @@ object EditCommand {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
+        if (args.help) return Output.help("amy $USAGE")
         val target = args.positionalOrNull(0) ?: return Output.error("bad_args", USAGE)
-        val text = ActionSupport.text(args, 1) ?: return Output.error("bad_args", USAGE)
+        val textArg = TextArg.at(args, 1)
         val summary = args.flag("summary")
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
+        val text = textArg.orStdin("new text")
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val original = ActionSupport.event(ctx, args, target) ?: return@use Output.error("not_found", "no event $target")
@@ -80,7 +81,6 @@ object EditCommand {
         val timeoutMs = args.timeoutMs(8)
         val chosen = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val ref = EventRef.parse(target)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
@@ -122,7 +122,6 @@ object EditCommand {
         val input = args.positionalOrNull(0) ?: return Output.error("bad_args", "edit accept PROPOSAL [--relay URL]")
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val proposal = ActionSupport.event(ctx, args, input) as? TextNoteModificationEvent ?: return@use Output.error("not_found", "no edit proposal $input")

@@ -89,7 +89,6 @@ object GeocacheHuntCommands {
         val args = Args(rest)
         val scope = ListScope.parse(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val found = scope.load(ctx, { makeGeocachesFilter(it, null) })
@@ -112,7 +111,6 @@ object GeocacheHuntCommands {
         val input = args.positional(0, "hunt")
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             val ref = ref(ctx, input) ?: return@use Output.error("bad_args", BAD_HUNT)
@@ -159,7 +157,6 @@ object GeocacheHuntCommands {
         require(details.caches.isNotEmpty()) { "--caches is required: a hunt needs at least one" }
         val only = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             ActionSupport.sendLikeTheApp(ctx, GeocacheHuntTemplates.hunt(details), only) { fields(it) }
@@ -177,7 +174,6 @@ object GeocacheHuntCommands {
         details(args, blank)
         val given = listOf("title", "caches", "description", "image", "theme", "map").any { args.flag(it) != null }
         require(given) { "nothing to change: pass at least one of --title, --caches, --description, --image, --theme, --map" }
-        args.rejectExtraPositionals(1)
         return change(dataDir, args, input) { hunt ->
             val edited = details(args, GeocacheHuntTemplates.detailsOf(hunt))
             require(edited.title.isNotBlank()) { "--title can't be blank" }
@@ -194,7 +190,6 @@ object GeocacheHuntCommands {
         val args = Args(rest)
         val input = args.positional(0, "hunt")
         val cache = cache(args.positional(1, "cache"))
-        args.rejectExtraPositionals(2)
         return change(dataDir, args, input) { next(it, cache) }
     }
 
@@ -207,7 +202,6 @@ object GeocacheHuntCommands {
         val cache = cache(args.positional(1, "cache"))
         val position = args.positional(2, "position").toIntOrNull()
         require(position != null && position >= 1) { "POSITION is a stop number, from 1" }
-        args.rejectExtraPositionals(3)
         return change(dataDir, args, input) { GeocacheHuntTemplates.withCacheAt(it, cache, position - 1) }
     }
 
@@ -254,13 +248,7 @@ object GeocacheHuntCommands {
     ): GeocacheHuntTemplates.Hunt =
         current.copy(
             title = args.flag("title") ?: current.title,
-            caches =
-                args
-                    .flag("caches")
-                    ?.split(',')
-                    ?.map { it.trim() }
-                    ?.filter { it.isNotEmpty() }
-                    ?.map(::cache) ?: current.caches,
+            caches = args.listFlagOrNull("caches")?.map(::cache) ?: current.caches,
             description = args.flag("description") ?: current.description,
             imageUrl = args.flag("image") ?: current.imageUrl,
             theme = args.flag("theme")?.let { ListTheme.fromCode(it.trim().lowercase()) ?: throw IllegalArgumentException("--theme is ${ListTheme.entries.joinToString("|") { t -> t.code }}") } ?: current.theme,

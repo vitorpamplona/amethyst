@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.FlagAlias
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.drafts.actions.DraftTemplates
 import com.vitorpamplona.crypto.random.RandomInstance
@@ -93,15 +94,15 @@ object DmDraftCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest, booleanFlags = DmCommands.BOOLEAN_FLAGS)
+        val args = Args(rest, booleanFlags = DmCommands.BOOLEAN_FLAGS, aliases = DmCommands.EXPIRE_ALIAS + ("draft-tag" to FlagAlias("tag")))
         val flags = DmCommands.TextFlags.parse(args)
         val given = args.flag("tag")?.trim()?.ifBlank { null }
         val relayFlag = RawEventSupport.relayFlag(args)
+        val usage = "dm draft save R[,R…] TEXT|-|--file PATH [--draft-tag TAG]"
+        val (recipientInput, textArg) = DmCommands.recipientAndText(args, flags) ?: return Output.error("bad_args", usage)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         if (flags.pow != null) return Output.error("bad_args", "--pow applies when the message is sent, not to its draft")
-        val recipientInput = if (args.positional.size == 1 && flags.replyTo != null) null else args.positional(0, "recipient")
-        val text = args.positionalOrNull(if (recipientInput == null) 0 else 1) ?: return Output.error("bad_args", "dm draft save R[,R…] TEXT [--tag TAG]")
+        val text = textArg.orNull() ?: return Output.error("bad_args", usage)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -139,7 +140,6 @@ object DmDraftCommands {
         val args = Args(rest)
         val relayFlag = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -161,9 +161,8 @@ object DmDraftCommands {
     ): Int {
         val args = Args(rest)
         val relayFlag = RawEventSupport.relayFlag(args)
-        args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val tag = args.positional(0, "tag")
+        args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

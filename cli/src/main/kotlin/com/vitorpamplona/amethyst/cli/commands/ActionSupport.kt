@@ -39,7 +39,6 @@ import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
-import java.io.File
 
 /**
  * Glue the content verbs that publish through commons' `*Templates` share: naming an addressable
@@ -72,11 +71,12 @@ object ActionSupport {
     /**
      * The newest version of one of this account's own replaceable events that [filter] matches, for an edit that
      * publishes a full replacement: asked of `--relay` and the account's outbox even when the store
-     * holds a copy, since that one misses whatever the user changed on another device. Null means a relay
-     * answered and none exists.
+     * holds a copy, since that one misses whatever the user changed on another device. Null means every
+     * relay answered and none exists.
      *
-     * Fails with `no_relays` when no relay answered: "could not check" read as "there is none"
-     * would replace the user's list with the one entry being added.
+     * Fails with `fetch_failed` when no relay answered, and when none was found but some relay didn't answer
+     * ([OwnListRead]): "could not check" read as "there is none" would replace the user's list with
+     * the one entry being added. The silence of [extra], relays a reference named, decides nothing.
      */
     suspend fun newestOwn(
         ctx: Context,
@@ -84,7 +84,7 @@ object ActionSupport {
         filter: Filter,
         extra: Set<NormalizedRelayUrl> = emptySet(),
         timeoutMs: Long = OWN_READ_TIMEOUT_MS,
-    ): Event? = newestOwn(ctx, filter, RawEventSupport.relayFlag(args) + extra, timeoutMs)
+    ): Event? = newestOwn(ctx, filter, RawEventSupport.relayFlag(args), timeoutMs, alsoAsk = extra)
 
     /** [newestOwn] for a verb whose `--relay` is not where it publishes: asks the outbox and [extra], and for [alongside] in the same request. */
     suspend fun newestOwn(
@@ -93,16 +93,16 @@ object ActionSupport {
         extra: Set<NormalizedRelayUrl> = emptySet(),
         timeoutMs: Long = OWN_READ_TIMEOUT_MS,
         alongside: List<Filter> = emptyList(),
+        alsoAsk: Set<NormalizedRelayUrl> = emptySet(),
     ): Event? {
         val mine = filter.copy(authors = listOf(ctx.identity.pubKeyHex))
         // Without our own relay list the outbox is a stock set that may never have seen this event.
         val knowsOutbox = ctx.relaysOf(ctx.identity.pubKeyHex) != null || ctx.refreshOwnRelayList()
         val relays = ctx.outboxRelays() + extra
-        val served = knowsOutbox && relays.isNotEmpty() && ctx.drainResult(relays.associateWith { listOf(mine) + alongside }, timeoutMs).anyRelayServed
-        if (!served) {
-            throw CliFailure("no_relays", "no relay answered when asked for your current version; nothing was changed")
-        }
-        return ctx.store.query<Event>(mine).maxByOrNull { it.createdAt }
+        val result = ctx.drainResult((relays + alsoAsk).associateWith { listOf(mine) + alongside }, timeoutMs)
+        val read = OwnLists.of(ctx.store.query<Event>(mine).maxByOrNull { it.createdAt }, result, ctx.dialable(relays), knowsOutbox)
+        if (!knowsOutbox || read.unsafeToEdit) throw CliFailure("fetch_failed", read.whyNotStarted("current version of yours"), read.errorFields())
+        return read.latest
     }
 
     /**
@@ -179,16 +179,6 @@ object ActionSupport {
             .values
             .flatMap { it.maxBy { list -> list.createdAt }.dialableReadRelays(mine).orEmpty() }
             .toSet()
-    }
-
-    /** A long text argument: `--file PATH`, else the positional at [index] (`-` reads stdin). */
-    fun text(
-        args: Args,
-        index: Int,
-    ): String? {
-        args.flag("file")?.let { return File(it).readText() }
-        val arg = args.positionalOrNull(index) ?: return null
-        return if (arg == "-") System.`in`.readBytes().decodeToString() else arg
     }
 
     /**

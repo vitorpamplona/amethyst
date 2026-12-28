@@ -62,7 +62,7 @@ object CommunityCommands {
         |  community join | leave COMMUNITY         your communities (kind 10004), privately
         |  community joined                         the communities you joined
         |
-        |  community post COMMUNITY TEXT [note flags] [--force]   post to it (kind 1111), as `notes
+        |  community post COMMUNITY [TEXT|-] [--file PATH] [note flags] [--dry-run] [--force]   post to it (kind 1111), as `notes
         |                                           reply` posts; refused when it breaks the rules,
         |                                           unless --force
         |  community approve COMMUNITY EVENT        a moderator approves a post (4550)
@@ -123,8 +123,6 @@ object CommunityCommands {
         return Found(event, ref.relays + RawEventSupport.relayFlag(args))
     }
 
-    private fun list(value: String) = value.split(',').map { it.trim() }.filter { it.isNotEmpty() }
-
     /** One `--community-relays` entry: a relay URL, with the NIP-72 marker of what it is for after a `#`. */
     private fun parseCommunityRelay(entry: String): RelayTag {
         val hash = entry.lastIndexOf('#')
@@ -146,12 +144,11 @@ object CommunityCommands {
         val description = args.flag("description")
         val image = args.flag("image")
         val rules = args.flag("rules")
-        val moderatorsArg = args.flag("moderators")?.let(::list)
-        val relays = args.flag("community-relays")?.let { list(it).map(::parseCommunityRelay) }
+        val moderatorsArg = args.listFlagOrNull("moderators")
+        val relays = args.listFlagOrNull("community-relays")?.map(::parseCommunityRelay)
         val noJoin = args.bool("no-join")
         val override = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
 
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -180,16 +177,15 @@ object CommunityCommands {
     ): Int {
         val args = Args(rest)
         val communityArg = args.positional(0, "community")
-        val kinds = args.flag("kind")?.let { list(it).map(::parseKindRule) }
-        val bans = args.flag("ban")?.let(::list)
-        val allows = args.flag("allow")?.let(::list)
-        val wot = args.flag("wot")?.let { list(it).map(::parseWot) }
+        val kinds = args.listFlagOrNull("kind")?.map(::parseKindRule)
+        val bans = args.listFlagOrNull("ban")
+        val allows = args.listFlagOrNull("allow")
+        val wot = args.listFlagOrNull("wot")?.map(::parseWot)
         val maxSizeArg = args.flag("max-size")?.trim()
         val maxSize = maxSizeArg?.ifEmpty { null }?.let { raw -> raw.toIntOrNull()?.takeIf { it > 0 } ?: return Output.error("bad_args", "--max-size is a number of bytes, not '$raw'") }
         val override = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val writing = kinds != null || bans != null || allows != null || wot != null || maxSizeArg != null
 
         if (!writing) {
@@ -276,15 +272,15 @@ object CommunityCommands {
     ): Int {
         val args = Args(rest)
         val communityArg = args.positional(0, "community")
-        val text = args.positional(1, "text")
-        if (text.isBlank()) return Output.error("bad_args", "post text must not be blank")
+        val textArg = TextArg.at(args, 1)
         val force = args.bool("force")
-        NotePostFlags.parse(args, allowPoll = false)
+        val flags = NotePostFlags.parse(args, allowPoll = false)
+        args.bool("dry-run")
         args.bool("refresh")
         val timeoutMs = args.timeoutMs(8)
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
+        val text = flags.textOf(textArg, "post text")
 
         val naddr =
             Context.open(dataDir).use { ctx ->
@@ -299,7 +295,7 @@ object CommunityCommands {
             }
         val at = rest.indexOf(communityArg)
         val forwarded = rest.toMutableList().also { it[at] = naddr }.filterNot { it == "--force" || it.startsWith("--force=") }
-        return NoteActionCommands.reply(dataDir, forwarded.toTypedArray())
+        return NoteActionCommands.reply(dataDir, forwarded.toTypedArray(), text)
     }
 
     private suspend fun approve(
@@ -311,7 +307,6 @@ object CommunityCommands {
         val postArg = args.positional(1, "event")
         val override = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         val address = ActionSupport.address(postArg)
         val postId = GitSupport.resolveEventId(postArg)
         if (address == null && postId == null) return Output.error("bad_args", "EVENT is a note/nevent/64-hex id, or an naddr/coordinate")

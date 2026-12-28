@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -45,10 +46,10 @@ internal object MuteSetEditCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = MuteSetSupport.args(rest, positionals = 0)
+        val args = Args(rest)
         val title = args.requireFlag("title")
         val description = args.flag("description")
-        val words = args.flag("words")?.let(MuteSetSupport::commaList).orEmpty()
+        val words = args.listFlag("words")
         val dTag = args.flag("d")
         val subscribe = args.bool("subscribe")
         val timeoutMs = args.timeoutMs(8)
@@ -84,7 +85,7 @@ internal object MuteSetEditCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = MuteSetSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val setArg = args.positional(0, "set")
         val title = args.flag("title")
         val description = args.flag("description")
@@ -110,7 +111,7 @@ internal object MuteSetEditCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = MuteSetSupport.args(rest, positionals = 2)
+        val args = Args(rest)
         val setArg = args.positional(0, "set")
         val words = MuteSetSupport.commaList(args.positional(1, "word"))
         val timeoutMs = args.timeoutMs(8)
@@ -151,7 +152,7 @@ internal object MuteSetEditCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = MuteSetSupport.args(rest, positionals = 2)
+        val args = Args(rest)
         val setArg = args.positional(0, "set")
         val words = MuteSetSupport.commaList(args.positional(1, "word"))
         val timeoutMs = args.timeoutMs(8)
@@ -168,7 +169,7 @@ internal object MuteSetEditCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = MuteSetSupport.args(rest, positionals = 1)
+        val args = Args(rest)
         val setArg = args.positional(0, "set")
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
@@ -206,7 +207,7 @@ internal object MuteSetEditCommands {
         }
     }
 
-    /** The user's own set at [address], for an edit: fails with `no_relays` when no relay could say what its newest version is. */
+    /** The user's own set at [address], for an edit: fails with `fetch_failed` when no relay could say what its newest version is. */
     private suspend fun newestOwn(
         ctx: Context,
         address: Address,

@@ -21,9 +21,11 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePoll
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePollOption
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePostBuilder
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
 import com.vitorpamplona.amethyst.commons.actions.notes.PostExtras
 import com.vitorpamplona.amethyst.commons.model.User
@@ -31,12 +33,15 @@ import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.customEmojiTag
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPolicy
 import com.vitorpamplona.crypto.random.RandomInstance
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip10Notes.content.findURLs
 import com.vitorpamplona.quartz.nip13Pow.signer.PoWNostrSigner
 import com.vitorpamplona.quartz.nip30CustomEmoji.CustomEmoji
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip57Zaps.splits.ZapSplitSetup
+import com.vitorpamplona.quartz.nip70ProtectedEvts.tags.ProtectedTag
 import com.vitorpamplona.quartz.nip88Polls.poll.tags.PollType
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.NostrSignerWithClientTag
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.withoutClientTag
@@ -51,7 +56,7 @@ import kotlin.math.round
  *
  * ```
  * --cw REASON                content warning (NIP-36)
- * --expire WHEN              NIP-40 expiration: unix seconds, or a span (90s, 30m, 12h, 7d)
+ * --expire WHEN              NIP-40 expiration: unix seconds, a date, or a span from now (30m, 12h, 7d)
  * --geohash HASH             location (NIP-52 `g` tags, every prefix)
  * --zap-split USER[:W][,…]   NIP-57 zap splits; weight defaults to 1
  * --zapraiser SATS           NIP-57 zapraiser goal
@@ -64,9 +69,11 @@ import kotlin.math.round
  * --poll-zap                 a zap poll (kind 6969) instead: people vote with sats
  * --poll-min N, --poll-max N the sats a vote takes; --poll-consensus PCT, the share that settles it
  * --attach FILE[|FILE]       upload and add files ([NoteAttachments])
- * --notify USER[,…]          also notify these people (`p` tags)
  * --no-notify                a reply notifies only whom the text names
  * --pow BITS [--pow-timeout SECS]   NIP-13 proof of work
+ * --created-at WHEN          the time the note says it was written: unix seconds, a date, or a span back
+ * --mention USER[,USER]      notify these people too (`p` tags), whether or not the text names them
+ * --tag NAME=VALUE[;EXTRA…]  an extra tag, repeatable; `--tag -` is NIP-70's protected mark
  * ```
  */
 class NotePostFlags private constructor(
@@ -83,10 +90,12 @@ class NotePostFlags private constructor(
     private val pollNeverCloses: Boolean,
     private val pollMulti: Boolean,
     private val zapPoll: ZapPoll?,
-    private val notify: List<String>,
     private val noNotify: Boolean,
     val attachments: NoteAttachments,
     val pow: Pow?,
+    val createdAt: Long?,
+    private val mentions: List<String>,
+    private val tags: List<Array<String>>,
 ) {
     private class ZapPoll(
         val minSats: Long?,
@@ -120,12 +129,12 @@ class NotePostFlags private constructor(
         return { text -> (emojiTags(text) + customEmojiTagsIn(text, packs)).distinctBy { it.code } }
     }
 
-    /** Whom the post notifies besides the people its text names: [thread] (a reply's) unless `--no-notify`, plus `--notify`. */
+    /** Whom the post notifies besides the people its text names: [thread] (a reply's) unless `--no-notify`, plus `--mention`. */
     suspend fun audience(
         ctx: Context,
         notes: OneShotNoteCache,
         thread: List<User>?,
-    ): List<User>? = (if (noNotify) emptyList() else thread.orEmpty()) + NoteDelivery.resolve(ctx, notes, notify)
+    ): List<User>? = (if (noNotify) emptyList() else thread.orEmpty()) + NoteDelivery.resolve(ctx, notes, mentions)
 
     /** What an article, a comment or a message can carry of these flags. [message] is the final text, [imetas] what it kept. */
     suspend fun extras(
@@ -185,15 +194,20 @@ class NotePostFlags private constructor(
                     type = if (pollMulti) PollType.MULTI_CHOICE else PollType.SINGLE_CHOICE,
                 )
             }
+        // Their relay lists too: the tag's hint, and the inbox the note is sent to.
+        val people = NoteDelivery.resolve(ctx, notes, mentions)
         return base.copy(
             contentWarning = cw ?: base.contentWarning,
             expiration = expire ?: base.expiration,
+            createdAt = createdAt ?: base.createdAt,
             geohash = geohash ?: base.geohash,
             zapSplits = splits ?: base.zapSplits,
             zapRaiser = zapraiser ?: base.zapRaiser,
             subject = subject ?: base.subject,
             attachments = base.attachments + imetas,
             poll = poll ?: base.poll,
+            mentions = base.mentions + people,
+            extraTags = base.extraTags + tags,
         )
     }
 
@@ -202,7 +216,23 @@ class NotePostFlags private constructor(
         signer: NostrSigner,
         kind: Int,
         kinds: Set<Int> = setOf(kind),
-    ): NostrSigner = powSigner(signer, pow, kind, kinds)
+    ): NostrSigner = powSigner(signer, pow, kind, kinds, keepCreatedAt = createdAt != null)
+
+    /** [template] with `--tag` and `--created-at`, for an event the note builder doesn't make. */
+    fun <T : Event> finish(template: EventTemplate<T>): EventTemplate<T> = NotePostBuilder.finish(template, NotePostOptions("", createdAt = createdAt, extraTags = tags))
+
+    /**
+     * The text of a post, from [given] or stdin: read it once every argument was checked, for it may
+     * wait. With files attached it may be left out. [what] names it in errors.
+     */
+    fun textOf(
+        given: TextArg,
+        what: String,
+    ): String {
+        val text = if (attachments.isEmpty()) given.orStdin(what) else given.orNull().orEmpty()
+        if (text.isBlank() && attachments.isEmpty()) throw BadArgs("$what must not be blank")
+        return text
+    }
 
     companion object {
         private const val MAX_DIFFICULTY = 64
@@ -211,8 +241,8 @@ class NotePostFlags private constructor(
         /** The flags of any post; [USAGE] adds the poll's. */
         const val POST_USAGE =
             "[--cw REASON] [--expire WHEN] [--geohash HASH] [--zap-split USER[:W],…] [--zapraiser SATS] " +
-                "[--subject TEXT] [--emoji CODE=URL,…] [--imeta 'URL k=v'|…] [--notify USER,…] [--no-notify] " +
-                NoteAttachments.USAGE + " [--pow BITS [--pow-timeout SECS]]"
+                "[--subject TEXT] [--emoji CODE=URL,…] [--imeta 'URL k=v'|…] [--mention USER,…] [--no-notify] " +
+                "[--tag NAME=VALUE[;EXTRA]]… [--created-at WHEN] " + NoteAttachments.USAGE + " [--pow BITS [--pow-timeout SECS]]"
 
         const val USAGE =
             POST_USAGE + " [--poll-option TEXT|… [--poll-closes WHEN|never] [--poll-multi | --poll-zap [--poll-min SATS] [--poll-max SATS] [--poll-consensus PCT]]]"
@@ -223,17 +253,19 @@ class NotePostFlags private constructor(
             allowPoll: Boolean = true,
             /** False for an article, which has no subject and notifies through its text alone. */
             forNote: Boolean = true,
+            /** False for a verb that sends without [NoteDelivery], which is what uploads `--attach` and hears `--no-notify`. */
+            delivered: Boolean = true,
+            /** False for a DM: it reaches its room alone, and its tags and time are the sender's to write. */
+            retagged: Boolean = true,
         ): NotePostFlags {
             val cw = args.flag("cw")
-            val expire = args.flag("expire")?.let { parseWhen(it, "--expire") }
+            val expire = args.futureFlag("expire")
             val geohash = args.flag("geohash")?.trim()
             if (geohash != null) require(geohash.isNotEmpty() && geohash.all { it in GEOHASH_ALPHABET }) { "--geohash must be a geohash (base32: 0-9, b-z without a, i, l, o)" }
             val splits =
                 args
-                    .flag("zap-split")
-                    ?.split(',')
-                    ?.map { entry ->
-                        val raw = entry.trim()
+                    .listFlag("zap-split")
+                    .map { raw ->
                         val colon = raw.lastIndexOf(':')
                         // npubs have no ':'; a nip05 name@domain doesn't either.
                         if (colon > 0 && raw.substring(colon + 1).toDoubleOrNull() != null) {
@@ -243,63 +275,72 @@ class NotePostFlags private constructor(
                         } else {
                             raw to 1.0
                         }
-                    }.orEmpty()
-            val zapraiser = args.flag("zapraiser")?.let { raw -> raw.toLongOrNull()?.takeIf { it > 0 } ?: throw IllegalArgumentException("--zapraiser expects a positive number of sats") }
+                    }
+            val zapraiser = args.longFlagOrNull("zapraiser", min = 1)
             val subject = if (forNote) args.flag("subject")?.trim() else null
-            val notify = if (forNote) NoteDelivery.userList(args, "notify") else emptyList()
-            val noNotify = forNote && args.bool("no-notify")
+            val mentions = if (forNote && retagged) args.listFlag("mention") else emptyList()
+            val noNotify = forNote && delivered && args.bool("no-notify")
             val emojis =
                 args
-                    .flag("emoji")
-                    ?.split(',')
-                    ?.map { entry ->
+                    .flagAll("emoji")
+                    .flatMap { it.split(EMOJI_SEPARATOR) }
+                    .map { entry ->
                         val eq = entry.indexOf('=')
                         require(eq > 0) { "--emoji expects CODE=URL" }
                         EmojiUrlTag(entry.substring(0, eq).trim().trim(':'), entry.substring(eq + 1).trim())
-                    }.orEmpty()
+                    }
             val imetas =
                 args
-                    .flag("imeta")
-                    ?.split('|')
-                    ?.map(::parseImeta)
-                    .orEmpty()
+                    .flagAll("imeta")
+                    .flatMap { it.split('|') }
+                    .map(::parseImeta)
             val pollOptions =
                 if (allowPoll) {
                     args
-                        .flag("poll-option")
-                        ?.split('|')
-                        ?.map { it.trim() }
-                        ?.filter { it.isNotEmpty() }
-                        .orEmpty()
+                        .flagAll("poll-option")
+                        .flatMap { it.split('|') }
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
                 } else {
                     emptyList()
                 }
-            val pollClosesRaw = if (allowPoll) args.flag("poll-closes")?.trim() else null
-            val pollNeverCloses = pollClosesRaw.equals("never", ignoreCase = true)
-            val pollCloses = pollClosesRaw?.takeIf { !pollNeverCloses }?.let { parseWhen(it, "--poll-closes") }
+            val pollNeverCloses = allowPoll && args.flag("poll-closes")?.trim().equals("never", ignoreCase = true)
+            val pollCloses = if (allowPoll && !pollNeverCloses) args.futureFlag("poll-closes") else null
             val pollMulti = allowPoll && args.bool("poll-multi")
             val zapPoll = if (allowPoll) parseZapPoll(args) else null
-            if (pollOptions.isNotEmpty()) require(pollOptions.size >= 2) { "a poll needs at least two --poll-option values (separate them with |)" }
+            if (pollOptions.isNotEmpty()) require(pollOptions.size >= 2) { "a poll needs at least two --poll-option values (repeat the flag or separate them with |)" }
             require(pollOptions.map { it.lowercase() }.distinct().size == pollOptions.size) { "poll options must differ" }
-            require(pollOptions.isNotEmpty() || (pollClosesRaw == null && !pollMulti && zapPoll == null)) { "a poll needs --poll-option A|B" }
+            require(pollOptions.isNotEmpty() || (!pollNeverCloses && pollCloses == null && !pollMulti && zapPoll == null)) { "a poll needs --poll-option A|B" }
             require(zapPoll == null || !pollMulti) { "--poll-multi is for NIP-88 polls: in a zap poll anyone may vote for several options" }
-            return NotePostFlags(cw, expire, geohash, splits, zapraiser, subject, emojis, imetas, pollOptions, pollCloses, pollNeverCloses, pollMulti, zapPoll, notify, noNotify, NoteAttachments.parse(args), parsePow(args))
+            return NotePostFlags(
+                cw = cw,
+                expire = expire,
+                geohash = geohash,
+                zapSplits = splits,
+                zapraiser = zapraiser,
+                subject = subject,
+                emojis = emojis,
+                imetas = imetas,
+                pollOptions = pollOptions,
+                pollCloses = pollCloses,
+                pollNeverCloses = pollNeverCloses,
+                pollMulti = pollMulti,
+                zapPoll = zapPoll,
+                noNotify = noNotify,
+                attachments = if (delivered) NoteAttachments.parse(args) else NoteAttachments.NONE,
+                pow = parsePow(args),
+                createdAt = if (retagged) args.timeFlag("created-at") else null,
+                mentions = mentions,
+                tags = if (retagged) args.flagAll("tag").map(::parseExtraTag) else emptyList(),
+            )
         }
 
         private fun parseZapPoll(args: Args): ZapPoll? {
-            fun sats(name: String) = args.flag(name)?.let { it.trim().toLongOrNull()?.takeIf { n -> n > 0 } ?: throw IllegalArgumentException("--$name takes a number of sats above 0") }
-
             val zap = args.bool("poll-zap")
-            val minimum = sats("poll-min")
-            val maximum = sats("poll-max")
-            val consensus =
-                args.flag("poll-consensus")?.let {
-                    it
-                        .trim()
-                        .removeSuffix("%")
-                        .toIntOrNull()
-                        ?.takeIf { n -> n in 1..100 } ?: throw IllegalArgumentException("--poll-consensus takes a percentage, 1 to 100")
-                }
+            val minimum = args.longFlagOrNull("poll-min", min = 1)
+            val maximum = args.longFlagOrNull("poll-max", min = 1)
+            val percent = args.flag("poll-consensus")?.trim()?.removeSuffix("%")
+            val consensus = percent?.let { it.toIntOrNull()?.takeIf { n -> n in 1..100 } ?: throw BadArgs("--poll-consensus takes a percentage, 1 to 100") }
             if (!zap) {
                 require(minimum == null && maximum == null && consensus == null) { "--poll-min, --poll-max and --poll-consensus need --poll-zap" }
                 return null
@@ -308,13 +349,15 @@ class NotePostFlags private constructor(
             return ZapPoll(minimum, maximum, consensus?.let { it / 100.0 })
         }
 
+        /** `NAME=VALUE;EXTRA…`, or the bare `-` of NIP-70. */
+        private fun parseExtraTag(raw: String): Array<String> = if (raw == ProtectedTag.TAG_NAME) ProtectedTag.assemble() else parseTag(raw)
+
         /** `--pow BITS [--pow-timeout SECS]`. */
         fun parsePow(args: Args): Pow? {
-            val raw = args.flag("pow")
-            val timeout = args.flag("pow-timeout")?.let { it.toLongOrNull() ?: throw IllegalArgumentException("--pow-timeout expects seconds") }
-            if (raw == null) return null
-            val target = raw.toIntOrNull()
-            require(target != null && target in 0..MAX_DIFFICULTY) { "--pow must be between 0 (not mined) and $MAX_DIFFICULTY leading zero bits" }
+            val target = args.intFlagOrNull("pow")
+            val timeout = args.longFlagOrNull("pow-timeout", min = 0)
+            if (target == null) return null
+            require(target in 0..MAX_DIFFICULTY) { "--pow must be between 0 (not mined) and $MAX_DIFFICULTY leading zero bits" }
             return Pow(target, timeout)
         }
 
@@ -330,40 +373,47 @@ class NotePostFlags private constructor(
             pow: Pow?,
             kind: Int,
             kinds: Set<Int> = setOf(kind),
+            /** For an event dated by hand: mined against its own time instead of the current one. */
+            keepCreatedAt: Boolean = false,
             settings: () -> Int? = { null },
         ): NostrSigner {
             val difficulty = PoWPolicy.difficultyFor(kind, pow?.target, settings) ?: return signer
-            val deadline = pow?.timeoutSec?.let { System.nanoTime() + it * 1_000_000_000L }
+            return mining(signer, difficulty, kinds, pow?.timeoutSec, if (keepCreatedAt) null else TimeUtils::now)
+        }
+
+        /**
+         * [signer], wrapped to mine at [pow] an event of any [kind]: `amy event` signs whatever it is
+         * given, so no policy says what is worth mining. [keepCreatedAt] mines against the event's own
+         * time instead of the current one.
+         */
+        fun rawPowSigner(
+            signer: NostrSigner,
+            pow: Pow,
+            kind: Int,
+            keepCreatedAt: Boolean,
+        ): NostrSigner = if (pow.target == 0) signer else mining(signer, pow.target, setOf(kind), pow.timeoutSec, if (keepCreatedAt) null else TimeUtils::now)
+
+        private fun mining(
+            signer: NostrSigner,
+            difficulty: Int,
+            kinds: Set<Int>,
+            timeoutSec: Long?,
+            refreshCreatedAt: (() -> Long)?,
+        ): NostrSigner {
+            val deadline = timeoutSec?.let { System.nanoTime() + it * 1_000_000_000L }
             val threads = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
             System.err.println("mining $difficulty bits… ($threads threads)")
             // Mine under the client tag, never over it: the tag is part of the hashed id, so a tag
             // appended after mining (the account's signer adds it at sign time) voids the work.
             val tagged = signer as? NostrSignerWithClientTag
-            val miner = PoWNostrSigner(signer.withoutClientTag(), difficulty, kinds, { deadline == null || System.nanoTime() < deadline }, threads, TimeUtils::now)
+            val miner = PoWNostrSigner(signer.withoutClientTag(), difficulty, kinds, { deadline == null || System.nanoTime() < deadline }, threads, refreshCreatedAt)
             return if (tagged == null) miner else NostrSignerWithClientTag(miner, tagged.clientTag, tagged.disabled)
         }
 
-        private const val GEOHASH_ALPHABET = "0123456789bcdefghjkmnpqrstuvwxyz"
+        /** The comma before the next `CODE=http…`: an emoji's URL may hold commas itself. */
+        private val EMOJI_SEPARATOR = Regex(",(?=\\s*:?[\\w-]+:?=\\s*https?://)")
 
-        /** Unix seconds, or a span from now: `90s`, `30m`, `12h`, `7d`. */
-        fun parseWhen(
-            raw: String,
-            flag: String,
-        ): Long {
-            val v = raw.trim()
-            v.toLongOrNull()?.let { return it }
-            val unit =
-                when (v.lastOrNull()) {
-                    's' -> 1L
-                    'm' -> 60L
-                    'h' -> 3600L
-                    'd' -> 86400L
-                    'w' -> 604800L
-                    else -> throw IllegalArgumentException("$flag expects unix seconds or a span like 30m, 12h, 7d")
-                }
-            val n = v.dropLast(1).toLongOrNull()?.takeIf { it > 0 } ?: throw IllegalArgumentException("$flag expects unix seconds or a span like 30m, 12h, 7d")
-            return TimeUtils.now() + n * unit
-        }
+        private const val GEOHASH_ALPHABET = "0123456789bcdefghjkmnpqrstuvwxyz"
 
         /** `URL k=v k=v`: the NIP-92 `imeta` of one attachment (`m`, `x`, `dim`, `alt`, `blurhash`…). */
         fun parseImeta(entry: String): IMetaTag {

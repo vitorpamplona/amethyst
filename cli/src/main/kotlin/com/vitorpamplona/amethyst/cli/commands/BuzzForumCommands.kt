@@ -93,9 +93,10 @@ object BuzzForumCommands {
         rest: Array<String>,
     ): Int {
         val usage = "buzz forum post RELAY GID <text> [--mention P,P]"
-        val text = Args(rest).positionalOrNull(2)?.takeIf { it.isNotBlank() } ?: return Output.error("bad_args", usage)
-        val mentions = BuzzComposer.mentionsOf(Args(rest).flag("mention")) ?: return Output.error("bad_args", "--mention takes pubkeys (hex or npub), comma separated")
-        return publishToBuzz(dataDir, rest, usage, words = 3, allowedFlags = arrayOf("mention")) { _, groupId, _ -> ForumPostTemplates.forumPost(groupId, text, mentions)!! }
+        val args = Args(rest)
+        val text = args.positionalOrNull(2)?.takeIf { it.isNotBlank() } ?: return Output.error("bad_args", usage)
+        val mentions = BuzzComposer.mentionsOf(args)
+        return publishToBuzz(dataDir, args, usage) { _, groupId -> ForumPostTemplates.forumPost(groupId, text, mentions)!! }
     }
 
     private suspend fun comment(
@@ -110,8 +111,7 @@ object BuzzForumCommands {
         val text = args.positionalOrNull(3)?.takeIf { it.isNotBlank() } ?: return Output.error("bad_args", usage)
         // A top-level comment's parent is the root, as ForumReplyNewMessageViewModel writes it.
         val parent = args.flag("parent") ?: root
-        val mentions = BuzzComposer.mentionsOf(args.flag("mention")) ?: return Output.error("bad_args", "--mention takes pubkeys (hex or npub), comma separated")
-        args.rejectExtraPositionals(4)
+        val mentions = BuzzComposer.mentionsOf(args)
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -128,14 +128,15 @@ object BuzzForumCommands {
         rest: Array<String>,
     ): Int {
         val usage = "buzz forum vote RELAY GID TARGET up|down"
-        val target = Args(rest).positionalOrNull(2) ?: return Output.error("bad_args", usage)
+        val args = Args(rest)
+        val target = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
         val direction =
-            when (Args(rest).positionalOrNull(3)) {
+            when (args.positionalOrNull(3)) {
                 "up" -> VoteDirection.UP
                 "down" -> VoteDirection.DOWN
                 else -> return Output.error("bad_args", usage)
             }
-        return publishToBuzz(dataDir, rest, usage, words = 4) { _, groupId, _ -> ForumVoteEvent.build(groupId, target, direction) }
+        return publishToBuzz(dataDir, args, usage) { _, groupId -> ForumVoteEvent.build(groupId, target, direction) }
     }
 
     private suspend fun forumRead(
@@ -148,9 +149,8 @@ object BuzzForumCommands {
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val root = args.flag("root")
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
-        val limit = args.intFlag("limit", if (root == null) 100 else 200)
-        args.rejectExtraPositionals(2)
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
+        val limit = args.intFlag("limit", if (root == null) 100 else 200, min = 0)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -221,7 +221,7 @@ object BuzzForumCommands {
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
         args.rejectUnknown("timeout")
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

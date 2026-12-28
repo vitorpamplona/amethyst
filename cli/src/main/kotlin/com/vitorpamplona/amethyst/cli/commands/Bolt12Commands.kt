@@ -95,9 +95,9 @@ object Bolt12Commands {
 
     private fun decode(rest: Array<String>): Int {
         val args = Args(rest)
-        val raw = args.positional(0, "lno1… or lnp1…")
+        val given = args.firstPositionals(1, "bolt12 decode <lno1…|lnp1…>")
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
+        val raw = given[0]
         val canonical = Bolt12Bech32.canonicalize(raw)
         when {
             Bolt12Bech32.isOffer(canonical) -> {
@@ -122,10 +122,9 @@ object Bolt12Commands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val target = args.positional(0, "event")
+        val target = args.firstPositionals(1, "bolt12 verify <event>").first()
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         EventRef.parse(target)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -184,7 +183,6 @@ object Bolt12Commands {
         val userArg = args.positionalOrNull(0)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -223,7 +221,6 @@ object Bolt12Commands {
         val args = Args(rest)
         val yes = args.bool("yes")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         if (!yes) return Output.error("bad_args", "this empties your BOLT12 offer list; pass --yes")
         return publishOffers(dataDir) { emptyList() }
     }

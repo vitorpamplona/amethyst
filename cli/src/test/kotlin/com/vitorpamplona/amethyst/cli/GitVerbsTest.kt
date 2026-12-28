@@ -83,7 +83,7 @@ class GitVerbsTest {
             // An unknown flag, or a switch given a value, is refused rather than dropped.
             listOf("show", repo, "--count"),
             listOf("show", repo, "--counts=yes"),
-            listOf("inbox", "--mark-read=true"),
+            listOf("inbox", "--mark-read=maybe"),
         )) {
             val r = amy("git", *argv.toTypedArray())
             assertEquals(2, r.exit, "amy git ${argv.joinToString(" ")} → ${r.stderr}")
@@ -138,7 +138,7 @@ class GitVerbsTest {
             "rename",
             "cover-note",
         )) {
-            assertTrue(r.stderr.contains("git $verb"), "help should mention git $verb")
+            assertTrue(r.stdout.contains("git $verb"), "help should mention git $verb")
         }
     }
 }

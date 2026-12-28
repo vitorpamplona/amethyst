@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.claudecode
 
-import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitObjects
 import com.vitorpamplona.quartz.nip34Git.git.GitObjectType
 import com.vitorpamplona.quartz.nip34Git.git.GitObjectWriter
 import kotlinx.coroutines.runBlocking
@@ -72,9 +71,9 @@ class LocalGitObjectsTest {
     @Test
     fun readsWhatTheBranchAddsWithMatchingIds() =
         runBlocking {
-            val tip = assertNotNull(LocalGitObjects.resolve(dir, "HEAD"))
-            val base = assertNotNull(LocalGitObjects.resolve(dir, "main"))
-            val objects = LocalGitObjects.between(dir, base, tip)
+            val tip = assertNotNull(GitWorkspace.objects.resolve(dir, "HEAD"))
+            val base = assertNotNull(GitWorkspace.objects.resolve(dir, "main"))
+            val objects = GitWorkspace.objects.between(dir, base, tip)
 
             // One commit, its root tree, and the two blobs it changed or added; the base's own objects are left out.
             assertEquals(1, objects.count { it.type == GitObjectType.COMMIT })
@@ -107,7 +106,7 @@ class LocalGitObjectsTest {
     fun workspaceDiffIgnoresExternalDiffConfig() =
         runBlocking {
             git("config", "--local", "diff.external", "false")
-            val tip = assertNotNull(LocalGitObjects.resolve(dir, "HEAD"))
+            val tip = assertNotNull(GitWorkspace.objects.resolve(dir, "HEAD"))
             File(dir, "a.txt").writeText("one\ntwo\nthree\n")
 
             assertTrue(GitWorkspace.diff(dir).contains("+three"))

@@ -37,13 +37,7 @@ object MessageReadCommands {
     private const val SYNC_MS = 3_000L
 
     /** `--kind N[,N]`. */
-    internal fun kinds(args: Args): Set<Int> =
-        args
-            .flag("kind")
-            ?.split(',')
-            ?.map { it.trim().toIntOrNull() ?: throw IllegalArgumentException("--kind takes kind numbers, got '$it'") }
-            ?.toSet()
-            .orEmpty()
+    internal fun kinds(args: Args): Set<Int> = args.kindListFlag().toSet()
 
     suspend fun list(
         dataDir: DataDir,
@@ -51,14 +45,13 @@ object MessageReadCommands {
     ): Int {
         val args = Args(rest)
         // Default 50 newest messages; `--limit 0` restores the old dump-everything.
-        val limitFlag = args.intFlag("limit", 50)
-        val since = args.flag("since")?.let { DmReadCommands.pastTime(it, "--since") }
-        val before = args.flag("before")?.let { DmReadCommands.pastTime(it, "--before") }
+        val limitFlag = args.intFlag("limit", 50, min = 0)
+        val since = args.sinceFlag()
+        val before = args.sinceFlag("before")
         val authorInput = args.flag("author")
         val kinds = kinds(args)
-        args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val group = args.positionalOrNull(0) ?: return Output.error("bad_args", "message list <gid> [--limit N]")
+        args.rejectUnknown()
         val limit = if (limitFlag <= 0) Int.MAX_VALUE else limitFlag
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -91,9 +84,11 @@ object MessageReadCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size != 2) return Output.error("bad_args", "message show <gid> <event_id>")
-        return withRows(dataDir, rest[0]) { ctx, gid, rows ->
-            val event = rows.event(rest[1]) ?: return@withRows Output.error("not_found", "no stored message ${rest[1]} in group $gid")
+        val args = Args(rest)
+        val (group, eventId) = args.firstPositionals(2, "message show <gid> <event_id>")
+        args.rejectUnknown()
+        return withRows(dataDir, group) { ctx, gid, rows ->
+            val event = rows.event(eventId) ?: return@withRows Output.error("not_found", "no stored message $eventId in group $gid")
             val related = rows.events.filter { it.id !in rows.deleted }
             val poll = MarmotPolls.parsePoll(event)
             Output.emit(
@@ -127,10 +122,12 @@ object MessageReadCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size != 2) return Output.error("bad_args", "message poll-results <gid> <poll_event_id>")
-        return withRows(dataDir, rest[0]) { ctx, gid, rows ->
-            val poll = rows.event(rest[1]) ?: return@withRows Output.error("not_found", "no stored message ${rest[1]} in group $gid")
-            val definition = MarmotPolls.parsePoll(poll) ?: return@withRows Output.error("not_a_poll", "${rest[1]} is not a poll this client can read")
+        val args = Args(rest)
+        val (group, eventId) = args.firstPositionals(2, "message poll-results <gid> <poll_event_id>")
+        args.rejectUnknown()
+        return withRows(dataDir, group) { ctx, gid, rows ->
+            val poll = rows.event(eventId) ?: return@withRows Output.error("not_found", "no stored message $eventId in group $gid")
+            val definition = MarmotPolls.parsePoll(poll) ?: return@withRows Output.error("not_a_poll", "$eventId is not a poll this client can read")
             Output.emit(
                 mapOf(
                     "group_id" to gid,
@@ -190,9 +187,8 @@ object MessageReadCommands {
         val kinds = kinds(args)
         val chatOnly = args.bool("messages")
         val timeoutMs = args.timeoutMsOrNull()
-        args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val group = args.positionalOrNull(0)
+        args.rejectUnknown()
         if (all == (group != null)) return Output.error("bad_args", "message watch <gid>|--all [--kind N[,N]] [--messages] [--timeout SECS]")
         // What is already here at the first pass is not news.
         val seen = HashMap<String, HashSet<String>>()

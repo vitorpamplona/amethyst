@@ -22,10 +22,23 @@ What every caller — user, script, agent, CI — can rely on:
   underlying result map. Friendly at a terminal; no shape promises.
 - **`--json` is the machine contract. One line. One object.** Stable
   snake_case keys. Pipe it into `jq`, parse it from Python, hand it to
-  an agent. Pass `--json` anywhere before the subcommand.
+  an agent. `--json` and the other global options may stand anywhere
+  before a `--`. A verb that takes several inputs prints one object per
+  input (see [Reading arguments](#reading-arguments)).
+- **`--jsonl` prints bare events**, one per line on stdout, for the verbs
+  whose result is events (`JSONL_COMMANDS` in `Main.kt`), so they can be
+  piped into `amy publish` or `nak`. The rest of the result goes to stderr
+  as one JSON object. Other verbs refuse it.
 - **stderr is for humans.** Progress, warnings, per-relay ACK traces.
   Safe to discard. Errors land here too: `error: <code>: <detail>` by
-  default, or JSON `{"error":"…","detail":"…"}` under `--json`.
+  default, or JSON `{"error":"…","detail":"…"}` under `--json`, with
+  `did_you_mean` when a name is a typo away from a known one.
+- **Requested help is output**: `--help`, `-h` or `amy help CMD` prints the
+  usage to stdout and exits 0 (`{"usage":"…"}` under `--json`). Usage shown
+  because of a mistake goes to stderr with the error.
+- **Nothing in argv is ignored.** An unknown flag, an argument no one
+  reads, a value flag left bare or given twice, a number or time that does
+  not parse: each is `bad_args`, before anything is signed or sent.
 - **Exit codes are the real signal.** The exit code is *derived from the
   error-code string* — `Output.error(code, …)` returns the exit code, so
   `return Output.error(…)` always honours the contract with no per-site
@@ -35,13 +48,19 @@ What every caller — user, script, agent, CI — can rely on:
     flags and malformed numeric/relay/`--author`/`--id` values)
   - `124` — the code is `timeout` (every timeout: `await` verbs,
     `pow mine`, offer/debit round-trips)
-  - `1` — every other code (runtime errors, `rejected`, `not_member`, …)
+  - `1` — every other code (runtime errors, `rejected`, `not_member`, …),
+    and a batch in which any input failed
+  - `141` — nobody reads stdout any more (`amy subscribe | head -1`); no
+    error is printed, as for any program SIGPIPE ends
 - **No interactive prompts** — passwords, names, keys are all flags — with
-  exactly two deliberate, opt-in exceptions: the ncryptsec secret-backend
-  passphrase falls back to a TTY prompt when neither `--passphrase-file`
-  nor `$AMY_PASSPHRASE` is set, and `bunker --interactive` prompts y/N per
-  signing request (it errors with `no_tty` without a terminal). Neither
-  can trigger in a correctly-configured script.
+  a few deliberate exceptions. A secret nobody gave falls back to a hidden
+  prompt: the storage passphrase (`--passphrase-file`, `$AMY_PASSPHRASE`)
+  and an ncryptsec's password (`--password-file`, `$AMY_KEY_PASSWORD`).
+  And flags that ask for a prompt get one: `--prompt-sec`, `login --prompt`,
+  `--confirm`, `bunker --interactive`. Without a terminal each is an error,
+  so none can hang a correctly-configured script. Ask through
+  `secrets/TerminalPrompt.kt`: it writes to stderr and reads `/dev/tty`
+  when stdin or stdout is a pipe.
 - **`~/.amy/` is the whole world.** Per-account dirs hold identity,
   cursors, MLS state, and aliases at `~/.amy/<account>/`; every observed
   Nostr event lands in the shared store under `~/.amy/shared/` (a SQLite
@@ -101,6 +120,9 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
 │                              #   `--` ends flag parsing, rejectUnknown()
 ├── Output.kt                  # text/json emitter; error(code) → exit code
 ├── Aliases.kt                 # per-account aliases.json read/write
+├── RelayListChecks.kt         # shared/relay-list-checks.json: whose stored kind:10002 is still trusted (3 days)
+├── RelaySockets.kt            # --connect-timeout, --trace-relays: how every relay client dials
+├── KindInput.kt               # --kind by number or name
 ├── RelayListMisses.kt         # per-account relay-list-misses.json (follows with no kind:10002, 24 h)
 ├── Config.kt                  # Identity, RunState, DataDir (~/.amy layout,
 │                              #   `amy.home` system-property override)
@@ -109,8 +131,22 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
 │                              #   syncIncoming: marmot-kmp's MarmotSyncPolicy
 │                              #   for Welcomes, the account's GroupEventHandler
 │                              #   catch-up for kind:445
-├── SignerRunLock.kt           # one bunker / signer per account, and no edits under a running one
-├── StoreFactory.kt            # AMY_STORE backend pick: sqlite | fs
+├── SignerRunLock.kt           # no edits to `amy signer`'s clients while it runs
+├── Env.kt                     # the variables that pick key, folder and store (test seam)
+├── RunOptions.kt              # this run's --auth/--no-auth, --data-dir, --password-file
+├── OneOffKey.kt               # --sec & co: a key for one run, over a temporary account folder
+├── SignerClientKeys.kt        # the client key kept per remote signer for --sec bunker://
+├── RelayAuthGate.kt           # whether a NIP-42 challenge is answered before the account loads
+├── PreAuth.kt                 # --pre-auth
+├── ForEachAhead.kt            # forEachInput for verbs that wait for relays: 4 at once, reported in order
+├── QuietRelays.kt             # relays that did not answer this run: the next wait on them is short
+├── RestingRelays.kt           # the same for a batch of publishes: left alone for a minute
+├── WithoutKeys.kt             # cuts private keys out of argument errors (BadArgs does it by itself)
+├── OneOffFolder.kt            # the temporary account folder of --sec & co, and what killed runs left
+├── nip07/                     # --nip07: the page the browser extension signs through
+├── StoreFactory.kt            # AMY_STORE backend pick: sqlite | fs | memory
+├── NativeLibrary.kt           # which platforms secp256k1 and SQLite have a build for
+├── AotTraining.kt             # not a command: records the release image's AOT cache
 ├── StoreStats.kt              # shared store-size reporting (status, store stat)
 ├── OperatorKeys.kt            # ~/.amy/operator/ GrapeRank operator keys
 ├── RelayDiagnostics.kt        # per-relay OK/REJECT stderr traces
@@ -126,10 +162,24 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
                                #   `--help` and the README are kept in sync with.
 ```
 
-**Dependencies:** quartz (`libs.quartz`) + `:commons` (+ `:geode` for `amy serve`) +
+**Dependencies:** quartz (`libs.quartz`) + `:commons` (+ `:geode` for `amy serve`,
+`:agentCore` for `amy mcp`) +
 kotlinx-coroutines + kotlinx-serialization + OkHttp + SnakeYAML. **No Android, no Compose.** Amy
-compiles on any JDK 21 host. Never add a Gradle dependency on `:amethyst`
+builds with JDK 25, to Java 21 bytecode: the jvm tarball and Homebrew's amy run on 21 or newer. Never add a Gradle dependency on `:amethyst`
 or `:desktopApp`.
+
+**The release builds** are `:cli:amyImage` (the tree in the tarballs and zips) and `:cli:jpackageDeb` /
+`:cli:jpackageRpm`, made from that tree. The launchers' shell parts are files in `packaging/launcher/`,
+shared by the image, the `installDist` script and the packages' `/usr/bin/amy`. On Linux the image holds
+an AOT cache (`scripts/train-amy-aot-cache.sh`, which runs `AotTraining.kt`): the JVM skips it, without a
+word, when a jar's size, time or place in the classpath changes, so anything that touches `lib/` runs
+before the training. `scripts/amy-smoke-test.sh <launcher>` and `scripts/check-amy-aot-cache.sh
+<launcher>` test a finished build; the release runs both on what it publishes.
+The image holds only its own platform's native libraries (`gradle/host-natives.gradle.kts`), with secp256k1 and
+SQLite also unpacked in `lib/native/`: the launchers name that folder in `-Damy.native.dir`, and `NativeLibrary.useUnpacked`
+points the loaders at it, so a command doesn't write them to the temporary folder first. The jvm
+tarball keeps every platform's, in the jars. Its start script (`packaging/launcher/class-archive.sh`) keeps a class-data
+archive per user in `~/.cache/amy` instead of an AOT cache; `AMY_OPTS=-Xshare:auto` turns that off.
 
 **`Context.kt` is the backbone.** Most commands follow this template:
 
@@ -247,24 +297,94 @@ echoes the expected verb list) and answers `--help` / `-h` / `help` with the
 group's `USAGE` text — so each `dispatch` is just the verb→handler map plus
 a `USAGE` constant. This is the pattern for every new command group.
 
-Inside a handler, the `Args` contract does the policing for you:
+#### Reading arguments
 
-- Read every supported flag through an accessor (`flag`, `bool`, `intFlag`,
-  `longFlag`, `requireFlag`), then call **`args.rejectUnknown()`** — any
-  leftover `--typo` becomes `bad_args` (exit 2) instead of a silent no-op.
-- A flag that takes no value goes in `Args.BOOLEAN_FLAGS`, so it never swallows
-  the word after it (`ArgsBooleanFlagsTest` fails when one is missing). If the
-  name takes a value in another command, pass it as `booleanFlags` instead.
-- Before replacing one of the user's own lists or addressable events, read the
-  base with **`ActionSupport.newestOwn`** (or `load` / `latestAddressable`): it
-  asks the relays even when the store has a copy, and fails with `no_relays`
-  when none answered, so an edit never wipes what it could not read.
-- `intFlag`/`longFlag` throw `bad_args` on non-numeric values; use
-  `RawEventSupport.relayFlag` / `Output.invalidRelayUrl` for relay URLs so
-  malformed inputs fail the same way everywhere.
-- After a publish, call **`RawEventSupport.publishGuard(ack, id)`** — it
-  returns the `rejected` (exit 1) error when *every* targeted relay refused
-  the event, and `null` otherwise.
+`Args` refuses what the verb did not read, so the order inside a handler is
+fixed: read every flag and positional, call the end check, then open a
+`Context` and act.
+
+| To read | Call | Notes |
+|---|---|---|
+| one value | `flag("d")`, `requireFlag("name")` | bare or given twice is `bad_args` |
+| one flag with two spellings | `flagOf("d", "identifier")` | both at once is `bad_args` |
+| a switch | `bool("force")` | `--force=true` / `=false` work too |
+| a number | `intFlag("limit", 50, min = 0)`, `longFlagOrNull(…)`, `doubleFlagOrNull(…)`, `timeoutMs(8)` | never `flag("limit")?.toIntOrNull() ?: 50`: it hides a typo |
+| a kind, or kinds | `kindFlag()`, `kindListFlag()` | 0 to 65535 |
+| a time | `sinceFlag()`, `untilFlag()`, `futureFlag("expiration")`, `timeFlag("created-at")` | unix seconds, `2024-03-01`, `yesterday`, `2h`, `3 days ago`. A date alone is the start of that local day, and its end in `untilFlag` and `futureFlag`, where a span also points forward |
+| a list | `listFlag("author")` | repeated or comma-separated; blank is `bad_args`. `listFlagOrNull` where an empty list clears something |
+| a list of URLs | `urlListFlag("server")` | splits only before another `scheme://`, since a URL may hold commas |
+| values kept whole | `flagAll("tag")` | repeats only |
+| relays | `RawEventSupport.relayFlag(args)`, or `targetRelays(args, from = 1)` to also take them as arguments | `schemeRequired = true` when naming a relay publishes |
+| filter flags | `RawEventSupport.filterArgs(rest)` then `buildFilter(args)` | with nak's `-k -a -e -p -t …` |
+| positionals | `positional(0, "text")`, `positionalOrNull(1)`, `firstPositionals(2, USAGE)`, `allPositionals(1, USAGE)` | any past the highest one read is `bad_args` |
+| the end | `args.rejectUnknown()`, or `RawEventSupport.rejectUnknown(args)` when `--relay` is read later | before any side effect |
+
+Traps:
+
+- The parser must know the switches before a verb runs: add a new one to
+  `ArgNames.BOOLEANS`, and a new list flag to `ArgNames.LISTS`. A name that is
+  a switch in one verb and takes a value in another goes in
+  `ArgNames.DUAL_USE`, and the verb that reads it as a switch says
+  `Args(rest, booleanFlags = setOf("root"))`. `ArgSourcesTest` fails until the
+  sets match the sources.
+- Never read `rest` itself, and never read a positional after the end check.
+- `Args(rest, sensitive = true)` where a stray argument may be a key: errors
+  then only count it.
+- Throw `BadArgs(message)` (or `return Output.error("bad_args", …)`) for
+  anything the accessors can't judge.
+
+#### Many inputs, stdin and streams
+
+A verb that works on one thing should take a list of them:
+
+```kotlin
+suspend fun run(rest: Array<String>): Int {
+    val args = Args(rest)
+    val inputs = InputReader.jsonValues(args, "event")   // or .lines(args, "entity")
+    args.rejectUnknown()
+    return forEachInput(inputs) { json -> verify(json) } // verify() emits its result and returns 0, or Output.error(…)
+}
+```
+
+- **Where inputs come from:** the positionals; stdin when there are none; `-`
+  puts stdin among them. A verb that has something else to do without input
+  reads stdin only for a `-`, never because something is piped: an agent or a
+  CI job may hold a pipe open forever. On a terminal a missing input is
+  `bad_args`, not a wait for typing.
+- `lines` takes one input per line; `jsonValues` takes NDJSON, pretty-printed
+  JSON, or amy's own `{"event": …}` and `{"events": […]}` results.
+- **The batch rule:** each input prints its own result; one that fails prints
+  its error with `input_index` (from 0) and the rest still run; the exit code
+  is 1 when any failed. A single input keeps its own exit code.
+- For one JSON value or ciphertext, `RawEventSupport.readArgOrStdin(args, "patch")`
+  (trimmed). For a text people write, `TextArg.at(args, index)` (argument, `--file`
+  or `-`, kept exactly), read after `rejectUnknown`: `orStdin("note text")` when
+  the verb can't work without it, `orNull()` when it is optional. Every other read of stdin goes through
+  `Stdin`.
+- **Events as the result:** `Output.event(event, rest)`,
+  `Output.events(head, events, tail)` and, in a live stream,
+  `Output.streamed(event)` print the `--json` envelope or, under `--jsonl`, the
+  bare events. A verb that uses them joins `JSONL_COMMANDS` in `Main.kt`.
+- **Bare results:** `Output.bare(text)` prints a line as it is in every mode,
+  for a result that is no object: an event passed on unchanged, a websocket
+  message, a list of ids. `--field` and `-q` work on every verb through
+  `Output`; a warning goes through `Output.warn(…)`, never `System.err`, or
+  `-q` can't silence it.
+- **Costly per-input work** goes in the `prepare` of `forEachPrepared`: it runs
+  on every core while the results still come one by one, in order.
+- **Filters:** `FilterInputs.of(args, …)` gives `--filter`, piped filters and
+  the merge with the flags. Don't call `buildFilter` alone in a new relay verb.
+- **A loop that streams** runs inside `Output.whileOpen { … }`: null means
+  stdout was closed, so return `Output.EXIT_CLOSED`.
+
+After a publish, call **`RawEventSupport.publishGuard(ack, id)`** — it
+returns the `rejected` (exit 1) error when *every* targeted relay refused
+the event, and `null` otherwise.
+
+Before replacing one of the user's own lists or addressable events, read the
+base with **`ActionSupport.newestOwn`** (or `load` / `latestAddressable`): it
+asks the relays even when the store has a copy, and fails with `no_relays`
+when none answered, so an edit never wipes what it could not read.
 
 Add a top-level branch in `Main.kt`'s `dispatch` and extend both
 `printUsage()` and `printVerbList()`. Keep the command tour in
@@ -311,22 +431,31 @@ contract.
   `rejected` (every targeted relay refused a publish AND at least one
   actually answered `OK false`; payload carries `event_id` + `rejected_by` —
   when every failure is transport-level the code is `timeout`/124 instead), `runtime` (uncaught exception),
+  `unsupported_platform` (no build of a native library for this OS and CPU),
+  `native_load_failed` (there is one, but it did not load; both come from `NativeLibrary`),
+  `secret_key_in_text` (the text or a tag holds an `nsec1…`, or the account's own key in hex: nothing is signed),
   `invalid_event` (event/template fails id or signature checks),
   `http_error`, `bad_response`, `not_found`, `exists`, `read_only`,
-  `no_identity`, `bad_account`, `signer_error`, `decrypt_failed`.
+  `no_identity`, `no_account` (no account of that name; `did_you_mean` names the closest),
+  `bad_account`, `signer_error`, `decrypt_failed`.
 - **Relay routing:** `no_relays`, `no_dm_relays`, `nip17_off` (`dm send`: the
   account's synced NIP-17 switch is off), `no_inbox_relays`,
-  `no_servers`, `servers_unreachable`, `relay_error`, `sync_error`,
-  `no_relay_served` (`fetch`: every queried relay CLOSED the REQ, refused it for
+  `no_servers`, `servers_unreachable`, `relays_unreachable` (`bunker`, `login
+  --nostrconnect`: none of the relays to be reached on could be connected), `relay_error`, `sync_error`,
+  `no_relay_served` (`fetch`, `count`, `subscribe`, `search`, `outbox`, `profile show`: every queried relay CLOSED the REQ, refused it for
   auth, could not be reached, or stayed silent past `--timeout`, and
-  nothing arrived; payload carries `relay_errors`), `incomplete` (`fetch
-  --paginate`: a walk delivered events and then gave up; what arrived is still
+  nothing arrived; payload carries `relay_errors`), `incomplete` (`fetch`:
+  a relay delivered events and then gave up; what arrived is still
   written, and the payload carries `count`, `out`, `incomplete_relays` and
   `relay_errors`).
 - **Groups:** `not_member` (you aren't in the group / group unknown),
   `target_not_member` (the *other* user isn't), `needs_history_choice` (a Buzz
   DM add sent with `--history ask` would let the newcomer see the DM's history:
   send again with `--history include` or `--history exclude`),
+  `unverified` (`relaygroup edit`: the group's metadata isn't proven to be the
+  relay's, so it isn't merged into), `relay_key_mismatch` and
+  `address_not_found` (a group's web address), `no_livekit`, `livekit_refused`,
+  `livekit_unsupported`,
   `device_groups_off` (`marmot devices`: run `amy marmot devices enable`
   first), `link_ended` (a device link ended; the detail is the reason, such as
   `codes_differ` or `timed_out`).
@@ -355,8 +484,14 @@ contract.
   this machine lacks). `onchain send` and `onchain zap` reuse `payment_failed`,
   `payment_unconfirmed` (with the `txid` to look up) and `paid_unrecorded`
   (broadcast, receipt not published).
-- **Blossom / nsite:** `upload_failed`, `hash_mismatch`,
-  `aggregate_mismatch`.
+- **Blossom / nsite:** `upload_failed`, `hash_mismatch` (the bytes are not the
+  ones their name promises; nothing was saved), `served_other_file` (an upload
+  the server changed), `payment_required` (402),
+  `invalid_manifest`, `unresolvable` (a file no server has intact),
+  `write_failed` (the bytes came, `path` could not be written; not the
+  server's fault), `hidden_files` (`nsite publish`: files like `.env` would become public).
+- **HTTP (`amy curl`):** `curl_not_found`, `refused` (`AMY_LOCAL_ONLY` and a
+  host it doesn't allow).
 - **Agent keys / scheduled tasks:** `key_rejected` (the provider refused the
   key: 401/403, or a 400 that blames it), `provider_unreachable` (no answer
   from the key's URL), `no_quorum` (not more than half of the NIP-65 write
@@ -364,14 +499,30 @@ contract.
 - **DVMs (`amy dvm`):** `dvm_error` (the DVM reported a failure), `no_invoice`,
   `bad_invoice`, `over_limit` (its invoice is over `--pay`; nothing was paid),
   `payment_failed`.
-- **Bunker pairings:** `signer_running` (another run of this account's bunker or
-  signer holds its pairings: stop it, then edit them).
+- **Local signer:** `signer_running` (another run of this account's `amy signer`
+  holds its clients: stop it, then edit them).
+- **Relay reads (`relaygroup`, `podcast`, `software`):** `fetch_failed`
+  (the relay refused, closed or could not be reached; `reason` says which),
+  `timeout`, and `incomplete` (part of it came). None of them is an empty answer.
+- **One name, several things:** `ambiguous_id`, `ambiguous_app`,
+  `ambiguous_podcast`, `ambiguous_episode`; the payload lists the candidates.
+- **Releases:** `listing_unreadable` (no relay could say what listing is
+  published, so nothing replaces it; `--new-listing` for the first).
+- **Players and editors:** `no_audio`, `no_player`, `player_failed`,
+  `aborted` (`--edit` came back empty, unchanged or failed).
 - **Misc:** `no_follows` (fof), `invalid_identifier` (namecoin),
   `no_tty` (`bunker`/`signer --interactive` without a terminal),
-  `socket_in_use` (`signer`: another NIP-5F signer holds the socket).
+  `socket_in_use` (`signer`: another NIP-5F signer holds the socket),
+  `already_running` / `not_running` (`bunker`: another process serves the
+  account's bunker, or none does), `declined` (its operator said no).
+
+**Verbs whose stdout isn't the result.** `amy curl` hands stdout, stderr and the
+exit code to curl; only an error found before curl runs is amy's. `blossom
+download --out -` writes the blob to stdout and its result object to stderr.
+`blossom list` is the one Blossom verb that takes `--jsonl` (a descriptor a line).
 
 Old spellings are gone — `bad_event`/`bad_template` collapsed into
-`invalid_event`, `fetch_failed` into `http_error`, `not_in_group` into
+`invalid_event`, `fetch_failed` into `http_error` (it remains for relays), `not_in_group` into
 `target_not_member`, and `pow_timeout` into `timeout`.
 
 **Command-family schemas:**
@@ -384,11 +535,23 @@ Old spellings are gone — `bad_event`/`bad_template` collapsed into
   include `no_wallet`, `no_mint`, `insufficient_funds`, `mint_unreachable`,
   `mint_http_<status>`, `mint_proofs_spent`, `mint_quote_gone`.
 - **Admin** (`amy admin …`, NIP-86): `{relay, method, result}` where `result`
-  is the relay's raw JSON-RPC result (list/boolean/null). Relay-side failures
-  surface as `error: relay_error`.
+  is the relay's raw JSON-RPC result (list/boolean/null), plus `warning` when
+  `edit-role` clears fields. Relay-side failures surface as `error: relay_error`,
+  with the relay's `result` when it sent one too. Several relays follow the batch
+  rule above, and their errors carry `relay`. `--dry-run`: `{relay, method,
+  dry_run, request}`.
 - **Serve** (`amy serve`): a single startup object `{listening, host, port,
-  path, persistent, admin_pubkeys[]}`, then the process blocks (it embeds
-  geode; teardown is on SIGINT).
+  path, urls[], persistent, auth, git_root, max_message_length, events,
+  admin_pubkeys[], buzz, members}`, then the process blocks (it embeds geode;
+  teardown is on SIGINT). `auth` is `optional`, `required` or `off`; `events`
+  is `{read, imported, rejected, invalid, failed}` with `--events`, and events
+  that could not be stored fail the start with `store_error`. `admin_pubkeys`
+  may be empty. Everything `--log` writes goes to stderr.
+- **Relay probe** (`amy relay probe URL…`): the census numbers plus `relays[]`
+  of `{relay, reachable, rtt_open_ms, error}`. With `--checks`: `{relay,
+  reachable, rtt_open_ms, rtt_read_ms, rtt_write_ms, write_accepted, error,
+  event}` per relay, a key left out when it was not measured; `unreachable` is
+  the error of a relay that is down.
 
 ---
 
@@ -474,7 +637,8 @@ ctx.keyPackageRelaysOf(pubKey)   // latest kind:10051 (MIP-00 KP relays)
 ctx.cachedRelayListsOf(pubKey)   // RecipientRelayFetcher.Lists from cache
 ```
 
-**Two backends, one interface.** `StoreFactory.kt` picks the backend from
+**Two backends, one interface** (and `AMY_STORE=memory`, the SQLite one with
+no file). `StoreFactory.kt` picks the backend from
 the `AMY_STORE` environment variable; both implement quartz's
 `IEventStore`, so every command works unchanged either way:
 
@@ -493,6 +657,11 @@ the `AMY_STORE` environment variable; both implement quartz's
   deliberate "I never saw this"; dangling indexes are skipped at query
   time and cleaned up with `amy store scrub` / `amy store compact`
   (on sqlite those verbs are a no-op / `VACUUM` respectively).
+
+Where sqlite-bundled has no build (`NativeLibrary.SQLITE.isBundled`: macOS on Intel, Windows arm64), an
+unset `AMY_STORE` means `fs`, unless an `events.db` is already there: then amy stops with
+`unsupported_platform` rather than show an empty store. A library that has a build and fails to load is
+always an error, never a reason to switch.
 
 Both backends implement the full feature set — NIP-01 replaceable /
 addressable uniqueness, NIP-09 deletion tombstones, NIP-40 expiration,
@@ -540,6 +709,7 @@ events.
 ├── shared/
 │   ├── events.db                        # SQLite event store — the DEFAULT backend
 │   ├── dns-cache.bin                    # NIP-05 DNS lookup cache
+│   ├── relay-list-checks.json           # until when each stored kind:10002 is used unasked
 │   └── events-store/                    # FsEventStore — only when AMY_STORE=fs
 │       ├── events/<aa>/<bb>/…           # canonical kind:0 / 3 / 10002 / 10050 / 10051 / 1 / 5 / 1059 / …
 │       ├── replaceable/<k>/…            # one slot per (kind, pubkey) for kind:0/3/10000-19999
@@ -604,7 +774,7 @@ broadcasts those events to upstream relays. There is no `relays.json`.
   you need something from there, move it to `commons/` first.
 - Never introduce a blocking prompt (`readLine()`, interactive
   password input). Take it as a flag. The only sanctioned exceptions
-  are the two opt-in TTY paths listed under the public contract
-  (ncryptsec passphrase fallback, `bunker --interactive`).
+  are the TTY paths listed under the public contract, all through
+  `TerminalPrompt`.
 - Keep each command file small. Past ~200 lines, split — the Marmot
   `group` verbs are already a cautionary tale.

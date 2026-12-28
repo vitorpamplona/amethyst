@@ -41,14 +41,14 @@ object WorkoutCommand {
         """
         |Workouts (kind:1301):
         |  workout log --exercise TYPE --duration SECS publish a workout record
-        |        [NOTES] [--title T] [--start UNIX]      --start: when it began, for one done earlier
+        |        [NOTES] [--title T] [--start WHEN]      --start: when it began, for one done earlier
         |        [--distance N] [--unit km|mi]           TYPE: ${ExerciseType.entries.take(7).joinToString("|") { it.code }}|
         |        [--calories K] [--avg-hr BPM]                 ${ExerciseType.entries.drop(7).joinToString("|") { it.code }}
         |        [--max-hr BPM] [--steps N]
         |        [--elevation METERS] [--source NAME]
         |        [--relay URL]
-        |  workout list [USER] [--since UNIX]          a user's workouts (default: yours)
-        |        [--until UNIX] [--limit N]
+        |  workout list [USER] [--since WHEN]          a user's workouts (default: yours)
+        |        [--until WHEN] [--limit N]
         |  workout stats [USER]                        totals, streak and bests of the last ${WorkoutStats.WINDOW_DAYS} days
         """.trimMargin()
 
@@ -83,7 +83,7 @@ object WorkoutCommand {
                 "mi" -> DistanceTag.MILES
                 else -> return Output.error("bad_args", "--unit is km or mi")
             }
-        val start = args.wholeNumber("start", 1) ?: 0
+        val start = args.timeFlag("start") ?: 0
         require(start <= TimeUtils.now()) { "--start is in the future" }
         val workout =
             WorkoutTemplates.Workout(
@@ -103,7 +103,6 @@ object WorkoutCommand {
             )
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val template = WorkoutTemplates.record(workout) ?: return Output.error("bad_args", "--duration must be positive")
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -117,8 +116,8 @@ object WorkoutCommand {
     ): Int {
         val args = Args(rest)
         // A record is published after its workout: `since` can be asked of the relays, `until` can't.
-        val since = args.wholeNumber("since")
-        val until = args.wholeNumber("until")
+        val since = args.sinceFlag()
+        val until = args.untilFlag()
         return AuthoredEvents.list(
             dataDir,
             args,
@@ -145,7 +144,6 @@ object WorkoutCommand {
         val user = args.positionalOrNull(0)
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return AuthoredEvents.reader(dataDir, user).use { ctx ->
             ctx.prepare()
             val pubkey = user?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex

@@ -49,29 +49,13 @@ object DmReadCommands {
 
     /** `--type T[,T]`: the row types to keep; none keeps all. */
     private fun types(args: Args): Set<String> {
-        val asked =
-            args
-                .flag("type")
-                ?.split(',')
-                ?.map { it.trim().lowercase() }
-                ?.toSet()
-                .orEmpty()
+        val asked = args.listFlag("type").map { it.lowercase() }.toSet()
         val unknown = asked - TYPES
         require(unknown.isEmpty()) { "unknown --type '${unknown.first()}' (${TYPES.joinToString(",")})" }
         return asked
     }
 
-    /** Unix seconds, or a span back from now: `90m`, `12h`, `7d`. */
-    internal fun pastTime(
-        raw: String,
-        flag: String,
-    ): Long {
-        raw.trim().toLongOrNull()?.let { return it }
-        val now = TimeUtils.now()
-        return now - (NotePostFlags.parseWhen(raw, flag) - now)
-    }
-
-    /** `--peer` wins over the positional USER; neither goes with `--room`. */
+    /** `--peer` or the positional USER (both is one word too many); neither goes with `--room`. */
     private fun peer(
         args: Args,
         room: String?,
@@ -88,16 +72,15 @@ object DmReadCommands {
         val args = Args(rest, booleanFlags = DmCommands.BOOLEAN_FLAGS)
         val roomInput = args.flag("room")
         val peerInput = peer(args, roomInput)
-        val since = args.flag("since")?.let { pastTime(it, "--since") }
-        val until = args.flag("until")?.let { pastTime(it, "--until") }
+        val since = args.sinceFlag()
+        val until = args.untilFlag()
         val search = args.flag("search")
         val types = types(args)
-        val limit = args.intFlag("limit", 50)
+        val limit = args.intFlag("limit", 50, min = 1)
         val timeoutMs = args.timeoutMs(8)
         val withNip04 = args.bool("nip04") || "nip04" in types
         args.rejectUnknown()
         args.rejectExtraPositionals(1)
-        if (limit < 1) return Output.error("bad_args", "--limit must be > 0")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -130,10 +113,9 @@ object DmReadCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val timeoutSecs = args.longFlag("timeout", 8)
-        args.rejectUnknown()
-        args.rejectExtraPositionals(1)
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
         val id = args.positional(0, "event_id")
+        args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -165,16 +147,14 @@ object DmReadCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest, booleanFlags = DmCommands.BOOLEAN_FLAGS)
-        // `--peer` wins over the optional positional USER when both are given.
         val peerInput = args.flag("peer") ?: args.positionalOrNull(0)
         val fromInput = args.flag("from")
         val match = args.flag("match")
         val types = types(args)
         val withNip04 = args.bool("nip04") || "nip04" in types
         val asksNew = args.bool("new")
-        val timeoutSecs = args.longFlag("timeout", 30)
+        val timeoutSecs = args.longFlag("timeout", 30, min = 0)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         if (peerInput == null && fromInput == null && match == null && types.isEmpty() && !asksNew) {
             return Output.error("bad_args", "dm await [USER] [--match TEXT] [--from USER] [--type T] [--new]: say what to wait for")
         }
@@ -334,10 +314,9 @@ object DmReadCommands {
     ): Int {
         val args = Args(rest)
         val out = File(args.requireFlag("out"))
-        val timeoutSecs = args.longFlag("timeout", 8)
-        args.rejectUnknown()
-        args.rejectExtraPositionals(1)
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
         val id = args.positional(0, "event_id")
+        args.rejectUnknown()
         if (out.isDirectory) return Output.error("bad_args", "--out is a directory; name the file to write")
 
         Context.open(dataDir).use { ctx ->

@@ -67,11 +67,9 @@ object DmRoomCommands {
         val known = knownFlag(args)
         val unread = args.bool("unread")
         val withNip04 = args.bool("nip04")
-        val limit = args.intFlag("limit", 50)
+        val limit = args.intFlag("limit", 50, min = 1)
         val timeoutMs = args.timeoutMs(8)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
-        if (limit < 1) return Output.error("bad_args", "--limit must be > 0")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -126,8 +124,6 @@ object DmRoomCommands {
     ): Int {
         val args = Args(rest)
         val timeoutMs = args.timeoutMs(8)
-        args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         val roomInput = args.positional(0, "recipient")
         val pinned =
             when (val state = args.positionalOrNull(1)?.lowercase()) {
@@ -135,6 +131,7 @@ object DmRoomCommands {
                 "off" -> false
                 else -> return Output.error("bad_args", "dm pin R[,R…] [on|off], not '$state'")
             }
+        args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -154,9 +151,8 @@ object DmRoomCommands {
         val all = args.bool("all")
         val withNip04 = args.bool("nip04")
         val timeoutMs = args.timeoutMs(8)
-        args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val roomInput = args.positionalOrNull(0)
+        args.rejectUnknown()
         if (listOf(roomInput != null, all, known != null).count { it } != 1) {
             return Output.error("bad_args", "dm mark-read R[,R…]|--all|--known|--requests: give exactly one")
         }

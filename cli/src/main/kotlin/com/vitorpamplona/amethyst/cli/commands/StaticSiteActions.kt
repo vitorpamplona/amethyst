@@ -45,12 +45,10 @@ internal object StaticSiteActions {
         val args = Args(rest)
         val global = args.bool("global")
         val follows = args.bool("follows")
-        val limit = args.intFlag("limit", 50)
+        val limit = args.intFlag("limit", 50, min = 1)
         val options = StaticSiteManifests.Options(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         require(!(global && follows)) { "--follows and --global exclude each other" }
-        require(limit > 0) { "--limit must be at least 1" }
 
         val open = if (global) Context.openOrAnonymous(dataDir) else Context.open(dataDir)
         open.use { ctx ->
@@ -105,20 +103,17 @@ internal object StaticSiteActions {
         serversOf: (Event) -> List<String>,
     ): Int {
         val args = Args(rest)
-        val alias = args.flag("identifier")
-        val identifier = args.flag("d") ?: alias
+        val identifier = args.flagOf("d", "identifier")
         val deleteBlobs = args.bool("delete-blobs")
         val confirmed = args.bool("yes")
         val options = StaticSiteManifests.Options(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         require(confirmed) { "$name unpublish takes ${identifier?.let { "'$it'" } ?: "your root manifest"} down; pass --yes to confirm" }
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val target = StaticSiteManifests.Target(ctx.identity.pubKeyHex, identifier, null, emptySet())
             val event =
-                StaticSiteManifests.find(ctx, target, kinds, options)
+                StaticSiteManifests.find(ctx, SiteRef(ctx.identity.pubKeyHex, identifier), kinds, options)?.event
                     ?: return Output.error("not_found", "you have no such manifest on the relays asked", mapOf("d" to identifier))
             val fields = mapOf("d" to identifier, "title" to title(event))
             if (!deleteBlobs) return DeleteCommand.deleteOwn(ctx, event, options.relays, fields)
@@ -132,7 +127,7 @@ internal object StaticSiteActions {
                 )
             }
             val (kept, gone) = filesOf(event).distinct().partition { it in used.hashes }
-            val servers = StaticSiteManifests.servers(ctx, event.pubKey, serversOf(event), options)
+            val servers = StaticSiteManifests.ownServers(ctx, serversOf(event), options)
             return DeleteCommand.deleteOwn(ctx, event, options.relays, fields, after = { deleteFiles(ctx, gone, kept, servers) })
         }
     }
@@ -162,17 +157,14 @@ internal object StaticSiteActions {
         build: (Event) -> EventTemplate<out Event>?,
     ): Int {
         val args = Args(rest)
-        val alias = args.flag("identifier")
-        val identifier = args.flag("d") ?: alias
+        val identifier = args.flagOf("d", "identifier")
         val options = StaticSiteManifests.Options(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val target = StaticSiteManifests.Target(ctx.identity.pubKeyHex, identifier, null, emptySet())
             val event =
-                StaticSiteManifests.find(ctx, target, kinds, options)
+                StaticSiteManifests.find(ctx, SiteRef(ctx.identity.pubKeyHex, identifier), kinds, options)?.event
                     ?: return Output.error("not_found", "you have no such manifest on the relays asked", mapOf("d" to identifier))
             val template = build(event) ?: return Output.error("invalid_manifest", "that manifest is not valid, so it cannot be pinned")
             return ActionSupport.sendToOutbox(ctx, template, options.relays) { mapOf("snapshot_of" to event.id, "d" to identifier, "title" to title(event)) }

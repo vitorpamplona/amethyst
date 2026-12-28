@@ -40,6 +40,10 @@ class NoteVerbsTest {
             arrayOf("notes", "thread"),
             arrayOf("notes", "reply", id),
             arrayOf("notes", "reply", id, "  "),
+            arrayOf("notes", "reply", id, "text", "--as", "bogus"),
+            arrayOf("notes", "reply", id, "text", "--edit"),
+            arrayOf("notes", "post", "two", "words"),
+            arrayOf("notes", "post", "text", "--tag", "novalue"),
             arrayOf("notes", "react"),
             arrayOf("notes", "repost"),
             arrayOf("notes", "quote"),
@@ -49,7 +53,7 @@ class NoteVerbsTest {
             arrayOf("notifications", "--type", "likes"),
             arrayOf("notes", "feed", "--following", "--hashtag", "nostr"),
             arrayOf("notes", "feed", "--global", "--geohash", "u4pru"),
-            arrayOf("notes", "feed", "--since", "yesterday"),
+            arrayOf("notes", "feed", "--since", "soon"),
             arrayOf("notes", "feed", "--type", "songs"),
             arrayOf("notes", "feed", "extra"),
             arrayOf("notes", "show", id, "extra"),
@@ -113,7 +117,7 @@ class NoteVerbsTest {
         val r = amy("notes", "--help")
         assertEquals(0, r.exit)
         for (verb in listOf("show", "thread", "reply", "quote", "react", "repost", "delete", "fork", "comment", "message", "scheduled", "interactions")) {
-            assertTrue(r.stderr.contains("notes $verb"), "help should mention notes $verb")
+            assertTrue(r.stdout.contains("notes $verb"), "help should mention notes $verb")
         }
     }
 }

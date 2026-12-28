@@ -25,12 +25,9 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.gitRepo.dal.repositoryCoordinateSet
-import com.vitorpamplona.amethyst.commons.nip34Git.create.NewGitRepository
-import com.vitorpamplona.amethyst.commons.nip34Git.repository.GitPublicUrls
 import com.vitorpamplona.amethyst.commons.nip34Git.repository.repositoryRelays
 import com.vitorpamplona.amethyst.commons.nip34Git.settings.GitRepositorySettings
 import com.vitorpamplona.amethyst.commons.nip34Git.state.GitRepositoryRefs
-import com.vitorpamplona.amethyst.commons.nip34Git.state.GitSignedState
 import com.vitorpamplona.amethyst.commons.nip34Git.status.GitStatuses
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
@@ -46,84 +43,12 @@ import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
 import com.vitorpamplona.quartz.nip34Git.state.tags.RefTag
 
 /**
- * `amy git announce|update|list|show` — a repository's announcement (kind 30617): publishing a new
- * one, editing your own in place, and reading one with the people who maintain it.
+ * `amy git update|list|show` — a repository's announcement (kind 30617): editing your own in place,
+ * and reading one with the people who maintain it. Publishing one is [GitAnnouncer]'s.
  */
 object GitRepositoryCommands {
-    private const val READ_IDLE_MS = 5_000L
-
     /** How many of a repository's items `show --counts` reads of each kind. */
     private const val MAX_COUNTED = 5_000
-
-    suspend fun announce(
-        dataDir: DataDir,
-        rest: Array<String>,
-    ): Int {
-        val args = Args(rest)
-        val name = args.flag("name") ?: return Output.error("bad_args", "git announce requires --name")
-        val private = args.bool("private")
-        // `--identifier` is the spelled-out alias of `--d` (the d-tag) — read
-        // eagerly so passing both spellings doesn't trip rejectUnknown().
-        val identifierAlias = args.flag("identifier")
-        val identifier = args.flag("d") ?: identifierAlias ?: name
-        val description = args.flag("description").orEmpty()
-        val grasps = GitSupport.csv(args, "grasp")
-        val clones = GitSupport.csv(args, "clone")
-        val webs = GitSupport.csv(args, "web")
-        val relays = GitSupport.csv(args, "relay")
-        val earliestCommit = args.flag("earliest-commit").orEmpty()
-        val hashtags = GitSupport.csv(args, "hashtag")
-        val maintainers = GitSupport.csv(args, "maintainer")
-        val personalFork = args.bool("personal-fork")
-        args.rejectUnknown()
-        args.rejectExtraPositionals(0)
-        requireGrasps(grasps)
-        requirePublicUrls(clones + webs)
-
-        Context.open(dataDir).use { ctx ->
-            ctx.prepare()
-            // The same announcement the app's "New repository" screen writes ([NewGitRepository]).
-            val template =
-                NewGitRepository.build(
-                    NewGitRepository.Draft(
-                        name = name,
-                        identifier = identifier,
-                        description = description,
-                        graspServers = grasps,
-                        cloneUrls = clones,
-                        webUrls = webs,
-                        relays = relays,
-                        earliestUniqueCommit = earliestCommit,
-                        hashtags = hashtags,
-                        maintainers = maintainers.map { ctx.requireUserHex(it) },
-                        personalFork = personalFork,
-                        isPrivate = private,
-                    ),
-                    ctx.identity.pubKeyHex,
-                )
-            val targets = GitSupport.announcementTargets(ctx, template.tags, args)
-            val signed = ctx.signer.sign(template)
-            val ack = ctx.publish(signed, targets)
-            RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-            Output.emit(
-                mapOf(
-                    "event_id" to signed.id,
-                    "address" to Address.assemble(signed.kind, signed.pubKey, identifier),
-                    "private" to private,
-                ) + RawEventSupport.ackFields(ack),
-            )
-            return 0
-        }
-    }
-
-    /** A GRASP server that isn't one would be dropped from the announcement without a word. */
-    internal fun requireGrasps(grasps: List<String>) = grasps.forEach { require(NewGitRepository.isValidGraspServer(it)) { "not a GRASP server: $it" } }
-
-    /** Refuses a URL with a login in it: the announcement would give it to everyone. */
-    internal fun requirePublicUrls(urls: List<String>) =
-        urls.firstOrNull(GitPublicUrls::hasCredentials)?.let {
-            throw IllegalArgumentException("a URL to publish carries a user name or password: pass it as ${GitPublicUrls.withoutCredentials(it)}")
-        }
 
     /**
      * `amy git update REPO …` — your announcement with the given fields replaced and everything else
@@ -134,21 +59,21 @@ object GitRepositoryCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val input = args.positional(0, "repository")
+        val named = GitStateCommands.named(args)
         val name = args.flag("name")
         val description = args.flag("description")
-        val clones = listFlag(args, "clone")
-        val webs = listFlag(args, "web")
-        val relays = listFlag(args, "relays")
-        val maintainers = listFlag(args, "maintainer")
-        val addMaintainers = GitSupport.csv(args, "add-maintainer")
-        val removeMaintainers = GitSupport.csv(args, "remove-maintainer")
-        val hashtags = listFlag(args, "hashtag")
+        val clones = args.listFlagOrNull("clone")
+        val webs = args.listFlagOrNull("web")
+        val relays = args.listFlagOrNull("relays")
+        val maintainers = args.listFlagOrNull("maintainer")
+        val addMaintainers = args.listFlag("add-maintainer")
+        val removeMaintainers = args.listFlag("remove-maintainer")
+        val hashtags = args.listFlagOrNull("hashtag")
         val defaultBranch = args.flag("default-branch")
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(1)
-        require(name == null || name.isNotBlank()) { "--name can't be empty" }
-        requirePublicUrls(clones.orEmpty() + webs.orEmpty())
+        val allowStale = args.bool("allow-stale")
+        RawEventSupport.rejectUnknown(args)
+        if (name != null && name.isBlank()) return Output.error("bad_args", "--name can't be empty")
+        GitAnnouncer.requirePublicUrls(clones.orEmpty() + webs.orEmpty())
         val editsMaintainers = maintainers != null || addMaintainers.isNotEmpty() || removeMaintainers.isNotEmpty()
         val editsAnnouncement = editsMaintainers || listOf(name, description, clones, webs, relays, hashtags).any { it != null }
         if (!editsAnnouncement && defaultBranch == null) {
@@ -159,20 +84,21 @@ object GitRepositoryCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val me = ctx.identity.pubKeyHex
-            val ref = GitSupport.repositoryRef(input)
-            val address = ref?.address ?: Address(GitRepositoryEvent.KIND, me, input)
+            val locator = named.resolve(ctx)
+            val address = locator.address
             if (address.pubKeyHex != me) return Output.error("forbidden", "${address.toValue()} is announced by someone else; you can only edit your own announcement")
             val filter = Filter(kinds = listOf(GitRepositoryEvent.KIND), tags = mapOf("d" to listOf(address.dTag)))
             val stored = ctx.store.query<GitRepositoryEvent>(filter.copy(authors = listOf(me))).maxByOrNull { it.createdAt }
             val previous =
-                ActionSupport.newestOwn(ctx, args, filter, stored?.repositoryRelays().orEmpty() + ref?.relays.orEmpty()) as? GitRepositoryEvent
-                    ?: return Output.error("not_found", "you have announced no repository $input")
+                ActionSupport.newestOwn(ctx, args, filter, stored?.repositoryRelays().orEmpty() + locator.hints) as? GitRepositoryEvent
+                    ?: return Output.error("not_found", "you have announced no repository ${address.dTag}")
 
             // The state is read before anything is sent: a branch it doesn't have fails the whole command.
             val stateTemplate =
                 defaultBranch?.let { branch ->
-                    val repo = GitStateCommands.requireStates(GitSupport.loadRepository(ctx, address, args, READ_IDLE_MS, hints = previous.repositoryRelays()))
-                    val state = GitSignedState.latest(repo.states) ?: return Output.error("not_found", "${address.toValue()} has no signed state to point HEAD in")
+                    val repo = GitSupport.load(ctx, RepoLocator(address, locator.hints + previous.repositoryRelays()), args, withStates = true, stateIdleMs = GitSupport.CURRENT_STATE_IDLE_MS)
+                    GitSupport.requireCurrent(repo.state, allowStale)
+                    val state = repo.state.signed ?: return Output.error("not_found", "${address.toValue()} has no signed state to point HEAD in")
                     if (state.commitFor(branch) == null) return Output.error("not_found", "the signed state has no branch $branch")
                     if (state.headBranch == branch) null else GitRepositoryRefs.edit(state.event, address.dTag, emptyMap(), branch)
                 }
@@ -223,34 +149,25 @@ object GitRepositoryCommands {
         }
     }
 
-    /** `--flag a,b` as a list, `--flag ""` as an empty one that clears the field, and null when the flag is absent. */
-    private fun listFlag(
-        args: Args,
-        key: String,
-    ): List<String>? {
-        val raw = args.flag(key)
-        require(raw != null || key !in args.booleans) { "--$key needs a value (\"\" clears it)" }
-        return raw?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }
-    }
-
     suspend fun list(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(1)
+        val user = args.positionalOrNull(0)
+        RawEventSupport.rejectUnknown(args)
         // Read-only: runs anonymously when there is no account (defaults to
         // the anonymous key, so pass a USER to list someone's repos).
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val author = args.positionalOrNull(0)?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
-            val relays = RawEventSupport.queryTargets(ctx, args)
+            val author = user?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
+            val relays = GitSupport.relaysToAsk(ctx, args, author = author)
             val received = ctx.drain(relays.associateWith { listOf(Filter(kinds = listOf(GitRepositoryEvent.KIND), authors = listOf(author))) })
             val repos =
                 received
                     .map { it.second }
                     .filterIsInstance<GitRepositoryEvent>()
+                    // Relays may hold different versions: the newest is the repository.
                     .sortedByDescending { it.createdAt }
                     .distinctBy { it.dTag() }
                     .map { repoSummary(it) + mapOf("event_id" to it.id) }
@@ -264,25 +181,24 @@ object GitRepositoryCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = GitSupport.requireRepository(args)
+        val repoArg = GitRepoArg.of(args)
         val counts = args.bool("counts")
-        // `--relay` is read later inside fetchRepo's queryTargets.
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(1)
+        // `--relay` is read later, when the repository is looked up.
+        RawEventSupport.rejectUnknown(args)
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val loaded = GitSupport.loadRepository(ctx, ref.address, args, READ_IDLE_MS, hints = ref.relays)
-            val repo = loaded?.lead ?: return Output.error("not_found", "no repository announcement found for ${args.positional(0, "repository")}")
-            val state = GitSignedState.latest(loaded.states)
+            val loaded = GitSupport.load(ctx, repoArg.resolve(ctx), args, withStates = true)
+            val repo = loaded.requireLead(repoArg.text)
+            val state = loaded.state.signed
             Output.emit(
                 repoSummary(repo) +
                     mapOf("event_id" to repo.id, "content" to repo.content) +
-                    membershipFields(loaded.membership) +
+                    loaded.membership?.let(::membershipFields).orEmpty() +
                     mapOf(
                         "head" to state?.headBranch,
                         "state" to state?.event?.let { stateFields(it) },
-                    ) + if (counts) openCounts(ctx, ref.address, loaded) else emptyMap(),
+                    ) + (if (counts) openCounts(ctx, loaded) else emptyMap()) + loaded.staleField,
             )
             return 0
         }
@@ -290,10 +206,9 @@ object GitRepositoryCommands {
 
     private suspend fun openCounts(
         ctx: Context,
-        address: Address,
         repo: GitSupport.LoadedRepository,
     ): Map<String, Any?> {
-        val coordinates = repositoryCoordinateSet(address, repo.authority)
+        val coordinates = repositoryCoordinateSet(repo.address, repo.authority)
         val kinds = listOf(GitIssueEvent.KIND, GitPatchEvent.KIND, GitPullRequestEvent.KIND)
         val items = kinds.flatMap { GitReadCommands.loadItems(ctx, repo.relays, coordinates, it, MAX_COUNTED) }.filter { it !is GitPatchEvent || GitReadCommands.isListed(it) }
         val related = GitReadCommands.loadRelated(ctx, repo.relays, items.map { it.id })

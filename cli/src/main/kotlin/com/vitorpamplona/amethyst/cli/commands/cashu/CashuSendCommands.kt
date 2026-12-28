@@ -102,8 +102,6 @@ object CashuSendCommands {
         val mint = args.flag("mint")
         val dryRun = args.bool("dry-run")
         args.rejectUnknown()
-        args.rejectRepeated()
-        args.rejectExtraPositionals(1)
         val given = InvoiceInfo.of(invoice) ?: return Output.error("bad_args", "not a readable bolt11 invoice")
         if (given.expiresAt <= TimeUtils.now()) return Output.error("expired", "this invoice expired; ask for a new one", mapOf("expires_at" to given.expiresAt))
         Context.open(dataDir).use { ctx ->
@@ -167,8 +165,6 @@ object CashuSendCommands {
         val mintFlag = args.flag("mint")
         val dryRun = args.bool("dry-run")
         args.rejectUnknown()
-        args.rejectRepeated()
-        args.rejectExtraPositionals(1)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val snap = ctx.cashuSnapshot()
@@ -242,8 +238,6 @@ object CashuSendCommands {
         val mintFlag = args.flag("mint")
         val dryRun = args.bool("dry-run")
         args.rejectUnknown()
-        args.rejectRepeated()
-        args.rejectExtraPositionals(2)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

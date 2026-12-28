@@ -102,7 +102,6 @@ internal object NwcBackupCommands {
     ): Int {
         val args = Args(rest)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val events = fetch(ctx)
@@ -126,7 +125,6 @@ internal object NwcBackupCommands {
         val args = Args(rest)
         val replace = args.bool("replace")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         val store = AmyNwcStore(dataDir)
         val stored = store.list()
         // Never an empty list: the last real backup must stay restorable.
@@ -172,7 +170,6 @@ internal object NwcBackupCommands {
         val args = Args(rest)
         val dryRun = args.bool("dry-run")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val found = NwcBackupActions.open(fetch(ctx), ctx.signer) ?: return Output.error("not_found", "no NWC backup of this account could be found and read")
@@ -205,7 +202,6 @@ internal object NwcBackupCommands {
         val args = Args(rest)
         val yes = args.bool("yes")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         if (!yes) return Output.error("bad_args", "this deletes the backup of your NWC wallets from your relays; pass --yes")
         Context.open(dataDir).use { ctx ->
             ctx.prepare()

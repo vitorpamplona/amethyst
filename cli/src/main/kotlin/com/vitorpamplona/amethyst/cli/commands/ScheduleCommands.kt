@@ -191,7 +191,7 @@ object ScheduleCommands {
             val relays = ctx.ownWriteRelays()
             if (relays.isEmpty()) return Output.error("no_relays", "no NIP-65 write relays (none found on this machine or the bootstrap relays); add one with `amy relay outbox add URL`")
             val listing = ScheduledTaskRelays.readAll(ctx.client, ctx.signer, relays, onRead = { event, _ -> ctx.verifyAndStore(event) })
-            if (!listing.quorum) System.err.println("[amy] warning: not more than half of your write relays answered; the list may be stale")
+            if (!listing.quorum) Output.warn("not more than half of your write relays answered; the list may be stale")
             val now = TimeUtils.now()
             Output.emit(mapOf("tasks" to listing.entries.map { row(it.dTag, it.event, it.task, now) }, "count" to listing.entries.size, "quorum" to listing.quorum))
             return 0
@@ -219,7 +219,7 @@ object ScheduleCommands {
         rest: Array<String>,
     ): Int {
         // `--paused` takes no value: `set --paused weekly --cron …` edits `weekly`.
-        val args = Args(rest, booleanFlags = setOf("paused"))
+        val args = Args(rest)
         val dTag = args.positionalOrNull(0) ?: ObserverSchedule.D_TAG
         val cronText = args.requireFlag("cron")
         val zone = args.flag("tz")
@@ -281,20 +281,15 @@ object ScheduleCommands {
         val verb = rest.firstOrNull()
         val usage = "schedule param set|add NAME VALUE… [--task D] | schedule param remove NAME [--task D]"
         if (verb == "--help" || verb == "-h") {
-            System.err.println(usage)
-            return 0
+            return Output.help(usage)
         }
         if (verb !in setOf("set", "add", "remove")) return Output.error("bad_args", usage)
         val args = Args(rest.drop(1).toTypedArray(), valueFlags = setOf("task"))
         val dTag = args.flag("task") ?: ObserverSchedule.D_TAG
-        args.rejectUnknown()
         val name = args.positional(0, "name")
-        val values = args.positional.drop(1)
-        if (verb == "remove") {
-            args.rejectExtraPositionals(1)
-        } else if (values.isEmpty()) {
-            return Output.error("bad_args", usage)
-        }
+        val values = if (verb == "remove") emptyList() else args.positional.drop(1)
+        args.rejectUnknown()
+        if (verb != "remove" && values.isEmpty()) return Output.error("bad_args", usage)
         return withTask(dataDir, dTag, write = true) { editor, relays, sent ->
             val now = TimeUtils.now()
             var missing = false

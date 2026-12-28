@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Context
+import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.marmot.MarmotEmojiMediaService
 import com.vitorpamplona.amethyst.commons.model.MarmotCustomEmojiAttacher
 import com.vitorpamplona.amethyst.commons.model.PinnedRumor
@@ -115,7 +116,7 @@ object MarmotSendSupport {
         val ack = ctx.publish(outbound.signedEvent, targets)
         // As the manager's own text builder: our message is in the stored log whatever the relays said.
         if (keepUnsent || ack.values.any { it.accepted }) ctx.marmot.persistDecryptedMessage(gid, pinned.rumor.toJson(), outbound.epoch)
-        if (emojiNotAttached) System.err.println("[amy] warning: a custom emoji could not be attached and goes as text")
+        if (emojiNotAttached) Output.warn("a custom emoji could not be attached and goes as text")
         return Sent(pinned.rumor, outbound, ack, emojiNotAttached)
     }
 

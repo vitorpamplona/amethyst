@@ -102,10 +102,9 @@ internal object CordnGroupCommands {
         val icon = args.flag("icon") ?: ""
         val imageUrl = args.flag("image") ?: ""
         val gid = args.flag("gid") ?: CordnGroupManager.newGid()
-        val adminsRaw = CordnMessageCommands.commaList(args.flag("admin"))
-        val invitees = CordnMessageCommands.commaList(args.flag("invite"))
+        val adminsRaw = args.listFlag("admin")
+        val invitees = args.listFlag("invite")
         args.rejectUnknown("coordinator", "relay")
-        args.rejectExtraPositionals(0)
 
         return CordnRun.withSession(dataDir, args) { ctx, scope ->
             // Before the group exists, so a name that does not resolve leaves nothing behind.
@@ -230,10 +229,9 @@ internal object CordnGroupCommands {
         val about = args.flag("about")
         val icon = args.flag("icon")
         val image = args.flag("image")
-        val addRaw = CordnMessageCommands.commaList(args.flag("add-admin"))
-        val removeRaw = CordnMessageCommands.commaList(args.flag("remove-admin"))
+        val addRaw = args.listFlag("add-admin")
+        val removeRaw = args.listFlag("remove-admin")
         args.rejectUnknown("coordinator", "relay", "gid")
-        args.rejectExtraPositionals(0)
         if (listOfNotNull(name, about, icon, image).isEmpty() && addRaw.isEmpty() && removeRaw.isEmpty()) {
             return Output.error("bad_args", "cordn group edit needs one of --name/--about/--icon/--image/--add-admin/--remove-admin")
         }
@@ -303,7 +301,6 @@ internal object CordnGroupCommands {
         val target = args.requireFlag("pubkey")
         val yes = args.bool("yes")
         args.rejectUnknown("coordinator", "relay", "gid")
-        args.rejectExtraPositionals(0)
         if (!yes) return Output.error("confirm", "removing someone needs a new invitation to undo; re-run with --yes")
 
         return CordnRun.withSession(dataDir, args) { ctx, scope ->
@@ -337,7 +334,6 @@ internal object CordnGroupCommands {
     ): Int {
         val args = Args(tail)
         args.rejectUnknown("coordinator", "relay", "gid")
-        args.rejectExtraPositionals(0)
 
         return CordnRun.withSession(dataDir, args) { _, scope ->
             val gid = CordnRun.gid(args, scope)
@@ -424,10 +420,9 @@ internal object CordnGroupCommands {
         tail: Array<String>,
     ): Int {
         val args = Args(tail)
-        val targets = CordnMessageCommands.commaList(args.flag("pubkey"))
+        val targets = args.listFlag("pubkey")
         val keyPackageRef = args.flag("kp-ref")
         args.rejectUnknown("coordinator", "relay", "gid")
-        args.rejectExtraPositionals(0)
         if (targets.isEmpty()) return Output.error("bad_args", "cordn invite needs --pubkey")
         if (keyPackageRef != null && targets.size > 1) return Output.error("bad_args", "--kp-ref names one person's KeyPackage; invite them on their own")
 
@@ -489,7 +484,6 @@ internal object CordnGroupCommands {
         val ref = args.flag("ref")
         val keyPackageRef = args.flag("kp-ref")
         args.rejectUnknown("coordinator", "relay")
-        args.rejectExtraPositionals(0)
         if ((gid == null) == (ref == null)) return Output.error("bad_args", "cordn request needs one of --gid and --ref cordn1…")
         val decoded =
             try {
@@ -583,7 +577,6 @@ internal object CordnGroupCommands {
         val args = Args(tail)
         val whoRaw = args.flag("pubkey")
         args.rejectUnknown("coordinator", "relay", "gid", "all")
-        args.rejectExtraPositionals(0)
 
         return CordnRun.withSession(dataDir, args) { ctx, scope ->
             val who = whoRaw?.let { ctx.requireUserHex(it) }
@@ -596,7 +589,7 @@ internal object CordnGroupCommands {
                 Output.emit(mapOf("answered" to emptyList<String>(), "pending" to pending.size))
                 return@withSession 1
             }
-            if (who == null && "all" !in args.booleans && chosen.size > 1) {
+            if (who == null && !args.bool("all") && chosen.size > 1) {
                 return@withSession Output.error(
                     "bad_args",
                     "${chosen.size} requests pending; name one with --pubkey or pass --all",
@@ -676,9 +669,8 @@ internal object CordnGroupCommands {
     ): Int {
         val args = Args(tail)
         val gid = args.flag("gid")
-        val all = "all" in args.booleans
+        val all = args.bool("all")
         args.rejectUnknown("coordinator", "relay", "all")
-        args.rejectExtraPositionals(0)
         if (gid != null && all) return Output.error("bad_args", "--gid and --all are different answers; pass one")
 
         return CordnRun.withSession(dataDir, args) { _, scope ->

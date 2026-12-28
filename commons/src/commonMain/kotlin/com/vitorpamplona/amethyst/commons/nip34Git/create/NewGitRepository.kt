@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.nip34Git.create
 import com.vitorpamplona.amethyst.commons.nip34Git.repository.GitPublicUrls
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
@@ -98,11 +99,7 @@ object NewGitRepository {
             cloneUrls = (draft.cloneUrls.map(GitPublicUrls::withoutCredentials) + graspClones).distinct(),
             relays = (graspRelays + extraRelays).distinctBy { RelayUrlNormalizer.normalizeOrNull(it) ?: it },
             maintainers = draft.maintainers.distinct(),
-            hashtags =
-                draft.hashtags
-                    .map { it.trim().removePrefix("#").lowercase() }
-                    .filter { it.isNotEmpty() }
-                    .distinct(),
+            hashtags = topics(draft.hashtags),
             earliestUniqueCommit =
                 draft.earliestUniqueCommit
                     .trim()
@@ -115,10 +112,27 @@ object NewGitRepository {
         }
     }
 
-    private const val PRIVATE = "private"
+    /**
+     * Where [announcement], and the state that goes with it, has to be sent: [wider] (the author's
+     * outbox, or the relays they name) and every relay it lists. A GRASP server takes a push only
+     * once its own relay holds both. A private repository's (GRASP-08) go to its own relays alone.
+     */
+    fun relaysToAnnounceOn(
+        announcement: GitRepositoryEvent,
+        wider: Set<NormalizedRelayUrl>,
+    ): Set<NormalizedRelayUrl> = announcement.relaysNorm().toSet().let { own -> if (announcement.isPrivate()) own else wider + own }
+
+    /** Topics as they are published: lowercase, without a `#`, once each. */
+    internal fun topics(typed: List<String>): List<String> =
+        typed
+            .map { it.trim().removePrefix("#").lowercase() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+
+    internal const val PRIVATE = "private"
 
     /** `wss://host/` → `wss://host`; a URL with a real path keeps it. */
-    private fun withoutRootSlash(url: String): String {
+    internal fun withoutRootSlash(url: String): String {
         val hostStart = url.indexOf("://").let { if (it < 0) 0 else it + 3 }
         return if (url.indexOf('/', hostStart) == url.length - 1) url.dropLast(1) else url
     }

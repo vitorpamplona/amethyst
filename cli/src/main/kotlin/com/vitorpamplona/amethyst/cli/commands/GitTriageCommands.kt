@@ -28,7 +28,6 @@ import com.vitorpamplona.amethyst.commons.actions.DeletionActions
 import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
@@ -55,15 +54,14 @@ object GitTriageCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = GitSupport.requireEventRef(args, 0, "target id")
+        val ref = GitItemRef.of(args, args.positional(0, "target-event-id"))
         val title = args.positional(1, "title").trim()
         if (title.isEmpty()) return Output.error("bad_args", "git rename needs a non-empty title")
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(2)
+        RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val target = GitSupport.fetchEvent(ctx, ref, args) ?: return@use notFound(ref)
-            send(ctx, target, ref, args, GitTemplates.rename(target, null, title), mapOf("title" to title))
+            val target = ref.fetch(ctx, args)
+            GitSupport.send(ctx, GitTemplates.rename(target, null, title), GitSupport.deliveryTargets(ctx, GitSupport.repositoryFor(ctx, target, args, ref.hints), args, ref.hints), mapOf("target" to target.id, "title" to title))
         }
     }
 
@@ -72,21 +70,20 @@ object GitTriageCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = GitSupport.requireEventRef(args, 0, "target id")
+        val ref = GitItemRef.of(args, args.positional(0, "target-event-id"))
         val verdict = parseVerdict(args.positional(1, "verdict")) ?: return Output.error("bad_args", "verdict must be one of ${GitReviewEvent.Verdict.entries.joinToString { it.code }}")
         val summary = args.flag("summary").orEmpty()
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(2)
+        RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val target = GitSupport.fetchEvent(ctx, ref, args) ?: return@use notFound(ref)
-            val home = GitSupport.homeOf(ctx, target, args, ref.relays)
+            val target = ref.fetch(ctx, args)
+            val repo = GitSupport.repositoryFor(ctx, target, args, ref.hints)
             // The inline comments this user left on the item: the review quotes them, as the app's does.
             val repliesFilter = Filter(kinds = listOf(CommentEvent.KIND), authors = listOf(ctx.signer.pubKey), tags = mapOf("E" to listOf(target.id)))
-            ctx.drain(GitSupport.readTargets(ctx, home.lead, args, home.hints).associateWith { listOf(repliesFilter) })
+            ctx.drain((repo?.relays ?: GitSupport.relaysToAsk(ctx, args, ref.hints)).associateWith { listOf(repliesFilter) })
             val mine = GitTemplates.myInlineComments(ctx.store.query<Event>(repliesFilter), ctx.signer.pubKey)
             val template = GitTemplates.review(verdict, summary, ActionSupport.hinted(ctx, target), mine.map { ActionSupport.hinted(ctx, it) })
-            GitSupport.send(ctx, template, GitSupport.deliveryTargets(ctx, home, args), mapOf("target" to target.id, "verdict" to verdict.code, "quoted_comments" to mine.size))
+            GitSupport.send(ctx, template, GitSupport.deliveryTargets(ctx, repo, args, ref.hints), mapOf("target" to target.id, "verdict" to verdict.code, "quoted_comments" to mine.size))
         }
     }
 
@@ -95,18 +92,17 @@ object GitTriageCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = GitSupport.requireEventRef(args, 0, "target id")
-        val commentRef = GitSupport.requireEventRef(args, 1, "comment id")
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(2)
+        val ref = GitItemRef.of(args, args.positional(0, "target-event-id"))
+        val commentRef = GitItemRef.of(args, args.positional(1, "comment-id"))
+        RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val target = GitSupport.fetchEvent(ctx, ref, args) ?: return@use notFound(ref)
-            val home = GitSupport.homeOf(ctx, target, args, ref.relays)
-            val comment = fetchComment(ctx, commentRef, home, args) ?: return@use Output.error("not_found", "no comment (kind 1111) found for ${commentRef.input}")
-            if (target.id !in comment.rootEventIds()) return@use Output.error("bad_args", "${commentRef.input} is not in the thread of ${ref.input}")
+            val target = ref.fetch(ctx, args)
+            val repo = GitSupport.repositoryFor(ctx, target, args, ref.hints)
+            val comment = commentRef.fetchComment(ctx, args, target)
+            if (target.id !in comment.rootEventIds()) return@use Output.error("bad_args", "${commentRef.text} is not in the thread of ${ref.text}")
             val template = GitTemplates.resolveThread(ActionSupport.hinted(ctx, target), ActionSupport.hinted(ctx, comment))
-            GitSupport.send(ctx, template, GitSupport.deliveryTargets(ctx, home, args), mapOf("target" to target.id, "thread" to comment.id))
+            GitSupport.send(ctx, template, GitSupport.deliveryTargets(ctx, repo, args, ref.hints), mapOf("target" to target.id, "thread" to comment.id))
         }
     }
 
@@ -116,25 +112,24 @@ object GitTriageCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = GitSupport.requireEventRef(args, 0, "comment id")
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(1)
+        val ref = GitItemRef.of(args, args.positional(0, "comment-id"))
+        RawEventSupport.rejectUnknown(args)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val comment = GitSupport.fetchEvent(ctx, ref, args) as? CommentEvent ?: return@use Output.error("not_found", "no comment (kind 1111) found for ${ref.input}")
-            val home = GitSupport.homeOf(ctx, comment, args, ref.relays)
+            val comment = ref.fetch(ctx, args) as? CommentEvent ?: return@use Output.error("not_found", "no comment (kind 1111) found for ${ref.text}")
+            val repo = GitSupport.repositoryFor(ctx, comment, args, ref.hints)
             val filter = Filter(kinds = listOf(CommentEvent.KIND), tags = mapOf("e" to listOf(comment.id)))
-            ctx.drain(GitSupport.readTargets(ctx, home.lead, args, home.hints).associateWith { listOf(filter) })
+            ctx.drain((repo?.relays ?: GitSupport.relaysToAsk(ctx, args, ref.hints)).associateWith { listOf(filter) })
             val (mine, others) =
                 ctx.store
                     .query<CommentEvent>(filter)
                     .filter { it.isGitThreadResolution() }
                     .partition { it.pubKey == ctx.signer.pubKey }
             if (mine.isEmpty()) {
-                val why = if (others.isEmpty()) "nobody has resolved ${ref.input}" else "${ref.input} was resolved by someone else; only they can take it back"
+                val why = if (others.isEmpty()) "nobody has resolved ${ref.text}" else "${ref.text} was resolved by someone else; only they can take it back"
                 return@use Output.error("not_found", why)
             }
-            val targets = GitSupport.deletionTargets(ctx, home, args)
+            val targets = GitSupport.deletionTargets(ctx, repo, args, ref.hints)
             val deletion = DeletionActions.delete(mine, ctx.signer).first()
             val ack = ctx.publish(deletion, targets)
             RawEventSupport.publishGuard(ack, deletion.id)?.let { return@use it }
@@ -156,21 +151,21 @@ object GitTriageCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = GitSupport.requireEventRef(args, 0, "target id")
-        val text = GitSupport.text(args, 1, "cover note").orEmpty().trim()
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(2)
+        val ref = GitItemRef.of(args, args.positional(0, "target-event-id"))
+        val textArg = TextArg.at(args, 1)
+        RawEventSupport.rejectUnknown(args)
+        val text = textArg.orStdin("cover note").trim()
         if (text.isEmpty()) return Output.error("bad_args", "empty cover note (pass TEXT as an argument or on stdin)")
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val target = GitSupport.fetchEvent(ctx, ref, args) ?: return@use notFound(ref)
-            if (target !is GitIssueEvent && target !is GitPatchEvent && target !is GitPullRequestEvent) return@use Output.error("bad_args", "${ref.input} is not an issue, patch or pull request")
-            val loaded = GitReadCommands.loadItem(ctx, target, args, ref.relays)
+            val target = ref.fetch(ctx, args)
+            if (target !is GitIssueEvent && target !is GitPatchEvent && target !is GitPullRequestEvent) return@use Output.error("bad_args", "${ref.text} is not an issue, patch or pull request")
+            val loaded = GitReadCommands.loadItem(ctx, target, args, ref.hints)
             // Clients show only the ones a member signs: anyone else's would be sent for nobody.
             if (!loaded.authority.isMemberAt(ctx.signer.pubKey, target, TimeUtils.now())) {
-                return@use Output.error("forbidden", "only its author or a member of the repository can set the cover note of ${ref.input}")
+                return@use Output.error("forbidden", "only its author or a member of the repository can set the cover note of ${ref.text}")
             }
-            GitSupport.send(ctx, GitTemplates.coverNote(text, ActionSupport.hinted(ctx, target)), GitSupport.deliveryTargets(ctx, loaded.home, args), mapOf("target" to target.id, "content" to text))
+            GitSupport.send(ctx, GitTemplates.coverNote(text, ActionSupport.hinted(ctx, target)), GitSupport.deliveryTargets(ctx, loaded.repo, args, ref.hints), mapOf("target" to target.id, "content" to text))
         }
     }
 
@@ -179,23 +174,4 @@ object GitTriageCommands {
         fun key(s: String) = s.lowercase().replace(Regex("[^a-z]"), "")
         return GitReviewEvent.Verdict.entries.firstOrNull { key(it.code) == key(raw) || key(it.name) == key(raw) }
     }
-
-    private fun notFound(ref: GitSupport.EventRef) = Output.error("not_found", "no event found for ${ref.input}")
-
-    /** The comment, asked of its repository's relays too: a comment lives where its thread does. */
-    private suspend fun fetchComment(
-        ctx: Context,
-        ref: GitSupport.EventRef,
-        home: GitSupport.Home,
-        args: Args,
-    ) = GitSupport.fetchEvent(ctx, ref.id, args, ref.relays + GitSupport.readTargets(ctx, home.lead, args, home.hints)) as? CommentEvent
-
-    private suspend fun <T : Event> send(
-        ctx: Context,
-        target: Event,
-        ref: GitSupport.EventRef,
-        args: Args,
-        template: EventTemplate<T>,
-        extra: Map<String, Any?>,
-    ): Int = GitSupport.send(ctx, template, GitSupport.deliveryTargets(ctx, GitSupport.homeOf(ctx, target, args, ref.relays), args), mapOf("target" to target.id) + extra)
 }

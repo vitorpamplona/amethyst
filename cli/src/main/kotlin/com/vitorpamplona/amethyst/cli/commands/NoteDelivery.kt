@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
@@ -36,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.model.nip17Dms.PrivateWraps
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostTemplates
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPolicy
+import com.vitorpamplona.amethyst.commons.util.TimeExpression.Bias
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -70,6 +72,10 @@ class NoteDelivery private constructor(
     private val publishAt: Long?,
     /** Set: the note is saved as this NIP-37 draft, which remembers how it is to be sent. */
     private val draftTag: String?,
+    /** `--dry-run`: the event is printed, and neither sent nor kept. */
+    val dryRun: Boolean = false,
+    /** The event's time was given by hand, so mining must not move it. */
+    private val dated: Boolean = false,
 ) {
     enum class Mode { PUBLIC, PRIVATE, ANONYMOUS, SCHEDULED }
 
@@ -79,6 +85,25 @@ class NoteDelivery private constructor(
     private val anonymousSigner by lazy { NostrSignerInternal(KeyPair()) }
 
     fun signer(ctx: Context): NostrSigner = if (mode == Mode.ANONYMOUS) anonymousSigner else ctx.signer
+
+    /** Looks up everyone the flags name, before an editor opens: a wrong name then costs no text. */
+    suspend fun lookUp(
+        ctx: Context,
+        notes: OneShotNoteCache,
+        flags: NotePostFlags,
+    ) {
+        resolve(ctx, notes, recipients)
+        flags.applyTo(NotePostOptions(""), ctx, notes)
+    }
+
+    /** An upload can't be taken back, so a dry run refuses files. */
+    private suspend fun upload(
+        ctx: Context,
+        flags: NotePostFlags,
+    ): NoteAttachments.Uploaded {
+        if (dryRun && !flags.attachments.isEmpty()) throw BadArgs("--dry-run doesn't go with --attach: the files would be uploaded")
+        return flags.attachments.upload(ctx, signer(ctx))
+    }
 
     /**
      * The template of [text] with its [flags] over [base] ([NotePostOptions.message] is ignored):
@@ -102,7 +127,7 @@ class NoteDelivery private constructor(
         val to = audience.orEmpty().mapTo(mutableSetOf()) { it.pubkeyHex } - ctx.identity.pubKeyHex
         // Before the upload: the files of a note that can't be sent would stay on the server.
         if (isPrivate) require(to.isNotEmpty()) { "a private note needs someone to read it: pass --to USER[,USER]" }
-        val uploaded = flags.attachments.upload(ctx, signer(ctx))
+        val uploaded = upload(ctx, flags)
         val message = wrap(uploaded.appendTo(text.trim())).trim()
         notes.loadMentions(message)
         flags.pollOptions().forEach { notes.loadMentions(it) }
@@ -147,9 +172,9 @@ class NoteDelivery private constructor(
         text: String,
         build: Builder,
     ): EventTemplate<out Event> {
-        val uploaded = flags.attachments.upload(ctx, signer(ctx))
+        val uploaded = upload(ctx, flags)
         val tagged = notes.tag(uploaded.appendTo(text.trim()))
-        return build.build(ctx, notes, flags, tagged, uploaded.imetas).also { refusePrivateCitations(ctx, it) }
+        return flags.finish(build.build(ctx, notes, flags, tagged, uploaded.imetas)).also { refusePrivateCitations(ctx, it) }
     }
 
     /**
@@ -199,10 +224,10 @@ class NoteDelivery private constructor(
             if (mode == Mode.ANONYMOUS) {
                 // The account's settings say how the account posts; an anonymous post follows only --pow.
                 val bits = PoWPolicy.anonymousDifficulty(template.kind, pow?.target)
-                if (bits == null) base else NotePostFlags.powSigner(base, pow, template.kind)
+                if (bits == null) base else NotePostFlags.powSigner(base, pow, template.kind, keepCreatedAt = dated)
             } else {
                 val account = ctx.account()
-                NotePostFlags.powSigner(base, pow, template.kind) { account.powDifficultyFor(template.kind) }
+                NotePostFlags.powSigner(base, pow, template.kind, keepCreatedAt = dated || mode == Mode.SCHEDULED) { account.powDifficultyFor(template.kind) }
             }
         if (miner === base) return Mined(base.signTemplate(template), null, pow?.target)
         val startedAt = System.nanoTime()
@@ -255,10 +280,7 @@ class NoteDelivery private constructor(
         after: suspend () -> Map<String, Any?>,
     ): Int {
         val mined = sign(ctx, template, pow) ?: return 124
-        val ack = ctx.publish(mined.event, route(ctx, notes, mined.event) + extraRelays)
-        RawEventSupport.publishGuard(ack, mined.event.id)?.let { return it }
-        Output.emit(describe(mined, fields) + RawEventSupport.ackFields(ack) + after())
-        return 0
+        return NoteOutput.send(ctx, mined.event, route(ctx, notes, mined.event) + extraRelays, dryRun, describe(mined, fields), after)
     }
 
     private suspend fun schedule(
@@ -320,7 +342,7 @@ class NoteDelivery private constructor(
     }
 
     companion object {
-        const val USAGE = "[--private [--to USER,…] | --anonymous | --at WHEN] [--draft [--draft-tag TAG]]"
+        const val USAGE = "[--private [--to USER,…] | --anonymous | --at WHEN] [--draft [--draft-tag TAG]] [--dry-run]"
 
         /** [draftTag]: a verb that always saves a draft names it; the others read `--draft`. */
         fun parse(
@@ -328,16 +350,20 @@ class NoteDelivery private constructor(
             draftTag: String? = null,
         ): NoteDelivery {
             val private = args.bool("private")
-            val to = userList(args, "to")
+            val to = args.listFlag("to")
             val anonymous = args.bool("anonymous")
             val at = publishAt(args)
             val draft = draftTag ?: draftFlag(args)
             require(listOf(private, anonymous, at != null).count { it } <= 1) { "--private, --anonymous and --at don't go together" }
             require(to.isEmpty() || private) { "--to goes with --private" }
             // A gift wrap goes to each reader's own inbox and is mined by the Messages setting, if at all.
-            require(!private || draft != null || args.flag("relay") == null) { "--relay doesn't go with --private: each copy goes to its reader's inbox relays" }
+            require(!private || draft != null || args.listFlag("relay").isEmpty()) { "--relay doesn't go with --private: each copy goes to its reader's inbox relays" }
             require(!private || args.flag("pow") == null) { "--pow doesn't go with --private" }
             require(at == null || draft == null) { "a draft is not scheduled: pass --at to `draft publish`" }
+            val dryRun = args.bool("dry-run")
+            require(!dryRun || (!private && at == null && draft == null)) { "--dry-run shows what a post would publish: it doesn't go with --private, --at or --draft" }
+            val dated = args.flag("created-at") != null
+            require(!dated || (at == null && draft == null)) { "--created-at doesn't go with --at or --draft: the note is dated when it goes out" }
             val mode =
                 when {
                     private -> Mode.PRIVATE
@@ -345,21 +371,20 @@ class NoteDelivery private constructor(
                     at != null -> Mode.SCHEDULED
                     else -> Mode.PUBLIC
                 }
-            return NoteDelivery(mode, to, at, draft)
+            return NoteDelivery(mode, to, at, draft, dryRun, dated)
         }
 
         private fun draftFlag(args: Args): String? {
             val wanted = args.bool("draft")
             val tag = args.flag("draft-tag")?.trim()
-            require("draft-tag" !in args.booleans && tag != "") { "--draft-tag needs a value" }
+            require(tag != "") { "--draft-tag needs a value" }
             require(wanted || tag == null) { "--draft-tag goes with --draft" }
             return if (wanted) tag ?: DraftCommands.newTag() else null
         }
 
-        /** `--at WHEN`, or null; a time already past is bad_args. */
+        /** `--at WHEN` (a date alone is the start of that day), or null; a time already past is bad_args. */
         fun publishAt(args: Args): Long? {
-            require("at" !in args.booleans) { "--at needs a time" }
-            val at = args.flag("at")?.let { NotePostFlags.parseWhen(it, "--at") } ?: return null
+            val at = args.timeFlag("at", Bias.FUTURE) ?: return null
             require(at > TimeUtils.now()) { "--at must be in the future" }
             return at
         }
@@ -392,28 +417,17 @@ class NoteDelivery private constructor(
             template: EventTemplate<out Event>,
             pow: NotePostFlags.Pow?,
             extraRelays: Set<NormalizedRelayUrl>,
+            /** Its time was given by hand, so mining must not move it. */
+            dated: Boolean = false,
             fields: (Event) -> Map<String, Any?>,
         ): Int {
-            val delivery = of(Mode.PUBLIC)
+            val delivery = NoteDelivery(Mode.PUBLIC, emptyList(), null, null, dated = dated)
             refusePrivateCitations(ctx, template)
             val mined = delivery.sign(ctx, template, pow) ?: return 124
             val targets = delivery.route(ctx, notes, mined.event) + extraRelays
             if (targets.isEmpty()) return RawEventSupport.noRelays()
             val work = if (mined.millis != null) mapOf("pow" to mined.event.pow(), "pow_target" to mined.target, "pow_millis" to mined.millis) else emptyMap()
             return RawEventSupport.publishAndEmit(ctx, mined.event, targets, mapOf("kind" to mined.event.kind) + fields(mined.event) + work)
-        }
-
-        fun userList(
-            args: Args,
-            flag: String,
-        ): List<String> {
-            require(flag !in args.booleans) { "--$flag needs a user" }
-            return args
-                .flag(flag)
-                ?.split(',')
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                .orEmpty()
         }
 
         /** [users] as typed, resolved and loaded with what routing and hints need. */

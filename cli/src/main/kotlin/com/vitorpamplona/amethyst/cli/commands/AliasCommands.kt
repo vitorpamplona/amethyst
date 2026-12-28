@@ -72,10 +72,9 @@ object AliasCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         val name = args.positional(0, "name")
         val user = args.positional(1, "user")
+        args.rejectUnknown()
         noAccount(dataDir)?.let { return it }
         if (!Aliases.isValidName(name)) {
             return Output.error("bad_args", "an alias is 1-64 letters, digits, _ or -, and not a key itself (got '$name')")
@@ -92,9 +91,8 @@ object AliasCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val name = args.positional(0, "name")
+        args.rejectUnknown()
         noAccount(dataDir)?.let { return it }
         val npub = Aliases.remove(dataDir, name) ?: return Output.error("not_found", "no alias '$name'")
         Output.emit(mapOf("name" to name, "npub" to npub, "removed" to true))

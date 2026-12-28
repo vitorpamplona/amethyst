@@ -84,7 +84,7 @@ object MarketCommands {
     ): Int {
         val args = Args(rest)
         val user = args.positionalOrNull(0)
-        val kinds = args.commaListOrNull("type")?.map { type -> requireNotNull(TYPES[type]) { "--type expects ${TYPES.keys.joinToString("|")}, got '$type'" } } ?: TYPES.values.toList()
+        val kinds = args.listFlagOrNull("type")?.map { type -> requireNotNull(TYPES[type]) { "--type expects ${TYPES.keys.joinToString("|")}, got '$type'" } } ?: TYPES.values.toList()
         val limit = args.wholeInt("limit", 1) ?: 50
         RawEventSupport.relayFlag(args)
         args.rejectUnknown()

@@ -52,7 +52,7 @@ class GroupAndChatVerbsTest {
         assertBadArgs("chat", "leave", id, "extra")
         assertBadArgs("chat", "mute", "room@$relay")
         assertBadArgs("chat", "listen", id, "--seconds", "0")
-        assertBadArgs("chat", "list", id, "--since", "yesterday")
+        assertBadArgs("chat", "list", id, "--since", "soon")
         assertBadArgs("chat", "browse", "--following", "--hashtag", "cats")
         assertBadArgs("chat", "browse", "--limit", "0")
         assertBadArgs("chat", "send", id, "hi", "--geohash", "ail")

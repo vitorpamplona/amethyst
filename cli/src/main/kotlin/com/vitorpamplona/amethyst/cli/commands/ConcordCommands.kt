@@ -373,15 +373,12 @@ object ConcordCommands {
         val args = Args(rest)
         val name = args.requireFlag("name")
         val about = args.flag("about")
-        // `--relay` is the canonical spelling; `--relays` stays as a silent alias —
-        // read eagerly so passing both spellings doesn't trip rejectUnknown().
-        val relaysAlias = args.flag("relays")
-        val relayArg = parseRelays(args.flag("relay") ?: relaysAlias)
+        // `--relays` is an older spelling of `--relay`.
+        val relayArg = (args.listFlag("relay") + args.listFlag("relays")).map { RawEventSupport.relayUrl(it).url }.distinct()
         val rolesV2 = args.bool("roles-v2")
         val iconPath = args.flag("icon")
-        val server = args.flag("server")
+        val server = BlossomArgs.server(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         require(server == null || iconPath != null) { "--server goes with --icon" }
         val iconFile = iconPath?.let { path -> File(path).also { require(it.isFile) { "no file at $path" } } }
         // CORD-02 §6 caps, which every reader also enforces at fold.
@@ -452,7 +449,6 @@ object ConcordCommands {
     ): Int {
         val args = Args(rest)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         val communities =
             ConcordStore(dataDir.concordFile).load().map {
                 mapOf(
@@ -484,7 +480,6 @@ object ConcordCommands {
     ): Int {
         val args = Args(rest)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val relays = (ctx.outboxRelays() + ctx.bootstrapRelays())
@@ -540,11 +535,8 @@ object ConcordCommands {
     ): Int {
         val args = Args(rest)
         val handles = args.positional
-        val removeArg = args.flag("remove")
+        val removeRefs = args.listFlag("remove")
         args.rejectUnknown()
-        args.rejectRepeated()
-        val removeRefs = parseRelays(removeArg)
-        require(removeArg == null || removeRefs.isNotEmpty()) { "--remove needs a community" }
         val store = ConcordStore(dataDir.concordFile)
         // Every stored community, unless some are named or this only removes one.
         val chosen = if (handles.isEmpty() && removeRefs.isEmpty()) store.load() else handles.map { store.find(it) ?: return notFound(it) }
@@ -628,12 +620,11 @@ object ConcordCommands {
         val handle = args.positional(0, "community")
         val base = args.flag("base", ConcordActions.DEFAULT_INVITE_BASE)!!
         val to = args.flag("to")
-        val expiresInSecs = args.flag("expires-in")?.let { it.toLongOrNull()?.takeIf { secs -> secs > 0 } ?: throw IllegalArgumentException("--expires-in expects a positive number of seconds, got '$it'") }
+        val expiresInSecs = args.longFlagOrNull("expires-in", min = 1)
         val deliverTo = RawEventSupport.relayFlag(args)
         val label = args.flag("label")?.trim()?.ifEmpty { null }
-        val channelRefs = parseRelays(args.flag("channel"))
+        val channelRefs = args.listFlag("channel")
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         require(to != null || deliverTo.isEmpty()) { "--relay applies to a Direct Invite (--to)" }
         require(to != null || channelRefs.isEmpty()) { "--channel applies to a Direct Invite (--to)" }
         require(to == null || label == null) { "--label applies to a link, not to a Direct Invite (--to)" }
@@ -686,7 +677,8 @@ object ConcordCommands {
             if (recorded == null) {
                 return Output.error(
                     "invite_unrecordable",
-                    "could not record the link signer in your invite list (kind 13303), so this link could never be refreshed after a Refounding — not minting it",
+                    "could not record the link signer in your invite list (kind 13303), so this link could never be refreshed after a Refounding — not minting it. " +
+                        "Every outbox relay has to answer before a first list is written: run it again, or `amy relay remove` a relay that is gone for good",
                 )
             }
 
@@ -721,7 +713,6 @@ object ConcordCommands {
         val args = Args(rest)
         val handle = args.positional(0, "community")
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val sc = ConcordStore(dataDir.concordFile).find(handle) ?: return notFound(handle)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -905,7 +896,6 @@ object ConcordCommands {
         val args = Args(rest)
         val url = args.positional(0, "url")
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val parsed = requireNotNull(ConcordActions.parseInviteLink(url)) { "not a valid invite link" }
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -1130,7 +1120,6 @@ object ConcordCommands {
     ): Int {
         val args = Args(rest)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val views = visibleInvites(ctx, dataDir)
@@ -1182,7 +1171,6 @@ object ConcordCommands {
         val args = Args(rest)
         val handle = args.positional(0, "community")
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val joined = ConcordStore(dataDir.concordFile).find(handle)
         val communityId = joined?.communityId?.lowercase() ?: handle.lowercase().takeIf { HEX64.matches(it) }
         require(communityId != null) { "no joined community matching '$handle'; a community this account is not in is named by its 64-hex id (`amy concord invites` prints it)" }
@@ -1386,8 +1374,6 @@ object ConcordCommands {
         val wraps = ctx.drain(relays.associateWith { listOf(ConcordActions.planeFilter(grave.publicKeyHex)) }, pendingOnAuthRequired = true).map { it.second }
         return ConcordDissolution.isDissolved(wraps, sc.communityId, sc.owner)
     }
-
-    fun parseRelays(csv: String?): List<String> = csv?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList()
 
     fun normalize(urls: List<String>): Set<NormalizedRelayUrl> = urls.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }.toSet()
 
@@ -1665,14 +1651,15 @@ object ConcordCommands {
     /**
      * This account's CORD-05 Invite List (kind 13303) — the creator's private, self-encrypted record
      * of every link they minted, so a rotation can refresh those links instead of orphaning them.
-     * Empty when none was ever published.
+     * Empty when every outbox relay says none was ever published, null when one did not answer.
      */
     suspend fun readInviteList(ctx: Context): ConcordInviteListDocument? {
         val relays = ctx.outboxRelays()
         if (relays.isEmpty()) return null
         val filter = Filter(kinds = listOf(ConcordInviteListEvent.KIND), authors = listOf(ctx.signer.pubKey))
         // Terminal reasons, not just events: a drain returns nothing both when a relay served us and
-        // had nothing AND when nobody answered. Reading the second as "no list yet" is how the
+        // had nothing AND when nobody answered, and the relay that is down may be the one that has it.
+        // Reading that as "no list yet" is how the
         // read-merge-write below wipes the signer_sk of every link it failed to read.
         val result = ctx.drainResult(relays.associateWith { listOf(filter) })
         val newest =
@@ -1682,7 +1669,7 @@ object ConcordCommands {
                 // otherwise make the list read as unreadable and refuse every later write.
                 .mapNotNull { it.second as? ConcordInviteListEvent }
                 .maxByOrNull { it.createdAt }
-                ?: return if (result.anyRelayServed) ConcordInviteListDocument.EMPTY else null
+                ?: return if (OwnLists.of<ConcordInviteListEvent>(null, result, ctx.dialable(relays)).mayStartNew) ConcordInviteListDocument.EMPTY else null
         return newest.decrypt(ctx.signer)
     }
 

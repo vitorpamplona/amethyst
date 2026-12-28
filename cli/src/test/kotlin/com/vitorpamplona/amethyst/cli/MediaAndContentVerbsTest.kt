@@ -138,7 +138,7 @@ class MediaAndContentVerbsTest {
         for (group in listOf("blossom", "media", "voice", "gallery", "nsite", "napplet", "podcast", "podcast20", "music", "classified", "workout", "webbookmark", "market", "p2p", "llamagarden")) {
             val r = amy(group, "--help")
             assertEquals(0, r.exit, "$group: ${r.stderr}")
-            assertTrue(r.stderr.contains("$group "), r.stderr)
+            assertTrue(r.stdout.contains("$group "), r.stdout)
         }
     }
 }

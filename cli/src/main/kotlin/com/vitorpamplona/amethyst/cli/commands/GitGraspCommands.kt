@@ -21,9 +21,11 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.nip34Git.create.NewGitRepository
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip34Git.grasp.GraspServer
 import com.vitorpamplona.quartz.nip34Git.grasp.UserGraspListEvent
@@ -67,11 +69,11 @@ object GitGraspCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(1)
+        val user = args.positionalOrNull(0)
+        RawEventSupport.rejectUnknown(args)
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
-            val author = args.positionalOrNull(0)?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
+            val author = user?.let { ctx.requireUserHex(it) } ?: ctx.identity.pubKeyHex
             val filter = Filter(kinds = listOf(UserGraspListEvent.KIND), authors = listOf(author), limit = 1)
             // The list is replaced whenever its owner edits it: the stored one answers only when no relay does.
             ctx.drain(RawEventSupport.queryTargets(ctx, args).associateWith { listOf(filter) })
@@ -88,8 +90,7 @@ object GitGraspCommands {
     ): Int {
         val args = Args(rest)
         val grasps = servers(args)
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(1)
+        RawEventSupport.rejectUnknown(args)
 
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -105,8 +106,7 @@ object GitGraspCommands {
     ): Int {
         val args = Args(rest)
         val named = servers(args)
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(1)
+        RawEventSupport.rejectUnknown(args)
 
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -130,8 +130,8 @@ object GitGraspCommands {
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
                 .distinctBy(::key)
-        require(servers.isNotEmpty()) { "expected URL[,URL], a comma-separated list of GRASP servers" }
-        GitRepositoryCommands.requireGrasps(servers)
+        if (servers.isEmpty()) throw BadArgs("expected URL[,URL], a comma-separated list of GRASP servers")
+        servers.firstOrNull { !NewGitRepository.isValidGraspServer(it) }?.let { throw BadArgs("not a GRASP server: '$it'") }
         return servers
     }
 

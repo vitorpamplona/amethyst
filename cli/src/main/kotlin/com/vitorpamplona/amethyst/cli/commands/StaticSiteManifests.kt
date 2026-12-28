@@ -21,7 +21,9 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
+import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.nipB7Blossom.BlossomServerListEdits
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -29,11 +31,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagedFetchResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
-import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
-import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
-import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip5aStaticWebsites.NamedSiteEvent
 import com.vitorpamplona.quartz.nip5aStaticWebsites.RootSiteEvent
 import com.vitorpamplona.quartz.nip5aStaticWebsites.SiteSnapshotEvent
@@ -43,7 +41,6 @@ import com.vitorpamplona.quartz.nip5dNapplets.root.RootNappletEvent
 import com.vitorpamplona.quartz.nip5dNapplets.snapshot.NappletSnapshotEvent
 import com.vitorpamplona.quartz.nip5dNapplets.tags.IconTag
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
-import com.vitorpamplona.quartz.nipB7Blossom.BlossomServersEvent
 import java.util.concurrent.ConcurrentHashMap
 
 /** Finding the NIP-5A site or NIP-5D napplet manifest a verb names, for `amy nsite` and `amy napplet`. */
@@ -57,68 +54,39 @@ internal object StaticSiteManifests {
         val all = listOf(root, named, snapshot)
     }
 
-    /** What names a manifest on the command line. */
-    class Target(
-        val author: String?,
-        val identifier: String?,
-        val eventId: HexKey?,
-        val relays: Set<NormalizedRelayUrl>,
-    )
-
-    /** The relays, servers and time a verb was given, read once from [args]. */
+    /**
+     * The relays, servers and time a verb was given, read once from [args]. Relays may also be given as
+     * plain arguments from [relaysFrom] on, once the verb has read its other ones.
+     */
     class Options(
         args: Args,
+        relaysFrom: Int? = null,
     ) {
-        val servers = StaticSiteFetch.commaList(args.flag("server"))
-        val relays: Set<NormalizedRelayUrl> = relayFlag(args)
-        val timeoutMs = args.longFlag("timeout", 8L) * 1000
+        val servers = BlossomArgs.servers(args)
+        val relays: Set<NormalizedRelayUrl> = if (relaysFrom == null) RawEventSupport.relayFlag(args) else RawEventSupport.targetRelays(args, from = relaysFrom)
+        val timeoutMs = args.longFlag("timeout", 8L, min = 0) * 1000
     }
 
-    fun relayFlag(args: Args): Set<NormalizedRelayUrl> =
-        StaticSiteFetch
-            .commaList(args.flag("relay"))
-            .map { url -> RelayUrlNormalizer.normalizeOrNull(url) ?: throw IllegalArgumentException("--relay: not a relay address: $url") }
-            .toSet()
-
-    /**
-     * What `[TARGET] [--d ID] [--snapshot EVENT]` names: an author (npub, NIP-05, hex, alias), or one
-     * manifest by `naddr1…`, or by the `nevent1…`/`note1…` of the event itself.
-     */
-    fun target(
+    /** What `[SITE] [--d ID] [--snapshot EVENT]` says, before anything is looked up. */
+    class Named(
         args: Args,
-        kinds: Kinds,
         usage: String,
-    ): Target {
-        val snapshot = args.flag("snapshot")
-        val alias = args.flag("identifier")
-        val identifier = args.flag("d") ?: alias
-        val input = args.positionalOrNull(0)?.trim()?.removePrefix("nostr:")
-        if (snapshot != null) {
-            require(input == null) { "--snapshot names the manifest: give no author with it" }
-            val id = GitSupport.resolveEventId(snapshot) ?: throw IllegalArgumentException("--snapshot expects an event id (hex, note1 or nevent1), got '$snapshot'")
-            return Target(null, null, id, (Nip19Parser.uriToRoute(snapshot)?.entity as? NEvent)?.relay?.toSet().orEmpty())
+    ) {
+        private val snapshot = args.flag("snapshot")
+        private val identifier = args.flagOf("d", "identifier")
+        private val input = if (snapshot == null) args.positionalOrNull(0) ?: throw BadArgs(usage) else null
+
+        /** How many plain arguments name the site: the ones after them are relays. */
+        val words = if (snapshot == null) 1 else 0
+
+        init {
+            if (snapshot != null && identifier != null) throw BadArgs("--snapshot names one version: drop --d")
         }
-        require(input != null) { usage }
-        return when (val entity = if (input.startsWith("naddr1") || input.startsWith("nevent1") || input.startsWith("note1")) Nip19Parser.uriToRoute(input)?.entity else null) {
-            is NAddress -> {
-                require(entity.kind in kinds.all) { "$input names a kind ${entity.kind} event, not one of ${kinds.all.joinToString("/")}" }
-                require(identifier == null) { "an naddr already names the identifier: drop --d" }
-                Target(entity.author, entity.dTag.ifEmpty { null }, null, entity.relay.toSet())
-            }
 
-            is NEvent -> {
-                Target(entity.author, null, entity.hex, entity.relay.toSet())
-            }
-
-            is NNote -> {
-                Target(null, null, entity.hex, emptySet())
-            }
-
-            else -> {
-                require(!input.startsWith("naddr1") && !input.startsWith("nevent1") && !input.startsWith("note1")) { "could not read $input" }
-                Target(input, identifier, null, emptySet())
-            }
-        }
+        suspend fun resolve(
+            ctx: Context,
+            kinds: Kinds,
+        ): SiteRef = if (snapshot != null) SiteLocator.snapshot(snapshot, kinds) else SiteLocator.site(ctx, input!!, identifier, kinds)
     }
 
     /**
@@ -137,46 +105,75 @@ internal object StaticSiteManifests {
         return everywhere + ctx.readRelaysOf(author)
     }
 
-    /** The newest event [target] names, or null. [timeoutMs] bounds each relay read. */
+    /** A manifest and the relays it was looked for on, where its author's server list is asked for too. */
+    class Found(
+        val event: Event,
+        val relays: Set<NormalizedRelayUrl>,
+    )
+
+    /** The newest event [site] names, or null. */
     suspend fun find(
         ctx: Context,
-        target: Target,
+        site: SiteRef,
         kinds: Kinds,
         options: Options,
-    ): Event? {
-        val author = target.author?.let { ctx.requireUserHex(it) }
-        val relays = options.relays.ifEmpty { (author?.let { relaysFor(ctx, it) } ?: ctx.bootstrapRelays()) + target.relays }
-        if (target.eventId != null) {
-            val filter = Filter(ids = listOf(target.eventId), limit = 1)
-            return ctx
-                .drain(relays.associateWith { listOf(filter) }, options.timeoutMs)
-                .map { (_, event) -> event }
-                .firstOrNull { it.id == target.eventId && it.kind in kinds.all }
-        }
-        val pubkey = requireNotNull(author)
+    ): Found? {
+        val relays = SiteLocator.relaysFor(ctx, site, options.relays, options.timeoutMs)
+        if (relays.isEmpty()) return null
+        val authors = site.pubKey?.let { listOf(it) }
         val filter =
-            if (target.identifier != null) {
-                Filter(kinds = listOf(kinds.named), authors = listOf(pubkey), tags = mapOf("d" to listOf(target.identifier)), limit = 1)
-            } else {
-                Filter(kinds = listOf(kinds.root), authors = listOf(pubkey), limit = 1)
+            when {
+                site.eventId != null -> Filter(ids = listOf(site.eventId), limit = 1)
+                site.identifier != null -> Filter(kinds = listOf(kinds.named), authors = authors, tags = mapOf("d" to listOf(site.identifier)), limit = 1)
+                else -> Filter(kinds = listOf(kinds.root), authors = authors, limit = 1)
             }
+        // What a relay sent is not what was asked for until it is checked.
         return ctx
             .drain(relays.associateWith { listOf(filter) }, options.timeoutMs)
             .map { (_, event) -> event }
-            .filter { it.pubKey == pubkey && it.kind in filter.kinds.orEmpty() && (target.identifier == null || dTag(it) == target.identifier) }
+            .filter { isNamedBy(site, it, kinds) }
             .maxByOrNull { it.createdAt }
+            ?.let { Found(it, relays) }
     }
+
+    private fun isNamedBy(
+        site: SiteRef,
+        event: Event,
+        kinds: Kinds,
+    ): Boolean {
+        if (site.pubKey != null && event.pubKey != site.pubKey) return false
+        if (site.eventId != null) return event.id == site.eventId && event.kind in kinds.all && (site.kind == null || event.kind == site.kind)
+        return if (site.identifier != null) event.kind == kinds.named && dTag(event) == site.identifier else event.kind == kinds.root
+    }
+
+    /** The error of a [site] that no relay asked has. */
+    fun notFound(
+        site: SiteRef,
+        kinds: Kinds,
+        what: String,
+    ): Int =
+        Output.error(
+            "not_found",
+            if (site.eventId != null) "no $what with this id" else "no $what for this author",
+            mapOf(
+                "pubkey" to site.pubKey,
+                "kind" to (site.kind ?: (if (site.identifier != null) kinds.named else kinds.root).takeIf { site.eventId == null }),
+                "d" to site.identifier,
+                "event_id" to site.eventId,
+            ),
+        )
 
     /** Every root and named manifest of [author], the latest of each. */
     suspend fun all(
         ctx: Context,
-        author: HexKey,
+        author: SiteRef,
         kinds: Kinds,
         options: Options,
     ): List<Event> {
-        val filter = Filter(kinds = listOf(kinds.root, kinds.named), authors = listOf(author))
-        val relays = options.relays.ifEmpty { relaysFor(ctx, author) }
-        return latest(ctx.drain(relays.associateWith { listOf(filter) }, options.timeoutMs).map { (_, event) -> event }.filter { it.pubKey == author }, kinds)
+        val pubkey = requireNotNull(author.pubKey)
+        val filter = Filter(kinds = listOf(kinds.root, kinds.named), authors = listOf(pubkey))
+        val relays = SiteLocator.relaysFor(ctx, author, options.relays, options.timeoutMs)
+        return latest(ctx.drain(relays.associateWith { listOf(filter) }, options.timeoutMs).map { (_, event) -> event }.filter { it.pubKey == pubkey }, kinds)
     }
 
     /** The files the account's other manifests name, and the relays that did not say all they hold. */
@@ -240,20 +237,16 @@ internal object StaticSiteManifests {
             .sortedByDescending { it.createdAt }
 
     /**
-     * Where a manifest's files are fetched: its own servers, then its author's kind 10063 list (as
-     * the apps do), then the ones the command names.
+     * Where the account's own files may be: the servers its manifest [listed], its kind 10063 list, and
+     * the ones the command names. Someone else's are [SiteLocator.serversFor].
      */
-    suspend fun servers(
+    suspend fun ownServers(
         ctx: Context,
-        author: HexKey,
         listed: List<String>,
         options: Options,
     ): List<String> {
-        val filter = Filter(kinds = listOf(BlossomServersEvent.KIND), authors = listOf(author), limit = 1)
-        ctx.drain(options.relays.ifEmpty { relaysFor(ctx, author) }.associateWith { listOf(filter) }, LIST_TIMEOUT_MS)
-        val authors = ctx.store.query<BlossomServersEvent>(filter).maxByOrNull { it.createdAt }
         // A manifest and a server list often spell one server with and without its final slash.
-        return (listed + authors?.servers().orEmpty() + options.servers).distinctBy(BlossomServerListEdits::key)
+        return (listed + ctx.accountBlossomServers() + options.servers).distinctBy(BlossomServerListEdits::key)
     }
 
     fun dTag(event: Event): String =

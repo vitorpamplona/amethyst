@@ -22,9 +22,12 @@ package com.vitorpamplona.amethyst.commons.claudecode
 
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.claudecode.containers.ContainerFolders
-import com.vitorpamplona.amethyst.commons.nip34Git.local.GitInputs
+import com.vitorpamplona.amethyst.commons.nip34Git.local.GitOutput
+import com.vitorpamplona.amethyst.commons.nip34Git.local.GitRunner
+import com.vitorpamplona.amethyst.commons.nip34Git.local.GitSafety
 import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalCommands
-import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGit
+import com.vitorpamplona.amethyst.commons.nip34Git.local.LocalGitObjects
+import com.vitorpamplona.amethyst.commons.nip34Git.local.forgetInheritedGitRepository
 import com.vitorpamplona.amethyst.commons.nip34Git.repository.GitRepositoryReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -104,6 +107,19 @@ data class GitWorkInfo(
  * and the next session on it, finds them.
  */
 object GitWorkspace {
+    /**
+     * The git the shared [LocalGitObjects] runs: this object's own, so a container workstream's
+     * checkout is read in its container. Its two streams come back as one, as [run] gives them.
+     */
+    internal val runner =
+        GitRunner { dir, args, network, input ->
+            val result = run(dir, listOf("git") + args, timeoutSeconds = network?.timeoutSeconds ?: 60, noLoginWindow = network != null, input = input)
+            GitOutput(result.code, result.output)
+        }
+
+    /** The objects of a branch made in a checkout, for the proposal that carries them. */
+    internal val objects = LocalGitObjects(runner)
+
     suspend fun inspect(dir: File): GitWorkInfo? =
         withContext(Dispatchers.IO) {
             val root = git(dir, "rev-parse", "--show-toplevel")?.trim()?.takeIf { it.isNotEmpty() } ?: return@withContext null
@@ -446,14 +462,18 @@ object GitWorkspace {
     /** Variables of this computer that would point a container's tools at paths it doesn't have. */
     private val HOST_ONLY_VARIABLES = setOf("ANDROID_HOME", "ANDROID_SDK_ROOT", "JAVA_HOME", "PATH")
 
-    /** [GitInputs.isSafeRemoteUrl]. */
-    fun isSafeRemoteUrl(url: String): Boolean = GitInputs.isSafeRemoteUrl(url)
+    /**
+     * Whether a clone URL from a nostr event may be handed to git: a known transport (or the
+     * `host:path` form of ssh), nothing git would read as an option (`-…`) or as a transport
+     * helper that runs a program (`ext::`), no spaces or control characters.
+     */
+    fun isSafeRemoteUrl(url: String): Boolean = GitSafety.isSafeRemoteUrl(url)
 
-    /** [GitInputs.isCommitId]. */
-    fun isCommitId(value: String): Boolean = GitInputs.isCommitId(value)
+    /** A full commit id, as events name commits: 40 (SHA-1) or 64 (SHA-256) hex digits. */
+    fun isCommitId(value: String): Boolean = GitSafety.isCommitId(value)
 
-    /** [GitInputs.isSafeBranchName]. */
-    fun isSafeBranchName(value: String): Boolean = GitInputs.isSafeBranchName(value)
+    /** A branch name from an event that is safe in a refspec: no option, no `..`, no odd characters. */
+    fun isSafeBranchName(value: String): Boolean = GitSafety.isSafeBranchName(value)
 
     const val KEY_REPO = "nostr-repo"
     const val KEY_ISSUE = "nostr-issue"
@@ -466,19 +486,5 @@ object GitWorkspace {
     private val SHORTSTAT_DEL = Regex("(\\d+) deletions?")
 }
 
-/** [LocalCommands.forgetInheritedRepository], for the processes started here. */
-internal fun MutableMap<String, String>.forgetInheritedRepository() = LocalCommands.forgetInheritedRepository(this)
-
-/** Git as the workspaces run it: inside a container workstream's container when the folder is in one. */
-internal object WorkspaceGit : LocalGit {
-    override fun run(
-        dir: File,
-        command: List<String>,
-        timeoutSeconds: Long,
-        noLoginWindow: Boolean,
-        input: String?,
-    ): LocalCommands.Result {
-        val result = GitWorkspace.run(dir, command, timeoutSeconds, noLoginWindow, input)
-        return LocalCommands.Result(result.code, result.output)
-    }
-}
+/** Git works on the directory it is given, whatever repository the app was started in. */
+internal fun MutableMap<String, String>.forgetInheritedRepository() = forgetInheritedGitRepository()

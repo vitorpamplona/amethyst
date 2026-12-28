@@ -40,7 +40,7 @@ object LocalCommands {
      * [noLoginWindow] it opens no login window either (Git Credential Manager): for hosts named
      * in events, which anyone can publish. The user's own push keeps it. [input] goes to the
      * command's standard input, and [environment] is added to its environment. Git works on [dir]
-     * whatever repository the caller was started in ([forgetInheritedRepository]).
+     * whatever repository the caller was started in ([forgetInheritedGitRepository]).
      */
     fun run(
         dir: File,
@@ -56,7 +56,7 @@ object LocalCommands {
                     .directory(dir)
                     .redirectErrorStream(true)
                     .apply {
-                        forgetInheritedRepository(environment())
+                        environment().forgetInheritedGitRepository()
                         environment()["GIT_TERMINAL_PROMPT"] = "0"
                         if (noLoginWindow) environment()["GCM_INTERACTIVE"] = "never"
                         environment().putAll(environment)
@@ -135,31 +135,4 @@ object LocalCommands {
         process.destroyForcibly()
         children.forEach { it.destroyForcibly() }
     }
-
-    /**
-     * Drops the variables that tell git which repository to use: `git rev-parse --local-env-vars`
-     * less the config ones, which carry the user's own settings. A process started from a git hook,
-     * or from a shell inside one, inherits GIT_DIR and GIT_INDEX_FILE, and those win over the
-     * directory git runs in: a `git init` or `git commit` meant for that directory lands in the
-     * other repository instead.
-     */
-    fun forgetInheritedRepository(environment: MutableMap<String, String>) {
-        REPOSITORY_GIT_ENV.forEach { environment.remove(it) }
-    }
-
-    private val REPOSITORY_GIT_ENV =
-        listOf(
-            "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-            "GIT_OBJECT_DIRECTORY",
-            "GIT_DIR",
-            "GIT_WORK_TREE",
-            "GIT_IMPLICIT_WORK_TREE",
-            "GIT_GRAFT_FILE",
-            "GIT_INDEX_FILE",
-            "GIT_NO_REPLACE_OBJECTS",
-            "GIT_REPLACE_REF_BASE",
-            "GIT_PREFIX",
-            "GIT_SHALLOW_FILE",
-            "GIT_COMMON_DIR",
-        )
 }

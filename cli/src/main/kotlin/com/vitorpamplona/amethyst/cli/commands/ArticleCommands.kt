@@ -40,7 +40,7 @@ object ArticleCommands {
         |amy article — NIP-23 long-form articles (kind 30023)
         |
         |  article publish [BODY|-] --title T     publish a new article (BODY, --file PATH or stdin)
-        |      [--summary S] [--image URL] [--slug D] [--topic A,B] [--published-at UNIX]
+        |      [--summary S] [--image URL] [--slug D] [--topic A,B] [--published-at WHEN]
         |  article edit ARTICLE [BODY|-]          a new version of one of yours: keeps its d and
         |      [--title …] [--summary …] …        published_at; unset flags keep the old values
         |  article draft [BODY|-] --title T       save it as a private NIP-37 draft (kind 31234) on
@@ -53,6 +53,7 @@ object ArticleCommands {
         |Also on publish, edit and draft: [--cw REASON] [--expire WHEN] [--geohash HASH]
         |  [--zap-split USER[:W],…] [--zapraiser SATS] [--emoji CODE=URL,…] [--imeta 'URL k=v'|…]
         |  [--attach FILE|… [--alt TEXT|…] [--server URL] [--keep-metadata]] [--pow BITS]
+        |  [--tag NAME=VALUE[;EXTRA]]… [--created-at WHEN] (--created-at: not on a draft)
         |ARTICLE is an naddr1…, 30023:<pubkey>:<d> or the d of one of yours. Read one with `notes show`.
         |--relay URL[,URL] adds targets (for draft: replaces them).
         """.trimMargin()
@@ -84,28 +85,23 @@ object ArticleCommands {
     ): Int {
         val args = Args(rest)
         val articleArg = if (mode == Mode.EDIT) args.positional(0, "article") else null
-        val bodyArg = ActionSupport.text(args, if (mode == Mode.EDIT) 1 else 0)
+        val text = TextArg.at(args, if (mode == Mode.EDIT) 1 else 0)
         val title = args.flag("title")
         val summary = args.flag("summary")
         val image = args.flag("image")
         val slug = args.flag("slug")
         if (mode == Mode.EDIT && slug != null) return Output.error("bad_args", "an edit keeps the article's d: --slug can't change it (publish a new article instead)")
         val topics =
-            args
-                .flag("topic")
-                ?.split(',')
-                ?.map { it.trim().removePrefix("#") }
-                ?.filter { it.isNotEmpty() }
-        val publishedAtRaw = args.flag("published-at")
-        val publishedAt = publishedAtRaw?.toLongOrNull()
-        if (publishedAtRaw != null && publishedAt == null) return Output.error("bad_args", "--published-at is unix seconds")
+            args.listFlagOrNull("topic")?.map { it.removePrefix("#") }?.filter { it.isNotEmpty() }
+        val publishedAt = args.timeFlag("published-at")
         val draftTagArg = if (mode == Mode.DRAFT) args.flag("draft-tag")?.trim()?.ifBlank { null } else null
-        require("draft-tag" !in args.booleans) { "--draft-tag needs a value" }
         val flags = NotePostFlags.parse(args, allowPoll = false, forNote = false)
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(if (mode == Mode.EDIT) 2 else 1)
+        if (mode == Mode.DRAFT && flags.createdAt != null) return Output.error("bad_args", "a draft is dated when it is published: --created-at has no effect on it")
+        // Only an article without a text yet needs one, so only then is stdin waited for.
         val needsBody = mode == Mode.PUBLISH || (mode == Mode.DRAFT && draftTagArg == null)
+        val bodyArg = if (needsBody && flags.attachments.isEmpty()) text.orStdin("article body") else text.orNull()
         if (needsBody && bodyArg.isNullOrBlank() && flags.attachments.isEmpty()) return Output.error("bad_args", "an article needs a body: BODY, --file PATH or - for stdin")
 
         return Context.open(dataDir).use { ctx ->
@@ -152,12 +148,12 @@ object ArticleCommands {
                         emojis = (extras.emojis + kept.emojis).distinctBy { it.code },
                         imetas = (extras.attachments + kept.imetas).distinctBy { it.url },
                     ).let { it.copy(existingDTag = ArticleTemplates.dTagOf(it)) }
-            val template = ArticleTemplates.article(draft) ?: return@use Output.error("bad_args", "an article needs --title")
+            val template = flags.finish(ArticleTemplates.article(draft) ?: return@use Output.error("bad_args", "an article needs --title"))
 
             if (mode == Mode.DRAFT) return@use DraftCommands.save(ctx, draftTagArg ?: DraftCommands.newTag(), template, relays)
 
             val address = LongformSupport.naddr(ctx, Address(LongFormContentEvent.KIND, me, ArticleTemplates.dTagOf(draft)))
-            NoteDelivery.publishLikeTheApp(ctx, notes, template, flags.pow, relays) { address + mapOf("edited" to (mode == Mode.EDIT)) }
+            NoteDelivery.publishLikeTheApp(ctx, notes, template, flags.pow, relays, dated = flags.createdAt != null) { address + mapOf("edited" to (mode == Mode.EDIT)) }
         }
     }
 }

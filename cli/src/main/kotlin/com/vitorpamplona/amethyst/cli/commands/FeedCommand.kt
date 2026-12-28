@@ -100,19 +100,15 @@ object FeedCommand {
         }
         val types =
             args
-                .flag("type")
-                ?.split(',')
-                ?.map { it.trim().lowercase() }
-                ?.map { code -> HomeFeedType.fromCode(code) ?: throw IllegalArgumentException("unknown --type '$code' (expected ${HomeFeedType.entries.joinToString(",") { it.code }})") }
+                .listFlagOrNull("type")
+                ?.map { code -> HomeFeedType.fromCode(code.lowercase()) ?: throw IllegalArgumentException("unknown --type '$code' (expected ${HomeFeedType.entries.joinToString(",") { it.code }})") }
                 ?.toSet()
         if (hashtag != null && hashtag.isEmpty()) return Output.error("bad_args", "feed: --hashtag must not be empty")
-        val limit = args.intFlag("limit", 50)
-        if (limit <= 0) return Output.error("bad_args", "feed: --limit must be > 0")
-        val since = args.flag("since")?.let { it.toLongOrNull() ?: throw IllegalArgumentException("--since expects unix seconds, got '$it'") }
-        val until = args.flag("until")?.let { it.toLongOrNull() ?: throw IllegalArgumentException("--until expects unix seconds, got '$it'") }
-        val timeoutSecs = args.longFlag("timeout", 8L)
+        val limit = args.intFlag("limit", 50, min = 1)
+        val since = args.sinceFlag()
+        val until = args.untilFlag()
+        val timeoutSecs = args.longFlag("timeout", 8L, min = 0)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
 
         // Read-only: runs anonymously when there is no account. `--author` /
         // `--following` still work; the bare "self" feed just has no self to
@@ -282,7 +278,6 @@ object FeedCommand {
                 val global = if (args.bool("global")) listOf(Selection("global", "")) else emptyList()
                 val named =
                     FLAGS.drop(1).mapNotNull { flag ->
-                        require(flag !in args.booleans) { "--$flag needs a value" }
                         args.flag(flag)?.trim()?.let { Selection(flag, it) }
                     }
                 val all = global + named

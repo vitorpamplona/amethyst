@@ -42,7 +42,6 @@ object GroupReadCommands {
         val onlyRequests = args.bool("requests")
         val onlyUnread = args.bool("unread")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
         if (onlyKnown && onlyRequests) return Output.error("bad_args", "--known and --requests are the two halves of the list; give one of them")
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -106,9 +105,8 @@ object GroupReadCommands {
     ): Int {
         val args = Args(rest)
         val all = args.bool("all")
-        args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         val group = args.positionalOrNull(0)
+        args.rejectUnknown()
         if (all == (group != null)) return Output.error("bad_args", "group read <gid>|--all")
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -137,10 +135,12 @@ object GroupReadCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size != 1) return Output.error("bad_args", "group show <group_id>")
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "group show <group_id>")
+        args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) {
                 // A disband removes every leaf but the committer's, so a member who received
@@ -252,10 +252,12 @@ object GroupReadCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size != 1) return Output.error("bad_args", "group members <group_id>")
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "group members <group_id>")
+        args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", gid)
             val members =
@@ -272,10 +274,12 @@ object GroupReadCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size != 1) return Output.error("bad_args", "group admins <group_id>")
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "group admins <group_id>")
+        args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", gid)
             val m = ctx.marmot.groupView(gid)

@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.withoutKeys
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import java.io.ByteArrayOutputStream
@@ -54,7 +55,7 @@ internal object ShellExec {
         workdir: String?,
     ): Result =
         runInterruptible(Dispatchers.IO) {
-            val builder = ProcessBuilder("sh", "-c", cmd)
+            val builder = ProcessBuilder("sh", "-c", cmd).withoutKeys()
             workdir?.let { builder.directory(File(it)) }
             builder.environment().putAll(env)
             val process = builder.start()

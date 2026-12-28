@@ -101,6 +101,7 @@ amy_run() {
 RELAY_HOME="$(mk_home)"
 amy_run "$RELAY_HOME" a init >/dev/null
 
+# Without a filter flag sync reads filters from stdin: </dev/null is what says "everything".
 step "Starting amy serve on $RELAY_URL…"
 HOME="$RELAY_HOME" "$AMY_BIN" --account a --secret-backend plaintext \
   serve --host "$RELAY_HOST" --port "$RELAY_PORT" >>"$LOG_FILE" 2>&1 &
@@ -133,7 +134,7 @@ assert_eq "$before" "1" T1.setup "relay should hold the note before sync" \
 # Delete locally only (no --relay → stored, applied, not sent to the relay).
 amy_run "$RELAY_HOME" a event --kind 5 --tags "[[\"e\",\"$NID\"]]" --content "" --publish >/dev/null
 
-SYNC="$(amy_run "$RELAY_HOME" a sync --relay "$RELAY_URL")"
+SYNC="$(amy_run "$RELAY_HOME" a sync --relay "$RELAY_URL" </dev/null)"
 info "sync: $SYNC"
 sent="$(echo "$SYNC" | jq -r '.deletions_sent_up // 0')"
 assert_eq "$sent" "1" T1.sent_up "sync should report one deletion sent up" \
@@ -153,7 +154,7 @@ NID2="$(echo "$NOTE2" | jq -r '.id')"
 echo "$NOTE2" | amy_run "$RELAY_HOME" a publish --relay "$RELAY_URL" >/dev/null
 amy_run "$RELAY_HOME" a event --kind 5 --tags "[[\"e\",\"$NID2\"]]" --content "" --publish >/dev/null
 
-SYNC2="$(amy_run "$RELAY_HOME" a sync --relay "$RELAY_URL" --no-sync-deletions)"
+SYNC2="$(amy_run "$RELAY_HOME" a sync --relay "$RELAY_URL" --no-sync-deletions </dev/null)"
 info "sync: $SYNC2"
 sent2="$(echo "$SYNC2" | jq -r '.deletions_sent_up // 0')"
 assert_eq "$sent2" "0" T2.no_send "--no-sync-deletions must send nothing" \
@@ -179,14 +180,14 @@ amy_run "$BOB_HOME" b fetch --id "$NID3" --relay "$RELAY_URL" >/dev/null
 amy_run "$RELAY_HOME" a event --kind 5 --tags "[[\"e\",\"$NID3\"]]" --content "" | jq -c '.event' \
   | amy_run "$RELAY_HOME" a publish --relay "$RELAY_URL" >/dev/null
 
-SYNC3="$(amy_run "$BOB_HOME" b sync --up --relay "$RELAY_URL")"
+SYNC3="$(amy_run "$BOB_HOME" b sync --up --relay "$RELAY_URL" </dev/null)"
 info "sync: $SYNC3"
 applied="$(echo "$SYNC3" | jq -r '.deletions_applied_down // 0')"
 assert_eq "$applied" "1" T3.applied_down "sync --up should apply one relay deletion locally" \
   && record_result T3.applied_down pass "deletions_applied_down=1"
 
 # Converged: a second --up sync finds nothing left to apply.
-SYNC3B="$(amy_run "$BOB_HOME" b sync --up --relay "$RELAY_URL")"
+SYNC3B="$(amy_run "$BOB_HOME" b sync --up --relay "$RELAY_URL" </dev/null)"
 applied2="$(echo "$SYNC3B" | jq -r '.deletions_applied_down // 0')"
 assert_eq "$applied2" "0" T3.converged "re-sync applies nothing (converged)" \
   && record_result T3.converged pass "second sync stable"

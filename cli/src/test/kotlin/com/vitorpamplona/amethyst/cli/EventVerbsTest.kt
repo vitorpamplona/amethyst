@@ -133,7 +133,7 @@ class EventVerbsTest {
         )) {
             val r = amy(group, "--help")
             assertEquals(0, r.exit)
-            for (verb in verbs) assertTrue(r.stderr.contains("$group $verb"), "help should mention $group $verb")
+            for (verb in verbs) assertTrue(r.stdout.contains("$group $verb"), "help should mention $group $verb")
         }
     }
 }

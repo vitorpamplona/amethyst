@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.cli.secrets.AmyPqSeedStore
 import com.vitorpamplona.amethyst.cli.stores.AmyMarmotStores
 import com.vitorpamplona.amethyst.cli.stores.FileCashuKeysetCounterStore
 import com.vitorpamplona.amethyst.cli.stores.MarmotStoreMigration
+import com.vitorpamplona.amethyst.commons.account.AccountCacheState
 import com.vitorpamplona.amethyst.commons.account.AccountSessionHooks
 import com.vitorpamplona.amethyst.commons.account.AccountStoreFactory
 import com.vitorpamplona.amethyst.commons.account.StoreAccountSessionStore
@@ -186,6 +187,8 @@ class AmyPlatformFactories(
     override val nip46ClientStore get() = stores.nip46ClientStore
     override val remoteSignerMetadata = CLIENT_METADATA
 
+    override fun clientTagOverride(): Boolean? = ctx.clientTagLocal
+
     override val localSignerPort = null
 
     // Long device-group histories and ratchet trees by reference, through the account's Blossom
@@ -249,6 +252,21 @@ class AmyPlatformFactories(
     companion object {
         /** What amy names itself: the NIP-46 client metadata and the account's `appVersion`. */
         const val AMY_VERSION = "amy"
+
+        /**
+         * The NIP-42 settings the account at [dataDir] saved, read without building it; null when it
+         * saved none. Reads through the stores the account itself opens: a file takes only one.
+         */
+        suspend fun savedRelayAuth(
+            dataDir: DataDir,
+            identity: Identity,
+        ): SavedRelayAuth? {
+            val settings = Stores.forDir(dataDir).sessionStore.savedRelayAuth(identity.npub) ?: return null
+            return SavedRelayAuth(
+                policy = settings.policy,
+                decisions = AccountCacheState.savedRelayAuthDecisions(File(dataDir.appDir, "accounts/${identity.pubKeyHex}").toOkioPath()),
+            )
+        }
 
         const val MARMOT_PLATFORM = AmyMarmotStores.PLATFORM
 

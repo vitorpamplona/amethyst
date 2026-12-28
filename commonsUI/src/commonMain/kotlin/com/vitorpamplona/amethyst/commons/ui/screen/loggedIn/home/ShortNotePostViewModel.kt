@@ -60,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.model.composer.toZapSplitSetup
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
+import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState.EmojiMedia
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
 import com.vitorpamplona.amethyst.commons.model.nipCDSlashCommands.SlashCommandTarget
@@ -140,6 +141,7 @@ import com.vitorpamplona.quartz.nip14Subject.subject
 import com.vitorpamplona.quartz.nip18Reposts.quotes.QTag
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip22Comments.notify
+import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarningReason
 import com.vitorpamplona.quartz.nip36SensitiveContent.isSensitive
@@ -734,7 +736,10 @@ open class ShortNotePostViewModel :
     class GroupThreadTarget(
         val groupId: HexKey,
         val relays: List<NormalizedRelayUrl>,
-    )
+    ) {
+        /** The group as loaded here, or null before anything of it arrived. */
+        fun channel(): RelayGroupChannel? = relays.firstNotNullOfOrNull { LocalCache.getRelayGroupChannelIfExists(GroupId(groupId, it)) }
+    }
 
     var groupThreadTarget: GroupThreadTarget? = null
         private set
@@ -1610,6 +1615,7 @@ open class ShortNotePostViewModel :
                 attachments = iMetaAttachments.iMetaAttachments,
                 poll = poll,
                 groupThreadId = threadTarget?.groupId,
+                groupPrevious = threadTarget?.channel()?.previousEventRefs(account.pubKey).orEmpty(),
             ),
         )
     }

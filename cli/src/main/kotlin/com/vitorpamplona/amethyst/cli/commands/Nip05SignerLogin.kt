@@ -24,7 +24,12 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Identity
 import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.PendingLogin
+import com.vitorpamplona.amethyst.cli.RelaySockets
+import com.vitorpamplona.amethyst.cli.printable
+import com.vitorpamplona.amethyst.cli.printableUrl
 import com.vitorpamplona.amethyst.commons.domain.nip46.Nip05SignerLoginUseCase
+import com.vitorpamplona.amethyst.commons.domain.nip46.SignerRelaysUnreachableException
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
@@ -46,10 +51,14 @@ object Nip05SignerLogin {
         address: String,
         signer: Nip05RemoteSigner,
         timeoutMs: Long,
+        clientKey: KeyPair? = null,
     ): Int {
-        val transport = KeyPair()
-        val okhttp = LocalOnly.httpClientBuilder().socketFactory(TcpNoDelaySocketFactory).build()
-        val client = NostrClient(websocketBuilder = BasicOkHttpWebSocket.Builder { okhttp })
+        val transport = clientKey ?: KeyPair()
+        // Before the signer is asked, so an approval is never spent on a key that can't be saved.
+        val storedKey = dataDir.storeClientKey(transport)
+        var saved = false
+        val okhttp = RelaySockets.over(LocalOnly.httpClientBuilder().socketFactory(TcpNoDelaySocketFactory).build())
+        val client = RelaySockets.traced(NostrClient(websocketBuilder = BasicOkHttpWebSocket.Builder { okhttp }))
         System.err.println("[nip46] $address has a remote signer; asking it to log you in (up to ${timeoutMs / 1000}s)")
         try {
             client.connect()
@@ -59,17 +68,19 @@ object Nip05SignerLogin {
                         signer = signer,
                         transport = transport,
                         client = client,
-                        onAuthUrl = { url -> System.err.println("[nip46] approve in your signer, then the login continues:\n  $url") },
+                        onAuthUrl = { url -> System.err.println("[nip46] approve in your signer, then the login continues:\n  ${printableUrl(url)}") },
                         connectTimeoutMs = timeoutMs,
                     )
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Nip05SignerLoginUseCase.SignerMismatchException) {
                     return Output.error("signer_error", "the signer for $address signs for ${e.actual}, not the address's ${e.expected}; nothing was saved")
+                } catch (e: SignerRelaysUnreachableException) {
+                    return Output.error("relays_unreachable", "could not reach any relay of the signer for $address: ${e.relays.joinToString { it.url }}")
                 } catch (e: SignerExceptions) {
-                    return Output.error("signer_error", "the signer for $address did not complete the login: ${e.message}")
+                    return Output.error("signer_error", "the signer for $address did not complete the login: ${printable(e.message, 300)}")
                 } catch (e: Exception) {
-                    return Output.error("timeout", "the signer for $address did not answer: ${e.message}")
+                    return Output.error("timeout", "the signer for $address did not answer: ${printable(e.message, 300)}")
                 }
             login.result.signer.closeSubscription()
 
@@ -82,7 +93,8 @@ object Nip05SignerLogin {
                     clientPrivKeyHex = transport.privKey!!.toHexKey(),
                     userPubkey = login.result.pubKeyHex,
                 )
-            LoginCommand.save(dataDir, identity)
+            LoginCommand.save(dataDir, identity, storedKey)
+            saved = true
             Output.emit(
                 mapOf(
                     "npub" to identity.npub,
@@ -91,11 +103,13 @@ object Nip05SignerLogin {
                     "signer" to "bunker",
                     "nip05" to address,
                     "bunker_relays" to identity.bunker?.relays,
+                    "client_pubkey" to transport.pubKey.toHexKey(),
                     "data_dir" to dataDir.root.absolutePath,
                 ),
             )
             return 0
         } finally {
+            if (!saved) PendingLogin.dropKey(dataDir, storedKey)
             client.close()
         }
     }

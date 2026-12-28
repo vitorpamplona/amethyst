@@ -48,9 +48,11 @@ object GroupMetadataCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size != 2) return Output.error("bad_args", "group rename <gid> <name> (quote a name with spaces)")
-        return commit(dataDir, rest[0]) { ctx, gid, view ->
-            ctx.marmot.setGroupProfile(gid, rest[1], view.description)
+        val args = Args(rest)
+        val given = args.firstPositionals(2, "group rename <gid> <name> (quote a name with spaces)")
+        args.rejectUnknown()
+        return commit(dataDir, given[0]) { ctx, gid, view ->
+            ctx.marmot.setGroupProfile(gid, given[1], view.description)
         }
     }
 
@@ -59,9 +61,11 @@ object GroupMetadataCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "group set-description <gid> <text>")
-        return commit(dataDir, rest[0]) { ctx, gid, view ->
-            ctx.marmot.setGroupProfile(gid, view.name, rest.drop(1).joinToString(" "))
+        val args = Args(rest)
+        val given = args.allPositionals(2, "group set-description <gid> <text>")
+        args.rejectUnknown()
+        return commit(dataDir, given[0]) { ctx, gid, view ->
+            ctx.marmot.setGroupProfile(gid, view.name, given.drop(1).joinToString(" "))
         }
     }
 
@@ -69,9 +73,11 @@ object GroupMetadataCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size != 2) return Output.error("bad_args", "group promote <gid> <npub>")
-        return commit(dataDir, rest[0]) { ctx, gid, view ->
-            val newAdmin = ctx.requireUserHex(rest[1])
+        val args = Args(rest)
+        val given = args.firstPositionals(2, "group promote <gid> <npub>")
+        args.rejectUnknown()
+        return commit(dataDir, given[0]) { ctx, gid, view ->
+            val newAdmin = ctx.requireUserHex(given[1])
             ctx.marmot.setGroupAdmins(gid, (view.adminPubkeys + newAdmin).distinct())
         }
     }
@@ -80,9 +86,11 @@ object GroupMetadataCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size != 2) return Output.error("bad_args", "group demote <gid> <npub>")
-        return commit(dataDir, rest[0]) { ctx, gid, view ->
-            val target = ctx.requireUserHex(rest[1])
+        val args = Args(rest)
+        val given = args.firstPositionals(2, "group demote <gid> <npub>")
+        args.rejectUnknown()
+        return commit(dataDir, given[0]) { ctx, gid, view ->
+            val target = ctx.requireUserHex(given[1])
             ctx.marmot.setGroupAdmins(gid, view.adminPubkeys.filter { it != target })
         }
     }
@@ -102,11 +110,10 @@ object GroupMetadataCommands {
         val args = Args(rest)
         val gid = args.positional(0, "gid")
         val path = args.positional(1, "image-file")
-        val server = args.flag("server")
+        val server = BlossomArgs.server(args)
         // Read before rejectUnknown(), which refuses any flag not consumed yet.
         val mime = args.flag("mime")
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
         val file = File(path)
         if (!file.isFile) return Output.error("bad_args", "no such file: $path")
 
@@ -193,10 +200,9 @@ object GroupMetadataCommands {
     ): Int {
         val args = Args(rest)
         val rawGid = args.positional(0, "gid")
-        val server = args.flag("server") ?: return Output.error("bad_args", "group download-image <gid> --server URL --out FILE")
+        val server = BlossomArgs.server(args) ?: return Output.error("bad_args", "group download-image <gid> --server URL --out FILE")
         val out = args.flag("out") ?: return Output.error("bad_args", "group download-image <gid> --server URL --out FILE")
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val gid = ctx.resolveGroupId(rawGid)
@@ -229,8 +235,10 @@ object GroupMetadataCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size != 1) return Output.error("bad_args", "group clear-image <gid>")
-        return commit(dataDir, rest[0]) { ctx, gid, _ -> ctx.marmot.setGroupImage(gid, null) }
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "group clear-image <gid>")
+        args.rejectUnknown()
+        return commit(dataDir, given[0]) { ctx, gid, _ -> ctx.marmot.setGroupImage(gid, null) }
     }
 
     /**
@@ -252,7 +260,6 @@ object GroupMetadataCommands {
         val dim = args.flag("dim")
         val thumbhash = args.flag("thumbhash")
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
 
         val avatar =
             try {
@@ -285,7 +292,6 @@ object GroupMetadataCommands {
         val gid = args.positional(0, "gid")
         val raw = args.positional(1, "secs")
         args.rejectUnknown()
-        args.rejectExtraPositionals(2)
 
         val secs =
             raw.toULongOrNull()
@@ -301,8 +307,10 @@ object GroupMetadataCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size != 1) return Output.error("bad_args", "group clear-avatar-url <gid>")
-        return commit(dataDir, rest[0], unchanged = { it.avatarUrl == null }) { ctx, gid, _ -> ctx.marmot.setGroupAvatarUrl(gid, null) }
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "group clear-avatar-url <gid>")
+        args.rejectUnknown()
+        return commit(dataDir, given[0], unchanged = { it.avatarUrl == null }) { ctx, gid, _ -> ctx.marmot.setGroupAvatarUrl(gid, null) }
     }
 
     /**

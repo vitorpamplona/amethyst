@@ -78,8 +78,7 @@ internal object CordnCoordinatorCommands {
         val args = Args(tail)
         val pubKey = args.flag("coordinator") ?: return Output.error("bad_args", "cordn coordinator add needs --coordinator")
         val label = args.flag("label")
-        args.rejectUnknown("relay")
-        args.rejectExtraPositionals(0)
+        RawEventSupport.rejectUnknown(args)
 
         return Context.open(dataDir).use { ctx ->
             try {
@@ -114,7 +113,6 @@ internal object CordnCoordinatorCommands {
     ): Int {
         val args = Args(tail)
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
 
         return Context.open(dataDir).use { ctx ->
             Output.emit(
@@ -148,7 +146,6 @@ internal object CordnCoordinatorCommands {
     ): Int {
         val args = Args(tail)
         args.rejectUnknown("coordinator", "relay")
-        args.rejectExtraPositionals(0)
 
         return CordnRun.withSession(dataDir, args) { _, scope ->
             val info = scope.session.serverInfo()
@@ -187,9 +184,8 @@ internal object CordnCoordinatorCommands {
         tail: Array<String>,
     ): Int {
         val args = Args(tail)
-        val limit = args.intFlag("limit", CordnCoordinatorDiscovery.DEFAULT_LIMIT)
+        val limit = args.intFlag("limit", CordnCoordinatorDiscovery.DEFAULT_LIMIT, min = 0)
         args.rejectUnknown("relay")
-        args.rejectExtraPositionals(0)
         if (limit < 1) return Output.error("bad_args", "--limit must be at least 1")
 
         return Context.open(dataDir).use { ctx ->
@@ -239,7 +235,6 @@ internal object CordnCoordinatorCommands {
         val raw = args.requireFlag("coordinator")
         val label = args.flag("label")?.trim()?.ifEmpty { null }
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
 
         return Context.open(dataDir).use { ctx ->
             val pubKey = ctx.cordn.coordinatorKey(raw)
@@ -259,7 +254,6 @@ internal object CordnCoordinatorCommands {
         val args = Args(tail)
         val raw = args.flag("coordinator") ?: return Output.error("bad_args", "cordn coordinator forget needs --coordinator")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
 
         return Context.open(dataDir).use { ctx ->
             val pubKey = ctx.cordn.coordinatorKey(raw)
@@ -293,7 +287,6 @@ internal object CordnCoordinatorCommands {
         val raw = args.requireFlag("coordinator")
         val yes = args.bool("yes")
         args.rejectUnknown()
-        args.rejectExtraPositionals(0)
 
         if (!yes) return Output.error("confirm", "this deletes every group and message stored for $raw, and only a new invitation brings a group back; re-run with --yes")
 
@@ -337,10 +330,9 @@ internal object CordnCoordinatorCommands {
         tail: Array<String>,
     ): Int {
         val args = Args(tail)
-        val lastResort = "last-resort" in args.booleans
+        val lastResort = args.bool("last-resort")
         val count = args.intFlag("count", 1)
         args.rejectUnknown("coordinator", "relay", "last-resort")
-        args.rejectExtraPositionals(0)
 
         if (count < 1) return Output.error("bad_args", "--count must be at least 1")
 
@@ -368,7 +360,6 @@ internal object CordnCoordinatorCommands {
     ): Int {
         val args = Args(tail)
         args.rejectUnknown("coordinator", "relay")
-        args.rejectExtraPositionals(0)
 
         return CordnRun.withSession(dataDir, args) { _, scope ->
             val onCoordinator = scope.keyPackages.inventory()
@@ -407,9 +398,8 @@ internal object CordnCoordinatorCommands {
         tail: Array<String>,
     ): Int {
         val args = Args(tail)
-        val raw = CordnMessageCommands.commaList(args.requireFlag("pubkey"))
+        val raw = args.listFlag("pubkey")
         args.rejectUnknown("coordinator", "relay")
-        args.rejectExtraPositionals(0)
         if (raw.isEmpty()) return Output.error("bad_args", "cordn keypackage check needs --pubkey PK[,PK…]")
 
         return CordnRun.withSession(dataDir, args) { ctx, scope ->
@@ -437,7 +427,6 @@ internal object CordnCoordinatorCommands {
         val args = Args(tail)
         val count = args.intFlag("count", CordnKeyPackages.DEFAULT_POOL)
         args.rejectUnknown("coordinator", "relay")
-        args.rejectExtraPositionals(0)
         if (count < 0) return Output.error("bad_args", "--count cannot be negative")
 
         return CordnRun.withSession(dataDir, args) { _, scope ->
@@ -468,16 +457,10 @@ internal object CordnCoordinatorCommands {
         tail: Array<String>,
     ): Int {
         val args = Args(tail)
-        val refs =
-            args
-                .flag("kp-ref")
-                ?.split(",")
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
+        val refs = args.listFlag("kp-ref").ifEmpty { null }
         val all = args.bool("all")
         val orphans = args.bool("orphans")
         args.rejectUnknown("coordinator", "relay")
-        args.rejectExtraPositionals(0)
         if (listOf(refs != null, all, orphans).count { it } != 1) {
             return Output.error("bad_args", "cordn keypackage withdraw needs one of --kp-ref REF[,REF…], --orphans and --all")
         }

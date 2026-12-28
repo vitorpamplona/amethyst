@@ -64,12 +64,10 @@ object LongformSupport {
         val args = Args(rest)
         val tags = about(args)
         val userArg = args.positionalOrNull(0)
-        val limit = args.intFlag("limit", 50)
-        require(limit > 0) { "--limit must be > 0" }
+        val limit = args.intFlag("limit", 50, min = 1)
         val timeoutMs = args.timeoutMs(8)
         val chosen = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        args.rejectExtraPositionals(1)
         return Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             if (userArg == null && tags == null && ctx.anonymous) return@use Output.error("bad_args", "$name list USER")

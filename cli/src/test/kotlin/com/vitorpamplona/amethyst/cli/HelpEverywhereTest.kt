@@ -85,8 +85,7 @@ class HelpEverywhereTest {
         )) {
             val r = amy(verb, "--help")
             assertEquals(0, r.exit, "amy $verb --help → ${r.stderr}")
-            assertTrue(r.stderr.contains(verb), "amy $verb --help → ${r.stderr}")
-            assertTrue(r.stdout.isBlank(), "amy $verb --help printed to stdout: ${r.stdout}")
+            assertTrue(r.stdout.contains(verb), "amy $verb --help → ${r.stdout}")
         }
     }
 
