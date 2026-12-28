@@ -7,7 +7,7 @@
 1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BunkerCommand.kt
 6 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzAgentCommands.kt
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzCommands.kt
-4 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzCommunityCommands.kt
+9 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzCommunityCommands.kt
 3 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzForumCommands.kt
 2 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzJobCommands.kt
 1 action cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/commands/BuzzMessageCommands.kt
