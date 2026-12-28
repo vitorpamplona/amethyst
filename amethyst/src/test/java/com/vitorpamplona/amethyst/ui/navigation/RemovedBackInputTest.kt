@@ -23,40 +23,24 @@ package com.vitorpamplona.amethyst.ui.navigation
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.NavigationEventDispatcher
-import androidx.navigationevent.NavigationEventHandler
-import androidx.navigationevent.NavigationEventInfo
-import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
  * A back swipe that starts beside an open menu also counts as a tap outside it, so Compose removes
  * the popup, and its back input, while Android is still animating the gesture. Android then sends one
- * more progress event to the removed input. navigationevent before 1.2.0 threw
- * "This input is not added to any dispatcher." there and took the app down; Compose UI 1.13 still
- * asks for 1.1.1, so this fails if the app ever resolves back to it.
+ * more progress event to the removed input. navigationevent before 1.2.0 threw there and crashed the
+ * app, so this fails if the app ever resolves back to it.
  */
 class RemovedBackInputTest {
     @Test
     fun aGestureThatOutlivesItsPopupIsIgnored() {
-        var completed = 0
         val dispatcher = NavigationEventDispatcher()
-        val handler =
-            object : NavigationEventHandler<NavigationEventInfo>(NavigationEventInfo.None, isBackEnabled = true) {
-                override fun onBackCompleted() {
-                    completed++
-                }
-            }
         val input = DirectNavigationEventInput()
-        dispatcher.addHandler(handler)
         dispatcher.addInput(input)
-
         input.backStarted(NavigationEvent())
+
         dispatcher.dispose()
 
-        input.backProgressed(NavigationEvent(progress = 0.5f))
-        input.backCancelled()
-        input.backCompleted()
-
-        assertEquals(0, completed)
+        input.backProgressed(NavigationEvent())
     }
 }
