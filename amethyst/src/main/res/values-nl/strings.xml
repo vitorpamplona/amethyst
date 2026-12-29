@@ -135,9 +135,9 @@
     <string name="call_ongoing">Lopende oproep</string>
     <string name="call_ongoing_description">Lopende oproep</string>
     <string name="call_with">Bellen met %1$s</string>
-    <string name="pow_notification_channel_description">Toont berichten die hun NIP-13-proof-of-work nog aan het mijnen zijn, zodat ze kunnen afronden nadat je de app verlaat.</string>
+    <string name="pow_notification_channel_description">Toont posts die hun NIP-13-proof-of-work nog aan het mijnen zijn, zodat ze kunnen afronden nadat je de app verlaat.</string>
     <string name="pow_notification_channel_name">Proof-of-work-minen</string>
-    <string name="pow_notification_send_without_pow">Nu verzenden</string>
+    <string name="pow_notification_send_without_pow">Nu versturen</string>
     <string name="blossom_syncing">Je bestanden kopiëren tussen servers…</string>
     <string name="call_hangup">Ophangen</string>
     <plurals name="pow_mining_job">
@@ -173,8 +173,8 @@
     <string name="reaction">Reactie</string>
     <string name="boost">Boost</string>
     <string name="post">Plaatsen</string>
-    <string name="voice_post">Spraakbericht</string>
-    <string name="voice_reply">Spraakreactie</string>
+    <string name="voice_post">Spraakpost</string>
+    <string name="voice_reply">Spraakantwoord</string>
     <string name="pow_kind_report">Melding</string>
     <!-- Emoji packs -->
     <string name="health_connect_rationale_activity_label">Health Connect en Amethyst</string>
