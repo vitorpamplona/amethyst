@@ -566,11 +566,12 @@ test_147_voice_note_amy_to_wn() {
 
   local src="$STATE_DIR/voice-147.m4a"
   make_voice_note "$src" || { record_result "$id" fail "ffmpeg could not make the voice note"; return; }
-  local want; want=$(sha256sum "$src" | cut -d' ' -f1)
   local sent
   sent=$(amy_json marmot media send "$gid" "$src" --mime audio/mp4 --caption "voice-from-amy-147" --server "$BLOSSOM_URL/") || {
     record_result "$id" fail "amy media send failed"; return; }
   local mid; mid=$(printf '%s' "$sent" | jq -r '.inner_event_id // .event_id // empty')
+  # amy strips the recording's metadata before it encrypts it: the hash is of what it sent.
+  local want; want=$(printf '%s' "$sent" | jq -r '.plaintext_sha256 // empty')
 
   local deadline=$(( $(date +%s) + 120 )) row=""
   while [[ $(date +%s) -lt $deadline ]]; do
