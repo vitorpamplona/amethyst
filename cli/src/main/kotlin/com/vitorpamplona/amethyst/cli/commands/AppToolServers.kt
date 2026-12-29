@@ -41,8 +41,8 @@ import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.Account
 import com.vitorpamplona.amethyst.commons.service.http.SingleRoleBasedHttpClientBuilder
 import com.vitorpamplona.amethyst.commons.service.lnurl.OkHttpLnurlTransport
 import com.vitorpamplona.amethyst.commons.service.pow.PoWJobFailure
+import com.vitorpamplona.amethyst.commons.service.uploads.JvmMediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
-import com.vitorpamplona.amethyst.commons.service.uploads.UnavailableMediaUploader
 import com.vitorpamplona.amethyst.commons.state.UiSettingsState
 import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
 import com.vitorpamplona.amethyst.commons.tor.TorRelayEvaluation
@@ -106,7 +106,7 @@ internal object AppToolServers {
     }
 }
 
-/** What the account's view model asks of its platform, from amy: no media uploads, Tor or notifications. */
+/** What the account's view model asks of its platform, from amy: no Tor, notifications or scheduled posts. */
 private class AmyAccountViewModelHost(
     private val ctx: Context,
 ) : AccountViewModelHost {
@@ -119,7 +119,15 @@ private class AmyAccountViewModelHost(
     override val moneyOpRelays = MoneyOpRelayRouting.None
     override val torRelayEvaluation: StateFlow<TorRelayEvaluation> = MutableStateFlow(TorRelayEvaluation(TorRelaySettings()))
     override val relayAuthState: StateFlow<PersistentMap<NormalizedRelayUrl, RelayAuthSnapshot>> get() = ctx.graph.authCoordinator.receiver.authStateFlow
-    override val mediaUploader: MediaUploader = UnavailableMediaUploader
+
+    // The desktop's pipeline, without Skia (WebP and AVIF go up unmeasured) or a NIP-96 client: Blossom only.
+    override val mediaUploader: MediaUploader by lazy {
+        JvmMediaUploader(
+            clientFor = { _ -> ctx.blossom },
+            httpClients = SingleRoleBasedHttpClientBuilder(ctx.okhttp),
+            notices = { notice -> System.err.println("amy mcp: $notice") },
+        )
+    }
     override val savedAccounts: Flow<Set<HexKey>> = flowOf(setOf(ctx.identity.pubKeyHex))
 
     override fun dismissNotificationFor(eventId: HexKey) = Unit

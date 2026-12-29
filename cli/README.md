@@ -544,8 +544,10 @@ outside the tier is neither listed nor answered.
 It needs an account, and keeps the app's always-on account subscription (lists, DMs, notifications)
 running while the server does, so the tools that read "what the app has loaded" see what the app
 would. Not there: the assistant's tools that open a screen (navigation, screenshots, settings
-screens), the Observer and the user's own server; file uploads (`upload_file`, pictures with files)
-and scheduled posts, which have no uploader or store in amy yet.
+screens), the Observer and the user's own server, and scheduled posts, which have no store in amy
+yet. Files go up through the desktop's uploader (`JvmMediaUploader`), to Blossom servers only: a
+NIP-96 server refuses, and a WebP or AVIF picture is measured by ffprobe, or goes up without
+its size when ffmpeg isn't installed.
 
 Stdout carries only the protocol; warnings go to stderr. A
 passphrase can't be typed there: use `--passphrase-file` or `AMY_PASSPHRASE`.

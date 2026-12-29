@@ -50,8 +50,8 @@ object McpCommand {
         |  the wallet's balance. Only the ones the assistant runs without asking, unless:
         |    --allow-private  also messages, drafts, private list entries and decrypting
         |    --allow-publish  also every tool that posts, follows, sends, pays or changes the account
-        |  It needs an account. Media uploads, scheduled posts and anything that opens a screen are
-        |  not there.
+        |  It needs an account. Uploads go to Blossom servers only; scheduled posts and anything that
+        |  opens a screen are not there.
         |
         |  Add it to a client as the command `amy mcp`, for example:
         |    claude mcp add nostr -- amy mcp

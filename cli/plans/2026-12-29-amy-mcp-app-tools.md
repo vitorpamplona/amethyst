@@ -36,11 +36,23 @@ follow, reaction, poll, status, relay write test; each found on the relay afterw
 trip (`read_recent_messages`, `list_conversations` once the account subscription runs, `send_message`
 read back by `amy dm list`), the tier gates and the private-key refusal.
 
+## Uploads (2026-12-29)
+
+`desktopApp`'s `DesktopMediaUploader` moved to `commons/jvmMain` as `JvmMediaUploader`, with the two
+things that tied it to the UI as parameters: the decoder for what ImageIO can't read (the desktop
+passes Skia's) and the failure text (the desktop passes its `Res` text), plus the NIP-96 client, which
+lives in commonsUI. The desktop builds it with all three (`desktopMediaUploader`); amy with none, so it
+uploads to Blossom only, and measures a WebP or AVIF with ffprobe (without ffmpeg, it goes up
+with no `dim`). Its pipeline tests moved with it
+(`JvmMediaUploaderVideoTest`, `JvmAudioUploadTest`, `JvmGifEditTest`). `McpCommandTest` sends a file
+through `upload_file` to a stub Blossom server. This is step one of the uploader convergence: Android
+keeps its own, and iOS and web keep `StillImageMediaUploader`.
+
 ## Gaps
 
 | Gap | Why | Next step |
 |---|---|---|
-| `upload_file`, `post_picture` with files | `UnavailableMediaUploader`: the JVM uploader is `desktopApp`'s `DesktopMediaUploader` | move it to `commons` jvmAndroid and use it here |
+| NIP-96 uploads from amy, and WebP or AVIF sizes without ffmpeg | `HttpPortNip96` and the Skia decoder live in commonsUI | move `Nip96Client` to commons with typed notices instead of `Res` text |
 | `schedule_post` and the scheduled list | `scheduledPostStore` is null in amy | a file store, and say that the server must keep running |
 | Navigation, screen, settings screens, Observer, own server | need a screen, a printer or the platform's services | settings could come back as get/change without `open_settings_screen` |
 | Approval cards and undo | the MCP client asks instead; `describe()` is not sent | send `describe()` as part of a call's text, if clients need it |

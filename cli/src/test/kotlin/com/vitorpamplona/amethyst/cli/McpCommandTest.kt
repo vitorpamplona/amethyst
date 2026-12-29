@@ -33,6 +33,7 @@ import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip19Bech32.toNsec
 import kotlinx.coroutines.runBlocking
+import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -267,6 +268,28 @@ class McpCommandTest {
                 assertContains(r.text(), "private key")
                 assertFalse(nsec in r.stdout || nsec in r.stderr, "the key was echoed")
                 assertEquals(3, runBlocking { engine.store.query<Event>(Filter(kinds = listOf(1))) }.size)
+            }
+        }
+
+    @Test
+    fun aFileGoesUpThroughTheAppsUploader() =
+        withBootstrap(relay.url) {
+            withSharedAmyHome {
+                assertEquals(0, amy("--account", "me", "--secret-backend", "plaintext", "init").exit)
+                assertEquals(0, amy("relay", "outbox", "add", relay.url).exit)
+                StubBlossom().use { blossom ->
+                    val set = amy("settings", "set", "upload-server", blossom.url)
+                    assertEquals(0, set.exit, set.stderr)
+                    val file = Files.createTempFile("amy-upload", ".txt").toFile().apply { writeText("a file for the app's uploader") }
+                    try {
+                        val r = serve(call("upload_file", """{"path":"${file.absolutePath}"}"""), flags = listOf("--app", "--allow-publish"))
+                        assertFalse(r.result()["isError"].asBoolean(), r.stdout)
+                        assertContains(r.text(), "Uploaded:")
+                        assertTrue(blossom.blobs.values.any { it.decodeToString() == "a file for the app's uploader" }, "the server got ${blossom.blobs.size} blobs")
+                    } finally {
+                        if (!file.delete()) file.deleteOnExit()
+                    }
+                }
             }
         }
 }
