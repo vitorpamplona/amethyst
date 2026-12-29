@@ -21,19 +21,31 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.listDetail
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.ui.layouts.NotSelected
 
 /**
  * The chat open in the detail pane beside a chat list, so the list can mark its row. Null when no
  * chat is open beside the list, which includes every single-pane layout: there the chat covers the
  * list, and nothing should look selected when the user comes back to it.
+ *
+ * The state, not its value: rows read it while drawing ([rememberIsOpenChat]), so opening a chat
+ * redraws the list instead of recomposing every row in it.
  */
-val LocalOpenChat = compositionLocalOf<Route?> { null }
+val LocalOpenChat = staticCompositionLocalOf<State<Route?>?> { null }
 
-/** True when the chat [row] would open is the one open in the detail pane beside the list. */
+/**
+ * Whether the chat [row] would open is the one open in the detail pane beside the list, as a
+ * function to call while drawing (`ChatHeaderLayout`'s `selected`), not during composition.
+ */
 @Composable
-fun isOpenChat(row: Route): Boolean = LocalOpenChat.current?.let { isSameChat(it, row) } == true
+fun rememberIsOpenChat(row: Route): () -> Boolean {
+    val open = LocalOpenChat.current ?: return NotSelected
+    return remember(open, row) { { open.value?.let { isSameChat(it, row) } == true } }
+}
 
 /**
  * Whether two routes open the same chat. Only the chat's identity counts, not what a route carries
@@ -45,7 +57,7 @@ fun isSameChat(
     b: Route,
 ): Boolean =
     when (a) {
-        is Route.Room -> b is Route.Room && a.toKey() == b.toKey()
+        is Route.Room -> b is Route.Room && (a.id == b.id || a.toKey() == b.toKey())
         is Route.PublicChatChannel -> b is Route.PublicChatChannel && a.id == b.id
         is Route.EphemeralChat -> b is Route.EphemeralChat && a.id == b.id && a.relayUrl == b.relayUrl
         is Route.GeohashChat -> b is Route.GeohashChat && a.geohash == b.geohash

@@ -84,7 +84,7 @@ fun ChatListDetailScreen(
             val split = listDetailSplit(paneWidthClass, maxWidth.value)
 
             HorizontalTwoPane(
-                first = { CompositionLocalProvider(LocalOpenChat provides selection.value) { list(twoPaneNav) } },
+                first = { CompositionLocalProvider(LocalOpenChat provides selection) { list(twoPaneNav) } },
                 second = {
                     selection.value?.let { route ->
                         PaneScopedChat(route) {

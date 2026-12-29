@@ -118,7 +118,7 @@ fun MessagesTwoPane(
                     // The inline-vs-grouped NIP-29 preference lives in Settings › Messages; joined
                     // groups (or per-relay rows in grouped mode) are woven into the list itself.
                     // The list marks the row of the chat open in the pane beside it.
-                    CompositionLocalProvider(LocalOpenChat provides twoPaneNav.innerNav.value) {
+                    CompositionLocalProvider(LocalOpenChat provides twoPaneNav.innerNav) {
                         ChatroomList(
                             knownFeedContentState,
                             newFeedContentState,
