@@ -243,6 +243,12 @@ class CordnRuntime(
                     it.loop.stop()
                 }
 
+                // The stored rooms are read before anything can move their groups on. A room
+                // first read after the loop's catch-up applied a change already has the new name
+                // and members, with nothing to compare them to, so the change got no row.
+                session.manager.gids.value
+                    .forEach { refreshIfStale(session, it) }
+
                 // The same sink for what a Commit reads on its way to its own
                 // echo (CordnGroupManager.deliveryListener), or the messages it
                 // passes are stored but not shown until the room reloads.
@@ -348,7 +354,9 @@ class CordnRuntime(
         // before the first message of the session arrives.
         session.manager.gids.value
             .forEach {
-                refresh(session, it)
+                // Never a room already read: one behind its group has the change's own delivery
+                // coming, which knows who made it, and `refresh` would say this account did.
+                refreshIfNeverRead(session, it)
                 // Read positions come back with the rooms, not when a room is
                 // opened: an inbox that shows every room as unread until it is
                 // visited is worse than one with no unread state at all.
