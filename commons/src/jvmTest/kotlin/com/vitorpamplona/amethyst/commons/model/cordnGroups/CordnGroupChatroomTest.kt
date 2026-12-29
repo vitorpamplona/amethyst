@@ -28,6 +28,7 @@ import com.vitorpamplona.cordn.spec02Envelopes.CordnEnvelope
 import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageKinds
 import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageReferences
 import com.vitorpamplona.mls.group.MlsGroup
+import com.vitorpamplona.mls.tree.Extension
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
@@ -325,6 +326,27 @@ class CordnGroupChatroomTest {
         // they were last pointed at, never accumulated across groups.
         assertNull(room.name.value)
         assertEquals(emptyList(), room.adminPubkeys.value)
+    }
+
+    /** One such group used to throw here, and its coordinator's other groups stopped syncing with it. */
+    @Test
+    fun `metadata that cannot be decoded keeps the room's name and records no change`() {
+        val room = room()
+        val group = groupOf(alice, CordnGroupMetadata(name = "Stage B", adminPubkeys = listOf(alice)))
+        room.refreshFrom(group)
+
+        group.proposeGroupContextExtensions(
+            group.extensions.filterNot { it.extensionType == CordnGroupMetadata.EXTENSION_TYPE } +
+                Extension(CordnGroupMetadata.EXTENSION_TYPE, byteArrayOf(0, 9)),
+        )
+        group.commit()
+        assertTrue(room.isStale(group))
+
+        assertEquals(emptyList(), room.refreshFrom(group))
+        assertEquals("Stage B", room.name.value)
+        assertEquals(emptyList(), room.adminPubkeys.value)
+        assertEquals(listOf(alice), room.members.value)
+        assertFalse(room.isStale(group))
     }
 
     @Test

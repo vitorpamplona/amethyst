@@ -406,7 +406,10 @@ class CordnRuntime(
             // with one commit; one group per pass, so the commits are spread out.
             for (gid in session.manager.gids.value) {
                 try {
-                    if (session.manager.ensureOwnLeafProof(gid)) break
+                    if (session.manager.ensureOwnLeafProof(gid)) {
+                        refresh(session, gid)
+                        break
+                    }
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     Log.w(TAG, "could not add the identity proof to ${gid.take(8)}\u2026: ${e.message}", e)
