@@ -34,6 +34,11 @@ class AssistantToolSpec(
     val readOnly: List<String>,
     val alwaysAsk: Set<String> = emptySet(),
     val brief: String,
+    /**
+     * The tools of [alwaysAsk] that change nothing but show what only the user may see: messages,
+     * drafts, private list entries, decrypted text. `amy mcp` serves them apart from the tools that act.
+     */
+    val privateReads: Set<String> = emptySet(),
 ) {
     fun qualifiedName(tool: String) = "mcp__${name}__$tool"
 }

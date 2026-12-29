@@ -2,22 +2,26 @@
 // phone's browser shows a page's notifications only through a service worker).
 const CACHE = 'amethyst-site'
 
-// Named after their contents, or their version, so the browser's own cache keeps them for good
-// (_headers). A second copy here would cost 60 MB, and the browser's compiled copy of the app.
-// openrouter.html is opened with a login code in its address, which is not for keeping.
-const KEPT_BY_BROWSER = /\.wasm$|\/fallback-fonts\/|\/openrouter\.html$/
+// Named after their contents, or their version, so the copy in the browser's own cache is good however
+// old it is. A second copy here would cost 60 MB.
+const NEVER_CHANGES = /\.wasm$|\/fallback-fonts\//
+// Opened with a login code in its address, which is not for keeping.
+const NOT_KEPT = /\/openrouter\.html$/
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()))
 
 // The network first, always: the texts and the code that reads them must be of the same version.
+// Each request says so itself, because a host may tell the browser something else: GitHub Pages has it
+// keep every file for ten minutes, no more and no less.
 self.addEventListener('fetch', event => {
     const request = event.request
     const url = new URL(request.url)
     if (request.method !== 'GET' || url.origin !== self.location.origin || request.headers.has('range')) return
-    if (KEPT_BY_BROWSER.test(url.pathname)) return
+    if (NOT_KEPT.test(url.pathname)) return
+    if (NEVER_CHANGES.test(url.pathname)) return event.respondWith(fetch(request, { cache: 'force-cache' }))
     event.respondWith(
-        fetch(request).then(response => {
+        fetch(request, { cache: 'no-cache' }).then(response => {
             if (response.ok) {
                 const copy = response.clone()
                 event.waitUntil(caches.open(CACHE).then(cache => cache.put(request, copy)).catch(() => {}))

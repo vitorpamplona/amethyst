@@ -3,7 +3,7 @@
 //   node smoke.mjs <folder of the site> [folder for the screenshots]
 //
 // It fails on a page error, on anything the Content-Security-Policy refused, and on a request to Google.
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
@@ -160,8 +160,29 @@ async function keyLogin() {
     await visitor.context.close()
 }
 
+/** Another site that shows the app in a frame gets a link to it, and nothing to click on. */
+async function framed() {
+    const other = mkdtempSync(join(tmpdir(), 'amethyst-frame-'))
+    writeFileSync(join(other, 'index.html'), `<!doctype html><iframe src="${site.url}"></iframe>`)
+    const otherSite = await serve(other)
+    const browser = await chromium.launch(browserOptions)
+    try {
+        const page = await browser.newPage()
+        const requested = []
+        page.on('request', request => requested.push(request.url()))
+        await page.goto(otherSite.url)
+        await page.frameLocator('iframe').getByRole('link', { name: new URL(site.url).host }).waitFor({ timeout: SHOWN })
+        await page.waitForTimeout(3_000)
+        if (requested.some(url => url.endsWith('.wasm'))) throw new Error('The app started inside the frame of another site')
+    } finally {
+        await browser.close()
+        otherSite.close()
+        rmSync(other, { recursive: true, force: true })
+    }
+}
+
 try {
-    for (const check of [npubLogin, keyLogin].filter(check => !process.env.ONLY || check.name === process.env.ONLY)) {
+    for (const check of [framed, npubLogin, keyLogin].filter(check => !process.env.ONLY || check.name === process.env.ONLY)) {
         console.log(check.name)
         await check()
     }

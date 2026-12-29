@@ -523,6 +523,32 @@ A call answers within 45 seconds (120 for `publish_note`), with what the relays 
 is shortened and says so in `cut`, and a longer list ends early and says so in `left_out`. Calls still
 running 10 seconds after stdin closes are stopped.
 
+#### The app's own tools: `--app`
+
+```bash
+claude mcp add amethyst -- amy mcp --app                    # reads
+claude mcp add amethyst -- amy mcp --app --allow-private    # and messages, drafts, decrypting
+claude mcp add amethyst -- amy mcp --app --allow-publish    # and everything that acts
+```
+
+`--app` adds the tools of Amethyst's in-app assistant (`assistant/`), the same classes the apps run,
+on the account's real `Account`: feeds, threads, profiles, notifications, lists, follows, zaps
+received, relay lists and relay tests, raw relay sessions (`fetch_events`, `relay_open`,
+`relay_send`, `relay_watch`, `relay_diagnostics`), Blossom, the wallet, conversations. They come in
+the assistant's own tiers: `--app` alone serves what it runs without asking; `--allow-private` adds
+what it asks before every time but only reads (`read_conversation`, `read_recent_messages`,
+`search_messages`, `read_private`, `list_drafts`, `decrypt_text`); `--allow-publish` adds every tool
+that posts, follows, reacts, sends, pays or changes the account (about 150 tools in all). A tool
+outside the tier is neither listed nor answered.
+
+It needs an account, and keeps the app's always-on account subscription (lists, DMs, notifications)
+running while the server does, so the tools that read "what the app has loaded" see what the app
+would. Not there: the assistant's tools that open a screen (navigation, screenshots, settings
+screens), the Observer and the user's own server, and scheduled posts, which have no store in amy
+yet. Files go up through the desktop's uploader (`JvmMediaUploader`), to Blossom servers only: a
+NIP-96 server refuses, and a WebP or AVIF picture is measured by ffprobe, or goes up without
+its size when ffmpeg isn't installed.
+
 Stdout carries only the protocol; warnings go to stderr. A
 passphrase can't be typed there: use `--passphrase-file` or `AMY_PASSPHRASE`.
 

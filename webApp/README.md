@@ -161,17 +161,29 @@ server with CORS headers. `smoke/sandbox.mjs` tries to get out of the frames and
 
 ## Hosting
 
+The site is <https://app.amethyst.social>, on GitHub Pages: `web.yml` publishes every push to `main`
+that passes the browser tests. Pages is set up in the repository's settings (Source: GitHub Actions,
+custom domain `app.amethyst.social`, enforce HTTPS); the domain's DNS has a `CNAME` record from `app` to
+`vitorpamplona.github.io`. No `CNAME` file is needed.
+
 `webApp/build/dist/wasmJs/productionExecutable` is the whole site: static files, no server code. It
-can live at any path, and needs:
+can live at any path of any host that gives it:
 
 - **https.** Without it a browser gives the page no key storage, service worker or notifications.
 - **An origin of its own**, not one shared with other pages: any page of the same origin can read
-  what the app stored.
+  what the app stored. So it is not `amethyst.social/app`.
 - **Files of up to 60 MB** (the app's `.wasm`). Cloudflare Pages takes at most 25 MiB.
-- **The headers in `_headers`**, which Netlify reads by itself. The `.wasm`
-  files and `fallback-fonts/` are named after their contents or version, so they can be cached for
-  good; everything else must be checked at each visit (`Cache-Control: no-cache`), or a visitor gets
-  the old app after an update.
-- **Compression** (gzip or Brotli) of `.wasm`, `.js` and `.cvr` (the texts): 60 MB becomes 14 MB.
+- **Compression** (gzip or Brotli) of `.wasm`, `.js` and `.cvr` (the texts): 60 MB becomes 18 MB.
+
+Pages sends no headers of ours, and tells browsers to keep every file for ten minutes, so the site
+doesn't count on `_headers` (which Netlify reads by itself):
+
+- `service-worker.js` asks for each file's newest version, so an update never mixes with old files, and
+  takes the `.wasm` files and fonts, named after their contents or version, from the browser's cache at
+  any age, so the app opens without a network.
+- `start.js` doesn't start the app inside another site's frame, and `sandbox.html` does nothing when
+  opened by itself.
+
+`smoke/site.mjs` serves the site the same way.
 
 Keep the address once people use it: their logins and keys belong to that origin and don't move.

@@ -1222,6 +1222,7 @@ class ReadingToolServer(
                 tools = TOOLS,
                 readOnly = READ_ONLY_TOOLS,
                 alwaysAsk = ALWAYS_ASK,
+                privateReads = setOf(READ_PRIVATE),
                 brief =
                     "You can read the rest of the user's Amethyst (amethyst-reading): any feed by name (list_feeds, then read_feed), bookmarks, pins, lists, " +
                         "follows, followers, mutes, zaps, their own notes, mentions and trust scores. Notes marked PRIVATE are only for the user: never quote them publicly. " +

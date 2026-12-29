@@ -2667,6 +2667,7 @@ class MessagesToolServer(
                 tools = TOOLS,
                 readOnly = READ_ONLY_TOOLS,
                 alwaysAsk = ALWAYS_ASK,
+                privateReads = setOf(READ, READ_RECENT, SEARCH),
                 brief =
                     "You can list, read, start, join and send the user's conversations in every protocol, and invite people to them (amethyst-messages). " +
                         "To message someone new, start_conversation in the protocol that fits (a NIP-17 DM unless asked otherwise), then send_message to the id it returns. " +

@@ -33,6 +33,7 @@ import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip19Bech32.toNsec
 import kotlinx.coroutines.runBlocking
+import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -199,6 +200,96 @@ class McpCommandTest {
                 val r = serve(message)
                 assertTrue(r.result()["isError"].asBoolean(), r.stdout)
                 assertContains(r.text(), "no relay answered: ws://127.0.0.1:9/ could not be reached")
+            }
+        }
+
+    @Test
+    fun theAppsToolsComeInTiersOfWhatTheAssistantRunsWithoutAsking() =
+        withBootstrap(relay.url) {
+            withSharedAmyHome {
+                val list = """{"jsonrpc":"2.0","id":1,"method":"tools/list"}"""
+                assertEquals(2, serve(list, flags = listOf("--app")).exit, "the app's tools need an account")
+                assertEquals(2, serve(list, flags = listOf("--allow-private")).exit, "--allow-private needs --app")
+                assertEquals(0, amy("--account", "me", "--secret-backend", "plaintext", "init").exit)
+
+                val reading = serve(list, flags = listOf("--app"))
+                assertEquals(0, reading.exit, reading.stderr)
+                val read = tools(reading)
+                listOf("resolve_nostr_uri", "read_feed", "read_thread", "fetch_events", "list_conversations", "test_relays").forEach { assertTrue(it in read, "$it missing from $read") }
+                listOf("read_conversation", "decrypt_text", "post_note", "follow_person", "publish_note", "open_screen").forEach { assertFalse(it in read, "$it is served without its flag") }
+                assertTrue(reading.result()["tools"].all { it["annotations"]["readOnlyHint"].asBoolean() })
+
+                val private = tools(serve(list, flags = listOf("--app", "--allow-private")))
+                assertTrue("read_conversation" in private && "decrypt_text" in private, private.toString())
+                assertFalse("post_note" in private)
+
+                val acting = serve(list, flags = listOf("--app", "--allow-publish"))
+                val all = acting.result()["tools"].associate { it["name"].asText() to it["annotations"]["destructiveHint"].asBoolean() }
+                assertEquals(true, all["post_note"])
+                assertEquals(true, all["follow_person"])
+                assertEquals(false, all["read_conversation"])
+                assertFalse("open_screen" in all, "a tool that opens a screen has nothing to open")
+                assertEquals(all.size, acting.result()["tools"].size(), "a tool name repeats")
+
+                val refused = serve(call("post_note", """{"text":"hi"}"""), flags = listOf("--app"))
+                assertTrue(refused.result()["isError"].asBoolean(), "not listed, and not answered either: ${refused.stdout}")
+            }
+        }
+
+    @Test
+    fun theAppsToolsActAsTheAccount() =
+        withBootstrap(relay.url) {
+            withSharedAmyHome {
+                assertEquals(0, amy("--account", "me", "--secret-backend", "plaintext", "init").exit)
+                assertEquals(0, amy("relay", "outbox", "add", relay.url).exit)
+
+                val posted = serve(call("post_note", """{"text":"posted by the app's own tool"}"""), flags = listOf("--app", "--allow-publish"))
+                assertFalse(posted.result()["isError"].asBoolean(), posted.stdout)
+
+                val deadline = TimeSource.Monotonic.markNow() + 10.seconds
+                while (runBlocking { engine.store.query<Event>(Filter(kinds = listOf(1))) }.none { it.content == "posted by the app's own tool" }) {
+                    assertTrue(deadline.hasNotPassedNow(), "the note never reached the outbox relay")
+                    Thread.sleep(100)
+                }
+
+                val found = serve(call("fetch_events", """{"filter":{"kinds":[1],"limit":10},"relays":["${relay.url}"]}"""), flags = listOf("--app"))
+                assertContains(found.text(), "posted by the app's own tool")
+            }
+        }
+
+    @Test
+    fun aPrivateKeyReachesNoneOfTheAppsTools() =
+        withBootstrap(relay.url) {
+            withSharedAmyHome {
+                assertEquals(0, amy("--account", "me", "--secret-backend", "plaintext", "init").exit)
+                val nsec = keys.privKey!!.toNsec()
+                val r = serve(call("post_note", """{"text":"my key is $nsec"}"""), flags = listOf("--app", "--allow-publish"))
+                assertTrue(r.result()["isError"].asBoolean(), r.stdout)
+                assertContains(r.text(), "private key")
+                assertFalse(nsec in r.stdout || nsec in r.stderr, "the key was echoed")
+                assertEquals(3, runBlocking { engine.store.query<Event>(Filter(kinds = listOf(1))) }.size)
+            }
+        }
+
+    @Test
+    fun aFileGoesUpThroughTheAppsUploader() =
+        withBootstrap(relay.url) {
+            withSharedAmyHome {
+                assertEquals(0, amy("--account", "me", "--secret-backend", "plaintext", "init").exit)
+                assertEquals(0, amy("relay", "outbox", "add", relay.url).exit)
+                StubBlossom().use { blossom ->
+                    val set = amy("settings", "set", "upload-server", blossom.url)
+                    assertEquals(0, set.exit, set.stderr)
+                    val file = Files.createTempFile("amy-upload", ".txt").toFile().apply { writeText("a file for the app's uploader") }
+                    try {
+                        val r = serve(call("upload_file", """{"path":"${file.absolutePath}"}"""), flags = listOf("--app", "--allow-publish"))
+                        assertFalse(r.result()["isError"].asBoolean(), r.stdout)
+                        assertContains(r.text(), "Uploaded:")
+                        assertTrue(blossom.blobs.values.any { it.decodeToString() == "a file for the app's uploader" }, "the server got ${blossom.blobs.size} blobs")
+                    } finally {
+                        if (!file.delete()) file.deleteOnExit()
+                    }
+                }
             }
         }
 }

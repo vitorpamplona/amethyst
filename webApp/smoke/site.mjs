@@ -1,4 +1,4 @@
-// Serves the built site as its host should (resources/_headers).
+// Serves the built site as GitHub Pages does: no header of ours, and every file may be kept for a while.
 import { readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize } from 'node:path'
@@ -22,10 +22,10 @@ export function serve(folder) {
         const path = normalize(decodeURIComponent(new URL(request.url, 'http://site').pathname))
         const file = join(folder, path === '/' ? 'index.html' : path)
         if (!statSync(file, { throwIfNoEntry: false })?.isFile()) return response.writeHead(404).end()
-        const isKept = file.endsWith('.wasm') || path.startsWith('/fallback-fonts/')
         response.writeHead(200, {
             'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
-            'Cache-Control': isKept ? 'public, max-age=31536000, immutable' : 'no-cache',
+            // Pages says 600. A second, so the files the test comes back to are past it.
+            'Cache-Control': 'max-age=1',
             ...(COMPRESSED.includes(extname(file)) && { 'Content-Encoding': 'gzip' }),
         })
         response.end(body(file))

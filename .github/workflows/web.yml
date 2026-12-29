@@ -2,7 +2,7 @@ name: Web
 
 # The browser app (webApp/README.md). A pull request only compiles it, which catches code the web
 # can't have (a JVM-only call in commonMain, an expect without its wasmJs actual). A push to main also
-# builds the site and uses it in a browser, and keeps it as the run's artifact, ready to be hosted.
+# builds the site, uses it in a browser, and publishes it at https://app.amethyst.social (GitHub Pages).
 on:
   pull_request:
     branches: [main]
@@ -27,7 +27,9 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # On main the run in progress goes on, and the newest push waits for it. Cancelled by each merge, a
+  # build this long would hardly ever get to publish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   WEB: >-
@@ -116,3 +118,28 @@ jobs:
         with:
           name: Web site
           path: webApp/build/dist/wasmJs/productionExecutable
+
+      - name: Upload the site for GitHub Pages
+        uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: webApp/build/dist/wasmJs/productionExecutable
+          retention-days: 7
+
+  # Skipped until Pages is on for the repository (Settings, Pages, Source: GitHub Actions). The
+  # address is set there too: webApp/README.md, "Hosting".
+  publish:
+    needs: web
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.event.repository.has_pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish the site
+        id: deployment
+        uses: actions/deploy-pages@v5
