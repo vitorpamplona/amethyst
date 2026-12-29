@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.catallax.actions.CatallaxTaskActions
 import com.vitorpamplona.amethyst.commons.catallax.actions.CatallaxTemplates
 import com.vitorpamplona.amethyst.commons.catallax.state.CatallaxTaskState
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
@@ -31,13 +32,14 @@ import com.vitorpamplona.quartz.catallax.arbiter.CatallaxArbiterEvent
 import com.vitorpamplona.quartz.catallax.conclusion.CatallaxTaskConclusionEvent
 import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
 import com.vitorpamplona.quartz.catallax.task.tags.CatallaxTaskStatus
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
-import com.vitorpamplona.quartz.nip57Zaps.LnZapEvent
+import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 
 /**
  * `amy catallax task …`: Catallax task proposals (kind 33401) built by commons' [CatallaxTemplates],
@@ -52,13 +54,16 @@ object CatallaxTaskCommands {
         |  catallax task create --title T --amount SATS propose paid work. --arbiter names an
         |    [--description T] [--requirements T]       arbiter service (naddr1… or
         |    [--deadline UNIX|YYYY-MM-DD]               33400:<pubkey>:<d>): its author holds the
-        |    [--arbiter SERVICE] [--topic T]…           escrow, and zaps on the task go to them
-        |    [--url U] [--relay URL]
+        |    [--arbiter SERVICE] [--topic T]…           escrow, and zaps on the task go to them;
+        |    [--crowdfund] [--url U] [--relay URL]      --crowdfund adds a NIP-75 zap goal
         |  catallax task edit TASK [create's flags]     change your task; what you leave out is
         |    [--deadline none] [--arbiter none]         kept; "none" clears a deadline, arbiter
         |    [--url none]                               or link
         |  catallax task move TASK --status S           S: $STATUSES;
-        |    [--worker USER|none] [--receipt ID]…       assign the worker, cite funding receipts
+        |    [--worker USER|none] [--receipt ID]…       assign the worker, cite funding receipts.
+        |                                               The patron, the arbiter (funded, worker
+        |                                               none, concluded) or the worker (submitted)
+        |  catallax task cancel TASK [--relay URL]      withdraw your task nobody works on yet
         |  catallax task show TASK [--relay URL]        the task, its conclusion and its bids
         |  catallax task list [--open] [--author USER]  tasks, newest first; --open drops the
         |    [--limit N] [--relay URL]                  concluded ones
@@ -71,11 +76,12 @@ object CatallaxTaskCommands {
         route(
             "catallax task",
             tail,
-            "catallax task <create|edit|move|show|list>",
+            "catallax task <create|edit|move|cancel|show|list>",
             mapOf(
                 "create" to { rest -> create(dataDir, rest) },
                 "edit" to { rest -> edit(dataDir, rest) },
                 "move" to { rest -> move(dataDir, rest) },
+                "cancel" to { rest -> cancel(dataDir, rest) },
                 "show" to { rest -> show(dataDir, rest) },
                 "list" to { rest -> list(dataDir, rest) },
             ),
@@ -159,6 +165,7 @@ object CatallaxTaskCommands {
         val args = Args(rest)
         val flags = TaskFlags(args)
         val url = args.flag("url")
+        val crowdfund = args.bool("crowdfund")
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
         val title = flags.title ?: return Output.error("bad_args", "catallax task create needs --title")
@@ -179,20 +186,61 @@ object CatallaxTaskCommands {
                     topics = flags.topics.orEmpty(),
                     url = url,
                 )
-            val template = CatallaxTemplates.newTask(ctx.identity.pubKeyHex, details)
-            ActionSupport.sendLikeTheApp(ctx, template, relays) { describe(it as CatallaxTaskEvent, null) }
+            val patron = ctx.identity.pubKeyHex
+            val dTag = CatallaxTemplates.slug(title)
+            // The goal first: the task names it, and the goal names the task's address.
+            val goal =
+                if (crowdfund) {
+                    val signed = ctx.signer.sign(CatallaxTemplates.crowdfundGoal(patron, dTag, details, ctx.outboxRelays().toList()))
+                    val targets = relays.ifEmpty { ActionSupport.relaysLikeTheApp(ctx, signed) }
+                    if (targets.isEmpty()) return@use RawEventSupport.noRelays()
+                    RawEventSupport.publishGuard(ctx.publish(signed, targets), signed.id)?.let { return@use it }
+                    signed.id
+                } else {
+                    null
+                }
+            val template = CatallaxTemplates.newTask(patron, details, dTag = dTag, crowdfundGoal = goal)
+            ActionSupport.sendLikeTheApp(ctx, template, relays) { describe(it as CatallaxTaskEvent, null) + mapOf("goal_id" to goal) }
         }
     }
 
-    /** One of this account's tasks, or the exit code of the error already emitted. */
-    private suspend fun own(
+    /**
+     * The version of the task at [ref] that counts (the copies its arbiter and worker signed under
+     * the patron's `d` included), when this account is one of [roles]; else the exit code of the
+     * error already emitted.
+     */
+    suspend fun current(
         ctx: Context,
         args: Args,
         ref: String,
+        roles: Set<CatallaxTaskActions.Role> = setOf(CatallaxTaskActions.Role.PATRON),
     ): Pair<CatallaxTaskEvent?, Int> {
-        val task = load(ctx, args, taskAddress(ref)) ?: return null to Output.error("not_found", "no Catallax task at $ref")
-        if (task.pubKey != ctx.identity.pubKeyHex) return null to Output.error("forbidden", "only the task's patron can change it")
+        val address = taskAddress(ref)
+        val loaded = load(ctx, args, address) ?: return null to Output.error("not_found", "no Catallax task at $ref")
+        val relays = RawEventSupport.queryTargets(ctx, args) + address.relays
+        val versions = versionsOf(ctx, listOf(loaded), relays)[loaded.patronAddress()].orEmpty()
+        val task = CatallaxTaskEvent.latestAuthorized(versions) ?: loaded
+        if (CatallaxTaskActions.roleOf(ctx.identity.pubKeyHex, task) !in roles) {
+            return null to Output.error("forbidden", "only the task's ${roles.joinToString(" or ") { it.name.lowercase() }} can do that")
+        }
         return task to 0
+    }
+
+    /** Every copy of [tasks] the relays and the store hold, grouped by the patron's address. */
+    private suspend fun versionsOf(
+        ctx: Context,
+        tasks: List<CatallaxTaskEvent>,
+        relays: Set<NormalizedRelayUrl>,
+    ): Map<Address, List<CatallaxTaskEvent>> {
+        val filters =
+            tasks
+                .map { it.dTag() }
+                .distinct()
+                .chunked(MAX_ADDRESSES)
+                .map { Filter(kinds = listOf(CatallaxTaskEvent.KIND), tags = mapOf("d" to it)) }
+        ctx.drain(relays.associateWith { filters })
+        val copies = filters.flatMap { ctx.store.query<Event>(it) }.filterIsInstance<CatallaxTaskEvent>()
+        return (tasks + copies).distinctBy { it.id }.groupBy { it.patronAddress() }
     }
 
     private suspend fun edit(
@@ -208,7 +256,7 @@ object CatallaxTaskCommands {
         taskAddress(ref)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val (task, code) = own(ctx, args, ref)
+            val (task, code) = current(ctx, args, ref)
             if (task == null) return@use code
             val arbiter =
                 when {
@@ -251,7 +299,7 @@ object CatallaxTaskCommands {
         taskAddress(ref)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val (task, code) = own(ctx, args, ref)
+            val (task, code) = current(ctx, args, ref, CatallaxTaskActions.Role.entries.toSet() - CatallaxTaskActions.Role.NONE)
             if (task == null) return@use code
             val worker =
                 when {
@@ -260,7 +308,32 @@ object CatallaxTaskCommands {
                     else -> ctx.requireUserHex(workerRaw)
                 }
             val template = CatallaxTemplates.moveTask(task, status, worker, receipts)
+            // The arbiter and the worker sign under their own key: refuse what readers would drop.
+            val preview = ctx.signer.sign(template)
+            if (!CatallaxTaskEvent.canUpdate(task, preview)) {
+                return@use Output.error("forbidden", "the task's arbiter can only take the worker off, and its worker can only move the task along")
+            }
             ActionSupport.sendLikeTheApp(ctx, template, relays, about = listOf(task)) { describe(it as CatallaxTaskEvent, null) }
+        }
+    }
+
+    private suspend fun cancel(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val ref = args.positional(0, "task")
+        RawEventSupport.relayFlag(args)
+        args.rejectUnknown()
+        taskAddress(ref)
+        return Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val (task, code) = current(ctx, args, ref)
+            if (task == null) return@use code
+            if (task.worker() != null) return@use Output.error("forbidden", "the task has a worker: conclude it instead")
+            if (!CatallaxTaskActions.cancel(ctx.account(), task)) return@use Output.error("publish_failed", "could not publish the cancellation")
+            Output.emit(describe(task, null) + mapOf("status" to CatallaxTaskStatus.CONCLUDED.code, "resolution" to "cancelled"))
+            0
         }
     }
 
@@ -272,7 +345,7 @@ object CatallaxTaskCommands {
         addresses.chunked(MAX_ADDRESSES).flatMap { chunk ->
             if (withBids) {
                 listOf(
-                    Filter(kinds = listOf(CommentEvent.KIND, CatallaxTaskConclusionEvent.KIND, LnZapEvent.KIND), tags = mapOf("a" to chunk)),
+                    Filter(kinds = listOf(CommentEvent.KIND, CatallaxTaskConclusionEvent.KIND, ZapReceiptEvent.KIND), tags = mapOf("a" to chunk)),
                     Filter(kinds = listOf(CommentEvent.KIND), tags = mapOf("A" to chunk)),
                 )
             } else {
@@ -288,12 +361,18 @@ object CatallaxTaskCommands {
         withBids: Boolean,
     ): List<Pair<CatallaxTaskEvent, CatallaxTaskState?>> {
         if (tasks.isEmpty()) return emptyList()
-        val filters = around(tasks.map { it.address().toValue() }, withBids)
+        // One row per task: the patron's copy, with the arbiter's and the worker's folded in.
+        val versions = versionsOf(ctx, tasks, relays)
+        val homes = versions.map { (_, copies) -> copies.firstOrNull { it.isPatronsVersion() } ?: copies.maxBy { it.createdAt } }
+        val filters = around(homes.map { it.patronAddress().toValue() }, withBids)
         ctx.drain(relays.associateWith { filters })
         val notes = OneShotNoteCache(NoteSupport.access(ctx))
-        val taskNotes = tasks.map { notes.add(it) }
+        val homeNotes = homes.map { notes.add(it) }
         notes.addAll(filters.flatMap { ctx.store.query<Event>(it) }.distinctBy { it.id }.map { null to it })
-        return tasks.mapIndexed { i, task -> task to taskNotes[i]?.let { CatallaxTaskState.of(it) } }
+        return homes.mapIndexed { i, home ->
+            val state = homeNotes[i]?.let { CatallaxTaskState.of(it, versions[home.patronAddress()].orEmpty()) }
+            (state?.task ?: home) to state
+        }
     }
 
     private suspend fun show(
@@ -309,14 +388,16 @@ object CatallaxTaskCommands {
             ctx.prepare()
             val task = load(ctx, args, address) ?: return@use Output.error("not_found", "no Catallax task at $ref")
             val relays = RawEventSupport.queryTargets(ctx, args) + address.relays
-            val state = withState(ctx, listOf(task), relays, withBids = true).single().second
+            val (current, state) = withState(ctx, listOf(task), relays, withBids = true).single()
             val conclusion = state?.conclusion
             Output.emit(
-                describe(task, state) +
+                describe(current, state) +
                     mapOf(
                         "funded_sats" to state?.fundedSats,
                         "funding_receipts" to state?.fundingReceiptIds.orEmpty(),
                         "uncited_funding_receipts" to state?.uncitedFundingReceiptIds.orEmpty(),
+                        "payouts" to state?.payouts.orEmpty().map { mapOf("receipt_id" to it.receiptId, "to" to it.to, "sats" to it.sats) },
+                        "contribution_rulings" to state?.contributionRulings.orEmpty().map { mapOf("event_id" to it.id, "resolution" to it.resolution()?.code) },
                         "conclusion" to
                             conclusion?.let {
                                 mapOf(
@@ -388,9 +469,11 @@ object CatallaxTaskCommands {
     ): Map<String, Any?> =
         mapOf(
             "event_id" to task.id,
-            "address" to task.address().toValue(),
+            // The patron's address, where the task lives whoever signed this version.
+            "address" to task.patronAddress().toValue(),
             "naddr" to ActionSupport.naddr(task),
             "pubkey" to task.pubKey,
+            "signed_by_patron" to task.isPatronsVersion(),
             "title" to task.title(),
             "description" to task.description(),
             "requirements" to task.requirements(),
@@ -399,7 +482,7 @@ object CatallaxTaskCommands {
             "status" to (state?.status ?: task.status())?.code,
             "task_status" to task.status()?.code,
             "open" to (state?.isOpen ?: (task.status() != CatallaxTaskStatus.CONCLUDED)),
-            "patron" to task.patron()?.pubKey,
+            "patron" to task.patronKey(),
             "arbiter" to task.arbiter()?.pubKey,
             "arbiter_service" to task.arbiterServiceAddressId(),
             "worker" to task.worker()?.pubKey,

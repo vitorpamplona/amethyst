@@ -57,9 +57,6 @@ import com.vitorpamplona.amethyst.commons.catallax.state.CatallaxTaskState
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
-import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
-import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteReplies
-import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteZaps
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.catallax_action_failed
 import com.vitorpamplona.amethyst.commons.resources.catallax_arbiter_fee
@@ -74,6 +71,9 @@ import com.vitorpamplona.amethyst.commons.resources.catallax_conclude_details
 import com.vitorpamplona.amethyst.commons.resources.catallax_conclude_receipts
 import com.vitorpamplona.amethyst.commons.resources.catallax_conclude_receipts_help
 import com.vitorpamplona.amethyst.commons.resources.catallax_conclusion_worker
+import com.vitorpamplona.amethyst.commons.resources.catallax_crowdfund
+import com.vitorpamplona.amethyst.commons.resources.catallax_crowdfund_help
+import com.vitorpamplona.amethyst.commons.resources.catallax_crowdfund_no_arbiter
 import com.vitorpamplona.amethyst.commons.resources.catallax_escrow_funded
 import com.vitorpamplona.amethyst.commons.resources.catallax_fee_flat
 import com.vitorpamplona.amethyst.commons.resources.catallax_fee_percentage
@@ -144,6 +144,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.CatallaxReward
 import com.vitorpamplona.amethyst.commons.ui.note.types.formatPercent
 import com.vitorpamplona.amethyst.commons.ui.note.types.icon
 import com.vitorpamplona.amethyst.commons.ui.note.types.label
+import com.vitorpamplona.amethyst.commons.ui.note.types.observeCatallaxTask
 import com.vitorpamplona.amethyst.commons.ui.note.types.satsText
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -376,6 +377,17 @@ fun NewCatallaxTaskScreen(
         Section(Res.string.catallax_section_reward, MaterialSymbols.Bolt) {
             SatsField(Res.string.catallax_field_amount, model.amount.value, { model.amount.value = it }, RewardPresets)
             DateField(Res.string.catallax_field_deadline, model.deadline.value, stringRes(Res.string.catallax_field_no_deadline)) { model.deadline.value = it }
+            if (!model.isEditing) {
+                ComposerChoiceTile(
+                    title = stringRes(Res.string.catallax_crowdfund),
+                    detail = stringRes(Res.string.catallax_crowdfund_help),
+                    subDetail = if (model.arbiterService.value == null && model.keptArbiter.value == null) stringRes(Res.string.catallax_crowdfund_no_arbiter) else null,
+                    icon = MaterialSymbols.Bolt,
+                    selected = model.crowdfund.value,
+                    onClick = { model.crowdfund.value = !model.crowdfund.value },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
 
         Section(Res.string.catallax_task_arbiter, MaterialSymbols.Gavel, summary = stringRes(Res.string.catallax_arbiter_help)) {
@@ -523,18 +535,13 @@ private fun WithTask(
     kind: Int,
     pubKeyHex: String,
     dTag: String,
+    accountViewModel: AccountViewModel,
     content: @Composable (CatallaxTaskEvent?, CatallaxTaskState?) -> Unit,
 ) {
     LoadAddressableNote(Address(kind, pubKeyHex, dTag)) { note ->
-        if (note == null) {
-            content(null, null)
-        } else {
-            val task by observeNoteEvent<CatallaxTaskEvent>(note)
-            val replies by observeNoteReplies(note)
-            val zaps by observeNoteZaps(note)
-            val state = remember(task, replies, zaps) { CatallaxTaskState.of(note) }
-            content(task, state)
-        }
+        // The version that counts: the arbiter or the worker may have moved it under their own key.
+        val state = note?.let { observeCatallaxTask(it, accountViewModel) }
+        content(state?.task, state)
     }
 }
 
@@ -573,7 +580,7 @@ fun CatallaxBidScreen(
     pubKeyHex: String,
     dTag: String,
 ) {
-    WithTask(kind, pubKeyHex, dTag) { task, state ->
+    WithTask(kind, pubKeyHex, dTag, accountViewModel) { task, state ->
         val model: CatallaxBidViewModel = rememberViewModel { CatallaxBidViewModel() }
         if (task != null) remember(task.id) { model.init(accountViewModel.account, task) }
 
@@ -583,7 +590,8 @@ fun CatallaxBidScreen(
             isActive = { task != null && model.isValid() && !model.isPublishing.value },
             nav = nav,
             accountViewModel = accountViewModel,
-            publish = { task != null && model.publish(task) },
+            // A bid comments on the patron's copy, where the patron and the other apps look for it.
+            publish = { task != null && model.publish(state?.home?.event as? CatallaxTaskEvent ?: task) },
         ) {
             task?.let { TaskSummary(it, state) }
             Section(Res.string.catallax_section_your_bid, MaterialSymbols.Work) {
@@ -619,9 +627,11 @@ fun CatallaxConcludeScreen(
     pubKeyHex: String,
     dTag: String,
 ) {
-    WithTask(kind, pubKeyHex, dTag) { task, state ->
+    WithTask(kind, pubKeyHex, dTag, accountViewModel) { task, state ->
         val model: CatallaxConcludeViewModel = rememberViewModel { CatallaxConcludeViewModel() }
         remember { model.init(accountViewModel.account) }
+        // Payouts made from the task's card are already zaps on it: cite them without pasting.
+        state?.let { remember(it.payouts) { model.prefill(it) } }
 
         CatallaxForm(
             titleRes = Res.string.route_catallax_conclude,

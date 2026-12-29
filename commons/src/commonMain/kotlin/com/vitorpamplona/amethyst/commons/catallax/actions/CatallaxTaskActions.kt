@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.catallax.actions
 
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.quartz.catallax.conclusion.tags.CatallaxResolution
 import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
 import com.vitorpamplona.quartz.catallax.task.tags.CatallaxTaskStatus
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -28,19 +29,35 @@ import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 
 /**
- * The patron's moves on a task, signed and broadcast from [Account]: each publishes the task's
- * next version. Only the patron can replace a task (it is their address), so callers offer these
- * to the patron alone.
+ * The moves on a task, signed and broadcast from [Account]: each publishes the task's next
+ * version under the patron's `d`. The patron signs at its own address; the arbiter and the worker
+ * sign at theirs, as the other Catallax apps do, and readers take the newest one
+ * `CatallaxTaskEvent.canUpdate` allows. [task] is the version that counts
+ * (`CatallaxTaskState.task`), so a move builds on the latest one whoever signed it.
  */
 object CatallaxTaskActions {
-    /** Gives the task to [worker] (one of the bidders) and marks it in progress. */
+    /** Who the account is on [task]. */
+    enum class Role { PATRON, ARBITER, WORKER, NONE }
+
+    fun roleOf(
+        me: HexKey,
+        task: CatallaxTaskEvent,
+    ): Role =
+        when (me) {
+            task.patronKey() -> Role.PATRON
+            task.arbiter()?.pubKey -> Role.ARBITER
+            task.worker()?.pubKey -> Role.WORKER
+            else -> Role.NONE
+        }
+
+    /** The patron gives the task to [worker] (one of the bidders) and marks it in progress. */
     suspend fun assignWorker(
         account: Account,
         task: CatallaxTaskEvent,
         worker: HexKey,
     ) = publish(account, CatallaxTemplates.moveTask(task, CatallaxTaskStatus.IN_PROGRESS, worker = worker))
 
-    /** Takes the task back from its worker; it returns to funded, or proposed if it never was. */
+    /** The patron or the arbiter takes the task back from its worker; it returns to funded, or proposed if it never was. */
     suspend fun unassignWorker(
         account: Account,
         task: CatallaxTaskEvent,
@@ -49,7 +66,10 @@ object CatallaxTaskActions {
         return publish(account, CatallaxTemplates.moveTask(task, back, worker = null))
     }
 
-    /** Cites the zap receipts that funded the escrow and marks the task funded, unless it is further along. */
+    /**
+     * The patron or the arbiter cites the zap receipts that funded the escrow and marks the task
+     * funded, unless it is further along.
+     */
     suspend fun recordFunding(
         account: Account,
         task: CatallaxTaskEvent,
@@ -60,12 +80,24 @@ object CatallaxTaskActions {
         return publish(account, CatallaxTemplates.moveTask(task, next, fundingReceipts = receipts))
     }
 
-    /** Moves the task to [status], keeping its worker. */
+    /** Moves the task to [status], keeping its worker: the worker marks it submitted, the arbiter funded. */
     suspend fun markStatus(
         account: Account,
         task: CatallaxTaskEvent,
         status: CatallaxTaskStatus,
     ) = publish(account, CatallaxTemplates.moveTask(task, status))
+
+    /**
+     * The patron withdraws a task nobody works on yet: a `cancelled` conclusion, which this app
+     * and Canvasstr read, and the task marked concluded, which the reference client reads.
+     */
+    suspend fun cancel(
+        account: Account,
+        task: CatallaxTaskEvent,
+    ): Boolean {
+        val concluded = runCatchingCancellable { account.signAndComputeBroadcast(CatallaxTemplates.conclusion(task, account.signer.pubKey, CatallaxResolution.CANCELLED, null)) }.isSuccess
+        return concluded && publish(account, CatallaxTemplates.moveTask(task, CatallaxTaskStatus.CONCLUDED))
+    }
 
     private suspend fun publish(
         account: Account,

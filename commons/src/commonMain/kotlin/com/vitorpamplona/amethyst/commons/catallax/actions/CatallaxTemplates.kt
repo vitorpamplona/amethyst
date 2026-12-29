@@ -27,7 +27,9 @@ import com.vitorpamplona.quartz.catallax.conclusion.CatallaxTaskConclusionEvent
 import com.vitorpamplona.quartz.catallax.conclusion.tags.CatallaxResolution
 import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
 import com.vitorpamplona.quartz.catallax.task.escrowToArbiter
+import com.vitorpamplona.quartz.catallax.task.tags.CatallaxFundingType
 import com.vitorpamplona.quartz.catallax.task.tags.CatallaxTaskStatus
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -35,6 +37,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
+import com.vitorpamplona.quartz.nip75ZapGoals.ZapGoalEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlin.random.Random
 
@@ -79,6 +82,8 @@ object CatallaxTemplates {
         patron: HexKey,
         details: TaskDetails,
         now: Long = TimeUtils.now(),
+        dTag: String = slug(details.title),
+        crowdfundGoal: HexKey? = null,
     ): EventTemplate<CatallaxTaskEvent> {
         val arbiter = details.arbiter?.let { PTag(it) }
         return CatallaxTaskEvent.build(
@@ -92,12 +97,36 @@ object CatallaxTemplates {
             arbiterService = details.arbiterService,
             topics = cleanTopics(details.topics),
             url = details.url?.trim()?.ifEmpty { null },
-            dTag = slug(details.title),
+            fundingType = crowdfundGoal?.let { CatallaxFundingType.CROWDFUNDING },
+            zapGoal = crowdfundGoal,
+            dTag = dTag,
             createdAt = now,
         ) {
             arbiter?.let { escrowToArbiter(it) }
         }
     }
+
+    /**
+     * The NIP-75 goal that crowdfunds a new task at [dTag]: anyone zaps it, every zap goes to the
+     * arbiter's escrow (the patron's own when the task has no arbiter). Sign it first and pass its
+     * id to [newTask], the way the reference client and grantless link the two.
+     */
+    fun crowdfundGoal(
+        patron: HexKey,
+        dTag: String,
+        details: TaskDetails,
+        relays: List<NormalizedRelayUrl>,
+        now: Long = TimeUtils.now(),
+    ): EventTemplate<ZapGoalEvent> =
+        CatallaxTaskEvent.crowdfundGoal(
+            task = Address(CatallaxTaskEvent.KIND, patron, dTag),
+            title = details.title.trim(),
+            amountInSats = details.amountInSats,
+            arbiter = PTag(details.arbiter ?: patron),
+            relays = relays,
+            closedAt = details.deadline,
+            createdAt = now,
+        )
 
     /**
      * The patron's edit of [current]: new text, amount, deadline, arbiter or topics. A task that
@@ -189,9 +218,9 @@ object CatallaxTemplates {
         now: Long = TimeUtils.now(),
     ): EventTemplate<CatallaxTaskConclusionEvent> =
         CatallaxTaskConclusionEvent.build(
-            task = ATag(task.kind, task.pubKey, task.dTag(), null),
+            task = ATag(task.kind, task.patronKey(), task.dTag(), null),
             resolution = resolution,
-            patron = task.patron() ?: PTag(task.pubKey),
+            patron = task.patron() ?: PTag(task.patronKey()),
             arbiter = PTag(arbiter),
             worker = task.worker(),
             details = details?.trim()?.ifEmpty { null },

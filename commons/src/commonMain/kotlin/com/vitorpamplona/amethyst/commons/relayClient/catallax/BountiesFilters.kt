@@ -40,6 +40,7 @@ import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip72ModCommunities.approval.CommunityPostApprovalEvent
 
 /**
@@ -61,6 +62,16 @@ private val BountiesFetchKinds = BountiesFeedKinds + CatallaxTaskConclusionEvent
 private val BountiesFeedKindsStr = BountiesFeedKinds.map { it.toString() }
 
 private const val BOUNTIES_LIMIT = 200
+
+/**
+ * Where the other Catallax apps publish and read: grantless.org and Canvasstr use
+ * relay.grantless.org, the reference client relay.primal.net. Global asks them too, so a bounty
+ * posted there shows here even when the user's relays do not carry it.
+ */
+val CatallaxHomeRelays =
+    listOf("wss://relay.grantless.org", "wss://relay.primal.net").mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }
+
+private val CatallaxTag = mapOf("t" to listOf(CatallaxTaskEvent.CATALLAX_HASHTAG))
 
 fun makeBountiesFilter(
     feedSettings: IFeedTopNavPerRelayFilterSet,
@@ -100,8 +111,15 @@ fun makeBountiesFilter(
 
         // Bounties are few and live for weeks, so Global asks each relay for its newest ones
         // without the recent-window fallback other Global feeds use; the limit bounds it.
+        //
+        // Kind 33401 is also NIP-101e's exercise template, whose many events can use up the
+        // limit, so each relay is also asked for the tasks tagged `catallax`, as every Catallax
+        // app tags them, and the Catallax apps' own relays are asked as well.
         is GlobalTopNavPerRelayFilterSet -> {
-            feedSettings.set.keys.flatMap { relay -> bountiesFilters(relay, since?.get(relay)?.time ?: defaultSince) }
+            (feedSettings.set.keys + CatallaxHomeRelays).distinct().flatMap { relay ->
+                val relaySince = since?.get(relay)?.time ?: defaultSince
+                bountiesFilters(relay, relaySince) + catallaxTaggedTasks(relay, relaySince)
+            }
         }
 
         is RelayTopNavPerRelayFilterSet -> {
@@ -154,6 +172,22 @@ private fun bountiesFilters(
             ),
     )
 }
+
+/** The tasks tagged `catallax`, which no exercise template is. */
+private fun catallaxTaggedTasks(
+    relay: NormalizedRelayUrl,
+    since: Long?,
+) = RelayBasedFilter(
+    relay = relay,
+    filter =
+        ExplainedFilter(
+            purpose = SubPurpose.TOPIC_FEED,
+            kinds = listOf(CatallaxTaskEvent.KIND),
+            tags = CatallaxTag,
+            limit = BOUNTIES_LIMIT,
+            since = since,
+        ),
+)
 
 private fun filterBountiesByAuthors(
     relay: NormalizedRelayUrl,

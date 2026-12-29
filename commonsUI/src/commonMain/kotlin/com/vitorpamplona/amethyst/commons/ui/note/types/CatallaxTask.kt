@@ -55,11 +55,12 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.navigation.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
-import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteReplies
-import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteZaps
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.bounty_label
 import com.vitorpamplona.amethyst.commons.resources.catallax_conclusion_worker
+import com.vitorpamplona.amethyst.commons.resources.catallax_contributions_accepted
+import com.vitorpamplona.amethyst.commons.resources.catallax_contributions_rejected
+import com.vitorpamplona.amethyst.commons.resources.catallax_paid_out
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_arbiter
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_rate
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_requirements
@@ -72,12 +73,15 @@ import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.elements.DisplayUncitedHashtags
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
+import com.vitorpamplona.amethyst.commons.ui.theme.goodStatusText
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.ui.theme.replyModifier
 import com.vitorpamplona.amethyst.commons.util.showAmount
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.catallax.conclusion.tags.CatallaxResolution
 import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -100,7 +104,10 @@ fun RenderCatallaxTask(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    val event = baseNote.event as? CatallaxTaskEvent ?: return
+    if (baseNote.event !is CatallaxTaskEvent) return
+    // The version that counts, whoever signed it, and everything hanging off the patron's note.
+    val state = observeCatallaxTask(baseNote, accountViewModel) ?: return
+    val event = state.task
 
     val title = remember(event) { event.title() ?: event.dTag() }
     val description = remember(event) { event.description() }
@@ -108,20 +115,16 @@ fun RenderCatallaxTask(
     val amount = remember(event) { event.amountInSats()?.takeIf { it > 0 } }
     val deadline = remember(event) { event.deadline() }
     // The arbiter is worth naming only when it is someone other than the patron who posted it.
-    val arbiter = remember(event) { event.arbiter()?.pubKey?.takeIf { it != event.pubKey } }
+    val arbiter = remember(event) { event.arbiter()?.pubKey?.takeIf { it != event.patronKey() } }
     val worker = remember(event) { event.worker()?.pubKey }
     val goalId = remember(event) { event.zapGoalId() }
     val rate = remember(event) { event.rateInSats()?.takeIf { it > 0 } }
     val targets = remember(event) { event.targets() }
     val url = remember(event) { event.url() }
 
-    // Bids, the conclusion and the zaps that fund the escrow arrive as replies and zaps of the task.
-    val replies by observeNoteReplies(baseNote, accountViewModel)
-    val zaps by observeNoteZaps(baseNote, accountViewModel)
-    val state = remember(event, replies, zaps) { CatallaxTaskState.of(baseNote) }
-    val status = state?.status ?: event.status()
-    val resolution = state?.conclusion?.resolution()
-    val isOpen = state?.isOpen ?: true
+    val status = state.status ?: event.status()
+    val resolution = state.conclusion?.resolution()
+    val isOpen = state.isOpen
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -203,10 +206,16 @@ fun RenderCatallaxTask(
                 LoadNote(ETag(goalId)) { goalNote ->
                     if (goalNote != null) CatallaxGoalProgress(goalNote, accountViewModel)
                 }
-            } else if (amount != null && state != null && isOpen && (state.fundedSats > 0 || event.zapsFundEscrow())) {
+            } else if (amount != null && isOpen && (state.fundedSats > 0 || event.zapsFundEscrow())) {
                 Spacer(Modifier.height(10.dp))
                 CatallaxEscrowBar(state.fundedSats, amount)
             }
+        }
+
+        val paidOut = state.payouts.sumOf { it.sats }
+        if (paidOut > 0 || state.contributionRulings.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            CatallaxSettlement(paidOut, state)
         }
 
         if (arbiter != null || worker != null) {
@@ -235,10 +244,33 @@ fun RenderCatallaxTask(
             targets.forEach { CatallaxQuote(it.address, quotesLeft, backgroundColor, accountViewModel, nav) }
         }
 
-        if (!makeItShort && state != null) {
+        if (!makeItShort) {
             CatallaxBids(event, state, accountViewModel, nav)
-            CatallaxTaskActionRow(event, state, accountViewModel, nav)
+            CatallaxTaskActionRow(state, accountViewModel, nav)
         }
+    }
+}
+
+/**
+ * What the escrow paid out, and on a curation campaign how its contributions were judged: the
+ * rulings Canvasstr publishes one by one before the campaign closes.
+ */
+@Composable
+private fun CatallaxSettlement(
+    paidOutSats: Long,
+    state: CatallaxTaskState,
+) {
+    val accepted = state.contributionRulings.count { it.resolution() == CatallaxResolution.SUCCESSFUL }
+    val rejected = state.contributionRulings.size - accepted
+    val parts =
+        listOfNotNull(
+            paidOutSats.takeIf { it > 0 }?.let { stringRes(Res.string.catallax_paid_out, satsText(it)) },
+            accepted.takeIf { it > 0 }?.let { pluralStringRes(Res.plurals.catallax_contributions_accepted, it, it) },
+            rejected.takeIf { it > 0 }?.let { pluralStringRes(Res.plurals.catallax_contributions_rejected, it, it) },
+        )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(symbol = MaterialSymbols.AccountBalanceWallet, contentDescription = null, tint = MaterialTheme.colorScheme.goodStatusText, modifier = Modifier.size(16.dp))
+        Text(text = parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.goodStatusText)
     }
 }
 

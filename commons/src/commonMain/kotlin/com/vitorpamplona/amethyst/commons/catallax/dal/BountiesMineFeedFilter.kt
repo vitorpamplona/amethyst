@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.catallax.dal
 
+import com.vitorpamplona.amethyst.commons.catallax.state.CatallaxTaskState
 import com.vitorpamplona.amethyst.commons.feeds.AdditiveFeedFilter
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
@@ -51,7 +52,9 @@ class BountiesMineFeedFilter(
     ): Boolean =
         when (val noteEvent = note.event) {
             is CatallaxTaskEvent -> {
-                noteEvent.patron()?.pubKey == me || noteEvent.arbiter()?.pubKey == me || noteEvent.worker()?.pubKey == me
+                // The roles of the version that counts: an arbiter may have taken the worker off.
+                val task = CatallaxTaskState.of(note)?.task ?: noteEvent
+                CatallaxTaskState.isCard(note) && (task.patronKey() == me || task.arbiter()?.pubKey == me || task.worker()?.pubKey == me)
             }
 
             is CatallaxArbiterEvent -> {

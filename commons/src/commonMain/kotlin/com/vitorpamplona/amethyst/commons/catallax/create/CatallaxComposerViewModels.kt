@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.catallax.create
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import com.vitorpamplona.amethyst.commons.catallax.actions.CatallaxTemplates
+import com.vitorpamplona.amethyst.commons.catallax.state.CatallaxTaskState
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
@@ -69,6 +70,9 @@ class CatallaxTaskComposerViewModel : ViewModel() {
     private var keptService: ATag? = null
     val topics = mutableStateOf("")
     val url = mutableStateOf("")
+
+    /** A new task funded by anyone through a NIP-75 zap goal, instead of by the patron alone. */
+    val crowdfund = mutableStateOf(false)
     val isPublishing = mutableStateOf(false)
 
     private val edited = EditedEvent({ it as? CatallaxTaskEvent })
@@ -106,11 +110,7 @@ class CatallaxTaskComposerViewModel : ViewModel() {
     fun workerPayout(): Long? {
         val sats = parseSats(amount.value) ?: return null
         val service = arbiterService.value ?: return null
-        return when (service.feeType()) {
-            CatallaxFeeType.PERCENTAGE -> service.feeFraction()?.let { (sats * (1 - it)).toLong() }
-            CatallaxFeeType.FLAT -> service.flatFeeInSats()?.let { (sats - it).coerceAtLeast(0) }
-            null -> null
-        }
+        return service.feeInSats(sats)?.let { sats - it }
     }
 
     fun chooseArbiterService(service: CatallaxArbiterEvent?) {
@@ -152,13 +152,30 @@ class CatallaxTaskComposerViewModel : ViewModel() {
                     url = url.value,
                 )
             val original = edited.newest()
-            val template =
-                if (original != null) {
-                    CatallaxTemplates.editTask(original, details)
-                } else {
-                    CatallaxTemplates.newTask(account.signer.pubKey, details)
-                }
-            return runCatchingCancellable { account.signAndComputeBroadcast(template) }.isSuccess
+            if (original != null) {
+                // The arbiter or the worker may have moved the task since: edit the version that counts.
+                val current = CatallaxTaskEvent.latestAuthorized(CatallaxTaskState.versions(original)) ?: original
+                return runCatchingCancellable { account.signAndComputeBroadcast(CatallaxTemplates.editTask(current, details)) }.isSuccess
+            }
+            val patron = account.signer.pubKey
+            val dTag = CatallaxTemplates.slug(details.title)
+            return runCatchingCancellable {
+                val goal =
+                    if (crowdfund.value) {
+                        account.signAndComputeBroadcast(
+                            CatallaxTemplates.crowdfundGoal(
+                                patron,
+                                dTag,
+                                details,
+                                account.outboxRelays.flow.value
+                                    .toList(),
+                            ),
+                        )
+                    } else {
+                        null
+                    }
+                account.signAndComputeBroadcast(CatallaxTemplates.newTask(patron, details, dTag = dTag, crowdfundGoal = goal?.id))
+            }.isSuccess
         } finally {
             isPublishing.value = false
         }
@@ -315,7 +332,8 @@ class CatallaxBidViewModel : ViewModel() {
 
 /**
  * The arbiter's ruling on a task: how it ended, notes, and the receipts of the payout (the zap
- * to the worker, or the refund to the patron), which the arbiter pastes from their wallet.
+ * to the worker, or the refund to the patron): the ones paid from the task's card ([prefill]), or
+ * pasted from a wallet.
  */
 class CatallaxConcludeViewModel : ViewModel() {
     private lateinit var account: Account
@@ -327,6 +345,16 @@ class CatallaxConcludeViewModel : ViewModel() {
 
     fun init(account: Account) {
         if (!::account.isInitialized) this.account = account
+    }
+
+    /**
+     * Fills the receipts with the zaps on the task that paid the worker or refunded the patron,
+     * so a payout made from the task's card needs no pasting.
+     */
+    fun prefill(state: CatallaxTaskState) {
+        if (receipts.value.isBlank() && state.payouts.isNotEmpty()) {
+            receipts.value = state.payouts.joinToString("\n") { it.receiptId }
+        }
     }
 
     /** The receipt ids typed (hex event ids), one per line or comma. */

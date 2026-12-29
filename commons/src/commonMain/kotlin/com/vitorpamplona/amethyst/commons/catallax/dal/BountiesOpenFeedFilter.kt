@@ -43,7 +43,8 @@ enum class BountiesSort {
  *
  * Kind 33401 is shared with other protocols, so a note counts only when it parsed as a
  * [CatallaxTaskEvent]. "Open" is read off [CatallaxTaskState], not only the task's own status:
- * a task its arbiter concluded is gone from here even if the patron never updated it.
+ * a task its arbiter concluded is gone from here even if the patron never updated it. A task is
+ * one card, the patron's, however many of its versions the arbiter and the worker signed.
  */
 class BountiesOpenFeedFilter(
     val account: Account,
@@ -76,7 +77,7 @@ class BountiesOpenFeedFilter(
         params: FilterByListParams,
     ): Boolean {
         val noteEvent = note.event
-        return noteEvent is CatallaxTaskEvent && params.match(noteEvent, note.relays) && CatallaxTaskState.of(note)?.isOpen == true
+        return noteEvent is CatallaxTaskEvent && CatallaxTaskState.isCard(note) && params.match(noteEvent, note.relays) && CatallaxTaskState.of(note)?.isOpen == true
     }
 
     override fun feed(): List<Note> {
@@ -98,8 +99,9 @@ class BountiesOpenFeedFilter(
         newItems: Set<Note>,
     ): List<Note> {
         val merged = super.updateListWith(oldList, newItems)
+        // A copy the arbiter or the worker signed can close the patron's card, or stand in for it.
         val mayClose = newItems.any { it.event is CatallaxTaskConclusionEvent || it.event is CatallaxTaskEvent }
-        return if (mayClose) merged.filter { CatallaxTaskState.of(it)?.isOpen == true } else merged
+        return if (mayClose) merged.filter { CatallaxTaskState.isCard(it) && CatallaxTaskState.of(it)?.isOpen == true } else merged
     }
 
     override fun sort(items: Set<Note>): List<Note> {

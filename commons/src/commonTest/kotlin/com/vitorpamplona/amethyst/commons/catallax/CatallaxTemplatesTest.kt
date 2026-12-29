@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.catallax
 
+import com.vitorpamplona.amethyst.commons.catallax.actions.CatallaxTaskActions
 import com.vitorpamplona.amethyst.commons.catallax.actions.CatallaxTemplates
 import com.vitorpamplona.amethyst.commons.catallax.create.CatallaxArbiterComposerViewModel
 import com.vitorpamplona.amethyst.commons.catallax.create.CatallaxTaskComposerViewModel
@@ -32,17 +33,25 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.quartz.catallax.arbiter.CatallaxArbiterEvent
 import com.vitorpamplona.quartz.catallax.arbiter.tags.CatallaxFeeType
 import com.vitorpamplona.quartz.catallax.conclusion.CatallaxTaskConclusionEvent
+import com.vitorpamplona.quartz.catallax.conclusion.campaignFinal
+import com.vitorpamplona.quartz.catallax.conclusion.contribution
+import com.vitorpamplona.quartz.catallax.conclusion.tags.CatallaxContribution
 import com.vitorpamplona.quartz.catallax.conclusion.tags.CatallaxResolution
 import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
+import com.vitorpamplona.quartz.catallax.task.campaign
+import com.vitorpamplona.quartz.catallax.task.tags.CatallaxFundingType
 import com.vitorpamplona.quartz.catallax.task.tags.CatallaxTaskStatus
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
+import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -274,5 +283,83 @@ class CatallaxTemplatesTest {
         assertEquals(2, bids.size)
         assertEquals(35_000L, bids.first { it.bidder == worker.pubKey }.bid.amountInSats())
         assertEquals("Cheaper", bids.first { it.bidder == worker.pubKey }.message)
+    }
+
+    @Test
+    fun theArbitersAndTheWorkersCopiesMoveThePatronsCard() {
+        // Each test signs fresh keys, so the copies in the shared LocalCache are this test's own.
+        val task = newTask()
+        LocalCache.justConsume(task, null, true)
+        val assigned: CatallaxTaskEvent = patron.sign(CatallaxTemplates.moveTask(task, CatallaxTaskStatus.IN_PROGRESS, worker = worker.pubKey, now = 2000))
+        LocalCache.justConsume(assigned, null, true)
+        val home = LocalCache.getAddressableNoteIfExists(task.patronAddress())!!
+
+        // The worker marks it submitted the way the reference client does: under the patron's d, with its own key.
+        val submitted: CatallaxTaskEvent = worker.sign(CatallaxTemplates.moveTask(assigned, CatallaxTaskStatus.SUBMITTED, now = 3000))
+        LocalCache.justConsume(submitted, null, true)
+        val copy = LocalCache.getAddressableNoteIfExists(submitted.address())!!
+
+        assertEquals(CatallaxTaskStatus.SUBMITTED, CatallaxTaskState.of(home)?.status)
+        // The worker's copy reads as the same task, and only the patron's note gets a card.
+        assertEquals(home, CatallaxTaskState.of(copy)?.home)
+        assertTrue(CatallaxTaskState.isCard(home))
+        assertFalse(CatallaxTaskState.isCard(copy))
+
+        // A stranger's copy does not move it.
+        val hijack: CatallaxTaskEvent = stranger.sign(CatallaxTemplates.moveTask(submitted, CatallaxTaskStatus.CONCLUDED, now = 4000))
+        LocalCache.justConsume(hijack, null, true)
+        assertEquals(CatallaxTaskStatus.SUBMITTED, CatallaxTaskState.of(home)?.status)
+        assertEquals(CatallaxTaskActions.Role.WORKER, CatallaxTaskActions.roleOf(worker.pubKey, CatallaxTaskState.of(home)!!.task))
+    }
+
+    @Test
+    fun aConclusionOnACopyPointsAtThePatronsAddress() {
+        val task = newTask()
+        val funded: CatallaxTaskEvent = arbiter.sign(CatallaxTemplates.moveTask(task, CatallaxTaskStatus.FUNDED, now = 2000))
+        val conclusion: CatallaxTaskConclusionEvent = arbiter.sign(CatallaxTemplates.conclusion(funded, arbiter.pubKey, CatallaxResolution.CANCELLED, null, now = 3000))
+        assertEquals(task.patronAddress().toValue(), conclusion.taskAddressId())
+        assertEquals(patron.pubKey, conclusion.patron()?.pubKey)
+    }
+
+    @Test
+    fun aCrowdfundedTaskAndItsGoalNameEachOther() {
+        val d = CatallaxTemplates.slug("Design a landing page!")
+        val goal = patron.sign(CatallaxTemplates.crowdfundGoal(patron.pubKey, d, details(), emptyList(), now = 1000))
+        val task: CatallaxTaskEvent = patron.sign(CatallaxTemplates.newTask(patron.pubKey, details(), now = 1000, dTag = d, crowdfundGoal = goal.id))
+        assertEquals(goal.id, task.zapGoalId())
+        assertEquals(CatallaxFundingType.CROWDFUNDING, task.fundingType())
+        assertEquals(task.patronAddress().toValue(), goal.tags.first { it[0] == "a" }[1])
+        assertEquals(listOf(arbiter.pubKey), goal.tags.filter { it[0] == "zap" }.map { it[1] })
+        assertEquals(50_000_000L, goal.amount())
+    }
+
+    @Test
+    fun aCampaignClosesOnlyOnItsFinalRuling() {
+        val campaign: CatallaxTaskEvent =
+            patron.sign(
+                CatallaxTaskEvent.build(PTag(patron.pubKey), "Curate restaurants", 10_000, arbiter = PTag(patron.pubKey), createdAt = 1000) {
+                    campaign("curation")
+                },
+            )
+        val note = taskNote(campaign)
+        val accepted: CatallaxTaskConclusionEvent =
+            patron.sign(
+                CatallaxTaskConclusionEvent.build(ATag(campaign.kind, patron.pubKey, campaign.dTag(), null), CatallaxResolution.SUCCESSFUL, PTag(patron.pubKey), PTag(patron.pubKey), PTag(worker.pubKey), createdAt = 2000) {
+                    contribution(CatallaxContribution(Address(39998, worker.pubKey, "list-item"), null))
+                },
+            )
+        replyNote(accepted, note)
+        val state = CatallaxTaskState.of(note)!!
+        assertTrue(state.isOpen)
+        assertEquals(listOf(accepted), state.contributionRulings)
+
+        val final: CatallaxTaskConclusionEvent =
+            patron.sign(
+                CatallaxTaskConclusionEvent.build(ATag(campaign.kind, patron.pubKey, campaign.dTag(), null), CatallaxResolution.SUCCESSFUL, PTag(patron.pubKey), PTag(patron.pubKey), createdAt = 3000) {
+                    campaignFinal(true)
+                },
+            )
+        replyNote(final, note)
+        assertFalse(CatallaxTaskState.of(note)!!.isOpen)
     }
 }

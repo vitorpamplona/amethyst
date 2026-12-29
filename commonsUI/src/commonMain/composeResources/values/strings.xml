@@ -13397,6 +13397,27 @@
     <string name="catallax_escrow_hint">Zaps on this bounty fund the arbiter's escrow</string>
     <string name="catallax_conclusion_patron">Patron</string>
     <string name="catallax_action_failed">Could not publish the update</string>
+    <string name="catallax_action_fund">Fund escrow</string>
+    <string name="catallax_action_contribute">Contribute</string>
+    <string name="catallax_action_pay_worker">Pay worker</string>
+    <string name="catallax_action_refund">Refund patron</string>
+    <string name="catallax_action_cancel">Cancel bounty</string>
+    <string name="catallax_pay_title">Send %1$s?</string>
+    <string name="catallax_pay_body">The zap goes from your wallet to %1$s. It names this bounty, so the conclusion can cite its receipt.</string>
+    <string name="catallax_cancel_title">Cancel this bounty?</string>
+    <string name="catallax_cancel_body">It ends as cancelled for everyone, and nobody can bid on it anymore.</string>
+    <string name="catallax_paid_out">Paid out: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">%1$d contribution accepted</item>
+        <item quantity="other">%1$d contributions accepted</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">%1$d contribution rejected</item>
+        <item quantity="other">%1$d contributions rejected</item>
+    </plurals>
+    <string name="catallax_crowdfund">Crowdfund it</string>
+    <string name="catallax_crowdfund_help">Anyone can chip in through a zap goal, and every zap goes to the arbiter's escrow.</string>
+    <string name="catallax_crowdfund_no_arbiter">Without an arbiter, the zaps go to you.</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$d bid</item>
         <item quantity="other">%1$d bids</item>

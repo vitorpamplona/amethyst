@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.catallax.actions.CatallaxTaskActions
 import com.vitorpamplona.amethyst.commons.catallax.actions.CatallaxTemplates
 import com.vitorpamplona.quartz.catallax.arbiter.CatallaxArbiterEvent
 import com.vitorpamplona.quartz.catallax.arbiter.tags.CatallaxFeeType
@@ -207,17 +208,17 @@ object CatallaxCommands {
         val receipts = CatallaxTaskCommands.receipts(args)
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
-        val address = CatallaxTaskCommands.taskAddress(ref)
+        CatallaxTaskCommands.taskAddress(ref)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val task = CatallaxTaskCommands.load(ctx, args, address) ?: return@use Output.error("not_found", "no Catallax task at $ref")
+            // The version that counts, which the conclusion cites: CatallaxTaskState counts a
+            // conclusion only from the task's arbiter or patron.
+            val (task, code) = CatallaxTaskCommands.current(ctx, args, ref, setOf(CatallaxTaskActions.Role.PATRON, CatallaxTaskActions.Role.ARBITER))
+            if (task == null) return@use code
             val me = ctx.identity.pubKeyHex
-            // CatallaxTaskState counts a conclusion only from the task's arbiter or patron.
-            val judges = setOfNotNull(task.arbiter()?.pubKey, task.patron()?.pubKey, task.pubKey)
-            if (me !in judges) return@use Output.error("forbidden", "only the task's arbiter or patron can conclude it")
             val template = CatallaxTemplates.conclusion(task, task.arbiter()?.pubKey ?: me, resolution, details, receipts)
             ActionSupport.sendLikeTheApp(ctx, template, relays, about = listOf(task)) {
-                mapOf("task" to task.address().toValue(), "resolution" to resolution.code, "payout_receipts" to receipts)
+                mapOf("task" to task.patronAddress().toValue(), "resolution" to resolution.code, "payout_receipts" to receipts)
             }
         }
     }

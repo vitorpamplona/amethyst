@@ -39,9 +39,14 @@ class BountiesFilterTest {
     fun globalAsksForTasksAndArbitersSeparatelyWithNoRecentWindow() {
         val filters = makeBountiesFilter(GlobalTopNavPerRelayFilterSet(mapOf(relay to GlobalTopNavPerRelayFilter)), null)
 
-        // One filter per kind, so the many tasks on a relay cannot use up the arbiters' limit.
-        assertEquals(listOf(listOf(CatallaxTaskEvent.KIND), listOf(CatallaxArbiterEvent.KIND), listOf(CatallaxTaskConclusionEvent.KIND)), filters.map { it.filter.kinds })
-        assertTrue(filters.all { it.relay == relay && it.filter.limit == 200 && it.filter.since == null })
+        // One filter per kind, so the many tasks on a relay cannot use up the arbiters' limit,
+        // and one for the tasks tagged catallax, which exercise templates cannot crowd out.
+        val onRelay = filters.filter { it.relay == relay }
+        assertEquals(listOf(listOf(CatallaxTaskEvent.KIND), listOf(CatallaxArbiterEvent.KIND), listOf(CatallaxTaskConclusionEvent.KIND), listOf(CatallaxTaskEvent.KIND)), onRelay.map { it.filter.kinds })
+        assertEquals(mapOf("t" to listOf("catallax")), onRelay.last().filter.tags)
+        assertTrue(filters.all { it.filter.limit == 200 && it.filter.since == null })
+        // The Catallax apps' relays are asked too.
+        assertEquals(setOf(relay) + CatallaxHomeRelays, filters.map { it.relay }.toSet())
     }
 
     @Test
