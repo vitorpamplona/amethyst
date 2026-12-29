@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
@@ -39,7 +40,20 @@ import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
  * account signs and broadcasts it. `amy git` builds the same templates with its own signer.
  */
 
-/** Signs and broadcasts an issue on [repository] ([GitTemplates.issue]); null when it is not an announcement. */
+/** An unsigned issue on [repository] ([GitTemplates.issue]), to save as a draft; null when it is not an announcement. */
+fun gitIssueTemplate(
+    repository: AddressableNote,
+    subject: String,
+    body: String,
+    labels: List<String>,
+    imetas: List<IMetaTag> = emptyList(),
+    authority: GitAuthority = LocalCache.gitAuthority,
+): EventTemplate<GitIssueEvent>? {
+    val hint = repository.toEventHint<GitRepositoryEvent>() ?: return null
+    return GitTemplates.issue(subject, body, hint, labels, authority, imetas)
+}
+
+/** Signs and broadcasts an issue on [repository] ([gitIssueTemplate]); null when it is not an announcement. */
 suspend fun Account.publishGitIssue(
     repository: AddressableNote,
     subject: String,
@@ -48,8 +62,8 @@ suspend fun Account.publishGitIssue(
     imetas: List<IMetaTag> = emptyList(),
     authority: GitAuthority = LocalCache.gitAuthority,
 ): GitIssueEvent? {
-    val hint = repository.toEventHint<GitRepositoryEvent>() ?: return null
-    return signAndComputeBroadcast(GitTemplates.issue(subject, body, hint, labels, authority, imetas))
+    val template = gitIssueTemplate(repository, subject, body, labels, imetas, authority) ?: return null
+    return signAndComputeBroadcast(template)
 }
 
 /** One inline comment of a review and where it sits in the change, such as an agent's draft carries. */

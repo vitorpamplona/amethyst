@@ -577,6 +577,11 @@ dependencies {
     // Profile produced by :baselineprofile from a real cold-start + ingest journey.
     baselineProfile(project(":baselineprofile"))
     implementation(libs.androidx.activity.compose)
+    constraints {
+        implementation(libs.androidx.navigationevent) {
+            because("1.1.x, all Compose UI 1.13 asks for, crashes when a back swipe closes an open menu: RemovedBackInputTest")
+        }
+    }
 
     // Hardened WebView host for sandboxed napplet/nsite rendering (origin-restricted message bridge).
     implementation(libs.androidx.webkit)

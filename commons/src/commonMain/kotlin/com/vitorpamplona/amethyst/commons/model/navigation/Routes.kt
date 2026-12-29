@@ -1144,11 +1144,13 @@ sealed class Route {
         val kind: Int,
         val pubKeyHex: HexKey,
         val dTag: String,
+        val draft: String? = null,
     ) : Route() {
-        constructor(address: Address) : this(
+        constructor(address: Address, draft: String? = null) : this(
             kind = address.kind,
             pubKeyHex = address.pubKeyHex,
             dTag = address.dTag,
+            draft = draft,
         )
     }
 
