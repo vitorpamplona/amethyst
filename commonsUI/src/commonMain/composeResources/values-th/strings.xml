@@ -12704,8 +12704,8 @@
     <string name="catallax_field_min_amount">เงินรางวัลต่ำสุด (sats)</string>
     <string name="catallax_field_max_amount">เงินรางวัลสูงสุด (sats)</string>
     <string name="catallax_arbiter_range">เงินรางวัล %1$s ถึง %2$s sats</string>
-    <string name="catallax_arbiter_range_min">เงินรางวัลตั้งแต่ %1$s sats ขึ้นไป</string>
-    <string name="catallax_arbiter_range_max">เงินรางวัลไม่เกิน %1$s sats</string>
+    <string name="catallax_arbiter_range_min">เงินรางวัลตั้งแต่ %1$s ขึ้นไป</string>
+    <string name="catallax_arbiter_range_max">เงินรางวัลไม่เกิน %1$s</string>
     <string name="catallax_bid_amount">ราคาของคุณ (sats)</string>
     <string name="catallax_bid_eta">ส่งมอบภายใน</string>
     <string name="catallax_bid_message">ข้อเสนอของคุณ</string>
@@ -12720,7 +12720,7 @@
     <string name="catallax_action_record_funding">บันทึกการระดมทุน</string>
     <string name="catallax_action_mark_submitted">ทำเครื่องหมายว่าส่งแล้ว</string>
     <string name="catallax_action_conclude">ปิดงาน</string>
-    <string name="catallax_escrow_funded">เอสโครว์ได้รับเงินแล้ว: %1$s sats</string>
+    <string name="catallax_escrow_funded">เอสโครว์ได้รับเงินแล้ว: %1$s</string>
     <string name="catallax_escrow_hint">Zap ที่ส่งให้เงินรางวัลนี้จะเข้าเอสโครว์ของผู้ชี้ขาด</string>
     <string name="catallax_conclusion_patron">ผู้ว่าจ้าง</string>
     <string name="catallax_action_failed">ไม่สามารถเผยแพร่การอัปเดตได้</string>
@@ -12756,9 +12756,9 @@
     <string name="catallax_section_your_fee">ค่าธรรมเนียมของคุณ</string>
     <string name="catallax_section_limits">ขนาดเงินรางวัลที่คุณรับ</string>
     <string name="catallax_section_your_bid">ข้อเสนอของคุณ</string>
-    <string name="catallax_payout_preview">ผู้ทำงานจะได้รับประมาณ %1$s sats หลังหักค่าธรรมเนียมผู้ชี้ขาด (%2$s)</string>
-    <string name="catallax_fee_preview">สำหรับเงินรางวัล %1$s sats คุณจะได้ %2$s sats</string>
-    <string name="catallax_bid_offer">ผู้ว่าจ้างเสนอ %1$s sats</string>
+    <string name="catallax_payout_preview">ผู้ทำงานจะได้รับประมาณ %1$s หลังหักค่าธรรมเนียมผู้ชี้ขาด (%2$s)</string>
+    <string name="catallax_fee_preview">สำหรับเงินรางวัล %1$s คุณจะได้ %2$s</string>
+    <string name="catallax_bid_offer">ผู้ว่าจ้างเสนอ %1$s</string>
     <string name="catallax_resolution_successful_help">งานได้รับการยอมรับ: จ่ายเงินให้ผู้ทำงาน</string>
     <string name="catallax_resolution_rejected_help">งานไม่เป็นไปตามข้อกำหนด</string>
     <string name="catallax_resolution_cancelled_help">ผู้ว่าจ้างยกเลิกแล้ว: คืนเงินให้ผู้ว่าจ้าง</string>

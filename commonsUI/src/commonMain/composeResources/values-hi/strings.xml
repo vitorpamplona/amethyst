@@ -13237,8 +13237,8 @@
     <string name="catallax_field_min_amount">सबसे छोटा पुरस्कार (सैट्स)</string>
     <string name="catallax_field_max_amount">सबसे बड़ा पुरस्कार (सैट्स)</string>
     <string name="catallax_arbiter_range">%1$s से %2$s सैट्स तक के पुरस्कार</string>
-    <string name="catallax_arbiter_range_min">%1$s सैट्स या अधिक के पुरस्कार</string>
-    <string name="catallax_arbiter_range_max">%1$s सैट्स तक के पुरस्कार</string>
+    <string name="catallax_arbiter_range_min">%1$s या अधिक के पुरस्कार</string>
+    <string name="catallax_arbiter_range_max">%1$s तक के पुरस्कार</string>
     <string name="catallax_bid_amount">आपकी कीमत (सैट्स)</string>
     <string name="catallax_bid_eta">डिलीवरी की तारीख</string>
     <string name="catallax_bid_message">आपका प्रस्ताव</string>
@@ -13253,7 +13253,7 @@
     <string name="catallax_action_record_funding">फंडिंग दर्ज करें</string>
     <string name="catallax_action_mark_submitted">जमा किया गया चिह्नित करें</string>
     <string name="catallax_action_conclude">समाप्त करें</string>
-    <string name="catallax_escrow_funded">एस्क्रो में जमा: %1$s सैट्स</string>
+    <string name="catallax_escrow_funded">एस्क्रो में जमा: %1$s</string>
     <string name="catallax_escrow_hint">इस पुरस्कार पर भेजे गए ज़ैप मध्यस्थ के एस्क्रो में जाते हैं</string>
     <string name="catallax_conclusion_patron">संरक्षक</string>
     <string name="catallax_action_failed">अपडेट प्रकाशित नहीं हो सका</string>
@@ -13293,9 +13293,9 @@
     <string name="catallax_section_your_fee">आपका शुल्क</string>
     <string name="catallax_section_limits">आप किस आकार के पुरस्कार लेते हैं</string>
     <string name="catallax_section_your_bid">आपकी बोली</string>
-    <string name="catallax_payout_preview">मध्यस्थ के शुल्क (%2$s) के बाद कार्यकर्ता को लगभग %1$s सैट्स मिलते हैं</string>
-    <string name="catallax_fee_preview">%1$s सैट्स के पुरस्कार पर आप %2$s सैट्स कमाते हैं</string>
-    <string name="catallax_bid_offer">संरक्षक %1$s सैट्स की पेशकश करता है</string>
+    <string name="catallax_payout_preview">मध्यस्थ के शुल्क (%2$s) के बाद कार्यकर्ता को लगभग %1$s मिलते हैं</string>
+    <string name="catallax_fee_preview">%1$s के पुरस्कार पर आप %2$s कमाते हैं</string>
+    <string name="catallax_bid_offer">संरक्षक %1$s की पेशकश करता है</string>
     <string name="catallax_resolution_successful_help">काम स्वीकार हुआ: कार्यकर्ता को भुगतान करें</string>
     <string name="catallax_resolution_rejected_help">काम आवश्यकताओं पर खरा नहीं उतरा</string>
     <string name="catallax_resolution_cancelled_help">संरक्षक ने इसे रद्द किया: संरक्षक को धनवापसी करें</string>

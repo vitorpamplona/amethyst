@@ -13770,8 +13770,8 @@
     <string name="catallax_field_min_amount">Najmanja nagrada (sats)</string>
     <string name="catallax_field_max_amount">Najveća nagrada (sats)</string>
     <string name="catallax_arbiter_range">Nagrade od %1$s do %2$s sats</string>
-    <string name="catallax_arbiter_range_min">Nagrade od %1$s sats i više</string>
-    <string name="catallax_arbiter_range_max">Nagrade do %1$s sats</string>
+    <string name="catallax_arbiter_range_min">Nagrade od %1$s i više</string>
+    <string name="catallax_arbiter_range_max">Nagrade do %1$s</string>
     <string name="catallax_bid_amount">Vaša cena (sats)</string>
     <string name="catallax_bid_eta">Isporuka do</string>
     <string name="catallax_bid_message">Vaša ponuda</string>
@@ -13786,7 +13786,7 @@
     <string name="catallax_action_record_funding">Zabeleži finansiranje</string>
     <string name="catallax_action_mark_submitted">Označi kao predato</string>
     <string name="catallax_action_conclude">Zaključi</string>
-    <string name="catallax_escrow_funded">Depozit finansiran: %1$s sats</string>
+    <string name="catallax_escrow_funded">Depozit finansiran: %1$s</string>
     <string name="catallax_escrow_hint">Zap-ovi na ovu nagradu finansiraju depozit arbitra</string>
     <string name="catallax_conclusion_patron">Naručilac</string>
     <string name="catallax_action_failed">Ažuriranje nije moguće objaviti</string>
@@ -13830,9 +13830,9 @@
     <string name="catallax_section_your_fee">Vaša naknada</string>
     <string name="catallax_section_limits">Veličine nagrada koje prihvatate</string>
     <string name="catallax_section_your_bid">Vaša ponuda</string>
-    <string name="catallax_payout_preview">Izvršilac dobija oko %1$s sats posle naknade arbitra (%2$s)</string>
-    <string name="catallax_fee_preview">Na nagradi od %1$s sats zarađujete %2$s sats</string>
-    <string name="catallax_bid_offer">Naručilac nudi %1$s sats</string>
+    <string name="catallax_payout_preview">Izvršilac dobija oko %1$s posle naknade arbitra (%2$s)</string>
+    <string name="catallax_fee_preview">Na nagradi od %1$s zarađujete %2$s</string>
+    <string name="catallax_bid_offer">Naručilac nudi %1$s</string>
     <string name="catallax_resolution_successful_help">Posao je prihvaćen: isplatite izvršioca</string>
     <string name="catallax_resolution_rejected_help">Posao nije ispunio zahteve</string>
     <string name="catallax_resolution_cancelled_help">Naručilac je otkazao: vratite novac naručiocu</string>

@@ -12704,8 +12704,8 @@
     <string name="catallax_field_min_amount">최소 현상금 (sats)</string>
     <string name="catallax_field_max_amount">최대 현상금 (sats)</string>
     <string name="catallax_arbiter_range">%1$s~%2$s sats 현상금</string>
-    <string name="catallax_arbiter_range_min">%1$s sats 이상 현상금</string>
-    <string name="catallax_arbiter_range_max">최대 %1$s sats 현상금</string>
+    <string name="catallax_arbiter_range_min">%1$s 이상 현상금</string>
+    <string name="catallax_arbiter_range_max">최대 %1$s 현상금</string>
     <string name="catallax_bid_amount">내 가격 (sats)</string>
     <string name="catallax_bid_eta">납품 기한</string>
     <string name="catallax_bid_message">제안 내용</string>
@@ -12720,7 +12720,7 @@
     <string name="catallax_action_record_funding">자금 기록</string>
     <string name="catallax_action_mark_submitted">제출됨으로 표시</string>
     <string name="catallax_action_conclude">마감</string>
-    <string name="catallax_escrow_funded">에스크로 입금됨: %1$s sats</string>
+    <string name="catallax_escrow_funded">에스크로 입금됨: %1$s</string>
     <string name="catallax_escrow_hint">이 현상금에 보낸 Zap은 중재자의 에스크로에 들어갑니다</string>
     <string name="catallax_conclusion_patron">의뢰인</string>
     <string name="catallax_action_failed">업데이트를 게시할 수 없습니다</string>
@@ -12756,9 +12756,9 @@
     <string name="catallax_section_your_fee">내 수수료</string>
     <string name="catallax_section_limits">맡는 현상금 규모</string>
     <string name="catallax_section_your_bid">내 입찰</string>
-    <string name="catallax_payout_preview">중재자 수수료(%2$s)를 제외하고 작업자는 약 %1$s sats를 받습니다</string>
-    <string name="catallax_fee_preview">%1$s sats 현상금에서 %2$s sats를 벌게 됩니다</string>
-    <string name="catallax_bid_offer">의뢰인이 %1$s sats를 제시합니다</string>
+    <string name="catallax_payout_preview">중재자 수수료(%2$s)를 제외하고 작업자가 받는 금액은 약 %1$s입니다</string>
+    <string name="catallax_fee_preview">%1$s 현상금에서 버는 금액: %2$s</string>
+    <string name="catallax_bid_offer">의뢰인 제시액: %1$s</string>
     <string name="catallax_resolution_successful_help">작업이 승인됨: 작업자에게 지급</string>
     <string name="catallax_resolution_rejected_help">작업이 요구 사항을 충족하지 못함</string>
     <string name="catallax_resolution_cancelled_help">의뢰인이 취소함: 의뢰인에게 환불</string>

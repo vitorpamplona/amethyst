@@ -13237,8 +13237,8 @@
     <string name="catallax_field_min_amount">Plej malgranda premio (satoj)</string>
     <string name="catallax_field_max_amount">Plej granda premio (satoj)</string>
     <string name="catallax_arbiter_range">Premioj de %1$s ĝis %2$s satoj</string>
-    <string name="catallax_arbiter_range_min">Premioj de %1$s satoj aŭ pli</string>
-    <string name="catallax_arbiter_range_max">Premioj ĝis %1$s satoj</string>
+    <string name="catallax_arbiter_range_min">Premioj de %1$s aŭ pli</string>
+    <string name="catallax_arbiter_range_max">Premioj ĝis %1$s</string>
     <string name="catallax_bid_amount">Via prezo (satoj)</string>
     <string name="catallax_bid_eta">Livero ĝis</string>
     <string name="catallax_bid_message">Via propono</string>
@@ -13253,7 +13253,7 @@
     <string name="catallax_action_record_funding">Registri financadon</string>
     <string name="catallax_action_mark_submitted">Marki kiel liverita</string>
     <string name="catallax_action_conclude">Fermi</string>
-    <string name="catallax_escrow_funded">Garantia deponejo financita: %1$s satoj</string>
+    <string name="catallax_escrow_funded">Garantia deponejo financita: %1$s</string>
     <string name="catallax_escrow_hint">Zapoj al ĉi tiu premio financas la garantian deponejon de la arbitracianto</string>
     <string name="catallax_conclusion_patron">Mecenato</string>
     <string name="catallax_action_failed">Ne eblis publikigi la ĝisdatigon</string>
@@ -13293,9 +13293,9 @@
     <string name="catallax_section_your_fee">Via kotizo</string>
     <string name="catallax_section_limits">Premiaj grandoj, kiujn vi akceptas</string>
     <string name="catallax_section_your_bid">Via oferto</string>
-    <string name="catallax_payout_preview">La laboranto ricevas ĉirkaŭ %1$s satojn post la kotizo de la arbitracianto (%2$s)</string>
-    <string name="catallax_fee_preview">Ĉe premio de %1$s satoj vi gajnas %2$s satojn</string>
-    <string name="catallax_bid_offer">La mecenato proponas %1$s satojn</string>
+    <string name="catallax_payout_preview">La laboranto ricevas ĉirkaŭ %1$s post la kotizo de la arbitracianto (%2$s)</string>
+    <string name="catallax_fee_preview">Ĉe premio de %1$s vi gajnas %2$s</string>
+    <string name="catallax_bid_offer">La mecenato proponas %1$s</string>
     <string name="catallax_resolution_successful_help">La laboro estis akceptita: pagu la laboranton</string>
     <string name="catallax_resolution_rejected_help">La laboro ne plenumis la postulojn</string>
     <string name="catallax_resolution_cancelled_help">La mecenato nuligis ĝin: repagu al la mecenato</string>

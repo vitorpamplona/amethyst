@@ -13253,8 +13253,8 @@
     <string name="catallax_field_min_amount">Recompensa mínima (sats)</string>
     <string name="catallax_field_max_amount">Recompensa máxima (sats)</string>
     <string name="catallax_arbiter_range">Recompensas de %1$s a %2$s sats</string>
-    <string name="catallax_arbiter_range_min">Recompensas de %1$s sats o más</string>
-    <string name="catallax_arbiter_range_max">Recompensas de hasta %1$s sats</string>
+    <string name="catallax_arbiter_range_min">Recompensas de %1$s o más</string>
+    <string name="catallax_arbiter_range_max">Recompensas de hasta %1$s</string>
     <string name="catallax_bid_amount">Tu precio (sats)</string>
     <string name="catallax_bid_eta">Entrega para</string>
     <string name="catallax_bid_message">Tu propuesta</string>
@@ -13269,7 +13269,7 @@
     <string name="catallax_action_record_funding">Registrar fondos</string>
     <string name="catallax_action_mark_submitted">Marcar como entregado</string>
     <string name="catallax_action_conclude">Cerrar</string>
-    <string name="catallax_escrow_funded">Custodia con fondos: %1$s sats</string>
+    <string name="catallax_escrow_funded">Custodia con fondos: %1$s</string>
     <string name="catallax_escrow_hint">Los zaps a esta recompensa financian la custodia del árbitro</string>
     <string name="catallax_conclusion_patron">Patrocinador</string>
     <string name="catallax_action_failed">No se pudo publicar la actualización</string>
@@ -13309,9 +13309,9 @@
     <string name="catallax_section_your_fee">Tu comisión</string>
     <string name="catallax_section_limits">Tamaños de recompensa que aceptas</string>
     <string name="catallax_section_your_bid">Tu oferta</string>
-    <string name="catallax_payout_preview">El ejecutor recibe unos %1$s sats tras la comisión del árbitro (%2$s)</string>
-    <string name="catallax_fee_preview">En una recompensa de %1$s sats ganas %2$s sats</string>
-    <string name="catallax_bid_offer">El patrocinador ofrece %1$s sats</string>
+    <string name="catallax_payout_preview">El ejecutor recibe unos %1$s tras la comisión del árbitro (%2$s)</string>
+    <string name="catallax_fee_preview">En una recompensa de %1$s ganas %2$s</string>
+    <string name="catallax_bid_offer">El patrocinador ofrece %1$s</string>
     <string name="catallax_resolution_successful_help">El trabajo fue aceptado: paga al ejecutor</string>
     <string name="catallax_resolution_rejected_help">El trabajo no cumplió los requisitos</string>
     <string name="catallax_resolution_cancelled_help">El patrocinador la canceló: reembolsa al patrocinador</string>

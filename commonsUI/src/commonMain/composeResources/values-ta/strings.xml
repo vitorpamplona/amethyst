@@ -13237,8 +13237,8 @@
     <string name="catallax_field_min_amount">மிகச் சிறிய வெகுமதி (sats)</string>
     <string name="catallax_field_max_amount">மிகப் பெரிய வெகுமதி (sats)</string>
     <string name="catallax_arbiter_range">%1$s முதல் %2$s sats வரையிலான வெகுமதிகள்</string>
-    <string name="catallax_arbiter_range_min">%1$s sats அல்லது அதற்கு மேற்பட்ட வெகுமதிகள்</string>
-    <string name="catallax_arbiter_range_max">%1$s sats வரையிலான வெகுமதிகள்</string>
+    <string name="catallax_arbiter_range_min">%1$s அல்லது அதற்கு மேற்பட்ட வெகுமதிகள்</string>
+    <string name="catallax_arbiter_range_max">%1$s வரையிலான வெகுமதிகள்</string>
     <string name="catallax_bid_amount">உங்கள் விலை (sats)</string>
     <string name="catallax_bid_eta">ஒப்படைப்புத் தேதி</string>
     <string name="catallax_bid_message">உங்கள் முன்மொழிவு</string>
@@ -13253,7 +13253,7 @@
     <string name="catallax_action_record_funding">நிதியைப் பதிவுசெய்</string>
     <string name="catallax_action_mark_submitted">சமர்ப்பிக்கப்பட்டதாகக் குறி</string>
     <string name="catallax_action_conclude">நிறைவுசெய்</string>
-    <string name="catallax_escrow_funded">எஸ்க்ரோ நிதியளிக்கப்பட்டது: %1$s sats</string>
+    <string name="catallax_escrow_funded">எஸ்க்ரோ நிதியளிக்கப்பட்டது: %1$s</string>
     <string name="catallax_escrow_hint">இந்த வெகுமதிக்கான ஜாப்கள் நடுவரின் எஸ்க்ரோவுக்கு நிதியளிக்கின்றன</string>
     <string name="catallax_conclusion_patron">ஆதரவாளர்</string>
     <string name="catallax_action_failed">புதுப்பிப்பை வெளியிட முடியவில்லை</string>
@@ -13293,9 +13293,9 @@
     <string name="catallax_section_your_fee">உங்கள் கட்டணம்</string>
     <string name="catallax_section_limits">நீங்கள் ஏற்கும் வெகுமதி அளவுகள்</string>
     <string name="catallax_section_your_bid">உங்கள் ஏலம்</string>
-    <string name="catallax_payout_preview">நடுவரின் கட்டணத்திற்குப் (%2$s) பிறகு பணியாளர் சுமார் %1$s sats பெறுவார்</string>
-    <string name="catallax_fee_preview">%1$s sats வெகுமதியில் நீங்கள் %2$s sats ஈட்டுவீர்கள்</string>
-    <string name="catallax_bid_offer">ஆதரவாளர் %1$s sats வழங்குகிறார்</string>
+    <string name="catallax_payout_preview">நடுவரின் கட்டணத்திற்குப் (%2$s) பிறகு பணியாளர் சுமார் %1$s பெறுவார்</string>
+    <string name="catallax_fee_preview">%1$s வெகுமதியில் நீங்கள் %2$s ஈட்டுவீர்கள்</string>
+    <string name="catallax_bid_offer">ஆதரவாளர் %1$s வழங்குகிறார்</string>
     <string name="catallax_resolution_successful_help">பணி ஏற்கப்பட்டது: பணியாளருக்குப் பணம் செலுத்தவும்</string>
     <string name="catallax_resolution_rejected_help">பணி தேவைகளைப் பூர்த்தி செய்யவில்லை</string>
     <string name="catallax_resolution_cancelled_help">ஆதரவாளர் இதை ரத்து செய்தார்: ஆதரவாளருக்குத் திருப்பிச் செலுத்தவும்</string>

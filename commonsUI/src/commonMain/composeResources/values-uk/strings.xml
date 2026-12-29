@@ -14303,8 +14303,8 @@
     <string name="catallax_field_min_amount">Найменша винагорода (сатоші)</string>
     <string name="catallax_field_max_amount">Найбільша винагорода (сатоші)</string>
     <string name="catallax_arbiter_range">Винагороди від %1$s до %2$s сатоші</string>
-    <string name="catallax_arbiter_range_min">Винагороди від %1$s сатоші</string>
-    <string name="catallax_arbiter_range_max">Винагороди до %1$s сатоші</string>
+    <string name="catallax_arbiter_range_min">Винагороди від %1$s</string>
+    <string name="catallax_arbiter_range_max">Винагороди до %1$s</string>
     <string name="catallax_bid_amount">Ваша ціна (сатоші)</string>
     <string name="catallax_bid_eta">Термін здачі</string>
     <string name="catallax_bid_message">Ваша пропозиція</string>
@@ -14319,7 +14319,7 @@
     <string name="catallax_action_record_funding">Записати фінансування</string>
     <string name="catallax_action_mark_submitted">Позначити як здане</string>
     <string name="catallax_action_conclude">Завершити</string>
-    <string name="catallax_escrow_funded">Депозит поповнено: %1$s сатоші</string>
+    <string name="catallax_escrow_funded">Депозит поповнено: %1$s</string>
     <string name="catallax_escrow_hint">Запи на цю винагороду поповнюють депозит арбітра</string>
     <string name="catallax_conclusion_patron">Замовник</string>
     <string name="catallax_action_failed">Не вдалося опублікувати оновлення</string>
@@ -14367,9 +14367,9 @@
     <string name="catallax_section_your_fee">Ваша комісія</string>
     <string name="catallax_section_limits">Розміри винагород, які ви берете</string>
     <string name="catallax_section_your_bid">Ваша заявка</string>
-    <string name="catallax_payout_preview">Виконавець отримає близько %1$s сатоші після комісії арбітра (%2$s)</string>
-    <string name="catallax_fee_preview">З винагороди в %1$s сатоші ви заробите %2$s сатоші</string>
-    <string name="catallax_bid_offer">Замовник пропонує %1$s сатоші</string>
+    <string name="catallax_payout_preview">Виконавець отримає близько %1$s після комісії арбітра (%2$s)</string>
+    <string name="catallax_fee_preview">З винагороди в %1$s ви заробите %2$s</string>
+    <string name="catallax_bid_offer">Замовник пропонує %1$s</string>
     <string name="catallax_resolution_successful_help">Роботу прийнято: заплатіть виконавцю</string>
     <string name="catallax_resolution_rejected_help">Робота не відповідала вимогам</string>
     <string name="catallax_resolution_cancelled_help">Замовник скасував її: поверніть гроші замовнику</string>

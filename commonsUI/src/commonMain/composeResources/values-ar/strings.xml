@@ -15369,8 +15369,8 @@
     <string name="catallax_field_min_amount">أصغر مكافأة (ساتوشي)</string>
     <string name="catallax_field_max_amount">أكبر مكافأة (ساتوشي)</string>
     <string name="catallax_arbiter_range">مكافآت من %1$s إلى %2$s ساتوشي</string>
-    <string name="catallax_arbiter_range_min">مكافآت من %1$s ساتوشي فأكثر</string>
-    <string name="catallax_arbiter_range_max">مكافآت حتى %1$s ساتوشي</string>
+    <string name="catallax_arbiter_range_min">مكافآت من %1$s فأكثر</string>
+    <string name="catallax_arbiter_range_max">مكافآت حتى %1$s</string>
     <string name="catallax_bid_amount">سعرك (ساتوشي)</string>
     <string name="catallax_bid_eta">التسليم بحلول</string>
     <string name="catallax_bid_message">عرضك</string>
@@ -15385,7 +15385,7 @@
     <string name="catallax_action_record_funding">تسجيل التمويل</string>
     <string name="catallax_action_mark_submitted">وضع علامة كمُسلَّم</string>
     <string name="catallax_action_conclude">إنهاء</string>
-    <string name="catallax_escrow_funded">تم تمويل الضمان: %1$s ساتوشي</string>
+    <string name="catallax_escrow_funded">تم تمويل الضمان: %1$s</string>
     <string name="catallax_escrow_hint">الزابات المرسلة إلى هذه المكافأة تموّل ضمان المحكّم</string>
     <string name="catallax_conclusion_patron">الراعي</string>
     <string name="catallax_action_failed">تعذّر نشر التحديث</string>
@@ -15441,9 +15441,9 @@
     <string name="catallax_section_your_fee">رسومك</string>
     <string name="catallax_section_limits">أحجام المكافآت التي تقبلها</string>
     <string name="catallax_section_your_bid">عرضك</string>
-    <string name="catallax_payout_preview">يتلقى المنفّذ نحو %1$s ساتوشي بعد رسوم المحكّم (%2$s)</string>
-    <string name="catallax_fee_preview">على مكافأة بقيمة %1$s ساتوشي تكسب %2$s ساتوشي</string>
-    <string name="catallax_bid_offer">يعرض الراعي %1$s ساتوشي</string>
+    <string name="catallax_payout_preview">يتلقى المنفّذ نحو %1$s بعد رسوم المحكّم (%2$s)</string>
+    <string name="catallax_fee_preview">على مكافأة بقيمة %1$s تكسب %2$s</string>
+    <string name="catallax_bid_offer">يعرض الراعي %1$s</string>
     <string name="catallax_resolution_successful_help">قُبل العمل: ادفع للمنفّذ</string>
     <string name="catallax_resolution_rejected_help">لم يستوفِ العمل المتطلبات</string>
     <string name="catallax_resolution_cancelled_help">ألغاها الراعي: أعد المبلغ إلى الراعي</string>

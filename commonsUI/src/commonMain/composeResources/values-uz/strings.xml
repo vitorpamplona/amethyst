@@ -13237,8 +13237,8 @@
     <string name="catallax_field_min_amount">Eng kichik mukofot (sats)</string>
     <string name="catallax_field_max_amount">Eng katta mukofot (sats)</string>
     <string name="catallax_arbiter_range">%1$s dan %2$s sats gacha mukofotlar</string>
-    <string name="catallax_arbiter_range_min">%1$s sats va undan ortiq mukofotlar</string>
-    <string name="catallax_arbiter_range_max">%1$s sats gacha mukofotlar</string>
+    <string name="catallax_arbiter_range_min">%1$s va undan ortiq mukofotlar</string>
+    <string name="catallax_arbiter_range_max">%1$s gacha mukofotlar</string>
     <string name="catallax_bid_amount">Sizning narxingiz (sats)</string>
     <string name="catallax_bid_eta">Topshirish muddati</string>
     <string name="catallax_bid_message">Taklifingiz</string>
@@ -13253,7 +13253,7 @@
     <string name="catallax_action_record_funding">Moliyalashni qayd etish</string>
     <string name="catallax_action_mark_submitted">Topshirilgan deb belgilash</string>
     <string name="catallax_action_conclude">Yakunlash</string>
-    <string name="catallax_escrow_funded">Eskrou moliyalashtirildi: %1$s sats</string>
+    <string name="catallax_escrow_funded">Eskrou moliyalashtirildi: %1$s</string>
     <string name="catallax_escrow_hint">Bu mukofotga yuborilgan zeplar hakam eskrousini moliyalashtiradi</string>
     <string name="catallax_conclusion_patron">Buyurtmachi</string>
     <string name="catallax_action_failed">Yangilanishni e’lon qilib bo‘lmadi</string>
@@ -13293,9 +13293,9 @@
     <string name="catallax_section_your_fee">To‘lovingiz</string>
     <string name="catallax_section_limits">Siz oladigan mukofot hajmlari</string>
     <string name="catallax_section_your_bid">Taklifingiz</string>
-    <string name="catallax_payout_preview">Hakam to‘lovidan (%2$s) keyin ijrochi taxminan %1$s sats oladi</string>
-    <string name="catallax_fee_preview">%1$s sats mukofotdan siz %2$s sats ishlaysiz</string>
-    <string name="catallax_bid_offer">Buyurtmachi %1$s sats taklif qilmoqda</string>
+    <string name="catallax_payout_preview">Hakam to‘lovidan (%2$s) keyin ijrochi taxminan %1$s oladi</string>
+    <string name="catallax_fee_preview">%1$s mukofotdan siz %2$s ishlaysiz</string>
+    <string name="catallax_bid_offer">Buyurtmachi %1$s taklif qilmoqda</string>
     <string name="catallax_resolution_successful_help">Ish qabul qilindi: ijrochiga to‘lang</string>
     <string name="catallax_resolution_rejected_help">Ish talablarga javob bermadi</string>
     <string name="catallax_resolution_cancelled_help">Buyurtmachi bekor qildi: buyurtmachiga pulni qaytaring</string>

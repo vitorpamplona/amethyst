@@ -12741,8 +12741,8 @@
     <string name="catallax_field_min_amount">最小赏金（聪）</string>
     <string name="catallax_field_max_amount">最大赏金（聪）</string>
     <string name="catallax_arbiter_range">%1$s 至 %2$s 聪的赏金</string>
-    <string name="catallax_arbiter_range_min">%1$s 聪及以上的赏金</string>
-    <string name="catallax_arbiter_range_max">最多 %1$s 聪的赏金</string>
+    <string name="catallax_arbiter_range_min">%1$s 及以上的赏金</string>
+    <string name="catallax_arbiter_range_max">最多 %1$s 的赏金</string>
     <string name="catallax_bid_amount">您的报价（聪）</string>
     <string name="catallax_bid_eta">交付期限</string>
     <string name="catallax_bid_message">您的说明</string>
@@ -12757,7 +12757,7 @@
     <string name="catallax_action_record_funding">记录资金</string>
     <string name="catallax_action_mark_submitted">标记为已提交</string>
     <string name="catallax_action_conclude">结束</string>
-    <string name="catallax_escrow_funded">托管已到账：%1$s 聪</string>
+    <string name="catallax_escrow_funded">托管已到账：%1$s</string>
     <string name="catallax_escrow_hint">给此赏金的打闪会存入仲裁人的托管</string>
     <string name="catallax_conclusion_patron">发起人</string>
     <string name="catallax_action_failed">无法发布更新</string>
@@ -12793,9 +12793,9 @@
     <string name="catallax_section_your_fee">您的费用</string>
     <string name="catallax_section_limits">您接受的赏金规模</string>
     <string name="catallax_section_your_bid">您的竞标</string>
-    <string name="catallax_payout_preview">扣除仲裁人费用（%2$s）后，执行者约获得 %1$s 聪</string>
-    <string name="catallax_fee_preview">在 %1$s 聪的赏金上，您可赚取 %2$s 聪</string>
-    <string name="catallax_bid_offer">发起人出价 %1$s 聪</string>
+    <string name="catallax_payout_preview">扣除仲裁人费用（%2$s）后，执行者约获得 %1$s</string>
+    <string name="catallax_fee_preview">在 %1$s 的赏金上，您可赚取 %2$s</string>
+    <string name="catallax_bid_offer">发起人出价 %1$s</string>
     <string name="catallax_resolution_successful_help">工作已被接受：向执行者付款</string>
     <string name="catallax_resolution_rejected_help">工作未达到要求</string>
     <string name="catallax_resolution_cancelled_help">发起人已取消：退款给发起人</string>

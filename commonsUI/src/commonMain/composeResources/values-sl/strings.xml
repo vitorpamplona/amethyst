@@ -14303,8 +14303,8 @@
     <string name="catallax_field_min_amount">Najmanjša nagrada (sats)</string>
     <string name="catallax_field_max_amount">Največja nagrada (sats)</string>
     <string name="catallax_arbiter_range">Nagrade od %1$s do %2$s sats</string>
-    <string name="catallax_arbiter_range_min">Nagrade od %1$s sats naprej</string>
-    <string name="catallax_arbiter_range_max">Nagrade do %1$s sats</string>
+    <string name="catallax_arbiter_range_min">Nagrade od %1$s naprej</string>
+    <string name="catallax_arbiter_range_max">Nagrade do %1$s</string>
     <string name="catallax_bid_amount">Tvoja cena (sats)</string>
     <string name="catallax_bid_eta">Dostava do</string>
     <string name="catallax_bid_message">Tvoja ponudba</string>
@@ -14319,7 +14319,7 @@
     <string name="catallax_action_record_funding">Zabeleži financiranje</string>
     <string name="catallax_action_mark_submitted">Označi kot oddano</string>
     <string name="catallax_action_conclude">Zaključi</string>
-    <string name="catallax_escrow_funded">Skrbniški račun financiran: %1$s sats</string>
+    <string name="catallax_escrow_funded">Skrbniški račun financiran: %1$s</string>
     <string name="catallax_escrow_hint">Zapi na to nagrado financirajo razsodnikov skrbniški račun</string>
     <string name="catallax_conclusion_patron">Naročnik</string>
     <string name="catallax_action_failed">Posodobitve ni bilo mogoče objaviti</string>
@@ -14367,9 +14367,9 @@
     <string name="catallax_section_your_fee">Tvoja provizija</string>
     <string name="catallax_section_limits">Velikosti nagrad, ki jih sprejmeš</string>
     <string name="catallax_section_your_bid">Tvoja ponudba</string>
-    <string name="catallax_payout_preview">Izvajalec prejme približno %1$s sats po proviziji razsodnika (%2$s)</string>
-    <string name="catallax_fee_preview">Pri nagradi %1$s sats zaslužiš %2$s sats</string>
-    <string name="catallax_bid_offer">Naročnik ponuja %1$s sats</string>
+    <string name="catallax_payout_preview">Izvajalec prejme približno %1$s po proviziji razsodnika (%2$s)</string>
+    <string name="catallax_fee_preview">Pri nagradi v višini %1$s zaslužiš %2$s</string>
+    <string name="catallax_bid_offer">Naročnik ponuja %1$s</string>
     <string name="catallax_resolution_successful_help">Delo je bilo sprejeto: plačaj izvajalcu</string>
     <string name="catallax_resolution_rejected_help">Delo ni izpolnilo zahtev</string>
     <string name="catallax_resolution_cancelled_help">Naročnik jo je preklical: vrni denar naročniku</string>

@@ -12704,8 +12704,8 @@
     <string name="catallax_field_min_amount">Imbalan terkecil (sats)</string>
     <string name="catallax_field_max_amount">Imbalan terbesar (sats)</string>
     <string name="catallax_arbiter_range">Imbalan %1$s hingga %2$s sats</string>
-    <string name="catallax_arbiter_range_min">Imbalan %1$s sats atau lebih</string>
-    <string name="catallax_arbiter_range_max">Imbalan hingga %1$s sats</string>
+    <string name="catallax_arbiter_range_min">Imbalan %1$s atau lebih</string>
+    <string name="catallax_arbiter_range_max">Imbalan hingga %1$s</string>
     <string name="catallax_bid_amount">Harga Anda (sats)</string>
     <string name="catallax_bid_eta">Diserahkan paling lambat</string>
     <string name="catallax_bid_message">Penawaran Anda</string>
@@ -12720,7 +12720,7 @@
     <string name="catallax_action_record_funding">Catat pendanaan</string>
     <string name="catallax_action_mark_submitted">Tandai sudah diserahkan</string>
     <string name="catallax_action_conclude">Selesaikan</string>
-    <string name="catallax_escrow_funded">Escrow terdanai: %1$s sats</string>
+    <string name="catallax_escrow_funded">Escrow terdanai: %1$s</string>
     <string name="catallax_escrow_hint">Zap pada imbalan ini mendanai escrow arbiter</string>
     <string name="catallax_conclusion_patron">Pemberi tugas</string>
     <string name="catallax_action_failed">Tidak dapat menerbitkan pembaruan</string>
@@ -12756,9 +12756,9 @@
     <string name="catallax_section_your_fee">Biaya Anda</string>
     <string name="catallax_section_limits">Ukuran imbalan yang Anda terima</string>
     <string name="catallax_section_your_bid">Tawaran Anda</string>
-    <string name="catallax_payout_preview">Pelaksana menerima sekitar %1$s sats setelah biaya arbiter (%2$s)</string>
-    <string name="catallax_fee_preview">Dari imbalan %1$s sats Anda mendapat %2$s sats</string>
-    <string name="catallax_bid_offer">Pemberi tugas menawarkan %1$s sats</string>
+    <string name="catallax_payout_preview">Pelaksana menerima sekitar %1$s setelah biaya arbiter (%2$s)</string>
+    <string name="catallax_fee_preview">Dari imbalan %1$s Anda mendapat %2$s</string>
+    <string name="catallax_bid_offer">Pemberi tugas menawarkan %1$s</string>
     <string name="catallax_resolution_successful_help">Pekerjaan diterima: bayar pelaksana</string>
     <string name="catallax_resolution_rejected_help">Pekerjaan tidak memenuhi persyaratan</string>
     <string name="catallax_resolution_cancelled_help">Pemberi tugas membatalkannya: kembalikan dana ke pemberi tugas</string>

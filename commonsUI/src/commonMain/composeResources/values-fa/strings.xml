@@ -13237,8 +13237,8 @@
     <string name="catallax_field_min_amount">کوچک\u200Cترین جایزه (ساتوشی)</string>
     <string name="catallax_field_max_amount">بزرگ\u200Cترین جایزه (ساتوشی)</string>
     <string name="catallax_arbiter_range">جایزه\u200Cهای %1$s تا %2$s ساتوشی</string>
-    <string name="catallax_arbiter_range_min">جایزه\u200Cهای %1$s ساتوشی یا بیشتر</string>
-    <string name="catallax_arbiter_range_max">جایزه\u200Cهای تا %1$s ساتوشی</string>
+    <string name="catallax_arbiter_range_min">جایزه\u200Cهای %1$s یا بیشتر</string>
+    <string name="catallax_arbiter_range_max">جایزه\u200Cهای تا %1$s</string>
     <string name="catallax_bid_amount">قیمت شما (ساتوشی)</string>
     <string name="catallax_bid_eta">تحویل تا</string>
     <string name="catallax_bid_message">پیشنهاد شما</string>
@@ -13253,7 +13253,7 @@
     <string name="catallax_action_record_funding">ثبت تأمین مالی</string>
     <string name="catallax_action_mark_submitted">علامت\u200Cگذاری به\u200Cعنوان ارسال\u200Cشده</string>
     <string name="catallax_action_conclude">پایان دادن</string>
-    <string name="catallax_escrow_funded">امانت تأمین شد: %1$s ساتوشی</string>
+    <string name="catallax_escrow_funded">امانت تأمین شد: %1$s</string>
     <string name="catallax_escrow_hint">زپ\u200Cهای این جایزه امانت داور را تأمین می\u200Cکنند</string>
     <string name="catallax_conclusion_patron">حامی</string>
     <string name="catallax_action_failed">انتشار به\u200Cروزرسانی ممکن نشد</string>
@@ -13293,9 +13293,9 @@
     <string name="catallax_section_your_fee">کارمزد شما</string>
     <string name="catallax_section_limits">اندازهٔ جایزه\u200Cهایی که می\u200Cپذیرید</string>
     <string name="catallax_section_your_bid">پیشنهاد شما</string>
-    <string name="catallax_payout_preview">انجام\u200Cدهنده پس از کسر کارمزد داور (%2$s) حدود %1$s ساتوشی دریافت می\u200Cکند</string>
-    <string name="catallax_fee_preview">در جایزه\u200Cای %1$s ساتوشی، %2$s ساتوشی درآمد دارید</string>
-    <string name="catallax_bid_offer">حامی %1$s ساتوشی پیشنهاد می\u200Cدهد</string>
+    <string name="catallax_payout_preview">انجام\u200Cدهنده پس از کسر کارمزد داور (%2$s) حدود %1$s دریافت می\u200Cکند</string>
+    <string name="catallax_fee_preview">در جایزه\u200Cای به مبلغ %1$s، %2$s درآمد دارید</string>
+    <string name="catallax_bid_offer">حامی %1$s پیشنهاد می\u200Cدهد</string>
     <string name="catallax_resolution_successful_help">کار پذیرفته شد: به انجام\u200Cدهنده پرداخت کنید</string>
     <string name="catallax_resolution_rejected_help">کار الزامات را برآورده نکرد</string>
     <string name="catallax_resolution_cancelled_help">حامی آن را لغو کرد: مبلغ را به حامی بازگردانید</string>

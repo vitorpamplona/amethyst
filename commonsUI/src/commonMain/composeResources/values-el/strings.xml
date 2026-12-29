@@ -13237,8 +13237,8 @@
     <string name="catallax_field_min_amount">Μικρότερη αμοιβή (sats)</string>
     <string name="catallax_field_max_amount">Μεγαλύτερη αμοιβή (sats)</string>
     <string name="catallax_arbiter_range">Αμοιβές από %1$s έως %2$s sats</string>
-    <string name="catallax_arbiter_range_min">Αμοιβές από %1$s sats και άνω</string>
-    <string name="catallax_arbiter_range_max">Αμοιβές έως %1$s sats</string>
+    <string name="catallax_arbiter_range_min">Αμοιβές από %1$s και άνω</string>
+    <string name="catallax_arbiter_range_max">Αμοιβές έως %1$s</string>
     <string name="catallax_bid_amount">Η τιμή σας (sats)</string>
     <string name="catallax_bid_eta">Παράδοση έως</string>
     <string name="catallax_bid_message">Η πρότασή σας</string>
@@ -13253,7 +13253,7 @@
     <string name="catallax_action_record_funding">Καταγραφή χρηματοδότησης</string>
     <string name="catallax_action_mark_submitted">Σήμανση ως υποβληθέν</string>
     <string name="catallax_action_conclude">Ολοκλήρωση</string>
-    <string name="catallax_escrow_funded">Η μεσεγγύηση χρηματοδοτήθηκε: %1$s sats</string>
+    <string name="catallax_escrow_funded">Η μεσεγγύηση χρηματοδοτήθηκε: %1$s</string>
     <string name="catallax_escrow_hint">Τα zap σε αυτή την αμοιβή χρηματοδοτούν τη μεσεγγύηση του διαιτητή</string>
     <string name="catallax_conclusion_patron">Χορηγός</string>
     <string name="catallax_action_failed">Δεν ήταν δυνατή η δημοσίευση της ενημέρωσης</string>
@@ -13293,9 +13293,9 @@
     <string name="catallax_section_your_fee">Η χρέωσή σας</string>
     <string name="catallax_section_limits">Μεγέθη αμοιβών που αναλαμβάνετε</string>
     <string name="catallax_section_your_bid">Η προσφορά σας</string>
-    <string name="catallax_payout_preview">Ο εκτελεστής λαμβάνει περίπου %1$s sats μετά τη χρέωση του διαιτητή (%2$s)</string>
-    <string name="catallax_fee_preview">Σε αμοιβή %1$s sats κερδίζετε %2$s sats</string>
-    <string name="catallax_bid_offer">Ο χορηγός προσφέρει %1$s sats</string>
+    <string name="catallax_payout_preview">Ο εκτελεστής λαμβάνει περίπου %1$s μετά τη χρέωση του διαιτητή (%2$s)</string>
+    <string name="catallax_fee_preview">Σε αμοιβή %1$s κερδίζετε %2$s</string>
+    <string name="catallax_bid_offer">Ο χορηγός προσφέρει %1$s</string>
     <string name="catallax_resolution_successful_help">Η εργασία έγινε δεκτή: πληρώστε τον εκτελεστή</string>
     <string name="catallax_resolution_rejected_help">Η εργασία δεν πληρούσε τις απαιτήσεις</string>
     <string name="catallax_resolution_cancelled_help">Ο χορηγός την ακύρωσε: επιστρέψτε τα χρήματα στον χορηγό</string>

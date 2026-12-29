@@ -13155,8 +13155,8 @@
     <string name="catallax_field_min_amount">Tiền thưởng nhỏ nhất (sats)</string>
     <string name="catallax_field_max_amount">Tiền thưởng lớn nhất (sats)</string>
     <string name="catallax_arbiter_range">Tiền thưởng từ %1$s đến %2$s sats</string>
-    <string name="catallax_arbiter_range_min">Tiền thưởng từ %1$s sats trở lên</string>
-    <string name="catallax_arbiter_range_max">Tiền thưởng tối đa %1$s sats</string>
+    <string name="catallax_arbiter_range_min">Tiền thưởng từ %1$s trở lên</string>
+    <string name="catallax_arbiter_range_max">Tiền thưởng tối đa %1$s</string>
     <string name="catallax_bid_amount">Giá của bạn (sats)</string>
     <string name="catallax_bid_eta">Giao trước</string>
     <string name="catallax_bid_message">Lời chào giá của bạn</string>
@@ -13171,7 +13171,7 @@
     <string name="catallax_action_record_funding">Ghi nhận tài trợ</string>
     <string name="catallax_action_mark_submitted">Đánh dấu đã nộp</string>
     <string name="catallax_action_conclude">Kết thúc</string>
-    <string name="catallax_escrow_funded">Ký quỹ đã nạp: %1$s sats</string>
+    <string name="catallax_escrow_funded">Ký quỹ đã nạp: %1$s</string>
     <string name="catallax_escrow_hint">Zap vào tiền thưởng này nạp vào ký quỹ của trọng tài</string>
     <string name="catallax_conclusion_patron">Người bảo trợ</string>
     <string name="catallax_action_failed">Không thể đăng bản cập nhật</string>
@@ -13207,9 +13207,9 @@
     <string name="catallax_section_your_fee">Phí của bạn</string>
     <string name="catallax_section_limits">Mức tiền thưởng bạn nhận</string>
     <string name="catallax_section_your_bid">Lượt đặt giá của bạn</string>
-    <string name="catallax_payout_preview">Người thực hiện nhận khoảng %1$s sats sau phí trọng tài (%2$s)</string>
-    <string name="catallax_fee_preview">Với tiền thưởng %1$s sats, bạn kiếm được %2$s sats</string>
-    <string name="catallax_bid_offer">Người bảo trợ đưa ra %1$s sats</string>
+    <string name="catallax_payout_preview">Người thực hiện nhận khoảng %1$s sau phí trọng tài (%2$s)</string>
+    <string name="catallax_fee_preview">Với tiền thưởng %1$s, bạn kiếm được %2$s</string>
+    <string name="catallax_bid_offer">Người bảo trợ đưa ra %1$s</string>
     <string name="catallax_resolution_successful_help">Công việc đã được chấp nhận: trả cho người thực hiện</string>
     <string name="catallax_resolution_rejected_help">Công việc không đáp ứng yêu cầu</string>
     <string name="catallax_resolution_cancelled_help">Người bảo trợ đã hủy: hoàn tiền cho người bảo trợ</string>

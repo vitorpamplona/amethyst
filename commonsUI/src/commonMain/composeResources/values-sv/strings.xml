@@ -13237,8 +13237,8 @@
     <string name="catallax_field_min_amount">Minsta belöning (sats)</string>
     <string name="catallax_field_max_amount">Största belöning (sats)</string>
     <string name="catallax_arbiter_range">Belöningar på %1$s till %2$s sats</string>
-    <string name="catallax_arbiter_range_min">Belöningar på %1$s sats eller mer</string>
-    <string name="catallax_arbiter_range_max">Belöningar på upp till %1$s sats</string>
+    <string name="catallax_arbiter_range_min">Belöningar på %1$s eller mer</string>
+    <string name="catallax_arbiter_range_max">Belöningar på upp till %1$s</string>
     <string name="catallax_bid_amount">Ditt pris (sats)</string>
     <string name="catallax_bid_eta">Leverans senast</string>
     <string name="catallax_bid_message">Din pitch</string>
@@ -13253,7 +13253,7 @@
     <string name="catallax_action_record_funding">Registrera finansiering</string>
     <string name="catallax_action_mark_submitted">Markera som inlämnad</string>
     <string name="catallax_action_conclude">Avsluta</string>
-    <string name="catallax_escrow_funded">Deposition finansierad: %1$s sats</string>
+    <string name="catallax_escrow_funded">Deposition finansierad: %1$s</string>
     <string name="catallax_escrow_hint">Zaps till den här belöningen finansierar skiljedomarens deposition</string>
     <string name="catallax_conclusion_patron">Beställare</string>
     <string name="catallax_action_failed">Kunde inte publicera uppdateringen</string>
@@ -13293,9 +13293,9 @@
     <string name="catallax_section_your_fee">Din avgift</string>
     <string name="catallax_section_limits">Belöningsstorlekar du tar</string>
     <string name="catallax_section_your_bid">Ditt bud</string>
-    <string name="catallax_payout_preview">Utföraren får cirka %1$s sats efter skiljedomarens avgift (%2$s)</string>
-    <string name="catallax_fee_preview">På en belöning på %1$s sats tjänar du %2$s sats</string>
-    <string name="catallax_bid_offer">Beställaren erbjuder %1$s sats</string>
+    <string name="catallax_payout_preview">Utföraren får cirka %1$s efter skiljedomarens avgift (%2$s)</string>
+    <string name="catallax_fee_preview">På en belöning på %1$s tjänar du %2$s</string>
+    <string name="catallax_bid_offer">Beställaren erbjuder %1$s</string>
     <string name="catallax_resolution_successful_help">Arbetet godkändes: betala utföraren</string>
     <string name="catallax_resolution_rejected_help">Arbetet uppfyllde inte kraven</string>
     <string name="catallax_resolution_cancelled_help">Beställaren avbröt den: återbetala beställaren</string>

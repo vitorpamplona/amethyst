@@ -12704,8 +12704,8 @@
     <string name="catallax_field_min_amount">最小報奨金 (sats)</string>
     <string name="catallax_field_max_amount">最大報奨金 (sats)</string>
     <string name="catallax_arbiter_range">%1$s〜%2$s sats の報奨金</string>
-    <string name="catallax_arbiter_range_min">%1$s sats 以上の報奨金</string>
-    <string name="catallax_arbiter_range_max">%1$s sats までの報奨金</string>
+    <string name="catallax_arbiter_range_min">%1$s 以上の報奨金</string>
+    <string name="catallax_arbiter_range_max">%1$s までの報奨金</string>
     <string name="catallax_bid_amount">あなたの価格 (sats)</string>
     <string name="catallax_bid_eta">納期</string>
     <string name="catallax_bid_message">アピール</string>
@@ -12720,7 +12720,7 @@
     <string name="catallax_action_record_funding">資金を記録</string>
     <string name="catallax_action_mark_submitted">提出済みにする</string>
     <string name="catallax_action_conclude">完了</string>
-    <string name="catallax_escrow_funded">エスクロー入金済み: %1$s sats</string>
+    <string name="catallax_escrow_funded">エスクロー入金済み: %1$s</string>
     <string name="catallax_escrow_hint">この報奨金へのザップは仲裁者のエスクローに入ります</string>
     <string name="catallax_conclusion_patron">依頼者</string>
     <string name="catallax_action_failed">更新を公開できませんでした</string>
@@ -12756,9 +12756,9 @@
     <string name="catallax_section_your_fee">あなたの手数料</string>
     <string name="catallax_section_limits">引き受ける報奨金の規模</string>
     <string name="catallax_section_your_bid">あなたの入札</string>
-    <string name="catallax_payout_preview">仲裁者の手数料 (%2$s) を差し引いて、作業者は約 %1$s sats を受け取ります</string>
-    <string name="catallax_fee_preview">%1$s sats の報奨金で %2$s sats を得ます</string>
-    <string name="catallax_bid_offer">依頼者の提示額は %1$s sats です</string>
+    <string name="catallax_payout_preview">仲裁者の手数料 (%2$s) を差し引いて、作業者は約 %1$s を受け取ります</string>
+    <string name="catallax_fee_preview">%1$s の報奨金で %2$s を得ます</string>
+    <string name="catallax_bid_offer">依頼者の提示額は %1$s です</string>
     <string name="catallax_resolution_successful_help">作業が承認されました: 作業者に支払います</string>
     <string name="catallax_resolution_rejected_help">作業が要件を満たしませんでした</string>
     <string name="catallax_resolution_cancelled_help">依頼者が取り消しました: 依頼者に返金します</string>

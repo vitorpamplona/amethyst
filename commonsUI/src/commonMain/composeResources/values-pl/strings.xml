@@ -14303,8 +14303,8 @@
     <string name="catallax_field_min_amount">Najmniejsza nagroda (sats)</string>
     <string name="catallax_field_max_amount">Największa nagroda (sats)</string>
     <string name="catallax_arbiter_range">Nagrody od %1$s do %2$s satsów</string>
-    <string name="catallax_arbiter_range_min">Nagrody od %1$s satsów wzwyż</string>
-    <string name="catallax_arbiter_range_max">Nagrody do %1$s satsów</string>
+    <string name="catallax_arbiter_range_min">Nagrody od %1$s wzwyż</string>
+    <string name="catallax_arbiter_range_max">Nagrody do %1$s</string>
     <string name="catallax_bid_amount">Twoja cena (sats)</string>
     <string name="catallax_bid_eta">Dostarczenie do</string>
     <string name="catallax_bid_message">Twoja propozycja</string>
@@ -14319,7 +14319,7 @@
     <string name="catallax_action_record_funding">Zapisz finansowanie</string>
     <string name="catallax_action_mark_submitted">Oznacz jako przesłane</string>
     <string name="catallax_action_conclude">Zakończ</string>
-    <string name="catallax_escrow_funded">Depozyt sfinansowany: %1$s satsów</string>
+    <string name="catallax_escrow_funded">Depozyt sfinansowany: %1$s</string>
     <string name="catallax_escrow_hint">Zapy na tę nagrodę zasilają depozyt arbitra</string>
     <string name="catallax_conclusion_patron">Zleceniodawca</string>
     <string name="catallax_action_failed">Nie udało się opublikować aktualizacji</string>
@@ -14367,9 +14367,9 @@
     <string name="catallax_section_your_fee">Twoja opłata</string>
     <string name="catallax_section_limits">Wielkości nagród, które przyjmujesz</string>
     <string name="catallax_section_your_bid">Twoja oferta</string>
-    <string name="catallax_payout_preview">Wykonawca otrzyma około %1$s satsów po opłacie arbitra (%2$s)</string>
-    <string name="catallax_fee_preview">Przy nagrodzie %1$s satsów zarabiasz %2$s satsów</string>
-    <string name="catallax_bid_offer">Zleceniodawca oferuje %1$s satsów</string>
+    <string name="catallax_payout_preview">Wykonawca otrzyma około %1$s po opłacie arbitra (%2$s)</string>
+    <string name="catallax_fee_preview">Przy nagrodzie wynoszącej %1$s zarabiasz %2$s</string>
+    <string name="catallax_bid_offer">Zleceniodawca oferuje %1$s</string>
     <string name="catallax_resolution_successful_help">Praca została przyjęta: zapłać wykonawcy</string>
     <string name="catallax_resolution_rejected_help">Praca nie spełniła wymagań</string>
     <string name="catallax_resolution_cancelled_help">Zleceniodawca ją odwołał: zwróć pieniądze zleceniodawcy</string>

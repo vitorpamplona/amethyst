@@ -14303,8 +14303,8 @@
     <string name="catallax_field_min_amount">Nejmenší odměna (sats)</string>
     <string name="catallax_field_max_amount">Největší odměna (sats)</string>
     <string name="catallax_arbiter_range">Odměny od %1$s do %2$s sats</string>
-    <string name="catallax_arbiter_range_min">Odměny od %1$s sats výše</string>
-    <string name="catallax_arbiter_range_max">Odměny do %1$s sats</string>
+    <string name="catallax_arbiter_range_min">Odměny od %1$s výše</string>
+    <string name="catallax_arbiter_range_max">Odměny do %1$s</string>
     <string name="catallax_bid_amount">Vaše cena (sats)</string>
     <string name="catallax_bid_eta">Dodání do</string>
     <string name="catallax_bid_message">Vaše nabídka</string>
@@ -14319,7 +14319,7 @@
     <string name="catallax_action_record_funding">Zaznamenat financování</string>
     <string name="catallax_action_mark_submitted">Označit jako odevzdané</string>
     <string name="catallax_action_conclude">Uzavřít</string>
-    <string name="catallax_escrow_funded">Úschova financována: %1$s sats</string>
+    <string name="catallax_escrow_funded">Úschova financována: %1$s</string>
     <string name="catallax_escrow_hint">Zapy na tuto odměnu financují úschovu arbitra</string>
     <string name="catallax_conclusion_patron">Zadavatel</string>
     <string name="catallax_action_failed">Aktualizaci se nepodařilo zveřejnit</string>
@@ -14367,9 +14367,9 @@
     <string name="catallax_section_your_fee">Váš poplatek</string>
     <string name="catallax_section_limits">Velikosti odměn, které přijímáte</string>
     <string name="catallax_section_your_bid">Vaše nabídka</string>
-    <string name="catallax_payout_preview">Řešitel dostane asi %1$s sats po odečtení poplatku arbitra (%2$s)</string>
-    <string name="catallax_fee_preview">Z odměny %1$s sats vyděláte %2$s sats</string>
-    <string name="catallax_bid_offer">Zadavatel nabízí %1$s sats</string>
+    <string name="catallax_payout_preview">Řešitel dostane asi %1$s po odečtení poplatku arbitra (%2$s)</string>
+    <string name="catallax_fee_preview">Z odměny ve výši %1$s vyděláte %2$s</string>
+    <string name="catallax_bid_offer">Zadavatel nabízí %1$s</string>
     <string name="catallax_resolution_successful_help">Práce byla přijata: zaplaťte řešiteli</string>
     <string name="catallax_resolution_rejected_help">Práce nesplnila požadavky</string>
     <string name="catallax_resolution_cancelled_help">Zadavatel ji zrušil: vraťte peníze zadavateli</string>

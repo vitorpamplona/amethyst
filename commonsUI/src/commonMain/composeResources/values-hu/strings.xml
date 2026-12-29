@@ -13237,8 +13237,8 @@
     <string name="catallax_field_min_amount">Legkisebb jutalom (sats)</string>
     <string name="catallax_field_max_amount">Legnagyobb jutalom (sats)</string>
     <string name="catallax_arbiter_range">%1$s és %2$s sats közötti jutalmak</string>
-    <string name="catallax_arbiter_range_min">Legalább %1$s sats jutalmak</string>
-    <string name="catallax_arbiter_range_max">Legfeljebb %1$s sats jutalmak</string>
+    <string name="catallax_arbiter_range_min">Legalább %1$s összegű jutalmak</string>
+    <string name="catallax_arbiter_range_max">Legfeljebb %1$s összegű jutalmak</string>
     <string name="catallax_bid_amount">Az Ön ára (sats)</string>
     <string name="catallax_bid_eta">Teljesítés határideje</string>
     <string name="catallax_bid_message">Az Ön ajánlata</string>
@@ -13253,7 +13253,7 @@
     <string name="catallax_action_record_funding">Finanszírozás rögzítése</string>
     <string name="catallax_action_mark_submitted">Megjelölés beküldöttként</string>
     <string name="catallax_action_conclude">Lezárás</string>
-    <string name="catallax_escrow_funded">Letét feltöltve: %1$s sats</string>
+    <string name="catallax_escrow_funded">Letét feltöltve: %1$s</string>
     <string name="catallax_escrow_hint">A jutalomra küldött zapek a döntőbíró letétjét töltik fel</string>
     <string name="catallax_conclusion_patron">Megrendelő</string>
     <string name="catallax_action_failed">Nem sikerült közzétenni a frissítést</string>
@@ -13293,9 +13293,9 @@
     <string name="catallax_section_your_fee">Az Ön díja</string>
     <string name="catallax_section_limits">Vállalt jutalomméretek</string>
     <string name="catallax_section_your_bid">Az Ön ajánlata</string>
-    <string name="catallax_payout_preview">A végrehajtó a döntőbíró díja (%2$s) után kb. %1$s sats-ot kap</string>
-    <string name="catallax_fee_preview">Egy %1$s sats jutalmon %2$s sats-ot keres</string>
-    <string name="catallax_bid_offer">A megrendelő %1$s sats-ot kínál</string>
+    <string name="catallax_payout_preview">A végrehajtó a döntőbíró díja (%2$s) után kb. ennyit kap: %1$s</string>
+    <string name="catallax_fee_preview">Egy %1$s összegű jutalmon ennyit keres: %2$s</string>
+    <string name="catallax_bid_offer">A megrendelő ajánlata: %1$s</string>
     <string name="catallax_resolution_successful_help">A munkát elfogadták: fizesse ki a végrehajtót</string>
     <string name="catallax_resolution_rejected_help">A munka nem felelt meg a követelményeknek</string>
     <string name="catallax_resolution_cancelled_help">A megrendelő visszavonta: fizesse vissza a megrendelőnek</string>

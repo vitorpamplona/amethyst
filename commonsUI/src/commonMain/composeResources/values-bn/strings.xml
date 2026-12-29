@@ -13237,8 +13237,8 @@
     <string name="catallax_field_min_amount">সবচেয়ে ছোট বাউন্টি (স্যাট)</string>
     <string name="catallax_field_max_amount">সবচেয়ে বড় বাউন্টি (স্যাট)</string>
     <string name="catallax_arbiter_range">%1$s থেকে %2$s স্যাটের বাউন্টি</string>
-    <string name="catallax_arbiter_range_min">%1$s স্যাট বা তার বেশি বাউন্টি</string>
-    <string name="catallax_arbiter_range_max">%1$s স্যাট পর্যন্ত বাউন্টি</string>
+    <string name="catallax_arbiter_range_min">%1$s বা তার বেশি বাউন্টি</string>
+    <string name="catallax_arbiter_range_max">%1$s পর্যন্ত বাউন্টি</string>
     <string name="catallax_bid_amount">আপনার দাম (স্যাট)</string>
     <string name="catallax_bid_eta">সরবরাহের সময়সীমা</string>
     <string name="catallax_bid_message">আপনার প্রস্তাব</string>
@@ -13253,7 +13253,7 @@
     <string name="catallax_action_record_funding">অর্থায়ন নথিভুক্ত করুন</string>
     <string name="catallax_action_mark_submitted">জমা দেওয়া হিসেবে চিহ্নিত করুন</string>
     <string name="catallax_action_conclude">সমাপ্ত করুন</string>
-    <string name="catallax_escrow_funded">এসক্রোতে অর্থায়ন হয়েছে: %1$s স্যাট</string>
+    <string name="catallax_escrow_funded">এসক্রোতে অর্থায়ন হয়েছে: %1$s</string>
     <string name="catallax_escrow_hint">এই বাউন্টিতে পাঠানো জ্যাপ সালিশকারীর এসক্রোতে অর্থ যোগায়</string>
     <string name="catallax_conclusion_patron">পৃষ্ঠপোষক</string>
     <string name="catallax_action_failed">আপডেট প্রকাশ করা যায়নি</string>
@@ -13293,9 +13293,9 @@
     <string name="catallax_section_your_fee">আপনার ফি</string>
     <string name="catallax_section_limits">আপনি যে আকারের বাউন্টি নেন</string>
     <string name="catallax_section_your_bid">আপনার বিড</string>
-    <string name="catallax_payout_preview">সালিশকারীর ফি (%2$s) বাদে কর্মী প্রায় %1$s স্যাট পান</string>
-    <string name="catallax_fee_preview">%1$s স্যাটের বাউন্টিতে আপনি %2$s স্যাট আয় করেন</string>
-    <string name="catallax_bid_offer">পৃষ্ঠপোষক %1$s স্যাট প্রস্তাব করছেন</string>
+    <string name="catallax_payout_preview">সালিশকারীর ফি (%2$s) বাদে কর্মী প্রায় %1$s পান</string>
+    <string name="catallax_fee_preview">%1$s মূল্যের বাউন্টিতে আপনি %2$s আয় করেন</string>
+    <string name="catallax_bid_offer">পৃষ্ঠপোষক %1$s প্রস্তাব করছেন</string>
     <string name="catallax_resolution_successful_help">কাজ গৃহীত হয়েছে: কর্মীকে অর্থ দিন</string>
     <string name="catallax_resolution_rejected_help">কাজটি প্রয়োজনীয়তা পূরণ করেনি</string>
     <string name="catallax_resolution_cancelled_help">পৃষ্ঠপোষক এটি বাতিল করেছেন: পৃষ্ঠপোষককে অর্থ ফেরত দিন</string>

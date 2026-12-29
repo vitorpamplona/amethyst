@@ -13237,8 +13237,8 @@
     <string name="catallax_field_min_amount">En küçük ödül (sats)</string>
     <string name="catallax_field_max_amount">En büyük ödül (sats)</string>
     <string name="catallax_arbiter_range">%1$s ile %2$s sats arası ödüller</string>
-    <string name="catallax_arbiter_range_min">%1$s sats ve üzeri ödüller</string>
-    <string name="catallax_arbiter_range_max">En çok %1$s sats tutarında ödüller</string>
+    <string name="catallax_arbiter_range_min">%1$s ve üzeri ödüller</string>
+    <string name="catallax_arbiter_range_max">En çok %1$s tutarında ödüller</string>
     <string name="catallax_bid_amount">Fiyatınız (sats)</string>
     <string name="catallax_bid_eta">Teslim tarihi</string>
     <string name="catallax_bid_message">Teklif metniniz</string>
@@ -13253,7 +13253,7 @@
     <string name="catallax_action_record_funding">Fonlamayı kaydet</string>
     <string name="catallax_action_mark_submitted">Teslim edildi olarak işaretle</string>
     <string name="catallax_action_conclude">Sonuçlandır</string>
-    <string name="catallax_escrow_funded">Emanet fonlandı: %1$s sats</string>
+    <string name="catallax_escrow_funded">Emanet fonlandı: %1$s</string>
     <string name="catallax_escrow_hint">Bu ödüle gönderilen zapler hakemin emanetini fonlar</string>
     <string name="catallax_conclusion_patron">İşveren</string>
     <string name="catallax_action_failed">Güncelleme yayınlanamadı</string>
@@ -13293,9 +13293,9 @@
     <string name="catallax_section_your_fee">Ücretiniz</string>
     <string name="catallax_section_limits">Üstlendiğiniz ödül büyüklükleri</string>
     <string name="catallax_section_your_bid">Teklifiniz</string>
-    <string name="catallax_payout_preview">Yürütücü, hakem ücretinden (%2$s) sonra yaklaşık %1$s sats alır</string>
-    <string name="catallax_fee_preview">%1$s sats tutarındaki bir ödülde %2$s sats kazanırsınız</string>
-    <string name="catallax_bid_offer">İşveren %1$s sats teklif ediyor</string>
+    <string name="catallax_payout_preview">Yürütücü, hakem ücretinden (%2$s) sonra yaklaşık %1$s alır</string>
+    <string name="catallax_fee_preview">%1$s tutarındaki bir ödülde %2$s kazanırsınız</string>
+    <string name="catallax_bid_offer">İşveren %1$s teklif ediyor</string>
     <string name="catallax_resolution_successful_help">İş kabul edildi: yürütücüye ödeme yapın</string>
     <string name="catallax_resolution_rejected_help">İş gereksinimleri karşılamadı</string>
     <string name="catallax_resolution_cancelled_help">İşveren iptal etti: işverene iade yapın</string>

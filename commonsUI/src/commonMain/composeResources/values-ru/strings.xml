@@ -14303,8 +14303,8 @@
     <string name="catallax_field_min_amount">Минимальная награда (сатоши)</string>
     <string name="catallax_field_max_amount">Максимальная награда (сатоши)</string>
     <string name="catallax_arbiter_range">Награды от %1$s до %2$s сатоши</string>
-    <string name="catallax_arbiter_range_min">Награды от %1$s сатоши</string>
-    <string name="catallax_arbiter_range_max">Награды до %1$s сатоши</string>
+    <string name="catallax_arbiter_range_min">Награды от %1$s</string>
+    <string name="catallax_arbiter_range_max">Награды до %1$s</string>
     <string name="catallax_bid_amount">Ваша цена (сатоши)</string>
     <string name="catallax_bid_eta">Срок сдачи</string>
     <string name="catallax_bid_message">Ваше предложение</string>
@@ -14319,7 +14319,7 @@
     <string name="catallax_action_record_funding">Записать финансирование</string>
     <string name="catallax_action_mark_submitted">Отметить как сданное</string>
     <string name="catallax_action_conclude">Завершить</string>
-    <string name="catallax_escrow_funded">Депозит пополнен: %1$s сатоши</string>
+    <string name="catallax_escrow_funded">Депозит пополнен: %1$s</string>
     <string name="catallax_escrow_hint">Запы на эту награду пополняют депозит арбитра</string>
     <string name="catallax_conclusion_patron">Заказчик</string>
     <string name="catallax_action_failed">Не удалось опубликовать обновление</string>
@@ -14367,9 +14367,9 @@
     <string name="catallax_section_your_fee">Ваша комиссия</string>
     <string name="catallax_section_limits">Размеры наград, которые вы берёте</string>
     <string name="catallax_section_your_bid">Ваша заявка</string>
-    <string name="catallax_payout_preview">Исполнитель получит около %1$s сатоши после комиссии арбитра (%2$s)</string>
-    <string name="catallax_fee_preview">С награды в %1$s сатоши вы заработаете %2$s сатоши</string>
-    <string name="catallax_bid_offer">Заказчик предлагает %1$s сатоши</string>
+    <string name="catallax_payout_preview">Исполнитель получит около %1$s после комиссии арбитра (%2$s)</string>
+    <string name="catallax_fee_preview">С награды в %1$s вы заработаете %2$s</string>
+    <string name="catallax_bid_offer">Заказчик предлагает %1$s</string>
     <string name="catallax_resolution_successful_help">Работа принята: заплатите исполнителю</string>
     <string name="catallax_resolution_rejected_help">Работа не соответствует требованиям</string>
     <string name="catallax_resolution_cancelled_help">Заказчик отменил её: верните деньги заказчику</string>

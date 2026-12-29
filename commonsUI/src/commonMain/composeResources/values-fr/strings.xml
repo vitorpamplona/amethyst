@@ -13249,8 +13249,8 @@
     <string name="catallax_field_min_amount">Prime minimale (sats)</string>
     <string name="catallax_field_max_amount">Prime maximale (sats)</string>
     <string name="catallax_arbiter_range">Primes de %1$s à %2$s sats</string>
-    <string name="catallax_arbiter_range_min">Primes de %1$s sats ou plus</string>
-    <string name="catallax_arbiter_range_max">Primes jusqu'à %1$s sats</string>
+    <string name="catallax_arbiter_range_min">Primes de %1$s ou plus</string>
+    <string name="catallax_arbiter_range_max">Primes jusqu'à %1$s</string>
     <string name="catallax_bid_amount">Votre prix (sats)</string>
     <string name="catallax_bid_eta">Livraison d'ici le</string>
     <string name="catallax_bid_message">Votre proposition</string>
@@ -13265,7 +13265,7 @@
     <string name="catallax_action_record_funding">Enregistrer le financement</string>
     <string name="catallax_action_mark_submitted">Marquer comme soumis</string>
     <string name="catallax_action_conclude">Clôturer</string>
-    <string name="catallax_escrow_funded">Séquestre financé : %1$s sats</string>
+    <string name="catallax_escrow_funded">Séquestre financé : %1$s</string>
     <string name="catallax_escrow_hint">Les zaps sur cette prime alimentent le séquestre de l'arbitre</string>
     <string name="catallax_conclusion_patron">Commanditaire</string>
     <string name="catallax_action_failed">Impossible de publier la mise à jour</string>
@@ -13305,9 +13305,9 @@
     <string name="catallax_section_your_fee">Vos frais</string>
     <string name="catallax_section_limits">Tailles de prime acceptées</string>
     <string name="catallax_section_your_bid">Votre offre</string>
-    <string name="catallax_payout_preview">Le réalisateur reçoit environ %1$s sats après les frais de l'arbitre (%2$s)</string>
-    <string name="catallax_fee_preview">Sur une prime de %1$s sats, vous gagnez %2$s sats</string>
-    <string name="catallax_bid_offer">Le commanditaire offre %1$s sats</string>
+    <string name="catallax_payout_preview">Le réalisateur reçoit environ %1$s après les frais de l'arbitre (%2$s)</string>
+    <string name="catallax_fee_preview">Sur une prime de %1$s, vous gagnez %2$s</string>
+    <string name="catallax_bid_offer">Le commanditaire offre %1$s</string>
     <string name="catallax_resolution_successful_help">Le travail a été accepté : payez le réalisateur</string>
     <string name="catallax_resolution_rejected_help">Le travail ne répondait pas aux exigences</string>
     <string name="catallax_resolution_cancelled_help">Le commanditaire l'a annulée : remboursez le commanditaire</string>

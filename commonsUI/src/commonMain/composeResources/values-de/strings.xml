@@ -13276,8 +13276,8 @@
     <string name="catallax_field_min_amount">Kleinste Belohnung (Sats)</string>
     <string name="catallax_field_max_amount">Größte Belohnung (Sats)</string>
     <string name="catallax_arbiter_range">Belohnungen von %1$s bis %2$s Sats</string>
-    <string name="catallax_arbiter_range_min">Belohnungen ab %1$s Sats</string>
-    <string name="catallax_arbiter_range_max">Belohnungen bis %1$s Sats</string>
+    <string name="catallax_arbiter_range_min">Belohnungen ab %1$s</string>
+    <string name="catallax_arbiter_range_max">Belohnungen bis %1$s</string>
     <string name="catallax_bid_amount">Dein Preis (Sats)</string>
     <string name="catallax_bid_eta">Lieferung bis</string>
     <string name="catallax_bid_message">Dein Angebot</string>
@@ -13292,7 +13292,7 @@
     <string name="catallax_action_record_funding">Finanzierung erfassen</string>
     <string name="catallax_action_mark_submitted">Als eingereicht markieren</string>
     <string name="catallax_action_conclude">Abschließen</string>
-    <string name="catallax_escrow_funded">Treuhand finanziert: %1$s Sats</string>
+    <string name="catallax_escrow_funded">Treuhand finanziert: %1$s</string>
     <string name="catallax_escrow_hint">Zaps auf diese Belohnung finanzieren die Treuhand des Schiedsrichters</string>
     <string name="catallax_conclusion_patron">Auftraggeber</string>
     <string name="catallax_action_failed">Das Update konnte nicht veröffentlicht werden</string>
@@ -13332,9 +13332,9 @@
     <string name="catallax_section_your_fee">Deine Gebühr</string>
     <string name="catallax_section_limits">Belohnungsgrößen, die du annimmst</string>
     <string name="catallax_section_your_bid">Dein Gebot</string>
-    <string name="catallax_payout_preview">Der Bearbeiter erhält etwa %1$s Sats nach der Gebühr des Schiedsrichters (%2$s)</string>
-    <string name="catallax_fee_preview">Bei einer Belohnung von %1$s Sats verdienst du %2$s Sats</string>
-    <string name="catallax_bid_offer">Der Auftraggeber bietet %1$s Sats</string>
+    <string name="catallax_payout_preview">Der Bearbeiter erhält etwa %1$s nach der Gebühr des Schiedsrichters (%2$s)</string>
+    <string name="catallax_fee_preview">Bei einer Belohnung von %1$s verdienst du %2$s</string>
+    <string name="catallax_bid_offer">Der Auftraggeber bietet %1$s</string>
     <string name="catallax_resolution_successful_help">Die Arbeit wurde angenommen: Bearbeiter bezahlen</string>
     <string name="catallax_resolution_rejected_help">Die Arbeit hat die Anforderungen nicht erfüllt</string>
     <string name="catallax_resolution_cancelled_help">Der Auftraggeber hat abgebrochen: Auftraggeber erstatten</string>

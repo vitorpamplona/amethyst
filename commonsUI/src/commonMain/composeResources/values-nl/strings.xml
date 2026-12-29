@@ -13237,8 +13237,8 @@
     <string name="catallax_field_min_amount">Kleinste bounty (sats)</string>
     <string name="catallax_field_max_amount">Grootste bounty (sats)</string>
     <string name="catallax_arbiter_range">Bounty's van %1$s tot %2$s sats</string>
-    <string name="catallax_arbiter_range_min">Bounty's vanaf %1$s sats</string>
-    <string name="catallax_arbiter_range_max">Bounty's tot %1$s sats</string>
+    <string name="catallax_arbiter_range_min">Bounty's vanaf %1$s</string>
+    <string name="catallax_arbiter_range_max">Bounty's tot %1$s</string>
     <string name="catallax_bid_amount">Jouw prijs (sats)</string>
     <string name="catallax_bid_eta">Levering uiterlijk</string>
     <string name="catallax_bid_message">Jouw pitch</string>
@@ -13253,7 +13253,7 @@
     <string name="catallax_action_record_funding">Financiering vastleggen</string>
     <string name="catallax_action_mark_submitted">Markeren als ingediend</string>
     <string name="catallax_action_conclude">Afronden</string>
-    <string name="catallax_escrow_funded">Escrow gefinancierd: %1$s sats</string>
+    <string name="catallax_escrow_funded">Escrow gefinancierd: %1$s</string>
     <string name="catallax_escrow_hint">Zaps op deze bounty financieren de escrow van de arbiter</string>
     <string name="catallax_conclusion_patron">Opdrachtgever</string>
     <string name="catallax_action_failed">Kan de update niet publiceren</string>
@@ -13293,9 +13293,9 @@
     <string name="catallax_section_your_fee">Jouw tarief</string>
     <string name="catallax_section_limits">Bountygroottes die je aanneemt</string>
     <string name="catallax_section_your_bid">Jouw bod</string>
-    <string name="catallax_payout_preview">De uitvoerder ontvangt ongeveer %1$s sats na de kosten van de arbiter (%2$s)</string>
-    <string name="catallax_fee_preview">Bij een bounty van %1$s sats verdien je %2$s sats</string>
-    <string name="catallax_bid_offer">De opdrachtgever biedt %1$s sats</string>
+    <string name="catallax_payout_preview">De uitvoerder ontvangt ongeveer %1$s na de kosten van de arbiter (%2$s)</string>
+    <string name="catallax_fee_preview">Bij een bounty van %1$s verdien je %2$s</string>
+    <string name="catallax_bid_offer">De opdrachtgever biedt %1$s</string>
     <string name="catallax_resolution_successful_help">Het werk is geaccepteerd: betaal de uitvoerder</string>
     <string name="catallax_resolution_rejected_help">Het werk voldeed niet aan de eisen</string>
     <string name="catallax_resolution_cancelled_help">De opdrachtgever heeft het afgeblazen: betaal de opdrachtgever terug</string>

@@ -13249,8 +13249,8 @@
     <string name="catallax_field_min_amount">Ricompensa minima (sats)</string>
     <string name="catallax_field_max_amount">Ricompensa massima (sats)</string>
     <string name="catallax_arbiter_range">Ricompense da %1$s a %2$s sats</string>
-    <string name="catallax_arbiter_range_min">Ricompense da %1$s sats in su</string>
-    <string name="catallax_arbiter_range_max">Ricompense fino a %1$s sats</string>
+    <string name="catallax_arbiter_range_min">Ricompense da %1$s in su</string>
+    <string name="catallax_arbiter_range_max">Ricompense fino a %1$s</string>
     <string name="catallax_bid_amount">Il tuo prezzo (sats)</string>
     <string name="catallax_bid_eta">Consegna entro</string>
     <string name="catallax_bid_message">La tua proposta</string>
@@ -13265,7 +13265,7 @@
     <string name="catallax_action_record_funding">Registra finanziamento</string>
     <string name="catallax_action_mark_submitted">Segna come consegnato</string>
     <string name="catallax_action_conclude">Concludi</string>
-    <string name="catallax_escrow_funded">Deposito finanziato: %1$s sats</string>
+    <string name="catallax_escrow_funded">Deposito finanziato: %1$s</string>
     <string name="catallax_escrow_hint">Gli zap su questa ricompensa finanziano il deposito dell'arbitro</string>
     <string name="catallax_conclusion_patron">Committente</string>
     <string name="catallax_action_failed">Impossibile pubblicare l'aggiornamento</string>
@@ -13305,9 +13305,9 @@
     <string name="catallax_section_your_fee">La tua commissione</string>
     <string name="catallax_section_limits">Dimensioni delle ricompense che accetti</string>
     <string name="catallax_section_your_bid">La tua offerta</string>
-    <string name="catallax_payout_preview">L'esecutore riceve circa %1$s sats dopo la commissione dell'arbitro (%2$s)</string>
-    <string name="catallax_fee_preview">Su una ricompensa di %1$s sats guadagni %2$s sats</string>
-    <string name="catallax_bid_offer">Il committente offre %1$s sats</string>
+    <string name="catallax_payout_preview">L'esecutore riceve circa %1$s dopo la commissione dell'arbitro (%2$s)</string>
+    <string name="catallax_fee_preview">Su una ricompensa di %1$s guadagni %2$s</string>
+    <string name="catallax_bid_offer">Il committente offre %1$s</string>
     <string name="catallax_resolution_successful_help">Il lavoro è stato accettato: paga l'esecutore</string>
     <string name="catallax_resolution_rejected_help">Il lavoro non soddisfaceva i requisiti</string>
     <string name="catallax_resolution_cancelled_help">Il committente l'ha annullata: rimborsa il committente</string>

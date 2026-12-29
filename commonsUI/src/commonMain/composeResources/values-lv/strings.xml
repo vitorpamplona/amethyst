@@ -13767,8 +13767,8 @@
     <string name="catallax_field_min_amount">Mazākā atlīdzība (sats)</string>
     <string name="catallax_field_max_amount">Lielākā atlīdzība (sats)</string>
     <string name="catallax_arbiter_range">Atlīdzības no %1$s līdz %2$s sats</string>
-    <string name="catallax_arbiter_range_min">Atlīdzības no %1$s sats un vairāk</string>
-    <string name="catallax_arbiter_range_max">Atlīdzības līdz %1$s sats</string>
+    <string name="catallax_arbiter_range_min">Atlīdzības no %1$s un vairāk</string>
+    <string name="catallax_arbiter_range_max">Atlīdzības līdz %1$s</string>
     <string name="catallax_bid_amount">Jūsu cena (sats)</string>
     <string name="catallax_bid_eta">Piegāde līdz</string>
     <string name="catallax_bid_message">Jūsu piedāvājums</string>
@@ -13783,7 +13783,7 @@
     <string name="catallax_action_record_funding">Reģistrēt finansējumu</string>
     <string name="catallax_action_mark_submitted">Atzīmēt kā iesniegtu</string>
     <string name="catallax_action_conclude">Noslēgt</string>
-    <string name="catallax_escrow_funded">Darījuma konts finansēts: %1$s sats</string>
+    <string name="catallax_escrow_funded">Darījuma konts finansēts: %1$s</string>
     <string name="catallax_escrow_hint">Zapi par šo atlīdzību finansē šķīrēja darījuma kontu</string>
     <string name="catallax_conclusion_patron">Pasūtītājs</string>
     <string name="catallax_action_failed">Neizdevās publicēt atjauninājumu</string>
@@ -13827,9 +13827,9 @@
     <string name="catallax_section_your_fee">Jūsu maksa</string>
     <string name="catallax_section_limits">Atlīdzību apmēri, ko pieņemat</string>
     <string name="catallax_section_your_bid">Jūsu piedāvājums</string>
-    <string name="catallax_payout_preview">Izpildītājs saņem aptuveni %1$s sats pēc šķīrēja maksas (%2$s)</string>
-    <string name="catallax_fee_preview">No %1$s sats atlīdzības jūs nopelnāt %2$s sats</string>
-    <string name="catallax_bid_offer">Pasūtītājs piedāvā %1$s sats</string>
+    <string name="catallax_payout_preview">Izpildītājs saņem aptuveni %1$s pēc šķīrēja maksas (%2$s)</string>
+    <string name="catallax_fee_preview">No atlīdzības %1$s apmērā jūs nopelnāt %2$s</string>
+    <string name="catallax_bid_offer">Pasūtītājs piedāvā %1$s</string>
     <string name="catallax_resolution_successful_help">Darbs pieņemts: samaksājiet izpildītājam</string>
     <string name="catallax_resolution_rejected_help">Darbs neatbilda prasībām</string>
     <string name="catallax_resolution_cancelled_help">Pasūtītājs to atcēla: atmaksājiet pasūtītājam</string>
