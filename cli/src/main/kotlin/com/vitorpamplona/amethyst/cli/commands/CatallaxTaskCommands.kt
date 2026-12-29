@@ -55,7 +55,8 @@ object CatallaxTaskCommands {
         |    [--arbiter SERVICE] [--topic T]…           escrow, and zaps on the task go to them
         |    [--url U] [--relay URL]
         |  catallax task edit TASK [create's flags]     change your task; what you leave out is
-        |    [--deadline none] [--arbiter none]         kept (no --url: the edit keeps the old one)
+        |    [--deadline none] [--arbiter none]         kept; "none" clears a deadline, arbiter
+        |    [--url none]                               or link
         |  catallax task move TASK --status S           S: $STATUSES;
         |    [--worker USER|none] [--receipt ID]…       assign the worker, cite funding receipts
         |  catallax task show TASK [--relay URL]        the task, its conclusion and its bids
@@ -201,10 +202,9 @@ object CatallaxTaskCommands {
         val args = Args(rest)
         val ref = args.positional(0, "task")
         val flags = TaskFlags(args)
-        // CatallaxTemplates.editTask does not apply TaskDetails.url: the old `r` stays.
-        require(!args.given("url")) { "catallax task edit cannot change the --url: the app's edit keeps the task's old one" }
+        val url = args.flag("url")
         val relays = RawEventSupport.relayFlag(args)
-        args.rejectUnknown("url")
+        args.rejectUnknown()
         taskAddress(ref)
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -226,7 +226,12 @@ object CatallaxTaskCommands {
                     arbiter = arbiter?.first,
                     arbiterService = arbiter?.second,
                     topics = flags.topics ?: task.topics(),
-                    url = task.url(),
+                    url =
+                        when (url) {
+                            null -> task.url()
+                            "none" -> null
+                            else -> url
+                        },
                 )
             ActionSupport.sendLikeTheApp(ctx, CatallaxTemplates.editTask(task, details), relays, about = listOf(task)) { describe(it as CatallaxTaskEvent, null) }
         }

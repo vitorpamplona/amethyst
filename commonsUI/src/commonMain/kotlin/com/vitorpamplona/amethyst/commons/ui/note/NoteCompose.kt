@@ -697,6 +697,7 @@ import com.vitorpamplona.quartz.experimental.edits.TextNoteModificationEvent
 import com.vitorpamplona.quartz.experimental.ephemChat.chat.EphemeralChatEvent
 import com.vitorpamplona.quartz.experimental.ephemChat.list.EphemeralChatListEvent
 import com.vitorpamplona.quartz.experimental.fitness.workout.ExerciseTemplateEvent
+import com.vitorpamplona.quartz.experimental.fitness.workout.UnrecognizedKind33401Event
 import com.vitorpamplona.quartz.experimental.fitness.workout.WorkoutRecordEvent
 import com.vitorpamplona.quartz.experimental.fitness.workout.WorkoutTemplateEvent
 import com.vitorpamplona.quartz.experimental.forks.IForkableEvent
@@ -2318,6 +2319,7 @@ internal fun RenderNoteRow(
             // card, like the other apps' events on drss.io's kinds below. EventCache never stores
             // them, so this only keeps them off the text path.
             is UnrecognizedKind3402Event,
+            is UnrecognizedKind33401Event,
             is UnrecognizedKind30301Event,
             is UnrecognizedKind30302Event,
             is UnrecognizedKind38385Event,

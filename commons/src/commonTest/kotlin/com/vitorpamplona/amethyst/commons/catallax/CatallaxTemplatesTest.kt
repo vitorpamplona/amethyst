@@ -96,6 +96,15 @@ class CatallaxTemplatesTest {
     }
 
     @Test
+    fun editChangesOrClearsTheLink() {
+        val task = newTask()
+        val moved: CatallaxTaskEvent = patron.sign(CatallaxTemplates.editTask(task, details().copy(url = "https://b.example/"), now = 2000))
+        assertEquals(listOf("https://b.example/"), moved.tags.filter { it[0] == "r" }.map { it[1] })
+        val cleared: CatallaxTaskEvent = patron.sign(CatallaxTemplates.editTask(task, details().copy(url = ""), now = 2000))
+        assertNull(cleared.url())
+    }
+
+    @Test
     fun assigningAndUnassigningAWorker() {
         val task = newTask()
         val assigned: CatallaxTaskEvent = patron.sign(CatallaxTemplates.moveTask(task, CatallaxTaskStatus.IN_PROGRESS, worker = worker.pubKey, now = 2000))

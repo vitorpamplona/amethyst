@@ -120,6 +120,7 @@ object CatallaxTemplates {
             arbiter = newArbiter,
             arbiterService = details.arbiterService,
             topics = cleanTopics(details.topics),
+            url = details.url?.trim()?.ifEmpty { null },
             createdAt = nextCreatedAt(current, now),
         ) {
             if (gainsArbiter) escrowToArbiter(newArbiter)

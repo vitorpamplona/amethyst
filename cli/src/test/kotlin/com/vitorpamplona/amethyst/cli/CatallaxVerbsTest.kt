@@ -64,7 +64,6 @@ class CatallaxVerbsTest {
             listOf("catallax", "task", "create", "--title", "T", "--amount", "100", "--arbiter", "none"),
             listOf("catallax", "task", "create", "--title", "T", "--amount", "100", "--deadline", "someday"),
             listOf("catallax", "task", "edit", "30023:$pk:x", "--amount", "5"),
-            listOf("catallax", "task", "edit", task, "--url", "https://x.example"),
             listOf("catallax", "task", "move", task),
             listOf("catallax", "task", "move", task, "--status", "done"),
             listOf("catallax", "task", "move", task, "--status", "funded", "--receipt", "not-an-id"),
