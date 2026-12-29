@@ -39,9 +39,14 @@ import com.vitorpamplona.amethyst.commons.claudecode.ServerToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.SocialToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.SourceToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.TranslationToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.TriedLabel
 import com.vitorpamplona.amethyst.commons.claudecode.WalletToolServer
+import com.vitorpamplona.amethyst.commons.nip34Git.translations.StringCatalog
 import com.vitorpamplona.amethyst.commons.nip34Git.translations.StringPreviewSource
 import com.vitorpamplona.amethyst.commons.nip34Git.translations.StringPreviews
+import com.vitorpamplona.amethyst.commons.nip34Git.translations.StringValue
+import com.vitorpamplona.amethyst.commons.nip34Git.translations.TranslationChange
+import com.vitorpamplona.amethyst.commons.ui.LabelOverride
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.translations.LabelPointer
@@ -92,7 +97,7 @@ fun rememberAssistantExtraTools(
             BlossomToolServer(accountViewModel, services::blossomClient),
             ServerToolServer(accountViewModel, services),
             SourceToolServer(accountViewModel),
-            TranslationToolServer(accountViewModel, ::pointAtLabel, services::blossomClient, labelPreviews(services.stringPreviews)),
+            TranslationToolServer(accountViewModel, ::pointAtLabel, services::blossomClient, labelPreviews(services.stringPreviews), ::tryLabelFix),
         )
     }
 }
@@ -117,3 +122,33 @@ fun labelPreviews(source: StringPreviewSource): (suspend (key: String) -> ByteAr
     val previews = StringPreviews(source)
     return { key -> previews.of(key)?.let { preview -> withContext(Dispatchers.Default) { boxedPreview(preview) } } }
 }
+
+/**
+ * [changes] shown in place in the app until the user captures their label ([LabelPointer.tryOut]):
+ * that part of the screen before and after, as the translation tools take it; null when they cancel.
+ */
+suspend fun tryLabelFix(changes: List<TranslationChange>): TriedLabel? = LabelPointer.tryOut(labelOverrides(changes))?.let { TriedLabel(it.before, it.after) }
+
+/**
+ * What each changed key draws instead. A plural's new form is the one of the same category as the
+ * form the app picked for the count: that form is found among the old texts (the locale's, or the
+ * English it showed), since the rule mapping a count to a category is the resource library's own.
+ */
+fun labelOverrides(changes: List<TranslationChange>): Map<String, LabelOverride> =
+    changes
+        .sortedBy { if (it.catalog == StringCatalog.COMPOSE) 0 else 1 }
+        .distinctBy { it.key }
+        .associate { change ->
+            change.key to
+                when (val after = change.after) {
+                    is StringValue.Text -> {
+                        LabelOverride { after.text }
+                    }
+
+                    is StringValue.Plural -> {
+                        val categoryOf = HashMap<String, String>()
+                        listOfNotNull(change.english, change.before).forEach { old -> (old as? StringValue.Plural)?.items?.forEach { (q, t) -> if (t !in categoryOf) categoryOf[t] = q } }
+                        LabelOverride { current -> after.items[categoryOf[current]] ?: after.items["other"] ?: current }
+                    }
+                }
+        }

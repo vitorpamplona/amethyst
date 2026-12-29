@@ -26,7 +26,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -85,7 +85,11 @@ fun ApprovalCardBody(
     }
 }
 
-/** The pictures [card] would publish, as they are: the user approves what they saw. */
+/**
+ * The pictures [card] would publish: the user approves what they saw. Drawn pixel for pixel around
+ * their middle, where a label's picture has its label, so it shows at the size it has on screen;
+ * scaled down to the card's width, a label in its 720-pixel crop was too small to read.
+ */
 @Composable
 fun ApprovalCardPictures(card: ApprovalCard) {
     val pictures = remember(card) { card.pictures.mapNotNull { bytes -> runCatching { bytes.decodeToImageBitmap() }.getOrNull() } }
@@ -93,13 +97,16 @@ fun ApprovalCardPictures(card: ApprovalCard) {
         Image(
             picture,
             contentDescription = null,
-            contentScale = ContentScale.Fit,
+            contentScale = ContentScale.None,
+            alignment = Alignment.Center,
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 320.dp)
+                    .height(PICTURE_HEIGHT)
                     .clip(RoundedCornerShape(8.dp))
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp)),
         )
     }
 }
+
+private val PICTURE_HEIGHT = 140.dp

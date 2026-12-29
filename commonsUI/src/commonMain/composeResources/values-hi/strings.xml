@@ -13006,6 +13006,7 @@
     <string name="assistant_card_translation_native">आपने कहा कि %1$s आपकी मातृभाषा है</string>
     <string name="assistant_card_translation_not_native">आपने कहा कि %1$s आपकी मातृभाषा नहीं है</string>
     <string name="assistant_card_translation_picture">नीचे दी गई तस्वीर के साथ, टेक्स्ट के आसपास आपकी स्क्रीन की: पुल रिक्वेस्ट में इसे कोई भी देख सकता है</string>
+    <string name="assistant_card_translation_pictures">नीचे दी गई तस्वीरों के साथ, सुधार से पहले और बाद में टेक्स्ट के आसपास आपकी स्क्रीन की: पुल रिक्वेस्ट में इन्हें कोई भी देख सकता है</string>
     <string name="assistant_card_translation_native_unknown">आपने नहीं बताया कि यह आपकी मातृभाषा है या नहीं</string>
     <string name="assistant_card_translation_unsure">दोबारा जाँचने वाले शब्द: %1$s</string>
     <string name="assistant_card_coding_session_start">%1$s पर एक कोडिंग सत्र खोलें</string>
@@ -13016,6 +13017,8 @@
     <string name="translation_point_go">जिस टेक्स्ट को ठीक करना है वहाँ जाएँ, फिर स्क्रीन कैप्चर करें</string>
     <string name="translation_point_capture">कैप्चर करें</string>
     <string name="translation_point_tap">जिस टेक्स्ट को ठीक करना है उस पर टैप करें</string>
+    <string name="translation_try_go">आपका सुधार अब ऐप में दिख रहा है। टेक्स्ट पर जाएँ, फिर स्क्रीन कैप्चर करें</string>
+    <string name="translation_try_tap">जिस टेक्स्ट को आपने ठीक किया उस पर टैप करें</string>
     <string name="assistant_card_your_ai_key">आपकी एआई कुंचिका</string>
     <string name="assistant_card_your_cashu_mint">आपकी Cashu टकसाल</string>
     <string name="assistant_card_your_comment">आपकी टिप्पणी: %1$s</string>

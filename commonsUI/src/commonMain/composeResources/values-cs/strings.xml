@@ -12368,6 +12368,7 @@
     <string name="assistant_card_translation_native">Uvedli jste, že jste rodilý mluvčí jazyka %1$s</string>
     <string name="assistant_card_translation_not_native">Uvedli jste, že nejste rodilý mluvčí jazyka %1$s</string>
     <string name="assistant_card_translation_picture">S obrázkem níže, výřezem vaší obrazovky kolem textu: v pull requestu ho uvidí kdokoli</string>
+    <string name="assistant_card_translation_pictures">S obrázky níže, výřezy vaší obrazovky kolem textu před opravou a po ní: v pull requestu je uvidí kdokoli</string>
     <string name="assistant_card_translation_native_unknown">Neuvedli jste, zda jste rodilý mluvčí</string>
     <string name="assistant_card_translation_unsure">Výrazy ke kontrole: %1$s</string>
     <string name="assistant_card_coding_session_start">Otevřít relaci programování v %1$s</string>
@@ -12378,6 +12379,8 @@
     <string name="translation_point_go">Přejděte k textu, který chcete opravit, a pak zachyťte obrazovku</string>
     <string name="translation_point_capture">Zachytit</string>
     <string name="translation_point_tap">Klepněte na text, který chcete opravit</string>
+    <string name="translation_try_go">Vaše oprava se teď v aplikaci zobrazuje. Přejděte k textu a zachyťte obrazovku</string>
+    <string name="translation_try_tap">Klepněte na text, který jste opravili</string>
     <string name="assistant_card_your_ai_key">váš AI klíč</string>
     <string name="assistant_card_your_cashu_mint">vaši mincovnu Cashu</string>
     <string name="assistant_card_your_comment">Váš komentář: %1$s</string>

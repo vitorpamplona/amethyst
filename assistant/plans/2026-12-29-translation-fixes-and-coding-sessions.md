@@ -145,6 +145,16 @@ A translator thinks in screens, not keys. Two ways to tie a key to a picture of 
   the maintainer publishes one. `translation_find` then attaches a boxed crop for the first
   matches.
 
+- **Try the fix in place** (`translation_try`). The recorder also takes overrides
+  (`LabelOverride`, built by `labelOverrides` from the draft's changes), which `stringRes` draws
+  instead of the app's text. While a try is armed, the whole app shows the fix, so the user can
+  go to any screen with the label. Capture takes the fixed frame and then the frame as it is now;
+  one tap gives aligned before and after crops, with no ring so the new text can be read. A
+  plural's new form is picked by the category of the form the app chose, found among the old
+  texts (the CLDR rule is internal to compose-resources). The model checks the fit, and the card
+  and the pull request show both pictures. The card draws them pixel for pixel around their
+  middle: scaled to its width, a label was too small to judge.
+
 Either picture becomes a `picture_id` that `translation_draft` takes. The approval card shows it
 and says anyone will see it. On approval it goes to the user's Blossom server and into the pull
 request under "Where it shows", where only a plain http(s) address is written.

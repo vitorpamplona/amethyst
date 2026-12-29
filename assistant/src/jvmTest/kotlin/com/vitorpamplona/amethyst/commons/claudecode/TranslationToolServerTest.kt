@@ -232,4 +232,45 @@ class TranslationToolServerTest {
         val card = assertNotNull(server.card(TranslationToolServer.PROPOSE, args("""{"draft_id":"t1"}""")))
         assertEquals(listOf(preview), card.pictures)
     }
+
+    @Test
+    fun tryingAFixShowsItInPlaceAndThePullRequestGetsBeforeAndAfter() {
+        val before = byteArrayOf(1)
+        val after = byteArrayOf(2)
+        val shownChanges = mutableListOf<String>()
+        val published = mutableListOf<ByteArray>()
+        val server =
+            TranslationToolServer(
+                open = { repo },
+                canSign = { true },
+                publishPicture = { png ->
+                    published += png
+                    "https://b.example/${published.size}.png"
+                },
+                tryOut = { changes ->
+                    shownChanges += changes.map { it.key }
+                    TriedLabel(before, after)
+                },
+            )
+        assertTrue(server.run(TranslationToolServer.TRY, """{"draft_id":"t1"}""").isError)
+        assertFalse(server.alwaysAsks(TranslationToolServer.TRY))
+        server.run(TranslationToolServer.DRAFT, """{"locale":"pt","strings":[{"key":"log_in","text":"Entrar"}]}""")
+        val tried = server.run(TranslationToolServer.TRY, """{"draft_id":"t1"}""")
+        assertFalse(tried.isError, tried.text)
+        assertEquals(listOf("log_in"), shownChanges)
+        assertEquals(listOf("before-t1.png", "after-t1.png"), tried.images.map { it.name })
+
+        val card = assertNotNull(server.card(TranslationToolServer.PROPOSE, args("""{"draft_id":"t1"}""")))
+        assertEquals(listOf(before, after), card.pictures)
+        assertTrue(card.lines.any { (it as? CardText.Text)?.key == CardKey.TRANSLATION_PICTURES })
+
+        server.run(TranslationToolServer.PROPOSE, """{"draft_id":"t1"}""")
+        assertEquals(listOf(before, after), published)
+        val captions =
+            repo.proposed
+                .single()
+                .second.pictures
+        assertEquals(listOf("https://b.example/1.png", "https://b.example/2.png"), captions.map { it.second })
+        assertTrue(captions[0].first.startsWith("Before") && captions[1].first.startsWith("After"), captions.toString())
+    }
 }

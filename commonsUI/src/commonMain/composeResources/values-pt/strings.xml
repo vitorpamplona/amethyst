@@ -11502,6 +11502,7 @@
     <string name="assistant_card_translation_native">Você disse que é falante nativo de %1$s</string>
     <string name="assistant_card_translation_not_native">Você disse que não é falante nativo de %1$s</string>
     <string name="assistant_card_translation_picture">Com a imagem abaixo, da sua tela em volta do texto: qualquer pessoa pode vê-la no pull request</string>
+    <string name="assistant_card_translation_pictures">Com as imagens abaixo, da sua tela em volta do texto antes e depois da correção: qualquer pessoa pode vê-las no pull request</string>
     <string name="assistant_card_translation_native_unknown">Você não disse se é falante nativo</string>
     <string name="assistant_card_translation_unsure">Termos para conferir: %1$s</string>
     <string name="assistant_card_coding_session_start">Abrir uma sessão de programação em %1$s</string>
@@ -11512,6 +11513,8 @@
     <string name="translation_point_go">Vá até o texto que você quer corrigir e depois capture a tela</string>
     <string name="translation_point_capture">Capturar</string>
     <string name="translation_point_tap">Toque no texto que você quer corrigir</string>
+    <string name="translation_try_go">Sua correção já aparece no app. Vá até o texto e depois capture a tela</string>
+    <string name="translation_try_tap">Toque no texto que você corrigiu</string>
     <string name="assistant_card_your_ai_key">sua chave de IA</string>
     <string name="assistant_card_your_cashu_mint">seu mint Cashu</string>
     <string name="assistant_card_your_comment">Seu comentário: %1$s</string>

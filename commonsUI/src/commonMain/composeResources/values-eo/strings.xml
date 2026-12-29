@@ -12970,6 +12970,7 @@
     <string name="assistant_card_translation_native">Vi diris, ke vi estas denaska parolanto de %1$s</string>
     <string name="assistant_card_translation_not_native">Vi diris, ke vi ne estas denaska parolanto de %1$s</string>
     <string name="assistant_card_translation_picture">Kun la suba bildo de via ekrano ĉirkaŭ la teksto: ĉiu povas vidi ĝin en la tirpeto</string>
+    <string name="assistant_card_translation_pictures">Kun la subaj bildoj de via ekrano ĉirkaŭ la teksto antaŭ kaj post la korekto: ĉiu povas vidi ilin en la tirpeto</string>
     <string name="assistant_card_translation_native_unknown">Vi ne diris, ĉu vi estas denaska parolanto</string>
     <string name="assistant_card_translation_unsure">Terminoj por kontroli: %1$s</string>
     <string name="assistant_card_coding_session_start">Malfermi programan seancon pri %1$s</string>
@@ -12980,6 +12981,8 @@
     <string name="translation_point_go">Iru al la teksto, kiun vi volas korekti, kaj poste kaptu la ekranon</string>
     <string name="translation_point_capture">Kapti</string>
     <string name="translation_point_tap">Tuŝu la tekston, kiun vi volas korekti</string>
+    <string name="translation_try_go">Via korekto nun aperas en la aplikaĵo. Iru al la teksto, kaj poste kaptu la ekranon</string>
+    <string name="translation_try_tap">Tuŝu la tekston, kiun vi korektis</string>
     <string name="assistant_card_your_ai_key">via AI-ŝlosilo</string>
     <string name="assistant_card_your_cashu_mint">via Cashu-monfarejo</string>
     <string name="assistant_card_your_comment">Via komento: %1$s</string>

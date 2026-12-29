@@ -12891,6 +12891,7 @@
     <string name="assistant_card_translation_native">Bạn nói bạn là người bản ngữ %1$s</string>
     <string name="assistant_card_translation_not_native">Bạn nói bạn không phải người bản ngữ %1$s</string>
     <string name="assistant_card_translation_picture">Kèm ảnh bên dưới, chụp màn hình quanh chữ đó: ai cũng có thể xem trong pull request</string>
+    <string name="assistant_card_translation_pictures">Kèm các ảnh bên dưới, chụp màn hình quanh chữ đó trước và sau khi sửa: ai cũng có thể xem trong pull request</string>
     <string name="assistant_card_translation_native_unknown">Bạn chưa nói mình có phải người bản ngữ không</string>
     <string name="assistant_card_translation_unsure">Thuật ngữ cần kiểm tra lại: %1$s</string>
     <string name="assistant_card_coding_session_start">Mở một phiên lập trình trên %1$s</string>
@@ -12901,6 +12902,8 @@
     <string name="translation_point_go">Đi tới chữ bạn muốn sửa, rồi chụp màn hình</string>
     <string name="translation_point_capture">Chụp</string>
     <string name="translation_point_tap">Chạm vào chữ bạn muốn sửa</string>
+    <string name="translation_try_go">Bản sửa của bạn đã hiện trong ứng dụng. Đi tới chữ đó, rồi chụp màn hình</string>
+    <string name="translation_try_tap">Chạm vào chữ bạn đã sửa</string>
     <string name="assistant_card_your_ai_key">khóa AI của bạn</string>
     <string name="assistant_card_your_cashu_mint">mint Cashu của bạn</string>
     <string name="assistant_card_your_comment">Bình luận của bạn: %1$s</string>

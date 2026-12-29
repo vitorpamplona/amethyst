@@ -12459,6 +12459,7 @@
     <string name="assistant_card_translation_native">你說過你的母語是 %1$s</string>
     <string name="assistant_card_translation_not_native">你說過你的母語不是 %1$s</string>
     <string name="assistant_card_translation_picture">附帶下方的圖片，即文字周圍的螢幕：任何人都能在拉取請求中看到</string>
+    <string name="assistant_card_translation_pictures">附帶下方的圖片，即修正前後文字周圍的螢幕：任何人都能在拉取請求中看到</string>
     <string name="assistant_card_translation_native_unknown">你沒有說明這是否是你的母語</string>
     <string name="assistant_card_translation_unsure">需要再確認的用語：%1$s</string>
     <string name="assistant_card_coding_session_start">在 %1$s 上開啟一個程式設計工作階段</string>
@@ -12469,6 +12470,8 @@
     <string name="translation_point_go">前往你要修正的文字所在處，然後擷取螢幕</string>
     <string name="translation_point_capture">擷取</string>
     <string name="translation_point_tap">點按你要修正的文字</string>
+    <string name="translation_try_go">你的修正現在已顯示在應用程式中。前往該文字所在處，然後擷取螢幕</string>
+    <string name="translation_try_tap">點按你修正的文字</string>
     <string name="assistant_card_your_ai_key">您的 AI 金鑰</string>
     <string name="assistant_card_your_cashu_mint">您的 Cashu mint</string>
     <string name="assistant_card_your_comment">您的留言：%1$s</string>

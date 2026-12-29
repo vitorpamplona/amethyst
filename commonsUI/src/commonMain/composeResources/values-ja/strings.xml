@@ -12493,6 +12493,7 @@
     <string name="assistant_card_translation_native">%1$s のネイティブスピーカーだと答えました</string>
     <string name="assistant_card_translation_not_native">%1$s のネイティブスピーカーではないと答えました</string>
     <string name="assistant_card_translation_picture">下の画像（文字列の周りの画面）付き：プルリクエストで誰でも見られます</string>
+    <string name="assistant_card_translation_pictures">下の画像（修正前と修正後の、文字列の周りの画面）付き：プルリクエストで誰でも見られます</string>
     <string name="assistant_card_translation_native_unknown">ネイティブスピーカーかどうかは答えていません</string>
     <string name="assistant_card_translation_unsure">確認してほしい用語: %1$s</string>
     <string name="assistant_card_coding_session_start">%1$s でコーディングセッションを開く</string>
@@ -12503,6 +12504,8 @@
     <string name="translation_point_go">直したい文字列のある画面に移動してから、画面をキャプチャしてください</string>
     <string name="translation_point_capture">キャプチャ</string>
     <string name="translation_point_tap">直したい文字列をタップしてください</string>
+    <string name="translation_try_go">修正がアプリに表示されています。その文字列のある画面に移動してから、画面をキャプチャしてください</string>
+    <string name="translation_try_tap">修正した文字列をタップしてください</string>
     <string name="assistant_card_your_ai_key">あなたの AI キー</string>
     <string name="assistant_card_your_cashu_mint">あなたの Cashu ミント</string>
     <string name="assistant_card_your_comment">あなたのコメント: %1$s</string>

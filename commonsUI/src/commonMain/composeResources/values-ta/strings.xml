@@ -12970,6 +12970,7 @@
     <string name="assistant_card_translation_native">%1$s உங்கள் தாய்மொழி என்று சொன்னீர்கள்</string>
     <string name="assistant_card_translation_not_native">%1$s உங்கள் தாய்மொழி அல்ல என்று சொன்னீர்கள்</string>
     <string name="assistant_card_translation_picture">உரையைச் சுற்றியுள்ள உங்கள் திரையின் கீழே உள்ள படத்துடன்: புல் ரிக்வெஸ்டில் யார் வேண்டுமானாலும் பார்க்கலாம்</string>
+    <string name="assistant_card_translation_pictures">திருத்தத்திற்கு முன்னும் பின்னும் உரையைச் சுற்றியுள்ள உங்கள் திரையின் கீழே உள்ள படங்களுடன்: புல் ரிக்வெஸ்டில் யார் வேண்டுமானாலும் பார்க்கலாம்</string>
     <string name="assistant_card_translation_native_unknown">இது உங்கள் தாய்மொழியா என்று சொல்லவில்லை</string>
     <string name="assistant_card_translation_unsure">மீண்டும் சரிபார்க்க வேண்டிய சொற்கள்: %1$s</string>
     <string name="assistant_card_coding_session_start">%1$s இல் ஒரு நிரலாக்க அமர்வைத் திற</string>
@@ -12980,6 +12981,8 @@
     <string name="translation_point_go">திருத்த வேண்டிய உரைக்குச் சென்று, பிறகு திரையைப் பிடிக்கவும்</string>
     <string name="translation_point_capture">பிடி</string>
     <string name="translation_point_tap">திருத்த வேண்டிய உரையைத் தட்டவும்</string>
+    <string name="translation_try_go">உங்கள் திருத்தம் இப்போது செயலியில் தெரிகிறது. உரைக்குச் சென்று, பிறகு திரையைப் பிடிக்கவும்</string>
+    <string name="translation_try_tap">நீங்கள் திருத்திய உரையைத் தட்டவும்</string>
     <string name="assistant_card_your_ai_key">உங்கள் AI சாவி</string>
     <string name="assistant_card_your_cashu_mint">உங்கள் Cashu mint</string>
     <string name="assistant_card_your_comment">உங்கள் கருத்து: %1$s</string>

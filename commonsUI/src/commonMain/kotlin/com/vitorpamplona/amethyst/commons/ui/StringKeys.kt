@@ -34,6 +34,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
  */
 class StringKeyRecorder(
     val showKeys: Boolean,
+    /** What some keys draw instead, to show a translation fix in place before it is sent. */
+    val overrides: Map<String, LabelOverride> = emptyMap(),
 ) {
     private val seen = LinkedHashMap<String, DrawnLabel>()
 
@@ -47,6 +49,14 @@ class StringKeyRecorder(
     ) {
         if (key !in seen) seen[key] = DrawnLabel(template, shown)
     }
+}
+
+/**
+ * What a key draws instead of the text the app has: given that text, still with its `%1$s`
+ * (for a plural, the form the count picked), the text to draw in its place.
+ */
+fun interface LabelOverride {
+    fun templateFor(current: String): String
 }
 
 /** A label as drawn: its text in the user's language with `%1$s` still in it, and as shown. */

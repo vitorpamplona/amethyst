@@ -12288,6 +12288,7 @@
     <string name="assistant_card_translation_native">You said you're a native speaker of %1$s</string>
     <string name="assistant_card_translation_not_native">You said you're not a native speaker of %1$s</string>
     <string name="assistant_card_translation_picture">With the picture below, of your screen around the label: anyone can see it in the pull request</string>
+    <string name="assistant_card_translation_pictures">With the pictures below, of your screen around the label before and after the fix: anyone can see them in the pull request</string>
     <string name="assistant_card_translation_native_unknown">You didn't say whether you're a native speaker</string>
     <string name="assistant_card_translation_unsure">Terms to double-check: %1$s</string>
     <string name="assistant_card_coding_session_start">Open a coding session on %1$s</string>
@@ -12298,6 +12299,8 @@
     <string name="translation_point_go">Go to the label you want to fix, then capture the screen</string>
     <string name="translation_point_capture">Capture</string>
     <string name="translation_point_tap">Tap the label you want to fix</string>
+    <string name="translation_try_go">Your fix shows in the app now. Go to the label, then capture the screen</string>
+    <string name="translation_try_tap">Tap the label you fixed</string>
     <string name="assistant_card_your_ai_key">your AI key</string>
     <string name="assistant_card_your_cashu_mint">your Cashu mint</string>
     <string name="assistant_card_your_comment">Your comment: %1$s</string>

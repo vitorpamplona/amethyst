@@ -13006,6 +13006,7 @@
     <string name="assistant_card_translation_native">Je zei dat %1$s je moedertaal is</string>
     <string name="assistant_card_translation_not_native">Je zei dat %1$s niet je moedertaal is</string>
     <string name="assistant_card_translation_picture">Met de afbeelding hieronder, van je scherm rond de tekst: iedereen kan die zien in de pull request</string>
+    <string name="assistant_card_translation_pictures">Met de afbeeldingen hieronder, van je scherm rond de tekst voor en na de verbetering: iedereen kan ze zien in de pull request</string>
     <string name="assistant_card_translation_native_unknown">Je hebt niet gezegd of het je moedertaal is</string>
     <string name="assistant_card_translation_unsure">Termen om na te kijken: %1$s</string>
     <string name="assistant_card_coding_session_start">Een programmeersessie openen voor %1$s</string>
@@ -13016,6 +13017,8 @@
     <string name="translation_point_go">Ga naar de tekst die je wilt verbeteren en maak dan een opname van het scherm</string>
     <string name="translation_point_capture">Vastleggen</string>
     <string name="translation_point_tap">Tik op de tekst die je wilt verbeteren</string>
+    <string name="translation_try_go">Je verbetering is nu in de app te zien. Ga naar de tekst en maak dan een opname van het scherm</string>
+    <string name="translation_try_tap">Tik op de tekst die je hebt verbeterd</string>
     <string name="assistant_card_your_ai_key">je AI-sleutel</string>
     <string name="assistant_card_your_cashu_mint">je Cashu-mint</string>
     <string name="assistant_card_your_comment">Je opmerking: %1$s</string>

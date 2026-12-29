@@ -12970,6 +12970,7 @@
     <string name="assistant_card_translation_native">Siz %1$s ona tilingiz ekanini aytdingiz</string>
     <string name="assistant_card_translation_not_native">Siz %1$s ona tilingiz emasligini aytdingiz</string>
     <string name="assistant_card_translation_picture">Quyidagi rasm bilan, matn atrofidagi ekraningiz: pull requestda uni har kim ko'ra oladi</string>
+    <string name="assistant_card_translation_pictures">Quyidagi rasmlar bilan, tuzatishdan oldin va keyin matn atrofidagi ekraningiz: pull requestda ularni har kim ko'ra oladi</string>
     <string name="assistant_card_translation_native_unknown">Bu ona tilingizmi yoki yo'qmi, aytmadingiz</string>
     <string name="assistant_card_translation_unsure">Qayta tekshiriladigan atamalar: %1$s</string>
     <string name="assistant_card_coding_session_start">%1$s da dasturlash seansini ochish</string>
@@ -12980,6 +12981,8 @@
     <string name="translation_point_go">Tuzatmoqchi bo'lgan matnga o'ting, so'ng ekranni suratga oling</string>
     <string name="translation_point_capture">Suratga olish</string>
     <string name="translation_point_tap">Tuzatmoqchi bo'lgan matnga teging</string>
+    <string name="translation_try_go">Tuzatishingiz endi ilovada ko'rinmoqda. Matnga o'ting, so'ng ekranni suratga oling</string>
+    <string name="translation_try_tap">Tuzatgan matningizga teging</string>
     <string name="assistant_card_your_ai_key">AI kalitingiz</string>
     <string name="assistant_card_your_cashu_mint">Cashu mintingiz</string>
     <string name="assistant_card_your_comment">Izohingiz: %1$s</string>

@@ -12459,6 +12459,7 @@
     <string name="assistant_card_translation_native">%1$s 원어민이라고 답했습니다</string>
     <string name="assistant_card_translation_not_native">%1$s 원어민이 아니라고 답했습니다</string>
     <string name="assistant_card_translation_picture">문구 주변 화면을 담은 아래 사진 포함: 풀 리퀘스트에서 누구나 볼 수 있습니다</string>
+    <string name="assistant_card_translation_pictures">수정 전과 후의 문구 주변 화면을 담은 아래 사진 포함: 풀 리퀘스트에서 누구나 볼 수 있습니다</string>
     <string name="assistant_card_translation_native_unknown">원어민인지 여부를 답하지 않았습니다</string>
     <string name="assistant_card_translation_unsure">다시 확인할 용어: %1$s</string>
     <string name="assistant_card_coding_session_start">%1$s에서 코딩 세션 열기</string>
@@ -12469,6 +12470,8 @@
     <string name="translation_point_go">고치려는 문구가 있는 곳으로 간 다음 화면을 캡처하세요</string>
     <string name="translation_point_capture">캡처</string>
     <string name="translation_point_tap">고치려는 문구를 탭하세요</string>
+    <string name="translation_try_go">수정한 내용이 지금 앱에 표시됩니다. 해당 문구로 간 다음 화면을 캡처하세요</string>
+    <string name="translation_try_tap">수정한 문구를 탭하세요</string>
     <string name="assistant_card_your_ai_key">내 AI 키</string>
     <string name="assistant_card_your_cashu_mint">내 Cashu mint</string>
     <string name="assistant_card_your_comment">내 댓글: %1$s</string>

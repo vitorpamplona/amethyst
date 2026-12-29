@@ -84,16 +84,19 @@ private fun template(id: StringResource): String {
 }
 
 /**
- * [text], unless a [StringKeyRecorder] is listening: then it is recorded, and the key may show
- * instead. Not @Composable: a group at each of the 9,000-odd call sites would cost every frame that composes.
+ * [template] formatted with [args], unless a [StringKeyRecorder] is listening: then it is recorded,
+ * an override the recorder holds for [key] draws instead, and the key may show instead of either.
+ * Not @Composable: a group at each of the 9,000-odd call sites would cost every frame that composes.
  */
 private fun keyed(
     recorder: StringKeyRecorder?,
     key: String,
     template: String,
-    text: String = template,
+    args: Array<out Any?>? = null,
 ): String {
-    if (recorder == null) return text
+    if (recorder == null) return if (args == null) template else template.withArgs(args.map { it?.toString() ?: "" })
+    val drawn = recorder.overrides[key]?.templateFor(template) ?: template
+    val text = if (args == null) drawn else drawn.withArgs(args.map { it?.toString() ?: "" })
     recorder.record(key, template, text)
     return if (recorder.showKeys) key else text
 }
@@ -103,17 +106,18 @@ fun stringRes(id: StringResource): String = keyed(LocalStringKeys.current, id.ke
 
 /**
  * stringResource(id, *args)'s formatting, which compose-resources keeps internal: each positional
- * `%1$s` / `%1$d` becomes that argument's text. StringResTest checks it against the library's.
+ * `%1$s` / `%1$d` becomes that argument's text. StringResTest checks it against the library's. A
+ * placeholder past the arguments stays as written (an override's text may hold one).
  */
 private val positionalArg = Regex("""%(\d+)\$[ds]""")
 
-internal fun String.withArgs(args: List<String>): String = positionalArg.replace(this) { args[it.groupValues[1].toInt() - 1] }
+internal fun String.withArgs(args: List<String>): String = positionalArg.replace(this) { args.getOrNull(it.groupValues[1].toInt() - 1) ?: it.value }
 
 @Composable
 fun stringRes(
     id: StringResource,
     vararg args: Any?,
-): String = template(id).let { keyed(LocalStringKeys.current, id.key, it, it.withArgs(args.map { arg -> arg?.toString() ?: "" })) }
+): String = keyed(LocalStringKeys.current, id.key, template(id), args)
 
 /**
  * [templates] for plurals: the unformatted string compose-resources picks for a resource and a
@@ -158,7 +162,7 @@ fun pluralStringRes(
     id: PluralStringResource,
     count: Int,
     vararg args: Any?,
-): String = pluralTemplate(id, count).let { keyed(LocalStringKeys.current, id.key, it, it.withArgs(args.map { arg -> arg?.toString() ?: "" })) }
+): String = keyed(LocalStringKeys.current, id.key, pluralTemplate(id, count), args)
 
 /** Non-composable resolver (launch/onClick scopes) — twin of the `ctx`-taking overloads. */
 suspend fun loadStringRes(id: StringResource): String = stringsReadAhead?.get(id.key) ?: getString(id)

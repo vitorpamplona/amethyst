@@ -13481,6 +13481,7 @@
     <string name="assistant_card_translation_native">Rekli ste da je %1$s vaš maternji jezik</string>
     <string name="assistant_card_translation_not_native">Rekli ste da %1$s nije vaš maternji jezik</string>
     <string name="assistant_card_translation_picture">Са сликом испод, вашег екрана око текста: свако може да је види у pull request-у</string>
+    <string name="assistant_card_translation_pictures">Са сликама испод, вашег екрана око текста пре и после исправке: свако може да их види у pull request-у</string>
     <string name="assistant_card_translation_native_unknown">Niste rekli da li vam je to maternji jezik</string>
     <string name="assistant_card_translation_unsure">Termini za proveru: %1$s</string>
     <string name="assistant_card_coding_session_start">Otvori sesiju programiranja u %1$s</string>
@@ -13491,6 +13492,8 @@
     <string name="translation_point_go">Идите до текста који желите да исправите, па снимите екран</string>
     <string name="translation_point_capture">Сними</string>
     <string name="translation_point_tap">Додирните текст који желите да исправите</string>
+    <string name="translation_try_go">Ваша исправка се сада види у апликацији. Идите до текста, па снимите екран</string>
+    <string name="translation_try_tap">Додирните текст који сте исправили</string>
     <string name="assistant_card_your_ai_key">vaš AI ključ</string>
     <string name="assistant_card_your_cashu_mint">vaša Cashu kovnica</string>
     <string name="assistant_card_your_comment">Vaš komentar: %1$s</string>

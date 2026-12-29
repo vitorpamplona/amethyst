@@ -68,16 +68,21 @@ import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.translation_point_capture
 import com.vitorpamplona.amethyst.commons.resources.translation_point_go
 import com.vitorpamplona.amethyst.commons.resources.translation_point_tap
+import com.vitorpamplona.amethyst.commons.resources.translation_try_go
+import com.vitorpamplona.amethyst.commons.resources.translation_try_tap
 import com.vitorpamplona.amethyst.commons.ui.DrawnLabel
+import com.vitorpamplona.amethyst.commons.ui.LabelOverride
 import com.vitorpamplona.amethyst.commons.ui.LocalStringKeys
 import com.vitorpamplona.amethyst.commons.ui.StringKeyRecorder
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
 import kotlin.concurrent.Volatile
 import kotlin.math.min
 
@@ -92,13 +97,41 @@ class PointedLabel(
     val keyPicture: ByteArray,
 )
 
+/** The same part of the screen without and with a translation fix: what the label looks like now and fixed. */
+class TriedFix(
+    val before: ByteArray,
+    val after: ByteArray,
+)
+
+/** What the host is asked for: a label to point at, or a fix to show in place and capture. */
+internal sealed interface LabelRequest {
+    fun cancel()
+
+    class Point(
+        val answer: CompletableDeferred<PointedLabel?>,
+    ) : LabelRequest {
+        override fun cancel() {
+            answer.complete(null)
+        }
+    }
+
+    class Try(
+        val overrides: Map<String, LabelOverride>,
+        val answer: CompletableDeferred<TriedFix?>,
+    ) : LabelRequest {
+        override fun cancel() {
+            answer.complete(null)
+        }
+    }
+}
+
 /**
  * Asks the user to point at a label of the app's own screen. Shown by [LabelPointerHost] at the
  * app's root: a bar asks them to go to the screen and capture it, then the captured screen waits
  * for a tap on the label.
  */
 object LabelPointer {
-    internal val request = MutableStateFlow<CompletableDeferred<PointedLabel?>?>(null)
+    internal val request = MutableStateFlow<LabelRequest?>(null)
 
     @Volatile
     internal var hosts = 0
@@ -109,13 +142,35 @@ object LabelPointer {
     /** The label the user points at, or null when they cancel (or no app root shows). */
     suspend fun point(): PointedLabel? {
         if (!available) return null
-        val asked = CompletableDeferred<PointedLabel?>()
-        request.value?.complete(null)
+        val answer = CompletableDeferred<PointedLabel?>()
+        ask(LabelRequest.Point(answer))
+        return answer.await()
+    }
+
+    /**
+     * Shows the app with [overrides] drawn in place of those keys' texts, everywhere, until the user
+     * captures the screen and taps the label: then the same part of the screen without and with
+     * them. Null when they cancel (or no app root shows).
+     */
+    suspend fun tryOut(overrides: Map<String, LabelOverride>): TriedFix? {
+        if (!available) return null
+        val answer = CompletableDeferred<TriedFix?>()
+        ask(LabelRequest.Try(overrides, answer))
+        return answer.await()
+    }
+
+    private suspend fun ask(asked: LabelRequest) {
+        request.value?.cancel()
         request.value = asked
-        return try {
-            asked.await()
+        try {
+            when (asked) {
+                is LabelRequest.Point -> asked.answer.await()
+                is LabelRequest.Try -> asked.answer.await()
+            }
         } finally {
             request.compareAndSet(asked, null)
+            // Answered already, or the caller gave up: either way the request is over.
+            asked.cancel()
         }
     }
 }
@@ -136,9 +191,10 @@ private sealed interface Phase {
 
     data object Capturing : Phase
 
+    /** The captured screen, waiting for a tap: [shown] is what the user taps on, [other] the second frame. */
     class Pointing(
-        val normal: ImageBitmap,
-        val keys: ImageBitmap,
+        val shown: ImageBitmap,
+        val other: ImageBitmap,
         val drawn: Map<String, DrawnLabel>,
     ) : Phase
 }
@@ -159,7 +215,12 @@ fun LabelPointerHost(
     val layer = rememberGraphicsLayer()
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(request) { phase = if (request != null) Phase.Armed else Phase.Idle }
+    LaunchedEffect(request) {
+        val asked = request
+        phase = if (asked != null) Phase.Armed else Phase.Idle
+        // A fix to try shows in place everywhere while the user goes to its label.
+        recorder = if (asked is LabelRequest.Try) StringKeyRecorder(showKeys = false, overrides = asked.overrides) else null
+    }
 
     Box(Modifier.fillMaxSize()) {
         Box(
@@ -178,43 +239,70 @@ fun LabelPointerHost(
 
         when (val now = phase) {
             Phase.Armed -> {
+                val trying = request as? LabelRequest.Try
                 CaptureBar(
+                    text = if (trying != null) Res.string.translation_try_go else Res.string.translation_point_go,
                     onCapture = {
                         scope.launch {
                             phase = Phase.Capturing
                             try {
-                                val normal = frame(layer, grabber)
-                                // Every label redrawn as its key, recording each: the whole tree recomposes.
-                                val keyed = StringKeyRecorder(showKeys = true)
-                                recorder = keyed
-                                val keys = frame(layer, grabber, frames = 3)
-                                recorder = null
-                                phase = Phase.Pointing(normal, keys, keyed.drawn.toMap())
+                                phase =
+                                    if (trying != null) {
+                                        // The fix as it is drawn now, then the screen as it was.
+                                        val fixed = StringKeyRecorder(showKeys = false, overrides = trying.overrides)
+                                        recorder = fixed
+                                        val after = frame(layer, grabber)
+                                        recorder = null
+                                        val before = frame(layer, grabber, frames = 3)
+                                        Phase.Pointing(after, before, fixed.drawn.toMap())
+                                    } else {
+                                        val normal = frame(layer, grabber)
+                                        // Every label redrawn as its key, recording each: the whole tree recomposes.
+                                        val keyed = StringKeyRecorder(showKeys = true)
+                                        recorder = keyed
+                                        val keys = frame(layer, grabber, frames = 3)
+                                        recorder = null
+                                        Phase.Pointing(normal, keys, keyed.drawn.toMap())
+                                    }
                             } catch (e: Exception) {
+                                if (e is CancellationException) throw e
                                 Log.w("LabelPointer", "Could not capture the screen", e)
                                 recorder = null
-                                request?.complete(null)
+                                request?.cancel()
                             }
                         }
                     },
-                    onCancel = { request?.complete(null) },
+                    onCancel = { request?.cancel() },
                 )
             }
 
             is Phase.Pointing -> {
+                val asked = request
                 PointAtLabel(
-                    now.normal,
+                    now.shown,
+                    text = if (asked is LabelRequest.Try) Res.string.translation_try_tap else Res.string.translation_point_tap,
                     onPoint = { at ->
-                        val asked = request
                         scope.launch {
-                            val pointed =
-                                withContext(Dispatchers.Default) {
-                                    PointedLabel(now.drawn, crop(now.normal, at, ring = true).toPng(), crop(now.keys, at, ring = true).toPng())
+                            withContext(Dispatchers.Default) {
+                                // A fix is judged by its text, which a ring would cover: both crops are centered on it anyway.
+                                val ring = asked !is LabelRequest.Try
+                                val shown = crop(now.shown, at, ring).toPng()
+                                val other = crop(now.other, at, ring).toPng()
+                                when (asked) {
+                                    is LabelRequest.Point -> {
+                                        asked.answer.complete(PointedLabel(now.drawn, shown, other))
+                                    }
+
+                                    is LabelRequest.Try -> {
+                                        asked.answer.complete(TriedFix(before = other, after = shown))
+                                    }
+
+                                    null -> {}
                                 }
-                            asked?.complete(pointed)
+                            }
                         }
                     },
-                    onCancel = { request?.complete(null) },
+                    onCancel = { asked?.cancel() },
                 )
             }
 
@@ -248,12 +336,13 @@ private fun PointerBar(content: @Composable () -> Unit) {
 
 @Composable
 private fun CaptureBar(
+    text: StringResource,
     onCapture: () -> Unit,
     onCancel: () -> Unit,
 ) {
     PointerBar {
         Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringRes(Res.string.translation_point_go), modifier = Modifier.weight(1f, fill = false))
+            Text(stringRes(text), modifier = Modifier.weight(1f, fill = false))
             TextButton(onClick = onCancel) { Text(stringRes(Res.string.cancel), color = MaterialTheme.colorScheme.inversePrimary) }
             Button(onClick = onCapture) { Text(stringRes(Res.string.translation_point_capture)) }
         }
@@ -263,6 +352,7 @@ private fun CaptureBar(
 @Composable
 private fun PointAtLabel(
     screen: ImageBitmap,
+    text: StringResource,
     onPoint: (Offset) -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -277,7 +367,7 @@ private fun PointAtLabel(
         Image(screen, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
         PointerBar {
             Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringRes(Res.string.translation_point_tap), modifier = Modifier.weight(1f, fill = false))
+                Text(stringRes(text), modifier = Modifier.weight(1f, fill = false))
                 TextButton(onClick = onCancel) { Text(stringRes(Res.string.cancel), color = MaterialTheme.colorScheme.inversePrimary) }
             }
         }

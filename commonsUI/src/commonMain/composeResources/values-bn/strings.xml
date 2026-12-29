@@ -12970,6 +12970,7 @@
     <string name="assistant_card_translation_native">আপনি বলেছেন আপনি %1$s-এর মাতৃভাষী</string>
     <string name="assistant_card_translation_not_native">আপনি বলেছেন আপনি %1$s-এর মাতৃভাষী নন</string>
     <string name="assistant_card_translation_picture">নিচের ছবিসহ, লেখাটির চারপাশে আপনার স্ক্রিনের: পুল রিকোয়েস্টে যে কেউ এটি দেখতে পারবে</string>
+    <string name="assistant_card_translation_pictures">নিচের ছবিগুলোসহ, সংশোধনের আগে ও পরে লেখাটির চারপাশে আপনার স্ক্রিনের: পুল রিকোয়েস্টে যে কেউ এগুলো দেখতে পারবে</string>
     <string name="assistant_card_translation_native_unknown">আপনি মাতৃভাষী কি না বলেননি</string>
     <string name="assistant_card_translation_unsure">আবার যাচাই করার শব্দ: %1$s</string>
     <string name="assistant_card_coding_session_start">%1$s-এ একটি কোডিং সেশন খুলুন</string>
@@ -12980,6 +12981,8 @@
     <string name="translation_point_go">যে লেখাটি ঠিক করতে চান সেখানে যান, তারপর স্ক্রিন ক্যাপচার করুন</string>
     <string name="translation_point_capture">ক্যাপচার</string>
     <string name="translation_point_tap">যে লেখাটি ঠিক করতে চান তাতে ট্যাপ করুন</string>
+    <string name="translation_try_go">আপনার সংশোধন এখন অ্যাপে দেখা যাচ্ছে। লেখাটিতে যান, তারপর স্ক্রিন ক্যাপচার করুন</string>
+    <string name="translation_try_tap">যে লেখাটি ঠিক করেছেন তাতে ট্যাপ করুন</string>
     <string name="assistant_card_your_ai_key">আপনার AI কী</string>
     <string name="assistant_card_your_cashu_mint">আপনার Cashu মিন্ট</string>
     <string name="assistant_card_your_comment">আপনার মন্তব্য: %1$s</string>

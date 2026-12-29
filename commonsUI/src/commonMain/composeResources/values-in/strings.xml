@@ -12459,6 +12459,7 @@
     <string name="assistant_card_translation_native">Anda bilang Anda penutur asli %1$s</string>
     <string name="assistant_card_translation_not_native">Anda bilang Anda bukan penutur asli %1$s</string>
     <string name="assistant_card_translation_picture">Dengan gambar di bawah, layar Anda di sekitar teks: siapa pun dapat melihatnya di pull request</string>
+    <string name="assistant_card_translation_pictures">Dengan gambar di bawah, layar Anda di sekitar teks sebelum dan sesudah perbaikan: siapa pun dapat melihatnya di pull request</string>
     <string name="assistant_card_translation_native_unknown">Anda tidak menyebutkan apakah Anda penutur asli</string>
     <string name="assistant_card_translation_unsure">Istilah untuk diperiksa ulang: %1$s</string>
     <string name="assistant_card_coding_session_start">Buka sesi coding di %1$s</string>
@@ -12469,6 +12470,8 @@
     <string name="translation_point_go">Buka teks yang ingin Anda perbaiki, lalu tangkap layar</string>
     <string name="translation_point_capture">Tangkap</string>
     <string name="translation_point_tap">Ketuk teks yang ingin Anda perbaiki</string>
+    <string name="translation_try_go">Perbaikan Anda kini tampil di aplikasi. Buka teksnya, lalu tangkap layar</string>
+    <string name="translation_try_tap">Ketuk teks yang Anda perbaiki</string>
     <string name="assistant_card_your_ai_key">kunci AI Anda</string>
     <string name="assistant_card_your_cashu_mint">mint Cashu Anda</string>
     <string name="assistant_card_your_comment">Komentar Anda: %1$s</string>

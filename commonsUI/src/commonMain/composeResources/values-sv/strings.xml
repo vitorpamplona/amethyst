@@ -11502,6 +11502,7 @@
     <string name="assistant_card_translation_native">Du sa att %1$s är ditt modersmål</string>
     <string name="assistant_card_translation_not_native">Du sa att %1$s inte är ditt modersmål</string>
     <string name="assistant_card_translation_picture">Med bilden nedan, av din skärm runt texten: vem som helst kan se den i pull requesten</string>
+    <string name="assistant_card_translation_pictures">Med bilderna nedan, av din skärm runt texten före och efter rättelsen: vem som helst kan se dem i pull requesten</string>
     <string name="assistant_card_translation_native_unknown">Du sa inte om det är ditt modersmål</string>
     <string name="assistant_card_translation_unsure">Termer att dubbelkolla: %1$s</string>
     <string name="assistant_card_coding_session_start">Öppna en kodsession för %1$s</string>
@@ -11512,6 +11513,8 @@
     <string name="translation_point_go">Gå till texten du vill rätta och fånga sedan skärmen</string>
     <string name="translation_point_capture">Fånga</string>
     <string name="translation_point_tap">Tryck på texten du vill rätta</string>
+    <string name="translation_try_go">Din rättelse syns nu i appen. Gå till texten och fånga sedan skärmen</string>
+    <string name="translation_try_tap">Tryck på texten du rättade</string>
     <string name="assistant_card_your_ai_key">din AI-nyckel</string>
     <string name="assistant_card_your_cashu_mint">din Cashu-mint</string>
     <string name="assistant_card_your_comment">Din kommentar: %1$s</string>

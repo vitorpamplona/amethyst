@@ -147,4 +147,37 @@ class StringResTest {
         assertEquals(listOf("show_more"), quiet.drawn.keys.toList())
         assertEquals(drawn[3], quiet.drawn.getValue("show_more").shown)
     }
+
+    @Test
+    fun anOverrideDrawsInPlaceWithTheSameArguments() {
+        val drawn = mutableListOf<String>()
+        val fix =
+            StringKeyRecorder(
+                showKeys = false,
+                overrides =
+                    mapOf(
+                        "show_more" to LabelOverride { "Mais" },
+                        "chats_history_gate_search_body" to LabelOverride { "Até %1${'$'}s, com %2${'$'}s" },
+                        "chats_history_relays" to LabelOverride { current -> if (current.endsWith("relay")) "%1${'$'}d relé" else "%1${'$'}d relés" },
+                    ),
+            )
+        val scene =
+            ImageComposeScene(10, 10, Density(1f)) {
+                CompositionLocalProvider(LocalStringKeys provides fix) {
+                    drawn += stringRes(Res.string.show_more)
+                    drawn += stringRes(Res.string.chats_history_gate_search_body, "May 3", "Bob")
+                    drawn += pluralStringRes(Res.plurals.chats_history_relays, 1, 1)
+                    drawn += pluralStringRes(Res.plurals.chats_history_relays, 3, 3)
+                    drawn += stringRes(Res.string.chats_history_subtitle, "Alice", null, 42)
+                }
+            }
+        try {
+            scene.render()
+        } finally {
+            scene.close()
+        }
+        assertEquals(listOf("Mais", "Até May 3, com Bob", "1 relé", "3 relés", "Alice ·  · loaded since 42"), drawn)
+        // The recorder still knows what each key had.
+        assertEquals("Checked back to %1${'$'}s. Stops when an encrypted message with %2${'$'}s turns up.", fix.drawn.getValue("chats_history_gate_search_body").template)
+    }
 }
