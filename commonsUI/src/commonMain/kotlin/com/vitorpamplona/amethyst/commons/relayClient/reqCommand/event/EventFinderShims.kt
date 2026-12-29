@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.relayClient.reqCommand.event
 import androidx.compose.runtime.Composable
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderFilterAssemblerSubscription
+import com.vitorpamplona.amethyst.commons.relayClient.eventFinderOf
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 /**
@@ -37,5 +38,5 @@ fun EventFinderFilterAssemblerSubscription(
 ) = EventFinderFilterAssemblerSubscription(
     note,
     accountViewModel.account,
-    accountViewModel.dataSources().eventFinder,
+    eventFinderOf(accountViewModel),
 )

@@ -34,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatChannel
 import com.vitorpamplona.amethyst.commons.model.nip01Core.UserInfo
 import com.vitorpamplona.amethyst.commons.model.nip28PublicChats.PublicChatChannel
 import com.vitorpamplona.amethyst.commons.model.nip85TrustedAssertions.Nickname
+import com.vitorpamplona.amethyst.commons.relayClient.userFinderOf
 import com.vitorpamplona.amethyst.commons.ui.note.shownNow
 import com.vitorpamplona.amethyst.commons.ui.note.shownWithPending
 import com.vitorpamplona.amethyst.commons.util.IO
@@ -112,26 +113,26 @@ fun observeUserDisplayNickname(
 fun observeUserAboutMe(
     user: User,
     accountViewModel: AccountViewModel,
-): State<String> = sharedObserveUserAboutMe(user, accountViewModel.dataSources().userFinder, accountViewModel.account)
+): State<String> = sharedObserveUserAboutMe(user, userFinderOf(accountViewModel), accountViewModel.account)
 
 @Composable
 fun observeUserInfo(
     user: User,
     accountViewModel: AccountViewModel,
-): State<UserInfo?> = sharedObserveUserInfo(user, accountViewModel.dataSources().userFinder, accountViewModel.account)
+): State<UserInfo?> = sharedObserveUserInfo(user, userFinderOf(accountViewModel), accountViewModel.account)
 
 @Composable
 fun observeUserBanner(
     user: User,
     accountViewModel: AccountViewModel,
-): State<String?> = sharedObserveUserBanner(user, accountViewModel.dataSources().userFinder, accountViewModel.account)
+): State<String?> = sharedObserveUserBanner(user, userFinderOf(accountViewModel), accountViewModel.account)
 
 @Composable
 fun observeUserPicture(
     user: User,
     accountViewModel: AccountViewModel,
     subscribe: Boolean = true,
-): State<String?> = sharedObserveUserPicture(user, accountViewModel.dataSources().userFinder, accountViewModel.account, subscribe)
+): State<String?> = sharedObserveUserPicture(user, userFinderOf(accountViewModel), accountViewModel.account, subscribe)
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @Composable

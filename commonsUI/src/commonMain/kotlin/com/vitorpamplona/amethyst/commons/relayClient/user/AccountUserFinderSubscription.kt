@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.LifecycleAwareKeyDataSourceSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderQueryState
+import com.vitorpamplona.amethyst.commons.relayClient.userFinderOf
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.hints.PubKeyHintProvider
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderFilterAssemblerSubscription as SharedUserFinderSubscription
@@ -38,7 +39,7 @@ fun UserFinderFilterAssemblerSubscription(
 ) = SharedUserFinderSubscription(
     user,
     accountViewModel.account,
-    accountViewModel.dataSources().userFinder,
+    userFinderOf(accountViewModel),
 )
 
 /**
@@ -64,7 +65,7 @@ fun UserFinderByParentFilterAssemblerSubscription(
                             }
                         }
 
-                    LifecycleAwareKeyDataSourceSubscription(states, accountViewModel.dataSources().userFinder)
+                    LifecycleAwareKeyDataSourceSubscription(states, userFinderOf(accountViewModel))
                 }
             }
         }

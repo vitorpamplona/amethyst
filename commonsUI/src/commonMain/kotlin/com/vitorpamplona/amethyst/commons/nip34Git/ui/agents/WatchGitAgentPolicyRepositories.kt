@@ -21,19 +21,16 @@
 package com.vitorpamplona.amethyst.commons.nip34Git.ui.agents
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentActivity
-import com.vitorpamplona.amethyst.commons.relayClient.event.LocalEventFinder
+import com.vitorpamplona.amethyst.commons.relayClient.ProvideAccountFinders
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.relayClient.gitRepo.LoadGitRepositoryAnnouncements
 import com.vitorpamplona.amethyst.commons.relayClient.gitRepo.RepositoryFilterAssemblerSubscription
-import com.vitorpamplona.amethyst.commons.relayClient.user.LocalUserFinder
-import com.vitorpamplona.amethyst.commons.relayClient.user.LocalUserFinderAccount
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
@@ -52,11 +49,7 @@ fun WatchGitAgentPolicyRepositories(
     val addresses = remember(policies) { policies.values.filter { it.isActive }.mapNotNull { Address.parse(it.repository) } }
     if (addresses.isEmpty()) return
     // Called beside the screens rather than inside them: the finders they read come from here.
-    CompositionLocalProvider(
-        LocalUserFinder provides accountViewModel.dataSources().userFinder,
-        LocalUserFinderAccount provides accountViewModel.account,
-        LocalEventFinder provides accountViewModel.dataSources().eventFinder,
-    ) {
+    ProvideAccountFinders(accountViewModel) {
         LoadGitRepositoryAnnouncements(addresses)
         addresses.forEach { address ->
             key(address.toValue()) {

@@ -72,6 +72,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.relayClient.ProvideAccountFinders
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.napplet_connect_block
@@ -334,7 +335,9 @@ private fun SignerConsentPreview(
         remember(info, accountViewModel) {
             val template = info.previewTemplate
             val author = info.accountPubKey ?: accountViewModel?.account?.signer?.pubKey
-            if (template != null && author != null && accountViewModel != null) {
+            // Drawn with this view model's account (its hidden users, its cache reads), so only for
+            // a request to that account: with several logged in, another's must not borrow it.
+            if (template != null && author != null && accountViewModel != null && author == accountViewModel.account.pubKey) {
                 runCatching {
                     val unsigned = RumorAssembler.assembleRumor<Event>(author, template)
                     accountViewModel.createTempDraftNote(unsigned, LocalCache.getOrCreateUser(author))
@@ -423,21 +426,27 @@ private fun UnsignedNotePreview(
 
     // Read-only: renderers carry their own actions (poll votes, RSVPs, badge accepts, profile and
     // link taps) that would act on an event that does not exist yet. Drags still scroll the dialog.
-    CompositionLocalProvider(LocalReadOnlyPreview provides true) {
-        Column(Modifier.blockInteractions()) {
-            NoteBody(
-                baseNote = note,
-                showAuthorPicture = true,
-                unPackReply = ReplyRenderType.LINE,
-                showSecondRow = false,
-                quotesLeft = 0,
-                backgroundColor = backgroundColor,
-                editState = editState,
-                accountViewModel = accountViewModel,
-                nav = nav,
-                // An empty slot replaces the default ⋮ options menu.
-                moreOptions = {},
-            )
+    // The prompt draws in a window or sheet of its own, outside AmethystApp, so the finders the
+    // note renderers read (a git status's target title, a mention's name) must come from here.
+    // Cache-only: the event was written by the asking app, which must not get to choose what the
+    // account looks up on its relays before the user answers.
+    ProvideAccountFinders(accountViewModel, fetch = false) {
+        CompositionLocalProvider(LocalReadOnlyPreview provides true) {
+            Column(Modifier.blockInteractions()) {
+                NoteBody(
+                    baseNote = note,
+                    showAuthorPicture = true,
+                    unPackReply = ReplyRenderType.LINE,
+                    showSecondRow = false,
+                    quotesLeft = 0,
+                    backgroundColor = backgroundColor,
+                    editState = editState,
+                    accountViewModel = accountViewModel,
+                    nav = nav,
+                    // An empty slot replaces the default ⋮ options menu.
+                    moreOptions = {},
+                )
+            }
         }
     }
 }

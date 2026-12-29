@@ -25,6 +25,7 @@ import androidx.compose.runtime.State
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.User
+import com.vitorpamplona.amethyst.commons.relayClient.eventFinderOf
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeCommunityApprovalNeedStatus as sharedObserveCommunityApprovalNeedStatus
@@ -56,111 +57,111 @@ import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteZaps as s
 fun observeNote(
     note: Note,
     accountViewModel: AccountViewModel,
-): State<NoteState> = sharedObserveNote(note, accountViewModel.account, accountViewModel.dataSources().eventFinder)
+): State<NoteState> = sharedObserveNote(note, accountViewModel.account, eventFinderOf(accountViewModel))
 
 @Composable
 inline fun <reified T : Event> observeNoteEvent(
     note: Note,
     accountViewModel: AccountViewModel,
-): State<T?> = sharedObserveNoteEvent<T>(note, accountViewModel.account, accountViewModel.dataSources().eventFinder)
+): State<T?> = sharedObserveNoteEvent<T>(note, accountViewModel.account, eventFinderOf(accountViewModel))
 
 @Composable
 fun <T> observeNoteAndMap(
     note: Note,
     accountViewModel: AccountViewModel,
     map: (Note) -> T,
-): State<T> = sharedObserveNoteAndMap<T>(note, accountViewModel.account, accountViewModel.dataSources().eventFinder, map)
+): State<T> = sharedObserveNoteAndMap<T>(note, accountViewModel.account, eventFinderOf(accountViewModel), map)
 
 @Composable
 fun <T, U> observeNoteEventAndMapNotNull(
     note: Note,
     accountViewModel: AccountViewModel,
     map: (T) -> U,
-): State<U?> = sharedObserveNoteEventAndMapNotNull<T, U>(note, accountViewModel.account, accountViewModel.dataSources().eventFinder, map)
+): State<U?> = sharedObserveNoteEventAndMapNotNull<T, U>(note, accountViewModel.account, eventFinderOf(accountViewModel), map)
 
 @Composable
 fun <T, U> observeNoteEventAndMap(
     note: Note,
     accountViewModel: AccountViewModel,
     map: (T?) -> U,
-): State<U> = sharedObserveNoteEventAndMap<T, U>(note, accountViewModel.account, accountViewModel.dataSources().eventFinder, map)
+): State<U> = sharedObserveNoteEventAndMap<T, U>(note, accountViewModel.account, eventFinderOf(accountViewModel), map)
 
 @Composable
 fun observeNoteHasEvent(
     note: Note,
     accountViewModel: AccountViewModel,
-): State<Boolean> = sharedObserveNoteHasEvent(note, accountViewModel.account, accountViewModel.dataSources().eventFinder)
+): State<Boolean> = sharedObserveNoteHasEvent(note, accountViewModel.account, eventFinderOf(accountViewModel))
 
 @Composable
 fun observeNoteReplies(
     note: Note,
     accountViewModel: AccountViewModel,
-): State<NoteState?> = sharedObserveNoteReplies(note, accountViewModel.account, accountViewModel.dataSources().eventFinder)
+): State<NoteState?> = sharedObserveNoteReplies(note, accountViewModel.account, eventFinderOf(accountViewModel))
 
 @Composable
 fun observeNoteMinichatReplyCount(
     note: Note,
     accountViewModel: AccountViewModel,
-): State<Int> = sharedObserveNoteMinichatReplyCount(note, accountViewModel.account, accountViewModel.dataSources().eventFinder)
+): State<Int> = sharedObserveNoteMinichatReplyCount(note, accountViewModel.account, eventFinderOf(accountViewModel))
 
 @Composable
 fun observeNoteReactions(
     note: Note,
     accountViewModel: AccountViewModel,
-): State<NoteState?> = sharedObserveNoteReactions(note, accountViewModel.account, accountViewModel.dataSources().eventFinder)
+): State<NoteState?> = sharedObserveNoteReactions(note, accountViewModel.account, eventFinderOf(accountViewModel))
 
 @Composable
 fun observeNoteReactionCount(
     note: Note,
     accountViewModel: AccountViewModel,
-): State<Int> = sharedObserveNoteReactionCount(note, accountViewModel.account, accountViewModel.dataSources().eventFinder)
+): State<Int> = sharedObserveNoteReactionCount(note, accountViewModel.account, eventFinderOf(accountViewModel))
 
 @Composable
 fun observeNoteZaps(
     note: Note,
     accountViewModel: AccountViewModel,
-): State<NoteState?> = sharedObserveNoteZaps(note, accountViewModel.account, accountViewModel.dataSources().eventFinder)
+): State<NoteState?> = sharedObserveNoteZaps(note, accountViewModel.account, eventFinderOf(accountViewModel))
 
 @Composable
 fun observeNoteReposts(
     note: Note,
     accountViewModel: AccountViewModel,
-): State<NoteState?> = sharedObserveNoteReposts(note, accountViewModel.account, accountViewModel.dataSources().eventFinder)
+): State<NoteState?> = sharedObserveNoteReposts(note, accountViewModel.account, eventFinderOf(accountViewModel))
 
 @Composable
 fun observeNoteRepostsBy(
     note: Note,
     user: User,
     accountViewModel: AccountViewModel,
-): State<Boolean> = sharedObserveNoteRepostsBy(note, user, accountViewModel.account, accountViewModel.dataSources().eventFinder)
+): State<Boolean> = sharedObserveNoteRepostsBy(note, user, accountViewModel.account, eventFinderOf(accountViewModel))
 
 @Composable
 fun observeNoteRepostCount(
     note: Note,
     accountViewModel: AccountViewModel,
-): State<Int> = sharedObserveNoteRepostCount(note, accountViewModel.account, accountViewModel.dataSources().eventFinder)
+): State<Int> = sharedObserveNoteRepostCount(note, accountViewModel.account, eventFinderOf(accountViewModel))
 
 @Composable
 fun observeNoteReferences(
     note: Note,
     accountViewModel: AccountViewModel,
-): State<Boolean> = sharedObserveNoteReferences(note, accountViewModel.account, accountViewModel.dataSources().eventFinder)
+): State<Boolean> = sharedObserveNoteReferences(note, accountViewModel.account, eventFinderOf(accountViewModel))
 
 @Composable
 fun observeNoteOts(
     note: Note,
     accountViewModel: AccountViewModel,
-): State<NoteState?> = sharedObserveNoteOts(note, accountViewModel.account, accountViewModel.dataSources().eventFinder)
+): State<NoteState?> = sharedObserveNoteOts(note, accountViewModel.account, eventFinderOf(accountViewModel))
 
 @Composable
 fun observeNoteModifications(
     note: Note,
     accountViewModel: AccountViewModel,
-): State<List<Note>?> = sharedObserveNoteModifications(note, accountViewModel.account, accountViewModel.dataSources().eventFinder)
+): State<List<Note>?> = sharedObserveNoteModifications(note, accountViewModel.account, eventFinderOf(accountViewModel))
 
 @Composable
 fun observeCommunityApprovalNeedStatus(
     note: Note,
     community: Note,
     accountViewModel: AccountViewModel,
-): State<Boolean?> = sharedObserveCommunityApprovalNeedStatus(note, community, accountViewModel.account, accountViewModel.dataSources().eventFinder)
+): State<Boolean?> = sharedObserveCommunityApprovalNeedStatus(note, community, accountViewModel.account, eventFinderOf(accountViewModel))
