@@ -13196,7 +13196,6 @@
     <string name="catallax_task_requirements">Postuloj</string>
     <string name="catallax_task_due">Limdato %1$s</string>
     <string name="catallax_task_arbiter">Arbitracianto</string>
-    <string name="catallax_task_crowdfunded">Amasfinancita</string>
     <string name="catallax_task_status_proposed">Proponita</string>
     <string name="catallax_task_status_funded">Financita</string>
     <string name="catallax_task_status_in_progress">Okazanta</string>

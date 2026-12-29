@@ -13196,7 +13196,6 @@
     <string name="catallax_task_requirements">Vaatimukset</string>
     <string name="catallax_task_due">Määräaika %1$s</string>
     <string name="catallax_task_arbiter">Välimies</string>
-    <string name="catallax_task_crowdfunded">Joukkorahoitettu</string>
     <string name="catallax_task_status_proposed">Ehdotettu</string>
     <string name="catallax_task_status_funded">Rahoitettu</string>
     <string name="catallax_task_status_in_progress">Käynnissä</string>

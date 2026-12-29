@@ -14262,7 +14262,6 @@
     <string name="catallax_task_requirements">Zahteve</string>
     <string name="catallax_task_due">Rok %1$s</string>
     <string name="catallax_task_arbiter">Razsodnik</string>
-    <string name="catallax_task_crowdfunded">Množično financirano</string>
     <string name="catallax_task_status_proposed">Predlagano</string>
     <string name="catallax_task_status_funded">Financirano</string>
     <string name="catallax_task_status_in_progress">V teku</string>

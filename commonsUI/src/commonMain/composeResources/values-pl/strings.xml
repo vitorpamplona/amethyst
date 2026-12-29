@@ -14262,7 +14262,6 @@
     <string name="catallax_task_requirements">Wymagania</string>
     <string name="catallax_task_due">Termin %1$s</string>
     <string name="catallax_task_arbiter">Arbiter</string>
-    <string name="catallax_task_crowdfunded">Crowdfunding</string>
     <string name="catallax_task_status_proposed">Zaproponowane</string>
     <string name="catallax_task_status_funded">Sfinansowane</string>
     <string name="catallax_task_status_in_progress">W toku</string>

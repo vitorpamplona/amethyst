@@ -13196,7 +13196,6 @@
     <string name="catallax_task_requirements">आवश्यकताएँ</string>
     <string name="catallax_task_due">अंतिम तिथि %1$s</string>
     <string name="catallax_task_arbiter">मध्यस्थ</string>
-    <string name="catallax_task_crowdfunded">क्राउडफ़ंडेड</string>
     <string name="catallax_task_status_proposed">प्रस्तावित</string>
     <string name="catallax_task_status_funded">वित्तपोषित</string>
     <string name="catallax_task_status_in_progress">प्रगति में</string>

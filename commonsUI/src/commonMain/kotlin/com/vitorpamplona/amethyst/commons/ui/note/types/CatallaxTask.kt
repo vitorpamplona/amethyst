@@ -53,7 +53,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.bounty_label
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_arbiter
-import com.vitorpamplona.amethyst.commons.resources.catallax_task_crowdfunded
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_due
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_requirements
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_status_concluded
@@ -77,7 +76,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.util.showAmount
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
-import com.vitorpamplona.quartz.catallax.task.tags.CatallaxFundingType
 import com.vitorpamplona.quartz.catallax.task.tags.CatallaxTaskStatus
 import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
 import com.vitorpamplona.quartz.nip75ZapGoals.ZapGoalEvent
@@ -86,7 +84,7 @@ import org.jetbrains.compose.resources.StringResource
 
 /**
  * A Catallax task proposal (kind 33401): what the work is, what it pays, where it stands and who
- * judges it. A crowdfunded task shows its NIP-75 goal's progress, except as a quote, where the goal
+ * judges it. A task with a NIP-75 goal shows the goal's progress, except as a quote, where the goal
  * card that quotes it already shows it.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -105,7 +103,6 @@ fun RenderCatallaxTask(
     val amount = remember(event) { event.amountInSats()?.takeIf { it > 0 } }
     val deadline = remember(event) { event.deadline() }
     val status = remember(event) { event.status() }
-    val crowdfunded = remember(event) { event.fundingType() == CatallaxFundingType.CROWDFUNDING }
     // The arbiter is worth naming only when it is someone other than the patron who posted it.
     val arbiter = remember(event) { event.arbiter()?.pubKey?.takeIf { it != event.pubKey } }
     val goalId = remember(event) { event.zapGoalId() }
@@ -117,7 +114,6 @@ fun RenderCatallaxTask(
         ) {
             TaskChip(stringRes(Res.string.bounty_label), MaterialSymbols.Work)
             status?.let { TaskChip(stringRes(it.label()), MaterialSymbols.Flag) }
-            if (crowdfunded) TaskChip(stringRes(Res.string.catallax_task_crowdfunded), MaterialSymbols.Bolt)
         }
 
         Spacer(Modifier.height(8.dp))

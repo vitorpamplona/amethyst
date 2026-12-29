@@ -13196,7 +13196,6 @@
     <string name="catallax_task_requirements">Gereksinimler</string>
     <string name="catallax_task_due">Son tarih %1$s</string>
     <string name="catallax_task_arbiter">Hakem</string>
-    <string name="catallax_task_crowdfunded">Kitle fonlaması</string>
     <string name="catallax_task_status_proposed">Önerildi</string>
     <string name="catallax_task_status_funded">Fonlandı</string>
     <string name="catallax_task_status_in_progress">Devam ediyor</string>

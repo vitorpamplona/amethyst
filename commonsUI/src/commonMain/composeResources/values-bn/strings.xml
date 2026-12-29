@@ -13196,7 +13196,6 @@
     <string name="catallax_task_requirements">প্রয়োজনীয়তা</string>
     <string name="catallax_task_due">শেষ তারিখ %1$s</string>
     <string name="catallax_task_arbiter">সালিশকারী</string>
-    <string name="catallax_task_crowdfunded">গণঅর্থায়িত</string>
     <string name="catallax_task_status_proposed">প্রস্তাবিত</string>
     <string name="catallax_task_status_funded">অর্থায়িত</string>
     <string name="catallax_task_status_in_progress">চলমান</string>

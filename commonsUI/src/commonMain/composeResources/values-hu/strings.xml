@@ -13196,7 +13196,6 @@
     <string name="catallax_task_requirements">Követelmények</string>
     <string name="catallax_task_due">Határidő: %1$s</string>
     <string name="catallax_task_arbiter">Döntőbíró</string>
-    <string name="catallax_task_crowdfunded">Közösségi finanszírozás</string>
     <string name="catallax_task_status_proposed">Javasolt</string>
     <string name="catallax_task_status_funded">Finanszírozott</string>
     <string name="catallax_task_status_in_progress">Folyamatban</string>

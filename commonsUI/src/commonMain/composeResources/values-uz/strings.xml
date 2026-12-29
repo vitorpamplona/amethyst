@@ -13196,7 +13196,6 @@
     <string name="catallax_task_requirements">Talablar</string>
     <string name="catallax_task_due">Muddat %1$s</string>
     <string name="catallax_task_arbiter">Hakam</string>
-    <string name="catallax_task_crowdfunded">Ommaviy moliyalashtirilgan</string>
     <string name="catallax_task_status_proposed">Taklif qilingan</string>
     <string name="catallax_task_status_funded">Moliyalashtirilgan</string>
     <string name="catallax_task_status_in_progress">Jarayonda</string>

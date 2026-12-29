@@ -13196,7 +13196,6 @@
     <string name="catallax_task_requirements">Krav</string>
     <string name="catallax_task_due">Senast %1$s</string>
     <string name="catallax_task_arbiter">Skiljedomare</string>
-    <string name="catallax_task_crowdfunded">Gräsrotsfinansierad</string>
     <string name="catallax_task_status_proposed">Föreslagen</string>
     <string name="catallax_task_status_funded">Finansierad</string>
     <string name="catallax_task_status_in_progress">Pågår</string>

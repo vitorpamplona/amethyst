@@ -13114,7 +13114,6 @@
     <string name="catallax_task_requirements">Yêu cầu</string>
     <string name="catallax_task_due">Hạn chót %1$s</string>
     <string name="catallax_task_arbiter">Trọng tài</string>
-    <string name="catallax_task_crowdfunded">Gây quỹ cộng đồng</string>
     <string name="catallax_task_status_proposed">Đã đề xuất</string>
     <string name="catallax_task_status_funded">Đã được tài trợ</string>
     <string name="catallax_task_status_in_progress">Đang thực hiện</string>

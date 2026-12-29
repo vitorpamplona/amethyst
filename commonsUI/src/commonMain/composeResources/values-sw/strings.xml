@@ -13196,7 +13196,6 @@
     <string name="catallax_task_requirements">Mahitaji</string>
     <string name="catallax_task_due">Mwisho %1$s</string>
     <string name="catallax_task_arbiter">Msuluhishi</string>
-    <string name="catallax_task_crowdfunded">Imefadhiliwa na umma</string>
     <string name="catallax_task_status_proposed">Imependekezwa</string>
     <string name="catallax_task_status_funded">Imefadhiliwa</string>
     <string name="catallax_task_status_in_progress">Inaendelea</string>

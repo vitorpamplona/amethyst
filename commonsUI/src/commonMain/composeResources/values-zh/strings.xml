@@ -12700,7 +12700,6 @@
     <string name="catallax_task_requirements">要求</string>
     <string name="catallax_task_due">截止日期 %1$s</string>
     <string name="catallax_task_arbiter">仲裁人</string>
-    <string name="catallax_task_crowdfunded">众筹</string>
     <string name="catallax_task_status_proposed">已提议</string>
     <string name="catallax_task_status_funded">已获资助</string>
     <string name="catallax_task_status_in_progress">进行中</string>

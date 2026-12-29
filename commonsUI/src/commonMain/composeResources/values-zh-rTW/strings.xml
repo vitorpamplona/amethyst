@@ -12663,7 +12663,6 @@
     <string name="catallax_task_requirements">要求</string>
     <string name="catallax_task_due">截止日期 %1$s</string>
     <string name="catallax_task_arbiter">仲裁人</string>
-    <string name="catallax_task_crowdfunded">群眾募資</string>
     <string name="catallax_task_status_proposed">已提議</string>
     <string name="catallax_task_status_funded">已獲資助</string>
     <string name="catallax_task_status_in_progress">進行中</string>

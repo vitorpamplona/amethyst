@@ -13235,7 +13235,6 @@
     <string name="catallax_task_requirements">Anforderungen</string>
     <string name="catallax_task_due">Fällig am %1$s</string>
     <string name="catallax_task_arbiter">Schiedsrichter</string>
-    <string name="catallax_task_crowdfunded">Crowdfunding</string>
     <string name="catallax_task_status_proposed">Vorgeschlagen</string>
     <string name="catallax_task_status_funded">Finanziert</string>
     <string name="catallax_task_status_in_progress">In Arbeit</string>

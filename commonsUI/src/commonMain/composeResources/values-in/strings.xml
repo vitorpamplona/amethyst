@@ -12663,7 +12663,6 @@
     <string name="catallax_task_requirements">Persyaratan</string>
     <string name="catallax_task_due">Tenggat %1$s</string>
     <string name="catallax_task_arbiter">Arbiter</string>
-    <string name="catallax_task_crowdfunded">Didanai bersama</string>
     <string name="catallax_task_status_proposed">Diusulkan</string>
     <string name="catallax_task_status_funded">Didanai</string>
     <string name="catallax_task_status_in_progress">Sedang berjalan</string>

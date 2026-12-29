@@ -15328,7 +15328,6 @@
     <string name="catallax_task_requirements">المتطلبات</string>
     <string name="catallax_task_due">الموعد النهائي %1$s</string>
     <string name="catallax_task_arbiter">المحكّم</string>
-    <string name="catallax_task_crowdfunded">تمويل جماعي</string>
     <string name="catallax_task_status_proposed">مقترحة</string>
     <string name="catallax_task_status_funded">ممولة</string>
     <string name="catallax_task_status_in_progress">قيد التنفيذ</string>

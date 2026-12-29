@@ -13212,7 +13212,6 @@
     <string name="catallax_task_requirements">Requisitos</string>
     <string name="catallax_task_due">Vence el %1$s</string>
     <string name="catallax_task_arbiter">Árbitro</string>
-    <string name="catallax_task_crowdfunded">Financiamiento colectivo</string>
     <string name="catallax_task_status_proposed">Propuesta</string>
     <string name="catallax_task_status_funded">Financiada</string>
     <string name="catallax_task_status_in_progress">En curso</string>

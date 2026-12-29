@@ -13196,7 +13196,6 @@
     <string name="catallax_task_requirements">தேவைகள்</string>
     <string name="catallax_task_due">கடைசி நாள் %1$s</string>
     <string name="catallax_task_arbiter">நடுவர்</string>
-    <string name="catallax_task_crowdfunded">கூட்ட நிதியளிப்பு</string>
     <string name="catallax_task_status_proposed">முன்மொழியப்பட்டது</string>
     <string name="catallax_task_status_funded">நிதியளிக்கப்பட்டது</string>
     <string name="catallax_task_status_in_progress">நடைபெறுகிறது</string>

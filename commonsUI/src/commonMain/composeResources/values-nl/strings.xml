@@ -13196,7 +13196,6 @@
     <string name="catallax_task_requirements">Vereisten</string>
     <string name="catallax_task_due">Deadline %1$s</string>
     <string name="catallax_task_arbiter">Arbiter</string>
-    <string name="catallax_task_crowdfunded">Crowdfunding</string>
     <string name="catallax_task_status_proposed">Voorgesteld</string>
     <string name="catallax_task_status_funded">Gefinancierd</string>
     <string name="catallax_task_status_in_progress">Bezig</string>

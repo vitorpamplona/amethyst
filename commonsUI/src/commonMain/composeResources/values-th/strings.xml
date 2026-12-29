@@ -12663,7 +12663,6 @@
     <string name="catallax_task_requirements">ข้อกำหนด</string>
     <string name="catallax_task_due">ครบกำหนด %1$s</string>
     <string name="catallax_task_arbiter">ผู้ชี้ขาด</string>
-    <string name="catallax_task_crowdfunded">ระดมทุน</string>
     <string name="catallax_task_status_proposed">เสนอแล้ว</string>
     <string name="catallax_task_status_funded">ได้รับทุนแล้ว</string>
     <string name="catallax_task_status_in_progress">กำลังดำเนินการ</string>

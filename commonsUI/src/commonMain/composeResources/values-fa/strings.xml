@@ -13196,7 +13196,6 @@
     <string name="catallax_task_requirements">الزامات</string>
     <string name="catallax_task_due">مهلت %1$s</string>
     <string name="catallax_task_arbiter">داور</string>
-    <string name="catallax_task_crowdfunded">تأمین مالی جمعی</string>
     <string name="catallax_task_status_proposed">پیشنهادشده</string>
     <string name="catallax_task_status_funded">تأمین‌شده</string>
     <string name="catallax_task_status_in_progress">در حال انجام</string>

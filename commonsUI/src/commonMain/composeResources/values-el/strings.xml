@@ -13196,7 +13196,6 @@
     <string name="catallax_task_requirements">Απαιτήσεις</string>
     <string name="catallax_task_due">Προθεσμία %1$s</string>
     <string name="catallax_task_arbiter">Διαιτητής</string>
-    <string name="catallax_task_crowdfunded">Χρηματοδότηση από το πλήθος</string>
     <string name="catallax_task_status_proposed">Προτεινόμενη</string>
     <string name="catallax_task_status_funded">Χρηματοδοτημένη</string>
     <string name="catallax_task_status_in_progress">Σε εξέλιξη</string>
