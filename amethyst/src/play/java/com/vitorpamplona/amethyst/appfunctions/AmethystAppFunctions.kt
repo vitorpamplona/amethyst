@@ -4315,6 +4315,68 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         }
 
     /**
+     * A health check of the user's own server in one call: whether it answers (to its owner and from
+     * outside over HTTPS), crashes, memory and processor trouble over the last week, a nearly full disk, a
+     * failed update, a pending restart, the host's data transfer count and a domain not in use yet, each
+     * with its fix, then the numbers. Call it first whenever the user asks how the server is or says
+     * something is wrong.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun serverCheckup(): AssistantToolResult = AssistantToolBridge.call("server_checkup")
+
+    /**
+     * The server's full guide, filled in for this machine: what runs on it, how to reach it (SSH with the
+     * user's key, or the host's console), files, the owner-only calls, updating, exporting and moving by
+     * hand, then a troubleshooting table. Read it when the checkup doesn't make the cause obvious, or the
+     * user asks how something works or how to run it without Amethyst.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun serverRunbook(): AssistantToolResult = AssistantToolBridge.call("server_runbook")
+
+    /**
+     * The user's own server (set up in Settings, Your own server): its address, host, size and price,
+     * whether this device can act through the host, and the server's own report: version, uptime, disk,
+     * database and file sizes, web of trust, the running image and the last update's result, and whether a
+     * newer release is available.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun serverStatus(): AssistantToolResult = AssistantToolBridge.call("server_status")
+
+    /**
+     * The server's logs, newest last: the machine's report (uptime, a pending reboot, memory, disk,
+     * containers, security updates, the TLS proxy's and the relay's recent output), the relay's own recent
+     * lines, the image updates and the first boot. Read them to explain a problem before proposing a fix.
+     *
+     * @param lines Lines of each log, 1 to 500; 100 when left out. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun serverLogs(lines: Long? = null): AssistantToolResult =
+        AssistantToolBridge.call("server_logs") {
+            lines?.let { put("lines", it) }
+        }
+
+    /**
+     * Lists the server's snapshots at its host, with their ids and sizes. Needs this device to be signed
+     * in to the host.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun serverSnapshots(): AssistantToolResult = AssistantToolBridge.call("server_snapshots")
+
+    /**
+     * The sizes the server can move to at its host, in its region, with their price. Most hosts keep the
+     * disk, so it can come back down; the answer says when the host grows it. With storage_gb, also what
+     * that much storage costs a month (call it before server_grow_storage). Needs this device to be signed
+     * in to the host.
+     *
+     * @param storageGb A storage size to price, in GB. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun serverSizes(storageGb: Long? = null): AssistantToolResult =
+        AssistantToolBridge.call("server_sizes") {
+            storageGb?.let { put("storage_gb", it) }
+        }
+
+    /**
      * Finds files and folders in Amethyst's source (or quartz's) by words of their path, at the version
      * this app runs: "RelayStats", "nip42 auth", "relayClient diagnostics". Every word must be in the
      * path.

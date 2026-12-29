@@ -52,6 +52,7 @@ import com.vitorpamplona.amethyst.commons.resources.devices_title
 import com.vitorpamplona.amethyst.commons.resources.event_kind_title
 import com.vitorpamplona.amethyst.commons.resources.event_sync_title
 import com.vitorpamplona.amethyst.commons.resources.git_changes_title
+import com.vitorpamplona.amethyst.commons.resources.hosting_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_title_existing
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_title_new
@@ -264,6 +265,11 @@ fun routeTitle(
             return stringRes(Res.string.marmot_devices_title)
         }
 
+        // The screen's own title; spelled out, it read "Personal server".
+        is Route.PersonalServer -> {
+            return stringRes(Res.string.hosting_title)
+        }
+
         is Route.MarmotPqIdentitySettings -> {
             return stringRes(Res.string.marmot_pq_title)
         }
@@ -418,6 +424,10 @@ fun routeIcon(
 
         is Route.QuietFollows -> {
             MaterialSymbols.HourglassBottom
+        }
+
+        is Route.PersonalServer -> {
+            MaterialSymbols.Dns
         }
 
         is Route.GitChanges -> {

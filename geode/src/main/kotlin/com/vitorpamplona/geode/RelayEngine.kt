@@ -27,10 +27,12 @@ import com.vitorpamplona.geode.config.snapshotOf
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.EventCmd
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.server.NostrServer
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.EmptyPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.IRelayPolicy
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.PolicyResult
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.RelayLimits
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.nip01Core.store.IEventStore
@@ -49,6 +51,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -119,6 +123,14 @@ class RelayEngine(
      * owns *who* is admin; the transport owns *how* admins authenticate.
      */
     adminPubkeys: Set<HexKey> = emptySet(),
+    /** This relay's own read-only NIP-86 methods, beside the spec's ([Nip86Server]'s `extraMethods`). */
+    nip86Extras: Map<String, suspend (JsonArray) -> JsonElement> = emptyMap(),
+    /**
+     * Which NIP-86 methods this relay offers, of those [nip86Server] implements: one it doesn't is
+     * answered "method not supported" and left out of `supportedmethods` (by the transport, since
+     * the server's list is fixed). Every method by default; a personal relay drops the allow lists.
+     */
+    val nip86Offered: (String) -> Boolean = { true },
     /**
      * The relay's own identity. When set, the NIP-11 doc advertises its
      * pubkey as `self` (overriding whatever the persisted doc says), and
@@ -140,6 +152,18 @@ class RelayEngine(
     val membership: Boolean = false,
     /** How far a join / leave request's `created_at` may be from now. */
     membershipRequestWindowSeconds: Long = RelayMembershipServer.DEFAULT_REQUEST_WINDOW_SECONDS,
+    /**
+     * Other addresses this relay answers at besides [url] (a personal server's own domain), read on
+     * every request: a NIP-98 token for its NIP-86 endpoint may name any of them.
+     */
+    val aliases: () -> Collection<NormalizedRelayUrl> = { emptyList() },
+    /**
+     * Builds the NIP-11 doc served at boot from the saved one ([runtimeConfig]'s file, else its
+     * seed). The default serves the saved doc as it is. A personal server rebuilds it on every
+     * boot instead, so a new version's NIPs and limits show, and keeps from the saved doc only
+     * what its owner set over NIP-86 (`changerelayname` / `-description` / `-icon`).
+     */
+    bootInfo: (Nip11RelayInformation) -> Nip11RelayInformation = { it },
     /**
      * What one client connection may ask for, enforced ([ClientLimitsPolicy]) and advertised in
      * NIP-11. The relay's own sessions are not limited. Null (the default): anything.
@@ -164,7 +188,7 @@ class RelayEngine(
      * empty NIP-11.
      */
     @Volatile
-    var info: RelayInfo = RelayInfo(boot.info!!.advertisingIdentity())
+    var info: RelayInfo = RelayInfo(bootInfo(boot.info!!).advertisingIdentity())
         private set
 
     /**
@@ -238,6 +262,7 @@ class RelayEngine(
             // Republish before the RPC answers, so a client that reads the
             // relay right after an admin change sees the new events.
             afterMutation = { membershipServer?.sync() },
+            extraMethods = nip86Extras,
         )
 
     /**
@@ -253,6 +278,11 @@ class RelayEngine(
             System.err.println("warning: failed to write relay state file: ${it.message}")
         }
     }
+
+    private val importBans = BanListPolicy(banStore)
+
+    /** False for an event this relay's ban list refuses: what a copy into it ([RelayTransfer]) may not bring back. */
+    fun notBanned(event: Event): Boolean = importBans.accept(EventCmd(event)) is PolicyResult.Accepted
 
     val server =
         NostrServer(
@@ -302,6 +332,17 @@ class RelayEngine(
             // (first boot, a key change, a hand-edited state file).
             it.requestSync()
         }
+    }
+
+    /**
+     * Stores [event] and fans it out to live subscribers like any publish, skipping the policy
+     * chain: for events the operator's code already ran through the same rule (the personal
+     * puller). The signature is still checked.
+     */
+    suspend fun ingest(event: Event): Boolean {
+        val outcome = CompletableDeferred<IEventStore.InsertOutcome>()
+        server.ingest(event, skipVerify = false) { outcome.complete(it) }
+        return outcome.await() == IEventStore.InsertOutcome.Accepted
     }
 
     /**

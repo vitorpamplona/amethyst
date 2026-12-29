@@ -90,7 +90,7 @@ suspend fun Account.listedRelaysIn(list: MyRelayList): List<NormalizedRelayUrl> 
 fun Account.listsContaining(relay: NormalizedRelayUrl): Set<MyRelayList> = MyRelayList.entries.filterTo(mutableSetOf()) { relay in relaysIn(it) }
 
 /**
- * Appends [relay] to [list] and publishes the list through the same save its settings screen uses,
+ * Adds [relay] to [list], at its end or, when [first], at its top, and publishes the list through the same save its settings screen uses,
  * so the side effects (republishing account events to new outboxes, key packages to new key
  * package relays) match. Does nothing when the relay is already there or [list] does not
  * [MyRelayList.accepts] it. Throws when the signer can't read the list's private relays.
@@ -98,6 +98,7 @@ fun Account.listsContaining(relay: NormalizedRelayUrl): Set<MyRelayList> = MyRel
 suspend fun Account.addRelayTo(
     list: MyRelayList,
     relay: NormalizedRelayUrl,
+    first: Boolean = false,
 ) {
     if (!list.accepts(relay)) return
 
@@ -117,7 +118,7 @@ suspend fun Account.addRelayTo(
 
     val current = listedRelaysIn(list)
     if (relay in current) return
-    val updated = current + relay
+    val updated = if (first) listOf(relay) + current else current + relay
 
     when (list) {
         MyRelayList.DM_INBOX -> {
@@ -214,5 +215,97 @@ fun nip65WithRelay(
             it === first -> AdvertisedRelayInfo(relay, AdvertisedRelayType.BOTH)
             else -> null
         }
+    }
+}
+
+/**
+ * [all] with [relay] no longer advertised for [type], or null when it wasn't. A relay that was
+ * BOTH keeps the other direction; one left with neither loses its tag (duplicates included).
+ */
+fun nip65WithoutRelay(
+    all: List<AdvertisedRelayInfo>,
+    relay: NormalizedRelayUrl,
+    type: AdvertisedRelayType,
+): List<AdvertisedRelayInfo>? {
+    val existing = all.filter { it.relayUrl == relay }
+    val writes = existing.any { it.type.isWrite() } && type != AdvertisedRelayType.WRITE
+    val reads = existing.any { it.type.isRead() } && type != AdvertisedRelayType.READ
+    val wasThere = existing.any { if (type == AdvertisedRelayType.WRITE) it.type.isWrite() else it.type.isRead() }
+    if (!wasThere) return null
+
+    val remaining =
+        when {
+            writes && reads -> AdvertisedRelayType.BOTH
+            writes -> AdvertisedRelayType.WRITE
+            reads -> AdvertisedRelayType.READ
+            else -> null
+        }
+    val first = existing.first()
+    return all.mapNotNull {
+        when {
+            it.relayUrl != relay -> it
+            it === first && remaining != null -> AdvertisedRelayInfo(relay, remaining)
+            else -> null
+        }
+    }
+}
+
+/**
+ * Takes [relay] out of [list] through the same save [addRelayTo] uses. Does nothing when it isn't
+ * there. The NIP-65 lists go through [nip65WithoutRelay], so the other direction stays.
+ */
+suspend fun Account.removeRelayFrom(
+    list: MyRelayList,
+    relay: NormalizedRelayUrl,
+) {
+    when (list) {
+        MyRelayList.OUTBOX, MyRelayList.INBOX -> {
+            val type = if (list == MyRelayList.OUTBOX) AdvertisedRelayType.WRITE else AdvertisedRelayType.READ
+            val current = nip65RelayList.getNIP65RelayList()?.relays() ?: emptyList()
+            nip65WithoutRelay(current, relay, type)?.let { sendNip65RelayList(it) }
+            return
+        }
+
+        else -> {}
+    }
+
+    val current = relaysIn(list)
+    if (relay !in current) return
+    val updated = current - relay
+
+    when (list) {
+        MyRelayList.DM_INBOX -> {
+            saveDMRelayList(updated)
+        }
+
+        MyRelayList.SEARCH -> {
+            saveSearchRelayList(updated)
+        }
+
+        MyRelayList.RELAY_FEEDS -> {
+            saveFavoriteRelayList(updated)
+        }
+
+        MyRelayList.INDEXER -> {
+            saveIndexerRelayList(updated)
+        }
+
+        MyRelayList.BROADCAST -> {
+            saveBroadcastRelayList(updated)
+        }
+
+        MyRelayList.PRIVATE_HOME -> {
+            savePrivateOutboxRelayList(updated)
+        }
+
+        MyRelayList.PROXY -> {
+            saveProxyRelayList(updated)
+        }
+
+        MyRelayList.TRUSTED -> {
+            saveTrustedRelayList(updated)
+        }
+
+        MyRelayList.OUTBOX, MyRelayList.INBOX -> {}
     }
 }
