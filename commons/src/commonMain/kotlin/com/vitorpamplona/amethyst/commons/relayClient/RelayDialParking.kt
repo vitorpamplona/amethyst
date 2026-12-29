@@ -51,14 +51,16 @@ import com.vitorpamplona.quartz.utils.TimeUtils
  * [FIRST_PARK_MS], doubling with each further failure up to [MAX_PARK_MS]. A dead domain, a Tor
  * "host unreachable" or a refused upgrade parks it for [DEAD_PARK_MS] at once, as quartz's own
  * client does, and doubles from there. One open connection forgives it. A parked relay is held back
- * the way Tor-routed relays are while Tor starts ([canDial] is the socket builder's gate): no
+ * the way Tor-routed relays are while Tor starts ([canDial] gates the [wrap]ped builder): no
  * socket, no failure, no backoff growth; the relay client dials it on a reconnect pass after the
  * parking ends (the next subscription change, or the client's keep-alive sweep, a minute at most).
  * [clear] forgives every relay at once, for the same events that clear quartz's backoffs: a new
  * network, a new Tor or clear transport, a return from the background.
  *
- * Install it on both ends: [wrap] (or [canDial] inside a builder's own gate) on the socket
- * builder, and [attach] on the client, whose connection events feed it.
+ * Install it on both ends of the app's pool: [wrap] around its socket builder, and [attach] on the
+ * client, whose connection events feed it. Never on the builder the host hands to crawls and to the
+ * user's own checks (Checkup, relay console): those must reach a failing relay, and they show a
+ * builder that won't dial as "Waiting for Tor".
  */
 class RelayDialParking(
     private val nowMs: () -> Long = { TimeUtils.nowMillis() },

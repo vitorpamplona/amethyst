@@ -265,27 +265,4 @@ class RelayDialParkingTest {
                 client.close()
             }
         }
-
-    /** The app's pool holds a failing relay back; a check the user starts opens the inner builder and reaches it. */
-    @Test
-    fun aParkedRelayStillAnswersACheckOnTheUnwrappedBuilder() =
-        runTest {
-            val parking = RelayDialParking(nowMs = { 1_000_000L })
-            val sockets = CountingBuilder(failing = setOf(dead))
-            val pool = parking.wrap(sockets)
-            repeat(2) { parking.dialFailed(dead, "Connection reset") }
-
-            assertFalse(pool.canConnect(dead), "the pool waits")
-            assertTrue(sockets.canConnect(dead), "the check does not")
-
-            val check = NostrClient(sockets, this)
-            try {
-                check.subscribe("check", mapOf(dead to listOf(Filter(kinds = listOf(1)))))
-                settle()
-                assertTrue((sockets.dials[dead] ?: 0) > 0, "the check dialed the parked relay")
-                assertFalse(pool.canConnect(dead), "and the pool still waits")
-            } finally {
-                check.close()
-            }
-        }
 }

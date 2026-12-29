@@ -70,8 +70,8 @@ interface AccountViewModelHost {
     /**
      * Opens sockets for the throwaway clients of crawls (Event Sync, Cashu discovery) and of the
      * user's own checks (Checkup, relay console). Its `canConnect` is false only while Tor is not up
-     * for a relay routed through it, which those screens show as "Waiting for Tor": never gate it on
-     * `RelayDialParking`, or a relay that is down reads as Tor's fault and can't be checked again.
+     * for a relay routed through it, which those screens show as "Waiting for Tor" (or in a
+     * local-only test run). Never gate it on `RelayDialParking`.
      */
     val websocketBuilder: WebsocketBuilder
 

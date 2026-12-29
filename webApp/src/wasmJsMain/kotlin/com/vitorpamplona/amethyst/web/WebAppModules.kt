@@ -235,9 +235,7 @@ class WebAppModules private constructor(
             scope = applicationIOScope,
         )
 
-    // What the app's own pool and its bulk syncs dial through: a relay that keeps failing is held
-    // back until its parking ends. Not [websocketBuilder], which the user's own checks (Checkup,
-    // relay console) open: those must reach a failing relay, and read a refusal to dial as Tor's.
+    // For the app's pool and side clients only; crawls and the user's own checks dial [websocketBuilder].
     private val parkingWebsocketBuilder = relayDialParking.wrap(websocketBuilder)
 
     val keyCache = EncryptionKeyCache()
