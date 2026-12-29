@@ -407,7 +407,8 @@ class CordnRuntime(
             for (gid in session.manager.gids.value) {
                 try {
                     if (session.manager.ensureOwnLeafProof(gid)) {
-                        refresh(session, gid)
+                        // Our commit changes nothing a row says: one that shows here is somebody else's.
+                        refresh(session, gid, committer = null)
                         break
                     }
                 } catch (e: Exception) {
@@ -1293,10 +1294,13 @@ class CordnRuntime(
         val room = groups.getOrCreate(coordinatorPubKey, gid)
         room.addAll(messages.map { it.delivered })
         releaseHeld(coordinatorPubKey, gid)
-        // A change goes where its epoch starts, not at the batch's start: a batch flushed by the
-        // Commit's own delivery holds only older messages, so the change lands after them.
+        // A change goes where its epoch starts, not at the batch's start. A batch flushed by the
+        // Commit's own delivery holds only older messages and leaves the change to that delivery,
+        // filed next, which knows who made it: read here, its rows named nobody.
         sessionOrNull(coordinatorPubKey)?.manager?.group(gid)?.let {
-            if (room.isStale(it)) keepSystemEvents(coordinatorPubKey, gid, room.refreshFrom(it, CordnDeliveryBatcher.changeCursorIn(messages, it.epoch)))
+            if (!room.isStale(it)) return@let
+            val changedAt = CordnDeliveryBatcher.changeCursorIn(messages, it.epoch)
+            if (changedAt != null || !room.hasRead) keepSystemEvents(coordinatorPubKey, gid, room.refreshFrom(it, changedAt))
         }
     }
 

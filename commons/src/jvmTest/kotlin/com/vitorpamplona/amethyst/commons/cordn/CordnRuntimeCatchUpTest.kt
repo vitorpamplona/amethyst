@@ -391,6 +391,11 @@ class CordnRuntimeCatchUpTest {
             awaitValue("the rename row") { renamesIn(room.systemEvents.value).takeIf { "Renamed while away" in it } }
             awaitValue("the catch-up's last message") { room.newest.value?.takeIf { it.envelope.content == "said after the rename" } }
 
+            // The older message was filed when the Commit moved the group, before the Commit's own delivery.
+            val renamed = room.systemEvents.value.single { it is CordnSystemEvent.Renamed }
+            assertEquals("the row names who renamed it", alice.pubKey, renamed.by)
+            assertTrue("the row sorts before the message after it", renamed.cursor < requireNotNull(room.newest.value).cursor)
+
             // Rows are written in one batch a second after they are recorded.
             delay(WRITE_SETTLE_MS)
             b2.stop()
@@ -402,6 +407,7 @@ class CordnRuntimeCatchUpTest {
             b3.restoreRoomState(config.pubKey, gid)
             val restored = requireNotNull(b3.groups.get(config.pubKey, gid)).systemEvents.value
             assertEquals(listOf("Renamed while away"), renamesIn(restored))
+            assertEquals(alice.pubKey, restored.single { it is CordnSystemEvent.Renamed }.by)
 
             b3.stop()
             a.stop()
@@ -435,6 +441,12 @@ class CordnRuntimeCatchUpTest {
             awaitValue("the new name") { room.name.value.takeIf { it == "Renamed while away" } }
 
             assertEquals(listOf("Renamed while away"), renamesIn(room.systemEvents.value))
+            assertEquals(
+                alice.pubKey,
+                room.systemEvents.value
+                    .single()
+                    .by,
+            )
             b2.stop()
             a.stop()
         }

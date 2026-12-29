@@ -72,8 +72,7 @@ class CordnDeliveryBatcher(
          * Where in the timeline a group change found while filing [messages] goes, when the room
          * read the group last at an older epoch than the group's [epoch]: the first message read
          * at that epoch, which the Commit preceded. Null when every message is older: the batch
-         * was flushed by the delivery that moved the epoch, so the change comes after all of
-         * them, not at the batch's start.
+         * was flushed by the delivery that moved the epoch, which is filed next and places it.
          */
         fun changeCursorIn(
             messages: List<CordnGroupManager.Delivery.Message>,
