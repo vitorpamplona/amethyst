@@ -59,7 +59,12 @@ object StringPreviewSources {
             val file = safeName(name) ?: return@StringPreviewSource null
             val url = "$baseUrl/$file"
             client(url).newCall(Request.Builder().url(url).build()).executeAsync().use { response ->
-                if (response.isSuccessful) withContext(Dispatchers.IO) { response.body.bytes() } else null
+                if (!response.isSuccessful) return@use null
+                withContext(Dispatchers.IO) {
+                    // A catalog's files are small: a server sending more isn't one.
+                    val body = response.body.source()
+                    if (body.request(MAX_BYTES + 1)) null else body.buffer.readByteArray()
+                }
             }
         }
 
@@ -67,4 +72,6 @@ object StringPreviewSources {
     private fun safeName(name: String): String? = name.takeIf { SAFE.matches(it) }
 
     private val SAFE = Regex("[A-Za-z0-9._-]+")
+
+    private const val MAX_BYTES = 16L * 1024 * 1024
 }

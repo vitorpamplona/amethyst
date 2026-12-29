@@ -23,10 +23,17 @@ package com.vitorpamplona.amethyst.commons.ui.translations
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import java.io.ByteArrayOutputStream
 
 internal actual fun ImageBitmap.toPng(): ByteArray {
     val out = ByteArrayOutputStream()
     if (!asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, out)) throw IllegalStateException("Android could not encode the picture as PNG")
     return out.toByteArray()
+}
+
+internal actual fun ImageBitmap.drawable(): ImageBitmap {
+    val bitmap = asAndroidBitmap()
+    if (bitmap.config != Bitmap.Config.HARDWARE) return this
+    return (bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: throw IllegalStateException("Android could not copy the screen picture")).asImageBitmap()
 }

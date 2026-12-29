@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.translations
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -91,5 +92,18 @@ class LabelPointerTest {
         // A label the catalog didn't place shows the whole preview; a picture that isn't one, none.
         assertSame(png, boxedPreview(StringPreview("x", png, null)))
         assertNull(boxedPreview(StringPreview("x", byteArrayOf(1, 2, 3), listOf(0, 0, 1, 1))))
+    }
+
+    @Test
+    fun aWindowPictureIsCutToWhereTheAppSits() {
+        val window = screen(1400, 1600)
+        // The app below a 100 px band: the dot at (900, 900) of the window is at (900, 800) of the app.
+        val app = inside(window, Rect(0f, 100f, 1400f, 1600f))
+        assertEquals(1400, app.width)
+        assertEquals(1500, app.height)
+        assertEquals(Color.Black, app.toPixelMap()[900, 800])
+        // Not laid out yet, or the whole window: the picture as it is.
+        assertSame(window, inside(window, Rect.Zero))
+        assertSame(window, inside(window, Rect(0f, 0f, 1400f, 1600f)))
     }
 }

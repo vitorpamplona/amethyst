@@ -122,7 +122,23 @@ class StringPreviews(
         val catalog = catalog() ?: return null
         val place = catalog.placesOf(key).firstOrNull() ?: return null
         val image = catalog.previews[place.preview]?.image ?: return null
-        val png = source.read(image) ?: return null
+        val png = mutex.withLock { pictures[image] } ?: source.read(image)?.also { read -> mutex.withLock { keep(image, read) } } ?: return null
         return StringPreview(place.preview, png, place.box)
+    }
+
+    /** The last few pictures read: many keys share a preview, and a search asks for several at once. */
+    private val pictures = LinkedHashMap<String, ByteArray>()
+
+    private fun keep(
+        name: String,
+        png: ByteArray,
+    ) {
+        pictures.remove(name)
+        pictures[name] = png
+        while (pictures.size > MAX_PICTURES) pictures.remove(pictures.keys.first())
+    }
+
+    private companion object {
+        const val MAX_PICTURES = 8
     }
 }

@@ -24,3 +24,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 
 /** This picture as PNG bytes, the platform's own encoder. */
 internal expect fun ImageBitmap.toPng(): ByteArray
+
+/**
+ * This picture where a software canvas can draw it: Android's layer snapshots are hardware
+ * bitmaps (API 28+), which [crop]'s canvas can't read. Elsewhere, itself.
+ */
+internal expect fun ImageBitmap.drawable(): ImageBitmap

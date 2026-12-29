@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -60,6 +61,8 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -214,6 +217,8 @@ fun LabelPointerHost(
     var recorder by remember { mutableStateOf<StringKeyRecorder?>(null) }
     val layer = rememberGraphicsLayer()
     val scope = rememberCoroutineScope()
+    // Where the app sits in its window: a window's picture holds more (a title band, a banner).
+    val bounds = remember { RootBounds() }
 
     LaunchedEffect(request) {
         val asked = request
@@ -222,7 +227,7 @@ fun LabelPointerHost(
         recorder = if (asked is LabelRequest.Try) StringKeyRecorder(showKeys = false, overrides = asked.overrides) else null
     }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().onGloballyPositioned { bounds.rect = it.boundsInWindow() }) {
         Box(
             Modifier.fillMaxSize().drawWithContent {
                 // Recorded only while capturing: a layer around the whole app every frame isn't free.
@@ -251,16 +256,16 @@ fun LabelPointerHost(
                                         // The fix as it is drawn now, then the screen as it was.
                                         val fixed = StringKeyRecorder(showKeys = false, overrides = trying.overrides)
                                         recorder = fixed
-                                        val after = frame(layer, grabber)
+                                        val after = frame(layer, grabber, bounds)
                                         recorder = null
-                                        val before = frame(layer, grabber, frames = 3)
+                                        val before = frame(layer, grabber, bounds, frames = 3)
                                         Phase.Pointing(after, before, fixed.drawn.toMap())
                                     } else {
-                                        val normal = frame(layer, grabber)
+                                        val normal = frame(layer, grabber, bounds)
                                         // Every label redrawn as its key, recording each: the whole tree recomposes.
                                         val keyed = StringKeyRecorder(showKeys = true)
                                         recorder = keyed
-                                        val keys = frame(layer, grabber, frames = 3)
+                                        val keys = frame(layer, grabber, bounds, frames = 3)
                                         recorder = null
                                         Phase.Pointing(normal, keys, keyed.drawn.toMap())
                                     }
@@ -315,10 +320,32 @@ fun LabelPointerHost(
 private suspend fun frame(
     layer: GraphicsLayer,
     grabber: ScreenGrabber?,
+    bounds: RootBounds,
     frames: Int = 2,
 ): ImageBitmap {
     repeat(frames) { withFrameNanos { } }
-    return grabber?.grab() ?: layer.toImageBitmap()
+    val window = grabber?.grab()?.drawable() ?: return layer.toImageBitmap().drawable()
+    return inside(window, bounds.rect)
+}
+
+/** The host's place in its window, in pixels, as last laid out. */
+private class RootBounds {
+    var rect: Rect = Rect.Zero
+}
+
+/** The part of a window's [picture] that [rect] covers: what the user sees as the app. */
+internal fun inside(
+    picture: ImageBitmap,
+    rect: Rect,
+): ImageBitmap {
+    val left = rect.left.toInt().coerceIn(0, picture.width - 1)
+    val top = rect.top.toInt().coerceIn(0, picture.height - 1)
+    val width = rect.width.toInt().coerceIn(1, picture.width - left)
+    val height = rect.height.toInt().coerceIn(1, picture.height - top)
+    if (rect == Rect.Zero || (left == 0 && top == 0 && width == picture.width && height == picture.height)) return picture
+    val out = ImageBitmap(width, height)
+    Canvas(out).drawImageRect(picture, IntOffset(left, top), IntSize(width, height), IntOffset.Zero, IntSize(width, height), Paint())
+    return out
 }
 
 @Composable

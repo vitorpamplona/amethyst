@@ -51,6 +51,9 @@ import com.vitorpamplona.quartz.nip34Git.git.GitHttpClient
 import com.vitorpamplona.quartz.utils.Hex
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -217,10 +220,17 @@ class TranslationToolServer(
         if (matches.isEmpty()) return HostToolResult("No string's key, English or ${locale?.tag ?: "translation"} holds \"$query\". Try a shorter piece of the text.")
         // Where the first few show, when the catalog has them: for the user to tell which one they mean.
         val shown =
-            matches
-                .take(MAX_PREVIEWS)
-                .mapNotNull { m -> preview?.invoke(m.key)?.let { png -> m.key to (keepPicture(png) to png) } }
-                .toMap()
+            preview
+                ?.let { pictureOf ->
+                    coroutineScope {
+                        matches
+                            .take(MAX_PREVIEWS)
+                            .map { m -> async { pictureOf(m.key)?.let { png -> m.key to png } } }
+                            .awaitAll()
+                            .filterNotNull()
+                            .associate { (key, png) -> key to (keepPicture(png) to png) }
+                    }
+                }.orEmpty()
         return HostToolResult(
             buildString {
                 append("Amethyst at ")

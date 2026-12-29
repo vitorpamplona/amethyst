@@ -65,8 +65,10 @@ class StringPreviewsTest {
             // A key on a preview the catalog has no picture of, or on none, has no preview.
             assertNull(previews.of("only_listed"))
             assertNull(previews.of("nowhere"))
-            // The manifest is read once.
+            // The manifest is read once, and a picture asked for again comes from memory.
+            previews.of("refresh")
             assertEquals(1, reads.count { it == StringPreviewCatalog.MANIFEST })
+            assertEquals(1, reads.count { it == "abc.png" })
         }
 
     @Test

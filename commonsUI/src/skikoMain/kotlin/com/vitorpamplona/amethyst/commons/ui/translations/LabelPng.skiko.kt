@@ -24,3 +24,5 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.vitorpamplona.amethyst.commons.ui.components.encodePng
 
 internal actual fun ImageBitmap.toPng(): ByteArray = encodePng()
+
+internal actual fun ImageBitmap.drawable(): ImageBitmap = this
