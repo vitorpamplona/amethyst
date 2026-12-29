@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note.types
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -30,13 +31,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,14 +50,18 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.catallax_action_edit
+import com.vitorpamplona.amethyst.commons.resources.catallax_action_post_with_arbiter
 import com.vitorpamplona.amethyst.commons.resources.catallax_arbiter_fee
 import com.vitorpamplona.amethyst.commons.resources.catallax_arbiter_policy
 import com.vitorpamplona.amethyst.commons.resources.catallax_arbiter_range
 import com.vitorpamplona.amethyst.commons.resources.catallax_arbiter_range_max
 import com.vitorpamplona.amethyst.commons.resources.catallax_arbiter_range_min
+import com.vitorpamplona.amethyst.commons.resources.catallax_arbiter_tasks
 import com.vitorpamplona.amethyst.commons.resources.catallax_campaign_closed
 import com.vitorpamplona.amethyst.commons.resources.catallax_conclusion_label
 import com.vitorpamplona.amethyst.commons.resources.catallax_conclusion_patron
@@ -62,20 +71,23 @@ import com.vitorpamplona.amethyst.commons.resources.catallax_resolution_cancelle
 import com.vitorpamplona.amethyst.commons.resources.catallax_resolution_rejected
 import com.vitorpamplona.amethyst.commons.resources.catallax_resolution_successful
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_arbiter
-import com.vitorpamplona.amethyst.commons.resources.kind_card_sats
 import com.vitorpamplona.amethyst.commons.ui.components.ClickableUrl
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.elements.DisplayUncitedHashtags
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.BitcoinOrange
+import com.vitorpamplona.amethyst.commons.ui.theme.bitcoinColor
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.util.showAmount
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.catallax.arbiter.CatallaxArbiterEvent
 import com.vitorpamplona.quartz.catallax.conclusion.CatallaxTaskConclusionEvent
 import com.vitorpamplona.quartz.catallax.conclusion.tags.CatallaxResolution
+import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.utils.BigDecimal
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 import kotlin.math.roundToLong
 
@@ -98,10 +110,31 @@ fun RenderCatallaxArbiter(
     val policy = remember(event) { event.policyText() }
     val flatFee = remember(event) { event.flatFeeInSats() }
     val feeFraction = remember(event) { event.feeFraction() }
+    val min = remember(event) { event.minAmountInSats()?.takeIf { it > 0 } }
+    val max = remember(event) { event.maxAmountInSats() }
+    val isMine = accountViewModel.isLoggedUser(event.pubKey)
+
+    // How many bounties on this device name the service: the trust signal a patron looks for.
+    val tasksJudged by produceState(0, event.address()) {
+        value =
+            withContext(Dispatchers.Default) {
+                val address = event.address().toValue()
+                LocalCache.addressables
+                    .filterIntoSet(CatallaxTaskEvent.KIND) { _, note -> (note.event as? CatallaxTaskEvent)?.arbiterServiceAddressId() == address }
+                    .size
+            }
+    }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            CatallaxChip(stringRes(Res.string.catallax_task_arbiter), MaterialSymbols.Gavel)
+            CatallaxPill(stringRes(Res.string.catallax_task_arbiter), MaterialSymbols.Gavel, MaterialTheme.colorScheme.primary)
+            val fee =
+                when {
+                    flatFee != null -> satsText(flatFee)
+                    feeFraction != null -> formatPercent(feeFraction)
+                    else -> null
+                }
+            fee?.let { CatallaxPill(stringRes(Res.string.catallax_arbiter_fee, it), MaterialSymbols.Bolt, MaterialTheme.colorScheme.bitcoinColor) }
         }
 
         Spacer(Modifier.height(8.dp))
@@ -119,51 +152,42 @@ fun RenderCatallaxArbiter(
             Text(
                 text = it,
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = if (makeItShort) 4 else Int.MAX_VALUE,
+                maxLines = if (makeItShort) 3 else Int.MAX_VALUE,
                 overflow = TextOverflow.Ellipsis,
             )
         }
 
-        val fee =
+        val range =
             when {
-                flatFee != null -> stringRes(Res.string.kind_card_sats, showAmount(BigDecimal(flatFee)))
-                feeFraction != null -> formatPercent(feeFraction)
+                min != null && max != null -> stringRes(Res.string.catallax_arbiter_range, showAmount(BigDecimal(min)), showAmount(BigDecimal(max)))
+                min != null -> stringRes(Res.string.catallax_arbiter_range_min, satsText(min))
+                max != null -> stringRes(Res.string.catallax_arbiter_range_max, satsText(max))
                 else -> null
             }
-        fee?.let {
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(symbol = MaterialSymbols.Bolt, contentDescription = null, tint = BitcoinOrange, modifier = Modifier.size(18.dp))
-                Text(
-                    text = stringRes(Res.string.catallax_arbiter_fee, it),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
+        if (range != null || tasksJudged > 0) {
+            Spacer(Modifier.height(6.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                range?.let { CatallaxFact(MaterialSymbols.Bolt, it) }
+                if (tasksJudged > 0) CatallaxFact(MaterialSymbols.Work, pluralStringRes(Res.plurals.catallax_arbiter_tasks, tasksJudged, tasksJudged))
             }
         }
 
         if (policy != null && !makeItShort) {
             Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringRes(Res.string.catallax_arbiter_policy),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.grayText,
-            )
-            Text(text = policy, style = MaterialTheme.typography.bodyMedium)
-        }
-
-        val min = remember(event) { event.minAmountInSats()?.takeIf { it > 0 } }
-        val max = remember(event) { event.maxAmountInSats() }
-        val range =
-            when {
-                min != null && max != null -> stringRes(Res.string.catallax_arbiter_range, showAmount(BigDecimal(min)), showAmount(BigDecimal(max)))
-                min != null -> stringRes(Res.string.catallax_arbiter_range_min, showAmount(BigDecimal(min)))
-                max != null -> stringRes(Res.string.catallax_arbiter_range_max, showAmount(BigDecimal(max)))
-                else -> null
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                    .padding(10.dp),
+            ) {
+                Text(
+                    text = stringRes(Res.string.catallax_arbiter_policy),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.grayText,
+                )
+                Text(text = policy, style = MaterialTheme.typography.bodyMedium, maxLines = 8, overflow = TextOverflow.Ellipsis)
             }
-        range?.let {
-            Spacer(Modifier.height(4.dp))
-            Text(text = it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText)
         }
 
         if (!makeItShort) {
@@ -178,14 +202,35 @@ fun RenderCatallaxArbiter(
         }
 
         if (!makeItShort && event.topics().isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
             DisplayUncitedHashtags(event = event, accountViewModel = accountViewModel, nav = nav)
         }
 
-        if (!makeItShort && accountViewModel.isLoggedUser(event.pubKey)) {
-            Spacer(Modifier.height(10.dp))
-            CatallaxActionButton(Res.string.catallax_action_edit, MaterialSymbols.Edit) { guarded(accountViewModel) { nav.nav(Route.EditCatallaxArbiter(event.address())) } }
+        if (!makeItShort) {
+            Spacer(Modifier.height(8.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                if (isMine) {
+                    CatallaxActionButton(Res.string.catallax_action_edit, MaterialSymbols.Edit, primary = true) {
+                        guarded(accountViewModel) { nav.nav(Route.EditCatallaxArbiter(event.address())) }
+                    }
+                } else {
+                    CatallaxActionButton(Res.string.catallax_action_post_with_arbiter, MaterialSymbols.Add) {
+                        guarded(accountViewModel) { nav.nav(Route.NewCatallaxTask(arbiterService = event.address().toValue())) }
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun CatallaxFact(
+    icon: MaterialSymbol,
+    text: String,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Icon(symbol = icon, contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(14.dp))
+        Text(text = text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText)
     }
 }
 
@@ -217,13 +262,30 @@ fun RenderCatallaxConclusion(
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            CatallaxChip(stringRes(Res.string.catallax_conclusion_label), MaterialSymbols.Gavel)
-            resolution?.let { CatallaxChip(stringRes(it.label()), it.icon()) }
-            if (campaignFinal) CatallaxChip(stringRes(Res.string.catallax_campaign_closed), MaterialSymbols.Lock)
+            if (resolution != null) {
+                CatallaxPill(stringRes(resolution.label()), resolution.icon(), resolution.color())
+            } else {
+                CatallaxPill(stringRes(Res.string.catallax_conclusion_label), MaterialSymbols.Gavel, MaterialTheme.colorScheme.primary)
+            }
+            if (campaignFinal) CatallaxPill(stringRes(Res.string.catallax_campaign_closed), MaterialSymbols.Lock, MaterialTheme.colorScheme.grayText)
+        }
+
+        if (resolution != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringRes(Res.string.catallax_conclusion_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.grayText,
+            )
+        }
+
+        paid?.let {
+            Spacer(Modifier.height(4.dp))
+            CatallaxReward(it)
         }
 
         details?.let {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = it,
                 style = MaterialTheme.typography.bodyMedium,
@@ -232,26 +294,12 @@ fun RenderCatallaxConclusion(
             )
         }
 
-        paid?.let {
+        if (worker != null || patron != null) {
             Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(symbol = MaterialSymbols.Bolt, contentDescription = null, tint = BitcoinOrange, modifier = Modifier.size(18.dp))
-                Text(
-                    text = stringRes(Res.string.kind_card_sats, showAmount(BigDecimal(it))),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                worker?.let { CatallaxPersonRow(stringRes(Res.string.catallax_conclusion_worker), MaterialSymbols.Person, it, accountViewModel, nav) }
+                patron?.let { CatallaxPersonRow(stringRes(Res.string.catallax_conclusion_patron), MaterialSymbols.AccountBalanceWallet, it, accountViewModel, nav) }
             }
-        }
-
-        worker?.let {
-            Spacer(Modifier.height(8.dp))
-            CatallaxPersonRow(stringRes(Res.string.catallax_conclusion_worker), MaterialSymbols.Person, it, accountViewModel, nav)
-        }
-
-        patron?.let {
-            Spacer(Modifier.height(4.dp))
-            CatallaxPersonRow(stringRes(Res.string.catallax_conclusion_patron), MaterialSymbols.AccountBalanceWallet, it, accountViewModel, nav)
         }
 
         if (quotesLeft > 0) {

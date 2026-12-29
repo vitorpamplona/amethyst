@@ -31,6 +31,13 @@ import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.quartz.catallax.conclusion.CatallaxTaskConclusionEvent
 import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
 
+/** How the Open tab orders bounties: what a worker scans by. */
+enum class BountiesSort {
+    NEWEST,
+    REWARD,
+    DEADLINE,
+}
+
 /**
  * Open Catallax task proposals the reader's Bounties top-nav filter admits, newest first.
  *
@@ -41,7 +48,10 @@ import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
 class BountiesOpenFeedFilter(
     val account: Account,
 ) : AdditiveFeedFilter<Note>() {
-    override fun feedKey(): String = account.userProfile().pubkeyHex + "-bounties-open-" + followList().code
+    /** Set by the screen; part of [feedKey], so a change rebuilds the list in the new order. */
+    var sortBy: BountiesSort = BountiesSort.NEWEST
+
+    override fun feedKey(): String = account.userProfile().pubkeyHex + "-bounties-open-" + followList().code + "-" + sortBy.name
 
     override fun limit() = 400
 
@@ -92,5 +102,17 @@ class BountiesOpenFeedFilter(
         return if (mayClose) merged.filter { CatallaxTaskState.of(it)?.isOpen == true } else merged
     }
 
-    override fun sort(items: Set<Note>): List<Note> = items.sortedWith(compareByDescending<Note> { it.createdAt() }.thenBy { it.idHex })
+    override fun sort(items: Set<Note>): List<Note> {
+        val newest = compareByDescending<Note> { it.createdAt() }.thenBy { it.idHex }
+        val order =
+            when (sortBy) {
+                BountiesSort.NEWEST -> newest
+
+                BountiesSort.REWARD -> compareByDescending<Note> { (it.event as? CatallaxTaskEvent)?.amountInSats() ?: 0L }.then(newest)
+
+                // Bounties without a deadline go last; the soonest of the rest first.
+                BountiesSort.DEADLINE -> compareBy<Note> { (it.event as? CatallaxTaskEvent)?.deadline() ?: Long.MAX_VALUE }.then(newest)
+            }
+        return items.sortedWith(order)
+    }
 }

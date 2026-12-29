@@ -95,6 +95,24 @@ class CatallaxTaskComposerViewModel : ViewModel() {
         url.value = task.url().orEmpty()
     }
 
+    /** Starts a new task with the service at [address] chosen, when this device has it. */
+    fun preselectArbiter(address: String) {
+        if (edited.isEditing || arbiterService.value != null) return
+        val at = Address.parse(address) ?: return
+        arbiterService.value = LocalCache.addressables.get(at)?.event as? CatallaxArbiterEvent
+    }
+
+    /** What the worker is paid from [amount] after the chosen arbiter's fee; null without one. */
+    fun workerPayout(): Long? {
+        val sats = parseSats(amount.value) ?: return null
+        val service = arbiterService.value ?: return null
+        return when (service.feeType()) {
+            CatallaxFeeType.PERCENTAGE -> service.feeFraction()?.let { (sats * (1 - it)).toLong() }
+            CatallaxFeeType.FLAT -> service.flatFeeInSats()?.let { (sats - it).coerceAtLeast(0) }
+            null -> null
+        }
+    }
+
     fun chooseArbiterService(service: CatallaxArbiterEvent?) {
         arbiterService.value = service
         keptArbiter.value = null
@@ -212,6 +230,15 @@ class CatallaxArbiterComposerViewModel : ViewModel() {
                     ?.let { formatFraction(it / 100) }
             }
         }
+
+    /** What the arbiter earns on a bounty of [sats] at the fee typed so far; null when it does not parse. */
+    fun earningsOn(sats: Long): Long? {
+        val amount = feeAmount() ?: return null
+        return when (feeType.value) {
+            CatallaxFeeType.FLAT -> amount.toLongOrNull()
+            CatallaxFeeType.PERCENTAGE -> amount.toDoubleOrNull()?.let { (sats * it).toLong() }
+        }
+    }
 
     fun isValid() = name.value.isNotBlank() && feeAmount() != null && !edited.isMissing
 

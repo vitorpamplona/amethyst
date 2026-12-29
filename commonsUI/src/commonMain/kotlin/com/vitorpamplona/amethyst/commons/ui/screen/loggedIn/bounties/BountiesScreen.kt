@@ -20,12 +20,17 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.bounties
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
@@ -33,12 +38,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.catallax.dal.BountiesOpenFeedFilter
+import com.vitorpamplona.amethyst.commons.catallax.dal.BountiesSort
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.model.navigation.BountiesTab
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -49,6 +59,9 @@ import com.vitorpamplona.amethyst.commons.resources.bounties_empty_open
 import com.vitorpamplona.amethyst.commons.resources.bounties_tab_arbiters
 import com.vitorpamplona.amethyst.commons.resources.bounties_tab_mine
 import com.vitorpamplona.amethyst.commons.resources.bounties_tab_open
+import com.vitorpamplona.amethyst.commons.resources.catallax_sort_deadline
+import com.vitorpamplona.amethyst.commons.resources.catallax_sort_newest
+import com.vitorpamplona.amethyst.commons.resources.catallax_sort_reward
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
 import com.vitorpamplona.amethyst.commons.ui.feeds.PagerStateKeys
 import com.vitorpamplona.amethyst.commons.ui.feeds.RefresheableBox
@@ -66,6 +79,7 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.TabRowHeight
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * The Catallax bounties hub: open task proposals, the user's own contract work and the arbiter
@@ -105,6 +119,7 @@ fun BountiesScreen(
             Column {
                 BountiesTopBar(accountViewModel, nav)
                 BountiesTabRow(tabs, pagerState)
+                if (tabs[pagerState.currentPage] == BountiesTab.OPEN) BountiesSortRow(open)
             }
         },
         bottomBar = {
@@ -137,9 +152,17 @@ fun BountiesScreen(
             modifier = Modifier.fillMaxSize().keyboardTabs(pagerState),
         ) { page ->
             when (tabs[page]) {
-                BountiesTab.OPEN -> BountiesListTab(open, ScrollStateKeys.BOUNTIES_OPEN, "BountiesOpenFeed", stringRes(Res.string.bounties_empty_open), accountViewModel, nav)
-                BountiesTab.MINE -> BountiesListTab(mine, ScrollStateKeys.BOUNTIES_MINE, "BountiesMineFeed", stringRes(Res.string.bounties_empty_mine), accountViewModel, nav)
-                BountiesTab.ARBITERS -> BountiesListTab(arbiters, ScrollStateKeys.BOUNTIES_ARBITERS, "BountiesArbitersFeed", stringRes(Res.string.bounties_empty_arbiters), accountViewModel, nav)
+                BountiesTab.OPEN -> {
+                    BountiesListTab(open, ScrollStateKeys.BOUNTIES_OPEN, "BountiesOpenFeed", stringRes(Res.string.bounties_empty_open), accountViewModel, nav)
+                }
+
+                BountiesTab.MINE -> {
+                    BountiesListTab(mine, ScrollStateKeys.BOUNTIES_MINE, "BountiesMineFeed", stringRes(Res.string.bounties_empty_mine), accountViewModel, nav)
+                }
+
+                BountiesTab.ARBITERS -> {
+                    BountiesListTab(arbiters, ScrollStateKeys.BOUNTIES_ARBITERS, "BountiesArbitersFeed", stringRes(Res.string.bounties_empty_arbiters), accountViewModel, nav)
+                }
             }
         }
     }
@@ -199,6 +222,36 @@ private fun BountiesListTab(
         }
     }
 }
+
+/** Newest, highest reward or due soonest: the three ways a worker scans for work. */
+@Composable
+private fun BountiesSortRow(feed: FeedContentState) {
+    val filter = feed.localFilter as? BountiesOpenFeedFilter ?: return
+    var selected by remember { mutableStateOf(filter.sortBy) }
+    Row(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        BountiesSort.entries.forEach { sort ->
+            FilterChip(
+                selected = selected == sort,
+                onClick = {
+                    selected = sort
+                    filter.sortBy = sort
+                    feed.checkKeysInvalidateDataAndSendToTop()
+                },
+                label = { Text(stringRes(sort.label())) },
+            )
+        }
+    }
+}
+
+private fun BountiesSort.label(): StringResource =
+    when (this) {
+        BountiesSort.NEWEST -> Res.string.catallax_sort_newest
+        BountiesSort.REWARD -> Res.string.catallax_sort_reward
+        BountiesSort.DEADLINE -> Res.string.catallax_sort_deadline
+    }
 
 @Composable
 private fun BountiesEmpty(message: String) {

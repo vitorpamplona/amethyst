@@ -13377,8 +13377,8 @@
     <string name="catallax_field_min_amount">Smallest bounty (sats)</string>
     <string name="catallax_field_max_amount">Largest bounty (sats)</string>
     <string name="catallax_arbiter_range">Bounties of %1$s to %2$s sats</string>
-    <string name="catallax_arbiter_range_min">Bounties of %1$s sats or more</string>
-    <string name="catallax_arbiter_range_max">Bounties of up to %1$s sats</string>
+    <string name="catallax_arbiter_range_min">Bounties of %1$s or more</string>
+    <string name="catallax_arbiter_range_max">Bounties of up to %1$s</string>
     <string name="catallax_bid_amount">Your price (sats)</string>
     <string name="catallax_bid_eta">Delivery by</string>
     <string name="catallax_bid_message">Your pitch</string>
@@ -13393,7 +13393,7 @@
     <string name="catallax_action_record_funding">Record funding</string>
     <string name="catallax_action_mark_submitted">Mark submitted</string>
     <string name="catallax_action_conclude">Conclude</string>
-    <string name="catallax_escrow_funded">Escrow funded: %1$s sats</string>
+    <string name="catallax_escrow_funded">Escrow funded: %1$s</string>
     <string name="catallax_escrow_hint">Zaps on this bounty fund the arbiter's escrow</string>
     <string name="catallax_conclusion_patron">Patron</string>
     <string name="catallax_action_failed">Could not publish the update</string>
@@ -13410,4 +13410,37 @@
     <string name="bounties_empty_open">No open bounties yet. Try a wider follow list, or post the first one.</string>
     <string name="bounties_empty_mine">You have no bounties yet, as patron, arbiter or worker.</string>
     <string name="bounties_empty_arbiters">No arbiter services yet.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">Due in %1$d day</item>
+        <item quantity="other">Due in %1$d days</item>
+    </plurals>
+    <string name="catallax_due_today">Due today</string>
+    <string name="catallax_overdue">Overdue</string>
+    <string name="catallax_escrow_progress">%1$s of %2$s sats in escrow</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">%1$d more bid in the thread</item>
+        <item quantity="other">%1$d more bids in the thread</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">Arbiter on %1$d bounty</item>
+        <item quantity="other">Arbiter on %1$d bounties</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Post a bounty</string>
+    <string name="catallax_section_work">The work</string>
+    <string name="catallax_section_reward">Reward and deadline</string>
+    <string name="catallax_section_more">More details</string>
+    <string name="catallax_section_service">Your service</string>
+    <string name="catallax_section_your_fee">Your fee</string>
+    <string name="catallax_section_limits">Bounty sizes you take</string>
+    <string name="catallax_section_your_bid">Your bid</string>
+    <string name="catallax_payout_preview">The worker receives about %1$s after the arbiter's %2$s fee</string>
+    <string name="catallax_fee_preview">On a %1$s bounty you earn %2$s</string>
+    <string name="catallax_bid_offer">The patron offers %1$s</string>
+    <string name="catallax_resolution_successful_help">The work was accepted: pay the worker</string>
+    <string name="catallax_resolution_rejected_help">The work did not meet the requirements</string>
+    <string name="catallax_resolution_cancelled_help">The patron called it off: refund the patron</string>
+    <string name="catallax_resolution_abandoned_help">The worker walked away from it</string>
+    <string name="catallax_sort_newest">Newest</string>
+    <string name="catallax_sort_reward">Highest reward</string>
+    <string name="catallax_sort_deadline">Due soonest</string>
 </resources>

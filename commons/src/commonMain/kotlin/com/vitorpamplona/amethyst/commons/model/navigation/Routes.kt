@@ -247,9 +247,13 @@ sealed class Route {
         val initialTab: BountiesTab? = null,
     ) : Route()
 
-    /** The composer for a Catallax task proposal (kind 33401). */
+    /**
+     * The composer for a Catallax task proposal (kind 33401). [arbiterService] (a 33400 address,
+     * `kind:pubkey:d`) pre-selects the arbiter, as an arbiter card's "Post a bounty" does.
+     */
     @Serializable data class NewCatallaxTask(
         val draft: String? = null,
+        val arbiterService: String? = null,
     ) : Route()
 
     /** The composer for a Catallax arbiter service announcement (kind 33400). */

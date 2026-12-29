@@ -169,6 +169,46 @@ class CatallaxTemplatesTest {
     }
 
     @Test
+    fun theFormsPreviewWhatTheWorkerGetsAndWhatTheArbiterEarns() {
+        val details =
+            CatallaxTemplates.ArbiterDetails(
+                name = "Preview Judge",
+                about = null,
+                policyText = null,
+                policyUrl = null,
+                feeType = CatallaxFeeType.PERCENTAGE,
+                feeAmount = "0.05",
+                minAmountInSats = null,
+                maxAmountInSats = null,
+                topics = emptyList(),
+                url = null,
+            )
+        val service: CatallaxArbiterEvent = arbiter.sign(CatallaxTemplates.arbiterService(arbiter.pubKey, details, now = 1000))
+        LocalCache.justConsume(service, null, true)
+
+        // "Post a bounty" on an arbiter's card opens the form with that arbiter chosen.
+        val task = CatallaxTaskComposerViewModel()
+        task.preselectArbiter(service.address().toValue())
+        assertEquals(service.id, task.arbiterService.value?.id)
+        assertNull(task.workerPayout())
+        task.amount.value = "100000"
+        assertEquals(95_000L, task.workerPayout())
+
+        val flat: CatallaxArbiterEvent = arbiter.sign(CatallaxTemplates.arbiterService(arbiter.pubKey, details.copy(feeType = CatallaxFeeType.FLAT, feeAmount = "2000"), now = 1001))
+        task.chooseArbiterService(flat)
+        assertEquals(98_000L, task.workerPayout())
+
+        val form = CatallaxArbiterComposerViewModel()
+        form.fee.value = "5"
+        assertEquals(5_000L, form.earningsOn(100_000))
+        form.feeType.value = CatallaxFeeType.FLAT
+        form.fee.value = "2000"
+        assertEquals(2_000L, form.earningsOn(100_000))
+        form.fee.value = "abc"
+        assertNull(form.earningsOn(100_000))
+    }
+
+    @Test
     fun editingATaskWhoseArbiterIsNoServiceHereKeepsTheArbiter() =
         runTest {
             // The patron is their own arbiter, with no service: the picker can't offer it.

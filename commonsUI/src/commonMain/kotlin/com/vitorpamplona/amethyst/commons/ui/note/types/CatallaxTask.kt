@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note.types
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,43 +59,31 @@ import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteReplies
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteZaps
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.bounty_label
+import com.vitorpamplona.amethyst.commons.resources.catallax_conclusion_worker
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_arbiter
-import com.vitorpamplona.amethyst.commons.resources.catallax_task_due
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_rate
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_requirements
-import com.vitorpamplona.amethyst.commons.resources.catallax_task_status_concluded
-import com.vitorpamplona.amethyst.commons.resources.catallax_task_status_funded
-import com.vitorpamplona.amethyst.commons.resources.catallax_task_status_in_progress
-import com.vitorpamplona.amethyst.commons.resources.catallax_task_status_open
-import com.vitorpamplona.amethyst.commons.resources.catallax_task_status_proposed
-import com.vitorpamplona.amethyst.commons.resources.catallax_task_status_submitted
-import com.vitorpamplona.amethyst.commons.resources.kind_card_sats
 import com.vitorpamplona.amethyst.commons.ui.components.ClickableUrl
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
-import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
 import com.vitorpamplona.amethyst.commons.ui.note.LoadNote
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.elements.DisplayUncitedHashtags
-import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.BitcoinOrange
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.ui.theme.replyModifier
 import com.vitorpamplona.amethyst.commons.util.showAmount
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
-import com.vitorpamplona.quartz.catallax.task.tags.CatallaxTaskStatus
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
 import com.vitorpamplona.quartz.nip75ZapGoals.ZapGoalEvent
 import com.vitorpamplona.quartz.utils.BigDecimal
-import org.jetbrains.compose.resources.StringResource
 
 /**
  * A Catallax task proposal (kind 33401): what the work is, what it pays, where it stands and who
@@ -117,9 +107,9 @@ fun RenderCatallaxTask(
     val requirements = remember(event) { event.requirements() }
     val amount = remember(event) { event.amountInSats()?.takeIf { it > 0 } }
     val deadline = remember(event) { event.deadline() }
-    val status = remember(event) { event.status() }
     // The arbiter is worth naming only when it is someone other than the patron who posted it.
     val arbiter = remember(event) { event.arbiter()?.pubKey?.takeIf { it != event.pubKey } }
+    val worker = remember(event) { event.worker()?.pubKey }
     val goalId = remember(event) { event.zapGoalId() }
     val rate = remember(event) { event.rateInSats()?.takeIf { it > 0 } }
     val targets = remember(event) { event.targets() }
@@ -129,19 +119,16 @@ fun RenderCatallaxTask(
     val replies by observeNoteReplies(baseNote, accountViewModel)
     val zaps by observeNoteZaps(baseNote, accountViewModel)
     val state = remember(event, replies, zaps) { CatallaxTaskState.of(baseNote) }
-    val effectiveStatus = state?.status ?: status
+    val status = state?.status ?: event.status()
     val resolution = state?.conclusion?.resolution()
+    val isOpen = state?.isOpen ?: true
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp)) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            CatallaxChip(stringRes(Res.string.bounty_label), MaterialSymbols.Work)
-            if (resolution != null) {
-                CatallaxChip(stringRes(resolution.label()), resolution.icon())
-            } else {
-                effectiveStatus?.let { CatallaxChip(stringRes(it.label()), MaterialSymbols.Flag) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            when {
+                resolution != null -> CatallaxPill(stringRes(resolution.label()), resolution.icon(), resolution.color())
+                status != null -> CatallaxPill(stringRes(status.label()), status.icon(), status.color())
+                else -> CatallaxPill(stringRes(Res.string.bounty_label), MaterialSymbols.Work, MaterialTheme.colorScheme.primary)
             }
         }
 
@@ -155,68 +142,79 @@ fun RenderCatallaxTask(
             overflow = TextOverflow.Ellipsis,
         )
 
+        if (amount != null || deadline != null || rate != null) {
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                when {
+                    amount != null -> CatallaxReward(amount)
+                    rate != null -> CatallaxReward(rate)
+                }
+                Spacer(Modifier.weight(1f))
+                deadline?.let { CatallaxDeadline(it, isOpen) }
+            }
+            if (rate != null) {
+                Text(
+                    text = stringRes(Res.string.catallax_task_rate, showAmount(BigDecimal(rate))),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.grayText,
+                )
+            }
+        }
+
+        if (!makeItShort && status != null && resolution == null) {
+            Spacer(Modifier.height(10.dp))
+            CatallaxStepper(status)
+        }
+
         description?.let {
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = it,
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = if (makeItShort) 4 else Int.MAX_VALUE,
+                maxLines = if (makeItShort) 3 else 8,
                 overflow = TextOverflow.Ellipsis,
             )
         }
 
         if (requirements != null && !makeItShort) {
             Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringRes(Res.string.catallax_task_requirements),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.grayText,
-            )
-            Text(text = requirements, style = MaterialTheme.typography.bodyMedium)
-        }
-
-        if (amount != null || deadline != null) {
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                amount?.let {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(symbol = MaterialSymbols.Bolt, contentDescription = null, tint = BitcoinOrange, modifier = Modifier.size(18.dp))
-                        Text(
-                            text = stringRes(Res.string.kind_card_sats, showAmount(BigDecimal(it))),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                    .padding(10.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(symbol = MaterialSymbols.Checklist, contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(14.dp))
+                    Text(
+                        text = stringRes(Res.string.catallax_task_requirements),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.grayText,
+                    )
                 }
-                deadline?.let {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(symbol = MaterialSymbols.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(16.dp))
-                        Text(
-                            text = stringRes(Res.string.catallax_task_due, formatDateTime(it * 1000, DateTimeStyle.MEDIUM, DateTimeStyle.NONE)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.grayText,
-                        )
-                    }
-                }
+                Text(text = requirements, style = MaterialTheme.typography.bodyMedium, maxLines = 6, overflow = TextOverflow.Ellipsis)
             }
         }
 
-        arbiter?.let {
+        // One money bar: the zap goal's when the task has one, else the escrow the zaps filled.
+        if (!makeItShort) {
+            if (goalId != null) {
+                LoadNote(ETag(goalId)) { goalNote ->
+                    if (goalNote != null) CatallaxGoalProgress(goalNote, accountViewModel)
+                }
+            } else if (amount != null && state != null && isOpen && (state.fundedSats > 0 || event.zapsFundEscrow())) {
+                Spacer(Modifier.height(10.dp))
+                CatallaxEscrowBar(state.fundedSats, amount)
+            }
+        }
+
+        if (arbiter != null || worker != null) {
             Spacer(Modifier.height(8.dp))
-            CatallaxPersonRow(stringRes(Res.string.catallax_task_arbiter), MaterialSymbols.Gavel, it, accountViewModel, nav)
-        }
-
-        rate?.let {
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringRes(Res.string.catallax_task_rate, showAmount(BigDecimal(it))),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.grayText,
-            )
-        }
-
-        if (state != null) {
-            CatallaxTaskProgress(event, state, makeItShort, accountViewModel, nav)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                arbiter?.let { CatallaxPersonRow(stringRes(Res.string.catallax_task_arbiter), MaterialSymbols.Gavel, it, accountViewModel, nav) }
+                worker?.let { CatallaxPersonRow(stringRes(Res.string.catallax_conclusion_worker), MaterialSymbols.Person, it, accountViewModel, nav) }
+            }
         }
 
         if (url != null && !makeItShort) {
@@ -227,16 +225,8 @@ fun RenderCatallaxTask(
             }
         }
 
-        if (goalId != null && !makeItShort) {
-            LoadNote(ETag(goalId)) { goalNote ->
-                if (goalNote != null) {
-                    CatallaxGoalProgress(goalNote, accountViewModel)
-                }
-            }
-        }
-
         if (!makeItShort && event.topics().isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
             DisplayUncitedHashtags(event = event, accountViewModel = accountViewModel, nav = nav)
         }
 
@@ -246,6 +236,7 @@ fun RenderCatallaxTask(
         }
 
         if (!makeItShort && state != null) {
+            CatallaxBids(event, state, accountViewModel, nav)
             CatallaxTaskActionRow(event, state, accountViewModel, nav)
         }
     }
@@ -313,16 +304,6 @@ private fun CatallaxGoalProgress(
     Spacer(Modifier.height(10.dp))
     GoalProgressBar(note = goalNote, goalAmountSats = goalSats, accountViewModel = accountViewModel)
 }
-
-private fun CatallaxTaskStatus.label(): StringResource =
-    when (this) {
-        CatallaxTaskStatus.PROPOSED -> Res.string.catallax_task_status_proposed
-        CatallaxTaskStatus.FUNDED -> Res.string.catallax_task_status_funded
-        CatallaxTaskStatus.IN_PROGRESS -> Res.string.catallax_task_status_in_progress
-        CatallaxTaskStatus.SUBMITTED -> Res.string.catallax_task_status_submitted
-        CatallaxTaskStatus.CONCLUDED -> Res.string.catallax_task_status_concluded
-        CatallaxTaskStatus.OPEN -> Res.string.catallax_task_status_open
-    }
 
 @Composable
 internal fun CatallaxChip(
