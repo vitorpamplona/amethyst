@@ -80,7 +80,6 @@
     </plurals>
     <string name="dvm_pay_invoice_from_dvm">Factuur betalen van de DVM</string>
     <string name="nsite_root_site">Root-site</string>
-    <string name="napplet_card_permissions">Machtigingen:</string>
     <string name="automatically_load_images_gifs_description">Afbeeldingen en GIFs automatisch laden</string>
     <string name="automatically_play_videos_description">Video's en GIFs automatisch afspelen</string>
     <string name="broadcast_section_explainer">Relays die gespecialiseerd zijn in het doorsturen van je notities naar andere relays, zoals sendit.nosflare.com. Amethyst voegt deze automatisch toe aan nieuwe berichten.</string>
