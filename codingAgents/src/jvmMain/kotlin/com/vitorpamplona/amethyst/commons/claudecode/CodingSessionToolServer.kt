@@ -151,16 +151,26 @@ class CodingSessionToolServer(
         lines.add(phrase(CardKey.CODING_SESSION_START, itemsOf(repos.map { it.label })))
         repos.filter { !it.known }.forEach { lines.add(phrase(CardKey.CODING_SESSION_UNKNOWN_REPO, verbatim(it.url))) }
         agent()?.let { lines.add(phrase(CardKey.CODING_SESSION_AGENT, verbatim(it.displayName))) }
+        // Its start only: the whole brief waits in the composer, and a long one would push the card's buttons out of a small panel.
         arguments
             .string("brief")
             ?.trim()
             ?.ifEmpty { null }
-            ?.let { lines.add(phrase(CardKey.CODING_SESSION_BRIEF, quoted(it))) }
+            ?.let { lines.add(phrase(CardKey.CODING_SESSION_BRIEF, quoted(startOf(it)))) }
         lines.add(phrase(CardKey.CODING_SESSION_PUSH))
         return ApprovalCard(lines)
     }
 
+    private fun startOf(brief: String): String {
+        val flat = brief.replace(WHITESPACE, " ")
+        return if (flat.length > BRIEF_SHOWN) flat.take(BRIEF_SHOWN).trimEnd() + "\u2026" else flat
+    }
+
     companion object {
+        /** How much of the brief the card shows. */
+        const val BRIEF_SHOWN = 240
+        private val WHITESPACE = Regex("\\s+")
+
         const val NAME = "amethyst-coding"
         const val LIST = "coding_repositories"
         const val START = "start_coding_session"

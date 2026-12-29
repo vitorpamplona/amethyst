@@ -85,4 +85,15 @@ class CodingSessionToolServerTest {
         val result = runBlocking { server().call(CodingSessionToolServer.LIST, args("""{"query":"nostr"}""")) }
         assertContains(result.text, amethyst.url)
     }
+
+    @Test
+    fun theCardShowsOnlyTheStartOfALongBrief() {
+        val server = server()
+        val long = "word ".repeat(200)
+        val card = assertNotNull(server.card(CodingSessionToolServer.START, args("""{"repositories":["https://example.com/x.git"],"brief":"$long"}""")))
+        val brief = card.lines.first { (it as CardText.Text).key == CardKey.CODING_SESSION_BRIEF } as CardText.Text
+        val shown = ((brief.args.single() as CardText.Text).args.single() as CardText.Verbatim).text
+        assertTrue(shown.length <= CodingSessionToolServer.BRIEF_SHOWN + 1, shown)
+        assertTrue(shown.endsWith("\u2026"))
+    }
 }

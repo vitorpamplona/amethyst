@@ -136,7 +136,7 @@ class LocaleStrings private constructor(
         for ((_, r) in ordered) {
             val (from, to, with) = r
             if (to > lowest && from != to) continue
-            out.replace(from, to, with)
+            out.setRange(from, to, with)
             lowest = from
         }
         return out.toString()
