@@ -120,14 +120,15 @@ internal object IosVideoCache {
     /**
      * Starts caching, each URL's bytes over the client [httpClient] picks for it. Until then every
      * video plays from its plain URL. [requiresTor] says which URLs must go through Tor, and
-     * [torStreamClient] is what the relay fetches such a stream's files with.
+     * [torStreamClient] is what the relay fetches such a stream's files with. Plain HLS the relay
+     * carries ([plainStreamFor]) goes over [httpClient].
      */
     fun install(
         httpClient: (url: String) -> HttpClient,
         requiresTor: (url: String) -> Boolean,
         torStreamClient: (url: String) -> HttpClient,
     ) {
-        val newRelay = LoopbackMediaRelay(torStreamClient)
+        val newRelay = LoopbackMediaRelay(torStreamClient, plainClient = httpClient)
         val old =
             lock.withLock {
                 client = httpClient
@@ -160,6 +161,15 @@ internal object IosVideoCache {
      * is not installed or cannot listen. Opens the relay's socket the first time.
      */
     suspend fun torStreamFor(url: String): LoopbackMediaRelay.Stream? = lock.withLock { relay }?.open(url)
+
+    /**
+     * A relay address that plays HLS [url] off Tor, in a stream of its own, or null when the relay
+     * is not installed or cannot listen. Only for the relay's playlist rewrite, which makes a
+     * low-latency stream plain HLS: AVFoundation refuses one that breaks the spec (zap.stream's
+     * parts run 0.52 s against a PART-TARGET of 0.5) and drops every variant, where other players
+     * shrug and play it.
+     */
+    suspend fun plainStreamFor(url: String): LoopbackMediaRelay.Stream? = lock.withLock { relay }?.open(url, viaTor = false)
 
     /**
      * After the app returns to the foreground: listens again if iOS reclaimed the relay's socket while

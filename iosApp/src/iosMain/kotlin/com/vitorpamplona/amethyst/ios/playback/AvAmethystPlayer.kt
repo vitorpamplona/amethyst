@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.ui.playback.player.VideoSize
 import com.vitorpamplona.amethyst.commons.ui.playback.player.VideoTrack
 import com.vitorpamplona.amethyst.commons.video.hls.RelayFailure
 import com.vitorpamplona.amethyst.commons.video.hls.VideoRoute
+import com.vitorpamplona.amethyst.commons.video.isHlsMedia
 import com.vitorpamplona.amethyst.ios.playback.cache.IosVideoCache
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -303,8 +304,25 @@ internal class AvAmethystPlayer(
             return fail(PlayerFailure("Refused outside the local-only run: $url", "LOCAL_ONLY"))
         }
         when (IosVideoCache.routeFor(url, cacheable)) {
-            VideoRoute.CACHE, VideoRoute.PLAIN -> {
+            VideoRoute.CACHE -> {
                 load(IosVideoCache.assetFor(nsUrl, cacheable))
+            }
+
+            // HLS goes through the loopback relay off Tor, for its playlist rewrite: a low-latency
+            // stream comes out plain HLS, which AVFoundation plays where it refused the original
+            // (IosVideoCache.plainStreamFor). If the relay cannot listen, the URL as it is.
+            VideoRoute.PLAIN -> {
+                if (!isHlsMedia(url, null) || url.startsWith("file:", ignoreCase = true)) {
+                    load(IosVideoCache.assetFor(nsUrl, cacheable))
+                } else {
+                    unload()
+                    scope.launch {
+                        val relayed = IosVideoCache.plainStreamFor(url)
+                        if (attempt != prepareCount) return@launch
+                        relayStream = relayed?.stream
+                        load(AVURLAsset(uRL = relayed?.let { NSURL.URLWithString(it.url) } ?: nsUrl, options = null))
+                    }
+                }
             }
 
             // AVFoundation would fetch this one itself, outside Tor, although the settings route it

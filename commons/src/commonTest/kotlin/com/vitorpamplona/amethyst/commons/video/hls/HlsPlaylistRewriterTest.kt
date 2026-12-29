@@ -36,7 +36,7 @@ class HlsPlaylistRewriterTest {
     private fun rewrite(
         playlist: String,
         base: String,
-    ) = HlsPlaylistRewriter.rewrite(playlist, base, relay)
+    ) = HlsPlaylistRewriter.rewrite(playlist, base, relay = relay)
 
     @Test
     fun masterPlaylistVariantsAndRenditionsResolveAgainstThePlaylist() {
@@ -138,6 +138,36 @@ class HlsPlaylistRewriterTest {
         assertTrue("URI=\"R[http://live.example/stream/high/part500.0.mp4]\",INDEPENDENT=YES" in out, out)
         assertTrue("URI=\"R[http://live.example/stream/high/part500.1.mp4]\"" in out, out)
         assertTrue("URI=\"R[http://live.example/stream/low/index.m3u8]\",LAST-MSN=500" in out, out)
+    }
+
+    @Test
+    fun plainHlsDropsTheLowLatencyTagsAndKeepsTheSegments() {
+        val live =
+            """
+            #EXTM3U
+            #EXT-X-VERSION:6
+            #EXT-X-PART-INF:PART-TARGET=0.5
+            #EXT-X-TARGETDURATION:2
+            #EXT-X-MAP:URI="init.mp4"
+            #EXT-X-SERVER-CONTROL:CAN-BLOCK-RELOAD=YES,PART-HOLD-BACK=1.75
+            #EXT-X-PART:DURATION=0.52,URI="500.m4s",INDEPENDENT=YES,BYTERANGE="211912@0"
+            #EXTINF:2,
+            500.m4s
+            #EXT-X-PART:DURATION=0.52,URI="501.m4s",INDEPENDENT=YES,BYTERANGE="234031@0"
+            #EXT-X-PRELOAD-HINT:TYPE=PART,URI="501.m4s",BYTERANGE-START=234031
+            #EXT-X-RENDITION-REPORT:URI="../low/index.m3u8",LAST-MSN=500,LAST-PART=0
+            """.trimIndent()
+        val expected =
+            """
+            #EXTM3U
+            #EXT-X-VERSION:6
+            #EXT-X-TARGETDURATION:2
+            #EXT-X-MAP:URI="R[http://live.example/stream/high/init.mp4]"
+            #EXTINF:2,
+            R[http://live.example/stream/high/500.m4s]
+            """.trimIndent()
+        val out = HlsPlaylistRewriter.rewrite(live, "http://live.example/stream/high/index.m3u8", plainHls = true) { "R[$it]" }
+        assertEquals(expected, out)
     }
 
     @Test

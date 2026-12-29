@@ -72,7 +72,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * - every playlist it relays is rewritten ([HlsPlaylistRewriter]) so each variant, segment, key,
  *   map and rendition it names, relative or absolute, is a relay address of the same stream too;
- *   a playlist naming anything but http(s) is refused rather than half-relayed;
+ *   a playlist naming anything but http(s) is refused rather than half-relayed. Its low-latency
+ *   tags go ([HlsPlaylistRewriter.rewrite]'s `plainHls`): low latency needs an HTTP/2 server, and
+ *   this relay closes each connection after one response;
  * - `Range` and `If-Range` go upstream, `Content-Range`/`Accept-Ranges` and the status come back,
  *   so byte-range segments (`#EXT-X-BYTERANGE`) and seeking work;
  * - nothing is cached, so a live playlist the player reloads is fetched again each time;
@@ -91,8 +93,13 @@ import kotlinx.coroutines.withTimeoutOrNull
  * player finds out.
  */
 class LoopbackMediaRelay(
-    /** The client for a request of the stream: Tor for a stream that must go through Tor. */
+    /** The client for a request of a stream that must go through Tor. */
     private val client: (url: String) -> HttpClient,
+    /**
+     * The client for a request of a stream opened with `viaTor = false`, or null when the relay
+     * carries only Tor streams. Such a stream goes through here only for the playlist rewrite.
+     */
+    private val plainClient: ((url: String) -> HttpClient)? = null,
 ) {
     /** A relayed playback: what the player opens, and the stream to ask [failureOf] about. */
     data class Stream(
@@ -128,13 +135,27 @@ class LoopbackMediaRelay(
 
     /**
      * The relay address [original] plays from, in a new stream, or null when [original] is not
-     * http(s) or the relay cannot listen.
+     * http(s), the relay cannot listen, or [viaTor] is false and it has no [plainClient]. A stream
+     * goes through Tor unless [viaTor] is false: then through [plainClient].
      */
-    suspend fun open(original: String): Stream? {
+    suspend fun open(
+        original: String,
+        viaTor: Boolean = true,
+    ): Stream? {
         if (!original.startsWith("http://", ignoreCase = true) && !original.startsWith("https://", ignoreCase = true)) return null
+        if (!viaTor && plainClient == null) return null
         val port = port() ?: return null
-        val stream = RandomInstance.bytes(8).toHexKey()
+        // Which client is in the name, which the secret keeps anyone else from making up: no table
+        // that could lose a stream, and a name without the mark is a Tor stream.
+        val id = RandomInstance.bytes(8).toHexKey()
+        val stream = if (viaTor) id else "$PLAIN_MARK$id"
         return Stream(addressOf(port, stream, original), stream)
+    }
+
+    // Tor streams are lowercase hex, so this never starts one.
+    private fun clientFor(target: LoopbackRelayPath.Target): HttpClient {
+        val plain = plainClient
+        return if (plain != null && target.stream.startsWith(PLAIN_MARK)) plain(target.original) else client(target.original)
     }
 
     /** What last went wrong in [stream], or null. */
@@ -327,7 +348,7 @@ class LoopbackMediaRelay(
         // A playlist is always sent whole (it is rewritten), so its range is not asked for.
         val range = head.header("Range")?.takeUnless { HlsPlaylistRewriter.looksLikePlaylist(original, null) }
         try {
-            client(original)
+            clientFor(target)
                 .prepareRequest {
                     url(original)
                     method = if (isHead) HttpMethod.Head else HttpMethod.Get
@@ -438,7 +459,7 @@ class LoopbackMediaRelay(
             record(target.stream, RelayFailure.Network(target.original, "playlist over ${HlsPlaylistRewriter.MAX_PLAYLIST_BYTES} bytes"))
             return respond(output, 502)
         }
-        val rewritten = HlsPlaylistRewriter.rewrite(bytes.decodeToString(), source) { addressOf(port, target.stream, it) }
+        val rewritten = HlsPlaylistRewriter.rewrite(bytes.decodeToString(), source, plainHls = true) { addressOf(port, target.stream, it) }
         if (rewritten == null) {
             record(target.stream, RelayFailure.Unroutable(target.original))
             return respond(output, 502)
@@ -531,6 +552,9 @@ class LoopbackMediaRelay(
 
     companion object {
         private const val TAG = "LoopbackMediaRelay"
+
+        // Starts the name of a stream opened with viaTor = false. Uppercase: a Tor stream is hex.
+        private const val PLAIN_MARK = "P"
 
         const val LOOPBACK = "127.0.0.1"
 

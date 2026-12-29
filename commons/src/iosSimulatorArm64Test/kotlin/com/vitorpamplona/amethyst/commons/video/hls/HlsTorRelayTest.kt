@@ -68,6 +68,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -143,6 +144,24 @@ class HlsTorRelayTest {
             // What the AVPlayer test opens: a media playlist whose segment is relative.
             cdn to "/av/low.m3u8" -> {
                 FakeHlsServer.Answer("#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\nlow1.ts\n#EXT-X-ENDLIST\n", "application/vnd.apple.mpegurl")
+            }
+
+            // A low-latency playlist whose parts run past their target, as zap.stream's do.
+            cdn to "/ll/index.m3u8" -> {
+                FakeHlsServer.Answer(
+                    """
+                    #EXTM3U
+                    #EXT-X-PART-INF:PART-TARGET=0.5
+                    #EXT-X-TARGETDURATION:2
+                    #EXT-X-SERVER-CONTROL:CAN-BLOCK-RELOAD=YES,PART-HOLD-BACK=1.75
+                    #EXT-X-PART:DURATION=0.52,URI="p1.ts",INDEPENDENT=YES
+                    #EXTINF:2,
+                    p1.ts
+                    #EXT-X-PRELOAD-HINT:TYPE=PART,URI="p2.ts"
+                    #EXT-X-RENDITION-REPORT:URI="../low/index.m3u8",LAST-MSN=1,LAST-PART=0
+                    """.trimIndent(),
+                    "application/vnd.apple.mpegurl",
+                )
             }
 
             cdn to "/big.ts" -> {
@@ -288,6 +307,40 @@ class HlsTorRelayTest {
         }
 
     @Test
+    fun aPlainStreamGoesOverThePlainClientAsPlainHlsAndATorStreamStaysOnTor() =
+        withServers { hls, socks, scope ->
+            // A second proxy stands for the plain client, so each request shows which client sent it.
+            val plainSocks = FakeSocks5.start(scope, upstreamPort = hls.port)
+            try {
+                val relay = torRelay(MutableStateFlow(socks.port), scope, plainProxy = MutableStateFlow(plainSocks.port))
+                val player = darwinHttpClient(null)
+
+                val plain = assertNotNull(relay.open("http://$cdn/ll/index.m3u8", viaTor = false))
+                val playlist = player.get(plain.url).bodyAsText()
+                assertEquals(listOf("#EXTM3U", "#EXT-X-TARGETDURATION:2", "#EXTINF:2,"), playlist.lines().take(3), playlist)
+                listOf("#EXT-X-PART", "#EXT-X-SERVER-CONTROL", "#EXT-X-PRELOAD-HINT", "#EXT-X-RENDITION-REPORT").forEach {
+                    assertFalse(it in playlist, "$it is gone: $playlist")
+                }
+                assertEquals("0123456789", player.get(uris(playlist).single()).bodyAsText(), "its segment, on the same stream")
+                assertEquals(2, plainSocks.connects().size, "the playlist and its segment, over the plain client")
+                assertEquals(emptyList(), socks.connects(), "nothing of the plain stream went over Tor")
+
+                val tor = assertNotNull(relay.open("http://$cdn/ll/index.m3u8"))
+                assertEquals(200, player.get(tor.url).status.value)
+                assertEquals(1, socks.connects().size, "a stream opened as before goes over Tor")
+                assertEquals(2, plainSocks.connects().size, "and not over the plain client")
+            } finally {
+                plainSocks.close()
+            }
+        }
+
+    @Test
+    fun aRelayWithoutAPlainClientRefusesAPlainStream() =
+        withServers { _, socks, scope ->
+            assertNull(torRelay(MutableStateFlow(socks.port), scope).open("http://$cdn/ll/index.m3u8", viaTor = false))
+        }
+
+    @Test
     fun withoutTorNothingIsFetchedAndTheFailureIsKept() =
         withServers { hls, socks, scope ->
             // Tor required, no port yet: the Tor route is the client that refuses without sending.
@@ -375,10 +428,11 @@ class HlsTorRelayTest {
     private fun torRelay(
         port: MutableStateFlow<Int?>,
         scope: CoroutineScope,
+        plainProxy: MutableStateFlow<Int?>? = null,
     ): LoopbackMediaRelay {
-        val clients = DualKtorClients(port, MutableStateFlow(false), scope, ::darwinHttpClient)
-        val roles = RoleBasedKtorClients(clients, TorSettingsFlow.build(everythingThroughTor))
-        return LoopbackMediaRelay(roles::ktorClientForTorVideoStream).also { relays += it }
+        fun roles(proxy: MutableStateFlow<Int?>) = RoleBasedKtorClients(DualKtorClients(proxy, MutableStateFlow(false), scope, ::darwinHttpClient), TorSettingsFlow.build(everythingThroughTor))
+        val plainClient = plainProxy?.let { roles(it) }?.let { it::ktorClientForTorVideoStream }
+        return LoopbackMediaRelay(roles(port)::ktorClientForTorVideoStream, plainClient).also { relays += it }
     }
 
     /** The URIs a playlist names: its URI lines and URI attributes, in order. */
