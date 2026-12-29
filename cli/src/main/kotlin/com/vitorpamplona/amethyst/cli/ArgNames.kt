@@ -356,6 +356,7 @@ object ArgNames {
             "payer-data",
             "poll-option",
             "pubkey",
+            "receipt",
             "relay",
             "relays",
             "remove",

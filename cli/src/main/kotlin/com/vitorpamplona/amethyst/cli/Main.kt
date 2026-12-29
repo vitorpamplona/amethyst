@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.cli.commands.Bolt12Commands
 import com.vitorpamplona.amethyst.cli.commands.BunkerCommand
 import com.vitorpamplona.amethyst.cli.commands.BuzzCommands
 import com.vitorpamplona.amethyst.cli.commands.CalendarCommands
+import com.vitorpamplona.amethyst.cli.commands.CatallaxCommands
 import com.vitorpamplona.amethyst.cli.commands.ChatCommands
 import com.vitorpamplona.amethyst.cli.commands.ChessCommands
 import com.vitorpamplona.amethyst.cli.commands.ClassifiedCommand
@@ -345,6 +346,8 @@ internal val NESTED_GROUPS =
         "buzz send-later",
         "buzz workflow",
         "calendar event",
+        "catallax arbiter",
+        "catallax task",
         "cashu maintenance",
         "cashu mint",
         "cashu mint-rec",
@@ -876,6 +879,10 @@ private suspend fun dispatch(
             ZapGoalCommand.dispatch(dataDir, tail)
         }
 
+        "catallax" -> {
+            CatallaxCommands.dispatch(dataDir, tail)
+        }
+
         "workout" -> {
             WorkoutCommand.dispatch(dataDir, tail)
         }
@@ -1023,7 +1030,8 @@ private val VERB_LIST =
         |               llamagarden git
         |  http:        curl http-auth
         |  content:     nest live calendar geocache relay-member badge community article highlight wiki
-        |               goal workout classified market p2p music webbookmark report label user-status
+        |               goal catallax workout classified market p2p music webbookmark report label
+        |               user-status
         |               edit poll dvm app bookmark pin list pack interest
         |  releases:    releases software
         |  games:       chess
@@ -1545,6 +1553,9 @@ private fun usageText(): String =
         |  wiki edit|topic|list|redirect|merge-request|delete   (`amy wiki --help`)
         |  goal create --amount SATS [DESCRIPTION]      a NIP-75 zap goal
         |  goal show EVENT | goal list [USER]           a goal and what it raised, someone's goals
+        |  catallax arbiter create|list                 Catallax contract work: arbiter services
+        |  catallax task create|edit|move|show|list     … task proposals, where they stand
+        |  catallax bid TASK | catallax conclude TASK   … a worker's bid, the arbiter's ruling
         |  workout log|list|stats                       workout records and the My Fitness totals
         |  classified publish|edit|status|list|show     NIP-99 classified listings
         |  market list|bids                             NIP-15 stalls, products and auctions (read only)
