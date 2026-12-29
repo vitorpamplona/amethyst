@@ -15,7 +15,7 @@ inputs:
     description: pinned or latest
     required: true
   toolchains:
-    description: Space-separated toolchains the suite needs (node python rust docker protoc psql)
+    description: Space-separated toolchains the suite needs (node python rust docker protoc psql ffmpeg)
     default: ''
   timeout:
     description: Minutes the run step may take
@@ -46,7 +46,7 @@ runs:
       run: ./gradlew :cli:installDist
 
     - name: Install system packages
-      if: contains(inputs.toolchains, 'protoc') || contains(inputs.toolchains, 'psql')
+      if: contains(inputs.toolchains, 'protoc') || contains(inputs.toolchains, 'psql') || contains(inputs.toolchains, 'ffmpeg')
       shell: bash
       env:
         TOOLCHAINS: ${{ inputs.toolchains }}
@@ -54,6 +54,7 @@ runs:
         pkgs=()
         [[ " $TOOLCHAINS " == *" protoc "* ]] && pkgs+=(protobuf-compiler)
         [[ " $TOOLCHAINS " == *" psql "* ]] && pkgs+=(postgresql-client)
+        [[ " $TOOLCHAINS " == *" ffmpeg "* ]] && pkgs+=(ffmpeg)
         sudo apt-get update -q
         sudo apt-get install -y -q "${pkgs[@]}"
 

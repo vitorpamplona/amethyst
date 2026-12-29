@@ -458,7 +458,8 @@ test_49_renames_cross() {
   printf '%s' "$list" | jq -e '[.. | strings] | (index("Phone (renamed)") != null and index("amy laptop") != null)' >/dev/null 2>&1 \
     || { record_result "$id" fail "W's list does not show both new labels"; return; }
   local mine; mine=$(amy_d marmot devices list 2>/dev/null | jq -c '.devices[] | select(.is_this_device) | [.label, .client, .platform]')
-  [[ "$mine" == *'"amy laptop","amy"'* ]] || { record_result "$id" fail "D's own entry is $mine"; return; }
+  # amy runs the app's account code: the client is Amethyst, the platform amy.
+  [[ "$mine" == '["amy laptop","Amethyst","amy"]' ]] || { record_result "$id" fail "D's own entry is $mine"; return; }
   record_result "$id" pass "W lists both labels; D is $mine"
 }
 

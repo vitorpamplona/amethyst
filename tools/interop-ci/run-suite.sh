@@ -28,6 +28,7 @@
 # Each suite is tools/interop-ci/suites/<suite>.sh, sourced here. It defines
 #   suite_resolve <channel>   sets REF (a commit, or "-" when there is no counterpart
 #                             to fetch) and VERSION (a label for the report)
+#                             and may set CACHE_VARIANT (what else the build depends on)
 #   suite_prepare             fetches/builds at $REF
 #   suite_run                 runs the harness (already inside the isolation) and
 #                             returns its status: 0 when it ran to the end, non-zero
@@ -105,7 +106,7 @@ case "$CMD" in
     {
       echo "ref=$REF"
       echo "version=$VERSION"
-      echo "cache_key=interop-$SUITE-$CHANNEL-$REF"
+      echo "cache_key=interop-$SUITE-$CHANNEL-$REF${CACHE_VARIANT:+-$CACHE_VARIANT}"
     } | tee "$ENV_FILE"
     ;;
 

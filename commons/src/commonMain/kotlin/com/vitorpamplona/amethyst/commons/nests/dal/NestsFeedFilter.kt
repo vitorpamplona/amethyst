@@ -177,7 +177,7 @@ class NestsFeedFilter(
             live.sortWith(
                 compareByDescending<Note> { followsParticipating[it] ?: 0 }
                     .thenByDescending { totalParticipating[it] ?: 0 }
-                    .thenByDescending { it.createdAt() ?: 0 }
+                    .thenByDescending { it.createdAt() ?: 0L }
                     .thenBy { it.idHex },
             )
 
@@ -192,7 +192,7 @@ class NestsFeedFilter(
             // 30312 createdAt advances when the host republishes with
             // status=ended, so it's our closest "ended at" signal).
             ended.sortWith(
-                compareByDescending<Note> { it.createdAt() ?: 0 }
+                compareByDescending<Note> { it.createdAt() ?: 0L }
                     .thenBy { it.idHex },
             )
 
