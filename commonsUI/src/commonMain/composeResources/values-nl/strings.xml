@@ -16,7 +16,7 @@
     <!-- Loading & Empty States -->
     <string name="action_refresh">Vernieuwen</string>
     <string name="action_try_again">Opnieuw proberen</string>
-    <string name="feed_empty">Feed is empty</string>
+    <string name="feed_empty">Feed is leeg</string>
     <string name="error_loading_feed">Error loading feed: %1$s</string>
     <!-- Placeholder Screens -->
     <string name="screen_search_title">Zoeken</string>
@@ -71,7 +71,7 @@
     <!-- Static sites (NIP-5A) & napplets (NIP-5D) feed card -->
     <string name="napplet_card_kind">nApplet</string>
     <string name="nsite_website_kind">nSite</string>
-    <string name="napplet_card_permissions">Waar het toegang toe heeft</string>
+    <string name="napplet_card_permissions">Machtigingen:</string>
     <string name="nsite_root_site">Root Site</string>
     <string name="nsite_source">Bron:</string>
     <string name="nsite_servers">Servers:</string>
@@ -325,9 +325,9 @@
     <string name="your_profile_image">Jouw profielfoto</string>
     <string name="scan_qr">Scan QR-code</string>
     <string name="show_anyway">Toch tonen</string>
-    <string name="post_was_hidden">Deze post is verborgen omdat het verborgen gebruikers of woorden bevat</string>
-    <string name="post_was_flagged_as_inappropriate_by">Post gemarkeerd als ongepast door</string>
-    <string name="post_not_found">Post niet gevonden</string>
+    <string name="post_was_hidden">Deze post is verborgen omdat hij verborgen gebruikers of woorden bevat</string>
+    <string name="post_was_flagged_as_inappropriate_by">Post gedempt of gerapporteerd door</string>
+    <string name="post_not_found">Event wordt geladen of is niet te vinden in je relaylijst</string>
     <string name="post_not_found_short">👀</string>
     <string name="channel_image">Kanaalafbeelding</string>
     <string name="referenced_event_not_found">Verwezen event niet gevonden</string>
@@ -742,7 +742,7 @@
     <string name="schedule_post_preset_tomorrow_morning">Morgen 9:00</string>
     <string name="schedule_post_preset_next_monday_morning">Volgende maandag 9:00</string>
     <string name="schedule_post_always_on_prompt_title">Altijd-aan meldingen inschakelen?</string>
-    <string name="schedule_post_always_on_prompt_message">Geplande posts worden alleen betrouwbaar gepubliceerd als altijd-aan meldingen zijn ingeschakeld. Anders worden ze mogelijk pas uitgevoerd als je de app opnieuw opent.</string>
+    <string name="schedule_post_always_on_prompt_message">Geplande posts worden alleen betrouwbaar gepubliceerd als altijd-aan-meldingen zijn ingeschakeld. Anders worden ze mogelijk pas verstuurd als je de app opnieuw opent.</string>
     <string name="schedule_post_always_on_prompt_open_settings">Instellingen openen</string>
     <string name="schedule_post_always_on_prompt_continue">Toch doorgaan</string>
     <string name="scheduled_posts_empty_title">Geen geplande posts</string>
@@ -839,8 +839,8 @@
     <string name="workout_hours">Uren</string>
     <string name="workout_minutes">Minuten</string>
     <string name="workout_seconds">Seconden</string>
-    <string name="workout_suggestion_connect_title">Deel je workouts</string>
-    <string name="workout_suggestion_connect_message">Laat Amethyst voltooide workouts lezen uit Health Connect (Samsung Health, Google Fit, Fitbit, Garmin…) en voorstellen om ze als post te delen.</string>
+    <string name="workout_suggestion_connect_title">Gebruik de workouts die je al hebt vastgelegd</string>
+    <string name="workout_suggestion_connect_message">Koppel Health Connect (Samsung Health, Google Fit, Fitbit, Garmin…) om Mijn fitness op te bouwen, je eigen trainingsoverzicht, en om deze workout in te vullen met een die je horloge al heeft vastgelegd, in plaats van elk getal zelf te typen.</string>
     <string name="workout_suggestion_connect_button">Verbinden</string>
     <string name="workout_suggestion_distance_km">%1$s km</string>
     <string name="workout_from_health_connect">Van Health Connect</string>
@@ -1071,7 +1071,7 @@
     <string name="napplet_connected_app_forget">Deze app vergeten</string>
     <string name="napplet_connected_app_op_overrides">Uitzonderingen voor ondertekenbewerkingen</string>
     <string name="napplet_connected_app_empty">Er zijn nog geen apps verbonden.\n\nWanneer een web-app verbinding maakt met je Nostr-sleutel, verschijnt deze hier.</string>
-    <string name="relay_auth_global_policy">Globaal beleid</string>
+    <string name="relay_auth_global_policy">Als een relay vraagt wie je bent</string>
     <string name="relay_auth_auto_login_when">Aanmelden zonder te vragen wanneer\u2026</string>
     <string name="relay_auth_why_send_dm">Deze relay accepteert je bericht voor %1$s niet tenzij je je aanmeldt.</string>
     <string name="relay_auth_why_notify_inbox">%1$s hoort niets over je antwoord tenzij je je aanmeldt.</string>
@@ -1356,7 +1356,7 @@
     <string name="remove_from_private_bookmarks">Verwijderen uit privé-bladwijzers</string>
     <string name="add_hashtag_label">Hashtag toevoegen</string>
     <string name="add_hashtag_label_title">Hashtag toevoegen</string>
-    <string name="add_hashtag_label_explainer">Openbaar labelen met een hashtag (NIP-32 label). Mensen die je volgen zien het in de feed van die hashtag.</string>
+    <string name="add_hashtag_label_explainer">Label deze post openbaar met een hashtag (NIP-32-label). Mensen die je volgen, zien hem in de feed van die hashtag.</string>
     <string name="add_hashtag_label_field">Hashtag</string>
     <string name="add_hashtag_label_confirm">Toevoegen</string>
     <string name="hashtag_label_added_by">toegevoegd door</string>
@@ -1680,7 +1680,7 @@
     <string name="content_size">Inhoudsgrootte</string>
     <string name="connectivity">Connectiviteit</string>
     <string name="access_control">Toegangsbeheer</string>
-    <string name="minimum_pow">Minimum PoW</string>
+    <string name="minimum_pow">Min. PoW-moeilijkheid</string>
     <string name="auth_required">Authenticatie vereist</string>
     <string name="payment_required">Betaling vereist</string>
     <string name="max_message_length">Maximum berichtlengte</string>
@@ -1738,7 +1738,7 @@
     <string name="nip05_checking">Nostr-adres controleren…</string>
     <string name="default_relays">Standaard</string>
     <string name="default_relays_longer">Standaardinstellingen herstellen</string>
-    <string name="geohash_explainer">Voegt een geohash van je locatie toe. Mensen weten dan dat je binnen circa 5 km bent.</string>
+    <string name="geohash_explainer">Voegt een geohash van je locatie toe aan de post. Iedereen weet dan dat je binnen 5 km van je huidige locatie bent.</string>
     <string name="geohash_teleport_title">Teleport</string>
     <string name="geohash_teleport_action">✈  Hierheen teleporteren</string>
     <string name="hashtag_exclusive">Post alleen voor hashtag</string>
@@ -1951,8 +1951,8 @@
     <string name="notification_channel_status_silent">Stil</string>
     <string name="notification_channel_status_off">Uit</string>
     <string name="select_push_server">Selecteer een UnifiedPush-app</string>
-    <string name="push_server_title">Pushmeldingen</string>
-    <string name="push_server_explainer">Van geïnstalleerde UnifiedPush-apps</string>
+    <string name="push_server_title">Pushprovider</string>
+    <string name="push_server_explainer">Kies een UnifiedPush-app die meldingen bezorgt als Amethyst gesloten is.</string>
     <string name="push_server_none">Geen</string>
     <string name="push_server_none_explainer">Pushmeldingen uitschakelen</string>
     <string name="push_server_uses_app_explainer">Gebruikt app %1$s</string>
@@ -2680,12 +2680,12 @@
     <string name="delete_all">Alles verwijderen</string>
     <string name="delete_all_drafts_confirmation">Weet je zeker dat je alle concepten wilt verwijderen?</string>
     <string name="torrent_file">Torrent-bestand</string>
-    <string name="select_list_to_filter">Selecteer een lijst om de feed te filteren</string>
+    <string name="select_list_to_filter">Selecteer een optie om de feed te filteren</string>
     <string name="add_dvm_to_favorites">Feed-algoritme toevoegen aan favorieten</string>
     <string name="remove_dvm_from_favorites">Verwijderen uit favorieten</string>
     <string name="add_follow_set_to_favorites">Volglijst toevoegen aan favoriete feeds</string>
     <string name="remove_follow_set_from_favorites">Volglijst verwijderen uit favoriete feeds</string>
-    <string name="favorite_dvms_explainer">Feed-algoritmes die je hier hebt gesterd, verschijnen als filterchips op de startfeed. Open Ontdekken om meer toe te voegen.</string>
+    <string name="favorite_dvms_explainer">Feedalgoritmes die je een ster geeft, verschijnen hier en als filterchips op de startfeed.</string>
     <string name="favorite_dvms_empty_headline">Pin je favoriete algoritmes</string>
     <string name="favorite_dvms_empty_step1">Tik op “%1$s” hieronder om algoritmes te bekijken.</string>
     <string name="favorite_dvms_empty_step2">Tik op het %1$s naast een feed om hem hier te bewaren.</string>
@@ -2747,7 +2747,7 @@
     <string name="resource_usage_cell_of_total">%1$s · %2$s totaal</string>
     <string name="resource_usage_tor_explanation">Routeert het verkeer van de app via het Tor-netwerk voor privacy. Terwijl het draait, verbruikt het extra batterij aan encryptie en keep-alive-verkeer, en elke start betaalt een bootstrap. Als je dreigingsmodel het toelaat, kan Tor-gebruik worden aangepast of uitgezet.</string>
     <string name="resource_usage_empty">Nog geen gebruik geregistreerd.</string>
-    <string name="resource_usage_send_explanation">Als Amethyst batterij of data lijkt te verbruiken, kun je dit rapport in een versleutelde DM naar de ontwikkelaars sturen. Het bevat alleen de cijfers op dit scherm en de technische tellers erachter — geen posts, contacten of browsegegevens. Er wordt niets verstuurd totdat je op Versturen tikt in het berichtenscherm.</string>
+    <string name="resource_usage_send_explanation">Als Amethyst te veel batterij of data lijkt te verbruiken, kun je dit rapport in een versleutelde DM naar de ontwikkelaars sturen, of het kopiëren en zelf delen. Het bevat alleen de cijfers op dit scherm en de technische tellers erachter — geen posts, contacten, relaynamen of browsegegevens. Het rapport verlaat dit scherm alleen als je het verstuurt, kopieert of deelt.</string>
     <string name="resource_usage_send_button">Rapport via DM versturen</string>
     <string name="resource_usage_copy_button">Kopiëren</string>
     <string name="resource_usage_alert_title">Hoog resourcegebruik gedetecteerd</string>
@@ -3155,7 +3155,7 @@
     <string name="pow_option_default_off">Standaard (uit)</string>
     <string name="pow_option_off">Uit voor deze post</string>
     <string name="pow_cancel_dialog_title">Minen stoppen?</string>
-    <string name="pow_cancel_dialog_message">Deze post is nog bezig met het minen van zijn proof of work. Je kunt hem nu zonder proof of work versturen, of hem verwerpen.</string>
+    <string name="pow_cancel_dialog_message">De proof of work voor deze post wordt nog gemijnd. Je kunt hem nu zonder proof of work versturen, of hem verwerpen.</string>
     <string name="pow_cancel_dialog_send_without_pow">Versturen zonder PoW</string>
     <string name="pow_cancel_dialog_discard">Post verwerpen</string>
     <string name="pow_difficulty_estimate">≈ %1$s per post op dit apparaat</string>
@@ -3496,7 +3496,7 @@
     <string name="app_notification_chess_channel_name">Schaken</string>
     <string name="app_notification_chess_summary">Schaakupdates</string>
     <string name="app_notification_chess_your_turn">%1$s heeft een zet gedaan – jouw beurt</string>
-    <string name="app_notification_code_channel_description">Brengt je op de hoogte over issues, patches en pull requests</string>
+    <string name="app_notification_code_channel_description">Brengt je op de hoogte van issues, patches, pull requests, opmerkingen, merges en sluitingen</string>
     <string name="app_notification_code_channel_message_issue">%1$s heeft een issue geopend</string>
     <string name="app_notification_code_channel_message_patch">%1$s heeft een patch gestuurd</string>
     <string name="app_notification_code_channel_message_pr">%1$s heeft een pull request geopend</string>
@@ -3604,7 +3604,7 @@
         <item quantity="other">%1$s, %2$s en %3$d anderen</item>
     </plurals>
     <string name="audio_visualizer_settings">Audio-visualisatie</string>
-    <string name="auto_create_drafts_setting_description">Slaat automatisch een concept op wanneer je typt of de opsteller verlaat met niet-verstuurde tekst en stuurt dit naar je privé outbox-relays.</string>
+    <string name="auto_create_drafts_setting_description">Slaat automatisch een concept op wanneer je typt of de opsteller verlaat met niet-verstuurde tekst, en stuurt het naar je privé-outboxrelays.</string>
     <string name="auto_create_drafts_setting_title">Automatisch concepten aanmaken</string>
     <string name="automatically_hide_nav_bars">Volledig scrollen</string>
     <string name="automatically_hide_nav_bars_description">Navigatiebalken verbergen tijdens scrollen</string>
@@ -3830,7 +3830,7 @@
     <string name="chat_type_marmot_title">Versleutelde groepen</string>
     <string name="chat_type_nip04_desc">Oudere, minder private versleutelde directe berichten (NIP-04).</string>
     <string name="chat_type_nip04_title">Verouderde DM's</string>
-    <string name="chat_type_nip17_desc">Eind-tot-eind versleutelde, gift-wrapped directe berichten (NIP-17).</string>
+    <string name="chat_type_nip17_desc">Eind-tot-eind versleutelde, gift-wrapped directe berichten (NIP-17). Spraak- en video-oproepen gebruiken hetzelfde kanaal en gaan dus tegelijk uit.</string>
     <string name="chat_type_nip17_title">Privéberichten</string>
     <string name="chat_type_nip28_desc">Openbare chatruimtes die iedereen kan lezen en waaraan iedereen kan deelnemen (NIP-28).</string>
     <string name="chat_type_nip28_title">Openbare kanalen</string>
@@ -3937,7 +3937,7 @@
     <string name="concord_invite_revoked_ok">Uitnodigingslink ingetrokken.</string>
     <string name="concord_invite_title">Uitnodigingslink</string>
     <string name="concord_leave_community">Community verlaten</string>
-    <string name="concord_leave_message">%1$s verlaten? Het wordt verwijderd uit de lijst van dit account en stopt met synchroniseren op je apparaten. De community wordt niet op de hoogte gebracht en je wordt niet uit de ledenlijst verwijderd. Berichten die je niet meer kunt ontsleutelen zijn mogelijk onherstelbaar, en je kunt alleen terugkeren met een nieuwe uitnodiging.</string>
+    <string name="concord_leave_message">%1$s verlaten? De community wordt verwijderd uit de lijst van dit account en stopt met synchroniseren op je apparaten, en leden zien dat je bent vertrokken. Berichten die je niet meer kunt ontsleutelen zijn mogelijk onherstelbaar, en je kunt alleen terugkeren met een nieuwe uitnodiging.</string>
     <string name="concord_leave_owner_warning">Je hebt deze community aangemaakt. Verlaten verwijdert hem niet en draagt hem niet over aan iemand anders, maar het verwijdert de eigenaarssleutel die in je lijst is opgeslagen — je zou hem daarna niet meer kunnen beheren.</string>
     <string name="concord_leave_title">Community verlaten?</string>
     <string name="concord_make_admin">Admin maken</string>
@@ -4276,7 +4276,7 @@
     <string name="http_status_508">Loop gedetecteerd</string>
     <string name="http_status_511">Netwerk-authenticatie vereist</string>
     <string name="illegal_behavior">Illegaal gedrag</string>
-    <string name="image_saved_to_the_gallery">Afbeelding opgeslagen in de galerij</string>
+    <string name="image_saved_to_the_gallery">Afbeelding opgeslagen in de fotogalerij van je telefoon</string>
     <string name="impersonation">Impersonatie</string>
     <string name="inbox_relays_title">Inbox-relays</string>
     <string name="incorrect_invoice_amount_sats_from_it_should_have_been">Onjuist invoice-bedrag (%1$s sats) van %2$s. Het had %3$s moeten zijn.</string>
@@ -4606,7 +4606,7 @@
     <string name="marmot_failed_to_remove_member">Verwijderen van lid mislukt: %1$s</string>
     <string name="marmot_failed_to_revoke_admin">Intrekken van beheerder mislukt: %1$s</string>
     <string name="marmot_failed_to_update">Bijwerken mislukt: %1$s</string>
-    <string name="marmot_group">MLS-groep</string>
+    <string name="marmot_group">Marmot-groep</string>
     <string name="marmot_group_composer_disbanding">Deze groep wordt beëindigd. Je kunt hem nog wel lezen.</string>
     <string name="marmot_group_composer_leaving">Je verlaat deze groep.</string>
     <string name="marmot_group_composer_removed">Je bent geen lid meer van deze groep.</string>
@@ -5286,7 +5286,7 @@
     <string name="private_note_locked">Antwoorden op een privénote blijven altijd privé</string>
     <string name="private_note_visible_to">Zichtbaar voor</string>
     <string name="private_outbox_section">Privé-relays</string>
-    <string name="private_outbox_section_explainer">Relays voor privé-gegevens zoals concepten en app-instellingen. Idealiter lokaal of met authenticatie.</string>
+    <string name="private_outbox_section_explainer">Voeg 1 tot 3 relays toe voor events die niemand anders kan zien, zoals je concepten en app-instellingen. Bij voorkeur zijn deze relays lokaal, of moet je je aanmelden om iemands inhoud te downloaden.</string>
     <string name="private_rumor_info_description">Deze note is privé bezorgd en is niet ondertekend. Alleen de getagde deelnemers kunnen hem zien, en niemand kan aan buitenstaanders bewijzen wie hem heeft geschreven.</string>
     <string name="private_rumor_info_title">Privé-note</string>
     <string name="profanity_hateful_speech">Godslastering / haatspraak</string>
@@ -5303,16 +5303,16 @@
     <string name="proxy_section">Proxy-relays</string>
     <string name="proxy_section_explainer">Aggregator-relays zoals filter.nostr.wine. Dit vervangt het outbox-model en zorgt dat Amethyst alleen met relays uit je lijsten verbindt.</string>
     <string name="public_chat">Openbare chat</string>
-    <string name="public_chat_explainer">Openbare chats zijn zichtbaar voor iedereen op Nostr. Iedereen kan deelnemen. Moderatie gebeurt door berichten te verwijderen op de relays.</string>
+    <string name="public_chat_explainer">Openbare chats zijn zichtbaar voor iedereen op Nostr en iedereen kan eraan deelnemen. Ze zijn ideaal voor open communities rond een bepaald onderwerp. Modereren kan door berichten te verwijderen op de relays van de chat.</string>
     <string name="public_chat_relays_explainer">Voeg 1–3 relays toe die deze groep hosten. Nostr-clients gebruiken deze om berichten te downloaden en te versturen.</string>
     <string name="public_chat_relays_title">Relays</string>
     <string name="public_chats">Openbare chats</string>
     <string name="public_home_section">Openbare thuis-relays</string>
-    <string name="public_home_section_explainer">Deze relays slaan al je posts op. Amethyst stuurt je posts hiernaartoe en anderen gebruiken ze om je te vinden. Voeg 1 tot 3 relays toe.</string>
+    <string name="public_home_section_explainer">Dit type relay bewaart al je inhoud. Amethyst stuurt je posts hiernaartoe en anderen gebruiken deze relays om je inhoud te vinden. Voeg 1 tot 3 relays toe. Dat kunnen persoonlijke, betaalde of openbare relays zijn.</string>
     <string name="public_home_section_explainer_profile">Gebruiker plaatst hier zijn posts</string>
     <string name="public_message">Openbaar bericht</string>
     <string name="public_notif_section">Openbare inbox-relays</string>
-    <string name="public_notif_section_explainer">Deze relays ontvangen antwoorden, opmerkingen, likes en zaps op je posts. Voeg 1 tot 3 relays toe.</string>
+    <string name="public_notif_section_explainer">Dit type relay ontvangt alle antwoorden, opmerkingen, likes en zaps op je posts. Het kunnen betaalde of gratis relays zijn. Limieten van de relaybeheerder kunnen je meldingen beperken, ten goede en ten kwade. Word je bijvoorbeeld bestookt met spam in opmerkingen, dan kunnen betaalde relays die eruit filteren. Voeg 1 tot 3 relays toe.</string>
     <string name="public_notif_section_explainer_profile">Gebruiker ontvangt meldingen via deze relays</string>
     <string name="quick_action_copy_note_id">Note-ID</string>
     <string name="quick_action_delete">Verwijderen</string>
@@ -5344,12 +5344,12 @@
         <item quantity="one">%1$s en %2$d andere</item>
         <item quantity="other">%1$s en %2$d anderen</item>
     </plurals>
-    <string name="relay_auth_policy_always">Altijd authenticeren</string>
-    <string name="relay_auth_policy_always_desc">Auth-challenges ondertekenen voor elke relay die erom vraagt</string>
-    <string name="relay_auth_policy_custom">Aangepast</string>
-    <string name="relay_auth_policy_custom_desc">Kies precies bij welke relays je je aanmeldt. Je wordt gevraagd over alles wat je hieronder niet hebt toegestaan.</string>
-    <string name="relay_auth_policy_never">Nooit authenticeren</string>
-    <string name="relay_auth_policy_never_desc">Auth-challenges van alle relays negeren</string>
+    <string name="relay_auth_policy_always">Altijd aanmelden</string>
+    <string name="relay_auth_policy_always_desc">Bij elke relay die erom vraagt.</string>
+    <string name="relay_auth_policy_custom">Per relay beslissen</string>
+    <string name="relay_auth_policy_custom_desc">Sta de onderstaande gevallen toe en vraag het me bij de rest.</string>
+    <string name="relay_auth_policy_never">Nooit aanmelden</string>
+    <string name="relay_auth_policy_never_desc">Sommige relays zullen je dan weigeren.</string>
     <string name="relay_auth_purpose_my_inbox">je inbox</string>
     <string name="relay_auth_purpose_my_own_relay">je eigen relay</string>
     <string name="relay_auth_purpose_notify_inbox">je antwoorden</string>
@@ -5359,8 +5359,8 @@
     <string name="relay_auth_purpose_read_venue">een ruimte die je leest</string>
     <string name="relay_auth_purpose_send_dm">je berichten</string>
     <string name="relay_auth_purpose_thread">een gesprek</string>
-    <string name="relay_auth_search_keywords">auth authenticatie relay ondertekenen verifiëren nip-42 identiteit</string>
-    <string name="relay_auth_settings_title">Relay-authenticatie</string>
+    <string name="relay_auth_search_keywords">auth authenticatie login inloggen aanmelden relay ondertekenen verifiëren nip-42 identiteit</string>
+    <string name="relay_auth_settings_title">Aanmelden bij relays</string>
     <string name="relay_chat">Relay-chat</string>
     <string name="relay_chat_explainer">Relay-chats zijn groepen die beheerd worden door een relay. Ze zijn zichtbaar voor iedereen op Nostr en iedereen kan deelnemen. Geschikt voor open communities rond een onderwerp. Sommige groepen zijn tijdelijk, waardoor berichten na verloop van tijd verdwijnen.</string>
     <string name="relay_explain_account_data">Je eigen profiel, instellingen en concepten, op je eigen relays.</string>
@@ -5603,7 +5603,7 @@
     <string name="search_relays_not_found_examples">Goede opties zijn:\n%1$s</string>
     <string name="search_relays_title">Zoek-relays</string>
     <string name="search_section">Zoek-relays</string>
-    <string name="search_section_explainer">Relays die gebruikt worden voor zoeken en taggen. Moeten NIP-50 ondersteunen.</string>
+    <string name="search_section_explainer">Relays om inhoud en gebruikers mee te zoeken. Zonder relays in deze lijst werken taggen en zoeken niet. Zorg dat ze NIP-50 ondersteunen.</string>
     <string name="searchable_events">doorzoekbare events</string>
     <string name="secret_key_copied_to_clipboard">Privésleutel (nsec) gekopieerd naar klembord</string>
     <string name="security_blocked_users_empty">Je hebt nog geen gebruikers geblokkeerd.</string>
@@ -6555,7 +6555,7 @@
         <item quantity="other">Bereikt alle %1$d van je mensen</item>
     </plurals>
     <string name="cordn_create_coverage_partial">Bereikt %1$d van %2$d — de rest valt erbuiten</string>
-    <string name="cordn_create_coverage_unknown">Niet gecontroleerd — kiezen zal het vragen</string>
+    <string name="cordn_create_coverage_unknown">Niet gecontroleerd — wordt gevraagd als je deze kiest</string>
     <string name="cordn_create_description">Omschrijving (optioneel)</string>
     <string name="cordn_create_egalitarian">Iedereen kan toevoegen en verwijderen</string>
     <string name="cordn_create_egalitarian_note">Iedereen in de groep kan uitnodigen, leden verwijderen en de gegevens wijzigen. Elk lid kan later admins aanwijzen, waarmee dit eindigt.</string>
@@ -8521,7 +8521,7 @@
     <string name="agent_console_tab_costs">Kosten</string>
     <string name="agent_console_tab_personas">Persona's</string>
     <string name="agent_console_tab_observer">Observer</string>
-    <string name="agent_console_title">Agent console</string>
+    <string name="agent_console_title">Agentconsole</string>
     <string name="agent_console_empty_metrics">Nog geen metrics per agentbeurt. Metrics verschijnen zodra je agents kind:44200-events naar je publiceren.</string>
     <string name="agent_console_row_agents">Agents</string>
     <string name="agent_console_row_sessions">Sessies</string>

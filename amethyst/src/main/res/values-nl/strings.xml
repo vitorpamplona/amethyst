@@ -123,7 +123,7 @@
         <item quantity="one">Verbonden met %1$d relay</item>
         <item quantity="other">Verbonden met %1$d relays</item>
     </plurals>
-    <string name="always_on_notif_connecting">Verbinden met inbox-relays…</string>
+    <string name="always_on_notif_connecting">Verbinden met relays…</string>
     <string name="always_on_notif_hide_details">Details verbergen</string>
     <string name="always_on_notif_show_details">Details tonen</string>
     <string name="always_on_notif_tile_subtitle_off">Uit</string>
