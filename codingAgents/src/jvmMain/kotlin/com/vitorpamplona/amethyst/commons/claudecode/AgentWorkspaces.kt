@@ -116,9 +116,15 @@ data class AgentWorkspace(
         get() =
             buildString {
                 appendLine("This folder is a workstream with one clone per repository; it is not a git repository itself. Run git inside the clones:")
-                repos.forEach { appendLine("- ${it.name}/: ${it.url}, on branch ${it.branch} (from ${it.baseBranch})") }
+                repos.forEach { repo ->
+                    append("- ${repo.name}/: ${repo.url}, on branch ${repo.branch} (from ${repo.baseBranch})")
+                    pullRequests[repo.name]?.takeIf { it.isOpen }?.let { append(", its pull request open: ${it.url}") }
+                    appendLine()
+                }
                 appendLine(
-                    "Commit your work on those branches. You may push them and open a pull request when the user asks. " +
+                    "Commit your work on those branches. Open a pull request only when the user asks; but a branch whose pull request " +
+                        "is already open gets your work pushed without waiting to be asked: once, when the whole task is done and every " +
+                        "build, test, subagent and background command you started has finished, not after each step. " +
                         "Tags, deleting branches and anything on the default branch are the user's, and so is merging: never by command, only with the app's tools, which ask them.",
                 )
                 append(VERIFY)
