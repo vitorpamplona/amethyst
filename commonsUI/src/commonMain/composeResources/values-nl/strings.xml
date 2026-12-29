@@ -5202,7 +5202,7 @@
     <string name="poll_unable_to_vote">Kan niet stemmen</string>
     <string name="polls">Polls</string>
     <string name="post">Plaatsen</string>
-    <string name="post_noun">Bericht</string>
+    <string name="post_noun">Post</string>
     <plurals name="post_was_hidden_due_to_too_many_hashtags">
         <item quantity="one">Dit bericht bevat meer dan %1$d hashtag</item>
         <item quantity="other">Dit bericht bevat meer dan %1$d hashtags</item>
@@ -8917,7 +8917,7 @@
         <item quantity="one">Verwijdert je enige relay</item>
         <item quantity="other">Verwijdert al je %1$d relays</item>
     </plurals>
-    <string name="poll_zap_votes_on">Elke stem is een zap, gewogen naar de verzonden sats</string>
+    <string name="poll_zap_votes_on">Elke stem is een zap, gewogen naar de verstuurde sats</string>
     <string name="poll_zap_votes_off">Gratis stemmen, één per persoon</string>
     <string name="poll_pick_one">Elke stemmer kiest één antwoord</string>
     <string name="poll_pick_many">Elke stemmer kan er meerdere kiezen</string>
@@ -8930,14 +8930,14 @@
     <string name="file_too_large_to_encrypt">Dit bestand is te groot om op dit apparaat te versleutelen</string>
     <string name="action_failed_title">Actie mislukt</string>
     <string name="action_failed_description">Amethyst ontving gegevens die het niet kon lezen (een misvormd event, lijst of antwoord van een relay of een andere app), dus het kon deze actie niet afronden.</string>
-    <string name="post_not_sent_title">Post niet verzonden</string>
+    <string name="post_not_sent_title">Post niet verstuurd</string>
     <string name="post_not_sent_signer_timed_out">Je signer antwoordde niet op tijd. Controleer of je signer of bunker online is en probeer het opnieuw.</string>
     <string name="post_not_sent_signer_refused">Je signer weigerde het te ondertekenen.</string>
     <string name="post_not_sent_signer_failed">Je signer kon het niet ondertekenen. Probeer het zo opnieuw.</string>
     <string name="tor_use_applets_and_websites">Applets en websites</string>
     <string name="tor_use_applets_and_websites_explainer">Forceer Tor bij downloaden van applets en openen van nSites en websites die je nog niet hebt ingesteld</string>
     <string name="note_layout">Postindeling</string>
-    <string name="note_layout_description">Posts inspringen voorbij de profielfoto van de auteur, de foto erboven zetten zodat posts de volle breedte gebruiken, of ook afbeeldingen en video's tot aan de schermranden laten lopen</string>
+    <string name="note_layout_description">Laat posts inspringen naast de profielfoto, zet de foto erboven zodat posts de volle breedte gebruiken, of laat ook afbeeldingen en video's tot de schermranden doorlopen</string>
     <string name="note_layout_author_column">Ingesprongen</string>
     <string name="note_layout_full_width">Volle breedte</string>
     <string name="note_layout_edge_to_edge">Randloos</string>
@@ -10215,12 +10215,12 @@
     </plurals>
     <string name="event_sync_events_sent">Berichten herverdeeld · Nieuw: %1$s · Verzonden: %2$s · Ontvangen: %3$s</string>
     <plurals name="poll_results_loaded">
-        <item quantity="one">%1$d van %2$d reactie geladen.</item>
-        <item quantity="other">%1$d van %2$d reacties geladen.</item>
+        <item quantity="one">%1$d van %2$d antwoord geladen.</item>
+        <item quantity="other">%1$d van %2$d antwoorden geladen.</item>
     </plurals>
     <plurals name="poll_results_loaded_approx">
-        <item quantity="one">%1$d van ongeveer %2$d reactie geladen.</item>
-        <item quantity="other">%1$d van ongeveer %2$d reacties geladen.</item>
+        <item quantity="one">%1$d van ongeveer %2$d antwoord geladen.</item>
+        <item quantity="other">%1$d van ongeveer %2$d antwoorden geladen.</item>
     </plurals>
     <plurals name="poll_results_from_relays">
         <item quantity="one">Van %1$d relay.</item>
@@ -11369,7 +11369,7 @@
     <string name="assistant_card_repository_signed_as">Ondertekend als %1$s</string>
     <string name="delete_stranger_chats">Chats van buiten je netwerk verwijderen</string>
     <string name="delete_stranger_chats_title">Deze chats verwijderen?</string>
-    <string name="delete_stranger_chats_text">Vraagt je DM-relays de berichten te verwijderen die mensen buiten je vertrouwensnetwerk je stuurden. Oudere NIP-04-berichten en berichten die niet ontsleuteld konden worden blijven.</string>
+    <string name="delete_stranger_chats_text">Vraagt je DM-relays de berichten te verwijderen die mensen buiten je Web of Trust je stuurden. Oudere NIP-04-berichten en berichten die nooit zijn ontsleuteld, blijven staan.</string>
     <string name="delete_conversation">Gesprek verwijderen</string>
     <string name="delete_conversation_title">Dit gesprek verwijderen?</string>
     <string name="delete_conversation_text">Vraagt je DM-relays de berichten te verwijderen die je in dit gesprek ontving. Dit kan niet ongedaan worden gemaakt.</string>
@@ -11595,11 +11595,11 @@
     </plurals>
     <string name="settings_section_threads">Discussies</string>
     <string name="thread_colors_enabled">Gekleurde discussielijnen</string>
-    <string name="thread_colors_enabled_description">Onderscheidende kleuren gebruiken voor geneste reactielijnen</string>
+    <string name="thread_colors_enabled_description">Verschillende kleuren gebruiken voor de lijnen bij geneste antwoorden</string>
     <string name="thread_line_gap">Afstand tussen discussielijnen</string>
-    <string name="thread_line_gap_description">Ruimte in dp tussen geneste reactielijnen</string>
+    <string name="thread_line_gap_description">Ruimte in dp tussen de lijnen bij geneste antwoorden</string>
     <string name="thread_level_colors">Kleuren per discussieniveau</string>
-    <string name="thread_level_colors_description">Tik op een cirkel om de kleur te kiezen. Herhaalt na zeven niveaus.</string>
+    <string name="thread_level_colors_description">Tik op een cirkel om de kleur te kiezen. Na zeven niveaus herhalen de kleuren zich.</string>
     <string name="thread_level_color_picker_title">Discussiediepte %1$d</string>
     <string name="thread_level_swatch_description">%2$s (diepte %1$d)</string>
     <string name="thread_color_teal">Blauwgroen</string>
@@ -13095,7 +13095,7 @@
     <string name="concord_channel_set_topic">Onderwerp instellen</string>
     <string name="concord_channel_topic_label">Onderwerp</string>
     <string name="poll_withdraw_vote">Stem intrekken</string>
-    <string name="poll_withdraw_refused">Deze stem kan niet worden ingetrokken: de peiling is gesloten, of je stem is in de toekomst gedateerd.</string>
+    <string name="poll_withdraw_refused">Deze stem kan niet worden ingetrokken: de poll is gesloten, of je stem heeft een datum in de toekomst.</string>
     <string name="marmot_system_description_changed">%1$s heeft de groepsbeschrijving gewijzigd</string>
     <string name="marmot_system_description_changed_passive">De groepsbeschrijving is gewijzigd</string>
     <string name="marmot_system_timer_set_passive">Verdwijnende berichten ingesteld op %1$s</string>
