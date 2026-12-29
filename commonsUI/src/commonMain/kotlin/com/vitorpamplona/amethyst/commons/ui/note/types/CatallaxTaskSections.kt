@@ -177,7 +177,7 @@ internal fun CatallaxTaskActionRow(
 
     val buttons = ArrayList<@Composable () -> Unit>()
     if (isPatron) {
-        buttons.add { CatallaxActionButton(Res.string.catallax_action_edit, MaterialSymbols.Edit) { nav.nav(Route.EditCatallaxTask(address)) } }
+        buttons.add { CatallaxActionButton(Res.string.catallax_action_edit, MaterialSymbols.Edit) { guarded(accountViewModel) { nav.nav(Route.EditCatallaxTask(address)) } } }
         if (state.isOpen && state.uncitedFundingReceiptIds.isNotEmpty()) {
             buttons.add {
                 CatallaxActionButton(Res.string.catallax_action_record_funding, MaterialSymbols.Lock) {
@@ -201,7 +201,7 @@ internal fun CatallaxTaskActionRow(
         }
     }
     if ((isArbiter || (isPatron && task.arbiter() == null)) && state.conclusion == null) {
-        buttons.add { CatallaxActionButton(Res.string.catallax_action_conclude, MaterialSymbols.Gavel) { nav.nav(Route.CatallaxConclude(address)) } }
+        buttons.add { CatallaxActionButton(Res.string.catallax_action_conclude, MaterialSymbols.Gavel) { guarded(accountViewModel) { nav.nav(Route.CatallaxConclude(address)) } } }
     }
     if (!isPatron && !isArbiter && state.isOpen && task.worker() == null) {
         buttons.add { CatallaxActionButton(Res.string.catallax_action_bid, MaterialSymbols.Work) { guarded(accountViewModel) { nav.nav(Route.CatallaxBid(address)) } } }
@@ -227,7 +227,7 @@ internal fun CatallaxActionButton(
     }
 }
 
-private fun guarded(
+internal fun guarded(
     accountViewModel: AccountViewModel,
     action: () -> Unit,
 ) {

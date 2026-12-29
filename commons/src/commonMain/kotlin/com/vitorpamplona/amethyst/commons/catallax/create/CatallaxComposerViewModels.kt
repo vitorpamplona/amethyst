@@ -59,6 +59,14 @@ class CatallaxTaskComposerViewModel : ViewModel() {
     val amount = mutableStateOf("")
     val deadline = mutableStateOf<Long?>(null)
     val arbiterService = mutableStateOf<CatallaxArbiterEvent?>(null)
+
+    /**
+     * The arbiter of the task being edited, when the form can't offer it as a service: the task
+     * names its arbiter without a service, or the service is not on this device. Kept until the
+     * user picks another, so saving an edit never drops the arbiter (and its escrow).
+     */
+    val keptArbiter = mutableStateOf<HexKey?>(null)
+    private var keptService: ATag? = null
     val topics = mutableStateOf("")
     val url = mutableStateOf("")
     val isPublishing = mutableStateOf(false)
@@ -79,8 +87,18 @@ class CatallaxTaskComposerViewModel : ViewModel() {
         amount.value = task.amountInSats()?.toString().orEmpty()
         deadline.value = task.deadline()
         arbiterService.value = task.arbiterService()?.let { LocalCache.addressables.get(Address(it.kind, it.pubKeyHex, it.dTag))?.event as? CatallaxArbiterEvent }
+        if (arbiterService.value == null) {
+            keptArbiter.value = task.arbiter()?.pubKey
+            keptService = task.arbiterService()
+        }
         topics.value = task.topics().filter { it != "catallax" }.joinToString(", ")
         url.value = task.url().orEmpty()
+    }
+
+    fun chooseArbiterService(service: CatallaxArbiterEvent?) {
+        arbiterService.value = service
+        keptArbiter.value = null
+        keptService = null
     }
 
     /** The arbiter services this device knows, newest first, for the picker. */
@@ -110,8 +128,8 @@ class CatallaxTaskComposerViewModel : ViewModel() {
                     requirements = requirements.value,
                     amountInSats = parseSats(amount.value) ?: return false,
                     deadline = deadline.value,
-                    arbiter = service?.arbiter()?.pubKey ?: service?.pubKey,
-                    arbiterService = service?.let { ATag(it.kind, it.pubKey, it.dTag(), null) },
+                    arbiter = service?.arbiter()?.pubKey ?: service?.pubKey ?: keptArbiter.value,
+                    arbiterService = service?.let { ATag(it.kind, it.pubKey, it.dTag(), null) } ?: keptService?.takeIf { keptArbiter.value != null },
                     topics = parseTopics(topics.value),
                     url = url.value,
                 )

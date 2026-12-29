@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -46,6 +47,7 @@ import com.vitorpamplona.amethyst.commons.catallax.create.CatallaxBidViewModel
 import com.vitorpamplona.amethyst.commons.catallax.create.CatallaxConcludeViewModel
 import com.vitorpamplona.amethyst.commons.catallax.create.CatallaxTaskComposerViewModel
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.catallax_action_failed
@@ -271,9 +273,19 @@ private fun ArbiterPicker(model: CatallaxTaskComposerViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ComposerChoiceTile(
             title = stringRes(Res.string.catallax_field_no_arbiter),
-            selected = chosen == null,
-            onClick = { model.arbiterService.value = null },
+            selected = chosen == null && model.keptArbiter.value == null,
+            onClick = { model.chooseArbiterService(null) },
+            modifier = Modifier.fillMaxWidth(),
         )
+        model.keptArbiter.value?.let { kept ->
+            ComposerChoiceTile(
+                title = stringRes(Res.string.catallax_task_arbiter),
+                detail = remember(kept) { LocalCache.getOrCreateUser(kept).toBestDisplayName() },
+                selected = true,
+                onClick = {},
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         // The one being edited may not be among the cached services; keep it visible.
         (listOfNotNull(chosen) + services).distinctBy { it.address() }.forEach { service ->
             ComposerChoiceTile(
@@ -282,7 +294,8 @@ private fun ArbiterPicker(model: CatallaxTaskComposerViewModel) {
                 subDetail = if (model.accepts(service)) service.about() else stringRes(Res.string.catallax_arbiter_out_of_range),
                 selected = chosen?.address() == service.address(),
                 enabled = model.accepts(service),
-                onClick = { model.arbiterService.value = service },
+                onClick = { model.chooseArbiterService(service) },
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }

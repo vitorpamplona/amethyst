@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
+import com.vitorpamplona.quartz.catallax.conclusion.CatallaxTaskConclusionEvent
 import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
 
 /**
@@ -76,6 +77,19 @@ class BountiesOpenFeedFilter(
     override fun applyFilter(newItems: Set<Note>): Set<Note> {
         val params = buildFilterParams(account)
         return newItems.filterTo(HashSet()) { acceptable(it, params) }
+    }
+
+    /**
+     * New items only add, but a conclusion (or a task's next version) can close a task already
+     * shown: when one arrives, the list is checked again and closed tasks drop out.
+     */
+    override fun updateListWith(
+        oldList: List<Note>,
+        newItems: Set<Note>,
+    ): List<Note> {
+        val merged = super.updateListWith(oldList, newItems)
+        val mayClose = newItems.any { it.event is CatallaxTaskConclusionEvent || it.event is CatallaxTaskEvent }
+        return if (mayClose) merged.filter { CatallaxTaskState.of(it)?.isOpen == true } else merged
     }
 
     override fun sort(items: Set<Note>): List<Note> = items.sortedWith(compareByDescending<Note> { it.createdAt() }.thenBy { it.idHex })

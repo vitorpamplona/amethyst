@@ -82,6 +82,14 @@ fun BountiesScreen(
     val arbiters = accountViewModel.feedStates.bountiesArbitersFeed
 
     WatchAccountForBountiesScreen(open, arbiters, accountViewModel)
+    // One subscription fills all three tabs, and the cache keeps a note only while a feed holds
+    // it: wake every tab's feed now, or the arbiter services that land before the Arbiters tab
+    // is first shown are dropped and the tab stays empty.
+    LaunchedEffect(open, mine, arbiters) {
+        open.activate()
+        mine.activate()
+        arbiters.activate()
+    }
     BountiesFilterAssemblerSubscription(accountViewModel)
 
     val tabs = BountiesTab.entries

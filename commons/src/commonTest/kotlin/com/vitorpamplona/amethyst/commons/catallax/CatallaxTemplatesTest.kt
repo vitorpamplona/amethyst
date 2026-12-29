@@ -22,11 +22,13 @@ package com.vitorpamplona.amethyst.commons.catallax
 
 import com.vitorpamplona.amethyst.commons.catallax.actions.CatallaxTemplates
 import com.vitorpamplona.amethyst.commons.catallax.create.CatallaxArbiterComposerViewModel
+import com.vitorpamplona.amethyst.commons.catallax.create.CatallaxTaskComposerViewModel
 import com.vitorpamplona.amethyst.commons.catallax.create.parseSats
 import com.vitorpamplona.amethyst.commons.catallax.create.parseTopics
 import com.vitorpamplona.amethyst.commons.catallax.state.CatallaxTaskState
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.quartz.catallax.arbiter.CatallaxArbiterEvent
 import com.vitorpamplona.quartz.catallax.arbiter.tags.CatallaxFeeType
 import com.vitorpamplona.quartz.catallax.conclusion.CatallaxTaskConclusionEvent
@@ -38,6 +40,7 @@ import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -164,6 +167,21 @@ class CatallaxTemplatesTest {
         model.fee.value = "100"
         assertEquals("100", model.feeAmount())
     }
+
+    @Test
+    fun editingATaskWhoseArbiterIsNoServiceHereKeepsTheArbiter() =
+        runTest {
+            // The patron is their own arbiter, with no service: the picker can't offer it.
+            val task: CatallaxTaskEvent = patron.sign(CatallaxTemplates.newTask(patron.pubKey, details(withArbiter = false).copy(arbiter = patron.pubKey), now = 1000))
+            LocalCache.justConsume(task, null, true)
+            val model = CatallaxTaskComposerViewModel()
+            model.loadForEdit(task.address())
+            assertEquals(patron.pubKey, model.keptArbiter.value)
+            assertNull(model.arbiterService.value)
+
+            model.chooseArbiterService(null)
+            assertNull(model.keptArbiter.value)
+        }
 
     @Test
     fun formFieldParsing() {

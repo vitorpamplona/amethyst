@@ -152,7 +152,7 @@ fun RenderCatallaxArbiter(
             Text(text = policy, style = MaterialTheme.typography.bodyMedium)
         }
 
-        val min = remember(event) { event.minAmountInSats() }
+        val min = remember(event) { event.minAmountInSats()?.takeIf { it > 0 } }
         val max = remember(event) { event.maxAmountInSats() }
         val range =
             when {
@@ -184,7 +184,7 @@ fun RenderCatallaxArbiter(
 
         if (!makeItShort && accountViewModel.isLoggedUser(event.pubKey)) {
             Spacer(Modifier.height(10.dp))
-            CatallaxActionButton(Res.string.catallax_action_edit, MaterialSymbols.Edit) { nav.nav(Route.EditCatallaxArbiter(event.address())) }
+            CatallaxActionButton(Res.string.catallax_action_edit, MaterialSymbols.Edit) { guarded(accountViewModel) { nav.nav(Route.EditCatallaxArbiter(event.address())) } }
         }
     }
 }

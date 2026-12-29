@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.scopedTo
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.quartz.catallax.arbiter.CatallaxArbiterEvent
+import com.vitorpamplona.quartz.catallax.conclusion.CatallaxTaskConclusionEvent
 import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
@@ -50,6 +51,12 @@ import com.vitorpamplona.quartz.nip72ModCommunities.approval.CommunityPostApprov
  * arbiter services, so one shared limit fills up with tasks and leaves the Arbiters tab empty.
  */
 val BountiesFeedKinds = listOf(CatallaxTaskEvent.KIND, CatallaxArbiterEvent.KIND)
+
+/**
+ * What the subscription asks for: the feed's kinds, plus the conclusions (kind 3402) that close a
+ * task, so the Open tab can tell a concluded task from an open one.
+ */
+private val BountiesFetchKinds = BountiesFeedKinds + CatallaxTaskConclusionEvent.KIND
 
 private val BountiesFeedKindsStr = BountiesFeedKinds.map { it.toString() }
 
@@ -126,14 +133,14 @@ fun makeBountiesFilter(
         }
     }.scopedTo(feedSettings)
 
-/** One filter per kind in [BountiesFeedKinds], each with its own limit. */
+/** One filter per kind in [BountiesFetchKinds], each with its own limit. */
 private fun bountiesFilters(
     relay: NormalizedRelayUrl,
     since: Long?,
     purpose: SubPurpose = SubPurpose.TOPIC_FEED,
     authors: List<HexKey>? = null,
     tags: Map<String, List<String>>? = null,
-) = BountiesFeedKinds.map { kind ->
+) = BountiesFetchKinds.map { kind ->
     RelayBasedFilter(
         relay = relay,
         filter =

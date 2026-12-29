@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.topNavFeeds.global.GlobalTopNavP
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.noteBased.author.AuthorsTopNavPerRelayFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.noteBased.author.AuthorsTopNavPerRelayFilterSet
 import com.vitorpamplona.quartz.catallax.arbiter.CatallaxArbiterEvent
+import com.vitorpamplona.quartz.catallax.conclusion.CatallaxTaskConclusionEvent
 import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import kotlin.test.Test
@@ -39,7 +40,7 @@ class BountiesFilterTest {
         val filters = makeBountiesFilter(GlobalTopNavPerRelayFilterSet(mapOf(relay to GlobalTopNavPerRelayFilter)), null)
 
         // One filter per kind, so the many tasks on a relay cannot use up the arbiters' limit.
-        assertEquals(listOf(listOf(CatallaxTaskEvent.KIND), listOf(CatallaxArbiterEvent.KIND)), filters.map { it.filter.kinds })
+        assertEquals(listOf(listOf(CatallaxTaskEvent.KIND), listOf(CatallaxArbiterEvent.KIND), listOf(CatallaxTaskConclusionEvent.KIND)), filters.map { it.filter.kinds })
         assertTrue(filters.all { it.relay == relay && it.filter.limit == 200 && it.filter.since == null })
     }
 
@@ -48,7 +49,7 @@ class BountiesFilterTest {
         val author = "a".repeat(64)
         val filters = makeBountiesFilter(AuthorsTopNavPerRelayFilterSet(mapOf(relay to AuthorsTopNavPerRelayFilter(setOf(author)))), null)
 
-        assertEquals(2, filters.size)
+        assertEquals(3, filters.size)
         assertTrue(filters.all { it.filter.authors == listOf(author) })
     }
 }
