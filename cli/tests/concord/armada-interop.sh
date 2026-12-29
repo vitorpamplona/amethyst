@@ -1047,6 +1047,13 @@ scenario_h() {
   l2=$(arm X link "{\"cid\":\"$H\"}" | jq -r '.url // empty')
   out=$(amy_as R concord join "$l2"); rc=$?
   check $rc h6b-amy-joins-fresh-armada-link "control: amy R joins through a live link" "$(err_of)"
+  # A link takes CREATE_INVITE (CORD-04 §3): amy refuses a plain member, then P gets the role.
+  # The Mods grant further down replaces it.
+  out=$(amy_as P concord invite "$H"); rc=$?
+  [[ $rc -ne 0 ]] && amy_err_has forbidden
+  check $? h7b-amy-refuses-invite-without-role "amy P, a plain member: $(err_of | head -c 120)" "amy P minted a link without CREATE_INVITE (rc=$rc): $(printf '%s' "$out" | head -c 200)"
+  arm X create-role "{\"cid\":\"$H\",\"name\":\"Inviters\",\"perms\":[\"CREATE_INVITE\"],\"grant\":\"${HEX[P]}\"}" >/dev/null || warn "Armada X could not grant P an Inviters role"
+  amy_until P ".grants[]? | select(.member==\"${HEX[P]}\")" 10 concord roles "$H" >/dev/null || warn "amy P does not fold its Inviters grant"
   out=$(amy_as P concord invite "$H"); rc=$?
   l1=$(printf '%s' "$out" | jq -r '.url // .link // empty')
   [[ -n "$l1" ]] && amy_as P concord revoke "$H" "$l1" >/dev/null; rc=$?
@@ -1090,7 +1097,7 @@ scenario_h() {
   # --- one-direction moderation, the other way round: amy as a Mods holder in Armada's
   # community kicks, hides, pins and unpins; Armada's owner hides amy's message and unreacts ---
   local mods; mods=$(arm X create-role "{\"cid\":\"$H\",\"name\":\"Mods\",\"perms\":[\"KICK\",\"MANAGE_MESSAGES\",\"PIN_MESSAGES\"],\"grant\":\"${HEX[P]}\"}" | jq -r '.role_id // empty')
-  amy_until P ".grants[]? | select(.member==\"${HEX[P]}\")" 10 concord roles "$H" >/dev/null || warn "amy P does not fold its Mods grant"
+  amy_until P ".grants[]? | select(.member==\"${HEX[P]}\" and (.roles | index(\"Mods\")))" 10 concord roles "$H" >/dev/null || warn "amy P does not fold its Mods grant"
   out=$(arm X members "{\"cid\":\"$H\",\"wait\":\"${HEX[R]}\"}"); rc=$?
   amy_as P concord kick "$H" "${HEX[R]}" >/dev/null; local krc=$?
   out=$(arm X members "{\"cid\":\"$H\",\"gone\":\"${HEX[R]}\"}"); rc2=$?

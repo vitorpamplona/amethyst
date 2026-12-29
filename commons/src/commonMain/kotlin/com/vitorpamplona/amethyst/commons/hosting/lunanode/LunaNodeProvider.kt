@@ -262,7 +262,7 @@ class LunaNodeProvider(
                     sizeGb = details.str("size")?.toDoubleOrNull()?.let { it / GB },
                     ready = (details.str("status") ?: image.str("status")) == "active",
                 )
-            }.sortedWith(compareByDescending<MachineSnapshot> { it.createdAt ?: 0 }.thenByDescending { it.id.toLongOrNull() ?: 0 })
+            }.sortedWith(compareByDescending<MachineSnapshot> { it.createdAt ?: 0L }.thenByDescending { it.id.toLongOrNull() ?: 0L })
     }
 
     override suspend fun deleteSnapshot(

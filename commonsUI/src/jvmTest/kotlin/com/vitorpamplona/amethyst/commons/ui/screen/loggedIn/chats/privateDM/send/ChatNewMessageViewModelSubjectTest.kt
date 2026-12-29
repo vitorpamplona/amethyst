@@ -112,7 +112,7 @@ class ChatNewMessageViewModelSubjectTest {
             val reopened = ChatNewMessageViewModel()
             reopened.init(accountViewModel)
             reopened.editFromDraft(draft)
-            // It loads in the background, the message after the subject.
+            // The message is what the composer fills last, on another thread here.
             withTimeout(10_000) {
                 while (reopened.message.text.toString() != "see you there") delay(10)
             }

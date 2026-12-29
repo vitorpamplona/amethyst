@@ -40,6 +40,14 @@ class MarmotRoom(
 )
 
 /**
+ * Pinned chats first, then by newest message; a chat without one goes last. `0L`, not `0`: a
+ * comparator's selector is an untyped `Comparable`, so `0` would be an Int, which can't be compared
+ * with the Long of the next chat.
+ */
+internal val MARMOT_ROOM_ORDER: Comparator<MarmotRoom> =
+    compareByDescending<MarmotRoom> { it.pinned }.thenByDescending { it.newest?.createdAt() ?: 0L }
+
+/**
  * The Marmot chats [groupIds] as the Messages screen lists them: pinned ones first, then by newest
  * message. A one-shot reader's version of [MarmotGroupList.knownSplit] with each row's unread count
  * and chat settings; the account must have restored its Marmot state.
@@ -65,7 +73,7 @@ fun Account.marmotRooms(groupIds: Collection<HexKey>): List<MarmotRoom> {
                 muted = settings.isMuted(id),
                 archived = settings.isArchived(id),
             )
-        }.sortedWith(compareByDescending<MarmotRoom> { it.pinned }.thenByDescending { it.newest?.createdAt() ?: 0 })
+        }.sortedWith(MARMOT_ROOM_ORDER)
 }
 
 /** Moves the read marker of [room] to its newest message, as opening it does. */

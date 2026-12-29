@@ -923,13 +923,13 @@ class AccountRelayGroupActions(
         return BuzzScheduledSendResult(scheduled.sendId, scheduled.message.id, refusal)
     }
 
-    /** Buzz only (NIP-SL): cancel a pending send with the next [generation]. Returns the refusal, or null. */
+    /** Buzz only (NIP-SL): cancel the pending send [sendId]. Returns the refusal, or null. */
     suspend fun cancelBuzzScheduledSend(
         relay: NormalizedRelayUrl,
         sendId: String,
-        generation: Long,
     ): String? {
-        val signed = account.signer.sign(ScheduledSendEvent.buildCancel(sendId, generation))
+        val stored = account.cache.getAddressableNoteIfExists(Address(ScheduledSendEvent.KIND, account.signer.pubKey, sendId))?.event as? ScheduledSendEvent
+        val signed = BuzzActions.cancelSend(account.signer, sendId, stored)
         account.cache.justConsumeMyOwnEvent(signed)
         return relayGroupCommandRefusal(publishAwaitingOk(signed, relay, CREATE_OK_TIMEOUT_SECS, warmUpKind = ScheduledSendEvent.KIND))
     }
