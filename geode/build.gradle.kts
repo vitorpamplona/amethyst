@@ -92,6 +92,10 @@ tasks.withType<Test>().configureEach {
     System.getProperty("syncBackfillSeconds")?.let { systemProperty("syncBackfillSeconds", it) }
     System.getProperty("syncFts")?.let { systemProperty("syncFts", it) }
     System.getProperty("syncVerify")?.let { systemProperty("syncVerify", it) }
+    // PersonalMemoryHarness opt-in: the phase ("generate" or "load"), its directory and the server.
+    System.getProperty("personalMemTest")?.let { systemProperty("personalMemTest", it) }
+    System.getProperty("personalMemDir")?.let { systemProperty("personalMemDir", it) }
+    System.getProperty("personalMemUrl")?.let { systemProperty("personalMemUrl", it) }
     maxHeapSize = System.getProperty("testHeap") ?: maxHeapSize
     // Opt-in JFR profiling (-PnegProfile=/tmp/neg.jfr).
     (project.findProperty("negProfile") as? String)?.let {

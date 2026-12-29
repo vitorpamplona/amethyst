@@ -835,23 +835,25 @@ private fun SettingsTab(
     viewModel: RelayManagementViewModel,
     supportedMethods: List<String>,
 ) {
-    var relayName by remember { mutableStateOf("") }
-    var relayDescription by remember { mutableStateOf("") }
-    var relayIcon by remember { mutableStateOf("") }
+    LaunchedEffect(viewModel) { viewModel.loadRelayInfo() }
+    val info by viewModel.relayInfo.collectAsState()
+    val saving by viewModel.savingInfo.collectAsState()
 
     // Each field applies on its own: NIP-86 has one call per property.
     FormScreenColumn {
         if (supportedMethods.contains(Nip86Method.CHANGE_RELAY_NAME)) {
             SettingsField(
                 label = stringRes(Res.string.relay_management_relay_name),
-                value = relayName,
-                onApply = { viewModel.changeRelayName(relayName) },
-            ) {
+                current = info?.name,
+                saving = Nip86Method.CHANGE_RELAY_NAME in saving,
+                onApply = viewModel::changeRelayName,
+            ) { value, onValueChange, enabled ->
                 FormProseField(
-                    value = relayName,
-                    onValueChange = { relayName = it },
+                    value = value,
+                    onValueChange = onValueChange,
                     minLines = 1,
                     maxLines = 1,
+                    enabled = enabled,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 )
             }
@@ -860,14 +862,16 @@ private fun SettingsTab(
         if (supportedMethods.contains(Nip86Method.CHANGE_RELAY_DESCRIPTION)) {
             SettingsField(
                 label = stringRes(Res.string.relay_management_relay_description),
-                value = relayDescription,
-                onApply = { viewModel.changeRelayDescription(relayDescription) },
-            ) {
+                current = info?.description,
+                saving = Nip86Method.CHANGE_RELAY_DESCRIPTION in saving,
+                onApply = viewModel::changeRelayDescription,
+            ) { value, onValueChange, enabled ->
                 FormProseField(
-                    value = relayDescription,
-                    onValueChange = { relayDescription = it },
+                    value = value,
+                    onValueChange = onValueChange,
                     minLines = 2,
                     maxLines = 6,
+                    enabled = enabled,
                 )
             }
         }
@@ -875,14 +879,16 @@ private fun SettingsTab(
         if (supportedMethods.contains(Nip86Method.CHANGE_RELAY_ICON)) {
             SettingsField(
                 label = stringRes(Res.string.relay_management_relay_icon_url),
-                value = relayIcon,
-                onApply = { viewModel.changeRelayIcon(relayIcon) },
-            ) {
+                current = info?.icon,
+                saving = Nip86Method.CHANGE_RELAY_ICON in saving,
+                onApply = viewModel::changeRelayIcon,
+            ) { value, onValueChange, enabled ->
                 FormTextField(
-                    value = relayIcon,
-                    onValueChange = { relayIcon = it },
+                    value = value,
+                    onValueChange = onValueChange,
                     placeholder = "https://",
                     leadingIcon = MaterialSymbols.Link,
+                    enabled = enabled,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
                 )
             }
@@ -1110,21 +1116,32 @@ private fun IpEntryCard(
     }
 }
 
-/** A labelled field with its own Apply button, enabled once something is typed. */
+/**
+ * One NIP-11 field, filled with what the relay serves now ([current]), with its own Apply button.
+ * Apply is on once the text differs from it; when the relay took the change, [current] catches up
+ * and it turns off again. [field] draws the text field from the value, its setter and whether it
+ * takes input.
+ */
 @Composable
 private fun SettingsField(
     label: String,
-    value: String,
-    onApply: () -> Unit,
-    field: @Composable () -> Unit,
+    current: String?,
+    saving: Boolean,
+    onApply: (String) -> Unit,
+    field: @Composable (value: String, onValueChange: (String) -> Unit, enabled: Boolean) -> Unit,
 ) {
+    var value by remember(current) { mutableStateOf(current.orEmpty()) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        LabeledField(label = label, field = field)
+        LabeledField(label = label) { field(value, { value = it }, !saving) }
         FilledTonalButton(
-            onClick = onApply,
+            onClick = { onApply(value.trim()) },
             modifier = Modifier.align(Alignment.End),
-            enabled = value.isNotBlank(),
+            enabled = !saving && value.isNotBlank() && value.trim() != current,
         ) {
+            if (saving) {
+                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                Spacer(modifier = Modifier.size(8.dp))
+            }
             Text(stringRes(Res.string.relay_management_apply))
         }
     }

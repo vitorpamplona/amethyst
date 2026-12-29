@@ -20,6 +20,12 @@ Verification target for each plan is a new method on
 `geode.perf.LoadBenchmark` (gated by `-DrunLoadBenchmark=true`) so
 regressions show up in the regular CI matrix once they're enabled.
 
+## Queued
+
+| Plan | Summary |
+| ---- | ------- |
+| [2026-12-20-personal-relay.md](2026-12-20-personal-relay.md) | One user's public, DM and private relays plus a Blossom server in one process: the owner always writes, others only through the owner's NIP-85 web of trust. Proposed, not started. |
+
 ## Archived (shipped)
 
 - [archive/2026-05-07-event-ingestion-batching.md](archive/2026-05-07-event-ingestion-batching.md)

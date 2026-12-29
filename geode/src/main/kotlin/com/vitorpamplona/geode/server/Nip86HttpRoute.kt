@@ -20,6 +20,10 @@
  */
 package com.vitorpamplona.geode.server
 
+import com.vitorpamplona.quartz.nip01Core.core.JsonMapper
+import com.vitorpamplona.quartz.nip86RelayManagement.rpc.Nip86Method
+import com.vitorpamplona.quartz.nip86RelayManagement.rpc.Nip86Request
+import com.vitorpamplona.quartz.nip86RelayManagement.rpc.Nip86Response
 import com.vitorpamplona.quartz.nip86RelayManagement.server.Nip86HttpHandler
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -27,6 +31,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.header
 import io.ktor.server.response.respondText
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Ktor adapter for the canonical NIP-86 HTTP flow encapsulated by
@@ -51,6 +57,8 @@ import io.ktor.server.response.respondText
  */
 internal class Nip86HttpRoute(
     private val handler: Nip86HttpHandler,
+    /** The methods this relay offers ([com.vitorpamplona.geode.RelayEngine.nip86Offered]). */
+    private val offered: (String) -> Boolean = { true },
 ) {
     suspend fun handle(call: ApplicationCall) {
         val body =
@@ -61,7 +69,28 @@ internal class Nip86HttpRoute(
             )
         val authHeader = call.request.header(HttpHeaders.Authorization)
 
-        when (val r = handler.handle(authHeader, body)) {
+        // A method the relay doesn't offer never reaches the server: refused like any other call
+        // to a non-admin, else answered as unsupported, as the server answers one it lacks.
+        val method = runCatching { JsonMapper.fromJson<Nip86Request>(body.decodeToString()).method }.getOrNull()
+        if (method != null && !offered(method)) {
+            handler.preauthorize(authHeader)?.let { return respond(call, it) }
+            return call.respondText(JsonMapper.toJson(Nip86Response(error = "method not supported: $method")), ContentType.parse(Nip86HttpHandler.CONTENT_TYPE), HttpStatusCode.OK)
+        }
+        respond(call, handler.handle(authHeader, body))
+    }
+
+    /** `supportedmethods`' answer without the methods this relay doesn't offer. */
+    private fun offeredOnly(ok: Nip86HttpHandler.Response.Ok): String {
+        val methods = ok.response.result as? JsonArray ?: return ok.json
+        if (ok.request.method != Nip86Method.SUPPORTED_METHODS || ok.response.error != null) return ok.json
+        return JsonMapper.toJson(Nip86Response(result = JsonArray(methods.filter { (it as? JsonPrimitive)?.content?.let(offered) != false })))
+    }
+
+    private suspend fun respond(
+        call: ApplicationCall,
+        r: Nip86HttpHandler.Response,
+    ) {
+        when (r) {
             is Nip86HttpHandler.Response.PayloadTooLarge -> {
                 call.respondText(
                     "request body exceeds ${r.cap}-byte cap",
@@ -106,7 +135,7 @@ internal class Nip86HttpRoute(
             is Nip86HttpHandler.Response.Ok -> {
                 audit(r)
                 call.respondText(
-                    r.json,
+                    offeredOnly(r),
                     ContentType.parse(Nip86HttpHandler.CONTENT_TYPE),
                     HttpStatusCode.OK,
                 )

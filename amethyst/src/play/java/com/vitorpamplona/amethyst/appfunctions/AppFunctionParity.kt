@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.appfunctions
 
+import com.vitorpamplona.amethyst.commons.claudecode.ServerToolServer
+
 /**
  * How Android's App Functions (for Gemini) line up with the Amethyst assistant's tools
  * ([com.vitorpamplona.amethyst.commons.claudecode.AssistantTools.ALL]): every assistant tool has
@@ -87,6 +89,9 @@ object AppFunctionParity {
             "zap_note",
         )
 
+    private const val ALWAYS_ASKS =
+        "Changes or bills the user's own server, which the assistant asks about on a card every time; an App Function has no card, so it is done in Amethyst."
+
     private const val OPENS_A_SCREEN = "Opens a screen in the app, and an App Function runs with the app in the background."
 
     /** Assistant tools with no App Function, and why. */
@@ -105,5 +110,5 @@ object AppFunctionParity {
             "what_is_on_screen" to "Reads the screen beside the assistant; Gemini has its own view of the screen.",
             "screenshot" to "Captures the screen beside the assistant; Gemini has its own view of the screen.",
             "upload_file" to "Takes a path on the device's disk, which Gemini can't hand over; blossom_upload takes the content as text.",
-        )
+        ) + ServerToolServer.ALWAYS_ASK.associateWith { ALWAYS_ASKS }
 }

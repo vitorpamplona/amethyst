@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.relays.nip43.relayRoster
 import com.vitorpamplona.amethyst.commons.wot.sortedByFollowsThenTrust
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip43RelayMembers.roles.RelayRole
 import com.vitorpamplona.quartz.nip86RelayManagement.Nip86Client
 import com.vitorpamplona.quartz.nip86RelayManagement.rpc.AllowedEvent
@@ -352,29 +353,49 @@ class RelayManagementViewModel(
         if (_supportedMethods.value.contains(method)) load()
     }
 
-    fun changeRelayName(newName: String) {
-        launchCall {
-            val response = retriever.execute(client, Nip86Request.changeRelayName(newName))
-            if (response.error != null) {
-                _error.value = response.error
-            }
+    private val _relayInfo = MutableStateFlow<Nip11RelayInformation?>(null)
+
+    /** The relay's NIP-11 doc, for the name, description and icon it serves now; null until loaded. */
+    val relayInfo: StateFlow<Nip11RelayInformation?> = _relayInfo
+
+    private val _savingInfo = MutableStateFlow<Set<String>>(emptySet())
+
+    /** The `changerelay*` methods on their way to the relay. */
+    val savingInfo: StateFlow<Set<String>> = _savingInfo
+
+    fun loadRelayInfo() {
+        viewModelScope.launch(Dispatchers.IO) {
+            LocalCache.appHost.nip11Cache.loadRelayInfo(relay = relayUrl, onInfo = { _relayInfo.value = it }, onError = { _, _, _ -> })
         }
     }
 
-    fun changeRelayDescription(newDescription: String) {
-        launchCall {
-            val response = retriever.execute(client, Nip86Request.changeRelayDescription(newDescription))
-            if (response.error != null) {
-                _error.value = response.error
-            }
-        }
-    }
+    fun changeRelayName(newName: String) = changeInfo(Nip86Request.changeRelayName(newName)) { it.copy(name = newName) }
 
-    fun changeRelayIcon(newIconUrl: String) {
+    fun changeRelayDescription(newDescription: String) = changeInfo(Nip86Request.changeRelayDescription(newDescription)) { it.copy(description = newDescription) }
+
+    fun changeRelayIcon(newIconUrl: String) = changeInfo(Nip86Request.changeRelayIcon(newIconUrl)) { it.copy(icon = newIconUrl) }
+
+    /**
+     * Sends one `changerelay*` call and, once the relay took it, shows the new value and drops the
+     * cached NIP-11 doc so every screen naming this relay reads the new one.
+     */
+    private fun changeInfo(
+        request: Nip86Request,
+        applied: (Nip11RelayInformation) -> Nip11RelayInformation,
+    ) {
         launchCall {
-            val response = retriever.execute(client, Nip86Request.changeRelayIcon(newIconUrl))
-            if (response.error != null) {
-                _error.value = response.error
+            _savingInfo.update { it + request.method }
+            try {
+                val response = retriever.execute(client, request)
+                if (response.error != null) {
+                    _error.value = response.error
+                } else {
+                    _relayInfo.update { applied(it ?: Nip11RelayInformation()) }
+                    LocalCache.appHost.nip11Cache.invalidate(relayUrl)
+                    loadRelayInfo()
+                }
+            } finally {
+                _savingInfo.update { it - request.method }
             }
         }
     }

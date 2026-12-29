@@ -68,6 +68,11 @@ file = "/var/lib/geode/events.db"
 # Reader-connection pool size (file-backed stores only). Default 4.
 # readers = 4
 
+# SQLite page cache per connection, in KiB. Default 32000 (8192 in
+# [personal] mode, which also defaults to 2 readers). Each store holds
+# up to (readers + 1) of these.
+# cache_size_kib = 32000
+
 # PRAGMA mmap_size in bytes — maps the db file into memory so reads
 # skip the pread syscall. Off by default (SQLite default).
 # mmap_size = 268435456
@@ -308,3 +313,50 @@ req_burst = 0
 # enabled = false
 # How far a join/leave request's created_at may be from the relay's clock.
 # request_window_seconds = 300
+
+[personal]
+# One person's relays on one port (geode/plans/2026-12-20-personal-relay.md).
+# Setting `owner` turns it on:
+#  - [network].path is their public outbox and inbox: anyone reads; the
+#    owner writes; others write only events that tag the owner, from people
+#    in the owner's web of trust;
+#  - dm_path takes gift wraps (NIP-17) for the owner from anyone, and only
+#    the owner, signed in over NIP-42, reads them;
+#  - private_path is the owner's alone, reads and writes.
+# No size, rate or storage limits: the web of trust is the only filter.
+# [[mirror]] is refused while this is on.
+# owner = "npub1..."
+# dm_path = "/dm"
+# private_path = "/private"
+# Each relay's SQLite file, and the cached trust network, go here.
+# data_dir = "/var/lib/geode"
+# The web of trust: the owner's follows (their newest kind 3 on the inbox)
+# plus everyone this NIP-85 provider ranks at min_rank or above (0-100, the
+# app's minimum trust score), from trust_relay. Until the provider's whole
+# set has arrived, only follows count.
+# trust_provider = "npub1..."
+# trust_relay = "wss://scores.brainstorm.world"
+# min_rank = 5
+# trust_refresh_minutes = 60
+#
+# A Blossom server at the domain root (BUD-01, 02, 04, 06, 11, 12, 13),
+# files in <data_dir>/blobs. Only the owner uploads, mirrors, lists and
+# deletes; anyone downloads. On by default when data_dir is set.
+# blossom = true
+#
+# Follow the owner's kind 10002 relays: mentions from the read relays
+# (this many days back the first time), the owner's posts from the
+# write relays, each through the inbox's own rule.
+# pull = true
+# pull_mentions_days = 90
+#
+# Payments to the owner get in from anyone: zaps, BOLT12 zaps and
+# nutzaps proven against the owner's profile, kind 10058 and kind 10019;
+# on-chain zaps as they come, once per transaction (clients verify them).
+#
+# The owner's own domain, set over the owner-only NIP-86 `setdomain`
+# method and kept in <data_dir>/domain: every relay and Blossom also
+# answers there. With a proxy that gets certificates on demand (Caddy's
+# on_demand_tls), this port answers its `ask`: 200 only for that domain.
+# Never publish it; only the proxy should reach it.
+# domain_ask_port = 7448

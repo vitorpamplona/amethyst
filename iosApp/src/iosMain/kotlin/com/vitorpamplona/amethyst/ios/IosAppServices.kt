@@ -26,6 +26,9 @@ import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46ClientStore
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionStore
 import com.vitorpamplona.amethyst.commons.cordn.BlossomCordnBlobStore
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppsRegistry
+import com.vitorpamplona.amethyst.commons.hosting.HostingHttp
+import com.vitorpamplona.amethyst.commons.hosting.HostingSecrets
+import com.vitorpamplona.amethyst.commons.hosting.KtorHostingHttp
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
 import com.vitorpamplona.amethyst.commons.model.location.PlaceHit
@@ -124,6 +127,10 @@ internal class IosAppServices(
     override val nip86Executor: Nip86Executor by lazy {
         KtorNip86Retriever { relay -> modules.httpClients.get(modules.torRelayState.shouldUseTorForRelay(relay)) }
     }
+
+    override val hostingHttp: HostingHttp by lazy { KtorHostingHttp(modules.roleBasedHttpClientBuilder::ktorClientForNip05) }
+
+    override val hostingSecrets: HostingSecrets get() = modules.hostingSecrets
 
     // The report the last run's crash left (IosCrashReports), offered to the user at start.
     override suspend fun takeCrashReport(): String? = withContext(Dispatchers.IO) { IosCrashReports.takeReport() }
