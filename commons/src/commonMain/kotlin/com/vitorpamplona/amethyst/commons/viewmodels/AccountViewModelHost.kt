@@ -67,7 +67,12 @@ interface AccountViewModelHost {
     /** How fast each relay answers and which ones are slow, for the relay screens; null where not measured. */
     val relayHealth: RelayHealthStore? get() = null
 
-    /** Opens sockets for the throwaway clients crawls use (Event Sync, Cashu discovery). */
+    /**
+     * Opens sockets for the throwaway clients of crawls (Event Sync, Cashu discovery) and of the
+     * user's own checks (Checkup, relay console). Its `canConnect` is false only while Tor is not up
+     * for a relay routed through it, which those screens show as "Waiting for Tor": never gate it on
+     * `RelayDialParking`, or a relay that is down reads as Tor's fault and can't be checked again.
+     */
     val websocketBuilder: WebsocketBuilder
 
     /** HTTP for LNURL-pay (zaps, invoices, melts), over the clients the app routes payments through. */

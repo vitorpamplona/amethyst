@@ -795,14 +795,17 @@ class AppModules(
             // ignoreRetryDelays=true) the instant Tor flips to Active.
             // A session bypass ("continue without Tor") drops the SOCKS port, so the Tor client
             // above falls back to a direct one: let those relays dial, or they never connect.
-            // A local-only test run (DebugStartup) dials only its local relays, and a relay that
-            // keeps failing is parked until its wait runs out.
+            // A local-only test run (DebugStartup) dials only its local relays.
             canDial = { url ->
                 LocalOnlyNetwork.allowsRelay(url) &&
-                    relayDialParking.canDial(url) &&
                     torManager.canDialRelay(viaTor = torEvaluatorFlow.shouldUseTorForRelay(url))
             },
         )
+
+    // What the app's own pool and its bulk syncs dial through: a relay that keeps failing is held
+    // back until its parking ends. Not [websocketBuilder], which the user's own checks (Checkup,
+    // relay console) open: those must reach a failing relay, and read a refusal to dial as Tor's.
+    private val parkingWebsocketBuilder = relayDialParking.wrap(websocketBuilder)
 
     // Caches all events in Memory
     val cache: LocalCache = LocalCache
@@ -831,7 +834,7 @@ class AppModules(
             // also warn, once per producer, about any REQ/COUNT whose filters carry no purpose:
             // those keep relays connected that the always-on notification cannot explain.
             override fun baseRelayClient(): INostrClient =
-                NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder())
+                NostrClient(parkingWebsocketBuilder, applicationIOScope, relayFrameDecoder())
                     .also { it.expectsAuthChallenge = { relay -> nip11Cache.promisesAuthChallenge(relay) } }
                     .also { relayDialParking.attach(it) }
                     .let {
@@ -839,7 +842,7 @@ class AppModules(
                     }
 
             // Same sockets as the app (Tor, blocked relays), but never filed into LocalCache.
-            override val sideClientBuilder: () -> INostrClient = { NostrClient(websocketBuilder) }
+            override val sideClientBuilder: () -> INostrClient = { NostrClient(parkingWebsocketBuilder) }
             override val torRelayState: TorRelayState get() = torEvaluatorFlow
             override val nip11Cache get() = this@AppModules.nip11Cache
             override val nip05Client get() = this@AppModules.nip05Client

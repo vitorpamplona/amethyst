@@ -437,14 +437,17 @@ internal class IosAppModules(
                     }
                 torReason ?: jvmNamedFailure(url, e)
             },
-            // A local-only test run dials only its local relays, and a relay that keeps failing is
-            // parked until its wait runs out.
+            // A local-only test run dials only its local relays.
             canDial = { url ->
                 LocalOnlyNetwork.allowsRelay(url) &&
-                    relayDialParking.canDial(url) &&
                     torManager.canDialRelay(viaTor = torRelayState.shouldUseTorForRelay(url))
             },
         )
+
+    // What the app's own pool and its bulk syncs dial through: a relay that keeps failing is held
+    // back until its parking ends. Not [websocketBuilder], which the user's own checks (Checkup,
+    // relay console) open: those must reach a failing relay, and read a refusal to dial as Tor's.
+    private val parkingWebsocketBuilder = relayDialParking.wrap(websocketBuilder)
 
     /**
      * Every Blossom call (uploads, mirrors, the blob manager's list and delete, reports, Cordn's
@@ -555,12 +558,12 @@ internal class IosAppModules(
             override val sharedSettingsStore get() = this@IosAppModules.sharedSettingsStore
 
             override fun baseRelayClient(): INostrClient =
-                NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder())
+                NostrClient(parkingWebsocketBuilder, applicationIOScope, relayFrameDecoder())
                     .also { it.expectsAuthChallenge = { relay -> nip11Cache.promisesAuthChallenge(relay) } }
                     .also { relayDialParking.attach(it) }
 
             // Same sockets as the app (Tor, blocked relays), but never filed into LocalCache.
-            override val sideClientBuilder: () -> INostrClient = { NostrClient(websocketBuilder) }
+            override val sideClientBuilder: () -> INostrClient = { NostrClient(parkingWebsocketBuilder) }
             override val torRelayState: TorRelayState get() = this@IosAppModules.torRelayState
             override val nip11Cache get() = this@IosAppModules.nip11Cache
             override val nip05Client get() = this@IosAppModules.nip05Client

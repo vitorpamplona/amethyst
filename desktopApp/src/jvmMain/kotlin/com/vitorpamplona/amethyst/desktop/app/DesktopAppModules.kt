@@ -374,13 +374,16 @@ class DesktopAppModules(
             // Tor-routed relays wait until Tor carries traffic, not just for its SOCKS port;
             // RelayProxyClientConnector re-dials them the moment it does.
             // A local-only run dials only its local relays.
-            // A relay that keeps failing is parked until its wait runs out.
             canDial = { url ->
                 LocalOnlyNetwork.allowsRelay(url) &&
-                    relayDialParking.canDial(url) &&
                     torManager.canDialRelay(viaTor = torEvaluatorFlow.shouldUseTorForRelay(url))
             },
         )
+
+    // What the app's own pool and its bulk syncs dial through: a relay that keeps failing is held
+    // back until its parking ends. Not [websocketBuilder], which the user's own checks (Checkup,
+    // relay console) open: those must reach a failing relay, and read a refusal to dial as Tor's.
+    private val parkingWebsocketBuilder = relayDialParking.wrap(websocketBuilder)
 
     val cache: LocalCache = LocalCache
 
@@ -409,12 +412,12 @@ class DesktopAppModules(
             override val sharedSettingsStore get() = this@DesktopAppModules.sharedSettingsStore
 
             override fun baseRelayClient(): INostrClient =
-                NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder())
+                NostrClient(parkingWebsocketBuilder, applicationIOScope, relayFrameDecoder())
                     .also { it.expectsAuthChallenge = { relay -> nip11Cache.promisesAuthChallenge(relay) } }
                     .also { relayDialParking.attach(it) }
 
             // Same sockets as the app (Tor, blocked relays), but never filed into LocalCache.
-            override val sideClientBuilder: () -> INostrClient = { NostrClient(websocketBuilder) }
+            override val sideClientBuilder: () -> INostrClient = { NostrClient(parkingWebsocketBuilder) }
             override val torRelayState: TorRelayState get() = torEvaluatorFlow
             override val nip11Cache get() = this@DesktopAppModules.nip11Cache
             override val nip05Client get() = this@DesktopAppModules.nip05Client
