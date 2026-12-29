@@ -4468,6 +4468,91 @@ abstract class AmethystAppFunctions : AppFunctionService() {
             caseSensitive?.let { put("case_sensitive", it) }
             maxMatches?.let { put("max_matches", it) }
         }
+
+    /**
+     * Finds Amethyst's own interface strings (its translations, not notes) by key or by the text the user
+     * saw on screen, in English or in their language, with what `locale` shows for each now, and, where
+     * the app has one, a picture of where it shows. Read-only.
+     *
+     * @param query A key, or a piece of the text as shown.
+     * @param locale The language the user reads Amethyst in, as a code: pt, pt-BR, de, zh-TW…. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun translationFind(
+        query: String,
+        locale: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("translation_find") {
+            put("query", query)
+            locale?.let { put("locale", it) }
+        }
+
+    /**
+     * Asks the user to point at the label on Amethyst's own screen: the app asks them to go to it, capture
+     * the screen and tap the label. Returns a picture of it ringed and the same place with every label
+     * drawn as its key, with every key that screen drew. Use it when they want to fix a label and can show
+     * it. Read-only: nothing is sent.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun translationPoint(): AssistantToolResult = AssistantToolBridge.call("translation_point")
+
+    /**
+     * Checks a translation fix against English (placeholders such as %1$s, every plural category the
+     * language needs, the files' escaping) and works out the change to that language's strings.xml,
+     * without sending anything. Give each text as the app should show it: no XML or backslash escaping, a
+     * real line break for a new line. Returns a draft id for translation_propose, or what to fix.
+     *
+     * @param locale The language the user reads Amethyst in, as a code: pt, pt-BR, de, zh-TW….
+     * @param strings The strings. Given as JSON text.
+     * @param unsureTerms Words you weren't sure how to translate, for a native speaker to check. Optional.
+     * @param pictureId From translation_point: the picture of the label, shown in the pull request.
+     *   Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun translationDraft(
+        locale: String,
+        strings: String,
+        unsureTerms: List<String>? = null,
+        pictureId: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("translation_draft") {
+            put("locale", locale)
+            putJson("strings", strings)
+            putStrings("unsure_terms", unsureTerms)
+            pictureId?.let { put("picture_id", it) }
+        }
+
+    /**
+     * Shows a draft from translation_draft in place: the app draws the new text instead of the old one on
+     * every screen until the user goes to the label, captures the screen and taps it. Returns that part of
+     * the screen before and after the fix, to check the new text fits; the pull request shows both.
+     * Read-only: nothing is sent or changed.
+     *
+     * @param draftId The draft id.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun translationTry(draftId: String): AssistantToolResult =
+        AssistantToolBridge.call("translation_try") {
+            put("draft_id", draftId)
+        }
+
+    /**
+     * Sends a draft from translation_draft to Amethyst's developers as a public pull request (NIP-34)
+     * signed with the user's key.
+     *
+     * @param draftId The draft id.
+     * @param nativeSpeaker Whether the user said they are a native speaker of the language; leave it out
+     *   when they didn't say. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun translationPropose(
+        draftId: String,
+        nativeSpeaker: Boolean? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("translation_propose") {
+            put("draft_id", draftId)
+            nativeSpeaker?.let { put("native_speaker", it) }
+        }
     // endregion
 
     companion object {
