@@ -81,6 +81,7 @@ import com.vitorpamplona.amethyst.commons.resources.blossom_optimize_media_capti
 import com.vitorpamplona.amethyst.commons.resources.delete_media_server
 import com.vitorpamplona.amethyst.commons.resources.media_server_primary_badge
 import com.vitorpamplona.amethyst.commons.resources.media_server_reorder
+import com.vitorpamplona.amethyst.commons.resources.media_server_status_not_for_pages
 import com.vitorpamplona.amethyst.commons.resources.media_server_status_offline
 import com.vitorpamplona.amethyst.commons.resources.media_server_status_online
 import com.vitorpamplona.amethyst.commons.resources.media_server_status_slow
@@ -630,6 +631,11 @@ private fun HealthIndicator(health: ServerHealth) {
         ServerHealth.Slow -> {
             color = MaterialTheme.colorScheme.warningColor
             label = Res.string.media_server_status_slow
+        }
+
+        ServerHealth.NotForPages -> {
+            color = MaterialTheme.colorScheme.warningColor
+            label = Res.string.media_server_status_not_for_pages
         }
 
         else -> {

@@ -24,6 +24,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,14 +37,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.keystorage.KeyPrompt
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStorageStatus
 import com.vitorpamplona.amethyst.commons.keystorage.NewPasswordAnswer
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.desktop_key_not_kept_title
+import com.vitorpamplona.amethyst.commons.resources.dismiss
 import com.vitorpamplona.amethyst.commons.resources.key_storage_confirm_password
 import com.vitorpamplona.amethyst.commons.resources.key_storage_create_password_description
+import com.vitorpamplona.amethyst.commons.resources.key_storage_create_password_description_browser
 import com.vitorpamplona.amethyst.commons.resources.key_storage_create_password_title
 import com.vitorpamplona.amethyst.commons.resources.key_storage_details
 import com.vitorpamplona.amethyst.commons.resources.key_storage_dont_remember
@@ -69,6 +74,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.PromptSecretField
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.nip49PrivKeyEnc.Nip49
+import kotlinx.coroutines.flow.StateFlow
 
 // The prompts stay open until answered (PromptDialog's default): a dismissal by clicking outside
 // would leave the storage waiting on an answer, so each dialog answers through its own buttons only.
@@ -80,6 +86,7 @@ internal fun CreateKeyPasswordDialog(prompt: KeyPrompt.CreatePassword) {
     var confirm by remember(prompt) { mutableStateOf("") }
     var error by remember(prompt) { mutableStateOf<String?>(null) }
 
+    val isBrowser = LocalKeyStorage.current?.isBrowser == true
     val tooShort = pluralStringRes(Res.plurals.privacy_lock_password_too_short, Nip49.MIN_PASSWORD_LENGTH, Nip49.MIN_PASSWORD_LENGTH)
     val mismatch = stringRes(Res.string.privacy_lock_password_mismatch)
 
@@ -96,7 +103,7 @@ internal fun CreateKeyPasswordDialog(prompt: KeyPrompt.CreatePassword) {
     PromptDialog(
         symbol = MaterialSymbols.Lock,
         title = stringRes(Res.string.key_storage_create_password_title),
-        description = stringRes(Res.string.key_storage_create_password_description),
+        description = stringRes(if (isBrowser) Res.string.key_storage_create_password_description_browser else Res.string.key_storage_create_password_description),
         confirmText = stringRes(Res.string.key_storage_keep_key),
         onConfirm = keep,
         dismissText = stringRes(Res.string.key_storage_dont_remember),
@@ -201,6 +208,27 @@ internal fun KeyringUnreachableDialog(
     ) {
         KeyStorageErrorDetails(status.detail)
     }
+}
+
+/** Tells the user, once per [failure], that their private key could not be kept: they will need it again next time. */
+@Composable
+fun KeyNotKeptDialog(
+    failure: StateFlow<Throwable?>,
+    description: String?,
+    onDismiss: () -> Unit,
+) {
+    val error by failure.collectAsStateWithLifecycle()
+    if (error == null) return
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringRes(Res.string.desktop_key_not_kept_title)) },
+        text = description?.let { { Text(it) } },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringRes(Res.string.dismiss))
+            }
+        },
+    )
 }
 
 /** The system's own error, folded away: it is for a bug report, not for reading first. */

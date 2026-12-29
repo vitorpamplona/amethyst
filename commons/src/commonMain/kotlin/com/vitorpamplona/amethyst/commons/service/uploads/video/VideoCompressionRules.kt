@@ -26,7 +26,7 @@ import kotlin.math.roundToInt
 
 /**
  * The resolution and bitrate rules every platform's video compressor follows, so
- * Android (MediaCodec) and desktop (ffmpeg) cannot drift apart.
+ * Android (MediaCodec), desktop (ffmpeg) and web (WebCodecs) cannot drift apart.
  */
 data class VideoInfo(
     val resolution: VideoResolution,
@@ -51,6 +51,17 @@ data class VideoResolution(
             else -> VideoStandard.UNKNOWN
         }
     }
+
+    /**
+     * This size scaled down so its short side is at most [shortSide], never up, in the even numbers
+     * an H.264 encoder takes.
+     */
+    fun limitedTo(shortSide: Int): VideoResolution {
+        val scale = minOf(1f, shortSide.toFloat() / minOf(width, height).coerceAtLeast(1))
+        return VideoResolution(even(width * scale), even(height * scale))
+    }
+
+    private fun even(size: Float): Int = ((size / 2).roundToInt() * 2).coerceAtLeast(2)
 }
 
 enum class VideoStandard(

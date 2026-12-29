@@ -175,6 +175,8 @@ import kotlinx.coroutines.FlowPreview
 fun ShortNotePostScreen(
     message: String? = null,
     attachment: String? = null,
+    /** The files of a share that brought several, besides [attachment]. */
+    attachments: List<String> = emptyList(),
     baseReplyToId: HexKey? = null,
     quoteId: HexKey? = null,
     forkId: HexKey? = null,
@@ -212,8 +214,8 @@ fun ShortNotePostScreen(
             postViewModel.message.setTextAndPlaceCursorAtEnd(it)
             postViewModel.onMessageChanged()
         }
-        mediaResolver.resolve(attachment)?.let {
-            postViewModel.selectImage(persistentListOf(it))
+        mediaResolver.resolve(listOfNotNull(attachment) + attachments).takeIf { it.isNotEmpty() }?.let {
+            postViewModel.selectImage(it)
         }
         if (draftId == null && forkId == null) {
             postViewModel.applySignature()
@@ -223,7 +225,7 @@ fun ShortNotePostScreen(
     // Microsoft's swift key sends Gifs as new actions
     OnIncomingShare(
         onText = postViewModel::addToMessage,
-        onMedia = { postViewModel.selectImage(persistentListOf(it)) },
+        onMedia = postViewModel::selectImage,
     )
 
     NewPostScreenInner(postViewModel, accountViewModel, nav)

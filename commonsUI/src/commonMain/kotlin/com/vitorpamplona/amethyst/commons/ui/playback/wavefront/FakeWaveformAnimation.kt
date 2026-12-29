@@ -30,8 +30,8 @@ import androidx.compose.ui.Modifier
 import com.vitorpamplona.amethyst.commons.ui.components.wavefront.FakeWaveformAnimation
 import com.vitorpamplona.amethyst.commons.ui.playback.composable.MediaControllerState
 import com.vitorpamplona.amethyst.commons.ui.playback.player.AmethystPlayer
+import com.vitorpamplona.amethyst.commons.util.IO
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flow

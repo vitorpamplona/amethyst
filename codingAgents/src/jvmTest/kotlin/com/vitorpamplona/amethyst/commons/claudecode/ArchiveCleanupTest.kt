@@ -557,6 +557,8 @@ class ArchiveCleanupTest {
             agent.finishOf("fresh-1").complete(Unit)
             fresh.send("hello")
             waitFor { fresh.state.value.sessionId == "fresh-1" && fresh.state.value.status == ChatStatus.READY }
+            // The list learns of the session in the background, after the chat does.
+            waitFor { service.rows.value.any { it.sessionId == "fresh-1" } }
 
             val cleanup = assertNotNull(service.archive(service.row("fresh-1"), true))
             assertTrue(service.row("fresh-1").archived)

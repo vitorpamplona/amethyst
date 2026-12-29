@@ -20,13 +20,13 @@
  */
 package com.vitorpamplona.amethyst.commons.drawing
 
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path
@@ -39,7 +39,8 @@ import okio.Path
  * show up in another's editor. A file is named `<saved at, ms>_<content hash>.png`:
  * the time orders the list without trusting file timestamps, and the hash means
  * saving the same picture twice keeps one copy and only moves it to the front.
- * At most [maxKept] are kept; saving past that drops the oldest.
+ * At most [maxKept] are kept, and at most [maxBytes] together; saving past either drops the oldest,
+ * never the picture just saved.
  *
  * Nothing here leaves the device: a saved picture is only uploaded if it ends up
  * in a posted drawing.
@@ -48,6 +49,7 @@ class DrawingBackgroundStore(
     private val directory: Path,
     private val fileSystem: FileSystem = platformFileSystem,
     private val maxKept: Int = MAX_KEPT,
+    private val maxBytes: Long = Long.MAX_VALUE,
     private val nowMillis: () -> Long = { TimeUtils.nowMillis() },
 ) {
     /** Saved pictures, newest first. */
@@ -74,9 +76,22 @@ class DrawingBackgroundStore(
             // The same picture saved before is dropped, so the new name moves it to the front.
             list().filter { it.name.endsWith("_$hash$EXTENSION") }.forEach { fileSystem.delete(it, mustExist = false) }
             fileSystem.write(path) { write(png) }
-            list().drop(maxKept).forEach { fileSystem.delete(it, mustExist = false) }
+            overLimit(list()).forEach { fileSystem.delete(it, mustExist = false) }
             path
         }
+
+    /** Which of [newestFirst] no longer fit. */
+    private fun overLimit(newestFirst: List<Path>): List<Path> {
+        var total = 0L
+        val fits =
+            newestFirst
+                .take(maxKept)
+                .takeWhile {
+                    total += fileSystem.metadataOrNull(it)?.size ?: 0
+                    total <= maxBytes || it == newestFirst.first()
+                }.size
+        return newestFirst.drop(fits)
+    }
 
     suspend fun read(path: Path): ByteArray? =
         withContext(Dispatchers.IO) {

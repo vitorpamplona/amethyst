@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.model.algoFeeds
 import com.vitorpamplona.amethyst.commons.dvms.dvmContentDiscoveryResponseFilter
 import com.vitorpamplona.amethyst.commons.dvms.dvmStatusFilter
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -34,7 +35,6 @@ import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -719,6 +719,19 @@ class AgentWorkspacesTest {
         }
 
     @Test
+    fun theBriefNamesAnOpenPullRequestSoTheAgentPushesToIt() =
+        runBlocking {
+            val ws = workspaces.create(listOf(appUrl), "Fix the relay list")
+            assertFalse(ws.brief.contains("its pull request open"), ws.brief)
+            val url = "https://github.com/o/app/pull/7"
+            val open = ws.copy(pullRequests = mapOf("app" to SavedPullRequest(url, "OPEN")))
+            assertTrue(open.brief.contains("(from main), its pull request open: $url"), open.brief)
+            // One merged or closed takes no more pushes: new work needs a new pull request.
+            val merged = ws.copy(pullRequests = mapOf("app" to SavedPullRequest(url, "MERGED")))
+            assertFalse(merged.brief.contains(url), merged.brief)
+        }
+
+    @Test
     fun aRemovedWorkstreamsNameIsNotGivenOutAgain() =
         runBlocking {
             // Its conversations stay, filed under its folder: a new workstream there would show them.

@@ -41,11 +41,12 @@ expect fun rememberSharedMediaResolver(): SharedMediaResolver
 
 /**
  * Calls [onText] and [onMedia] for content shared into the app while this screen is showing (a
- * keyboard sending a GIF as a new share, say). Android listens for new SEND intents; the other
- * platforms receive none yet.
+ * keyboard sending a GIF as a new share, say). Android listens for new SEND intents and the web app
+ * for what its installed page is sent; the other platforms receive none yet. [onMedia] gets the files
+ * of one share together.
  */
 @Composable
 expect fun OnIncomingShare(
     onText: (String) -> Unit,
-    onMedia: (SelectedMedia) -> Unit,
+    onMedia: (ImmutableList<SelectedMedia>) -> Unit,
 )

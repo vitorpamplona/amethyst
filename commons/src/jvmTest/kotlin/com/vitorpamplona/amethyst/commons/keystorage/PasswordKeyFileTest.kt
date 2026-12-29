@@ -44,7 +44,7 @@ class PasswordKeyFileTest {
         PasswordKeyFile(
             file = File(folder.root, "keys.ncryptsec"),
             legacyFile = legacy,
-            legacyDecrypt = { c, p -> SecureKeyStorage.create().decryptData(c, p) },
+            decryptLegacy = { c, p -> SecureKeyStorage.create().decryptData(c, p) },
             logN = 4,
         )
 

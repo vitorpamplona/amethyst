@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.moderation.notifications
 
+import com.vitorpamplona.quartz.utils.Log
 import dev.nucleusframework.notification.AuthorizationOption
 import dev.nucleusframework.notification.AuthorizationStatus
 import dev.nucleusframework.notification.DeliveredNotification
@@ -52,6 +53,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
 import dev.nucleusframework.notification.linux.Notification as LinuxNotification
 import dev.nucleusframework.notification.linux.NotificationAction as LinuxNotificationAction
@@ -99,17 +101,31 @@ class NucleusNotificationDispatcher(
     private val postedLinux = PostedNotifications<Int>()
 
     /**
+     * macOS keeps notifications across restarts, and hands back only their identifiers: each says
+     * what it was about, after a random part. Filled once with those an earlier run left.
+     */
+    private val leftOnMac = ConcurrentHashMap<String, NotificationSubject>()
+
+    /**
      * The last message the tray showed, opened once: the tray's listener also fires on a plain
      * click on its icon, which must not replay a message from hours ago.
      */
     private val lastFallback = PostedNotifications<Unit>(capacity = 1)
 
     private companion object {
+        const val TAG = "NucleusNotifications"
+
+        /** What Windows allows a toast's tag and group. */
+        const val WINDOWS_TAG_MAX = 64
+
         const val PERMISSION_REQUEST_TIMEOUT_MS = 90_000L
         const val SEND_ACK_TIMEOUT_MS = 10_000L
 
         /** What macOS reports when the user dismisses rather than opens (only for categories that ask for it). */
         const val MAC_DISMISS_ACTION = "com.apple.UNNotificationDismissActionIdentifier"
+
+        /** Between a macOS notification's random part and its [NotificationSubject]. */
+        const val MAC_SUBJECT_MARK = "#"
 
         /** Marks a Windows toast's launch argument as one of ours. */
         const val WINDOWS_LAUNCH_PREFIX = "amethyst-notification:"
@@ -164,6 +180,11 @@ class NucleusNotificationDispatcher(
                 installMacDelegate()
             } catch (_: Throwable) {
                 // Without the delegate clicks only bring the app forward (the OS does that).
+            }
+            try {
+                readLeftOnMac()
+            } catch (_: Throwable) {
+                // Those of an earlier run stay until the user clears them.
             }
         }
         // The tray names no message on a click: it opens the last one it showed.
@@ -296,6 +317,27 @@ class NucleusNotificationDispatcher(
         }
     }
 
+    /**
+     * Linux and Windows withdraw what this run posted: their notifiers say nothing of what one left
+     * over from before a restart was about. macOS withdraws those as well. A tray balloon can't be
+     * taken back; it goes by itself.
+     */
+    override fun dismiss(what: NotificationDismissal) {
+        // A late click on the tray's icon must not open what was read.
+        lastFallback.takeAll { what.covers(NotificationSubject.of(it)) }
+        if (!_nativeAvailable.value) return
+        try {
+            when (host) {
+                HostOs.MAC -> dismissMac(what)
+                HostOs.WINDOWS -> dismissWindows(what)
+                HostOs.LINUX -> postedLinux.takeAll { what.covers(NotificationSubject.of(it)) }.forEach { LinuxNotificationCenter.closeNotification(it) }
+                HostOs.UNKNOWN -> Unit
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not withdraw a notification", e)
+        }
+    }
+
     override fun release() {
         try {
             fallback.release()
@@ -342,8 +384,22 @@ class NucleusNotificationDispatcher(
         )
     }
 
+    private fun readLeftOnMac() =
+        NotificationCenter.getDeliveredNotifications { delivered ->
+            delivered.forEach { notification ->
+                NotificationSubject.decode(notification.identifier.substringAfter(MAC_SUBJECT_MARK, ""))?.let { leftOnMac[notification.identifier] = it }
+            }
+        }
+
+    private fun dismissMac(what: NotificationDismissal) {
+        val left = leftOnMac.filterValues { what.covers(it) }.keys
+        left.forEach { leftOnMac.remove(it) }
+        val gone = (posted.takeAll { what.covers(NotificationSubject.of(it)) } + left).distinct()
+        if (gone.isNotEmpty()) NotificationCenter.removeDeliveredNotifications(gone)
+    }
+
     private suspend fun sendMac(spec: NotificationSpec): SendResult {
-        val identifier = UUID.randomUUID().toString()
+        val identifier = UUID.randomUUID().toString() + MAC_SUBJECT_MARK + NotificationSubject.of(spec).encode()
         val content =
             NotificationContent(
                 title = spec.title,
@@ -450,8 +506,17 @@ class NucleusNotificationDispatcher(
                 activationType = ActivationType.FOREGROUND,
             )
         posted.put(key, spec)
-        WindowsNotificationCenter.show(content = content, group = spec.threadId.orEmpty())
+        // The tag is what a dismissal names the toast by; a UUID fits it.
+        WindowsNotificationCenter.show(content = content, tag = key, group = windowsGroup(spec))
         return SendResult.Delivered
+    }
+
+    private fun windowsGroup(spec: NotificationSpec) = spec.threadId.orEmpty().take(WINDOWS_TAG_MAX)
+
+    private fun dismissWindows(what: NotificationDismissal) {
+        posted.takeAllEntries { what.covers(NotificationSubject.of(it)) }.forEach { (key, spec) ->
+            WindowsNotificationCenter.remove(key, windowsGroup(spec))
+        }
     }
 
     // ---------- Linux ----------

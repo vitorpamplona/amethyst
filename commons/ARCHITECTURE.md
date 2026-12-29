@@ -223,6 +223,9 @@ Instead, **layer is the primary axis, NIP is the secondary axis**:
 | `jvmMain`     | Desktop-only (keyring, EXIF, `service/upload`, `service/portal`, OS notifications). `dependsOn(jvmAndroid)`. |
 | `androidMain` | Android-only (Keystore, DataStore, the Android `R` string resources used by the napplet host). `dependsOn(jvmAndroid)`. |
 | `iosMain`     | iOS `actual`s. Compile-only spike today. |
+| `nonJvmMain`  | What the targets without a JVM share, iOS and the browser: the Ktor transports. |
+| `nonWebMain`  | What needs a file system: everything but the browser (`PreferencesFiles`). |
+| `wasmJsMain`  | Browser `actual`s, built only with `-Pamethyst.web=true` (`BUILDING.md`, "The web target"). |
 
 `commonsUI` mirrors the same source-set layout (plus `skikoMain`, shared by
 desktop JVM + iOS for `org.jetbrains.skia` pixel helpers); Coil-OkHttp,
@@ -259,8 +262,9 @@ pool stops. So:
   the right thread. Callers on Main and on Default are then both safe.
 - **No `runBlocking`** outside tests, previews and the CLI's entry point.
 
-In `commonMain`, `Dispatchers.IO` needs `import kotlinx.coroutines.IO`; it is
-available on every target this module builds.
+In `commonMain`, `nonJvmMain` and `skikoMain`, `Dispatchers.IO` needs `import com.vitorpamplona.amethyst.commons.util.IO`,
+never `kotlinx.coroutines.IO`, which the browser target lacks: there ours is `Dispatchers.Default`.
+`verifyKmpPurity` enforces it.
 
 ### Where does my code go? (quick guide)
 0. **Would another client of the same protocol need it** (`amy`, White Noise, a bot, another
@@ -287,7 +291,8 @@ available on every target this module builds.
 
 `graph/AppGraph` builds the service graph every front end runs, from a `graph/PlatformFactories`
 the front end implements: Android (`amethyst/…/AppModules.kt`), the desktop
-(`desktopApp/…/DesktopAppModules.kt`), iOS (`iosApp/…/IosAppModules.kt`) and amy
+(`desktopApp/…/DesktopAppModules.kt`), iOS (`iosApp/…/IosAppModules.kt`), the browser
+(`webApp/…/WebAppModules.kt`) and amy
 (`cli/…/AmyGraph.kt`, built on a verb's first `ctx.account()`). `PlatformFactories` has no
 default members: a node that needs a new platform piece fails to compile until every front end
 provides it, or declines it with a `null` or a no-op and a comment saying why.

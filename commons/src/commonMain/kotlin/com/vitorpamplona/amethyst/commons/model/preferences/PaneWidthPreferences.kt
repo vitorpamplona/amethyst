@@ -110,7 +110,7 @@ class PaneWidthPreferences(
         key: Preferences.Key<Float>,
         value: Float?,
     ) {
-        if (value == null) remove(key) else this[key] = value
+        if (value == null) removeIfPresent(key) else this[key] = value
     }
 
     companion object {

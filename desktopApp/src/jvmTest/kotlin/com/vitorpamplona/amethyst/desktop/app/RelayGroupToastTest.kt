@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.desktop.app
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheEventStream
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.relayGroupChannelLastReadRoute
 import com.vitorpamplona.amethyst.commons.moderation.notifications.DndState
 import com.vitorpamplona.amethyst.commons.moderation.notifications.KindToggles
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotifKind
@@ -41,6 +42,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
+import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import io.mockk.coEvery
@@ -135,5 +137,6 @@ class RelayGroupToastTest {
             assertEquals(NotifKind.MENTION, toast.kind)
             assertEquals("The group", toast.title)
             assertEquals("Alice: hi", toast.body)
+            assertEquals(relayGroupChannelLastReadRoute(GroupId(group, relay)), toast.conversation, "reading the group withdraws it")
         }
 }

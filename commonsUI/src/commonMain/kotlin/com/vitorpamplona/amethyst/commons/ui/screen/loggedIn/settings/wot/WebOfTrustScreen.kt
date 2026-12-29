@@ -106,6 +106,8 @@ import com.vitorpamplona.amethyst.commons.model.trustedAssertions.TrustProviderR
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserName
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.web_of_trust
+import com.vitorpamplona.amethyst.commons.resources.wot_ask_download_body
+import com.vitorpamplona.amethyst.commons.resources.wot_ask_download_title
 import com.vitorpamplona.amethyst.commons.resources.wot_brainstorm_description
 import com.vitorpamplona.amethyst.commons.resources.wot_copy_action
 import com.vitorpamplona.amethyst.commons.resources.wot_copy_done
@@ -698,6 +700,11 @@ private fun StatusHero(
                     val failed = status.problem as TrustNetworkProblem.Failed
                     HeroHeadline(MaterialSymbols.Error, stringRes(Res.string.wot_error_title), failed.message, active = false, isError = true)
                     Button(onClick = onDownloadNow, modifier = Modifier.fillMaxWidth()) { Text(stringRes(Res.string.wot_retry)) }
+                }
+
+                status.waitingForAnswer -> {
+                    HeroHeadline(MaterialSymbols.CloudDownload, stringRes(Res.string.wot_ask_download_title), stringRes(Res.string.wot_ask_download_body), active = true)
+                    Button(onClick = onDownloadNow, modifier = Modifier.fillMaxWidth()) { Text(stringRes(Res.string.wot_download_now)) }
                 }
 
                 status.waitingForUnmetered -> {

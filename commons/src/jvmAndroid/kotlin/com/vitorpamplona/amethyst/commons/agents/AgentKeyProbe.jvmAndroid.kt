@@ -26,10 +26,6 @@ import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
 import okhttp3.Request
 import okhttp3.coroutines.executeAsync
 import java.io.IOException
@@ -77,19 +73,4 @@ actual suspend fun IRoleBasedHttpClientBuilder.probeAgentKey(key: AgentKeyTag): 
             Log.w("AgentKeyProbe", "No answer from the provider", e)
             AgentKeyProbeResult.Unreachable
         }
-    }
-
-/** 401/403, or a 400 whose message is about the key: xAI and Gemini answer a bad key with 400. */
-internal fun isKeyRejection(
-    code: Int,
-    body: String,
-): Boolean = code == 401 || code == 403 || (code == 400 && body.contains("api key", ignoreCase = true))
-
-/** The length of `data` in `{"data":[…]}`, the OpenAI models list; null for any other shape. */
-internal fun countModels(body: String): Int? =
-    try {
-        ((Json.parseToJsonElement(body) as? JsonObject)?.get("data") as? JsonArray)?.size
-    } catch (e: SerializationException) {
-        Log.w("AgentKeyProbe", "Unexpected models list", e)
-        null
     }

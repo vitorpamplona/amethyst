@@ -41,6 +41,9 @@ enum class MediaLoadFailure(
     /** The server wants to be paid first (402). */
     PAYMENT_REQUIRED(retryable = false),
 
+    /** The server is up, but doesn't let web pages read its files (no CORS headers). Only in a browser. */
+    NOT_FOR_PAGES(retryable = false),
+
     /** The bytes arrived but are not media the app can draw. */
     NOT_MEDIA(retryable = false),
 

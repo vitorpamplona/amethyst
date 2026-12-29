@@ -289,6 +289,8 @@
     <string name="qr_scanner_grant_camera">Allow camera</string>
     <string name="qr_scanner_camera_blocked">Camera access is turned off for Amethyst. You can turn it back on in Android settings.</string>
     <string name="qr_scanner_camera_blocked_ios">Camera access is turned off for Amethyst. You can turn it back on in Settings, under Amethyst.</string>
+    <string name="qr_scanner_camera_blocked_web">The browser is not letting Amethyst use the camera. Allow it in the browser's settings for this site, or scan a picture of the code.</string>
+    <string name="qr_scanner_camera_unavailable_web">The camera isn't available. Open a picture of the code, or copy the code (as a picture or as text) and paste it here.</string>
     <string name="qr_scanner_open_settings">Open settings</string>
     <string name="qr_scanner_unavailable">The QR decoder could not start on this device. You can still paste the code as text.</string>
     <string name="qr_scanner_torch_on">Turn on the light</string>
@@ -2056,8 +2058,8 @@
     <!-- Elapsed call time. %1$d is minutes and %2$d seconds in the short form; in the long
          form %1$d is hours, %2$d minutes and %3$d seconds. Separator and field order are the
          translator's to change. -->
-    <string name="call_duration_minutes_seconds">%1$02d:%2$02d</string>
-    <string name="call_duration_hours_minutes_seconds">%1$d:%2$02d:%3$02d</string>
+    <string name="call_duration_minutes_seconds">%1$s:%2$s</string>
+    <string name="call_duration_hours_minutes_seconds">%1$d:%2$s:%3$s</string>
     <string name="call_dismiss">Dismiss</string>
     <string name="call_failed_start">Could not start the call. Check the camera and microphone, then try again.</string>
     <string name="call_failed_accept">Could not answer the call. Check the camera and microphone, then try again.</string>
@@ -5746,6 +5748,18 @@
     <string name="location_pick_on_map">Pick a place on the map</string>
     <string name="login_bunker_not_supported">Amethyst for Android can't sign in with a bunker:// address. It hands these out so other apps can ask it to sign, but it cannot sign in with one. Use an external signer app, or Amethyst Desktop.</string>
     <string name="login_nostrconnect_not_supported">That's an app asking to connect to your signer, not a way to sign in. Sign in first, then open it from the NIP-46 signer screen.</string>
+    <string name="login_with_browser_extension">Login with browser extension</string>
+    <string name="login_browser_extension_failed">The browser extension did not share your account: %1$s</string>
+    <string name="browser_extension_other_account">Wrong account in your extension</string>
+    <string name="browser_extension_other_account_description">Switch your browser extension back to this account and try again.</string>
+    <string name="browser_extension_no_private_zaps">Your browser extension can't make private zaps. Choose another zap type.</string>
+    <string name="web_start_other_tab">Amethyst is already open in another tab. Close that tab to use this one.</string>
+    <string name="web_start_no_storage">This browser does not let Amethyst store data. Leave private browsing, or open this site over https.</string>
+    <string name="web_start_storage_failed">Amethyst could not read what it stored in this browser.</string>
+    <string name="web_storage_failing">This browser cannot store Amethyst's data right now. Changes will be lost when you close this tab.</string>
+    <string name="web_notifications">Browser notifications</string>
+    <string name="web_notifications_description">Show mentions, replies, reactions, zaps and messages while Amethyst is open in another tab.</string>
+    <string name="web_notifications_blocked">The browser blocked notifications from Amethyst. Allow them in its settings for this site.</string>
     <string name="desktop_key_not_kept_title">Your key was not saved</string>
     <string name="desktop_key_not_kept_description">This computer has no keyring Amethyst can use, so your private key is kept only until Amethyst closes. You will need to log in again next time.</string>
     <string name="desktop_tray_tooltip">Amethyst: signing for your connected apps</string>
@@ -5773,6 +5787,7 @@
     <string name="key_storage_unreachable_description">Allow access if your system asks, then try again.</string>
     <string name="key_storage_create_password_title">Set a password for your key</string>
     <string name="key_storage_create_password_description">No system keyring found. You'll enter this password at each launch.</string>
+    <string name="key_storage_create_password_description_browser">You'll enter this password at each launch. It can't be reset, so keep a copy of your key.</string>
     <string name="key_storage_password">Password</string>
     <string name="key_storage_confirm_password">Confirm password</string>
     <string name="key_storage_keep_key">Save key</string>
@@ -13164,6 +13179,36 @@
     <string name="new_tor_circuits_cooldown">Try again in a few seconds.</string>
     <string name="new_tor_circuits_failed">Couldn't get new circuits.</string>
     <string name="assistant_watching_relays">Assistant is watching %1$s</string>
+    <string name="web_calendar_reminders_need_tab">Reminders appear only while Amethyst is open in a browser tab. One you missed appears when you open it again, if the event has not started.</string>
+    <string name="web_calendar_reminders_need_notifications">Reminders need these turned on.</string>
+    <string name="web_calendar_reminders_unsupported">This browser can't show notifications, so no reminder appears here. On an iPhone or iPad, add Amethyst to the Home Screen first.</string>
+    <string name="nip46_signer_foreground_hint">Amethyst answers signing requests only while it is open.</string>
+    <string name="browser_wallet">Browser wallet</string>
+    <string name="browser_wallet_confirm">Confirm the payment in your browser wallet extension. It may ask you to unlock it first.</string>
+    <string name="browser_wallet_declined">You declined the payment in your browser wallet.</string>
+    <string name="browser_wallet_unconfirmed">The payment isn't confirmed. Check your wallet before paying again.</string>
+    <string name="browser_wallet_unconfirmed_reason">Your browser wallet didn't confirm the payment. Check it before paying again. It said: %1$s</string>
+    <string name="agent_keys_web_local">Your AI program must let this page in. Start Ollama with OLLAMA_ORIGINS=%1$s, or turn on CORS in LM Studio's server settings.</string>
+    <string name="agent_keys_web_unanswered">In a browser, a provider may give no answer to a wrong key, or let no web page use it.</string>
+    <string name="media_server_status_not_for_pages">Not for web apps</string>
+    <string name="media_failed_not_for_pages">%1$s doesn't let web apps show its files</string>
+    <string name="media_failed_not_for_pages_detail">It can still open in a new tab</string>
+    <string name="routstr_err_not_for_pages">This node doesn't let web apps use it. The phone and desktop apps can.</string>
+    <string name="error_video_refused_to_web_apps">This video's server doesn't let web apps read it. Try opening it in its own tab.</string>
+    <string name="notification_private_group">Private group</string>
+    <string name="notification_added_to_private_group">You've been added to a private group</string>
+    <string name="share_received_as_dm">Send as DM</string>
+    <string name="share_received_as_video">New Video</string>
+    <string name="share_received_title">Shared with Amethyst</string>
+    <string name="share_received_files_lost">The browser had no room for the shared files, so they are gone. Free some space and share them again.</string>
+    <string name="web_start_sent_to_other_tab">Amethyst is already open in another tab, and what you sent it is waiting there.</string>
+    <string name="marmot_pq_status_not_kept">Your private key isn't saved on this device, so no post-quantum key is kept here either. Your Marmot groups use your Nostr key alone. To have one, log in here again and save your key.</string>
+    <string name="marmot_pq_status_not_set_up">This account has no post-quantum key here yet. You can create one. It is kept under a password you type at each visit.</string>
+    <string name="marmot_pq_status_locked">Your keys are locked, so no invites or group updates are sent. Try again and enter your password.</string>
+    <string name="marmot_pq_create">Create key</string>
+    <string name="web_call_blocked">The browser does not let this site use the microphone or the camera. Allow them in its settings for this site, then try again.</string>
+    <string name="wot_ask_download_title">Download your Web of Trust?</string>
+    <string name="wot_ask_download_body">It's tens of MB, and this browser can't tell if you're on mobile data.</string>
     <string name="relay_group_archived_no_posts">This channel is archived, so it takes no new messages.</string>
     <string name="relay_group_host_unknown_title">Group relay unknown</string>
     <string name="relay_group_host_unknown_description">Not sent: this note belongs to a group whose relay this device does not know yet. Open the group, then try again.</string>

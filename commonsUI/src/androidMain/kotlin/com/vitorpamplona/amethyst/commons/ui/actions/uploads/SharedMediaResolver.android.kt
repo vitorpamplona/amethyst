@@ -80,7 +80,7 @@ private tailrec fun Context.findComponentActivity(): ComponentActivity? =
 @Composable
 actual fun OnIncomingShare(
     onText: (String) -> Unit,
-    onMedia: (SelectedMedia) -> Unit,
+    onMedia: (ImmutableList<SelectedMedia>) -> Unit,
 ) {
     val context = LocalContext.current
     val activity = context.findComponentActivity() ?: return
@@ -100,7 +100,7 @@ actual fun OnIncomingShare(
                     IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { uri ->
                         scope.launch(Dispatchers.IO) {
                             val mediaType = context.contentResolver.getType(uri)
-                            currentOnMedia(SelectedMedia(uri, mediaType))
+                            currentOnMedia(persistentListOf(SelectedMedia(uri, mediaType)))
                         }
                     }
                 }

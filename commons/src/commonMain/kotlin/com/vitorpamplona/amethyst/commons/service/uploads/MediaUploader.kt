@@ -186,6 +186,9 @@ interface MediaUploader {
      */
     val videoCompression: VideoCompressionSupport get() = VideoCompressionSupport.Unsupported
 
+    /** Whether a video can be compressed as H.265 here; the composer offers no H.265 switch otherwise. */
+    val encodesH265: Boolean get() = true
+
     /** The dimensions and frame rate of the video at [uri], for the slider label; null when unknown. */
     suspend fun probeVideo(uri: MediaUri): VideoInfo? = null
 
@@ -213,6 +216,9 @@ interface MediaUploader {
         uri: MediaUri,
         mimeType: String?,
     ): MediaUri = uri
+
+    /** Whether [stripMetadata] deals with files of [mimeType], or they have none to strip. When not, ask before sending one. */
+    fun canStripMetadata(mimeType: String?): Boolean = true
 
     /** The whole file at [uri], or null when it cannot be read. */
     suspend fun readBytes(uri: MediaUri): ByteArray? = null

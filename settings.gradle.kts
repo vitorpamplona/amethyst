@@ -129,6 +129,11 @@ include(":deviceClientCore")
 include(":androidDeviceClient")
 include(":iosSimulatorClient")
 
+// The browser app. Only with the other modules' web targets, which it needs (BUILDING.md, "The web target").
+if (providers.gradleProperty("amethyst.web").map(String::toBoolean).getOrElse(false)) {
+    include(":webApp")
+}
+
 // quartz lives in its own repo (vitorpamplona/quartz) and comes from Nostr + Blossom through Magpie
 // (above), like every library below. To change it alongside the app, point Gradle at a local
 // checkout and it builds
@@ -206,6 +211,20 @@ providers.gradleProperty("djotKmpDir").orNull?.let { dir ->
     includeBuild(dir) {
         dependencySubstitution {
             substitute(module("com.vitorpamplona.djot:djot")).using(project(":djot"))
+        }
+    }
+}
+
+// Our fork of compose-richtext (vitorpamplona/compose-richtext), the document renderer's layout
+// primitives, comes through JitPack. To change it alongside commonsUI, build a local checkout:
+//   ./gradlew -PrichtextDir=../compose-richtext :commonsUI:jvmTest
+// Not for Android builds: the fork's Android variant doesn't resolve from an included build.
+providers.gradleProperty("richtextDir").orNull?.let { dir ->
+    includeBuild(dir) {
+        dependencySubstitution {
+            listOf("richtext-ui", "richtext-ui-material3").forEach {
+                substitute(module("com.github.vitorpamplona.compose-richtext:$it")).using(project(":$it"))
+            }
         }
     }
 }

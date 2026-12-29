@@ -104,7 +104,7 @@ actual class SecureKeyStorage private actual constructor() {
         PasswordKeyFile(
             file = File(keyFileDir, KEY_FILE),
             legacyFile = File(System.getProperty("user.home"), "$LEGACY_FALLBACK_DIR/$LEGACY_FALLBACK_FILE"),
-            legacyDecrypt = ::decryptData,
+            decryptLegacy = ::decryptData,
         )
     }
 
@@ -307,7 +307,8 @@ actual class SecureKeyStorage private actual constructor() {
             }
         }
 
-    actual suspend fun hasPrivateKey(npub: String): Boolean = getPrivateKey(npub) != null
+    /** True too for a key in a key file that is still locked: [getPrivateKey] reads that one as null. */
+    actual suspend fun hasPrivateKey(npub: String): Boolean = getPrivateKey(npub) != null || (!keyringAvailable && withContext(Dispatchers.IO) { passwordFile.has(npub) })
 
     // --- Status, retry and the password file ---
 

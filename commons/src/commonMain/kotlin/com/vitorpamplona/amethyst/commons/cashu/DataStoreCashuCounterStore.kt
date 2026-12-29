@@ -27,6 +27,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.vitorpamplona.amethyst.commons.util.awaitFilesStored
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -48,7 +49,8 @@ import kotlinx.serialization.json.Json
  * reach the mint. DataStore's `edit` suspends until its write completes and
  * swaps the file atomically — the same guarantee
  * `SharedPreferences.edit(commit = true)` gave, paid at a suspension rather
- * than a blocked thread.
+ * than a blocked thread. A browser stores its files a moment after they are
+ * written, so [reserve] and [editUnsavedClaims] also wait for that ([awaitFilesStored]).
  *
  * Read and write live inside one `edit`, so two concurrent mints cannot
  * observe the same starting index; that is what the previous implementation's
@@ -93,6 +95,7 @@ class DataStoreCashuCounterStore(
             first = prefs[key] ?: 0L
             prefs[key] = first + count.toLong()
         }
+        awaitFilesStored()
         return first
     }
 
@@ -133,5 +136,6 @@ class DataStoreCashuCounterStore(
 
     override suspend fun editUnsavedClaims(edit: (Map<String, CashuUnsavedClaim>) -> Map<String, CashuUnsavedClaim>) {
         store.edit { prefs -> prefs[UNSAVED_KEY] = json.encodeToString(UNSAVED, edit(unsavedIn(prefs))) }
+        awaitFilesStored()
     }
 }

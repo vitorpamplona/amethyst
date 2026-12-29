@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.resources.keypackages
 import com.vitorpamplona.amethyst.commons.resources.profiles
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_lower2
 import com.vitorpamplona.amethyst.commons.resources.searchable_events
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -52,7 +53,6 @@ import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 

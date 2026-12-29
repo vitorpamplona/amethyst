@@ -24,6 +24,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.vitorpamplona.amethyst.commons.model.preferences.removeIfPresent
 import kotlinx.coroutines.flow.first
 
 /**
@@ -91,7 +92,7 @@ class DataStoreNappletStorage(
         coordinate: String,
         key: String,
     ) {
-        dataStore.edit { it.remove(keyOf(coordinate, key)) }
+        dataStore.edit { it.removeIfPresent(keyOf(coordinate, key)) }
     }
 
     override suspend fun keys(coordinate: String): List<String> {

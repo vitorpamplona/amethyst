@@ -46,7 +46,7 @@ class ChatFileUploader(
         onError: (title: String, message: String) -> Unit,
         onEncryptedUploadError: (title: String, message: String) -> Unit,
         uploader: MediaUploader,
-        onStrippingFailed: suspend () -> Boolean = { true },
+        onStrippingFailed: suspend () -> Boolean,
         onceUploaded: suspend (List<SuccessfulUploads>) -> Unit,
     ) {
         val orchestrator = viewState.multiOrchestrator ?: return
@@ -112,7 +112,7 @@ class ChatFileUploader(
         viewState: ChatFileUploadState,
         onError: (title: String, message: String) -> Unit,
         uploader: MediaUploader,
-        onStrippingFailed: suspend () -> Boolean = { true },
+        onStrippingFailed: suspend () -> Boolean,
         onceUploaded: suspend (List<SuccessfulUploads>) -> Unit,
     ) {
         val orchestrator = viewState.multiOrchestrator ?: return
@@ -168,7 +168,7 @@ class ChatFileUploader(
         viewState: ChatFileUploadState,
         onError: (title: String, message: String) -> Unit,
         uploader: MediaUploader,
-        onStrippingFailed: suspend () -> Boolean = { true },
+        onStrippingFailed: suspend () -> Boolean,
         onceUploaded: suspend (List<SuccessfulUploads>) -> Unit,
     ) {
         val orchestrator = viewState.multiOrchestrator ?: return

@@ -36,6 +36,7 @@ import com.vitorpamplona.amethyst.commons.resources.routstr_err_insufficient_pla
 import com.vitorpamplona.amethyst.commons.resources.routstr_err_invalid_key
 import com.vitorpamplona.amethyst.commons.resources.routstr_err_key_expired
 import com.vitorpamplona.amethyst.commons.resources.routstr_err_key_not_found
+import com.vitorpamplona.amethyst.commons.resources.routstr_err_not_for_pages
 import com.vitorpamplona.amethyst.commons.resources.routstr_err_not_found
 import com.vitorpamplona.amethyst.commons.resources.routstr_err_not_kept
 import com.vitorpamplona.amethyst.commons.resources.routstr_err_rate
@@ -120,7 +121,7 @@ fun routstrErrorText(
         }
 
         RoutstrFailure.UNREACHABLE -> {
-            stringRes(Res.string.routstr_err_unreachable)
+            stringRes(if (error.code == RoutstrError.NOT_FOR_PAGES) Res.string.routstr_err_not_for_pages else Res.string.routstr_err_unreachable)
         }
 
         RoutstrFailure.UNSUPPORTED -> {

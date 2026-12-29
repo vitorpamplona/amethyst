@@ -91,7 +91,7 @@ class OtsSettingsStore(
                 if (customExplorerUrl != null) {
                     prefs[KEY_CUSTOM_EXPLORER_URL] = customExplorerUrl
                 } else {
-                    prefs.remove(KEY_CUSTOM_EXPLORER_URL)
+                    prefs.removeIfPresent(KEY_CUSTOM_EXPLORER_URL)
                 }
             }
         } catch (e: Exception) {

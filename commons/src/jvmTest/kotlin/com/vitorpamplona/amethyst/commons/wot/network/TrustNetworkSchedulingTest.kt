@@ -196,6 +196,8 @@ class TrustNetworkSchedulingTest {
         source: FakeSource,
         metered: Boolean = false,
         isMetered: () -> Boolean = { metered },
+        asks: Boolean = false,
+        clock: () -> Long = { now },
     ) = TrustNetworkState(
         rankProvider = rankProvider,
         minTrustScore = MutableStateFlow(5),
@@ -203,7 +205,8 @@ class TrustNetworkSchedulingTest {
         source = source,
         scope = scope,
         canDownloadLarge = { !isMetered() },
-        clock = { now },
+        asksBeforeDownload = { asks },
+        clock = clock,
         meteredCheckMs = 20,
         ioDispatcher = dispatcher,
         controlDispatcher = dispatcher,
@@ -249,6 +252,31 @@ class TrustNetworkSchedulingTest {
             assertNull(wot.status.value.running)
             assertNull(wot.network.value)
             assertEquals(1, source.calls.size, "and it does not start again on mobile data")
+        }
+
+    @Test
+    fun aBrowserThatCannotTellTheNetworkAsksBeforeTheFirstDownloadOnly() =
+        runTest(dispatcher) {
+            val source = FakeSource()
+            val wot = state(MutableStateFlow(ResolvedProvider(providerA)), source, asks = true)
+            wot.awaitReady()
+            withTimeout(5_000) { wot.status.first { it.waitingForAnswer } }
+            assertTrue(wot.status.value.waitingForUnmetered)
+            assertEquals(0, source.calls.size, "nothing is downloaded before the user says yes")
+
+            // Download now.
+            wot.syncIfStale(force = true)
+            withTimeout(5_000) { wot.network.first { it?.isFrom(providerA) == true } }
+            wot.awaitIdle()
+            assertFalse(wot.status.value.waitingForAnswer)
+            assertEquals(1, source.calls.size)
+
+            // The hourly update is small: it runs without a question, in a new session too.
+            val later = state(MutableStateFlow(ResolvedProvider(providerA)), source, asks = true, clock = { now + TrustNetworkState.UPDATE_EVERY_SECS + 1 })
+            later.awaitReady()
+            later.awaitIdle()
+            assertFalse(later.status.value.waitingForAnswer)
+            assertEquals(2, source.calls.size)
         }
 
     @Test

@@ -44,6 +44,7 @@ import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
 import com.vitorpamplona.amethyst.commons.service.uploads.mediaUriOfFile
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.tags.people.toPTag
@@ -57,7 +58,6 @@ import com.vitorpamplona.quartz.nipA0VoiceMessages.VoiceReplyEvent
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -185,7 +185,8 @@ class VoiceReplyViewModel : ViewModel() {
     fun sendVoiceReply(onSuccess: () -> Unit) {
         val note = replyToNote ?: return
         val recording = voiceRecording ?: return
-        val fileToUpload = activeFile ?: recording.file
+        val fileToUpload = voiceAnonymization.fileToSend(recording.file) ?: return
+        val mimeType = voiceAnonymization.mimeTypeToSend(recording.mimeType)
         val serverToUse = voiceSelectedServer ?: accountViewModel.account.settings.defaultFileServer
 
         cancelUpload()
@@ -201,7 +202,7 @@ class VoiceReplyViewModel : ViewModel() {
                             val uri = mediaUriOfFile(fileToUpload)
                             orchestrator.upload(
                                 uri = uri,
-                                mimeType = recording.mimeType,
+                                mimeType = mimeType,
                                 alt = null,
                                 contentWarningReason = null,
                                 compressionQuality = CompressorQuality.UNCOMPRESSED,
@@ -212,7 +213,7 @@ class VoiceReplyViewModel : ViewModel() {
                             )
                         }
 
-                    handleUploadResult(note, recording, activeWaveform ?: recording.amplitudes, serverToUse, result, onSuccess)
+                    handleUploadResult(note, recording, mimeType, activeWaveform ?: recording.amplitudes, serverToUse, result, onSuccess)
                 } catch (e: CancellationException) {
                     Log.w("VoiceReplyViewModel", "User canceled, or ViewModel cleared", e)
                 } catch (e: Exception) {
@@ -234,6 +235,7 @@ class VoiceReplyViewModel : ViewModel() {
     private suspend fun handleUploadResult(
         note: Note,
         recording: RecordingResult,
+        mimeType: String,
         waveform: List<Float>,
         server: ServerName,
         result: UploadingState,
@@ -249,7 +251,7 @@ class VoiceReplyViewModel : ViewModel() {
                         val audioMeta =
                             AudioMeta(
                                 url = orchestratorResult.url,
-                                mimeType = recording.mimeType,
+                                mimeType = mimeType,
                                 hash = orchestratorResult.fileHeader.hash,
                                 duration = recording.duration,
                                 waveform = waveform,

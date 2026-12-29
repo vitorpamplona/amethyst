@@ -33,6 +33,12 @@ sealed interface SignerNotice : UserNotice {
     /** The external signer app is gone. */
     data object SignerNotFound : SignerNotice
 
+    /** The browser extension is on another of the user's accounts. */
+    data object OtherExtensionAccount : SignerNotice
+
+    /** A browser extension can't make the private zap the user asked for. */
+    data object NoPrivateZaps : SignerNotice
+
     /** The signer failed in a way it doesn't classify; [cause] is shown as details. */
     data class Failed(
         val cause: Throwable,

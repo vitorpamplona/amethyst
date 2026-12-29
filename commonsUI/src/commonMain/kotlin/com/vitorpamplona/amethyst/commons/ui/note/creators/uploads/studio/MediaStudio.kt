@@ -150,10 +150,10 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.videoPhrase
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.uploads.errorResource
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.formatFileSize
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import net.engawapg.lib.zoomable.MouseWheelZoom
@@ -1041,7 +1041,7 @@ private fun VideoQuality(
                 onClick = { item.options = item.options.copy(quality = level) },
             )
         }
-        if (chosen != CompressorQuality.UNCOMPRESSED) {
+        if (chosen != CompressorQuality.UNCOMPRESSED && uploader.encodesH265) {
             SwitchRow(stringRes(Res.string.media_studio_h265), stringRes(Res.string.media_studio_h265_description), item.options.useH265, MaterialSymbols.Movie) {
                 item.options = item.options.copy(useH265 = it)
             }

@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.resources.voice_preset_high
 import com.vitorpamplona.amethyst.commons.resources.voice_preset_neutral
 import com.vitorpamplona.amethyst.commons.resources.voice_preset_none
 import org.jetbrains.compose.resources.StringResource
+import kotlin.random.Random
 
 enum class VoicePreset(
     val pitchFactor: Double,
@@ -35,4 +36,15 @@ enum class VoicePreset(
     DEEP(1.4, Res.string.voice_preset_deep),
     HIGH(0.75, Res.string.voice_preset_high),
     NEUTRAL(1.1, Res.string.voice_preset_neutral),
+    ;
+
+    /**
+     * The output-to-input frequency ratio for the pitch shifter. [pitchFactor] says it inversely (above 1
+     * lowers the pitch). Deep and high vary by up to 10% each time, so the shift can't simply be undone.
+     */
+    fun frequencyRatio(): Double =
+        when (this) {
+            DEEP, HIGH -> 1.0 / (pitchFactor * Random.nextDouble(0.9, 1.1))
+            else -> 1.0 / pitchFactor
+        }
 }

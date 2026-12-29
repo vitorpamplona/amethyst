@@ -108,15 +108,15 @@ class FeedVisibilityStore(
     /** Writes the whole group in one edit, so a crash cannot half-apply it. */
     suspend fun save(value: FeedVisibility) {
         store.edit { prefs ->
-            value.disabledChatFeeds.let { if (it != null) prefs[disabledChatFeeds] = it else prefs.remove(disabledChatFeeds) }
-            value.disabledHomeFeedTypes.let { if (it != null) prefs[disabledHomeFeedTypes] = it else prefs.remove(disabledHomeFeedTypes) }
-            value.relayGroupViewMode.let { if (it != null) prefs[relayGroupViewMode] = it else prefs.remove(relayGroupViewMode) }
-            value.concordViewMode.let { if (it != null) prefs[concordViewMode] = it else prefs.remove(concordViewMode) }
+            value.disabledChatFeeds.let { if (it != null) prefs[disabledChatFeeds] = it else prefs.removeIfPresent(disabledChatFeeds) }
+            value.disabledHomeFeedTypes.let { if (it != null) prefs[disabledHomeFeedTypes] = it else prefs.removeIfPresent(disabledHomeFeedTypes) }
+            value.relayGroupViewMode.let { if (it != null) prefs[relayGroupViewMode] = it else prefs.removeIfPresent(relayGroupViewMode) }
+            value.concordViewMode.let { if (it != null) prefs[concordViewMode] = it else prefs.removeIfPresent(concordViewMode) }
             prefs[callsEnabled] = value.callsEnabled
-            value.customFeedsJson.let { if (it != null) prefs[customFeedsJson] = it else prefs.remove(customFeedsJson) }
-            value.deckLayoutJson.let { if (it != null) prefs[deckLayoutJson] = it else prefs.remove(deckLayoutJson) }
-            value.accentColor.let { if (it != null) prefs[accentColor] = it else prefs.remove(accentColor) }
-            value.openScreensJson.let { if (it != null) prefs[openScreensJson] = it else prefs.remove(openScreensJson) }
+            value.customFeedsJson.let { if (it != null) prefs[customFeedsJson] = it else prefs.removeIfPresent(customFeedsJson) }
+            value.deckLayoutJson.let { if (it != null) prefs[deckLayoutJson] = it else prefs.removeIfPresent(deckLayoutJson) }
+            value.accentColor.let { if (it != null) prefs[accentColor] = it else prefs.removeIfPresent(accentColor) }
+            value.openScreensJson.let { if (it != null) prefs[openScreensJson] = it else prefs.removeIfPresent(openScreensJson) }
         }
     }
 }
