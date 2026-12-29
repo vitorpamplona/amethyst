@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.chats.ui
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -44,9 +45,13 @@ import com.vitorpamplona.amethyst.commons.ui.theme.ZeroPadding
 // They take the action as a callback so the header that knows the account decides what
 // joining, leaving or muting means.
 
+/**
+ * Outlined, not filled: it sits in the chat's top bar beside the like and zap buttons, where a
+ * filled pill outweighed the chat's own name.
+ */
 @Composable
 fun JoinChannelButton(onClick: () -> Unit) {
-    FilledTonalButton(
+    OutlinedButton(
         modifier = HalfHalfHorzModifier,
         onClick = onClick,
         contentPadding = ButtonPadding,
