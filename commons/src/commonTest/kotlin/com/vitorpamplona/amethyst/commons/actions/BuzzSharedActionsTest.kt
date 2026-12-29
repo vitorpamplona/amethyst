@@ -27,10 +27,14 @@ import com.vitorpamplona.quartz.buzz.apPersonas.PersonaContent
 import com.vitorpamplona.quartz.buzz.apPersonas.PersonaEvent
 import com.vitorpamplona.quartz.buzz.oaOwnerAttestation.AttestationConditions
 import com.vitorpamplona.quartz.buzz.oaOwnerAttestation.OwnerAttestation
+import com.vitorpamplona.quartz.buzz.slSendLater.ScheduledSendEvent
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.GroupTag
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.SimpleGroupListEvent
+import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.NostrSignerWithClientTag
+import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -72,6 +76,26 @@ class BuzzSharedActionsTest {
         assertEquals(ParsedAttestation.NotJson, BuzzHeldAttestations.parse("auth", me.pubKey))
         assertEquals(ParsedAttestation.NotJson, BuzzHeldAttestations.parse("""{"auth":1}""", me.pubKey))
     }
+
+    /** Buzz refuses a kind 30360 with any other tag ("invalid: malformed instruction"), the client tag included. */
+    @Test
+    fun aScheduledSendAndItsCancelCarryOnlyNipSlTags() =
+        runTest {
+            val tagging = NostrSignerWithClientTag(me, "Amethyst")
+            val scheduled = BuzzActions.scheduleSend(tagging, eventTemplate<ChatEvent>(ChatEvent.KIND, "later") {}, at = 2_000_000_000L)
+            assertEquals(
+                listOf("alt", "d", "generation", "not_before"),
+                scheduled.instruction.tags
+                    .map { it[0] }
+                    .sorted(),
+            )
+            assertEquals("Amethyst", scheduled.message.tags.single { it[0] == "client" }[1], "the message itself still names the client")
+            assertEquals(scheduled.message.id, assertIs<ScheduledSendEvent>(scheduled.instruction).message()?.id)
+
+            val cancel = BuzzActions.cancelSend(tagging, scheduled.sendId, generation = 2)
+            assertEquals(listOf("alt", "d", "generation"), cancel.tags.map { it[0] }.sorted())
+            assertTrue(assertIs<ScheduledSendEvent>(cancel).isCancel())
+        }
 
     @Test
     fun anUpvoteNamesTheJobItsAuthorAndTheChannel() {

@@ -39,6 +39,7 @@ import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupIdTag
 import com.vitorpamplona.quartz.nip56Reports.ReportEvent
+import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.withoutClientTag
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -114,7 +115,10 @@ object BuzzActions {
         val instruction: Event,
     )
 
-    /** Signs [message] dated [at] and the NIP-SL instruction that carries it. */
+    /**
+     * Signs [message] dated [at] and the NIP-SL instruction that carries it. Only the message names
+     * the client: Buzz refuses an instruction with any tag but NIP-SL's own ("malformed instruction").
+     */
     suspend fun scheduleSend(
         signer: NostrSigner,
         message: EventTemplate<out Event>,
@@ -122,6 +126,14 @@ object BuzzActions {
     ): ScheduledSend {
         val signed = signer.sign(EventTemplate<Event>(at, message.kind, message.tags, message.content))
         val sendId = ScheduledSendEvent.newSendId()
-        return ScheduledSend(sendId, signed, signer.sign(ScheduledSendEvent.build(signed, sendId)))
+        return ScheduledSend(sendId, signed, signer.withoutClientTag().sign(ScheduledSendEvent.build(signed, sendId)))
     }
+
+    /** Signs the cancel of send [sendId] at the next [generation], with NIP-SL's tags only, as in [scheduleSend]. */
+    suspend fun cancelSend(
+        signer: NostrSigner,
+        sendId: String,
+        generation: Long,
+        createdAt: Long = TimeUtils.now(),
+    ): Event = signer.withoutClientTag().sign(ScheduledSendEvent.buildCancel(sendId, generation, createdAt))
 }

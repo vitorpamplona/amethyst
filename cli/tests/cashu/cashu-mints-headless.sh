@@ -400,7 +400,8 @@ melt_outcome_suite() {
     fund="$(exact_target "$URL" "$invoice")" || { record_result "$L-setup" fail "no exact funding for this quote"; return; }
   fi
   mint_and_complete "$S" carol "$fund" >>"$LOG_FILE"
-  amy_as "$S" carol cashu send ln "$invoice" >>"$LOG_FILE"
+  # --mint: picking the mint itself, amy wants 10 sats spare for fees, which `exact` leaves out.
+  amy_as "$S" carol cashu send ln "$invoice" --mint "$URL" >>"$LOG_FILE"
   rc=$?
   balance="$(balance_of "$S" carol)"
   if [[ "$STATE" == PENDING ]]; then
@@ -482,7 +483,8 @@ fault_suite() {
     [[ "$shape" == exact ]] && fund="$(exact_target "$P" "$invoice")"
     mint_and_complete "$S" "$who" "$fund" >>"$LOG_FILE"
     arm "$P" /v1/melt/bolt11 "$mode"
-    amy_as "$S" "$who" cashu send ln "$invoice" >>"$LOG_FILE"
+    # --mint: as in melt_outcome_suite, or `exact` never reaches the melt.
+    amy_as "$S" "$who" cashu send ln "$invoice" --mint "$P" >>"$LOG_FILE"
     RC=$?
     disarm "$P"
   }

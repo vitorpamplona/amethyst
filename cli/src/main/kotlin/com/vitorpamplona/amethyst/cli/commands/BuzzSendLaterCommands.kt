@@ -225,7 +225,7 @@ object BuzzSendLaterCommands {
             val generation = (current?.generation() ?: 1) + 1
             // The cancel must win NIP-01 ordering against the stored generation.
             val createdAt = maxOf(TimeUtils.now(), (current?.createdAt ?: 0) + 1)
-            val signed = ctx.signer.sign(ScheduledSendEvent.buildCancel(sendId, generation, createdAt))
+            val signed = BuzzActions.cancelSend(ctx.signer, sendId, generation, createdAt)
             return BuzzMessageCommands.publishOne(ctx, relay, signed, mapOf("send_id" to sendId, "generation" to generation))
         }
     }

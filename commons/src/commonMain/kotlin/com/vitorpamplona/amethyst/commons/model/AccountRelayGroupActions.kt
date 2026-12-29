@@ -929,7 +929,7 @@ class AccountRelayGroupActions(
         sendId: String,
         generation: Long,
     ): String? {
-        val signed = account.signer.sign(ScheduledSendEvent.buildCancel(sendId, generation))
+        val signed = BuzzActions.cancelSend(account.signer, sendId, generation)
         account.cache.justConsumeMyOwnEvent(signed)
         return relayGroupCommandRefusal(publishAwaitingOk(signed, relay, CREATE_OK_TIMEOUT_SECS, warmUpKind = ScheduledSendEvent.KIND))
     }
