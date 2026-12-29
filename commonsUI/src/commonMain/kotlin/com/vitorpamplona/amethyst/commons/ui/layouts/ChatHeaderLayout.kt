@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.ui.components.NewItemsBubble
@@ -47,6 +48,9 @@ private val ChatRowPadding = Modifier.padding(horizontal = 16.dp, vertical = 12.
 private val ChatRowAvatarGap = Modifier.width(12.dp)
 private val ChatRowLineGap = Modifier.padding(top = 3.dp)
 private val ChatRowDotGap = Modifier.width(8.dp)
+
+/** The default [ChatHeaderLayout] `selected`: a row outside a list/detail screen is never selected. */
+val NotSelected: () -> Boolean = { false }
 
 /**
  * Title weight of a Messages-list row. Read rows sit at Medium so the list is calm; only a row with
@@ -61,6 +65,9 @@ fun chatRowTitleWeight(hasNewMessages: Boolean): FontWeight = if (hasNewMessages
  * Bold (titles inherit it from [LocalTextStyle] — don't hardcode a weight in [firstRow]), lifts the
  * preview from gray to full-contrast (preview text inherits [LocalContentColor] — don't hardcode a
  * color in [secondRow]), and draws the unread dot at the end of the preview line.
+ *
+ * [selected] tints the row: the chat it opens is the one showing in the pane beside the list. It is
+ * read while drawing, so opening another chat redraws the rows instead of recomposing every one.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -71,10 +78,13 @@ fun ChatHeaderLayout(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     hasNewMessages: Boolean = false,
+    selected: () -> Boolean = NotSelected,
 ) {
+    val selectedTint = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
     Row(
         modifier =
             Modifier
+                .drawBehind { if (selected()) drawRect(selectedTint) }
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .then(ChatRowPadding),
         verticalAlignment = Alignment.CenterVertically,

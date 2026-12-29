@@ -143,6 +143,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.layouts.ChatHeaderLayout
+import com.vitorpamplona.amethyst.commons.ui.layouts.NotSelected
 import com.vitorpamplona.amethyst.commons.ui.layouts.chatRowTitleWeight
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.BlankNote
@@ -161,6 +162,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.co
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.observeChatPreviewText
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.buzzTimelinePreviewSummary
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.observeUserNameByHex
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.listDetail.rememberIsOpenChat
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup.loadMarmotRelayIcon
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup.marmotGroupPreviewText
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup.marmotGroupTitle
@@ -453,6 +455,7 @@ private fun ChannelRoomCompose(
                 .collectAsStateWithLifecycle()
                 .value,
         fallbackSymbol = MaterialSymbols.Public,
+        selected = rememberIsOpenChat(routeFor(channel)),
         onClick = { nav.nav(routeFor(channel)) },
         onLongClick = { menuOpen = true },
     )
@@ -517,6 +520,7 @@ private fun ChannelRoomCompose(
                 .collectAsStateWithLifecycle()
                 .value,
         fallbackSymbol = MaterialSymbols.Timer,
+        selected = rememberIsOpenChat(routeFor(channel)),
         onClick = { nav.nav(routeFor(channel)) },
     )
 }
@@ -553,6 +557,7 @@ private fun GeohashRoomCompose(
                 .collectAsStateWithLifecycle()
                 .value,
         fallbackSymbol = MaterialSymbols.LocationOn,
+        selected = rememberIsOpenChat(Route.GeohashChat(geohashChannel.geohash)),
         onClick = { nav.nav(Route.GeohashChat(geohashChannel.geohash)) },
     )
 }
@@ -605,6 +610,7 @@ private fun MarmotGroupRoomCompose(
             channelLastTime = lastMessage.createdAt(),
             channelLastContent = lastContent,
             hasNewMessages = (lastMessage.createdAt() ?: Long.MIN_VALUE) > lastReadTime,
+            selected = rememberIsOpenChat(Route.MarmotGroupChat(chatroom.nostrGroupId)),
             onClick = { nav.nav(Route.MarmotGroupChat(chatroom.nostrGroupId)) },
             onLongClick = { menuOpen = true },
         )
@@ -637,6 +643,7 @@ private fun MarmotGroupRoomCompose(
                 .collectAsStateWithLifecycle()
                 .value,
         fallbackSymbol = MaterialSymbols.Lock,
+        selected = rememberIsOpenChat(Route.MarmotGroupChat(chatroom.nostrGroupId)),
         onClick = { nav.nav(Route.MarmotGroupChat(chatroom.nostrGroupId)) },
         onLongClick = { menuOpen = true },
     )
@@ -816,6 +823,7 @@ internal fun CordnGroupRoomCompose(
         // CordnGroupChatroom.unreadCount for why a clock cannot be trusted
         // with this. Annotations and this account's own echoes do not count.
         hasNewMessages = unread > 0,
+        selected = rememberIsOpenChat(Route.CordnGroupChat(chatroom.coordinatorPubKey, chatroom.gid)),
         onClick = { nav.nav(Route.CordnGroupChat(chatroom.coordinatorPubKey, chatroom.gid)) },
     )
 }
@@ -945,6 +953,7 @@ fun RelayGroupRow(
                 accountViewModel.settings.autoPlayVideosFlow
                     .collectAsStateWithLifecycle()
                     .value,
+            selected = rememberIsOpenChat(routeFor(channel)),
             onClick = {
                 // A Buzz forum's posts are its threads; open it there, as the workspace list does.
                 if (channel.event?.isBuzzForum() == true) {
@@ -1123,6 +1132,7 @@ private fun ConcordRoomCompose(
                     .collectAsStateWithLifecycle()
                     .value,
             fallbackSymbol = MaterialSymbols.Group,
+            selected = rememberIsOpenChat(Route.Concord(channel.channelId.communityId, channel.channelId.channelId)),
             onClick = { nav.nav(Route.Concord(channel.channelId.communityId, channel.channelId.channelId)) },
             onLongClick = { menuOpen = true },
         )
@@ -1494,6 +1504,7 @@ private fun UserRoomCompose(
                 LastMessagePreview(lastMessage, accountViewModel)
             }
         },
+        selected = rememberIsOpenChat(Route.Room(room)),
         onClick = { nav.nav(Route.Room(room)) },
         onLongClick = { popupExpanded = true },
         hasNewMessages = hasNewMessages,
@@ -1616,6 +1627,7 @@ fun ChannelName(
     autoPlayGif: Boolean,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    selected: () -> Boolean = NotSelected,
     // A room with no picture of its own shows this glyph on a tonal disc instead of a robohash.
     // Null keeps the robohash (search results, where a robot face is the established look).
     fallbackSymbol: MaterialSymbol? = null,
@@ -1642,6 +1654,7 @@ fun ChannelName(
         hasNewMessages,
         onClick,
         onLongClick,
+        selected,
     )
 }
 
@@ -1654,6 +1667,7 @@ fun ChannelName(
     hasNewMessages: Boolean,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    selected: () -> Boolean = NotSelected,
 ) {
     ChatHeaderLayout(
         channelPicture = channelPicture,
@@ -1667,6 +1681,7 @@ fun ChannelName(
         onClick = onClick,
         onLongClick = onLongClick,
         hasNewMessages = hasNewMessages,
+        selected = selected,
     )
 }
 
