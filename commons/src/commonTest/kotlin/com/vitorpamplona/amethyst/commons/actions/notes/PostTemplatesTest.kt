@@ -110,6 +110,7 @@ class PostTemplatesTest {
             val signer = NostrSignerInternal(KeyPair())
             val future = 9_999_999_999
             val deleted = DraftTemplates.delete("tag", signer, after = future)
+            assertEquals(deleted.emptied.createdAt, deleted.request.createdAt, "the request must cover the emptied version")
             assertEquals(future + 1, deleted.emptied.createdAt)
             assertEquals("tag", deleted.emptied.dTag())
             assertTrue(deleted.emptied.content.isEmpty())
