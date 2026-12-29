@@ -72,6 +72,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.relayClient.ProvideAccountFinders
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.napplet_connect_block
@@ -423,21 +424,25 @@ private fun UnsignedNotePreview(
 
     // Read-only: renderers carry their own actions (poll votes, RSVPs, badge accepts, profile and
     // link taps) that would act on an event that does not exist yet. Drags still scroll the dialog.
-    CompositionLocalProvider(LocalReadOnlyPreview provides true) {
-        Column(Modifier.blockInteractions()) {
-            NoteBody(
-                baseNote = note,
-                showAuthorPicture = true,
-                unPackReply = ReplyRenderType.LINE,
-                showSecondRow = false,
-                quotesLeft = 0,
-                backgroundColor = backgroundColor,
-                editState = editState,
-                accountViewModel = accountViewModel,
-                nav = nav,
-                // An empty slot replaces the default ⋮ options menu.
-                moreOptions = {},
-            )
+    // The prompt draws in a window or sheet of its own, outside AmethystApp, so the finders the
+    // note renderers read (a git status's target title, a mention's name) must come from here.
+    ProvideAccountFinders(accountViewModel) {
+        CompositionLocalProvider(LocalReadOnlyPreview provides true) {
+            Column(Modifier.blockInteractions()) {
+                NoteBody(
+                    baseNote = note,
+                    showAuthorPicture = true,
+                    unPackReply = ReplyRenderType.LINE,
+                    showSecondRow = false,
+                    quotesLeft = 0,
+                    backgroundColor = backgroundColor,
+                    editState = editState,
+                    accountViewModel = accountViewModel,
+                    nav = nav,
+                    // An empty slot replaces the default ⋮ options menu.
+                    moreOptions = {},
+                )
+            }
         }
     }
 }
