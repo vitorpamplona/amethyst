@@ -513,7 +513,7 @@ class OnlineAgentConnection(
                         },
                     )
                     pictures += result.images
-                    out.send(AgentEvent.ToolResults(listOf(ContentBlock.ToolResult(call.str("id").orEmpty(), result.text, result.isError))))
+                    out.send(AgentEvent.ToolResults(listOf(ContentBlock.ToolResult(call.str("id").orEmpty(), result.text, result.isError, result.images.map { ContentBlock.Image(it.mediaType, it.base64) }))))
                 }
                 // A tool message takes only text: the pictures a tool gave go in a user message after it.
                 if (pictures.isNotEmpty()) append(imagesMessage(pictures))

@@ -245,6 +245,8 @@ object GitCommands {
             "pr" to { rest -> GitPrCommands.pr(dataDir, rest) },
             "pr-update" to { rest -> GitPrCommands.prUpdate(dataDir, rest) },
             "edit" to { rest -> GitProposeCommands.edit(dataDir, rest) },
+            "translate" to { rest -> GitTranslateCommands.translate(dataDir, rest) },
+            "translate-find" to { rest -> GitTranslateCommands.find(dataDir, rest) },
             "send" to { rest -> GitLocalCommands.send(dataDir, rest) },
             "checkout" to { rest -> GitLocalCommands.checkout(dataDir, rest) },
             "prs" to { rest -> GitReadCommands.prs(dataDir, rest) },

@@ -1506,6 +1506,9 @@ private fun usageText(): String =
         |  git pr REPO --local | --source URL --branch B | --commit TIP --clone URL,..
         |  git pr-update PR --local | --source URL | --commit TIP --clone URL,..
         |  git edit REPO --path P --message M (--file F | --text T | --delete)
+        |  git translate LOCALE KEY=TEXT [KEY[one]=TEXT ..] [--native yes|no] [--unsure T,..] [--dry-run]
+        |                                               fix Amethyst's translation of some strings, as a PR
+        |  git translate-find TEXT [--locale L]         find a string by key or by the text the app shows
         |  git send REPO [BASE]                         a checkout's commits as a patch series
         |  git patch REPO [--file P] [--root]           one kind:1617 patch (format-patch/stdin)
         |  git checkout PR                              fetch a PR's latest commits onto a local branch

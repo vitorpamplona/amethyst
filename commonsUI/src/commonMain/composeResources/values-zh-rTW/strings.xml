@@ -12453,6 +12453,25 @@
     <string name="assistant_card_vote_zap_poll">從您的錢包向 %2$s 傳送 %3$s 的 zap，在其 zap 投票中投給「%1$s」。Zap 是公開的。</string>
     <string name="assistant_card_what_changed">變更內容：%1$s</string>
     <string name="assistant_card_workstream_add_repository">將 %1$s 新增到此工作流，並授予其中新的 agent/ 分支的推送權限</string>
+    <string name="assistant_card_translation_changed">%1$s：%2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s（原本顯示英文）：%2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s：與 %2$s 相同，因此刪除此地區的副本</string>
+    <string name="assistant_card_translation_native">你說過你的母語是 %1$s</string>
+    <string name="assistant_card_translation_not_native">你說過你的母語不是 %1$s</string>
+    <string name="assistant_card_translation_picture">附帶下方的圖片，即文字周圍的螢幕：任何人都能在拉取請求中看到</string>
+    <string name="assistant_card_translation_pictures">附帶下方的圖片，即修正前後文字周圍的螢幕：任何人都能在拉取請求中看到</string>
+    <string name="assistant_card_translation_native_unknown">你沒有說明這是否是你的母語</string>
+    <string name="assistant_card_translation_unsure">需要再確認的用語：%1$s</string>
+    <string name="assistant_card_coding_session_start">在 %1$s 上開啟一個程式設計工作階段</string>
+    <string name="assistant_card_coding_session_agent">由 %1$s 在這台電腦上執行</string>
+    <string name="assistant_card_coding_session_brief">它的任務說明在聊天中等候，由你自己送出：%1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">此應用程式不認識的存放庫：%1$s</string>
+    <string name="assistant_card_coding_session_push">它只能推送到自己新建的 agent/ 分支</string>
+    <string name="translation_point_go">前往你要修正的文字所在處，然後擷取螢幕</string>
+    <string name="translation_point_capture">擷取</string>
+    <string name="translation_point_tap">點按你要修正的文字</string>
+    <string name="translation_try_go">你的修正現在已顯示在應用程式中。前往該文字所在處，然後擷取螢幕</string>
+    <string name="translation_try_tap">點按你修正的文字</string>
     <string name="assistant_card_your_ai_key">您的 AI 金鑰</string>
     <string name="assistant_card_your_cashu_mint">您的 Cashu mint</string>
     <string name="assistant_card_your_comment">您的留言：%1$s</string>
@@ -12496,6 +12515,9 @@
     </plurals>
     <plurals name="assistant_card_upload_sized">
         <item quantity="other">將 %2$s（%1$d KB）上傳到 %3$s。任何擁有連結的人都能看到。</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="other">向 Amethyst 送出一個由你簽署的公開拉取請求，修正 %2$s 中的 %1$d 則文字</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="other">%1$d 個字詞 · 更新於 %2$s</item>

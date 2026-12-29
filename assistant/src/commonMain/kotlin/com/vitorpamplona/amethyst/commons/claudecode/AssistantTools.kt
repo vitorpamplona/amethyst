@@ -65,6 +65,7 @@ object AssistantTools {
             BlossomToolServer.SPEC,
             ServerToolServer.SPEC,
             SourceToolServer.SPEC,
+            TranslationToolServer.SPEC,
         )
 
     /**

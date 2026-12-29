@@ -12964,6 +12964,25 @@
     <string name="assistant_card_vote_zap_poll">%2$s adlı kişinin zap anketinde, ona cüzdanınızdan %3$s zap göndererek “%1$s” oyu ver. Zap'lar herkese açıktır.</string>
     <string name="assistant_card_what_changed">Neler değişti: %1$s</string>
     <string name="assistant_card_workstream_add_repository">%1$s deposunu, içindeki yeni bir agent/ dalına push erişimiyle bu iş akışına ekle</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s, İngilizce görünüyordu: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: %2$s ile aynı, bu yüzden bu bölgenin kopyası kaldırılıyor</string>
+    <string name="assistant_card_translation_native">%1$s dilinin anadil konuşucusu olduğunu söyledin</string>
+    <string name="assistant_card_translation_not_native">%1$s dilinin anadil konuşucusu olmadığını söyledin</string>
+    <string name="assistant_card_translation_picture">Aşağıdaki, metnin çevresindeki ekranınızın resmiyle: pull request'te herkes görebilir</string>
+    <string name="assistant_card_translation_pictures">Aşağıdaki, metnin çevresindeki ekranınızın düzeltmeden önceki ve sonraki resimleriyle: pull request'te herkes görebilir</string>
+    <string name="assistant_card_translation_native_unknown">Anadil konuşucusu olup olmadığını söylemedin</string>
+    <string name="assistant_card_translation_unsure">Tekrar kontrol edilecek terimler: %1$s</string>
+    <string name="assistant_card_coding_session_start">%1$s üzerinde bir kodlama oturumu aç</string>
+    <string name="assistant_card_coding_session_agent">Bu bilgisayarda %1$s çalıştırır</string>
+    <string name="assistant_card_coding_session_brief">Talimatı sohbette bekliyor, kendin göndereceksin: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">Bu uygulamanın tanımadığı bir depo: %1$s</string>
+    <string name="assistant_card_coding_session_push">Yalnızca kendi yeni agent/ dallarına push yapabilir</string>
+    <string name="translation_point_go">Düzeltmek istediğiniz metne gidin, sonra ekranı yakalayın</string>
+    <string name="translation_point_capture">Yakala</string>
+    <string name="translation_point_tap">Düzeltmek istediğiniz metne dokunun</string>
+    <string name="translation_try_go">Düzeltmeniz artık uygulamada görünüyor. Metne gidin, sonra ekranı yakalayın</string>
+    <string name="translation_try_tap">Düzelttiğiniz metne dokunun</string>
     <string name="assistant_card_your_ai_key">yapay zekâ anahtarınız</string>
     <string name="assistant_card_your_cashu_mint">Cashu mint'iniz</string>
     <string name="assistant_card_your_comment">Yorumunuz: %1$s</string>
@@ -13018,6 +13037,10 @@
     <plurals name="assistant_card_upload_sized">
         <item quantity="one">Yükle: %2$s (%1$d KB). Sunucu: %3$s. Bağlantıya sahip olan herkes görebilir.</item>
         <item quantity="other">Yükle: %2$s (%1$d KB). Sunucu: %3$s. Bağlantıya sahip olan herkes görebilir.</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="one">Amethyst'e senin imzaladığın, %2$s dilinde %1$d metni düzelten herkese açık bir pull request gönder</item>
+        <item quantity="other">Amethyst'e senin imzaladığın, %2$s dilinde %1$d metni düzelten herkese açık bir pull request gönder</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="one">%1$d kelime · güncellenme: %2$s</item>

@@ -2039,7 +2039,7 @@ class ClaudeCodeService(
         settingsTools.target = settings
         accountTools.target = account
         screenTools.target = screen
-        extra.forEach { server -> extraTools.firstOrNull { it.name == server.name }?.target = server }
+        extra.forEach { server -> (extraTools + codingTools).firstOrNull { it.name == server.name }?.target = server }
         if (access != null) online.access = access
     }
 
@@ -2087,7 +2087,7 @@ class ClaudeCodeService(
             PermissionMode.DEFAULT,
             null,
             kind = ChatKind.SETTINGS,
-            mcpServers = listOf(settingsTools, accountTools, screenTools) + extraTools,
+            mcpServers = listOf(settingsTools, accountTools, screenTools) + extraTools + codingTools,
             notesOf = { tool, result -> (accountTools.target as? AccountToolServer)?.notesIn(tool, result).orEmpty() },
             agent = agent,
             launchOptions = { options ->
@@ -2098,8 +2098,9 @@ class ClaudeCodeService(
                         listOf(SettingsToolServer.SEARCH, SettingsToolServer.GET, SettingsToolServer.OPEN).map(settingsTools::qualifiedName) +
                             AccountToolServer.READ_ONLY_TOOLS.map(accountTools::qualifiedName) +
                             ScreenToolServer.READ_ONLY_TOOLS.map(screenTools::qualifiedName) +
-                            AssistantTools.SPECS.flatMap { spec -> spec.readOnly.map(spec::qualifiedName) },
-                    instructions = AssistantTools.SYSTEM_PROMPT + (checkout?.let { " " + it.instructions() } ?: ""),
+                            AssistantTools.SPECS.flatMap { spec -> spec.readOnly.map(spec::qualifiedName) } +
+                            CodingSessionToolServer.READ_ONLY_TOOLS.map(codingTools::qualifiedName),
+                    instructions = AssistantTools.SYSTEM_PROMPT + " " + CodingSessionToolServer.BRIEF + (checkout?.let { " " + it.instructions() } ?: ""),
                 )
             },
         )
@@ -2113,6 +2114,25 @@ class ClaudeCodeService(
     private val accountTools = BoundToolServer(AccountToolServer.NAME, AccountToolServer.TOOLS, AccountToolServer.ALWAYS_ASK)
     private val screenTools = BoundToolServer(ScreenToolServer.NAME, ScreenToolServer.TOOLS, ScreenToolServer.ALWAYS_ASK)
     private val extraTools = AssistantTools.SPECS.map { BoundToolServer(it.name, it.tools, it.alwaysAsk) }
+    private val codingTools = BoundToolServer(CodingSessionToolServer.NAME, CodingSessionToolServer.TOOLS, CodingSessionToolServer.ALWAYS_ASK)
+
+    /**
+     * The assistant's coding-session tool, showing the session it opens through [show]: a new
+     * workstream run by [preferredAgent], with the brief in its composer for the user to send.
+     */
+    fun codingSessionTools(show: (key: String) -> Unit) =
+        CodingSessionToolServer(
+            known = { withContext(Dispatchers.IO) { (RepoCatalog.local(agentWorkspaces) + RepoCatalog.nostr()).distinctBy { NostrWorkspaces.normalize(it.url) } } },
+            agent = { preferredAgent()?.let { CodingSessionToolServer.AgentName(it.displayName) } },
+            start = { urls, title, brief ->
+                val agent = preferredAgent() ?: throw IOException("No coding agent is installed")
+                val chat = newWorkstream(urls, title, agent = agent)
+                // Not sent: the user reads the brief and sends it, as if they had typed it.
+                chat.draft = brief
+                chat.key
+            },
+            show = show,
+        )
 
     @Volatile
     private var settingsAssistantKey: String? = null

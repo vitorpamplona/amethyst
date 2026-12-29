@@ -65,12 +65,12 @@ import com.vitorpamplona.amethyst.commons.sno.SnoLighting
 import com.vitorpamplona.amethyst.commons.sno.SnoRasterScratch
 import com.vitorpamplona.amethyst.commons.sno.SnoRasterizer
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.cyberspace.deck0003Sno.SnoMode
 import com.vitorpamplona.quartz.cyberspace.deck0003Sno.SnoPayload
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.stringResource
 
 /** How many degrees a one-finger drag of one pixel turns the object. */
 private const val DEGREES_PER_PIXEL = 0.5f
@@ -288,7 +288,7 @@ fun SnoObjectViewer(
             ) {
                 Icon(
                     MaterialSymbols.BrightnessMedium,
-                    contentDescription = stringResource(if (lit) Res.string.sno_light_on else Res.string.sno_light_off),
+                    contentDescription = stringRes(if (lit) Res.string.sno_light_on else Res.string.sno_light_off),
                     tint =
                         if (lit) {
                             MaterialTheme.colorScheme.primary

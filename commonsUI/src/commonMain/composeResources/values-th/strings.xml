@@ -12453,6 +12453,25 @@
     <string name="assistant_card_vote_zap_poll">โหวต “%1$s” ในโพล zap ของ %2$s โดย zap %3$s ให้คนนี้จากกระเป๋าเงินของคุณ zap เป็นสาธารณะ</string>
     <string name="assistant_card_what_changed">สิ่งที่เปลี่ยนไป: %1$s</string>
     <string name="assistant_card_workstream_add_repository">เพิ่ม %1$s ในเวิร์กสตรีมนี้ พร้อมสิทธิ์พุชไปยังแบรนช์ agent/ ใหม่ที่นั่น</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s ซึ่งเคยแสดงเป็นภาษาอังกฤษ: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: เหมือนกับ %2$s จึงลบสำเนาของภูมิภาคนี้</string>
+    <string name="assistant_card_translation_native">คุณบอกว่าคุณเป็นเจ้าของภาษา %1$s</string>
+    <string name="assistant_card_translation_not_native">คุณบอกว่าคุณไม่ใช่เจ้าของภาษา %1$s</string>
+    <string name="assistant_card_translation_picture">พร้อมภาพด้านล่างของหน้าจอรอบข้อความ: ทุกคนเห็นได้ในพูลรีเควสต์</string>
+    <string name="assistant_card_translation_pictures">พร้อมภาพด้านล่างของหน้าจอรอบข้อความก่อนและหลังการแก้ไข: ทุกคนเห็นได้ในพูลรีเควสต์</string>
+    <string name="assistant_card_translation_native_unknown">คุณไม่ได้บอกว่าเป็นเจ้าของภาษาหรือไม่</string>
+    <string name="assistant_card_translation_unsure">คำที่ควรตรวจซ้ำ: %1$s</string>
+    <string name="assistant_card_coding_session_start">เปิดเซสชันเขียนโค้ดใน %1$s</string>
+    <string name="assistant_card_coding_session_agent">ทำงานโดย %1$s บนคอมพิวเตอร์เครื่องนี้</string>
+    <string name="assistant_card_coding_session_brief">คำสั่งของเซสชันรออยู่ในแชตให้คุณส่งเอง: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">รีโพสิทอรีที่แอปนี้ไม่รู้จัก: %1$s</string>
+    <string name="assistant_card_coding_session_push">พุชได้เฉพาะสาขา agent/ ใหม่ของตัวเองเท่านั้น</string>
+    <string name="translation_point_go">ไปที่ข้อความที่ต้องการแก้ แล้วจับภาพหน้าจอ</string>
+    <string name="translation_point_capture">จับภาพ</string>
+    <string name="translation_point_tap">แตะข้อความที่ต้องการแก้</string>
+    <string name="translation_try_go">การแก้ไขของคุณแสดงในแอปแล้ว ไปที่ข้อความนั้น แล้วจับภาพหน้าจอ</string>
+    <string name="translation_try_tap">แตะข้อความที่คุณแก้ไข</string>
     <string name="assistant_card_your_ai_key">คีย์ AI ของคุณ</string>
     <string name="assistant_card_your_cashu_mint">mint ของ Cashu ของคุณ</string>
     <string name="assistant_card_your_comment">ความคิดเห็นของคุณ: %1$s</string>
@@ -12496,6 +12515,9 @@
     </plurals>
     <plurals name="assistant_card_upload_sized">
         <item quantity="other">อัปโหลด %2$s (%1$d KB) ไปยัง %3$s ใครก็ตามที่มีลิงก์เห็นได้</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="other">ส่ง pull request สาธารณะที่คุณลงนามไปยัง Amethyst เพื่อแก้ข้อความ %1$d รายการใน %2$s</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="other">%1$d คำ · อัปเดต %2$s</item>

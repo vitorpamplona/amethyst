@@ -42,6 +42,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.dock.PanelWindowSpec
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
 import com.vitorpamplona.amethyst.commons.ui.navigation.windows.ScreenWindowSpec
+import com.vitorpamplona.amethyst.commons.ui.translations.ScreenGrabber
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -53,6 +54,13 @@ import kotlinx.coroutines.flow.StateFlow
  */
 @Stable
 interface AppRoot {
+    /**
+     * A picture of the whole window, popups and dialogs included, for pointing at a label to fix
+     * its translation ([LabelPointerHost]). Null: the root's own layer, which misses what the
+     * platform draws in windows of their own.
+     */
+    val screenGrabber: ScreenGrabber? get() = null
+
     /** Builds the logged-in account's view model. Runs once per account: its store keeps the result. */
     fun createAccountViewModel(account: Account): AccountViewModel
 

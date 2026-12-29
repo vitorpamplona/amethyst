@@ -13000,6 +13000,25 @@
     <string name="assistant_card_vote_zap_poll">अपने धनकोष से %3$s का ज्साप भेजकर %2$s के ज्साप मतदान में “%1$s” को मत दें। ज्साप सार्वजनिक होते हैं।</string>
     <string name="assistant_card_what_changed">क्या बदला: %1$s</string>
     <string name="assistant_card_workstream_add_repository">इस कार्यप्रवाह में %1$s जोड़ें, वहाँ एक नई agent/ शाखा पर प्रेषण के अधिकार सहित</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s, जो अंग्रेज़ी में दिखता था: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: %2$s जैसा ही, इसलिए इस क्षेत्र की प्रति हटाई जा रही है</string>
+    <string name="assistant_card_translation_native">आपने कहा कि %1$s आपकी मातृभाषा है</string>
+    <string name="assistant_card_translation_not_native">आपने कहा कि %1$s आपकी मातृभाषा नहीं है</string>
+    <string name="assistant_card_translation_picture">नीचे दी गई तस्वीर के साथ, टेक्स्ट के आसपास आपकी स्क्रीन की: पुल रिक्वेस्ट में इसे कोई भी देख सकता है</string>
+    <string name="assistant_card_translation_pictures">नीचे दी गई तस्वीरों के साथ, सुधार से पहले और बाद में टेक्स्ट के आसपास आपकी स्क्रीन की: पुल रिक्वेस्ट में इन्हें कोई भी देख सकता है</string>
+    <string name="assistant_card_translation_native_unknown">आपने नहीं बताया कि यह आपकी मातृभाषा है या नहीं</string>
+    <string name="assistant_card_translation_unsure">दोबारा जाँचने वाले शब्द: %1$s</string>
+    <string name="assistant_card_coding_session_start">%1$s पर एक कोडिंग सत्र खोलें</string>
+    <string name="assistant_card_coding_session_agent">इस कंप्यूटर पर %1$s चलाएगा</string>
+    <string name="assistant_card_coding_session_brief">इसका निर्देश चैट में इंतज़ार कर रहा है, आप खुद भेजेंगे: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">ऐसी रिपॉज़िटरी जिसे यह ऐप नहीं जानता: %1$s</string>
+    <string name="assistant_card_coding_session_push">यह केवल अपनी नई agent/ ब्रांचों में पुश कर सकता है</string>
+    <string name="translation_point_go">जिस टेक्स्ट को ठीक करना है वहाँ जाएँ, फिर स्क्रीन कैप्चर करें</string>
+    <string name="translation_point_capture">कैप्चर करें</string>
+    <string name="translation_point_tap">जिस टेक्स्ट को ठीक करना है उस पर टैप करें</string>
+    <string name="translation_try_go">आपका सुधार अब ऐप में दिख रहा है। टेक्स्ट पर जाएँ, फिर स्क्रीन कैप्चर करें</string>
+    <string name="translation_try_tap">जिस टेक्स्ट को आपने ठीक किया उस पर टैप करें</string>
     <string name="assistant_card_your_ai_key">आपकी एआई कुंचिका</string>
     <string name="assistant_card_your_cashu_mint">आपकी Cashu टकसाल</string>
     <string name="assistant_card_your_comment">आपकी टिप्पणी: %1$s</string>
@@ -13054,6 +13073,10 @@
     <plurals name="assistant_card_upload_sized">
         <item quantity="one">%3$s पर %2$s (%1$d KB) का आरोहण करें। जिसके पास योजक हो वह इसे देख सकता है।</item>
         <item quantity="other">%3$s पर %2$s (%1$d KB) का आरोहण करें। जिसके पास योजक हो वह इसे देख सकता है।</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="one">Amethyst को आपके हस्ताक्षर वाला एक सार्वजनिक कर्षण अनुरोध भेजें, जो %2$s में %1$d स्ट्रिंग ठीक करता है</item>
+        <item quantity="other">Amethyst को आपके हस्ताक्षर वाला एक सार्वजनिक कर्षण अनुरोध भेजें, जो %2$s में %1$d स्ट्रिंग ठीक करता है</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="one">%1$d शब्द · अद्यतन %2$s</item>

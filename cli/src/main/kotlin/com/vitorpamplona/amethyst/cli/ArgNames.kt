@@ -294,6 +294,7 @@ object ArgNames {
     /** Names some verb reads as a list, so a repeat is not an error before that verb has read them. */
     val LISTS: Set<String> =
         setOf(
+            "unsure",
             "accept-from",
             "add-admin",
             "add-maintainer",

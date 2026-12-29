@@ -14026,6 +14026,25 @@
     <string name="assistant_card_vote_zap_poll">Проголосовать за «%1$s» в zap-опросе (автор: %2$s), отправив автору zap (%3$s) из вашего кошелька. Zap публичны.</string>
     <string name="assistant_card_what_changed">Что изменилось: %1$s</string>
     <string name="assistant_card_workstream_add_repository">Добавить %1$s в это направление работы с правом отправки в новую ветку agent/ в этом репозитории</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s, который показывался по-английски: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: так же, как в %2$s, поэтому региональная копия удаляется</string>
+    <string name="assistant_card_translation_native">Вы сказали, что %1$s — ваш родной язык</string>
+    <string name="assistant_card_translation_not_native">Вы сказали, что %1$s — не ваш родной язык</string>
+    <string name="assistant_card_translation_picture">С картинкой ниже — вашим экраном вокруг текста: её увидит любой в pull request</string>
+    <string name="assistant_card_translation_pictures">С картинками ниже — вашим экраном вокруг текста до и после исправления: их увидит любой в pull request</string>
+    <string name="assistant_card_translation_native_unknown">Вы не сказали, родной ли это ваш язык</string>
+    <string name="assistant_card_translation_unsure">Термины для проверки: %1$s</string>
+    <string name="assistant_card_coding_session_start">Открыть сессию программирования в %1$s</string>
+    <string name="assistant_card_coding_session_agent">Запускает %1$s на этом компьютере</string>
+    <string name="assistant_card_coding_session_brief">Её задание ждёт в чате, отправите его вы сами: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">Репозиторий, который приложение не знает: %1$s</string>
+    <string name="assistant_card_coding_session_push">Может отправлять только в свои новые ветки agent/</string>
+    <string name="translation_point_go">Перейдите к тексту, который хотите исправить, и сделайте снимок экрана</string>
+    <string name="translation_point_capture">Снять</string>
+    <string name="translation_point_tap">Нажмите на текст, который хотите исправить</string>
+    <string name="translation_try_go">Ваше исправление теперь видно в приложении. Перейдите к тексту и сделайте снимок экрана</string>
+    <string name="translation_try_tap">Нажмите на текст, который вы исправили</string>
     <string name="assistant_card_your_ai_key">ваш ключ ИИ</string>
     <string name="assistant_card_your_cashu_mint">ваш минт Cashu</string>
     <string name="assistant_card_your_comment">Ваш комментарий: %1$s</string>
@@ -14102,6 +14121,12 @@
         <item quantity="few">Загрузить %2$s (%1$d КБ) на %3$s. Файл увидит любой, у кого есть ссылка.</item>
         <item quantity="many">Загрузить %2$s (%1$d КБ) на %3$s. Файл увидит любой, у кого есть ссылка.</item>
         <item quantity="other">Загрузить %2$s (%1$d КБ) на %3$s. Файл увидит любой, у кого есть ссылка.</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="one">Отправить Amethyst публичный pull request с вашей подписью, исправляющий %1$d строку на %2$s</item>
+        <item quantity="few">Отправить Amethyst публичный pull request с вашей подписью, исправляющий %1$d строки на %2$s</item>
+        <item quantity="many">Отправить Amethyst публичный pull request с вашей подписью, исправляющий %1$d строк на %2$s</item>
+        <item quantity="other">Отправить Amethyst публичный pull request с вашей подписью, исправляющий %1$d строки на %2$s</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="one">%1$d слово · обновлён %2$s</item>

@@ -121,6 +121,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.notifications.Notif
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.hosting.PersonalServerWatchHost
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotDevices.MarmotDevicesPromptHost
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.translations.LabelPointerHost
 import com.vitorpamplona.amethyst.commons.unicodeEmoji.ui.EmojiPanelHost
 import com.vitorpamplona.amethyst.commons.unicodeEmoji.ui.EmojiPanelScope
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -151,7 +152,10 @@ fun AmethystApp(
     CompositionLocalProvider(LocalResourceReader provides CachingStringsReader.over(LocalResourceReader.current)) {
         // Arrows and Page Up/Down scroll the feed in view, Ctrl+Tab moves between a screen's tabs.
         KeyboardNavigationHost {
-            AmethystAppContent(sessionManager, root)
+            // Around everything, so a label anywhere can be pointed at to fix its translation.
+            LabelPointerHost(root.screenGrabber) {
+                AmethystAppContent(sessionManager, root)
+            }
         }
     }
 }

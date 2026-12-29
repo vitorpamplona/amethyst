@@ -13015,6 +13015,25 @@
     <string name="assistant_card_vote_zap_poll">Votar “%1$s” en la encuesta de zaps de %2$s enviándole un zap de %3$s desde tu billetera. Los zaps son públicos.</string>
     <string name="assistant_card_what_changed">Qué cambió: %1$s</string>
     <string name="assistant_card_workstream_add_repository">Agregar %1$s a esta línea de trabajo, con acceso para hacer push a una nueva rama agent/ ahí</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s, que se mostraba en inglés: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: igual que en %2$s, así que se quita la copia de esta región</string>
+    <string name="assistant_card_translation_native">Dijiste que eres hablante nativo de %1$s</string>
+    <string name="assistant_card_translation_not_native">Dijiste que no eres hablante nativo de %1$s</string>
+    <string name="assistant_card_translation_picture">Con la imagen de abajo, de tu pantalla alrededor del texto: cualquiera puede verla en la pull request</string>
+    <string name="assistant_card_translation_pictures">Con las imágenes de abajo, de tu pantalla alrededor del texto antes y después de la corrección: cualquiera puede verlas en la pull request</string>
+    <string name="assistant_card_translation_native_unknown">No dijiste si eres hablante nativo</string>
+    <string name="assistant_card_translation_unsure">Términos para revisar: %1$s</string>
+    <string name="assistant_card_coding_session_start">Abrir una sesión de programación en %1$s</string>
+    <string name="assistant_card_coding_session_agent">La ejecuta %1$s en esta computadora</string>
+    <string name="assistant_card_coding_session_brief">Sus instrucciones esperan en el chat para que las envíes tú: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">Un repositorio que esta app no conoce: %1$s</string>
+    <string name="assistant_card_coding_session_push">Solo puede hacer push a ramas agent/ nuevas y propias</string>
+    <string name="translation_point_go">Ve al texto que quieres corregir y luego captura la pantalla</string>
+    <string name="translation_point_capture">Capturar</string>
+    <string name="translation_point_tap">Toca el texto que quieres corregir</string>
+    <string name="translation_try_go">Tu corrección ya se ve en la app. Ve al texto y luego captura la pantalla</string>
+    <string name="translation_try_tap">Toca el texto que corregiste</string>
     <string name="assistant_card_your_ai_key">tu clave de IA</string>
     <string name="assistant_card_your_cashu_mint">tu mint de Cashu</string>
     <string name="assistant_card_your_comment">Tu comentario: %1$s</string>
@@ -13069,6 +13088,11 @@
     <plurals name="assistant_card_upload_sized">
         <item quantity="one">Subir %2$s (%1$d KB) a %3$s. Cualquiera que tenga el enlace puede verlo.</item>
         <item quantity="other">Subir %2$s (%1$d KB) a %3$s. Cualquiera que tenga el enlace puede verlo.</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="one">Enviar a Amethyst una solicitud de incorporación de cambios pública, firmada por ti, que corrige %1$d texto en %2$s</item>
+        <item quantity="many">Enviar a Amethyst una solicitud de incorporación de cambios pública, firmada por ti, que corrige %1$d textos en %2$s</item>
+        <item quantity="other">Enviar a Amethyst una solicitud de incorporación de cambios pública, firmada por ti, que corrige %1$d textos en %2$s</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="one">%1$d palabra · actualizada %2$s</item>

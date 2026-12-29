@@ -112,4 +112,12 @@ class ApprovalCardTest {
         assertSame(LocalCache.getUserIfExists(event.pubKey), (loaded.args[0] as CardText.Person).user)
         assertEquals(CardText.Verbatim("gm from the card test"), loaded.args[1])
     }
+
+    @Test
+    fun tidyingKeepsThePictures() {
+        // The chat tidies every card before it shows it; a translation's screenshot must survive that.
+        val picture = byteArrayOf(1, 2, 3)
+        val card = ApprovalCard(listOf(verbatim("a\nb")), listOf(picture))
+        assertEquals(listOf(picture), card.tidied().pictures)
+    }
 }

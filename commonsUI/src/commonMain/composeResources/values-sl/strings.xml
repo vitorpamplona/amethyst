@@ -14026,6 +14026,25 @@
     <string name="assistant_card_vote_zap_poll">Glasuj »%1$s« v anketi z zapi, avtor: %2$s, tako da avtorju iz svoje denarnice pošlješ zap (%3$s). Zapi so javni.</string>
     <string name="assistant_card_what_changed">Kaj se je spremenilo: %1$s</string>
     <string name="assistant_card_workstream_add_repository">Temu delovnemu toku dodaj %1$s z dostopom za potiskanje na novo vejo agent/ v njem</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s, ki je bil prikazan v angleščini: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: enako kot v %2$s, zato se regionalna kopija odstrani</string>
+    <string name="assistant_card_translation_native">Povedali ste, da je %1$s vaš materni jezik</string>
+    <string name="assistant_card_translation_not_native">Povedali ste, da %1$s ni vaš materni jezik</string>
+    <string name="assistant_card_translation_picture">S spodnjo sliko vašega zaslona okoli besedila: v pull requestu jo lahko vidi vsak</string>
+    <string name="assistant_card_translation_pictures">S spodnjima slikama vašega zaslona okoli besedila pred popravkom in po njem: v pull requestu ju lahko vidi vsak</string>
+    <string name="assistant_card_translation_native_unknown">Niste povedali, ali je to vaš materni jezik</string>
+    <string name="assistant_card_translation_unsure">Izrazi za preverjanje: %1$s</string>
+    <string name="assistant_card_coding_session_start">Odpri sejo programiranja v %1$s</string>
+    <string name="assistant_card_coding_session_agent">Izvaja jo %1$s na tem računalniku</string>
+    <string name="assistant_card_coding_session_brief">Njena navodila čakajo v klepetu, pošljete jih sami: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">Repozitorij, ki ga aplikacija ne pozna: %1$s</string>
+    <string name="assistant_card_coding_session_push">Potiska lahko samo v svoje nove veje agent/</string>
+    <string name="translation_point_go">Pojdite do besedila, ki ga želite popraviti, nato zajemite zaslon</string>
+    <string name="translation_point_capture">Zajemi</string>
+    <string name="translation_point_tap">Tapnite besedilo, ki ga želite popraviti</string>
+    <string name="translation_try_go">Vaš popravek je zdaj viden v aplikaciji. Pojdite do besedila, nato zajemite zaslon</string>
+    <string name="translation_try_tap">Tapnite besedilo, ki ste ga popravili</string>
     <string name="assistant_card_your_ai_key">tvoj ključ UI</string>
     <string name="assistant_card_your_cashu_mint">tvoja kovnica Cashu</string>
     <string name="assistant_card_your_comment">Tvoj komentar: %1$s</string>
@@ -14102,6 +14121,12 @@
         <item quantity="two">Naloži %2$s (%1$d KB) na %3$s. Vidi lahko vsak, ki ima povezavo.</item>
         <item quantity="few">Naloži %2$s (%1$d KB) na %3$s. Vidi lahko vsak, ki ima povezavo.</item>
         <item quantity="other">Naloži %2$s (%1$d KB) na %3$s. Vidi lahko vsak, ki ima povezavo.</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="one">Pošlji Amethystu javni zahtevek za združitev, ki ste ga podpisali, in popravi %1$d besedilo v %2$s</item>
+        <item quantity="two">Pošlji Amethystu javni zahtevek za združitev, ki ste ga podpisali, in popravi %1$d besedili v %2$s</item>
+        <item quantity="few">Pošlji Amethystu javni zahtevek za združitev, ki ste ga podpisali, in popravi %1$d besedila v %2$s</item>
+        <item quantity="other">Pošlji Amethystu javni zahtevek za združitev, ki ste ga podpisali, in popravi %1$d besedil v %2$s</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="one">%1$d beseda · posodobljeno %2$s</item>

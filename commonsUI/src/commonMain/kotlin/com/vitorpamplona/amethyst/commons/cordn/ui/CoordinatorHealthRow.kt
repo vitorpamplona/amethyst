@@ -36,9 +36,9 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_health_down
 import com.vitorpamplona.amethyst.commons.resources.cordn_health_failures
 import com.vitorpamplona.amethyst.commons.resources.cordn_health_ok
 import com.vitorpamplona.amethyst.commons.resources.cordn_health_unknown
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.cordn.client.CoordinatorHealth
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * Whether a coordinator is answering.
@@ -84,7 +84,7 @@ fun CoordinatorHealthRow(
         )
         Text(
             text =
-                stringResource(
+                stringRes(
                     when {
                         state.isUnknown -> Res.string.cordn_health_unknown
                         state.isDown -> Res.string.cordn_health_down
@@ -98,7 +98,7 @@ fun CoordinatorHealthRow(
         // deserves no words at all.
         if (state.isDown) {
             Text(
-                text = pluralStringResource(Res.plurals.cordn_health_failures, state.consecutiveFailures, state.consecutiveFailures),
+                text = pluralStringRes(Res.plurals.cordn_health_failures, state.consecutiveFailures, state.consecutiveFailures),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

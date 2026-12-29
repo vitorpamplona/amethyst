@@ -136,6 +136,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.ClaudeChat
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeChatState
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeChatViewModel
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
+import com.vitorpamplona.amethyst.commons.claudecode.CodingSessionToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.GitHubPullRequests
 import com.vitorpamplona.amethyst.commons.claudecode.GitWorkInfo
 import com.vitorpamplona.amethyst.commons.claudecode.MergeToolServer
@@ -1825,7 +1826,7 @@ private fun PermissionCard(
                 Text(
                     when {
                         // A post, an upload or a payment from the assistant: it acts as the user, not on a setting.
-                        described != null && (request.toolName.startsWith(ACCOUNT_TOOLS_PREFIX) || AssistantTools.isAssistantTool(request.toolName)) -> {
+                        described != null && (request.toolName.startsWith(ACCOUNT_TOOLS_PREFIX) || request.toolName.startsWith(CODING_TOOLS_PREFIX) || AssistantTools.isAssistantTool(request.toolName)) -> {
                             stringRes(Res.string.amethyst_assistant_permission_act, LocalAgentName.current)
                         }
 
@@ -2593,5 +2594,6 @@ internal fun sentImagesToView(
 private val MERGE_TOOLS_PREFIX = "mcp__${MergeToolServer.NAME}__"
 private val REPOSITORY_TOOLS_PREFIX = "mcp__${RepositoryToolServer.NAME}__"
 private val WORKSTREAM_TOOLS_PREFIX = "mcp__${WorkstreamToolServer.NAME}__"
+private val CODING_TOOLS_PREFIX = "mcp__${CodingSessionToolServer.NAME}__"
 private val ACCOUNT_TOOLS_PREFIX = "mcp__${AccountToolServer.NAME}__"
 private val SCREEN_TOOLS_PREFIX = "mcp__${ScreenToolServer.NAME}__"

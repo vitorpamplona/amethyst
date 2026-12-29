@@ -73,11 +73,11 @@ import com.vitorpamplona.amethyst.commons.resources.chats_history_subtitle
 import com.vitorpamplona.amethyst.commons.resources.chats_history_subtitle_no_date
 import com.vitorpamplona.amethyst.commons.resources.chats_history_waiting
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.nip01Core.relay.client.paging.RelayPagingProgress
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
 
 // How long the "All caught up" state lingers before the card collapses away.
 private const val ALL_DONE_VISIBLE_MS = 2200L
@@ -215,9 +215,9 @@ fun DmHistoryLoadingCard(
                         Text(
                             text =
                                 when (state) {
-                                    HistoryPhase.CaughtUp -> stringResource(Res.string.chats_history_all_caught_up)
-                                    HistoryPhase.Incomplete -> stringResource(Res.string.chats_history_incomplete)
-                                    HistoryPhase.Loading -> stringResource(Res.string.chats_history_older, protocolName)
+                                    HistoryPhase.CaughtUp -> stringRes(Res.string.chats_history_all_caught_up)
+                                    HistoryPhase.Incomplete -> stringRes(Res.string.chats_history_incomplete)
+                                    HistoryPhase.Loading -> stringRes(Res.string.chats_history_older, protocolName)
                                 },
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
@@ -226,7 +226,7 @@ fun DmHistoryLoadingCard(
                         Text(
                             text =
                                 when (state) {
-                                    HistoryPhase.CaughtUp -> stringResource(Res.string.chats_history_reached_start, protocolName)
+                                    HistoryPhase.CaughtUp -> stringRes(Res.string.chats_history_reached_start, protocolName)
                                     HistoryPhase.Incomplete -> incompleteSubtitle(stalledCount)
                                     HistoryPhase.Loading -> historySubtitle(protocolTag, reaching, stalledCount, reachedBack, formatReachDate)
                                 },
@@ -248,9 +248,9 @@ private enum class HistoryPhase { Loading, CaughtUp, Incomplete }
  * Shared with the reply placeholder so both read identically. */
 @Composable
 fun incompleteSubtitle(stalledCount: Int): String =
-    stringResource(
+    stringRes(
         Res.string.chats_history_incomplete_sub,
-        pluralStringResource(Res.plurals.chats_history_relays, stalledCount, stalledCount),
+        pluralStringRes(Res.plurals.chats_history_relays, stalledCount, stalledCount),
     )
 
 @Composable
@@ -268,13 +268,13 @@ fun historySubtitle(
     val middle =
         when {
             relayCount > 0 -> {
-                pluralStringResource(Res.plurals.chats_history_relays, relayCount, relayCount)
+                pluralStringRes(Res.plurals.chats_history_relays, relayCount, relayCount)
             }
 
             stalledCount > 0 -> {
-                stringResource(
+                stringRes(
                     Res.string.chats_history_waiting,
-                    pluralStringResource(Res.plurals.chats_history_relays, stalledCount, stalledCount),
+                    pluralStringRes(Res.plurals.chats_history_relays, stalledCount, stalledCount),
                 )
             }
 
@@ -283,9 +283,9 @@ fun historySubtitle(
             }
         }
     return if (backLabel != null) {
-        stringResource(Res.string.chats_history_subtitle, protocolTag, middle, backLabel)
+        stringRes(Res.string.chats_history_subtitle, protocolTag, middle, backLabel)
     } else {
-        stringResource(Res.string.chats_history_subtitle_no_date, protocolTag, middle)
+        stringRes(Res.string.chats_history_subtitle_no_date, protocolTag, middle)
     }
 }
 
@@ -305,9 +305,9 @@ fun DmHistoryRelayDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_dismiss)) }
+            TextButton(onClick = onDismiss) { Text(stringRes(Res.string.action_dismiss)) }
         },
-        title = { Text(stringResource(Res.string.chats_history_relays_title, protocolTag)) },
+        title = { Text(stringRes(Res.string.chats_history_relays_title, protocolTag)) },
         text = {
             Column(
                 Modifier
@@ -332,7 +332,7 @@ fun DmHistoryRelayDialog(
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = stringResource(Res.string.chats_history_relay_since, formatReachDate(p.reachedUntil)),
+                                text = stringRes(Res.string.chats_history_relay_since, formatReachDate(p.reachedUntil)),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -352,7 +352,7 @@ fun DmHistoryRelayDialog(
 @Composable
 private fun StalledRetryHint() {
     Text(
-        text = stringResource(Res.string.chats_history_stalled_retry),
+        text = stringRes(Res.string.chats_history_stalled_retry),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.error,
         modifier = Modifier.padding(start = 22.dp, top = 2.dp),
@@ -405,18 +405,18 @@ fun RelayReachDetailDialog(
                 TextButton(onClick = {
                     onRetry()
                     onDismiss()
-                }) { Text(stringResource(Res.string.action_try_again)) }
+                }) { Text(stringRes(Res.string.action_try_again)) }
             } else {
-                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_dismiss)) }
+                TextButton(onClick = onDismiss) { Text(stringRes(Res.string.action_dismiss)) }
             }
         },
         dismissButton =
             if (showRetry) {
-                { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_dismiss)) } }
+                { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.action_dismiss)) } }
             } else {
                 null
             },
-        title = { Text(stringResource(Res.string.chats_history_by_relay)) },
+        title = { Text(stringRes(Res.string.chats_history_by_relay)) },
         text = {
             Column(
                 Modifier
@@ -450,7 +450,7 @@ fun RelayReachDetailDialog(
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = stringResource(Res.string.chats_history_relay_since, formatReachDate(c.reachedUntil)),
+                                text = stringRes(Res.string.chats_history_relay_since, formatReachDate(c.reachedUntil)),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
