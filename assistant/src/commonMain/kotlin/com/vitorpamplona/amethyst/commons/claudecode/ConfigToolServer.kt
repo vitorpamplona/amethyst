@@ -25,6 +25,7 @@ import com.vitorpamplona.agents.HostToolResult
 import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.amethyst.commons.model.MyRelayList
 import com.vitorpamplona.amethyst.commons.model.addRelayTo
+import com.vitorpamplona.amethyst.commons.model.listedRelaysIn
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.model.nip65ListOf
 import com.vitorpamplona.amethyst.commons.model.relaysIn
@@ -205,6 +206,17 @@ class ConfigToolServer(
                 }
             }
 
+    /**
+     * [relaysIn] for a change, which saves the whole list: with the private relays the signer has not
+     * decrypted yet, that [relaysIn] leaves out. Throws when it can't, so the change never drops them.
+     */
+    private suspend fun listedRelaysIn(list: RelayList): List<NormalizedRelayUrl> =
+        when {
+            list.my != null -> account.listedRelaysIn(list.my).distinct()
+            list == RelayList.BLOCKED -> account.blockedRelayList.listedRelays().toList()
+            else -> relaysIn(list)
+        }
+
     /** Publishes [relays] as [list], through the save its settings screen calls. */
     private suspend fun save(
         list: RelayList,
@@ -295,7 +307,15 @@ class ConfigToolServer(
     ): HostToolResult {
         val list = RelayList.of(arguments.string("list")) ?: return HostToolResult("Name the list: one of ${RelayList.KEYS}.", isError = true)
         val relay = relayOf(arguments.string("relay")) ?: return HostToolResult("Give the relay's address, like wss://relay.example.com.", isError = true)
-        val before = relaysIn(list)
+        val before =
+            try {
+                listedRelaysIn(list)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Reading the ${list.key} relay list failed", e)
+                return HostToolResult("Not saved: your signer didn't decrypt your ${list.title}, and saving without them would lose the private ones. Try again. The list is unchanged.", isError = true)
+            }
         if (add) {
             if (relay in before) return HostToolResult("${relay.url} is already in your ${list.title}. Nothing changed.")
             if (list.my?.accepts(relay) == false || (list.my == null && list.published && relay.isLocalHost() && list != RelayList.BLOCKED)) {
