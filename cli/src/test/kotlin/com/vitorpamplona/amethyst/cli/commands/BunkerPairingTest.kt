@@ -59,10 +59,16 @@ class BunkerPairingTest {
         request: suspend NostrSignerRemote.() -> T,
     ): T = withTimeout(20_000) { app.request() }
 
-    /** `--dev-transport-self` prints its address before it listens; a ping needs no pairing. */
+    /**
+     * `--dev-transport-self` prints its address before it listens; a ping needs no pairing.
+     *
+     * Each ping gets longer than the 3 seconds quartz holds a request back for when it missed the relay's
+     * EOSE, as it does on a relay already connected that answers before the app listens: with less, every
+     * ping was cancelled before it was sent.
+     */
     private suspend fun awaitAnswers(app: NostrSignerRemote) =
         withTimeout(30_000) {
-            while (withTimeoutOrNull(2_000) { app.ping() } == null) delay(100)
+            while (withTimeoutOrNull(5_000) { app.ping() } == null) delay(100)
         }
 
     /** The transport key is public on the relay, so knowing it must not be enough. */
