@@ -9259,7 +9259,7 @@
     <string name="wot_sheet_note">Je signer keurt de aanmelding goed. Er wordt niets in je feed geplaatst.</string>
     <string name="wot_sheet_continue_with">Doorgaan met %1$s</string>
     <string name="wot_sheet_continue">Doorgaan</string>
-    <string name="highlight_source_note">Bericht</string>
+    <string name="highlight_source_note">Note</string>
     <string name="highlight_source_article">Artikel</string>
     <string name="highlight_source_wiki">Wikipagina</string>
     <string name="highlight_source_picture">Afbeelding</string>
@@ -9273,7 +9273,7 @@
     <string name="highlight_source_isbn">ISBN %1$s</string>
     <string name="highlight_source_doi">DOI %1$s</string>
     <string name="highlight_source_isan">ISAN %1$s</string>
-    <string name="highlight_source_more_from">Berichten en highlights over %1$s</string>
+    <string name="highlight_source_more_from">Notes en highlights over %1$s</string>
     <string name="media_kind_image">Afbeelding</string>
     <string name="media_kind_video">Video</string>
     <string name="media_kind_audio">Audio</string>
@@ -10015,22 +10015,22 @@
     <string name="media_cw_badge">CW</string>
     <string name="media_post_upload_failed">%1$s is niet geüpload</string>
     <string name="media_studio_caption_placeholder">Schrijf een bijschrift…</string>
-    <string name="media_studio_retry">Er is niets verzonden. %1$s probeert het opnieuw.</string>
-    <string name="media_post_nothing_posted">Er is niets geplaatst. Plaatsen probeert het opnieuw.</string>
+    <string name="media_studio_retry">Er is niets verstuurd. Tik op "%1$s" om het opnieuw te proberen.</string>
+    <string name="media_post_nothing_posted">Er is niets geplaatst. Tik op "Plaatsen" om het opnieuw te proberen.</string>
     <string name="media_studio_alt_suggested">Voorgesteld op dit apparaat. Controleer het voordat je plaatst.</string>
     <string name="media_studio_h265">Kleiner bestand (H.265)</string>
     <string name="media_studio_h265_description">Sommige oudere apps kunnen het niet afspelen</string>
     <string name="media_studio_gif_description">Meestal veel kleiner</string>
     <string name="media_studio_encrypt_description">Alleen deze chat kan ze openen</string>
     <string name="media_crop_hint">Sleep de hoeken of verplaats het kader</string>
-    <string name="media_crop_reset">Herstellen</string>
+    <string name="media_crop_reset">Resetten</string>
     <string name="media_studio_tool_crop">Bijsnijden</string>
     <string name="media_crop_free">Vrij</string>
     <string name="media_crop_upload_failed">Kon deze afbeelding niet bijsnijden</string>
     <string name="media_studio_tool_trim">Inkorten</string>
     <string name="media_trim_hint">Sleep de uiteinden om een deel te behouden</string>
     <string name="media_trim_upload_failed">Kon deze video niet inkorten</string>
-    <string name="media_crop_failed">Deze afbeelding kan hier niet worden bijgesneden. Opslaan gebruikt hem zoals hij is.</string>
+    <string name="media_crop_failed">Deze afbeelding kan hier niet worden bijgesneden. Bij opslaan wordt het origineel gebruikt.</string>
     <string name="claude_code_new_workstream">Nieuwe workstream</string>
     <string name="claude_code_where_folder">Een map op deze computer</string>
     <plurals name="claude_code_workstream_cloning">
@@ -10120,7 +10120,7 @@
     <string name="media_failed_unreachable_detail">De server gaf geen antwoord</string>
     <string name="media_failed_refused">%1$s wil dit bestand niet delen</string>
     <string name="media_failed_refused_detail">Het is misschien privé</string>
-    <string name="media_failed_payment">%1$s vraagt om betaling om dit bestand te tonen</string>
+    <string name="media_failed_payment">%1$s vraagt een betaling om dit bestand te tonen</string>
     <string name="media_failed_not_media_image">Dit is geen afbeelding die de app kan tonen</string>
     <string name="media_failed_not_media_gif">Dit is geen GIF die de app kan tonen</string>
     <string name="media_failed_unknown_image">Kon deze afbeelding niet laden</string>
@@ -10428,14 +10428,14 @@
     <string name="search_help_filters_title">Notefilters</string>
     <string name="search_help_from_description">Vind notes van een auteur die ook tekst bevatten. Gebruik een npub, nprofile of hex-sleutel van 64 tekens. NIP-05- en Namecoin-namen worden automatisch opgezocht, of kies iemand uit de suggesties.</string>
     <string name="search_help_to_description">Vind notes die iemand vermelden of een event citeren. to:nevent1… werkt ook.</string>
-    <string name="search_help_kind_description">Typ kind: om alle ondersteunde inhoudsaliassen te bekijken, of voer een kind-nummer in.</string>
-    <string name="search_help_dates_description">Datums accepteren YYYY, YYYY-MM of YYYY-MM-DD. De until-waarde telt de gekozen dag, maand of jaar mee.</string>
+    <string name="search_help_kind_description">Typ kind: om alle ondersteunde soorten inhoud te bekijken, of voer een kind-nummer in.</string>
+    <string name="search_help_dates_description">Datums schrijf je als YYYY, YYYY-MM of YYYY-MM-DD. Bij until telt de gekozen dag, de gekozen maand of het gekozen jaar mee.</string>
     <string name="search_help_tags_description">Filter op hashtag, NIP-32-label of NIP-29-relaygroep-ID.</string>
     <string name="search_help_network_description">NIP-50-extensies voor taal en domein, voor relays die ze ondersteunen.</string>
-    <string name="search_help_scopes_description">Vind reacties bij websites, boeken, geohashes, ISAN/DOI-werken of podcasts.</string>
+    <string name="search_help_scopes_description">Vind opmerkingen bij websites, boeken, geohashes, ISAN/DOI-werken of podcasts.</string>
     <string name="search_help_direct_title">Direct opzoeken</string>
     <string name="search_help_direct_description">Plak één volledige publieke identifier, eventueel voorafgegaan door nostr:. Een hex-ID van 64 tekens, een volledig NIP-05-adres (alice@example.com) of een Namecoin-naam (name.bit, user@name.bit, d/name, id/name) werkt ook.</string>
-    <string name="search_help_relays_note">Gestructureerde filters zetten de resultaten op Notes. Resultaten van relays en ondersteuning voor taal-/domeinextensies hangen af van je zoek-relays.</string>
+    <string name="search_help_relays_note">Gestructureerde filters zetten de resultaten op Notes. Resultaten van relays en ondersteuning voor taal-/domeinextensies hangen af van je zoekrelays.</string>
     <string name="buzz_channel_admin_adds_only">Alleen de eigenaren en beheerders van dit kanaal kunnen mensen toevoegen. Vraag een van hen om je toe te voegen.</string>
     <string name="buzz_members_managed_by">Leden beheerd door %1$s</string>
     <string name="buzz_members_managed_by_detail">Toetreden, vertrekken en ledenwijzigingen zijn verzoeken waarover die beheerder beslist.</string>
@@ -11919,8 +11919,8 @@
     <string name="browser_wallet_unconfirmed_reason">Je browserwallet heeft de betaling niet bevestigd. Controleer die voordat je opnieuw betaalt. De melding: %1$s</string>
     <string name="agent_keys_web_local">Je AI-programma moet deze pagina toelaten. Start Ollama met OLLAMA_ORIGINS=%1$s, of zet CORS aan in de serverinstellingen van LM Studio.</string>
     <string name="agent_keys_web_unanswered">In een browser geeft een aanbieder soms geen antwoord op een verkeerde sleutel, of laat hij geen webpagina's toe.</string>
-    <string name="media_server_status_not_for_pages">Niet voor web-apps</string>
-    <string name="media_failed_not_for_pages">%1$s laat web-apps zijn bestanden niet tonen</string>
+    <string name="media_server_status_not_for_pages">Niet voor webapps</string>
+    <string name="media_failed_not_for_pages">%1$s laat webapps zijn bestanden niet tonen</string>
     <string name="media_failed_not_for_pages_detail">Het kan wel in een nieuw tabblad worden geopend</string>
     <string name="routstr_err_not_for_pages">Deze node laat zich niet vanuit web-apps gebruiken. Met de telefoon- en desktop-app kan het wel.</string>
     <string name="error_video_refused_to_web_apps">De server van deze video staat niet toe dat webapps hem lezen. Probeer hem in een eigen tabblad te openen.</string>
@@ -13149,7 +13149,7 @@
     <string name="relay_auth_prompt_only_this">Alleen deze relay</string>
     <string name="relay_auth_prompt_all_accounts">Alle accounts</string>
     <string name="composer_options">Opties</string>
-    <string name="composer_options_title">Berichtopties</string>
+    <string name="composer_options_title">Postopties</string>
     <plurals name="composer_options_active">
         <item quantity="one">%1$d aan</item>
         <item quantity="other">%1$d aan</item>
@@ -13157,7 +13157,7 @@
     <string name="composer_options_section_zaps">Zaps</string>
     <string name="composer_options_section_reach">Bereik en zichtbaarheid</string>
     <string name="composer_options_section_extras">Extra's</string>
-    <string name="composer_option_zap_split">Zap-verdeling</string>
+    <string name="composer_option_zap_split">Zapverdeling</string>
     <string name="composer_option_expiration">Verloopt</string>
     <string name="composer_option_secret_emoji">Geheime emoji</string>
     <string name="composer_option_invoice">Invoice</string>
@@ -13180,7 +13180,7 @@
     <string name="invoice_summary_to">Betaald aan %1$s</string>
     <string name="invoice_create_and_add">Invoice maken en toevoegen</string>
     <string name="composer_content_warning_spoiler">Spoiler</string>
-    <string name="poll_composer_info">De tekst van het bericht is de vraag. Stemmers kiezen uit de opties hieronder.</string>
+    <string name="poll_composer_info">De tekst van de post is de vraag. Stemmers kiezen uit de opties hieronder.</string>
     <plurals name="poll_composer_option_count">
         <item quantity="one">%1$d optie</item>
         <item quantity="other">%1$d opties</item>
@@ -13189,8 +13189,8 @@
     <string name="composer_section_details">Details</string>
     <string name="composer_section_sharing">Delen</string>
     <plurals name="group_poll_deadline_too_far">
-        <item quantity="one">Een groepspeiling sluit binnen %1$d dag. Kies een eerder tijdstip.</item>
-        <item quantity="other">Een groepspeiling sluit binnen %1$d dagen. Kies een eerder tijdstip.</item>
+        <item quantity="one">Een groepspoll sluit binnen %1$d dag. Kies een eerder tijdstip.</item>
+        <item quantity="other">Een groepspoll sluit binnen %1$d dagen. Kies een eerder tijdstip.</item>
     </plurals>
     <string name="calendar_event_when_section">Wanneer</string>
 </resources>
