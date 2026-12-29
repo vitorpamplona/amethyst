@@ -26,7 +26,6 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerClientMetadata
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
@@ -90,7 +89,6 @@ object BunkerLoginUseCase {
             remoteSigner.closeSubscription()
             throw Exception("The bunker address names no relay")
         }
-        val answers = SignerAnswersWatch(remoteSigner)
         remoteSigner.openSubscription()
 
         val started = TimeSource.Monotonic.markNow()
@@ -102,13 +100,7 @@ object BunkerLoginUseCase {
             // Wait for websocket to be ready before sending connect request. Not withTimeout: its
             // TimeoutCancellationException reads as a cancellation to callers, who rethrow it, so
             // the login screen never learns the attempt is over and keeps spinning.
-            withTimeoutOrNull(budgetMs(RELAY_CONNECT_TIMEOUT_MS)) {
-                client.connectedRelaysFlow().first { connected ->
-                    remoteSigner.relays.any { it in connected }
-                }
-            } ?: throw SignerRelaysUnreachableException(remoteSigner.relays)
-
-            answers.await(budgetMs(SignerAnswersWatch.TIMEOUT_MS))
+            if (!remoteSigner.awaitRelay(budgetMs(RELAY_CONNECT_TIMEOUT_MS))) throw SignerRelaysUnreachableException(remoteSigner.relays)
 
             val pubKey =
                 withTimeoutOrNull(budgetMs(Long.MAX_VALUE)) {
@@ -120,8 +112,6 @@ object BunkerLoginUseCase {
             // Cancellation included: nobody else holds this signer to close it.
             remoteSigner.closeSubscription()
             throw e
-        } finally {
-            answers.close()
         }
     }
 }

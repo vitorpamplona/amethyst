@@ -231,12 +231,13 @@ class EventCopierResumeTest {
             val missing = notes.size - quiet.holds.size
             quiet.answersLeft.set(Int.MAX_VALUE)
             val sentToGood = good.received.get()
-            val sentToQuiet = quiet.received.get()
-            val second = withTimeout(60_000) { copier(targets, silenceMs = 5_000).copy(spec, States(), CopyProgress(progress.positions())) }
+            val askedOfQuiet = Collections.synchronizedList(mutableListOf<HexKey>())
+            val again = EventCopier({ recording(clientWith(targets), d, askedOfQuiet) }, relayTimeoutMs = 5_000, negentropyIdleMs = 1_000, targetLagMs = 60_000, pageSize = 100)
+            val second = withTimeout(60_000) { again.copy(spec, States(), CopyProgress(progress.positions())) }
             assertTrue(second.complete, second.toString())
             assertEquals(ids(notes), quiet.holds)
             assertEquals(sentToGood, good.received.get(), "nothing for the one that has everything")
-            val resent = quiet.received.get() - sentToQuiet
+            val resent = askedOfQuiet.size
             assertTrue(resent in missing..missing + 120, "at most one page of what it has goes again: $resent with $missing missing")
         }
 
@@ -330,6 +331,7 @@ class EventCopierResumeTest {
             rig.seed(a, notes)
             rig.seed(b, notes)
             val targets = mapOf(c to Target(), d to Target())
+            val askedOfD = Collections.synchronizedList(mutableListOf<HexKey>())
 
             fun client(): INostrClient =
                 NostrClient(
@@ -355,12 +357,12 @@ class EventCopierResumeTest {
                     rig.scope,
                 )
             val progress = CopyProgress(mapOf(CopyLane(CopyWalk.AUTHORED, a, c) to CopyProgress.DONE))
-            val copier = EventCopier({ client() }, relayTimeoutMs = 2_000, negentropyIdleMs = 1_000, pageSize = 20)
+            val copier = EventCopier({ recording(client(), d, askedOfD) }, relayTimeoutMs = 2_000, negentropyIdleMs = 1_000, pageSize = 20)
             val result = withTimeout(30_000) { copier.copy(CopySpec(me, listOf(a, b), CopyTargets(authored = setOf(c, d))), States(), progress) }
             assertTrue(result.complete, result.toString())
             assertEquals(ids(notes), targets.getValue(d).holds)
             assertEquals(ids(notes), targets.getValue(c).holds, "what b owed it")
-            assertTrue(targets.getValue(d).received.get() < 80, "d is not sent them twice")
+            assertTrue(askedOfD.size < 80, "d is not sent them twice: ${askedOfD.size}")
         }
 
     /**

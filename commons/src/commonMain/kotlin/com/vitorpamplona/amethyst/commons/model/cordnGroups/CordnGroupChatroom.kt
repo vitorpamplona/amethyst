@@ -36,6 +36,7 @@ import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageKinds
 import com.vitorpamplona.cordn.spec02Envelopes.CordnStreamRows
 import com.vitorpamplona.mls.group.MlsGroup
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -195,6 +196,10 @@ class CordnGroupChatroom(
      * report 128 characters of hex-of-hex. [CordnCredential.memberIdentities]
      * is the cordn-aware reader.
      *
+     * Metadata this build cannot decode (a version it does not know, a member's faulty client) is
+     * not an error here, or one such group would stop every group of its coordinator from syncing:
+     * the room keeps the name it has, and no admins, which is how `CordnGroupPolicy` reads it.
+     *
      * [committer] is who made the change being read (see [CordnSystemEvent.by]). Returns the
      * system events this read recorded, for the runtime to keep on disk.
      */
@@ -203,7 +208,15 @@ class CordnGroupChatroom(
         atCursor: Long? = null,
         committer: HexKey? = null,
     ): List<CordnSystemEvent> {
-        val metadata = CordnGroupMetadata.fromExtensions(group.extensions)
+        var readable = true
+        val metadata =
+            try {
+                CordnGroupMetadata.fromExtensions(group.extensions)
+            } catch (e: Exception) {
+                Log.w(TAG, "the metadata of $gid cannot be read", e)
+                readable = false
+                null
+            }
         // Leaf order, which is stable across reads, so a member list does not
         // reshuffle itself under the user on an unrelated delivery.
         val members = CordnCredential.memberIdentities(group).toList()
@@ -220,7 +233,7 @@ class CordnGroupChatroom(
                 val events =
                     CordnSystemEvent.between(
                         before = CordnSystemEvent.Snapshot(_name.value, _members.value, _adminPubkeys.value),
-                        after = CordnSystemEvent.Snapshot(metadata?.name, members, metadata?.adminPubkeys.orEmpty()),
+                        after = CordnSystemEvent.Snapshot(metadata?.name, members, if (readable) metadata?.adminPubkeys.orEmpty() else null),
                         cursor = cursor,
                         by = committer,
                     )
@@ -231,10 +244,12 @@ class CordnGroupChatroom(
             }
 
             refreshed = true
-            _name.value = metadata?.name
-            _description.value = metadata?.description
-            _icon.value = metadata?.icon?.trim()?.ifEmpty { null }
-            _imageUrl.value = metadata?.imageUrl?.trim()?.ifEmpty { null }
+            if (readable) {
+                _name.value = metadata?.name
+                _description.value = metadata?.description
+                _icon.value = metadata?.icon?.trim()?.ifEmpty { null }
+                _imageUrl.value = metadata?.imageUrl?.trim()?.ifEmpty { null }
+            }
             _adminPubkeys.value = metadata?.adminPubkeys.orEmpty()
             _members.value = members
             _epoch.value = group.epoch
@@ -489,6 +504,8 @@ class CordnGroupChatroom(
     override fun removeNote(note: Note) = Unit
 
     companion object {
+        private const val TAG = "CordnGroupChatroom"
+
         /** Distinct per (coordinator, gid), because a `gid` alone is not unique (§4). */
         fun rowIdHex(
             coordinatorPubKey: HexKey,

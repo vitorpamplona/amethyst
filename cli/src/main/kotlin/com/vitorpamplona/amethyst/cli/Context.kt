@@ -38,8 +38,9 @@ import com.vitorpamplona.amethyst.commons.defaults.DefaultIndexerRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.defaults.DefaultSearchRelayList
 import com.vitorpamplona.amethyst.commons.domain.nip46.FollowSignerRelaysUseCase
-import com.vitorpamplona.amethyst.commons.domain.nip46.SignerAnswersWatch
+import com.vitorpamplona.amethyst.commons.domain.nip46.SIGNER_RELAY_WAIT_MS
 import com.vitorpamplona.amethyst.commons.domain.nip46.SignerRelaysAnswer
+import com.vitorpamplona.amethyst.commons.domain.nip46.awaitRelay
 import com.vitorpamplona.amethyst.commons.graph.AppGraph
 import com.vitorpamplona.amethyst.commons.marmot.MarmotPostQuantumSuiteSwitch
 import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
@@ -877,10 +878,8 @@ class Context(
         // A bunker account must open its NIP-46 response subscription and run
         // the connect handshake before any signing/encryption call.
         remoteSigner?.let {
-            SignerAnswersWatch(it).use { answers ->
-                it.openSubscription()
-                answers.await()
-            }
+            it.openSubscription()
+            it.awaitRelay(SIGNER_RELAY_WAIT_MS)
             try {
                 connectTo(it)
             } catch (e: SignerExceptions.ManuallyUnauthorizedException) {
