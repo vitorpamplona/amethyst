@@ -387,7 +387,7 @@ melt_outcome_suite() {
   amy_as "$S" carol cashu wallet create --mint "$URL" >>"$LOG_FILE"
   new_account "$S" dan >/dev/null
   amy_as "$S" dan cashu wallet create --mint "$INVOICE_URL" >>"$LOG_FILE"
-  local invoice rc balance fund=64
+  local invoice rc balance fund=64 pick=()
   if [[ -n "$DESCRIPTION" ]]; then
     # amy's `receive ln` sets no description, so ask the invoice mint for the quote directly:
     # nobody redeems it, only its bolt11 matters.
@@ -398,9 +398,11 @@ melt_outcome_suite() {
   fi
   if [[ "$SHAPE" == exact ]]; then
     fund="$(exact_target "$URL" "$invoice")" || { record_result "$L-setup" fail "no exact funding for this quote"; return; }
+    # Picking the mint itself, amy wants 10 sats spare for fees, which `exact` leaves out.
+    pick=(--mint "$URL")
   fi
   mint_and_complete "$S" carol "$fund" >>"$LOG_FILE"
-  amy_as "$S" carol cashu send ln "$invoice" >>"$LOG_FILE"
+  amy_as "$S" carol cashu send ln "$invoice" ${pick[@]+"${pick[@]}"} >>"$LOG_FILE"
   rc=$?
   balance="$(balance_of "$S" carol)"
   if [[ "$STATE" == PENDING ]]; then
@@ -474,15 +476,16 @@ fault_suite() {
   # pay_with_fault WHO SHAPE MODE — fund WHO (exact, or 64 for a swap-down), arm MODE on the
   # melt, pay an 8-sat invoice of dan's; sets RC and QUOTE.
   pay_with_fault() {
-    local who="$1" shape="$2" mode="$3" invoice fund=64
+    local who="$1" shape="$2" mode="$3" invoice fund=64 pick=()
     new_account "$S" "$who" >/dev/null
     amy_as "$S" "$who" cashu wallet create --mint "$P" >>"$LOG_FILE"
     QUOTE="$(amy_as "$S" dan cashu receive ln 8)"
     invoice="$(jq -r .invoice <<<"$QUOTE")"
-    [[ "$shape" == exact ]] && fund="$(exact_target "$P" "$invoice")"
+    # --mint: as in melt_outcome_suite, or `exact` never reaches the melt.
+    [[ "$shape" == exact ]] && { fund="$(exact_target "$P" "$invoice")"; pick=(--mint "$P"); }
     mint_and_complete "$S" "$who" "$fund" >>"$LOG_FILE"
     arm "$P" /v1/melt/bolt11 "$mode"
-    amy_as "$S" "$who" cashu send ln "$invoice" >>"$LOG_FILE"
+    amy_as "$S" "$who" cashu send ln "$invoice" ${pick[@]+"${pick[@]}"} >>"$LOG_FILE"
     RC=$?
     disarm "$P"
   }

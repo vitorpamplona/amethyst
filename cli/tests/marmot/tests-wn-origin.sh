@@ -566,11 +566,12 @@ test_147_voice_note_amy_to_wn() {
 
   local src="$STATE_DIR/voice-147.m4a"
   make_voice_note "$src" || { record_result "$id" fail "ffmpeg could not make the voice note"; return; }
-  local want; want=$(sha256sum "$src" | cut -d' ' -f1)
   local sent
   sent=$(amy_json marmot media send "$gid" "$src" --mime audio/mp4 --caption "voice-from-amy-147" --server "$BLOSSOM_URL/") || {
     record_result "$id" fail "amy media send failed"; return; }
   local mid; mid=$(printf '%s' "$sent" | jq -r '.inner_event_id // .event_id // empty')
+  # amy strips the recording's metadata before it encrypts it: the hash is of what it sent.
+  local want; want=$(printf '%s' "$sent" | jq -r '.plaintext_sha256 // empty')
 
   local deadline=$(( $(date +%s) + 120 )) row=""
   while [[ $(date +%s) -lt $deadline ]]; do
@@ -591,6 +592,8 @@ test_147_voice_note_amy_to_wn() {
   done
   [[ "$ok" -eq 0 ]] || { record_result "$id" fail "wn could not download the voice note"; return; }
   [[ "$(sha256sum "$out" | cut -d' ' -f1)" == "$want" ]] || { record_result "$id" fail "wn decrypted different bytes"; return; }
+  ffmpeg -hide_banner -v error -xerror -i "$out" -f null - >>"$LOG_FILE" 2>&1 || {
+    record_result "$id" fail "the voice note wn decrypted does not play"; return; }
   record_result "$id" pass
 }
 
@@ -715,7 +718,7 @@ _test_67_routable() {
   local X_DIR="$STATE_DIR/X67" X_SOCKET key nsec x_npub x_hex
   X_SOCKET="$(short_socket_path "$X_DIR/wnd.sock")"
   wn_x() { "$WN_BIN" --socket "$X_SOCKET" "$@"; }
-  amy_x() { HOME="$STATE_DIR" "$AMY_BIN" --account X67 --secret-backend plaintext --json "$@"; }
+  amy_x67() { HOME="$STATE_DIR" "$AMY_BIN" --account X67 --secret-backend plaintext --json "$@"; }
   _stop_x67() {
     local pid; pid=$(cat "$X_DIR/pid" 2>/dev/null || true)
     [[ -n "$pid" ]] && { kill "$pid" 2>/dev/null; sleep 1; kill -9 "$pid" 2>/dev/null; }
@@ -735,9 +738,9 @@ _test_67_routable() {
   sleep 3
   # The same key, in amy, publishes X's inbox list under the routable name — after wn's,
   # so it is the newest kind 10050 on R1.
-  amy_x init --nsec "$nsec" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "amy init X failed"; _stop_x67; return; }
+  amy_x67 init --nsec "$nsec" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "amy init X failed"; _stop_x67; return; }
   nsec=""
-  amy_x event --kind 10050 --tags "[[\"relay\",\"$r2_pub/\"]]" --relay "$RELAY_URL" >>"$LOG_FILE" 2>&1 \
+  amy_x67 event --kind 10050 --tags "[[\"relay\",\"$r2_pub/\"]]" --relay "$RELAY_URL" >>"$LOG_FILE" 2>&1 \
     || { record_result "$id" fail "amy could not publish X's kind 10050"; _stop_x67; return; }
   local out gid
   out=$(amy_json marmot group create --name "Interop-Routing-67") || { record_result "$id" fail "amy create failed"; _stop_x67; return; }
