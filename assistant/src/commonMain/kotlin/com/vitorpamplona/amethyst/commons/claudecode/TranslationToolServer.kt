@@ -113,14 +113,18 @@ class TranslationToolServer(
     private val point: (suspend () -> LabelPicture?)? = null,
     /** Puts a picture where the pull request can show it, its address back; null where it can't. */
     private val publishPicture: (suspend (ByteArray) -> String?)? = null,
+    /** A picture of where a key shows, from the string preview catalog (a PNG, the label boxed); null where there is none. */
+    private val preview: (suspend (key: String) -> ByteArray?)? = null,
 ) : HostToolServer,
     ApprovalCards {
     constructor(
         accountViewModel: BaseAccountViewModel,
         point: (suspend () -> LabelPicture?)? = null,
         blossomClient: ((server: String) -> BlossomBlobClient)? = null,
+        preview: (suspend (key: String) -> ByteArray?)? = null,
     ) : this(
         point = point,
+        preview = preview,
         publishPicture = blossomClient?.let { client -> { png -> uploadPicture(accountViewModel.account, client, png) } },
         open = {
             val transport = accountViewModel.httpClientBuilder.gitHttpTransport()
@@ -196,6 +200,12 @@ class TranslationToolServer(
         val source = source()
         val matches = TranslationSearch.find(query, locale, { catalog, folder -> source.read(catalog, folder) })
         if (matches.isEmpty()) return HostToolResult("No string's key, English or ${locale?.tag ?: "translation"} holds \"$query\". Try a shorter piece of the text.")
+        // Where the first few show, when the catalog has them: for the user to tell which one they mean.
+        val shown =
+            matches
+                .take(MAX_PREVIEWS)
+                .mapNotNull { m -> preview?.invoke(m.key)?.let { png -> m.key to (keepPicture(png) to png) } }
+                .toMap()
         return HostToolResult(
             buildString {
                 append("Amethyst at ")
@@ -205,6 +215,7 @@ class TranslationToolServer(
                     .append("):\n")
                 matches.forEach { m ->
                     append("- ").append(m.key).append(if (m.catalog.root.startsWith("amethyst/")) " (Android only)" else "").append('\n')
+                    shown[m.key]?.let { (id, _) -> append("  Where it shows: picture_id \"").append(id).append("\", a preview of the app in English, the label boxed\n") }
                     append("  English: ").append(show(m.english)).append('\n')
                     if (locale != null) {
                         append("  ").append(locale.tag).append(": ")
@@ -218,9 +229,20 @@ class TranslationToolServer(
                         append('\n')
                     }
                 }
+                if (shown.isNotEmpty()) append("Show the user the picture of the one they mean; give its picture_id to $DRAFT so the pull request shows it too.\n")
             },
+            images = shown.values.map { (id, png) -> ImageInput("preview-$id.png", "image/png", Base64.encode(png)) },
         )
     }
+
+    /** Keeps [png] for a draft to use, by a new picture id. */
+    private fun keepPicture(png: ByteArray): String =
+        lock.withLock {
+            val id = "p${nextPicture++}"
+            pictures[id] = png
+            while (pictures.size > MAX_PICTURES) pictures.remove(pictures.keys.first())
+            id
+        }
 
     private suspend fun draft(arguments: JsonObject): HostToolResult {
         val locale = arguments.string("locale")?.let(StringLocale::parse) ?: return HostToolResult("Give `locale`: pt, pt-BR, zh-TW…", isError = true)
@@ -337,13 +359,7 @@ class TranslationToolServer(
     private suspend fun pointAt(): HostToolResult {
         val ask = point ?: return HostToolResult("This app can't capture its own screen here: ask the user for a screenshot of the label instead, and read it.", isError = true)
         val pointed = withTimeoutOrNull(POINT_TIMEOUT_MS) { ask() } ?: return HostToolResult("The user didn't point at a label (they cancelled, or it took too long).", isError = true)
-        val id =
-            lock.withLock {
-                val id = "p${nextPicture++}"
-                pictures[id] = pointed.picture
-                while (pictures.size > MAX_PICTURES) pictures.remove(pictures.keys.first())
-                id
-            }
+        val id = keepPicture(pointed.picture)
         val text =
             buildString {
                 append("The user pointed at the label ringed in red in the first picture (picture_id \"").append(id).append("\"). ")
@@ -451,6 +467,7 @@ class TranslationToolServer(
         private const val MAX_LISTED_KEYS = 150
 
         /** How long the user has to go to the screen and point at the label. */
+        private const val MAX_PREVIEWS = 3
         private const val POINT_TIMEOUT_MS = 10 * 60 * 1000L
 
         /** Sending the pull request publishes in the user's name, so it always asks. */
@@ -465,7 +482,8 @@ class TranslationToolServer(
                 HostTool(
                     FIND,
                     "Finds Amethyst's own interface strings (its translations, not notes) by key or by the text the user saw on screen, in " +
-                        "English or in their language, with what `locale` shows for each now. Read-only.",
+                        "English or in their language, with what `locale` shows for each now, and, where the app has one, a picture of where " +
+                        "it shows. Read-only.",
                     schema("""{"type":"object","properties":{"query":{"type":"string","description":"A key, or a piece of the text as shown"},$LOCALE_ARG},"required":["query"]}"""),
                 ),
                 HostTool(

@@ -312,5 +312,5 @@ internal fun crop(
 private const val CROP_WIDTH = 720
 private const val CROP_HEIGHT = 400
 private const val RING_RADIUS = 40f
-private const val RING_WIDTH = 5f
-private val RING = Color(0xFFE53935)
+internal const val RING_WIDTH = 5f
+internal val RING = Color(0xFFE53935)

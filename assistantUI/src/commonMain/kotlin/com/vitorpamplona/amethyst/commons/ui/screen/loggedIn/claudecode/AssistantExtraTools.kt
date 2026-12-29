@@ -40,9 +40,12 @@ import com.vitorpamplona.amethyst.commons.claudecode.SocialToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.SourceToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.TranslationToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.WalletToolServer
+import com.vitorpamplona.amethyst.commons.nip34Git.translations.StringPreviewSource
+import com.vitorpamplona.amethyst.commons.nip34Git.translations.StringPreviews
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.translations.LabelPointer
+import com.vitorpamplona.amethyst.commons.ui.translations.boxedPreview
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -89,7 +92,7 @@ fun rememberAssistantExtraTools(
             BlossomToolServer(accountViewModel, services::blossomClient),
             ServerToolServer(accountViewModel, services),
             SourceToolServer(accountViewModel),
-            TranslationToolServer(accountViewModel, ::pointAtLabel, services::blossomClient),
+            TranslationToolServer(accountViewModel, ::pointAtLabel, services::blossomClient, labelPreviews(services.stringPreviews)),
         )
     }
 }
@@ -104,3 +107,13 @@ suspend fun pointAtLabel(): LabelPicture? =
     LabelPointer.point()?.let { pointed ->
         LabelPicture(pointed.drawn.mapValues { it.value.template }, pointed.picture, pointed.keyPicture)
     }
+
+/**
+ * Where a string shows, from the string preview catalog of [source]: the preview's picture around
+ * the label, boxed, as the translation tools take it; null when the app has no catalog.
+ */
+fun labelPreviews(source: StringPreviewSource): (suspend (key: String) -> ByteArray?)? {
+    if (source === StringPreviewSource.None) return null
+    val previews = StringPreviews(source)
+    return { key -> previews.of(key)?.let { preview -> withContext(Dispatchers.Default) { boxedPreview(preview) } } }
+}

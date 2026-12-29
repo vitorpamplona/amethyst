@@ -3,7 +3,7 @@
 **Date:** 2026-12-29
 **Status:** Built (2026-12-29). Part 1 is `commons/…/nip34Git/translations/`,
 `TranslationToolServer` (`amethyst-translations`) and `amy git translate` / `translate-find`; Part 2 is
-`CodingSessionToolServer` (`amethyst-coding`) in `codingAgents`. The repository is fixed to the
+`CodingSessionToolServer` (`amethyst-coding`) in `codingAgents`. Part 1b (pictures of where a label shows: pointing at it on screen, and the preview catalog) is `commonsUI/…/ui/translations/` and `StringPreviews`. The repository is fixed to the
 official announcement (`AmethystRepository`), read at the tip its maintainers signed. The rules found
 real bugs in today's catalogs, listed in `CatalogCorpusTest.knownBugs` and left for their own fix:
 `%1$02d` in the call-duration strings of most locales, Latvian `cashu_sats*` without `zero`, and a
@@ -121,6 +121,35 @@ with the address in one constant.
 - Run on the device. Desktop: ask the assistant to fix a Portuguese string, approve the card, and
   see the proposal on gitworkshop.dev. Android: the same on an emulator with an AI key. iOS:
   simulator.
+
+## Part 1b: seeing where a label shows (all platforms)
+
+A translator thinks in screens, not keys. Two ways to tie a key to a picture of it:
+
+- **Point at it** (`translation_point`). `LabelPointerHost` (commonsUI, around `AmethystAppContent`)
+  arms a capture bar; the user goes to the label and taps Capture. It records two frames, one as
+  is and one with `LocalStringKeys` set to a `StringKeyRecorder(showKeys = true)`, which makes
+  every `stringRes` / `pluralStringRes` draw its key. The user then taps the label on the frozen
+  frame. The tool gets both crops (720x400, a red ring on the tap) and the keys the screen drew.
+  The model reads the key under the ring. `stringRes` reads a static local, so with no recorder
+  the normal path costs one read. Desktop grabs the focused window through its `SkiaLayer`,
+  popups included (`DesktopAppRoot.screenGrabber`); other platforms record the root's graphics
+  layer, which misses dialogs drawn in their own windows.
+- **The preview catalog.** `StringPreviewCatalogGenerator` (commonsUI jvmTest, off unless
+  `-PstringPreviewsOut=<folder>`) finds every parameterless `@Preview` by a source scan and calls
+  it through Compose's reflective invoker with a non-drawing recorder. It boxes each key by
+  matching the text it drew against the semantics tree, and writes `manifest.json`
+  (`StringPreviewCatalog`) and one PNG per preview named by its SHA-256, ready for Blossom. The
+  apps read it through `AppServices.stringPreviews`: the folder or address in
+  `AMETHYST_STRING_PREVIEWS`, else `StringPreviewCatalog.PUBLISHED_URL`, which stays null until
+  the maintainer publishes one. `translation_find` then attaches a boxed crop for the first
+  matches.
+
+Either picture becomes a `picture_id` that `translation_draft` takes. The approval card shows it
+and says anyone will see it. On approval it goes to the user's Blossom server and into the pull
+request under "Where it shows", where only a plain http(s) address is written.
+
+Open: publishing the catalog (who uploads it, and to which servers) and regenerating it in CI.
 
 ## Part 2: coding sessions (desktop only)
 

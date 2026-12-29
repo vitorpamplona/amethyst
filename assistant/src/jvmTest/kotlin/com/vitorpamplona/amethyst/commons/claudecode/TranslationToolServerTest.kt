@@ -218,4 +218,18 @@ class TranslationToolServerTest {
         assertTrue(card.pictures.isEmpty())
         assertFalse(card.lines.any { (it as? CardText.Text)?.key == CardKey.TRANSLATION_PICTURE })
     }
+
+    @Test
+    fun findingShowsWhereAKeyShowsAndADraftCanUseIt() {
+        val preview = byteArrayOf(4, 2)
+        val server = TranslationToolServer(open = { repo }, canSign = { true }, publishPicture = { "https://b.example/p.png" }, preview = { key -> if (key == "log_in") preview else null })
+        val found = server.run(TranslationToolServer.FIND, """{"query":"log in","locale":"pt"}""")
+        assertFalse(found.isError, found.text)
+        assertContains(found.text, "Where it shows: picture_id \"p1\"")
+        assertEquals(listOf("preview-p1.png"), found.images.map { it.name })
+
+        server.run(TranslationToolServer.DRAFT, """{"locale":"pt","strings":[{"key":"log_in","text":"Entrar"}],"picture_id":"p1"}""")
+        val card = assertNotNull(server.card(TranslationToolServer.PROPOSE, args("""{"draft_id":"t1"}""")))
+        assertEquals(listOf(preview), card.pictures)
+    }
 }

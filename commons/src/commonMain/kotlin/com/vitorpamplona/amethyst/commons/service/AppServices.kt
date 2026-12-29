@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.model.preferences.NamecoinSettingsStor
 import com.vitorpamplona.amethyst.commons.model.preferences.OtsSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.PaneWidthPreferences
 import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionLedger
+import com.vitorpamplona.amethyst.commons.nip34Git.translations.StringPreviewSource
 import com.vitorpamplona.amethyst.commons.relayClient.auth.AuthCoordinator
 import com.vitorpamplona.amethyst.commons.relayManagement.Nip86Executor
 import com.vitorpamplona.amethyst.commons.routstr.RoutstrService
@@ -150,6 +151,9 @@ interface AppServices {
 
     /** Finds the server behind a `blossom:` URI (BUD-10). */
     val blossomServerFinder: BlossomServerFinder get() = BlossomServerFinder.None
+
+    /** The string preview catalog, for showing a translator where a string shows; none where the app has none. */
+    val stringPreviews: StringPreviewSource get() = StringPreviewSource.None
 
     /** The device's position as geohashes. */
     val deviceLocation: DeviceLocation get() = DeviceLocation.None

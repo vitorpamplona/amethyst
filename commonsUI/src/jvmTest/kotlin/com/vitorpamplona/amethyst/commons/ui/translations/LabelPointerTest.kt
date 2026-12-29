@@ -26,9 +26,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.toPixelMap
+import com.vitorpamplona.amethyst.commons.nip34Git.translations.StringPreview
+import org.jetbrains.compose.resources.decodeToImageBitmap
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 /** The crop a pointed-at label goes out as: its size, where it sits on the screen, the ring. */
 class LabelPointerTest {
@@ -68,5 +72,24 @@ class LabelPointerTest {
         // The ring's radius is 40: on it the picture changes, at its center it doesn't.
         assertNotEquals(Color.White, ringed[360 + 40, 200])
         assertEquals(Color.Black, ringed[360, 200])
+    }
+
+    @Test
+    fun aPreviewIsCroppedAroundItsLabelWithABox() {
+        val png = screen(1400, 1600).toPng()
+        val boxed = boxedPreview(StringPreview("CardKt.CardPreview", png, listOf(880, 890, 920, 910)))!!.decodeToImageBitmap()
+        assertEquals(720, boxed.width)
+        assertEquals(400, boxed.height)
+        val pixels = boxed.toPixelMap()
+        // The crop is centered on the label, at (900, 900).
+        val left = 900 - 360
+        val top = 900 - 200
+        assertEquals(Color.Black, pixels[900 - left, 900 - top])
+        // The box sits 6 px outside the label.
+        assertNotEquals(Color.White, pixels[880 - 6 - left, 900 - top])
+
+        // A label the catalog didn't place shows the whole preview; a picture that isn't one, none.
+        assertSame(png, boxedPreview(StringPreview("x", png, null)))
+        assertNull(boxedPreview(StringPreview("x", byteArrayOf(1, 2, 3), listOf(0, 0, 1, 1))))
     }
 }
