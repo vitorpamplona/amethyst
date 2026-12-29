@@ -30,12 +30,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Drop a checkout below, and its -P…Dir here, once that release's web files can be downloaded
-  # (BUILDING.md, "The web target").
   WEB: >-
     -Pamethyst.web=true
-    -PkikoKmpDir=.web-libraries/kiko-kmp
-    -PdjotKmpDir=.web-libraries/djot-kmp
     -Pkotlin.compiler.execution.strategy=in-process
     --no-parallel
 
@@ -46,20 +42,6 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
-
-      - name: Checkout kiko-kmp
-        uses: actions/checkout@v7
-        with:
-          repository: vitorpamplona/kiko-kmp
-          ref: fce43a23bd8a62cb038399dbd3b4fa1322b58895
-          path: .web-libraries/kiko-kmp
-
-      - name: Checkout djot-kmp
-        uses: actions/checkout@v7
-        with:
-          repository: vitorpamplona/djot-kmp
-          ref: 26969a1d2252707cc5bff3e77a71835bfa5dd456
-          path: .web-libraries/djot-kmp
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6.3.0
