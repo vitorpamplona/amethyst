@@ -1,7 +1,13 @@
 # The assistant proposes translation fixes and starts coding sessions
 
 **Date:** 2026-12-29
-**Status:** Proposed, not started.
+**Status:** Built (2026-12-29). Part 1 is `commons/…/nip34Git/translations/`,
+`TranslationToolServer` (`amethyst-translations`) and `amy git translate` / `translate-find`; Part 2 is
+`CodingSessionToolServer` (`amethyst-coding`) in `codingAgents`. The repository is fixed to the
+official announcement (`AmethystRepository`), read at the tip its maintainers signed. The rules found
+real bugs in today's catalogs, listed in `CatalogCorpusTest.knownBugs` and left for their own fix:
+`%1$02d` in the call-duration strings of most locales, Latvian `cashu_sats*` without `zero`, and a
+few French and Portuguese `one` items that drop their placeholder.
 **Follows:** `commons/plans/2026-12-07-assistant-everywhere.md`, the translation-only PR exception
 in `CONTRIBUTING-WITH-AI.md` ("Exception: translation-only PRs").
 
