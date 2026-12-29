@@ -117,6 +117,7 @@ object RouteUrlCodec {
             "highlights" to Route.Highlights,
             "calendars" to Route.Calendars,
             "products" to Route.Products,
+            "bounties" to Route.Bounties(),
             "chats" to Route.PublicChats,
             "live" to Route.LiveStreams,
             "music" to Route.MusicTracks,

@@ -24,6 +24,9 @@ import com.vitorpamplona.amethyst.commons.articles.dal.ArticlesFeedFilter
 import com.vitorpamplona.amethyst.commons.badges.dal.BadgesFeedFilter
 import com.vitorpamplona.amethyst.commons.calendars.dal.CalendarAppointmentsFeedFilter
 import com.vitorpamplona.amethyst.commons.calendars.dal.CalendarCollectionsFeedFilter
+import com.vitorpamplona.amethyst.commons.catallax.dal.BountiesArbitersFeedFilter
+import com.vitorpamplona.amethyst.commons.catallax.dal.BountiesMineFeedFilter
+import com.vitorpamplona.amethyst.commons.catallax.dal.BountiesOpenFeedFilter
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.dal.RelayGroupDiscoveryFeedFilter
 import com.vitorpamplona.amethyst.commons.chats.rooms.dal.ChatroomListArchivedFeedFilter
 import com.vitorpamplona.amethyst.commons.chats.rooms.dal.ChatroomListKnownFeedFilter
@@ -255,6 +258,9 @@ class AccountFeedContentStates(
     val geocacheFindsFeed = FeedContentState(GeocacheFindsFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
     val geocacheMineFeed = FeedContentState(GeocacheMineFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val geocacheHuntsFeed = FeedContentState(GeocacheHuntsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
+    val bountiesOpenFeed = FeedContentState(BountiesOpenFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
+    val bountiesMineFeed = FeedContentState(BountiesMineFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
+    val bountiesArbitersFeed = FeedContentState(BountiesArbitersFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val shortsFeed = FeedContentState(ShortsFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
     val publicChatsFeed = FeedContentState(PublicChatsFeedFilter(account), scope, LocalCache, lazy = true)
     val followPacksFeed = FeedContentState(FollowPacksFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
@@ -294,6 +300,9 @@ class AccountFeedContentStates(
             keptCurrent(geocacheHuntsFeed, account.liveGeocachesFollowLists),
             keptCurrent(geocacheFindsFeed, null),
             keptCurrent(geocacheMineFeed, null),
+            keptCurrent(bountiesOpenFeed, account.liveBountiesFollowLists),
+            keptCurrent(bountiesArbitersFeed, account.liveBountiesFollowLists),
+            keptCurrent(bountiesMineFeed, null),
             keptCurrent(articlesFeed, account.liveArticlesFollowLists),
             keptCurrent(followPacksFeed, account.liveFollowPacksFollowLists),
             keptCurrent(shortsFeed, account.liveShortsFollowLists, *acceptableInputs),
@@ -828,6 +837,9 @@ class AccountFeedContentStates(
             geocacheFindsFeed,
             geocacheMineFeed,
             geocacheHuntsFeed,
+            bountiesOpenFeed,
+            bountiesMineFeed,
+            bountiesArbitersFeed,
             shortsFeed,
             publicChatsFeed,
             followPacksFeed,
@@ -918,6 +930,9 @@ class AccountFeedContentStates(
         geocacheFindsFeed.updateFeedWith(newNotes)
         geocacheMineFeed.updateFeedWith(newNotes)
         geocacheHuntsFeed.updateFeedWith(newNotes)
+        bountiesOpenFeed.updateFeedWith(newNotes)
+        bountiesMineFeed.updateFeedWith(newNotes)
+        bountiesArbitersFeed.updateFeedWith(newNotes)
         shortsFeed.updateFeedWith(newNotes)
         publicChatsFeed.updateFeedWith(newNotes)
         followPacksFeed.updateFeedWith(newNotes)
@@ -988,6 +1003,9 @@ class AccountFeedContentStates(
         geocacheFindsFeed.deleteFromFeed(newNotes)
         geocacheMineFeed.deleteFromFeed(newNotes)
         geocacheHuntsFeed.deleteFromFeed(newNotes)
+        bountiesOpenFeed.deleteFromFeed(newNotes)
+        bountiesMineFeed.deleteFromFeed(newNotes)
+        bountiesArbitersFeed.deleteFromFeed(newNotes)
         shortsFeed.deleteFromFeed(newNotes)
         publicChatsFeed.deleteFromFeed(newNotes)
         followPacksFeed.deleteFromFeed(newNotes)
@@ -1056,6 +1074,9 @@ class AccountFeedContentStates(
         geocacheFindsFeed.trimToSize(maxItems)
         geocacheMineFeed.trimToSize(maxItems)
         geocacheHuntsFeed.trimToSize(maxItems)
+        bountiesOpenFeed.trimToSize(maxItems)
+        bountiesMineFeed.trimToSize(maxItems)
+        bountiesArbitersFeed.trimToSize(maxItems)
         shortsFeed.trimToSize(maxItems)
         publicChatsFeed.trimToSize(maxItems)
         followPacksFeed.trimToSize(maxItems)

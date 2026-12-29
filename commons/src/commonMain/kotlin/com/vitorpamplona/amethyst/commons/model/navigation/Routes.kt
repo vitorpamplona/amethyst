@@ -239,6 +239,22 @@ sealed class Route {
         val initialTab: GeocacheTab? = null,
     ) : Route()
 
+    /**
+     * The Catallax bounties hub: open task proposals, the user's own contract work and arbiter
+     * services. [initialTab] lands a caller on a specific tab; the drawer entry opens the default.
+     */
+    @Serializable data class Bounties(
+        val initialTab: BountiesTab? = null,
+    ) : Route()
+
+    /** The composer for a Catallax task proposal (kind 33401). */
+    @Serializable data class NewCatallaxTask(
+        val draft: String? = null,
+    ) : Route()
+
+    /** The composer for a Catallax arbiter service announcement (kind 33400). */
+    @Serializable object NewCatallaxArbiter : Route()
+
     /** A single kind 37516 cache listing. The landing point for naddr deep links and feed taps. */
     @Serializable data class GeocacheDetail(
         val kind: Int,
@@ -1683,6 +1699,14 @@ enum class GeocacheTab {
     HUNTS,
     FINDS,
     MINE,
+}
+
+/** The tabs of [Route.Bounties]. */
+@Serializable
+enum class BountiesTab {
+    OPEN,
+    MINE,
+    ARBITERS,
 }
 
 enum class DiscoverTab {

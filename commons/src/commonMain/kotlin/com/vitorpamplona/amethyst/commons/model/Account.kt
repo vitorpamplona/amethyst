@@ -1709,6 +1709,9 @@ class Account(
     val liveGeocachesFollowLists: StateFlow<IFeedTopNavFilter> = selectedTopNavFilterFlow(settings.defaultGeocachesFollowList)
     val liveGeocachesFollowListsPerRelay = OutboxLoaderState(liveGeocachesFollowLists, cache, scope).flow
 
+    val liveBountiesFollowLists: StateFlow<IFeedTopNavFilter> = selectedTopNavFilterFlow(settings.defaultBountiesFollowList)
+    val liveBountiesFollowListsPerRelay = OutboxLoaderState(liveBountiesFollowLists, cache, scope).flow
+
     val liveShortsFollowLists: StateFlow<IFeedTopNavFilter> = selectedTopNavFilterFlow(settings.defaultShortsFollowList)
     val liveShortsFollowListsPerRelay = OutboxLoaderState(liveShortsFollowLists, cache, scope).flow
 

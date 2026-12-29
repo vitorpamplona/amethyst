@@ -145,10 +145,11 @@ class TopNavFollowListStoreTest {
         assertEquals("defaultNotificationFollowList", FollowListSlot.NOTIFICATION.prefKey)
         assertEquals("defaultAppRecommendationsFollowList", FollowListSlot.APP_RECOMMENDATIONS.prefKey)
         assertEquals("defaultChessFollowList", FollowListSlot.CHESS.prefKey)
-        assertEquals(32, FollowListSlot.entries.size)
+        assertEquals("defaultBountiesFollowList", FollowListSlot.BOUNTIES.prefKey)
+        assertEquals(33, FollowListSlot.entries.size)
         assertEquals(
             "prefKeys must be unique",
-            32,
+            33,
             FollowListSlot.entries
                 .map { it.prefKey }
                 .toSet()

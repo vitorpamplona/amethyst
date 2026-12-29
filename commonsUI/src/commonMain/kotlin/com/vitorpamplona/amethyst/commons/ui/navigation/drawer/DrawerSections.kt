@@ -120,6 +120,7 @@ private val DrawerFeedsItems: List<NavBarItem> =
         NavBarItem.PRODUCTS,
         NavBarItem.GEOCACHES,
         NavBarItem.GEOCACHE_HUNTS,
+        NavBarItem.BOUNTIES,
         NavBarItem.WORKOUTS,
         NavBarItem.GIT_REPOSITORIES,
         NavBarItem.NIPS,

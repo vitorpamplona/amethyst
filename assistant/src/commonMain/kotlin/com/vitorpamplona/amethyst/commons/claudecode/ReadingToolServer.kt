@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.bookmarkgroups.default.dal.BookmarkPub
 import com.vitorpamplona.amethyst.commons.bookmarkgroups.old.dal.OldBookmarkPrivateFeedFilter
 import com.vitorpamplona.amethyst.commons.bookmarkgroups.old.dal.OldBookmarkPublicFeedFilter
 import com.vitorpamplona.amethyst.commons.calendars.dal.CalendarAppointmentsFeedFilter
+import com.vitorpamplona.amethyst.commons.catallax.dal.BountiesOpenFeedFilter
 import com.vitorpamplona.amethyst.commons.communities.list.dal.CommunitiesFeedFilter
 import com.vitorpamplona.amethyst.commons.discover.nip23LongForm.DiscoverLongFormFeedFilter
 import com.vitorpamplona.amethyst.commons.discover.nip28Chats.DiscoverChatFeedFilter
@@ -75,6 +76,7 @@ import com.vitorpamplona.amethyst.commons.profile.zaps.dal.zapSenderOf
 import com.vitorpamplona.amethyst.commons.publicChats.dal.PublicChatsFeedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.badges.makeBadgesFilter
 import com.vitorpamplona.amethyst.commons.relayClient.calendars.makeCalendarsFilter
+import com.vitorpamplona.amethyst.commons.relayClient.catallax.makeBountiesFilter
 import com.vitorpamplona.amethyst.commons.relayClient.discover.nip23LongForm.makeLongFormFilter
 import com.vitorpamplona.amethyst.commons.relayClient.discover.nip28Chats.makePublicChatsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.discover.nip51FollowSets.makeFollowSetsFilter
@@ -998,6 +1000,7 @@ class ReadingToolServer(
                 ScreenFeed("apps", "Software apps", { it.settings.defaultSoftwareAppsFollowList.value }, { it.liveSoftwareAppsFollowListsPerRelay }, ::makeSoftwareAppsFilter, ::SoftwareAppsFeedFilter),
                 ScreenFeed("workouts", "Workouts", { it.settings.defaultWorkoutsFollowList.value }, { it.liveWorkoutsFollowListsPerRelay }, ::makeWorkoutsFilter, ::WorkoutFeedFilter),
                 ScreenFeed("geocaches", "Geocaches", { it.settings.defaultGeocachesFollowList.value }, { it.liveGeocachesFollowListsPerRelay }, ::makeGeocachesFilter, ::GeocachesFeedFilter),
+                ScreenFeed("bounties", "Bounties (open Catallax tasks)", { it.settings.defaultBountiesFollowList.value }, { it.liveBountiesFollowListsPerRelay }, ::makeBountiesFilter, ::BountiesOpenFeedFilter),
                 ScreenFeed("discover_articles", "Discover: articles", { it.settings.defaultDiscoveryFollowList.value }, { it.liveDiscoveryFollowListsPerRelay }, ::makeLongFormFilter, ::DiscoverLongFormFeedFilter),
                 ScreenFeed("discover_algo_feeds", "Discover: algo feeds (DVMs)", { it.settings.defaultDiscoveryFollowList.value }, { it.liveDiscoveryFollowListsPerRelay }, ::makeContentDVMsFilter, { DiscoverNIP89FeedFilter(it) }),
                 ScreenFeed("discover_marketplace", "Discover: marketplace", { it.settings.defaultDiscoveryFollowList.value }, { it.liveDiscoveryFollowListsPerRelay }, ::makeClassifiedsFilter, ::DiscoverMarketplaceFeedFilter),

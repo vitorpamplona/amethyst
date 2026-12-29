@@ -13401,4 +13401,13 @@
         <item quantity="one">%1$d bid</item>
         <item quantity="other">%1$d bids</item>
     </plurals>
+    <string name="route_bounties">Bounties</string>
+    <string name="bounties_tab_open">Open</string>
+    <string name="bounties_tab_mine">Mine</string>
+    <string name="bounties_tab_arbiters">Arbiters</string>
+    <string name="bounties_new_bounty">New bounty</string>
+    <string name="bounties_new_arbiter_service">New arbiter service</string>
+    <string name="bounties_empty_open">No open bounties yet. Try a wider follow list, or post the first one.</string>
+    <string name="bounties_empty_mine">You have no bounties yet, as patron, arbiter or worker.</string>
+    <string name="bounties_empty_arbiters">No arbiter services yet.</string>
 </resources>
