@@ -100,12 +100,11 @@ cd amethyst
 ## The web target
 
 The same app also runs in a browser (Kotlin/Wasm, `wasmJs`), from `webApp`
-([`webApp/README.md`](webApp/README.md)), with `-Pamethyst.web=true`. It is off by default because
-kiko-kmp 0.2.6 and djot-kmp 0.1.0 were released for the web with some of their web files missing from
-the release's Blossom server, so until those are uploaded it needs checkouts of both beside this repo:
+([`webApp/README.md`](webApp/README.md)), with `-Pamethyst.web=true`. It is off by default, so the
+other builds don't compile a target they have no use for:
 
 ```bash
-WEB="-Pamethyst.web=true -PkikoKmpDir=../kiko-kmp -PdjotKmpDir=../djot-kmp"
+WEB="-Pamethyst.web=true"
 ./gradlew $WEB :webApp:wasmJsBrowserDevelopmentRun
 ```
 
