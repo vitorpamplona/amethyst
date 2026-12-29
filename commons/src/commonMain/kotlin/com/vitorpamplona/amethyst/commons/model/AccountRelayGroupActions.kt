@@ -918,9 +918,7 @@ class AccountRelayGroupActions(
         at: Long,
     ): BuzzScheduledSendResult {
         val scheduled = BuzzActions.scheduleSend(account.signer, message, at)
-        account.cache.justConsumeMyOwnEvent(scheduled.instruction)
-        val refusal = relayGroupCommandRefusal(publishAwaitingOk(scheduled.instruction, channel.groupId.relayUrl, CREATE_OK_TIMEOUT_SECS, warmUpKind = ScheduledSendEvent.KIND))
-        return BuzzScheduledSendResult(scheduled.sendId, scheduled.message.id, refusal)
+        return BuzzScheduledSendResult(scheduled.sendId, scheduled.message.id, publishScheduledSend(scheduled.instruction, channel.groupId.relayUrl))
     }
 
     /** Buzz only (NIP-SL): cancel the pending send [sendId]. Returns the refusal, or null. */
@@ -929,9 +927,20 @@ class AccountRelayGroupActions(
         sendId: String,
     ): String? {
         val stored = account.cache.getAddressableNoteIfExists(Address(ScheduledSendEvent.KIND, account.signer.pubKey, sendId))?.event as? ScheduledSendEvent
-        val signed = BuzzActions.cancelSend(account.signer, sendId, stored)
-        account.cache.justConsumeMyOwnEvent(signed)
-        return relayGroupCommandRefusal(publishAwaitingOk(signed, relay, CREATE_OK_TIMEOUT_SECS, warmUpKind = ScheduledSendEvent.KIND))
+        return publishScheduledSend(BuzzActions.cancelSend(account.signer, sendId, stored), relay)
+    }
+
+    /**
+     * Sends a NIP-SL [instruction] and keeps it only once [relay] took it: a refused one changes nothing
+     * there, and the next must carry the generation the relay holds plus one. Returns the refusal, or null.
+     */
+    private suspend fun publishScheduledSend(
+        instruction: Event,
+        relay: NormalizedRelayUrl,
+    ): String? {
+        val results = publishAwaitingOk(instruction, relay, CREATE_OK_TIMEOUT_SECS, warmUpKind = ScheduledSendEvent.KIND)
+        if (results.values.any { it.accepted }) account.cache.justConsumeMyOwnEvent(instruction)
+        return relayGroupCommandRefusal(results)
     }
 }
 
