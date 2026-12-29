@@ -29,10 +29,12 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import com.vitorpamplona.amethyst.commons.drafts.actions.DraftTemplates
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeEditDraftTo
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.gitIssueTemplate
 import com.vitorpamplona.amethyst.commons.notices.PostNotSent
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.git_new_issue_create
@@ -72,6 +74,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -133,7 +136,7 @@ class GitNewIssueComposerTest {
     private suspend fun reopen(draft: AddressableNote) =
         composer().also { reopened ->
             reopened.load(draft)
-            until { reopened.subject.isNotEmpty() || reopened.body.text.isNotEmpty() }
+            until { !reopened.isLoading }
         }
 
     @Test
@@ -157,7 +160,6 @@ class GitNewIssueComposerTest {
             assertEquals(saved, draft.event)
 
             // An edit goes to the same draft; erasing it all deletes the draft.
-            delay(1_100) // of two versions dated the same second, the lower id wins
             reopened.subject = "It crashes twice"
             reopened.sendDraftSync()
             assertEquals("It crashes twice", reopen(draft).subject)
@@ -170,6 +172,44 @@ class GitNewIssueComposerTest {
             val signed = signer.signed.get()
             reopened.sendDraftSync()
             assertEquals(signed, signer.signed.get())
+        }
+
+    @Test
+    fun aDraftStillBeingDecryptedCanNeitherBeSentNorSavedOver() =
+        runBlocking {
+            // Written on another device: this one has not decrypted it yet.
+            val template = assertNotNull(gitIssueTemplate(repo, "Slow to open", "", emptyList(), emptyList()))
+            val saved = DraftTemplates.wrap("other-device", template, signer).wrap
+            LocalCache.justConsume(saved, null, true)
+            val draft = account.getOrCreateDraftNote("other-device")
+            assertEquals<Event?>(saved, draft.event)
+
+            val gate = CompletableDeferred<Unit>()
+            signer.decryptGate = gate
+            val reopened = composer()
+            reopened.load(draft)
+            assertTrue(reopened.isLoading)
+            assertFalse(reopened.canSend())
+            reopened.sendDraftSync()
+            assertEquals<Event?>(saved, draft.event)
+
+            gate.complete(Unit)
+            until { !reopened.isLoading }
+            assertEquals("Slow to open", reopened.subject)
+            assertTrue(reopened.canSend())
+        }
+
+    @Test
+    fun aLabelTypedButNotAddedIsKept() =
+        runBlocking {
+            val composer = composer("Labelled", labels = "bug")
+            composer.typedLabel = "ui, bug"
+            composer.sendDraftSync()
+            assertEquals(listOf("bug", "ui"), parseLabels(reopen(draftOf(composer)).labels))
+
+            composer.create { leftScreen.incrementAndGet() }
+            until { leftScreen.get() == 1 }
+            assertEquals(listOf("bug", "ui"), signer.issues.single().topics())
         }
 
     @Test
@@ -214,6 +254,48 @@ class GitNewIssueComposerTest {
             assertEquals("Only once", signer.issues.single().subject())
             assertEquals(1, leftScreen.get())
             assertFalse(composer.isSending)
+        }
+
+    @Test
+    fun aSaveAfterTheIssueWasSentLeavesNoDraftBehind() =
+        runBlocking {
+            val composer = composer("Already out")
+            composer.create { leftScreen.incrementAndGet() }
+            until { leftScreen.get() == 1 }
+
+            // Back pressed, or an auto-save due, while the screen animates away.
+            composer.sendDraftSync()
+            assertTrue(signer.drafts.isEmpty(), "the published issue came back as a draft")
+
+            // Nor does a late second tap on Create send it again.
+            composer.create { leftScreen.incrementAndGet() }
+            until { !composer.isSending }
+            assertEquals(1, signer.asked.get())
+        }
+
+    @Test
+    fun theLastOfSeveralQuickSavesIsTheOneKept() =
+        runBlocking {
+            val composer = composer("0")
+            repeat(4) {
+                composer.subject = "edit $it"
+                composer.sendDraftSync()
+            }
+            assertEquals("edit 3", reopen(draftOf(composer)).subject)
+        }
+
+    @Test
+    fun writingAgainRightAfterErasingItAllIsKept() =
+        runBlocking {
+            val composer = composer("First try")
+            composer.sendDraftSync()
+            composer.subject = ""
+            composer.sendDraftSync()
+            composer.subject = "Second try"
+            composer.sendDraftSync()
+            assertEquals("Second try", reopen(draftOf(composer)).subject)
+            // Under the old tag, a relay would take it for the deleted one.
+            assertNotEquals(signer.drafts.first().dTag(), signer.drafts.last().dTag())
         }
 
     @Test
@@ -272,6 +354,8 @@ private class GatedSigner(
     private val inner: NostrSignerInternal = NostrSignerInternal(keyPair),
 ) : NostrSigner(inner.pubKey) {
     @Volatile var gate: CompletableDeferred<Exception?>? = null
+
+    @Volatile var decryptGate: CompletableDeferred<Unit>? = null
     val asked = AtomicInteger()
     val signed = AtomicInteger()
     val issues = CopyOnWriteArrayList<GitIssueEvent>()
@@ -314,7 +398,10 @@ private class GatedSigner(
     override suspend fun nip44Decrypt(
         ciphertext: String,
         fromPublicKey: HexKey,
-    ) = inner.nip44Decrypt(ciphertext, fromPublicKey)
+    ): String {
+        decryptGate?.await()
+        return inner.nip44Decrypt(ciphertext, fromPublicKey)
+    }
 
     override suspend fun decryptZapEvent(event: ZapRequestEvent): PrivateZapEvent = inner.decryptZapEvent(event)
 

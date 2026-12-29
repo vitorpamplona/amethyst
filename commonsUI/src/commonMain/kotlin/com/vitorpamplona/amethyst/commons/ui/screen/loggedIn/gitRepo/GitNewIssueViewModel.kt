@@ -99,9 +99,26 @@ class GitNewIssueViewModel : ViewModel() {
     var isSending by mutableStateOf(false)
         private set
 
+    /**
+     * The issue is out. The screen still shows while it animates away: a late tap on Create must not
+     * send it again, nor a save bring its draft back.
+     */
+    var isSent by mutableStateOf(false)
+        private set
+
+    /**
+     * A draft is being opened, which a remote signer can take seconds to decrypt. The composer can't
+     * be edited meanwhile: the draft's text would replace what was typed.
+     */
+    var isLoading by mutableStateOf(false)
+        private set
+
     var subject by mutableStateOf("")
     val body = TextFieldState()
     var labels by mutableStateOf("")
+
+    /** The label being typed. It counts without being added first, so none is lost by not pressing Add. */
+    var typedLabel by mutableStateOf("")
 
     /** The media attached to [body]: picked, in the text as markers, uploaded when the issue is created. */
     val media = AttachedMediaState(body)
@@ -121,10 +138,7 @@ class GitNewIssueViewModel : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             draftTag.versions.collectLatest {
                 // don't save the first
-                if (it > 0) {
-                    val tag = draftTag.current
-                    accountViewModel.launchSigner { if (draftTag.current == tag) sendDraftSync() }
-                }
+                if (it > 0) accountViewModel.launchSigner { sendDraftSync() }
             }
         }
     }
@@ -138,7 +152,7 @@ class GitNewIssueViewModel : ViewModel() {
         this.repoNote = repoNote
     }
 
-    fun canSend() = !isSending && subject.isNotBlank() && !mediaUploadTracker.isUploading && media.picking == null
+    fun canSend() = !isSending && !isSent && !isLoading && subject.isNotBlank() && !mediaUploadTracker.isUploading && media.picking == null
 
     fun selectMedia(uris: ImmutableList<SelectedMedia>) {
         if (uris.isNotEmpty()) media.pick(uris, stripMetadata = account.settings.stripLocationOnUpload)
@@ -183,7 +197,7 @@ class GitNewIssueViewModel : ViewModel() {
      * UI thread only.
      */
     fun create(onSent: () -> Unit) {
-        if (isSending || !canSend()) return
+        if (!canSend()) return
         isSending = true
         // On the account's scope: it must finish after this screen is gone.
         accountViewModel.launchSigner {
@@ -198,9 +212,10 @@ class GitNewIssueViewModel : ViewModel() {
             } finally {
                 withContext(NonCancellable) {
                     onUiThread {
+                        // Before isSending ends: no save may slip in between the two.
+                        isSent = sent
                         isSending = false
                         if (sent) {
-                            draftTag.rotate()
                             onSent()
                         } else {
                             // An auto-save that came due meanwhile was skipped.
@@ -244,12 +259,15 @@ class GitNewIssueViewModel : ViewModel() {
         return true
     }
 
+    /** Every field of [content] as typed: cheap enough to compare on each keystroke. */
+    internal fun typed() = listOf(subject, body.text.toString(), labels, typedLabel)
+
     /** What the issue would say now, without the files still to upload. */
     internal fun content() =
         Content(
             subject = subject.trim(),
             body = AttachedMediaState.stripMarkers(body.text.toString()).trim(),
-            labels = parseLabels(labels),
+            labels = (parseLabels(labels) + parseLabels(typedLabel)).distinct(),
         )
 
     private fun usedIMetas(body: String) = iMetaAttachments.filterIsIn(findURLs(body).toSet())
@@ -259,18 +277,23 @@ class GitNewIssueViewModel : ViewModel() {
      * nothing when it already holds this text, so opening a draft and leaving asks the signer nothing.
      */
     suspend fun sendDraftSync() {
-        val tag = draftTag.current
         draftLock.withLock {
-            // Create took over, or the issue is out and its draft gone.
-            if (isSending || draftTag.current != tag) return
+            // Create took over, the issue is out and its draft gone, or the draft is not open yet.
+            if (isSending || isSent || isLoading) return
             val content = content()
             if (content.isBlank()) {
                 account.deleteDraftIgnoreErrors(draftNote)
                 savedContent = null
-                // Let go of it once deleted, so the next save does not sign another deletion.
-                draftNote = draftNote?.takeIf { account.cache.getAddressableNoteIfExists(it.address) === it }
+                // Once deleted, let go of it, so the next save does not sign another deletion, and of
+                // its tag: relays refuse a version of a deleted draft dated up to its deletion.
+                val old = draftNote
+                if (old != null && account.cache.getAddressableNoteIfExists(old.address) !== old) {
+                    draftNote = null
+                    draftTag.set(draftTag.newTag())
+                }
             } else if (content != savedContent && accountViewModel.settings.automaticallyCreateDrafts()) {
                 val template = gitIssueTemplate(repoNote, content.subject, content.body, content.labels, usedIMetas(content.body)) ?: return
+                val tag = draftTag.current
                 val note = account.getOrCreateDraftNote(tag)
                 draftNote = note
                 val before = note.event
@@ -281,24 +304,29 @@ class GitNewIssueViewModel : ViewModel() {
         }
     }
 
-    /** Fills the composer from [draft], once: a later composition must not undo the edits since. */
+    /** Fills the composer from [draft], once: a later composition must not undo the edits since. UI thread only. */
     fun load(draft: Note) {
         val draftEvent = draft.event as? DraftWrapEvent ?: return
         if (loadedDraft == draft.idHex) return
         loadedDraft = draft.idHex
+        isLoading = true
         viewModelScope.launch(Dispatchers.IO) {
-            val issue = accountViewModel.createTempDraftNote(draftEvent)?.event as? GitIssueEvent ?: return@launch
-            val note = account.getOrCreateDraftNote(draftEvent.dTag())
-            // In one step with the text: leaving before it is in must not take the draft for erased.
-            onUiThread {
-                draftTag.set(note.dTag())
-                draftNote = note
-                subject = issue.subject() ?: ""
-                body.setTextAndPlaceCursorAtEnd(issue.content)
-                // "Bug" is written as both "Bug" and "bug": back to the one that was picked.
-                labels = issue.topics().distinctBy { it.lowercase() }.joinToString(", ")
-                iMetaAttachments.addAll(issue.imetas())
-                savedContent = content()
+            try {
+                val issue = accountViewModel.createTempDraftNote(draftEvent)?.event as? GitIssueEvent ?: return@launch
+                val note = account.getOrCreateDraftNote(draftEvent.dTag())
+                onUiThread {
+                    draftTag.set(note.dTag())
+                    draftNote = note
+                    subject = issue.subject() ?: ""
+                    body.setTextAndPlaceCursorAtEnd(issue.content)
+                    // "Bug" is written as both "Bug" and "bug": back to the one that was picked.
+                    labels = issue.topics().distinctBy { it.lowercase() }.joinToString(", ")
+                    iMetaAttachments.addAll(issue.imetas())
+                    savedContent = content()
+                }
+            } finally {
+                // Last: until then, leaving must not take the empty composer for an erased draft.
+                withContext(NonCancellable) { onUiThread { isLoading = false } }
             }
         }
     }

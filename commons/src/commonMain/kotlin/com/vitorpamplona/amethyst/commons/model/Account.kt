@@ -3596,9 +3596,11 @@ class Account(
     ) {
         if (!isWriteable()) return
 
-        val extraRelays = cache.getAddressableNoteIfExists(DraftWrapEvent.createAddressTag(signer.pubKey, draftTag))?.relays ?: emptyList()
+        val previous = cache.getAddressableNoteIfExists(DraftWrapEvent.createAddressTag(signer.pubKey, draftTag))
+        val extraRelays = previous?.relays ?: emptyList()
 
-        val wrapped = DraftTemplates.wrap(draftTag, template, signer)
+        // Dated after the version it replaces: of two saved in the same second, the older could win.
+        val wrapped = DraftTemplates.wrap(draftTag, template, signer, after = previous?.event?.createdAt)
         val draftEvent = wrapped.wrap
         draftsDecryptionCache.preload(draftEvent, wrapped.rumor)
 
@@ -3641,7 +3643,7 @@ class Account(
         val draftTag = draftNote.dTag()
         val extraRelays = draftNote.relays
 
-        val deleted = DraftTemplates.delete(draftTag, signer)
+        val deleted = DraftTemplates.delete(draftTag, signer, after = draftEvent.createdAt)
         val deletedDraft = deleted.emptied
         val deletionEvent = deleted.request
 

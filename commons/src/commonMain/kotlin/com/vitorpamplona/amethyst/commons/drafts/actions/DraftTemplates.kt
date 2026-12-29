@@ -142,7 +142,8 @@ object DraftTemplates {
     ): Deleted {
         val now = TimeUtils.now()
         val emptied = DraftWrapEvent.createDeletedEvent(draftTag, signer, if (after != null) maxOf(now, after + 1) else now)
-        return Deleted(emptied, signer.sign(DeletionRequestEvent.build(listOf(emptied))))
+        // A deletion only covers the versions of an address up to its own date.
+        return Deleted(emptied, signer.sign(DeletionRequestEvent.build(listOf(emptied), createdAt = emptied.createdAt)))
     }
 
     class Wrapped(

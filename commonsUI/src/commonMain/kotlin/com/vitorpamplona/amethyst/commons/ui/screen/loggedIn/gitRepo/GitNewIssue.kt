@@ -171,14 +171,14 @@ internal fun GitNewIssueForm(
     }
 
     LaunchedEffect(viewModel) {
-        snapshotFlow { viewModel.content() }.drop(1).collect { viewModel.draftTag.newVersion() }
+        snapshotFlow { viewModel.typed() }.drop(1).collect { viewModel.draftTag.newVersion() }
     }
 
     val onClose: () -> Unit = {
         // Does nothing while sending: the text has nowhere else to go if the signer refuses it.
         if (!viewModel.isSending) {
             // On the account's scope, so it is not cancelled when this screen goes.
-            accountViewModel.launchSigner { viewModel.sendDraftSync() }
+            if (!viewModel.isSent) accountViewModel.launchSigner { viewModel.sendDraftSync() }
             nav.popBack()
         }
     }
@@ -241,7 +241,7 @@ internal fun GitNewIssueForm(
                     .keyboardVerticalScroll(rememberScrollState())
                     .padding(LocalDisappearingScaffoldPadding.current)
                     .padding(FormScreenPadding)
-                    .then(if (viewModel.isSending) Modifier.blockInteractions().refuseFocus() else Modifier),
+                    .then(if (viewModel.isSending || viewModel.isLoading) Modifier.blockInteractions().refuseFocus() else Modifier),
             verticalArrangement = Arrangement.spacedBy(FormSectionSpacing),
         ) {
             // What the issue is: its title, then the description with its attachments.
@@ -408,16 +408,15 @@ private fun LabelPicker(
                 .map { it.key }
         }
     val selected = parseLabels(viewModel.labels)
-    var typed by remember { mutableStateOf("") }
 
     fun setLabels(labels: List<String>) {
         viewModel.labels = labels.joinToString(", ")
     }
 
     fun addTyped() {
-        val more = parseLabels(typed)
+        val more = parseLabels(viewModel.typedLabel)
         if (more.isNotEmpty()) setLabels((selected + more).distinct())
-        typed = ""
+        viewModel.typedLabel = ""
     }
 
     FormSection(Res.string.git_new_issue_labels) {
@@ -431,14 +430,14 @@ private fun LabelPicker(
             }
         }
         FormTextField(
-            value = typed,
-            onValueChange = { typed = it },
+            value = viewModel.typedLabel,
+            onValueChange = { viewModel.typedLabel = it },
             placeholder = stringRes(Res.string.git_new_issue_labels_hint),
             leadingIcon = MaterialSymbols.AutoMirrored.Label,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { addTyped() }),
             trailingIcon =
-                if (typed.isNotBlank()) {
+                if (viewModel.typedLabel.isNotBlank()) {
                     {
                         IconButton(onClick = { addTyped() }) {
                             Icon(MaterialSymbols.Add, contentDescription = stringRes(Res.string.git_new_issue_add_label), tint = MaterialTheme.colorScheme.primary)
