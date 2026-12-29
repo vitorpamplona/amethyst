@@ -13269,6 +13269,27 @@
     <string name="catallax_escrow_hint">Les zaps sur cette prime alimentent le séquestre de l'arbitre</string>
     <string name="catallax_conclusion_patron">Commanditaire</string>
     <string name="catallax_action_failed">Impossible de publier la mise à jour</string>
+    <string name="catallax_action_fund">Financer le séquestre</string>
+    <string name="catallax_action_contribute">Contribuer</string>
+    <string name="catallax_action_pay_worker">Payer le réalisateur</string>
+    <string name="catallax_action_refund">Rembourser le commanditaire</string>
+    <string name="catallax_action_cancel">Annuler la prime</string>
+    <string name="catallax_pay_title">Envoyer %1$s ?</string>
+    <string name="catallax_pay_body">Le zap part de votre portefeuille vers %1$s. Il mentionne cette prime, afin que la clôture puisse citer son reçu.</string>
+    <string name="catallax_cancel_title">Annuler cette prime ?</string>
+    <string name="catallax_cancel_body">Elle se termine comme annulée pour tout le monde, et plus personne ne peut faire d'offre.</string>
+    <string name="catallax_paid_out">Versé : %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">%1$d contribution acceptée</item>
+        <item quantity="other">%1$d contributions acceptées</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">%1$d contribution refusée</item>
+        <item quantity="other">%1$d contributions refusées</item>
+    </plurals>
+    <string name="catallax_crowdfund">La financer collectivement</string>
+    <string name="catallax_crowdfund_help">Tout le monde peut contribuer via un objectif de zaps, et chaque zap va au séquestre de l'arbitre.</string>
+    <string name="catallax_crowdfund_no_arbiter">Sans arbitre, les zaps vous reviennent.</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$d offre</item>
         <item quantity="other">%1$d offres</item>

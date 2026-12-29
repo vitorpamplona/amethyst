@@ -13175,6 +13175,25 @@
     <string name="catallax_escrow_hint">Zap vào tiền thưởng này nạp vào ký quỹ của trọng tài</string>
     <string name="catallax_conclusion_patron">Người bảo trợ</string>
     <string name="catallax_action_failed">Không thể đăng bản cập nhật</string>
+    <string name="catallax_action_fund">Nạp ký quỹ</string>
+    <string name="catallax_action_contribute">Đóng góp</string>
+    <string name="catallax_action_pay_worker">Trả cho người thực hiện</string>
+    <string name="catallax_action_refund">Hoàn tiền cho người bảo trợ</string>
+    <string name="catallax_action_cancel">Hủy tiền thưởng</string>
+    <string name="catallax_pay_title">Gửi %1$s?</string>
+    <string name="catallax_pay_body">Zap đi từ ví của bạn đến %1$s. Zap ghi rõ tiền thưởng này, để phần kết thúc có thể dẫn biên nhận của nó.</string>
+    <string name="catallax_cancel_title">Hủy tiền thưởng này?</string>
+    <string name="catallax_cancel_body">Tiền thưởng sẽ kết thúc ở trạng thái đã hủy với mọi người, và không ai có thể đặt giá nữa.</string>
+    <string name="catallax_paid_out">Đã chi trả: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="other">Đã chấp nhận %1$d khoản đóng góp</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="other">Đã từ chối %1$d khoản đóng góp</item>
+    </plurals>
+    <string name="catallax_crowdfund">Gây quỹ cộng đồng</string>
+    <string name="catallax_crowdfund_help">Ai cũng có thể góp qua một mục tiêu zap, và mọi zap đều vào ký quỹ của trọng tài.</string>
+    <string name="catallax_crowdfund_no_arbiter">Không có trọng tài, zap sẽ đến bạn.</string>
     <plurals name="catallax_bids_count">
         <item quantity="other">%1$d lượt đặt giá</item>
     </plurals>

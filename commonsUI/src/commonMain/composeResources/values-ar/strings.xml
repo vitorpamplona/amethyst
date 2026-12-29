@@ -15389,6 +15389,35 @@
     <string name="catallax_escrow_hint">الزابات المرسلة إلى هذه المكافأة تموّل ضمان المحكّم</string>
     <string name="catallax_conclusion_patron">الراعي</string>
     <string name="catallax_action_failed">تعذّر نشر التحديث</string>
+    <string name="catallax_action_fund">تمويل الضمان</string>
+    <string name="catallax_action_contribute">ساهِم</string>
+    <string name="catallax_action_pay_worker">ادفع للمنفّذ</string>
+    <string name="catallax_action_refund">أعد المبلغ إلى الراعي</string>
+    <string name="catallax_action_cancel">إلغاء المكافأة</string>
+    <string name="catallax_pay_title">إرسال %1$s؟</string>
+    <string name="catallax_pay_body">يذهب الزاب من محفظتك إلى %1$s. وهو يشير إلى هذه المكافأة، لكي يتمكّن الإنهاء من الاستشهاد بإيصاله.</string>
+    <string name="catallax_cancel_title">إلغاء هذه المكافأة؟</string>
+    <string name="catallax_cancel_body">تنتهي كمُلغاة للجميع، ولن يتمكّن أحد من تقديم عرض عليها بعد الآن.</string>
+    <string name="catallax_paid_out">تم الدفع: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="zero">قُبلت %1$d مساهمة</item>
+        <item quantity="one">قُبلت %1$d مساهمة</item>
+        <item quantity="two">قُبلت %1$d مساهمتان</item>
+        <item quantity="few">قُبلت %1$d مساهمات</item>
+        <item quantity="many">قُبلت %1$d مساهمة</item>
+        <item quantity="other">قُبلت %1$d مساهمة</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="zero">رُفضت %1$d مساهمة</item>
+        <item quantity="one">رُفضت %1$d مساهمة</item>
+        <item quantity="two">رُفضت %1$d مساهمتان</item>
+        <item quantity="few">رُفضت %1$d مساهمات</item>
+        <item quantity="many">رُفضت %1$d مساهمة</item>
+        <item quantity="other">رُفضت %1$d مساهمة</item>
+    </plurals>
+    <string name="catallax_crowdfund">موّلها جماعيًا</string>
+    <string name="catallax_crowdfund_help">يمكن لأي شخص المساهمة عبر هدف زاب، وتذهب كل الزابات إلى ضمان المحكّم.</string>
+    <string name="catallax_crowdfund_no_arbiter">من دون محكّم، تذهب الزابات إليك.</string>
     <plurals name="catallax_bids_count">
         <item quantity="zero">%1$d عرض</item>
         <item quantity="one">%1$d عرض</item>

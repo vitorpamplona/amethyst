@@ -12724,6 +12724,25 @@
     <string name="catallax_escrow_hint">이 현상금에 보낸 Zap은 중재자의 에스크로에 들어갑니다</string>
     <string name="catallax_conclusion_patron">의뢰인</string>
     <string name="catallax_action_failed">업데이트를 게시할 수 없습니다</string>
+    <string name="catallax_action_fund">에스크로 입금</string>
+    <string name="catallax_action_contribute">기여하기</string>
+    <string name="catallax_action_pay_worker">작업자에게 지급</string>
+    <string name="catallax_action_refund">의뢰인에게 환불</string>
+    <string name="catallax_action_cancel">현상금 취소</string>
+    <string name="catallax_pay_title">%1$s을(를) 보낼까요?</string>
+    <string name="catallax_pay_body">Zap은 내 지갑에서 %1$s님에게 전송됩니다. 이 현상금을 명시하므로 마감 기록에서 해당 영수증을 인용할 수 있습니다.</string>
+    <string name="catallax_cancel_title">이 현상금을 취소할까요?</string>
+    <string name="catallax_cancel_body">모든 사람에게 취소된 상태로 종료되며, 더 이상 아무도 입찰할 수 없습니다.</string>
+    <string name="catallax_paid_out">지급 완료: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="other">기여 %1$d건 수락됨</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="other">기여 %1$d건 거절됨</item>
+    </plurals>
+    <string name="catallax_crowdfund">크라우드펀딩하기</string>
+    <string name="catallax_crowdfund_help">누구나 Zap 목표를 통해 참여할 수 있으며, 모든 Zap은 중재자의 에스크로로 들어갑니다.</string>
+    <string name="catallax_crowdfund_no_arbiter">중재자가 없으면 Zap은 나에게 옵니다.</string>
     <plurals name="catallax_bids_count">
         <item quantity="other">입찰 %1$d건</item>
     </plurals>

@@ -14323,6 +14323,31 @@
     <string name="catallax_escrow_hint">Zapi na to nagrado financirajo razsodnikov skrbniški račun</string>
     <string name="catallax_conclusion_patron">Naročnik</string>
     <string name="catallax_action_failed">Posodobitve ni bilo mogoče objaviti</string>
+    <string name="catallax_action_fund">Financiraj skrbniški račun</string>
+    <string name="catallax_action_contribute">Prispevaj</string>
+    <string name="catallax_action_pay_worker">Plačaj izvajalcu</string>
+    <string name="catallax_action_refund">Vrni naročniku</string>
+    <string name="catallax_action_cancel">Prekliči nagrado</string>
+    <string name="catallax_pay_title">Pošljem %1$s?</string>
+    <string name="catallax_pay_body">Zap gre iz tvoje denarnice prejemniku %1$s. Navaja to nagrado, da se lahko zaključek sklicuje na njegovo potrdilo.</string>
+    <string name="catallax_cancel_title">Prekličem to nagrado?</string>
+    <string name="catallax_cancel_body">Za vse se konča kot preklicana in nihče več ne more oddati ponudbe.</string>
+    <string name="catallax_paid_out">Izplačano: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">Sprejet %1$d prispevek</item>
+        <item quantity="two">Sprejeta %1$d prispevka</item>
+        <item quantity="few">Sprejeti %1$d prispevki</item>
+        <item quantity="other">Sprejetih %1$d prispevkov</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">Zavrnjen %1$d prispevek</item>
+        <item quantity="two">Zavrnjena %1$d prispevka</item>
+        <item quantity="few">Zavrnjeni %1$d prispevki</item>
+        <item quantity="other">Zavrnjenih %1$d prispevkov</item>
+    </plurals>
+    <string name="catallax_crowdfund">Zberi sredstva skupaj</string>
+    <string name="catallax_crowdfund_help">Kdorkoli lahko prispeva prek cilja zapov, vsak zap pa gre na razsodnikov skrbniški račun.</string>
+    <string name="catallax_crowdfund_no_arbiter">Brez razsodnika gredo zapi tebi.</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$d ponudba</item>
         <item quantity="two">%1$d ponudbi</item>

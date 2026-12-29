@@ -13273,6 +13273,27 @@
     <string name="catallax_escrow_hint">Los zaps a esta recompensa financian la custodia del árbitro</string>
     <string name="catallax_conclusion_patron">Patrocinador</string>
     <string name="catallax_action_failed">No se pudo publicar la actualización</string>
+    <string name="catallax_action_fund">Financiar custodia</string>
+    <string name="catallax_action_contribute">Contribuir</string>
+    <string name="catallax_action_pay_worker">Pagar al ejecutor</string>
+    <string name="catallax_action_refund">Reembolsar al patrocinador</string>
+    <string name="catallax_action_cancel">Cancelar recompensa</string>
+    <string name="catallax_pay_title">¿Enviar %1$s?</string>
+    <string name="catallax_pay_body">El zap sale de tu billetera hacia %1$s. Menciona esta recompensa, para que el cierre pueda citar su comprobante.</string>
+    <string name="catallax_cancel_title">¿Cancelar esta recompensa?</string>
+    <string name="catallax_cancel_body">Termina como cancelada para todos y ya nadie podrá ofertar por ella.</string>
+    <string name="catallax_paid_out">Pagado: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">%1$d contribución aceptada</item>
+        <item quantity="other">%1$d contribuciones aceptadas</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">%1$d contribución rechazada</item>
+        <item quantity="other">%1$d contribuciones rechazadas</item>
+    </plurals>
+    <string name="catallax_crowdfund">Financiarla colectivamente</string>
+    <string name="catallax_crowdfund_help">Cualquiera puede aportar mediante una meta de zaps, y cada zap va a la custodia del árbitro.</string>
+    <string name="catallax_crowdfund_no_arbiter">Sin árbitro, los zaps van para ti.</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$d oferta</item>
         <item quantity="other">%1$d ofertas</item>

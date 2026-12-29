@@ -13257,6 +13257,27 @@
     <string name="catallax_escrow_hint">Zapoj al ĉi tiu premio financas la garantian deponejon de la arbitracianto</string>
     <string name="catallax_conclusion_patron">Mecenato</string>
     <string name="catallax_action_failed">Ne eblis publikigi la ĝisdatigon</string>
+    <string name="catallax_action_fund">Financi garantian deponejon</string>
+    <string name="catallax_action_contribute">Kontribui</string>
+    <string name="catallax_action_pay_worker">Pagi la laboranton</string>
+    <string name="catallax_action_refund">Repagi al la mecenato</string>
+    <string name="catallax_action_cancel">Nuligi premion</string>
+    <string name="catallax_pay_title">Ĉu sendi %1$s?</string>
+    <string name="catallax_pay_body">La zapo iras el via monujo al %1$s. Ĝi nomas ĉi tiun premion, por ke la fermo povu citi ĝian kvitancon.</string>
+    <string name="catallax_cancel_title">Ĉu nuligi ĉi tiun premion?</string>
+    <string name="catallax_cancel_body">Ĝi finiĝas kiel nuligita por ĉiuj, kaj neniu plu povas oferti por ĝi.</string>
+    <string name="catallax_paid_out">Elpagita: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">%1$d kontribuo akceptita</item>
+        <item quantity="other">%1$d kontribuoj akceptitaj</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">%1$d kontribuo rifuzita</item>
+        <item quantity="other">%1$d kontribuoj rifuzitaj</item>
+    </plurals>
+    <string name="catallax_crowdfund">Kunfinanci ĝin</string>
+    <string name="catallax_crowdfund_help">Ĉiu povas kontribui per zapcelo, kaj ĉiu zapo iras al la garantia deponejo de la arbitracianto.</string>
+    <string name="catallax_crowdfund_no_arbiter">Sen arbitracianto, la zapoj iras al vi.</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$d oferto</item>
         <item quantity="other">%1$d ofertoj</item>

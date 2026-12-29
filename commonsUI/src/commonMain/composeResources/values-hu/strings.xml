@@ -13257,6 +13257,27 @@
     <string name="catallax_escrow_hint">A jutalomra küldött zapek a döntőbíró letétjét töltik fel</string>
     <string name="catallax_conclusion_patron">Megrendelő</string>
     <string name="catallax_action_failed">Nem sikerült közzétenni a frissítést</string>
+    <string name="catallax_action_fund">Letét feltöltése</string>
+    <string name="catallax_action_contribute">Hozzájárulás</string>
+    <string name="catallax_action_pay_worker">Végrehajtó kifizetése</string>
+    <string name="catallax_action_refund">Visszatérítés a megrendelőnek</string>
+    <string name="catallax_action_cancel">Jutalom visszavonása</string>
+    <string name="catallax_pay_title">Elküldi ezt: %1$s?</string>
+    <string name="catallax_pay_body">A zap az Ön tárcájából megy a következőnek: %1$s. Megnevezi ezt a jutalmat, így a lezárás hivatkozhat a bizonylatára.</string>
+    <string name="catallax_cancel_title">Visszavonja ezt a jutalmat?</string>
+    <string name="catallax_cancel_body">Mindenki számára visszavontként zárul, és senki sem tehet rá többé ajánlatot.</string>
+    <string name="catallax_paid_out">Kifizetve: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">%1$d hozzájárulás elfogadva</item>
+        <item quantity="other">%1$d hozzájárulás elfogadva</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">%1$d hozzájárulás elutasítva</item>
+        <item quantity="other">%1$d hozzájárulás elutasítva</item>
+    </plurals>
+    <string name="catallax_crowdfund">Közösségi finanszírozás</string>
+    <string name="catallax_crowdfund_help">Bárki hozzájárulhat egy zap-célon keresztül, és minden zap a döntőbíró letétjébe kerül.</string>
+    <string name="catallax_crowdfund_no_arbiter">Döntőbíró nélkül a zapek Önhöz kerülnek.</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$d ajánlat</item>
         <item quantity="other">%1$d ajánlat</item>

@@ -13257,6 +13257,27 @@
     <string name="catallax_escrow_hint">Bu ödüle gönderilen zapler hakemin emanetini fonlar</string>
     <string name="catallax_conclusion_patron">İşveren</string>
     <string name="catallax_action_failed">Güncelleme yayınlanamadı</string>
+    <string name="catallax_action_fund">Emaneti fonla</string>
+    <string name="catallax_action_contribute">Katkıda bulun</string>
+    <string name="catallax_action_pay_worker">Yürütücüye öde</string>
+    <string name="catallax_action_refund">İşverene iade et</string>
+    <string name="catallax_action_cancel">Ödülü iptal et</string>
+    <string name="catallax_pay_title">%1$s gönderilsin mi?</string>
+    <string name="catallax_pay_body">Zap cüzdanınızdan %1$s adlı kişiye gider. Bu ödülü belirtir, böylece sonuçlandırma makbuzuna atıfta bulunabilir.</string>
+    <string name="catallax_cancel_title">Bu ödül iptal edilsin mi?</string>
+    <string name="catallax_cancel_body">Herkes için iptal edilmiş olarak sona erer ve artık kimse teklif veremez.</string>
+    <string name="catallax_paid_out">Ödendi: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">%1$d katkı kabul edildi</item>
+        <item quantity="other">%1$d katkı kabul edildi</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">%1$d katkı reddedildi</item>
+        <item quantity="other">%1$d katkı reddedildi</item>
+    </plurals>
+    <string name="catallax_crowdfund">Kitle fonlaması yap</string>
+    <string name="catallax_crowdfund_help">Herkes bir zap hedefi üzerinden katkıda bulunabilir ve her zap hakemin emanetine gider.</string>
+    <string name="catallax_crowdfund_no_arbiter">Hakem olmadan zapler size gelir.</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$d teklif</item>
         <item quantity="other">%1$d teklif</item>

@@ -12724,6 +12724,25 @@
     <string name="catallax_escrow_hint">給此賞金的打閃會存入仲裁人的託管</string>
     <string name="catallax_conclusion_patron">發起人</string>
     <string name="catallax_action_failed">無法發布更新</string>
+    <string name="catallax_action_fund">注資託管</string>
+    <string name="catallax_action_contribute">捐助</string>
+    <string name="catallax_action_pay_worker">付款給執行者</string>
+    <string name="catallax_action_refund">退款給發起人</string>
+    <string name="catallax_action_cancel">取消賞金</string>
+    <string name="catallax_pay_title">傳送 %1$s？</string>
+    <string name="catallax_pay_body">打閃將從您的錢包發給 %1$s。它會註明此賞金，以便結束時引用其收據。</string>
+    <string name="catallax_cancel_title">取消此賞金？</string>
+    <string name="catallax_cancel_body">它將對所有人顯示為已取消，之後無人能再競標。</string>
+    <string name="catallax_paid_out">已付出：%1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="other">已接受 %1$d 筆捐助</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="other">已拒絕 %1$d 筆捐助</item>
+    </plurals>
+    <string name="catallax_crowdfund">群眾募資</string>
+    <string name="catallax_crowdfund_help">任何人都可以透過打閃目標參與，每筆打閃都會進入仲裁人的託管。</string>
+    <string name="catallax_crowdfund_no_arbiter">沒有仲裁人時，打閃會發給您。</string>
     <plurals name="catallax_bids_count">
         <item quantity="other">%1$d 個競標</item>
     </plurals>

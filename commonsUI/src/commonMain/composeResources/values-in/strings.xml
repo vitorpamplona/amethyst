@@ -12724,6 +12724,25 @@
     <string name="catallax_escrow_hint">Zap pada imbalan ini mendanai escrow arbiter</string>
     <string name="catallax_conclusion_patron">Pemberi tugas</string>
     <string name="catallax_action_failed">Tidak dapat menerbitkan pembaruan</string>
+    <string name="catallax_action_fund">Danai escrow</string>
+    <string name="catallax_action_contribute">Berkontribusi</string>
+    <string name="catallax_action_pay_worker">Bayar pelaksana</string>
+    <string name="catallax_action_refund">Kembalikan dana ke pemberi tugas</string>
+    <string name="catallax_action_cancel">Batalkan imbalan</string>
+    <string name="catallax_pay_title">Kirim %1$s?</string>
+    <string name="catallax_pay_body">Zap dikirim dari dompet Anda ke %1$s. Zap ini menyebut imbalan ini, sehingga penyelesaian dapat mengutip buktinya.</string>
+    <string name="catallax_cancel_title">Batalkan imbalan ini?</string>
+    <string name="catallax_cancel_body">Imbalan ini berakhir sebagai dibatalkan untuk semua orang, dan tidak ada yang bisa menawarnya lagi.</string>
+    <string name="catallax_paid_out">Dibayarkan: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="other">%1$d kontribusi diterima</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="other">%1$d kontribusi ditolak</item>
+    </plurals>
+    <string name="catallax_crowdfund">Galang dana bersama</string>
+    <string name="catallax_crowdfund_help">Siapa pun dapat ikut menyumbang melalui target zap, dan setiap zap masuk ke escrow arbiter.</string>
+    <string name="catallax_crowdfund_no_arbiter">Tanpa arbiter, zap masuk ke Anda.</string>
     <plurals name="catallax_bids_count">
         <item quantity="other">%1$d tawaran</item>
     </plurals>

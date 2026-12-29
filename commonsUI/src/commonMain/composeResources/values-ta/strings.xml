@@ -13257,6 +13257,27 @@
     <string name="catallax_escrow_hint">இந்த வெகுமதிக்கான ஜாப்கள் நடுவரின் எஸ்க்ரோவுக்கு நிதியளிக்கின்றன</string>
     <string name="catallax_conclusion_patron">ஆதரவாளர்</string>
     <string name="catallax_action_failed">புதுப்பிப்பை வெளியிட முடியவில்லை</string>
+    <string name="catallax_action_fund">எஸ்க்ரோவுக்கு நிதியளி</string>
+    <string name="catallax_action_contribute">பங்களி</string>
+    <string name="catallax_action_pay_worker">பணியாளருக்குப் பணம் செலுத்து</string>
+    <string name="catallax_action_refund">ஆதரவாளருக்குத் திருப்பிச் செலுத்து</string>
+    <string name="catallax_action_cancel">வெகுமதியை ரத்துசெய்</string>
+    <string name="catallax_pay_title">%1$s அனுப்பவா?</string>
+    <string name="catallax_pay_body">ஜாப் உங்கள் வாலட்டிலிருந்து %1$s க்குச் செல்லும். இது இந்த வெகுமதியைக் குறிப்பிடுகிறது, எனவே நிறைவில் அதன் ரசீதை மேற்கோள் காட்டலாம்.</string>
+    <string name="catallax_cancel_title">இந்த வெகுமதியை ரத்துசெய்யவா?</string>
+    <string name="catallax_cancel_body">இது அனைவருக்கும் ரத்துசெய்யப்பட்டதாக முடியும், இனி யாரும் இதற்கு ஏலம் கேட்க முடியாது.</string>
+    <string name="catallax_paid_out">செலுத்தப்பட்டது: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">%1$d பங்களிப்பு ஏற்கப்பட்டது</item>
+        <item quantity="other">%1$d பங்களிப்புகள் ஏற்கப்பட்டன</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">%1$d பங்களிப்பு நிராகரிக்கப்பட்டது</item>
+        <item quantity="other">%1$d பங்களிப்புகள் நிராகரிக்கப்பட்டன</item>
+    </plurals>
+    <string name="catallax_crowdfund">கூட்டு நிதி திரட்டு</string>
+    <string name="catallax_crowdfund_help">எவரும் ஒரு ஜாப் இலக்கின் மூலம் பங்களிக்கலாம், ஒவ்வொரு ஜாப்பும் நடுவரின் எஸ்க்ரோவுக்குச் செல்லும்.</string>
+    <string name="catallax_crowdfund_no_arbiter">நடுவர் இல்லாவிட்டால், ஜாப்கள் உங்களுக்கு வரும்.</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$d ஏலம்</item>
         <item quantity="other">%1$d ஏலங்கள்</item>

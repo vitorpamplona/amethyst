@@ -13257,6 +13257,27 @@
     <string name="catallax_escrow_hint">এই বাউন্টিতে পাঠানো জ্যাপ সালিশকারীর এসক্রোতে অর্থ যোগায়</string>
     <string name="catallax_conclusion_patron">পৃষ্ঠপোষক</string>
     <string name="catallax_action_failed">আপডেট প্রকাশ করা যায়নি</string>
+    <string name="catallax_action_fund">এসক্রোতে অর্থ দিন</string>
+    <string name="catallax_action_contribute">অবদান রাখুন</string>
+    <string name="catallax_action_pay_worker">কর্মীকে অর্থ দিন</string>
+    <string name="catallax_action_refund">পৃষ্ঠপোষককে অর্থ ফেরত দিন</string>
+    <string name="catallax_action_cancel">বাউন্টি বাতিল করুন</string>
+    <string name="catallax_pay_title">%1$s পাঠাবেন?</string>
+    <string name="catallax_pay_body">জ্যাপটি আপনার ওয়ালেট থেকে %1$s-এর কাছে যায়। এতে এই বাউন্টির উল্লেখ থাকে, তাই সমাপ্তিতে এর রসিদ উদ্ধৃত করা যায়।</string>
+    <string name="catallax_cancel_title">এই বাউন্টি বাতিল করবেন?</string>
+    <string name="catallax_cancel_body">এটি সবার জন্য বাতিল হিসেবে শেষ হবে, এবং কেউ আর এতে বিড করতে পারবে না।</string>
+    <string name="catallax_paid_out">অর্থ প্রদান করা হয়েছে: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">%1$dটি অবদান গৃহীত</item>
+        <item quantity="other">%1$dটি অবদান গৃহীত</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">%1$dটি অবদান প্রত্যাখ্যাত</item>
+        <item quantity="other">%1$dটি অবদান প্রত্যাখ্যাত</item>
+    </plurals>
+    <string name="catallax_crowdfund">গণঅর্থায়ন করুন</string>
+    <string name="catallax_crowdfund_help">যে কেউ একটি জ্যাপ লক্ষ্যের মাধ্যমে অবদান রাখতে পারেন, এবং প্রতিটি জ্যাপ সালিশকারীর এসক্রোতে যায়।</string>
+    <string name="catallax_crowdfund_no_arbiter">সালিশকারী না থাকলে জ্যাপগুলো আপনার কাছে আসে।</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$dটি বিড</item>
         <item quantity="other">%1$dটি বিড</item>

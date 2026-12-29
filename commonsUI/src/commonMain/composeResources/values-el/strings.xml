@@ -13257,6 +13257,27 @@
     <string name="catallax_escrow_hint">Τα zap σε αυτή την αμοιβή χρηματοδοτούν τη μεσεγγύηση του διαιτητή</string>
     <string name="catallax_conclusion_patron">Χορηγός</string>
     <string name="catallax_action_failed">Δεν ήταν δυνατή η δημοσίευση της ενημέρωσης</string>
+    <string name="catallax_action_fund">Χρηματοδότηση μεσεγγύησης</string>
+    <string name="catallax_action_contribute">Συνεισφορά</string>
+    <string name="catallax_action_pay_worker">Πληρωμή εκτελεστή</string>
+    <string name="catallax_action_refund">Επιστροφή στον χορηγό</string>
+    <string name="catallax_action_cancel">Ακύρωση αμοιβής</string>
+    <string name="catallax_pay_title">Αποστολή %1$s;</string>
+    <string name="catallax_pay_body">Το zap πηγαίνει από το πορτοφόλι σας στον/στην %1$s. Αναφέρει αυτή την αμοιβή, ώστε η ολοκλήρωση να μπορεί να παραπέμψει στην απόδειξή του.</string>
+    <string name="catallax_cancel_title">Ακύρωση αυτής της αμοιβής;</string>
+    <string name="catallax_cancel_body">Λήγει ως ακυρωμένη για όλους και κανείς δεν μπορεί πλέον να κάνει προσφορά.</string>
+    <string name="catallax_paid_out">Καταβλήθηκαν: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">Έγινε δεκτή %1$d συνεισφορά</item>
+        <item quantity="other">Έγιναν δεκτές %1$d συνεισφορές</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">Απορρίφθηκε %1$d συνεισφορά</item>
+        <item quantity="other">Απορρίφθηκαν %1$d συνεισφορές</item>
+    </plurals>
+    <string name="catallax_crowdfund">Ομαδική χρηματοδότηση</string>
+    <string name="catallax_crowdfund_help">Οποιοσδήποτε μπορεί να συνεισφέρει μέσω ενός στόχου zap, και κάθε zap πηγαίνει στη μεσεγγύηση του διαιτητή.</string>
+    <string name="catallax_crowdfund_no_arbiter">Χωρίς διαιτητή, τα zap έρχονται σε εσάς.</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$d προσφορά</item>
         <item quantity="other">%1$d προσφορές</item>

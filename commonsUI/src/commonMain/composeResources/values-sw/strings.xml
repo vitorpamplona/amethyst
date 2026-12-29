@@ -13257,6 +13257,27 @@
     <string name="catallax_escrow_hint">Zap kwenye zawadi hii hufadhili escrow ya msuluhishi</string>
     <string name="catallax_conclusion_patron">Mfadhili</string>
     <string name="catallax_action_failed">Imeshindwa kuchapisha sasisho</string>
+    <string name="catallax_action_fund">Fadhili escrow</string>
+    <string name="catallax_action_contribute">Changia</string>
+    <string name="catallax_action_pay_worker">Mlipe mtekelezaji</string>
+    <string name="catallax_action_refund">Mrejeshee mfadhili</string>
+    <string name="catallax_action_cancel">Ghairi zawadi</string>
+    <string name="catallax_pay_title">Tuma %1$s?</string>
+    <string name="catallax_pay_body">Zap inatoka kwenye pochi yako kwenda kwa %1$s. Inataja zawadi hii, ili hitimisho liweze kunukuu stakabadhi yake.</string>
+    <string name="catallax_cancel_title">Ghairi zawadi hii?</string>
+    <string name="catallax_cancel_body">Inaisha kama imeghairiwa kwa kila mtu, na hakuna anayeweza kuitolea zabuni tena.</string>
+    <string name="catallax_paid_out">Imelipwa: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">Mchango %1$d umekubaliwa</item>
+        <item quantity="other">Michango %1$d imekubaliwa</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">Mchango %1$d umekataliwa</item>
+        <item quantity="other">Michango %1$d imekataliwa</item>
+    </plurals>
+    <string name="catallax_crowdfund">Ichangishe kwa umma</string>
+    <string name="catallax_crowdfund_help">Mtu yeyote anaweza kuchangia kupitia lengo la zap, na kila zap huenda kwenye escrow ya msuluhishi.</string>
+    <string name="catallax_crowdfund_no_arbiter">Bila msuluhishi, zap zinakuja kwako.</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">zabuni %1$d</item>
         <item quantity="other">zabuni %1$d</item>

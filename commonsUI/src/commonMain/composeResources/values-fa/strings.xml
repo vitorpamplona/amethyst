@@ -13257,6 +13257,27 @@
     <string name="catallax_escrow_hint">زپ\u200Cهای این جایزه امانت داور را تأمین می\u200Cکنند</string>
     <string name="catallax_conclusion_patron">حامی</string>
     <string name="catallax_action_failed">انتشار به\u200Cروزرسانی ممکن نشد</string>
+    <string name="catallax_action_fund">تأمین امانت</string>
+    <string name="catallax_action_contribute">مشارکت</string>
+    <string name="catallax_action_pay_worker">پرداخت به انجام\u200Cدهنده</string>
+    <string name="catallax_action_refund">بازپرداخت به حامی</string>
+    <string name="catallax_action_cancel">لغو جایزه</string>
+    <string name="catallax_pay_title">%1$s ارسال شود؟</string>
+    <string name="catallax_pay_body">زپ از کیف پول شما به %1$s می\u200Cرود. این زپ به این جایزه اشاره می\u200Cکند تا پایان کار بتواند به رسید آن استناد کند.</string>
+    <string name="catallax_cancel_title">این جایزه لغو شود؟</string>
+    <string name="catallax_cancel_body">برای همه به\u200Cعنوان لغوشده پایان می\u200Cیابد و دیگر هیچ\u200Cکس نمی\u200Cتواند برای آن پیشنهاد دهد.</string>
+    <string name="catallax_paid_out">پرداخت شد: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">%1$d مشارکت پذیرفته شد</item>
+        <item quantity="other">%1$d مشارکت پذیرفته شد</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">%1$d مشارکت رد شد</item>
+        <item quantity="other">%1$d مشارکت رد شد</item>
+    </plurals>
+    <string name="catallax_crowdfund">تأمین جمعی</string>
+    <string name="catallax_crowdfund_help">هر کسی می\u200Cتواند از طریق یک هدف زپ مشارکت کند و همهٔ زپ\u200Cها به امانت داور می\u200Cرود.</string>
+    <string name="catallax_crowdfund_no_arbiter">بدون داور، زپ\u200Cها به شما می\u200Cرسد.</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$d پیشنهاد</item>
         <item quantity="other">%1$d پیشنهاد</item>

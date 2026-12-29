@@ -13257,6 +13257,27 @@
     <string name="catallax_escrow_hint">Tähän palkkioon lähetetyt zapit rahoittavat välimiehen sulkutilin</string>
     <string name="catallax_conclusion_patron">Tilaaja</string>
     <string name="catallax_action_failed">Päivitystä ei voitu julkaista</string>
+    <string name="catallax_action_fund">Rahoita sulkutili</string>
+    <string name="catallax_action_contribute">Osallistu</string>
+    <string name="catallax_action_pay_worker">Maksa tekijälle</string>
+    <string name="catallax_action_refund">Palauta tilaajalle</string>
+    <string name="catallax_action_cancel">Peru palkkio</string>
+    <string name="catallax_pay_title">Lähetetäänkö %1$s?</string>
+    <string name="catallax_pay_body">Zap lähtee lompakostasi vastaanottajalle %1$s. Se nimeää tämän palkkion, jotta päätös voi viitata sen kuittiin.</string>
+    <string name="catallax_cancel_title">Perutaanko tämä palkkio?</string>
+    <string name="catallax_cancel_body">Se päättyy kaikille perutuksi, eikä kukaan voi enää tehdä siitä tarjousta.</string>
+    <string name="catallax_paid_out">Maksettu: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">%1$d osuus hyväksytty</item>
+        <item quantity="other">%1$d osuutta hyväksytty</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">%1$d osuus hylätty</item>
+        <item quantity="other">%1$d osuutta hylätty</item>
+    </plurals>
+    <string name="catallax_crowdfund">Joukkorahoita</string>
+    <string name="catallax_crowdfund_help">Kuka tahansa voi osallistua zap-tavoitteen kautta, ja jokainen zap menee välimiehen sulkutilille.</string>
+    <string name="catallax_crowdfund_no_arbiter">Ilman välimiestä zapit tulevat sinulle.</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$d tarjous</item>
         <item quantity="other">%1$d tarjousta</item>

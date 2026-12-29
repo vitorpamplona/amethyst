@@ -13257,6 +13257,27 @@
     <string name="catallax_escrow_hint">Zaps op deze bounty financieren de escrow van de arbiter</string>
     <string name="catallax_conclusion_patron">Opdrachtgever</string>
     <string name="catallax_action_failed">Kan de update niet publiceren</string>
+    <string name="catallax_action_fund">Escrow financieren</string>
+    <string name="catallax_action_contribute">Bijdragen</string>
+    <string name="catallax_action_pay_worker">Uitvoerder betalen</string>
+    <string name="catallax_action_refund">Opdrachtgever terugbetalen</string>
+    <string name="catallax_action_cancel">Bounty annuleren</string>
+    <string name="catallax_pay_title">%1$s versturen?</string>
+    <string name="catallax_pay_body">De zap gaat van je wallet naar %1$s. Hij noemt deze bounty, zodat de afronding naar het bewijs kan verwijzen.</string>
+    <string name="catallax_cancel_title">Deze bounty annuleren?</string>
+    <string name="catallax_cancel_body">Hij eindigt voor iedereen als geannuleerd, en niemand kan er nog op bieden.</string>
+    <string name="catallax_paid_out">Uitbetaald: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">%1$d bijdrage geaccepteerd</item>
+        <item quantity="other">%1$d bijdragen geaccepteerd</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">%1$d bijdrage afgewezen</item>
+        <item quantity="other">%1$d bijdragen afgewezen</item>
+    </plurals>
+    <string name="catallax_crowdfund">Crowdfunden</string>
+    <string name="catallax_crowdfund_help">Iedereen kan bijdragen via een zapdoel, en elke zap gaat naar de escrow van de arbiter.</string>
+    <string name="catallax_crowdfund_no_arbiter">Zonder arbiter gaan de zaps naar jou.</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$d bod</item>
         <item quantity="other">%1$d biedingen</item>

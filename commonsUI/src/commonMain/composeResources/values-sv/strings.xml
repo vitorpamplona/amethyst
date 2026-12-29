@@ -13257,6 +13257,27 @@
     <string name="catallax_escrow_hint">Zaps till den här belöningen finansierar skiljedomarens deposition</string>
     <string name="catallax_conclusion_patron">Beställare</string>
     <string name="catallax_action_failed">Kunde inte publicera uppdateringen</string>
+    <string name="catallax_action_fund">Finansiera depositionen</string>
+    <string name="catallax_action_contribute">Bidra</string>
+    <string name="catallax_action_pay_worker">Betala utföraren</string>
+    <string name="catallax_action_refund">Återbetala beställaren</string>
+    <string name="catallax_action_cancel">Avbryt belöningen</string>
+    <string name="catallax_pay_title">Skicka %1$s?</string>
+    <string name="catallax_pay_body">Zappen går från din plånbok till %1$s. Den anger den här belöningen, så att avslutet kan hänvisa till dess kvitto.</string>
+    <string name="catallax_cancel_title">Avbryta den här belöningen?</string>
+    <string name="catallax_cancel_body">Den avslutas som avbruten för alla, och ingen kan längre lägga bud på den.</string>
+    <string name="catallax_paid_out">Utbetalt: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">%1$d bidrag godkänt</item>
+        <item quantity="other">%1$d bidrag godkända</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">%1$d bidrag avvisat</item>
+        <item quantity="other">%1$d bidrag avvisade</item>
+    </plurals>
+    <string name="catallax_crowdfund">Gräsrotsfinansiera den</string>
+    <string name="catallax_crowdfund_help">Vem som helst kan bidra via ett zap-mål, och varje zap går till skiljedomarens deposition.</string>
+    <string name="catallax_crowdfund_no_arbiter">Utan skiljedomare går zappen till dig.</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$d bud</item>
         <item quantity="other">%1$d bud</item>

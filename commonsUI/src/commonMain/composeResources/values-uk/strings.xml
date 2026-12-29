@@ -14323,6 +14323,31 @@
     <string name="catallax_escrow_hint">Запи на цю винагороду поповнюють депозит арбітра</string>
     <string name="catallax_conclusion_patron">Замовник</string>
     <string name="catallax_action_failed">Не вдалося опублікувати оновлення</string>
+    <string name="catallax_action_fund">Поповнити депозит</string>
+    <string name="catallax_action_contribute">Зробити внесок</string>
+    <string name="catallax_action_pay_worker">Заплатити виконавцю</string>
+    <string name="catallax_action_refund">Повернути замовнику</string>
+    <string name="catallax_action_cancel">Скасувати винагороду</string>
+    <string name="catallax_pay_title">Надіслати %1$s?</string>
+    <string name="catallax_pay_body">Зап іде з вашого гаманця отримувачу %1$s. У ньому вказано цю винагороду, щоб під час завершення можна було послатися на його квитанцію.</string>
+    <string name="catallax_cancel_title">Скасувати цю винагороду?</string>
+    <string name="catallax_cancel_body">Вона завершиться як скасована для всіх, і ніхто більше не зможе подати на неї заявку.</string>
+    <string name="catallax_paid_out">Виплачено: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">Прийнято %1$d внесок</item>
+        <item quantity="few">Прийнято %1$d внески</item>
+        <item quantity="many">Прийнято %1$d внесків</item>
+        <item quantity="other">Прийнято %1$d внеску</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">Відхилено %1$d внесок</item>
+        <item quantity="few">Відхилено %1$d внески</item>
+        <item quantity="many">Відхилено %1$d внесків</item>
+        <item quantity="other">Відхилено %1$d внеску</item>
+    </plurals>
+    <string name="catallax_crowdfund">Зібрати кошти разом</string>
+    <string name="catallax_crowdfund_help">Будь-хто може зробити внесок через ціль запів, і кожен зап іде на депозит арбітра.</string>
+    <string name="catallax_crowdfund_no_arbiter">Без арбітра запи йдуть вам.</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$d заявка</item>
         <item quantity="few">%1$d заявки</item>

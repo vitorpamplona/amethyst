@@ -13257,6 +13257,27 @@
     <string name="catallax_escrow_hint">इस पुरस्कार पर भेजे गए ज़ैप मध्यस्थ के एस्क्रो में जाते हैं</string>
     <string name="catallax_conclusion_patron">संरक्षक</string>
     <string name="catallax_action_failed">अपडेट प्रकाशित नहीं हो सका</string>
+    <string name="catallax_action_fund">एस्क्रो में धन जमा करें</string>
+    <string name="catallax_action_contribute">योगदान करें</string>
+    <string name="catallax_action_pay_worker">कार्यकर्ता को भुगतान करें</string>
+    <string name="catallax_action_refund">संरक्षक को धनवापसी करें</string>
+    <string name="catallax_action_cancel">पुरस्कार रद्द करें</string>
+    <string name="catallax_pay_title">%1$s भेजें?</string>
+    <string name="catallax_pay_body">ज़ैप आपके वॉलेट से %1$s को जाता है। इसमें इस पुरस्कार का उल्लेख होता है, ताकि समापन इसकी रसीद का हवाला दे सके।</string>
+    <string name="catallax_cancel_title">यह पुरस्कार रद्द करें?</string>
+    <string name="catallax_cancel_body">यह सभी के लिए रद्द के रूप में समाप्त होगा, और कोई भी अब इस पर बोली नहीं लगा सकेगा।</string>
+    <string name="catallax_paid_out">भुगतान किया गया: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">%1$d योगदान स्वीकार हुआ</item>
+        <item quantity="other">%1$d योगदान स्वीकार हुए</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">%1$d योगदान अस्वीकार हुआ</item>
+        <item quantity="other">%1$d योगदान अस्वीकार हुए</item>
+    </plurals>
+    <string name="catallax_crowdfund">क्राउडफ़ंड करें</string>
+    <string name="catallax_crowdfund_help">कोई भी ज़ैप लक्ष्य के ज़रिए योगदान कर सकता है, और हर ज़ैप मध्यस्थ के एस्क्रो में जाता है।</string>
+    <string name="catallax_crowdfund_no_arbiter">मध्यस्थ के बिना, ज़ैप आपको मिलते हैं।</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$d बोली</item>
         <item quantity="other">%1$d बोलियाँ</item>

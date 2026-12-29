@@ -13296,6 +13296,27 @@
     <string name="catallax_escrow_hint">Zaps auf diese Belohnung finanzieren die Treuhand des Schiedsrichters</string>
     <string name="catallax_conclusion_patron">Auftraggeber</string>
     <string name="catallax_action_failed">Das Update konnte nicht veröffentlicht werden</string>
+    <string name="catallax_action_fund">Treuhand finanzieren</string>
+    <string name="catallax_action_contribute">Beitragen</string>
+    <string name="catallax_action_pay_worker">Bearbeiter bezahlen</string>
+    <string name="catallax_action_refund">Auftraggeber erstatten</string>
+    <string name="catallax_action_cancel">Belohnung abbrechen</string>
+    <string name="catallax_pay_title">%1$s senden?</string>
+    <string name="catallax_pay_body">Der Zap geht von deiner Wallet an %1$s. Er nennt diese Belohnung, damit der Abschluss seinen Beleg anführen kann.</string>
+    <string name="catallax_cancel_title">Diese Belohnung abbrechen?</string>
+    <string name="catallax_cancel_body">Sie endet für alle als abgebrochen, und niemand kann mehr darauf bieten.</string>
+    <string name="catallax_paid_out">Ausgezahlt: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">%1$d Beitrag angenommen</item>
+        <item quantity="other">%1$d Beiträge angenommen</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">%1$d Beitrag abgelehnt</item>
+        <item quantity="other">%1$d Beiträge abgelehnt</item>
+    </plurals>
+    <string name="catallax_crowdfund">Per Crowdfunding finanzieren</string>
+    <string name="catallax_crowdfund_help">Jeder kann über ein Zap-Ziel beitragen, und jeder Zap geht an die Treuhand des Schiedsrichters.</string>
+    <string name="catallax_crowdfund_no_arbiter">Ohne Schiedsrichter gehen die Zaps an dich.</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$d Gebot</item>
         <item quantity="other">%1$d Gebote</item>

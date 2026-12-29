@@ -13787,6 +13787,29 @@
     <string name="catallax_escrow_hint">Zapi par šo atlīdzību finansē šķīrēja darījuma kontu</string>
     <string name="catallax_conclusion_patron">Pasūtītājs</string>
     <string name="catallax_action_failed">Neizdevās publicēt atjauninājumu</string>
+    <string name="catallax_action_fund">Finansēt darījuma kontu</string>
+    <string name="catallax_action_contribute">Ieguldīt</string>
+    <string name="catallax_action_pay_worker">Samaksāt izpildītājam</string>
+    <string name="catallax_action_refund">Atmaksāt pasūtītājam</string>
+    <string name="catallax_action_cancel">Atcelt atlīdzību</string>
+    <string name="catallax_pay_title">Nosūtīt %1$s?</string>
+    <string name="catallax_pay_body">Zaps no jūsu maciņa nonāk pie %1$s. Tas norāda šo atlīdzību, lai noslēgumā varētu atsaukties uz tā kvīti.</string>
+    <string name="catallax_cancel_title">Atcelt šo atlīdzību?</string>
+    <string name="catallax_cancel_body">Tā visiem beidzas kā atcelta, un neviens vairs nevar iesniegt piedāvājumu.</string>
+    <string name="catallax_paid_out">Izmaksāts: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="zero">Pieņemti %1$d ieguldījumi</item>
+        <item quantity="one">Pieņemts %1$d ieguldījums</item>
+        <item quantity="other">Pieņemti %1$d ieguldījumi</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="zero">Noraidīti %1$d ieguldījumi</item>
+        <item quantity="one">Noraidīts %1$d ieguldījums</item>
+        <item quantity="other">Noraidīti %1$d ieguldījumi</item>
+    </plurals>
+    <string name="catallax_crowdfund">Finansēt kopīgi</string>
+    <string name="catallax_crowdfund_help">Ikviens var iesaistīties ar zapu mērķi, un katrs zaps nonāk šķīrēja darījuma kontā.</string>
+    <string name="catallax_crowdfund_no_arbiter">Bez šķīrēja zapi nonāk pie jums.</string>
     <plurals name="catallax_bids_count">
         <item quantity="zero">%1$d piedāvājumu</item>
         <item quantity="one">%1$d piedāvājums</item>

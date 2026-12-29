@@ -14323,6 +14323,31 @@
     <string name="catallax_escrow_hint">Zapy na tę nagrodę zasilają depozyt arbitra</string>
     <string name="catallax_conclusion_patron">Zleceniodawca</string>
     <string name="catallax_action_failed">Nie udało się opublikować aktualizacji</string>
+    <string name="catallax_action_fund">Zasil depozyt</string>
+    <string name="catallax_action_contribute">Wpłać</string>
+    <string name="catallax_action_pay_worker">Zapłać wykonawcy</string>
+    <string name="catallax_action_refund">Zwróć zleceniodawcy</string>
+    <string name="catallax_action_cancel">Anuluj nagrodę</string>
+    <string name="catallax_pay_title">Wysłać %1$s?</string>
+    <string name="catallax_pay_body">Zap trafia z twojego portfela do: %1$s. Wskazuje tę nagrodę, więc zakończenie może powołać się na jego potwierdzenie.</string>
+    <string name="catallax_cancel_title">Anulować tę nagrodę?</string>
+    <string name="catallax_cancel_body">Zakończy się jako anulowana dla wszystkich i nikt nie będzie mógł już złożyć oferty.</string>
+    <string name="catallax_paid_out">Wypłacono: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">Przyjęto %1$d wpłatę</item>
+        <item quantity="few">Przyjęto %1$d wpłaty</item>
+        <item quantity="many">Przyjęto %1$d wpłat</item>
+        <item quantity="other">Przyjęto %1$d wpłaty</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">Odrzucono %1$d wpłatę</item>
+        <item quantity="few">Odrzucono %1$d wpłaty</item>
+        <item quantity="many">Odrzucono %1$d wpłat</item>
+        <item quantity="other">Odrzucono %1$d wpłaty</item>
+    </plurals>
+    <string name="catallax_crowdfund">Sfinansuj zbiórką</string>
+    <string name="catallax_crowdfund_help">Każdy może się dorzucić przez cel zapów, a każdy zap trafia do depozytu arbitra.</string>
+    <string name="catallax_crowdfund_no_arbiter">Bez arbitra zapy trafiają do ciebie.</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$d oferta</item>
         <item quantity="few">%1$d oferty</item>

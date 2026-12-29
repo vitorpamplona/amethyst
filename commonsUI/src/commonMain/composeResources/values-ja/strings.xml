@@ -12724,6 +12724,25 @@
     <string name="catallax_escrow_hint">この報奨金へのザップは仲裁者のエスクローに入ります</string>
     <string name="catallax_conclusion_patron">依頼者</string>
     <string name="catallax_action_failed">更新を公開できませんでした</string>
+    <string name="catallax_action_fund">エスクローに入金</string>
+    <string name="catallax_action_contribute">貢献する</string>
+    <string name="catallax_action_pay_worker">作業者に支払う</string>
+    <string name="catallax_action_refund">依頼者に返金</string>
+    <string name="catallax_action_cancel">報奨金を取り消す</string>
+    <string name="catallax_pay_title">%1$s を送りますか?</string>
+    <string name="catallax_pay_body">ザップはあなたのウォレットから %1$s に送られます。この報奨金を明記するので、完了の記録でその領収書を引用できます。</string>
+    <string name="catallax_cancel_title">この報奨金を取り消しますか?</string>
+    <string name="catallax_cancel_body">全員に対して取り消し済みとなり、誰も入札できなくなります。</string>
+    <string name="catallax_paid_out">支払い済み: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="other">%1$d 件の貢献を承認</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="other">%1$d 件の貢献を却下</item>
+    </plurals>
+    <string name="catallax_crowdfund">クラウドファンディングにする</string>
+    <string name="catallax_crowdfund_help">誰でもザップ目標を通じて支援でき、すべてのザップは仲裁者のエスクローに入ります。</string>
+    <string name="catallax_crowdfund_no_arbiter">仲裁者がいない場合、ザップはあなたに届きます。</string>
     <plurals name="catallax_bids_count">
         <item quantity="other">%1$d 件の入札</item>
     </plurals>

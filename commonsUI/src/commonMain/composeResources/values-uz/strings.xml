@@ -13257,6 +13257,27 @@
     <string name="catallax_escrow_hint">Bu mukofotga yuborilgan zeplar hakam eskrousini moliyalashtiradi</string>
     <string name="catallax_conclusion_patron">Buyurtmachi</string>
     <string name="catallax_action_failed">Yangilanishni e’lon qilib bo‘lmadi</string>
+    <string name="catallax_action_fund">Eskrouni moliyalash</string>
+    <string name="catallax_action_contribute">Hissa qo‘shish</string>
+    <string name="catallax_action_pay_worker">Ijrochiga to‘lash</string>
+    <string name="catallax_action_refund">Buyurtmachiga qaytarish</string>
+    <string name="catallax_action_cancel">Mukofotni bekor qilish</string>
+    <string name="catallax_pay_title">%1$s yuborilsinmi?</string>
+    <string name="catallax_pay_body">Zep hamyoningizdan %1$s ga boradi. U shu mukofotni ko‘rsatadi, shunda yakunlashda uning kvitansiyasiga havola qilish mumkin.</string>
+    <string name="catallax_cancel_title">Bu mukofot bekor qilinsinmi?</string>
+    <string name="catallax_cancel_body">U hamma uchun bekor qilingan holda tugaydi va endi hech kim unga taklif bera olmaydi.</string>
+    <string name="catallax_paid_out">To‘landi: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">%1$d ta hissa qabul qilindi</item>
+        <item quantity="other">%1$d ta hissa qabul qilindi</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">%1$d ta hissa rad etildi</item>
+        <item quantity="other">%1$d ta hissa rad etildi</item>
+    </plurals>
+    <string name="catallax_crowdfund">Jamoaviy moliyalash</string>
+    <string name="catallax_crowdfund_help">Istalgan kishi zep maqsadi orqali hissa qo‘shishi mumkin va har bir zep hakam eskrousiga boradi.</string>
+    <string name="catallax_crowdfund_no_arbiter">Hakamsiz zeplar sizga keladi.</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$d ta taklif</item>
         <item quantity="other">%1$d ta taklif</item>

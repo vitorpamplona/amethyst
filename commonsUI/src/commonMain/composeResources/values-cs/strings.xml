@@ -14323,6 +14323,31 @@
     <string name="catallax_escrow_hint">Zapy na tuto odměnu financují úschovu arbitra</string>
     <string name="catallax_conclusion_patron">Zadavatel</string>
     <string name="catallax_action_failed">Aktualizaci se nepodařilo zveřejnit</string>
+    <string name="catallax_action_fund">Financovat úschovu</string>
+    <string name="catallax_action_contribute">Přispět</string>
+    <string name="catallax_action_pay_worker">Zaplatit řešiteli</string>
+    <string name="catallax_action_refund">Vrátit zadavateli</string>
+    <string name="catallax_action_cancel">Zrušit odměnu</string>
+    <string name="catallax_pay_title">Odeslat %1$s?</string>
+    <string name="catallax_pay_body">Zap půjde z vaší peněženky uživateli %1$s. Uvádí tuto odměnu, aby se na jeho doklad mohlo odkázat uzavření.</string>
+    <string name="catallax_cancel_title">Zrušit tuto odměnu?</string>
+    <string name="catallax_cancel_body">Pro všechny skončí jako zrušená a nikdo na ni už nebude moci podat nabídku.</string>
+    <string name="catallax_paid_out">Vyplaceno: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="one">%1$d příspěvek přijat</item>
+        <item quantity="few">%1$d příspěvky přijaty</item>
+        <item quantity="many">%1$d příspěvku přijato</item>
+        <item quantity="other">%1$d příspěvků přijato</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="one">%1$d příspěvek odmítnut</item>
+        <item quantity="few">%1$d příspěvky odmítnuty</item>
+        <item quantity="many">%1$d příspěvku odmítnuto</item>
+        <item quantity="other">%1$d příspěvků odmítnuto</item>
+    </plurals>
+    <string name="catallax_crowdfund">Financovat sbírkou</string>
+    <string name="catallax_crowdfund_help">Kdokoli může přispět přes cíl zapů a každý zap jde do úschovy arbitra.</string>
+    <string name="catallax_crowdfund_no_arbiter">Bez arbitra jdou zapy vám.</string>
     <plurals name="catallax_bids_count">
         <item quantity="one">%1$d nabídka</item>
         <item quantity="few">%1$d nabídky</item>

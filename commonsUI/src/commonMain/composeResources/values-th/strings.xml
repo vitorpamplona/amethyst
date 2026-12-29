@@ -12724,6 +12724,25 @@
     <string name="catallax_escrow_hint">Zap ที่ส่งให้เงินรางวัลนี้จะเข้าเอสโครว์ของผู้ชี้ขาด</string>
     <string name="catallax_conclusion_patron">ผู้ว่าจ้าง</string>
     <string name="catallax_action_failed">ไม่สามารถเผยแพร่การอัปเดตได้</string>
+    <string name="catallax_action_fund">เติมเงินเอสโครว์</string>
+    <string name="catallax_action_contribute">สมทบ</string>
+    <string name="catallax_action_pay_worker">จ่ายเงินให้ผู้ทำงาน</string>
+    <string name="catallax_action_refund">คืนเงินให้ผู้ว่าจ้าง</string>
+    <string name="catallax_action_cancel">ยกเลิกเงินรางวัล</string>
+    <string name="catallax_pay_title">ส่ง %1$s ไหม</string>
+    <string name="catallax_pay_body">Zap จะส่งจากกระเป๋าเงินของคุณไปยัง %1$s โดยระบุเงินรางวัลนี้ เพื่อให้การปิดงานอ้างอิงหลักฐานได้</string>
+    <string name="catallax_cancel_title">ยกเลิกเงินรางวัลนี้ไหม</string>
+    <string name="catallax_cancel_body">เงินรางวัลจะสิ้นสุดเป็นยกเลิกสำหรับทุกคน และจะไม่มีใครเสนอราคาได้อีก</string>
+    <string name="catallax_paid_out">จ่ายแล้ว: %1$s</string>
+    <plurals name="catallax_contributions_accepted">
+        <item quantity="other">ยอมรับการสมทบ %1$d รายการ</item>
+    </plurals>
+    <plurals name="catallax_contributions_rejected">
+        <item quantity="other">ปฏิเสธการสมทบ %1$d รายการ</item>
+    </plurals>
+    <string name="catallax_crowdfund">ระดมทุน</string>
+    <string name="catallax_crowdfund_help">ใครก็สมทบได้ผ่านเป้าหมาย Zap และทุก Zap จะเข้าเอสโครว์ของผู้ชี้ขาด</string>
+    <string name="catallax_crowdfund_no_arbiter">หากไม่มีผู้ชี้ขาด Zap จะมาถึงคุณ</string>
     <plurals name="catallax_bids_count">
         <item quantity="other">%1$d ข้อเสนอ</item>
     </plurals>
