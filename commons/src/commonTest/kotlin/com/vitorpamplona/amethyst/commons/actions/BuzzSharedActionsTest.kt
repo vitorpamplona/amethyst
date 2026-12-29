@@ -92,9 +92,12 @@ class BuzzSharedActionsTest {
             assertEquals("Amethyst", scheduled.message.tags.single { it[0] == "client" }[1], "the message itself still names the client")
             assertEquals(scheduled.message.id, assertIs<ScheduledSendEvent>(scheduled.instruction).message()?.id)
 
-            val cancel = BuzzActions.cancelSend(tagging, scheduled.sendId, generation = 2)
+            val stored = assertIs<ScheduledSendEvent>(scheduled.instruction)
+            val cancel = BuzzActions.cancelSend(tagging, scheduled.sendId, stored)
+            assertEquals(2L, cancel.generation())
+            assertTrue(cancel.createdAt > stored.createdAt, "a cancel in the same second still replaces it")
             assertEquals(listOf("alt", "d", "generation"), cancel.tags.map { it[0] }.sorted())
-            assertTrue(assertIs<ScheduledSendEvent>(cancel).isCancel())
+            assertTrue(cancel.isCancel())
         }
 
     @Test

@@ -129,11 +129,21 @@ object BuzzActions {
         return ScheduledSend(sendId, signed, signer.withoutClientTag().sign(ScheduledSendEvent.build(signed, sendId)))
     }
 
-    /** Signs the cancel of send [sendId] at the next [generation], with NIP-SL's tags only, as in [scheduleSend]. */
+    /**
+     * Signs the cancel of send [sendId], with NIP-SL's tags only, as in [scheduleSend]: the generation
+     * after [stored], the newest known instruction, dated to win NIP-01 ordering against it even
+     * within the same second. Without it, generation 2 is still "the one after the first".
+     */
     suspend fun cancelSend(
         signer: NostrSigner,
         sendId: String,
-        generation: Long,
-        createdAt: Long = TimeUtils.now(),
-    ): Event = signer.withoutClientTag().sign(ScheduledSendEvent.buildCancel(sendId, generation, createdAt))
+        stored: ScheduledSendEvent?,
+    ): ScheduledSendEvent =
+        signer.withoutClientTag().sign(
+            ScheduledSendEvent.buildCancel(
+                sendId = sendId,
+                generation = (stored?.generation() ?: 1L) + 1L,
+                createdAt = maxOf(TimeUtils.now(), (stored?.createdAt ?: 0L) + 1L),
+            ),
+        )
 }

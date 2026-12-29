@@ -592,6 +592,8 @@ test_147_voice_note_amy_to_wn() {
   done
   [[ "$ok" -eq 0 ]] || { record_result "$id" fail "wn could not download the voice note"; return; }
   [[ "$(sha256sum "$out" | cut -d' ' -f1)" == "$want" ]] || { record_result "$id" fail "wn decrypted different bytes"; return; }
+  ffmpeg -hide_banner -v error -xerror -i "$out" -f null - >>"$LOG_FILE" 2>&1 || {
+    record_result "$id" fail "the voice note wn decrypted does not play"; return; }
   record_result "$id" pass
 }
 
