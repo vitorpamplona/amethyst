@@ -22,7 +22,7 @@ package com.vitorpamplona.amethyst.commons.service.uploads
 
 /** Whether this platform's [MediaUploader] transcodes a video MIME type below [CompressorQuality.UNCOMPRESSED]. */
 enum class VideoCompressionSupport {
-    /** Android, and desktop with ffmpeg: the slider and the H.265 switch shape the video. */
+    /** Android, desktop with ffmpeg, and a browser that encodes H.264: the slider and the H.265 switch shape the video. */
     Supported,
 
     /** Desktop without ffmpeg: the composer hides the video controls and shows the install hint. */

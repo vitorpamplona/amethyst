@@ -50,6 +50,7 @@ import com.vitorpamplona.amethyst.commons.resources.error_video_needs_tor
 import com.vitorpamplona.amethyst.commons.resources.error_video_open_in_browser
 import com.vitorpamplona.amethyst.commons.resources.error_video_playback_failed
 import com.vitorpamplona.amethyst.commons.resources.error_video_playback_failed_description
+import com.vitorpamplona.amethyst.commons.resources.error_video_refused_to_web_apps
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.utils.Log
 
@@ -126,6 +127,8 @@ fun RenderPlaybackError(
                         text =
                             if (current.isTorRefusal) {
                                 stringRes(Res.string.error_video_needs_tor)
+                            } else if (current.isRefusedToWebApps) {
+                                stringRes(Res.string.error_video_refused_to_web_apps)
                             } else {
                                 stringRes(Res.string.error_video_playback_failed_description, errorCodeName)
                             },

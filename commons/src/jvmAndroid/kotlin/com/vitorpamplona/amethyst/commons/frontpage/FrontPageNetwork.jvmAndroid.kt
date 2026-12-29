@@ -24,8 +24,6 @@ import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuild
 import com.vitorpamplona.quartz.nipFAAgentKeys.tags.AgentKeyTag
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -108,11 +106,12 @@ actual suspend fun IRoleBasedHttpClientBuilder.chatComplete(
             // A page takes minutes to write: no read timeout between streamed chunks of that size.
             val client = okHttpClientForMoney(url).newBuilder().readTimeout(5, TimeUnit.MINUTES).build()
             onEvent(WriterEvent.Sent(streaming = true))
-            client.newCall(call(stream = true)).executeAsync().use { response ->
+            val streaming = client.newCall(call(stream = true))
+            streaming.executeAsync().use { response ->
                 val isStream = (response.body.contentType()?.toString() ?: response.header("Content-Type").orEmpty()).contains("text/event-stream")
                 when {
                     response.isSuccessful && isStream -> {
-                        return@withContext readStream(response, onEvent)
+                        return@withContext streaming.stoppable { readStream(response, onEvent) }
                     }
 
                     response.isSuccessful -> {
@@ -150,14 +149,13 @@ actual suspend fun IRoleBasedHttpClientBuilder.chatComplete(
 
 private fun failure(response: Response): WriterException = writerExceptionFor(response.code, runCatching { response.body.string() }.getOrDefault(""))
 
-private suspend fun readStream(
+private fun readStream(
     response: Response,
     onEvent: (WriterEvent) -> Unit,
 ): Written {
     val reader = StreamReader(onEvent)
     val source = response.body.source()
     while (true) {
-        currentCoroutineContext().ensureActive()
         val line = source.readUtf8Line() ?: break
         if (reader.read(line)) break
     }

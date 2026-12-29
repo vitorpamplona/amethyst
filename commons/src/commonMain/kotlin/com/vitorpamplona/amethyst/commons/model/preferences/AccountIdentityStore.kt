@@ -118,11 +118,11 @@ class AccountIdentityStore(
      */
     suspend fun save(value: AccountIdentity) {
         store.edit { prefs ->
-            value.pubKeyHex.let { if (it != null) prefs[pubKeyHex] = it else prefs.remove(pubKeyHex) }
+            value.pubKeyHex.let { if (it != null) prefs[pubKeyHex] = it else prefs.removeIfPresent(pubKeyHex) }
             prefs[loginWithExternalSigner] = value.loginWithExternalSigner
-            value.externalSignerPackageName.let { if (it != null) prefs[externalSignerPackageName] = it else prefs.remove(externalSignerPackageName) }
-            value.localRelayServers.let { if (it.isNotEmpty()) prefs[localRelayServers] = it else prefs.remove(localRelayServers) }
-            value.openBackupConflictsJson.let { if (it != null) prefs[openBackupConflictsJson] = it else prefs.remove(openBackupConflictsJson) }
+            value.externalSignerPackageName.let { if (it != null) prefs[externalSignerPackageName] = it else prefs.removeIfPresent(externalSignerPackageName) }
+            value.localRelayServers.let { if (it.isNotEmpty()) prefs[localRelayServers] = it else prefs.removeIfPresent(localRelayServers) }
+            value.openBackupConflictsJson.let { if (it != null) prefs[openBackupConflictsJson] = it else prefs.removeIfPresent(openBackupConflictsJson) }
         }
     }
 

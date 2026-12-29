@@ -362,8 +362,11 @@ fun formatDuration(seconds: Long): String {
     val secs = seconds % 60
 
     return if (hours > 0) {
-        stringRes(Res.string.call_duration_hours_minutes_seconds, hours, mins, secs)
+        stringRes(Res.string.call_duration_hours_minutes_seconds, hours, twoDigits(mins), twoDigits(secs))
     } else {
-        stringRes(Res.string.call_duration_minutes_seconds, mins, secs)
+        stringRes(Res.string.call_duration_minutes_seconds, twoDigits(mins), twoDigits(secs))
     }
 }
+
+/** Zero-padded here because the string resources can't: they only know `%1$s` and `%1$d`. */
+private fun twoDigits(value: Long) = value.toString().padStart(2, '0')

@@ -24,6 +24,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.vitorpamplona.amethyst.commons.model.preferences.removeIfPresent
 import com.vitorpamplona.amethyst.commons.napplet.NappletCapability
 import kotlinx.coroutines.flow.first
 
@@ -74,7 +75,7 @@ class DataStoreNappletPermissionStore(
         val prefix = "${scoped(coordinate)}$SEP"
         dataStore.edit { prefs ->
             val toRemove = prefs.asMap().keys.filter { it.name.startsWith(prefix) }
-            toRemove.forEach { prefs.remove(it) }
+            toRemove.forEach { prefs.removeIfPresent(it) }
         }
     }
 
@@ -104,7 +105,7 @@ class DataStoreNappletPermissionStore(
         coordinate: String,
         capability: NappletCapability,
     ) {
-        dataStore.edit { it.remove(keyOf(coordinate, capability)) }
+        dataStore.edit { it.removeIfPresent(keyOf(coordinate, capability)) }
     }
 
     private fun keyOf(

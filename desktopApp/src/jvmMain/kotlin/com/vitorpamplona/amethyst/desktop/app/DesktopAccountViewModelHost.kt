@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.desktop.app
 
 import com.vitorpamplona.amethyst.commons.account.AccountInfo
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDismissal
 import com.vitorpamplona.amethyst.commons.relays.eventsync.FileCopyCheckpoints
 import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthStore
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
@@ -104,8 +105,18 @@ class DesktopAccountViewModelHost(
             .map { toPubKeys(it) }
             .onStart { emit(toPubKeys(modules.sessionStore.allSavedAccounts())) }
 
-    // Not wired to the desktop notifier yet: a toast for a message read here stays until dismissed.
-    override fun dismissNotificationFor(eventId: HexKey) = Unit
+    override fun dismissNotificationFor(eventId: HexKey) = modules.notifications.dismiss(NotificationDismissal.OfEvent(eventId))
+
+    override fun dismissNotificationsReadUpTo(
+        npub: String,
+        createdAt: Long,
+    ) = modules.notifications.dismiss(NotificationDismissal.OfTab(npub.bechToBytes().toHexKey(), createdAt))
+
+    override fun dismissConversationReadUpTo(
+        npub: String,
+        route: String,
+        readUpTo: Long,
+    ) = modules.notifications.dismiss(NotificationDismissal.OfConversation(npub.bechToBytes().toHexKey(), route, readUpTo))
 
     override fun openLightningWallet(invoice: String): Boolean = DesktopBrowser.open("lightning:$invoice")
 

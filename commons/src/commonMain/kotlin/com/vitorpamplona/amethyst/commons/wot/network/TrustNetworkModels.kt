@@ -137,6 +137,8 @@ data class TrustNetworkSyncStatus(
     val expected: Int? = null,
     /** A cold download is due but waits for an unmetered network. */
     val waitingForUnmetered: Boolean = false,
+    /** With [waitingForUnmetered]: the app can't tell what the network is, so the user has to say yes. */
+    val waitingForAnswer: Boolean = false,
     /** Why the last sync did not apply, or null when it did. */
     val problem: TrustNetworkProblem? = null,
 ) {

@@ -21,10 +21,11 @@
 package com.vitorpamplona.amethyst.service.notifications
 
 import com.vitorpamplona.amethyst.Amethyst
+import com.vitorpamplona.amethyst.commons.privacylock.hidesPrivateMessages
 
 /**
  * Whether the privacy lock keeps private messages out of the notification shade: with the
  * messages or the whole-app lock on, a notification says only that a message came, and offers no
  * inline reply. Notifications are posted from the main process, where [Amethyst.instance] exists.
  */
-fun privateMessagesLocked(): Boolean = Amethyst.instance.privacyLockSettings.let { it.lockMessages.value || it.lockApp.value }
+fun privateMessagesLocked(): Boolean = Amethyst.instance.privacyLockSettings.hidesPrivateMessages()

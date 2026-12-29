@@ -212,7 +212,7 @@ class BlossomCommandsTest {
         val one = put("one\u0000\nraw")
         val r = json("blossom", "download", one, "--server", a.url, "--out", "-")
         assertEquals("one\u0000\nraw", r.stdout)
-        assertEquals("-", JsonNode.parse(r.stderr.trim())["saved_to"].asText())
+        assertEquals("-", r.errors().single()["saved_to"].asText())
     }
 
     @Test

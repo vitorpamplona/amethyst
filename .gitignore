@@ -202,3 +202,6 @@ benchmark/src/main/jniLibs/
 __pycache__/
 *.pyc
 
+
+# The libraries CI checks out for the web build (.github/workflows/web.yml)
+/.web-libraries/

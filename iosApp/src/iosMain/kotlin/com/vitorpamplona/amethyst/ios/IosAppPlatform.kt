@@ -122,6 +122,8 @@ internal class IosAppPlatform(
     // permission prompts are the shared ones IosAppModules already builds.
     override val supportsRemoteSignerLogin: Boolean get() = true
 
+    override val signsInBackground: Boolean get() = false
+
     // A signer app on this phone that registered nostrconnect: (LSApplicationQueriesSchemes in
     // project.yml lets canOpenURL ask) takes the code without a scan. Only the addresses the login
     // screen makes: never a scheme a page or a note could slip in.

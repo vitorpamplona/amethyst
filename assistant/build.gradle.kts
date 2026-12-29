@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // `:assistant` is the headless Amethyst assistant: its tools (post, reply, zap, pay, read feeds,
@@ -13,6 +14,9 @@ plugins {
     alias(libs.plugins.jetbrainsComposeCompiler)
     alias(libs.plugins.serialization)
 }
+
+// Off by default: see BUILDING.md, "The web target".
+val webTarget = providers.gradleProperty("amethyst.web").map(String::toBoolean).getOrElse(false)
 
 kotlin {
     compilerOptions {
@@ -44,6 +48,12 @@ kotlin {
 
     iosArm64()
     iosSimulatorArm64()
+
+    // The browser, only with -Pamethyst.web=true (BUILDING.md, "The web target").
+    if (webTarget) {
+        @OptIn(ExperimentalWasmDsl::class)
+        wasmJs { browser() }
+    }
 
     sourceSets {
         commonMain {
@@ -82,16 +92,22 @@ kotlin {
             }
         jvmMain.get().dependsOn(jvmAndroid)
         androidMain.get().dependsOn(jvmAndroid)
-        val iosMain =
-            create("iosMain") {
+        // Every target without a JVM: iOS and the web.
+        val nonJvmMain =
+            create("nonJvmMain") {
                 dependsOn(commonMain.get())
                 dependencies {
-                    // The same HTTP as the rest of the iOS app (commons' RoleBasedKtorClients).
+                    // The same HTTP as the rest of those apps (commons' RoleBasedKtorClients).
                     implementation(libs.ktor.client.core)
                 }
             }
+        val iosMain =
+            create("iosMain") {
+                dependsOn(nonJvmMain)
+            }
         getByName("iosArm64Main").dependsOn(iosMain)
         getByName("iosSimulatorArm64Main").dependsOn(iosMain)
+        if (webTarget) getByName("wasmJsMain").dependsOn(nonJvmMain)
         jvmTest {
             dependencies {
                 implementation(libs.kotlin.test)

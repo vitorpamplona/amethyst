@@ -40,6 +40,21 @@ enum class NotifKind {
 
     /** The reader's front page is ready, or needs them. Its switch is the schedule itself. */
     FRONT_PAGE,
+
+    /** A message in a private group, or an invite to one. On with the OS notifications switch, as on Android. */
+    GROUP_MESSAGE,
+
+    /** An app waits for the user to approve what it asked of their key (NIP-46). On with the OS notifications switch. */
+    SIGNER,
+
+    /** A call that rings while nobody looks at the app. On with the OS notifications switch. */
+    CALL,
+
+    ;
+
+    /** Listed on the Notifications tab, whose last-read marker then reads it. A message is read in its chat. */
+    val readOnNotificationsTab: Boolean
+        get() = this == ZAP || this == REPLY || this == MENTION || this == REPOST || this == REACTION || this == FOLLOW
 }
 
 @Immutable
@@ -65,6 +80,9 @@ data class KindToggles(
             NotifKind.CALENDAR -> true
             NotifKind.AGENT -> true
             NotifKind.FRONT_PAGE -> true
+            NotifKind.GROUP_MESSAGE -> true
+            NotifKind.SIGNER -> true
+            NotifKind.CALL -> true
         }
 
     fun with(
@@ -82,6 +100,9 @@ data class KindToggles(
             NotifKind.CALENDAR -> this
             NotifKind.AGENT -> this
             NotifKind.FRONT_PAGE -> this
+            NotifKind.GROUP_MESSAGE -> this
+            NotifKind.SIGNER -> this
+            NotifKind.CALL -> this
         }
 }
 

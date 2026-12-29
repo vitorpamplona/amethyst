@@ -123,10 +123,7 @@ import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.utils.BigDecimal
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -171,37 +168,30 @@ fun ZapZapPollNotePreview() {
 
     val accountViewModel = mockVitorAccountViewModel()
     val nav = EmptyNav()
-    val baseNote: Note?
 
-    runBlocking {
-        withContext(Dispatchers.IO) {
-            LocalCache.justConsume(event, null, false)
-            LocalCache.consume(zapVote.zapRequest!!, null, false)
-            LocalCache.justConsume(zapVote, null, false)
-            baseNote = LocalCache.getOrCreateNote("6ff9bc13d27490f6e3953325260bd996901a143de89886a0608c39e7d0160a72")
-        }
-    }
+    LocalCache.justConsume(event, null, false)
+    LocalCache.consume(zapVote.zapRequest!!, null, false)
+    LocalCache.justConsume(zapVote, null, false)
+    val baseNote = LocalCache.getOrCreateNote("6ff9bc13d27490f6e3953325260bd996901a143de89886a0608c39e7d0160a72")
 
     val color = MaterialTheme.colorScheme.background
 
-    if (baseNote != null) {
-        ThemeComparisonColumn(
-            toPreview = {
-                Column(
-                    Modifier.padding(10.dp),
-                ) {
-                    ZapPollNote(
-                        baseNote = baseNote,
-                        true,
-                        quotesLeft = 1,
-                        remember { mutableStateOf(color) },
-                        accountViewModel,
-                        nav,
-                    )
-                }
-            },
-        )
-    }
+    ThemeComparisonColumn(
+        toPreview = {
+            Column(
+                Modifier.padding(10.dp),
+            ) {
+                ZapPollNote(
+                    baseNote = baseNote,
+                    true,
+                    quotesLeft = 1,
+                    remember { mutableStateOf(color) },
+                    accountViewModel,
+                    nav,
+                )
+            }
+        },
+    )
 }
 
 @Preview
@@ -225,35 +215,28 @@ fun ZapZapPollNotePreview2() {
 
     val accountViewModel = mockAccountViewModel()
     val nav = EmptyNav()
-    val baseNote: Note?
 
-    runBlocking {
-        withContext(Dispatchers.IO) {
-            LocalCache.justConsume(event, null, false)
-            baseNote = LocalCache.getOrCreateNote("3064bf97800a4b04b612fc0fd498936eae75fffbdca5bbd09d19a6dc598530ab")
-        }
-    }
+    LocalCache.justConsume(event, null, false)
+    val baseNote = LocalCache.getOrCreateNote("3064bf97800a4b04b612fc0fd498936eae75fffbdca5bbd09d19a6dc598530ab")
 
     val color = MaterialTheme.colorScheme.background
 
-    if (baseNote != null) {
-        ThemeComparisonColumn(
-            toPreview = {
-                Column(
-                    Modifier.padding(10.dp),
-                ) {
-                    ZapPollNote(
-                        baseNote = baseNote,
-                        true,
-                        quotesLeft = 1,
-                        remember { mutableStateOf(color) },
-                        accountViewModel,
-                        nav,
-                    )
-                }
-            },
-        )
-    }
+    ThemeComparisonColumn(
+        toPreview = {
+            Column(
+                Modifier.padding(10.dp),
+            ) {
+                ZapPollNote(
+                    baseNote = baseNote,
+                    true,
+                    quotesLeft = 1,
+                    remember { mutableStateOf(color) },
+                    accountViewModel,
+                    nav,
+                )
+            }
+        },
+    )
 }
 
 @Composable

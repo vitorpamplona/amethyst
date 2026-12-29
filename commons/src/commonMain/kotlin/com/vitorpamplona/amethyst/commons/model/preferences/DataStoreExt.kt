@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.preferences
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -59,8 +60,14 @@ fun <T> DataStore<Preferences>.getProperty(
             if (serialized != null && serialized.isNotBlank()) {
                 edit { prefs -> prefs[key] = serialized }
             } else {
-                edit { prefs -> prefs.remove(key) }
+                edit { prefs -> prefs.removeIfPresent(key) }
             }
         },
         scope = scope,
     )
+
+/**
+ * Drops [key], if it is there. Use it in place of DataStore's own `remove`, which returns what the
+ * key held as a non-null type: Kotlin/Wasm checks that and throws when the key was absent.
+ */
+fun MutablePreferences.removeIfPresent(key: Preferences.Key<*>) = minusAssign(key)

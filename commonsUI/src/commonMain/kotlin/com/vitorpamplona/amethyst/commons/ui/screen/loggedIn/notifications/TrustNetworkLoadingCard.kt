@@ -45,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.notifications.CardFeedContentState
 import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.wot_ask_download_body
 import com.vitorpamplona.amethyst.commons.resources.wot_download_now
 import com.vitorpamplona.amethyst.commons.resources.wot_downloading_progress
 import com.vitorpamplona.amethyst.commons.resources.wot_retry
@@ -102,7 +103,7 @@ fun ObserveTrustNetworkAndDisplayIfLoading(
                 when {
                     status.waitingForUnmetered -> {
                         Text(
-                            text = stringRes(Res.string.wot_waiting_wifi_body),
+                            text = stringRes(if (status.waitingForAnswer) Res.string.wot_ask_download_body else Res.string.wot_waiting_wifi_body),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

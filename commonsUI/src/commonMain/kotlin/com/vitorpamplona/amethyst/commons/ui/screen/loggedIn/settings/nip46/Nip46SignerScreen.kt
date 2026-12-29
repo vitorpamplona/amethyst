@@ -122,6 +122,7 @@ import com.vitorpamplona.amethyst.commons.resources.nip46_signer_connected_ok
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_copied
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_copy
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_explainer
+import com.vitorpamplona.amethyst.commons.resources.nip46_signer_foreground_hint
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_hero_title
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_live
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_manage_apps
@@ -316,7 +317,7 @@ fun Nip46SignerScreen(
 
             if (enabled) {
                 Text(
-                    stringRes(Res.string.nip46_signer_background_hint),
+                    stringRes(if (LocalAppPlatform.current.signsInBackground) Res.string.nip46_signer_background_hint else Res.string.nip46_signer_foreground_hint),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

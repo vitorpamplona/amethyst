@@ -32,9 +32,10 @@ class DrawingBackgroundStoreTest {
     private fun store(
         maxKept: Int = DrawingBackgroundStore.MAX_KEPT,
         clock: LongArray = longArrayOf(1_000),
+        maxBytes: Long = Long.MAX_VALUE,
     ): DrawingBackgroundStore {
         val dir = Files.createTempDirectory("drawing-backgrounds").toOkioPath() / "account"
-        return DrawingBackgroundStore(dir, maxKept = maxKept, nowMillis = { clock[0]++ })
+        return DrawingBackgroundStore(dir, maxKept = maxKept, maxBytes = maxBytes, nowMillis = { clock[0]++ })
     }
 
     private fun picture(n: Int) = ByteArray(64) { (it * n).toByte() }
@@ -77,6 +78,26 @@ class DrawingBackgroundStoreTest {
             assertEquals(3, kept.size)
             assertContentEquals(picture(5), kept[0])
             assertContentEquals(picture(3), kept[2])
+        }
+
+    @Test
+    fun theOldestGoWhenTheyTakeTooMuchTogether() =
+        runBlocking {
+            // Two pictures of 64 bytes fit, three don't.
+            val store = store(maxBytes = 150)
+            (1..3).forEach { store.save(picture(it)) }
+            val kept = store.list().map { store.read(it)!! }
+            assertEquals(2, kept.size)
+            assertContentEquals(picture(3), kept[0])
+        }
+
+    @Test
+    fun aPictureOverTheLimitOnItsOwnIsStillKept() =
+        runBlocking {
+            val store = store(maxBytes = 10)
+            store.save(picture(1))
+            val second = store.save(picture(2))
+            assertEquals(listOf(second), store.list())
         }
 
     @Test

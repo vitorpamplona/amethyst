@@ -24,6 +24,7 @@ import androidx.compose.runtime.Immutable
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
+import com.vitorpamplona.amethyst.commons.model.preferences.removeIfPresent
 import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -211,8 +212,8 @@ class DataStoreFrontPageInstallStore(
 
     override suspend fun forget(account: HexKey) {
         store.edit { prefs ->
-            prefs[keyFor(account)]?.let { prefs.remove(runKey(it)) }
-            prefs.remove(keyFor(account))
+            prefs[keyFor(account)]?.let { prefs.removeIfPresent(runKey(it)) }
+            prefs.removeIfPresent(keyFor(account))
         }
     }
 
@@ -224,7 +225,7 @@ class DataStoreFrontPageInstallStore(
         installId: String,
         record: OwnRunRecord?,
     ) {
-        store.edit { if (record == null) it.remove(runKey(installId)) else it[runKey(installId)] = record.encode() }
+        store.edit { if (record == null) it.removeIfPresent(runKey(installId)) else it[runKey(installId)] = record.encode() }
     }
 
     companion object {

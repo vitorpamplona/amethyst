@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.io.File
 
@@ -6,6 +7,9 @@ plugins {
     alias(libs.plugins.androidKotlinMultiplatformLibrary)
     alias(libs.plugins.serialization)
 }
+
+// Off by default: see BUILDING.md, "The web target".
+val webTarget = providers.gradleProperty("amethyst.web").map(String::toBoolean).getOrElse(false)
 
 kotlin {
     jvm {
@@ -18,6 +22,12 @@ kotlin {
     // iOS build (from 1.3.0), with AudioToolbox's Opus and AVAudioEngine for the audio.
     iosArm64()
     iosSimulatorArm64()
+
+    // The browser, only with -Pamethyst.web=true (BUILDING.md, "The web target").
+    if (webTarget) {
+        @OptIn(ExperimentalWasmDsl::class)
+        wasmJs { browser() }
+    }
 
     android {
         namespace = "com.vitorpamplona.nestsclient"
@@ -77,18 +87,28 @@ kotlin {
             // validated Maven coordinates / minimum versions before adding.
         }
 
-        // Explicit, because the jvmAndroid edge above turns the default hierarchy template off.
-        val iosMain =
-            maybeCreate("iosMain").apply {
+        // iOS and the web: the nests server's token mint (KtorNestsClient), over the app's own
+        // clients (NSURLSession, fetch). Apache-2.0, already in the app.
+        val ktorMain =
+            create("ktorMain") {
                 dependsOn(commonMain.get())
-                dependencies {
-                    // The nests server's token mint (KtorNestsClient), over the app's NSURLSession
-                    // clients. Apache-2.0, already in the app.
-                    implementation(libs.ktor.client.core)
-                }
+                dependencies { implementation(libs.ktor.client.core) }
             }
+
+        // Explicit, because the jvmAndroid edge above turns the default hierarchy template off.
+        val iosMain = maybeCreate("iosMain").apply { dependsOn(ktorMain) }
         getByName("iosArm64Main").dependsOn(iosMain)
         getByName("iosSimulatorArm64Main").dependsOn(iosMain)
+
+        if (webTarget) {
+            getByName("wasmJsMain") {
+                dependsOn(ktorMain)
+                dependencies {
+                    // Streams over a WebSocket, where the browser's WebTransport can't be used. MIT or Apache-2.0.
+                    implementation(npm("@moq/qmux", "0.4.1"))
+                }
+            }
+        }
 
         jvmTest {
             dependencies {

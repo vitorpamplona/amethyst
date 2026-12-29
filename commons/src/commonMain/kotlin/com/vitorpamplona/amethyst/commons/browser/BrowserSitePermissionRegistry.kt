@@ -25,6 +25,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.vitorpamplona.amethyst.commons.browser.BrowserSitePermission.Decision
+import com.vitorpamplona.amethyst.commons.model.preferences.removeIfPresent
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -75,7 +76,7 @@ class BrowserSitePermissionRegistry(
                 try {
                     dataStore.edit { prefs ->
                         val prefKey = stringPreferencesKey(key)
-                        if (decision == Decision.ASK) prefs.remove(prefKey) else prefs[prefKey] = decision.name
+                        if (decision == Decision.ASK) prefs.removeIfPresent(prefKey) else prefs[prefKey] = decision.name
                     }
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e

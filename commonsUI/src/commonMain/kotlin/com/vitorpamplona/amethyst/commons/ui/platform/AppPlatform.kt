@@ -130,10 +130,22 @@ interface AppPlatform {
     val requiresTermsAcceptance: Boolean get() = false
 
     /**
+     * The site's origin (`https://app.example`) where this front end is a web page, null elsewhere:
+     * a page can only call the servers that let web pages in, some of which ask for its origin.
+     */
+    val webOrigin: String? get() = null
+
+    /**
      * Whether the login screen offers NIP-46 remote signers (`bunker://` addresses and a
      * `nostrconnect://` code). Desktop and Android both do; Android is also a bunker for other apps.
      */
     val supportsRemoteSignerLogin: Boolean get() = false
+
+    /**
+     * Whether a bunker (NIP-46) keeps answering other apps with this app closed or out of sight, on a
+     * background connection. A browser tab and an iPhone app answer only while they are open.
+     */
+    val signsInBackground: Boolean get() = true
 
     /**
      * Whether the login screen offers a NIP-5F local signer: a signer app on this computer that
@@ -250,6 +262,10 @@ interface AppPlatform {
     /** The per-category notification settings the system owns (Android's channels). */
     @Composable
     fun NotificationCategorySettings() {}
+
+    /** What calendar reminders need here to arrive, shown under their switch; nothing where they just do. */
+    @Composable
+    fun CalendarReminderDelivery() {}
 
     /**
      * Whether this app can route through Tor here (its own Tor, or an external SOCKS port like
@@ -495,6 +511,9 @@ fun NotificationDeliverySettings(accountViewModel: AccountViewModel) = LocalAppP
 
 @Composable
 fun NotificationCategorySettings() = LocalAppPlatform.current.NotificationCategorySettings()
+
+@Composable
+fun CalendarReminderDelivery() = LocalAppPlatform.current.CalendarReminderDelivery()
 
 @Composable
 fun GeohashLocationPickerDialog(

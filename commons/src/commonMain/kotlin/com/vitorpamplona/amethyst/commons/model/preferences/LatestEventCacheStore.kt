@@ -150,7 +150,7 @@ class LatestEventCacheStore(
                 when {
                     json != null -> prefs[slot.key] = json
                     slot == LatestEventSlot.CASHU_WALLET && prefs[slot.key]?.let { isDamaged(it) } == true -> Log.w("LatestEventCacheStore") { "Kept a wallet backup that does not parse" }
-                    else -> prefs.remove(slot.key)
+                    else -> prefs.removeIfPresent(slot.key)
                 }
             }
         }

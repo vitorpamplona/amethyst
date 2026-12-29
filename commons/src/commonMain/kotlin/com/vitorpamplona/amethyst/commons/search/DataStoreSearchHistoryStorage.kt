@@ -25,6 +25,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
+import com.vitorpamplona.amethyst.commons.model.preferences.removeIfPresent
 import kotlinx.coroutines.flow.first
 
 /**
@@ -47,7 +48,7 @@ class DataStoreSearchHistoryStorage(
         value: String?,
     ) {
         store.edit {
-            if (value.isNullOrBlank()) it.remove(stringPreferencesKey(key)) else it[stringPreferencesKey(key)] = value
+            if (value.isNullOrBlank()) it.removeIfPresent(stringPreferencesKey(key)) else it[stringPreferencesKey(key)] = value
         }
     }
 

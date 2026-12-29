@@ -14,7 +14,7 @@ The full rule, with the reasons and examples (`ParallelEventVerifier`,
 `PoWMiner.MiningDispatcher`, `BagSweep`, `NostrSignerExternal`), is
 `commons/ARCHITECTURE.md` › "Choosing a dispatcher". Read it before writing
 `flowOn`/`withContext`. In `commonMain`, `Dispatchers.IO` needs
-`import kotlinx.coroutines.IO`.
+`import com.vitorpamplona.amethyst.commons.util.IO`.
 
 ## Relay work: reuse, don't hand-roll
 

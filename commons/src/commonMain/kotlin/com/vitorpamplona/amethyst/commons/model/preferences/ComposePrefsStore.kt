@@ -56,7 +56,7 @@ class ComposePrefsStore(
 
     suspend fun save(value: ComposePrefs) {
         store.edit { prefs ->
-            value.signature.let { if (it != null) prefs[signature] = it else prefs.remove(signature) }
+            value.signature.let { if (it != null) prefs[signature] = it else prefs.removeIfPresent(signature) }
         }
     }
 }

@@ -121,6 +121,8 @@ fun ConnectedCallUI(
     val isScreenSharing by (controls?.isScreenSharing ?: defaultFalse).collectAsState()
     val isFrontCamera by (controls?.isFrontCamera ?: defaultTrue).collectAsState()
     val currentAudioRoute by (controls?.audioRoute ?: remember { MutableStateFlow(AudioRoute.EARPIECE) }).collectAsState()
+    val canSwitchCamera by (controls?.canSwitchCamera ?: defaultTrue).collectAsState()
+    val canCycleAudioRoute by (controls?.canCycleAudioRoute ?: defaultTrue).collectAsState()
     val hasActiveVideo =
         state.callType == CallType.VIDEO ||
             isVideoEnabled ||
@@ -238,8 +240,8 @@ fun ConnectedCallUI(
             onToggleVideo = onToggleVideo,
             onStartScreenShare = onStartScreenShare,
             onStopScreenShare = onStopScreenShare,
-            onSwitchCamera = { controls?.switchCamera() },
-            onCycleAudioRoute = onCycleAudioRoute,
+            onSwitchCamera = if (canSwitchCamera) ({ controls?.switchCamera() }) else null,
+            onCycleAudioRoute = if (canCycleAudioRoute) onCycleAudioRoute else null,
             onAddParticipant = { showAddParticipant = true },
             onHangup = onHangup,
             modifier =
@@ -262,8 +264,8 @@ private fun CallControls(
     onToggleVideo: () -> Unit,
     onStartScreenShare: (() -> Unit)?,
     onStopScreenShare: () -> Unit,
-    onSwitchCamera: () -> Unit,
-    onCycleAudioRoute: () -> Unit,
+    onSwitchCamera: (() -> Unit)?,
+    onCycleAudioRoute: (() -> Unit)?,
     onAddParticipant: () -> Unit,
     onHangup: () -> Unit,
     modifier: Modifier = Modifier,
@@ -318,7 +320,7 @@ private fun CallControls(
                     )
                 }
             }
-            if (isVideoEnabled && !isScreenSharing) {
+            if (isVideoEnabled && !isScreenSharing && onSwitchCamera != null) {
                 IconButton(onClick = onSwitchCamera, modifier = Modifier.size(56.dp)) {
                     Icon(
                         symbol =
@@ -333,30 +335,32 @@ private fun CallControls(
                     )
                 }
             }
-            IconButton(onClick = onCycleAudioRoute, modifier = Modifier.size(56.dp)) {
-                Icon(
-                    symbol =
-                        when (currentAudioRoute) {
-                            AudioRoute.EARPIECE -> MaterialSymbols.Hearing
-                            AudioRoute.SPEAKER -> MaterialSymbols.AutoMirrored.VolumeUp
-                            AudioRoute.BLUETOOTH -> MaterialSymbols.BluetoothAudio
-                        },
-                    contentDescription =
-                        stringRes(
+            if (onCycleAudioRoute != null) {
+                IconButton(onClick = onCycleAudioRoute, modifier = Modifier.size(56.dp)) {
+                    Icon(
+                        symbol =
                             when (currentAudioRoute) {
-                                AudioRoute.EARPIECE -> Res.string.call_earpiece
-                                AudioRoute.SPEAKER -> Res.string.call_speaker
-                                AudioRoute.BLUETOOTH -> Res.string.call_bluetooth
+                                AudioRoute.EARPIECE -> MaterialSymbols.Hearing
+                                AudioRoute.SPEAKER -> MaterialSymbols.AutoMirrored.VolumeUp
+                                AudioRoute.BLUETOOTH -> MaterialSymbols.BluetoothAudio
                             },
-                        ),
-                    tint =
-                        when (currentAudioRoute) {
-                            AudioRoute.EARPIECE -> Color.White
-                            AudioRoute.SPEAKER -> Color.Cyan
-                            AudioRoute.BLUETOOTH -> Color(0xFF2196F3)
-                        },
-                    modifier = Modifier.size(28.dp),
-                )
+                        contentDescription =
+                            stringRes(
+                                when (currentAudioRoute) {
+                                    AudioRoute.EARPIECE -> Res.string.call_earpiece
+                                    AudioRoute.SPEAKER -> Res.string.call_speaker
+                                    AudioRoute.BLUETOOTH -> Res.string.call_bluetooth
+                                },
+                            ),
+                        tint =
+                            when (currentAudioRoute) {
+                                AudioRoute.EARPIECE -> Color.White
+                                AudioRoute.SPEAKER -> Color.Cyan
+                                AudioRoute.BLUETOOTH -> Color(0xFF2196F3)
+                            },
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
             }
             IconButton(onClick = onAddParticipant, modifier = Modifier.size(56.dp)) {
                 Icon(

@@ -25,6 +25,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.vitorpamplona.amethyst.commons.model.preferences.removeIfPresent
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -63,7 +64,7 @@ class DataStoreRelayAuthPermissionStore(
 
     override suspend fun clearDecision(relayUrl: String) {
         store.edit { prefs ->
-            prefs.remove(decisionKey(relayUrl))
+            prefs.removeIfPresent(decisionKey(relayUrl))
             pruneUrlIfEmpty(prefs, relayUrl)
         }
     }
@@ -118,7 +119,7 @@ class DataStoreRelayAuthPermissionStore(
 
     override suspend fun clearRationale(relayUrl: String) {
         store.edit { prefs ->
-            AuthPurposeKind.entries.forEach { prefs.remove(rationaleKey(relayUrl, it)) }
+            AuthPurposeKind.entries.forEach { prefs.removeIfPresent(rationaleKey(relayUrl, it)) }
             pruneUrlIfEmpty(prefs, relayUrl)
         }
     }
@@ -146,8 +147,8 @@ class DataStoreRelayAuthPermissionStore(
         val hasDecision = prefs[decisionKey(relayUrl)] != null
         val hasRationale = AuthPurposeKind.entries.any { prefs[rationaleKey(relayUrl, it)] != null }
         if (!hasDecision && !hasRationale) {
-            prefs.remove(urlKey(relayUrl))
-            prefs.remove(lastUsedKey(relayUrl))
+            prefs.removeIfPresent(urlKey(relayUrl))
+            prefs.removeIfPresent(lastUsedKey(relayUrl))
         }
     }
 

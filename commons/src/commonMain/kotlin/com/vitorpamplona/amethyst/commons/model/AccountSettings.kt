@@ -2222,9 +2222,16 @@ class AccountSettings(
         // successful Concord read-mark, and AccountFeedContentStates coalesces the burst a
         // channel's messages make while they show.
         if (route.startsWith("Concord/")) concordLastReadUpdates.value += 1
+        lastReadMoves.tryEmit(LastReadMove(route, timestampInSecs))
         saveAccountSettings()
         return true
     }
+
+    /**
+     * Every last-read marker that moves, whichever screen or linked device moved it: a chat's
+     * notifications go once the chat is read. Large enough for "mark all as read".
+     */
+    val lastReadMoves = MutableSharedFlow<LastReadMove>(extraBufferCapacity = 1024, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /**
      * Bumped on every successful last-read write to a `Concord/` route (see [markAsRead]). The
@@ -2397,3 +2404,9 @@ enum class CallVideoResolution(
     HD_720(1280, 720, 30, "720p (default)"),
     FHD_1080(1920, 1080, 30, "1080p"),
 }
+
+/** The last-read marker of [route] moved to [readUpTo], in seconds. */
+class LastReadMove(
+    val route: String,
+    val readUpTo: Long,
+)

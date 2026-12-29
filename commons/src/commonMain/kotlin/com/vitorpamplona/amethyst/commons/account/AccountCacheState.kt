@@ -57,6 +57,7 @@ import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.amethyst.commons.util.withLock
@@ -82,7 +83,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -159,6 +159,8 @@ class AccountCacheState(
     val sideClientBuilder: (() -> INostrClient)?,
     /** False on a metered network: background Web of Trust downloads then wait. */
     val canDownloadLargeFiles: () -> Boolean,
+    /** True where nothing tells whether the network is metered: that download then asks. */
+    val asksBeforeLargeDownloads: () -> Boolean = { false },
     /**
      * Where each account's post-quantum (ML-DSA-44) seed lives: the platform's secure key storage
      * (`SecureAccountPqSeedStore.over(keyStorage)`). Every front end passes one, so the identity is on
@@ -508,6 +510,7 @@ class AccountCacheState(
             trustNetworkDir = accountDir / "wot",
             sideClientBuilder = sideClientBuilder,
             canDownloadLargeFiles = canDownloadLargeFiles,
+            asksBeforeLargeDownloads = asksBeforeLargeDownloads,
             mlsGroupStateStore = stores.mlsGroupStateStore,
             marmotMessageStore = stores.marmotMessageStore,
             marmotKeyPackageStore = stores.marmotKeyPackageStore,

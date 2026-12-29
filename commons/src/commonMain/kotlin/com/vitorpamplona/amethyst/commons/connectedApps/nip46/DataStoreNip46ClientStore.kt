@@ -24,6 +24,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.vitorpamplona.amethyst.commons.model.preferences.removeIfPresent
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import kotlinx.coroutines.flow.first
@@ -55,20 +56,20 @@ class DataStoreNip46ClientStore(
     ) {
         dataStore.edit { prefs ->
             prefs[coordKey(coordinate)] = coordinate
-            info.name?.let { prefs[nameKey(coordinate)] = it } ?: prefs.remove(nameKey(coordinate))
-            info.url?.let { prefs[urlKey(coordinate)] = it } ?: prefs.remove(urlKey(coordinate))
-            info.image?.let { prefs[imageKey(coordinate)] = it } ?: prefs.remove(imageKey(coordinate))
-            if (info.relays.isNotEmpty()) prefs[relaysKey(coordinate)] = info.relays.joinToString("\n") else prefs.remove(relaysKey(coordinate))
+            info.name?.let { prefs[nameKey(coordinate)] = it } ?: prefs.removeIfPresent(nameKey(coordinate))
+            info.url?.let { prefs[urlKey(coordinate)] = it } ?: prefs.removeIfPresent(urlKey(coordinate))
+            info.image?.let { prefs[imageKey(coordinate)] = it } ?: prefs.removeIfPresent(imageKey(coordinate))
+            if (info.relays.isNotEmpty()) prefs[relaysKey(coordinate)] = info.relays.joinToString("\n") else prefs.removeIfPresent(relaysKey(coordinate))
         }
     }
 
     override suspend fun remove(coordinate: String) {
         dataStore.edit { prefs ->
-            prefs.remove(coordKey(coordinate))
-            prefs.remove(nameKey(coordinate))
-            prefs.remove(urlKey(coordinate))
-            prefs.remove(imageKey(coordinate))
-            prefs.remove(relaysKey(coordinate))
+            prefs.removeIfPresent(coordKey(coordinate))
+            prefs.removeIfPresent(nameKey(coordinate))
+            prefs.removeIfPresent(urlKey(coordinate))
+            prefs.removeIfPresent(imageKey(coordinate))
+            prefs.removeIfPresent(relaysKey(coordinate))
         }
     }
 

@@ -33,6 +33,9 @@ interface KeyStorageController {
 
     val prompts: KeyStoragePrompts
 
+    /** The keys are in a browser, which has no keyring to speak of: the texts leave it out. */
+    val isBrowser: Boolean get() = false
+
     /**
      * Opens the OS keyring again after it was unreachable, and logs the default account in. An
      * account already open without its key loads again with it, on [returnTo] (null: its home).

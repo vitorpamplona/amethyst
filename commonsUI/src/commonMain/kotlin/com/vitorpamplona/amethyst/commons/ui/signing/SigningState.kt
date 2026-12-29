@@ -30,9 +30,9 @@ import com.vitorpamplona.amethyst.commons.resources.signing_operation_failed
 import com.vitorpamplona.amethyst.commons.resources.signing_rejected
 import com.vitorpamplona.amethyst.commons.resources.signing_timed_out
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi

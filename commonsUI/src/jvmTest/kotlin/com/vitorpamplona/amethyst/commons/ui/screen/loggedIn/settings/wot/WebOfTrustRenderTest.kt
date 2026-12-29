@@ -113,6 +113,7 @@ class WebOfTrustRenderTest {
             "downloading" to { state(status = TrustNetworkSyncStatus(running = TrustNetworkSyncStatus.Kind.DOWNLOAD, verified = 63_000, expected = 151_831)) },
             "no-scores-yet" to { state(status = TrustNetworkSyncStatus(problem = TrustNetworkProblem.NoScoresYet)) },
             "waiting-wifi" to { state(status = TrustNetworkSyncStatus(waitingForUnmetered = true)) },
+            "asks-first" to { state(status = TrustNetworkSyncStatus(waitingForUnmetered = true, waitingForAnswer = true)) },
             "active" to { state(network = network) },
             "updating" to { state(network = network, status = TrustNetworkSyncStatus(running = TrustNetworkSyncStatus.Kind.UPDATE, verified = 1_200)) },
         )

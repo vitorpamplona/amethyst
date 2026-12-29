@@ -22,6 +22,11 @@ package com.vitorpamplona.amethyst.commons.agents
 
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
 import com.vitorpamplona.quartz.nipFAAgentKeys.tags.AgentKeyTag
+import com.vitorpamplona.quartz.utils.Log
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 
 /** What `GET {url}/models` said about a key. */
 sealed interface AgentKeyProbeResult {
@@ -58,3 +63,18 @@ sealed interface AgentKeyProbeResult {
  * serves. Spends nothing.
  */
 expect suspend fun IRoleBasedHttpClientBuilder.probeAgentKey(key: AgentKeyTag): AgentKeyProbeResult
+
+/** 401/403, or a 400 whose message is about the key: xAI and Gemini answer a bad key with 400. */
+internal fun isKeyRejection(
+    code: Int,
+    body: String,
+): Boolean = code == 401 || code == 403 || (code == 400 && body.contains("api key", ignoreCase = true))
+
+/** The length of `data` in `{"data":[…]}`, the OpenAI models list; null for any other shape. */
+internal fun countModels(body: String): Int? =
+    try {
+        ((Json.parseToJsonElement(body) as? JsonObject)?.get("data") as? JsonArray)?.size
+    } catch (e: SerializationException) {
+        Log.w("AgentKeyProbe", "Unexpected models list", e)
+        null
+    }

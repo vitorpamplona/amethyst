@@ -57,7 +57,7 @@ class KtorNappletHttpTest {
                     handler(request)
                 },
             )
-        return KtorNappletHttp({ viaTor -> client.also { routes += viaTor } }) { host -> public.also { asked += host } } to routes
+        return KtorNappletHttp({ viaTor -> client.also { routes += viaTor } }, { host -> public.also { asked += host } }) to routes
     }
 
     // The mock engine answers on its own dispatcher: on the test's virtual clock every call's timeout
