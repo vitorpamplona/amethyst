@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.desktop.service.media
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import com.vitorpamplona.amethyst.commons.video.isHlsMedia
+import com.vitorpamplona.amethyst.desktop.platform.PlatformInfo
 import com.vitorpamplona.quartz.utils.Log
 import okhttp3.Call
 import okhttp3.HttpUrl
@@ -121,11 +122,20 @@ object MediaRelay {
         }
 
     /**
-     * What the engine should open for [url]: through this relay when it goes over Tor, or when it
-     * is a plain http(s) video whose bytes may land in [VideoDiskCache]; else [url] itself. HLS that
-     * needn't go over Tor stays direct: it is never cached, so the playlist rewriting would only add
-     * risk to live streams. Null when [url] should go over Tor but cannot (not http(s)): handing it
-     * to the engine would fetch it around Tor.
+     * Whether HLS that needn't go over Tor comes through here too, for [rewritePlaylist] to make it
+     * plain HLS. On macOS: AVFoundation refuses a low-latency playlist that breaks the spec where
+     * other players shrug (zap.stream's parts run 0.52 s against a PART-TARGET of 0.5, and it drops
+     * every variant, so the stream never starts). Elsewhere HLS stays direct: it is never cached, so
+     * the rewriting would only add risk.
+     */
+    @Volatile
+    internal var relaysPlaylists: Boolean = PlatformInfo.isMacOS
+
+    /**
+     * What the engine should open for [url]: through this relay when it goes over Tor, when it is a
+     * plain http(s) video whose bytes may land in [VideoDiskCache], or when it is HLS and
+     * [relaysPlaylists]; else [url] itself. Null when [url] should go over Tor but cannot (not
+     * http(s)): handing it to the engine would fetch it around Tor.
      */
     fun streamingUrl(
         url: String,
@@ -134,6 +144,7 @@ object MediaRelay {
         when {
             MediaHttp.viaTor(url) -> relayUrlFor(url, session = session)
             VideoDiskCache.cacheable(url) -> relayUrlFor(url, session = session) ?: url
+            relaysPlaylists && isHlsMedia(url, null) -> relayUrlFor(url, session = session) ?: url
             else -> url
         }
 
@@ -301,7 +312,7 @@ object MediaRelay {
                     }
 
                     playlist -> {
-                        sendPlaylist(exchange, response, host)
+                        sendPlaylist(exchange, response, host, session)
                     }
 
                     else -> {
@@ -323,19 +334,22 @@ object MediaRelay {
     /**
      * Every URI in a playlist becomes an absolute relay address, resolved against where the
      * playlist really came from (after redirects), so no segment or variant escapes to the
-     * engine's own HTTP stack. A playlist that is too big, or names anything but http(s), is refused.
+     * engine's own HTTP stack. They keep the playlist's [session], so the engine's segments count as
+     * its own (they don't give way to the video they belong to) and [revoke] cuts them off too. A
+     * playlist that is too big, or names anything but http(s), is refused.
      */
     private fun sendPlaylist(
         exchange: HttpExchange,
         response: Response,
         host: String,
+        session: String?,
     ) {
         val source = response.body.source()
         if (source.request(MAX_PLAYLIST_BYTES + 1)) {
             exchange.sendResponseHeaders(502, -1)
             return
         }
-        val rewritten = rewritePlaylist(source.buffer.readUtf8(), response.request.url, host)
+        val rewritten = rewritePlaylist(source.buffer.readUtf8(), response.request.url, host, session)
         if (rewritten == null) {
             exchange.sendResponseHeaders(502, -1)
             return
@@ -573,18 +587,26 @@ object MediaRelay {
 
     private val uriAttribute = Regex("""URI="([^"]+)"""")
 
+    // Low-latency HLS's tags (RFC 8216bis 4.4.3.7, 4.4.3.8, 4.4.4.9, 4.4.5.3, 4.4.5.4). Without them
+    // the playlist is plain HLS over the same full segments. Kept, they break it: low latency needs
+    // HTTP/2 from the server (AVFoundation says so and stops), and this relay speaks HTTP/1.1.
+    private val lowLatencyTags =
+        listOf("#EXT-X-PART:", "#EXT-X-PART-INF:", "#EXT-X-PRELOAD-HINT:", "#EXT-X-RENDITION-REPORT:", "#EXT-X-SERVER-CONTROL:")
+
     /**
-     * [playlist] with every segment, variant, key and map URI pointing at this relay, or null when
-     * one of them is not http(s), which the relay cannot carry and the engine must not fetch itself.
+     * [playlist] with every segment, variant, key and map URI pointing at this relay, and without
+     * its low-latency tags (see [lowLatencyTags]), or null when one of the URIs is not http(s), which
+     * the relay cannot carry and the engine must not fetch itself.
      */
     internal fun rewritePlaylist(
         playlist: String,
         base: HttpUrl,
         host: String,
+        session: String? = null,
     ): String? {
         var refused = false
         val rewritten =
-            playlist.lines().joinToString("\n") { line ->
+            playlist.lines().filterNot { line -> lowLatencyTags.any { line.startsWith(it) } }.joinToString("\n") { line ->
                 when {
                     line.isBlank() -> {
                         line
@@ -592,14 +614,14 @@ object MediaRelay {
 
                     line.startsWith("#") -> {
                         uriAttribute.replace(line) { match ->
-                            val relayed = toRelay(match.groupValues[1], base, host)
+                            val relayed = toRelay(match.groupValues[1], base, host, session)
                             if (relayed == null) refused = true
                             "URI=\"${relayed.orEmpty()}\""
                         }
                     }
 
                     else -> {
-                        toRelay(line.trim(), base, host) ?: "".also { refused = true }
+                        toRelay(line.trim(), base, host, session) ?: "".also { refused = true }
                     }
                 }
             }
@@ -611,5 +633,6 @@ object MediaRelay {
         uri: String,
         base: HttpUrl,
         host: String,
-    ): String? = base.resolve(uri)?.let { relayUrlFor(it.toString(), host) }
+        session: String?,
+    ): String? = base.resolve(uri)?.let { relayUrlFor(it.toString(), host, session) }
 }

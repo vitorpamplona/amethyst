@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.desktop.service.media
 
 import com.sun.net.httpserver.HttpServer
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
+import com.vitorpamplona.amethyst.desktop.platform.PlatformInfo
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -100,6 +101,7 @@ class MediaRelayTest {
     @AfterTest
     fun stopUpstream() {
         upstream.stop(0)
+        MediaRelay.relaysPlaylists = PlatformInfo.isMacOS
         MediaHttp.install({ client }, EncryptionKeyCache(), viaTor = { false })
     }
 
@@ -148,10 +150,71 @@ class MediaRelayTest {
 
     @Test
     fun aPlaylistNotOverTorIsLeftToTheEngine() {
-        // HLS is never cached, so only Tor is a reason to rewrite a live stream's playlists.
+        // HLS is never cached, so off macOS only Tor is a reason to rewrite a live stream's playlists.
         MediaHttp.install({ client }, EncryptionKeyCache(), viaTor = { false })
+        MediaRelay.relaysPlaylists = false
         val playlist = "$base/live/index.m3u8"
         assertEquals(playlist, MediaRelay.streamingUrl(playlist))
+    }
+
+    @Test
+    fun onMacOsAPlaylistNotOverTorStillGoesThroughTheRelay() {
+        // AVFoundation refuses low-latency playlists that break the spec; the relay makes them plain HLS.
+        MediaHttp.install({ client }, EncryptionKeyCache(), viaTor = { false })
+        MediaRelay.relaysPlaylists = true
+        val playlist = "$base/live/index.m3u8"
+        val relayed = MediaRelay.streamingUrl(playlist)!!
+        assertTrue(relayed.startsWith("http://127.0.0.1:") && !relayed.contains("127.0.0.1:${upstream.address.port}/"), relayed)
+        assertEquals(playlist, MediaRelay.originalFor(relayed.toHttpUrl().encodedPath.split('/', limit = 3)[2]))
+    }
+
+    @Test
+    fun aPlaylistsUrisKeepItsEnginesSession() {
+        // So a watched stream's segments don't give way to their own video, and revoke cuts them off.
+        val session = MediaRelay.newSession()
+        val (code, _, body) = get(MediaRelay.relayUrlFor("$base/live/index.m3u8", session = session)!!)
+        assertEquals(200, code)
+        val lines = body.decodeToString().lines()
+        val uris = lines.filter { it.isNotBlank() && !it.startsWith("#") } + lines.mapNotNull { Regex("URI=\"([^\"]+)\"").find(it)?.groupValues?.get(1) }
+        assertEquals(3, uris.size, body.decodeToString())
+        assertTrue(uris.all { MediaRelay.sessionFor(it.toHttpUrl().encodedPath.split('/', limit = 3)[2]) == session }, uris.toString())
+
+        MediaRelay.revoke(session)
+        assertEquals(410, get(uris.first { it.contains("seg1.ts") }).first)
+    }
+
+    @Test
+    fun aLowLatencyPlaylistComesBackAsPlainHls() {
+        // zap.stream's parts run past their PART-TARGET (0.52 s against 0.5), so AVFoundation drops
+        // every variant; and low-latency HLS needs HTTP/2 from the server, which the relay is not.
+        val playlist =
+            """
+            #EXTM3U
+            #EXT-X-VERSION:6
+            #EXT-X-PART-INF:PART-TARGET=0.5
+            #EXT-X-TARGETDURATION:2
+            #EXT-X-MEDIA-SEQUENCE:7040
+            #EXT-X-MAP:URI="init.mp4"
+            #EXT-X-SERVER-CONTROL:PART-HOLD-BACK=1.750,CAN-BLOCK-RELOAD=YES
+            #EXT-X-PROGRAM-DATE-TIME:2026-12-29T20:26:46.036Z
+            #EXT-X-PART:URI="7040.m4s",DURATION=0.52,INDEPENDENT=YES,BYTERANGE="211912@0"
+            #EXT-X-PART:URI="7040.m4s",DURATION=0.52,BYTERANGE="189686@211912"
+            #EXTINF:2,
+            7040.m4s
+            #EXT-X-PART:URI="7041.m4s",DURATION=0.52,INDEPENDENT=YES,BYTERANGE="234031@0"
+            #EXT-X-PRELOAD-HINT:TYPE=PART,URI="7041.m4s",BYTERANGE-START=234031
+            #EXT-X-RENDITION-REPORT:URI="../audio/live.m3u8",LAST-MSN=7175,LAST-PART=0
+            """.trimIndent()
+        val rewritten = MediaRelay.rewritePlaylist(playlist, "$base/hls/video/live.m3u8".toHttpUrl(), "127.0.0.1:1")!!
+        val lines = rewritten.lines()
+        assertTrue(lines.none { it.startsWith("#EXT-X-PART") || it.startsWith("#EXT-X-PRELOAD-HINT") || it.startsWith("#EXT-X-RENDITION-REPORT") || it.startsWith("#EXT-X-SERVER-CONTROL") }, rewritten)
+        // The full segments, their map and their timing all stay.
+        assertEquals(listOf("#EXTM3U", "#EXT-X-VERSION:6", "#EXT-X-TARGETDURATION:2", "#EXT-X-MEDIA-SEQUENCE:7040"), lines.take(4))
+        assertTrue(lines.any { it.startsWith("#EXT-X-MAP:URI=\"http://127.0.0.1:1/") }, rewritten)
+        assertTrue(lines.any { it.startsWith("#EXT-X-PROGRAM-DATE-TIME:") }, rewritten)
+        val segments = lines.filter { it.isNotBlank() && !it.startsWith("#") }
+        assertEquals(1, segments.size, rewritten)
+        assertEquals("$base/hls/video/7040.m4s", MediaRelay.originalFor(segments[0].toHttpUrl().encodedPath.split('/', limit = 3)[2]))
     }
 
     @Test

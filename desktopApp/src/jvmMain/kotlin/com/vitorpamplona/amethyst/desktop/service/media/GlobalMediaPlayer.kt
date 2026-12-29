@@ -1604,8 +1604,9 @@ object GlobalMediaPlayer {
         // A newer request took the engine over while this one was downloading.
         if (state.value.url != url) return null
         if (decrypted != null) return MediaSource(decrypted.absolutePath, decrypted)
-        // Anything else streams from the engine's own HTTP stack, unless it goes over Tor: then
-        // through the relay, so the app's Tor-routed client fetches it, as on Android.
+        // Anything else streams from the engine's own HTTP stack, unless MediaRelay takes it: over
+        // Tor, so the app's Tor-routed client fetches it as on Android, a video it may keep on disk,
+        // or HLS on macOS, whose playlists it makes plain HLS for AVFoundation.
         val streaming = MediaRelay.streamingUrl(url, session)
         if (streaming == null) {
             // It should go over Tor, which the relay can only do for http(s).
