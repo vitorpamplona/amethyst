@@ -47,6 +47,13 @@ browser's console.
 - **Secrets** are encrypted with a data key that a non-exportable Web Crypto key wraps
   (`WebSecretKey`). That protects a copied database, not from script running in the page, so the page
   must never load third-party script: `index.html`'s Content-Security-Policy refuses it.
+- **Links** are written by strangers. `guardOpenedLinks` (`Browser.kt`) stands in front of every
+  `window.open`, Compose's own included: it opens only the schemes of `BrowserLinkSchemes` (`commons`)
+  and gives the new tab no `opener`, or its page could swap this tab for a copy that asks for the key.
+  A link of a new scheme does nothing until it is added there.
+- **npm packages** run in the page beside the keys, so `kotlin-js-store/wasm/yarn.lock` pins them, the
+  indirect ones too, and the build stops when it no longer matches. After changing an `npm(…)` line,
+  run `./gradlew $WEB kotlinWasmUpgradeYarnLock`, read the diff and commit it.
 - **Private keys** are kept as on a desktop without a keyring: each a NIP-49 `ncryptsec` under a
   password the user chooses and types once per visit (`PasswordKeys` in `commons`, `WebKeyStorage`
   here). "Don't save", or the login's switch off, keeps none, and the app asks for the key itself.

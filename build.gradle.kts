@@ -1,5 +1,6 @@
 import com.android.build.gradle.tasks.GenerateResValues
 import com.diffplug.gradle.spotless.SpotlessExtensionPredeclare
+import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnLockMismatchReport
 import org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenEnvSpec
 import org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenPlugin
 import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsEnvSpec
@@ -93,7 +94,17 @@ allprojects {
     // The browser build's tools come from the sites settings.gradle.kts names, not from repositories
     // Kotlin's plugin adds to the project.
     plugins.withType<WasmNodeJsPlugin> { the<WasmNodeJsEnvSpec>().downloadBaseUrl.set(provider { null }) }
-    plugins.withType<WasmYarnPlugin> { the<WasmYarnRootEnvSpec>().downloadBaseUrl.set(provider { null }) }
+    plugins.withType<WasmYarnPlugin> {
+        the<WasmYarnRootEnvSpec>().apply {
+            downloadBaseUrl.set(provider { null })
+            // The npm packages in the page that holds the user's keys are those of the committed
+            // kotlin-js-store/wasm/yarn.lock, and a build that would take others stops.
+            yarnLockMismatchReport.set(YarnLockMismatchReport.FAIL)
+            reportNewYarnLock.set(true)
+            yarnLockAutoReplace.set(false)
+            ignoreScripts.set(true)
+        }
+    }
     plugins.withType<BinaryenPlugin> { the<BinaryenEnvSpec>().downloadBaseUrl.set(provider { null }) }
 
     configurations.configureEach {
