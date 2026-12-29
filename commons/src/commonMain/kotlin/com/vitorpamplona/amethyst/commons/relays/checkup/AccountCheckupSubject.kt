@@ -79,6 +79,8 @@ class AccountCheckupSubject(
 
     override suspend fun saveLists(lists: Map<RelayRole, List<NormalizedRelayUrl>>): Set<RelayRole> {
         val saved = LinkedHashSet<RelayRole>()
+        // What the lists were made from, before the first save waits for the signer.
+        val shown = lists.keys.associateWith { relaysIn(it).toSet() }
         val outbox = lists[RelayRole.OUTBOX]
         val inbox = lists[RelayRole.INBOX]
         if (outbox != null || inbox != null) {
@@ -104,7 +106,7 @@ class AccountCheckupSubject(
             }
         }
         lists.forEach { (role, relays) ->
-            if (role != RelayRole.OUTBOX && role != RelayRole.INBOX && account.saveRelays(role, relays)) saved += role
+            if (role != RelayRole.OUTBOX && role != RelayRole.INBOX && account.saveRelays(role, relays, shown.getValue(role))) saved += role
         }
         return saved
     }
