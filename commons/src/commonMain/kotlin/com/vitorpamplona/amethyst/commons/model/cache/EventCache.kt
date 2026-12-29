@@ -1816,6 +1816,13 @@ open class EventCache :
                 event.linkedEventIds().mapNotNull { checkGetOrCreateNote(it) }
             }
 
+            is CatallaxTaskConclusionEvent -> {
+                // Files the arbiter's ruling under the task's addressable note, so the task's
+                // replies hold its conclusion next to the bids (NIP-22 comments) and its card can
+                // read the outcome instead of a status the patron may never update.
+                listOfNotNull(event.task()?.let { getOrCreateAddressableNote(Address(it.kind, it.pubKeyHex, it.dTag)) })
+            }
+
             is KanbanCardEvent -> {
                 // Files the card under its board's addressable note, so the board's replies hold
                 // its cards: the board card counts them per column, and the board's thread lists
