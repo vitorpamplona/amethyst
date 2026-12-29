@@ -112,9 +112,10 @@ class ChatNewMessageViewModelSubjectTest {
             val reopened = ChatNewMessageViewModel()
             reopened.init(accountViewModel)
             reopened.editFromDraft(draft)
+            // It loads in the background, the message after the subject.
             withTimeout(10_000) {
-                while (reopened.subject.text.toString() != "Saturday") delay(10)
+                while (reopened.message.text.toString() != "see you there") delay(10)
             }
-            assertEquals("see you there", reopened.message.text.toString())
+            assertEquals("Saturday", reopened.subject.text.toString())
         }
 }
