@@ -78,6 +78,7 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.LogLevel
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -135,8 +136,12 @@ private fun show(modules: WebAppModules) {
     val playback = WebPlaybackPlatform(modules.keyCache, modules::downloadVideoBytes) { modules.blossomResolver.findServers(it, "video/*")?.serverUrl }
     modules.sessionManager.loginWithDefaultAccountIfLoggedOff()
     keepSelectionInsideTextFields()
+    // One notice at a time: snackbars queue, and each further click would add its four seconds.
+    var notice: Job? = null
     guardOpenedLinks(BrowserLinkSchemes::isOpenable) {
-        GlobalScope.launch { platform.snackbarHostState.showSnackbar(loadStringRes(Res.string.nest_no_app_to_open_link)) }
+        if (notice?.isActive != true) {
+            notice = GlobalScope.launch { platform.snackbarHostState.showSnackbar(loadStringRes(Res.string.nest_no_app_to_open_link)) }
+        }
     }
     listenForPageFiles()
     ComposeViewport(configure = { fontFallbackUrl = FALLBACK_FONTS }) {

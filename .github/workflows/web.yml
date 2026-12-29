@@ -60,8 +60,10 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       # The Kotlin compiler runs inside Gradle's JVM (in-process), so one heap serves both.
+      # With the check of the npm lock, which compiling alone doesn't run: a pull request that changes an
+      # npm(...) line without it would otherwise only fail on main.
       - name: Compile the web app
-        run: ./gradlew $WEB -Dorg.gradle.jvmargs="-Xmx11g -XX:MaxMetaspaceSize=2g -Dfile.encoding=UTF-8" :webApp:compileKotlinWasmJs
+        run: ./gradlew $WEB -Dorg.gradle.jvmargs="-Xmx11g -XX:MaxMetaspaceSize=2g -Dfile.encoding=UTF-8" kotlinWasmStoreYarnLock :webApp:compileKotlinWasmJs
 
       # Linking needs about 11 GB and the optimiser after it as much again, so never at the same time.
       - name: Link the web app

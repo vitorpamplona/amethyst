@@ -124,6 +124,9 @@ async function npubLogin() {
     await open(hostile)
     await visitor.press(SCRIPT_LINK)
     await visitor.sees('No app installed to open this link')
+    // Clicked again and again it is still one notice, gone after its four seconds.
+    for (let click = 0; click < 3; click++) await visitor.press(SCRIPT_LINK)
+    await visitor.page.getByText('No app installed to open this link').waitFor({ state: 'detached', timeout: 7_000 })
     if (visitor.context.pages().length !== 1) throw new Error('A javascript: link opened a tab')
     await visitor.page.evaluate(() => { location.hash = '#/home' })
 
