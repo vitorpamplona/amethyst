@@ -13261,4 +13261,13 @@
         <item quantity="one">%1$d ta taklif</item>
         <item quantity="other">%1$d ta taklif</item>
     </plurals>
+    <string name="route_bounties">Mukofotlar</string>
+    <string name="bounties_tab_open">Ochiq</string>
+    <string name="bounties_tab_mine">Meniki</string>
+    <string name="bounties_tab_arbiters">Hakamlar</string>
+    <string name="bounties_new_bounty">Yangi mukofot</string>
+    <string name="bounties_new_arbiter_service">Yangi hakamlik xizmati</string>
+    <string name="bounties_empty_open">Hozircha ochiq mukofotlar yo‘q. Kengroq kuzatuv ro‘yxatini sinab ko‘ring yoki birinchisini joylang.</string>
+    <string name="bounties_empty_mine">Sizda hali buyurtmachi, hakam yoki ijrochi sifatida mukofotlar yo‘q.</string>
+    <string name="bounties_empty_arbiters">Hozircha hakamlik xizmatlari yo‘q.</string>
 </resources>

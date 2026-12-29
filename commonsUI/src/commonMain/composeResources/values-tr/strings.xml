@@ -13261,4 +13261,13 @@
         <item quantity="one">%1$d teklif</item>
         <item quantity="other">%1$d teklif</item>
     </plurals>
+    <string name="route_bounties">Ödüller</string>
+    <string name="bounties_tab_open">Açık</string>
+    <string name="bounties_tab_mine">Benimkiler</string>
+    <string name="bounties_tab_arbiters">Hakemler</string>
+    <string name="bounties_new_bounty">Yeni ödül</string>
+    <string name="bounties_new_arbiter_service">Yeni hakem hizmeti</string>
+    <string name="bounties_empty_open">Henüz açık ödül yok. Daha geniş bir takip listesi deneyin ya da ilkini yayınlayın.</string>
+    <string name="bounties_empty_mine">İşveren, hakem veya yürütücü olarak henüz hiç ödülünüz yok.</string>
+    <string name="bounties_empty_arbiters">Henüz hakem hizmeti yok.</string>
 </resources>

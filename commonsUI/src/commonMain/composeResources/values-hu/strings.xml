@@ -13261,4 +13261,13 @@
         <item quantity="one">%1$d ajánlat</item>
         <item quantity="other">%1$d ajánlat</item>
     </plurals>
+    <string name="route_bounties">Jutalmak</string>
+    <string name="bounties_tab_open">Nyitott</string>
+    <string name="bounties_tab_mine">Saját</string>
+    <string name="bounties_tab_arbiters">Döntőbírók</string>
+    <string name="bounties_new_bounty">Új jutalom</string>
+    <string name="bounties_new_arbiter_service">Új döntőbírói szolgáltatás</string>
+    <string name="bounties_empty_open">Még nincs nyitott jutalom. Próbáljon bővebb követési listát, vagy tegye közzé az elsőt.</string>
+    <string name="bounties_empty_mine">Még nincs jutalma sem megrendelőként, sem döntőbíróként, sem végrehajtóként.</string>
+    <string name="bounties_empty_arbiters">Még nincs döntőbírói szolgáltatás.</string>
 </resources>

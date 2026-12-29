@@ -14329,4 +14329,13 @@
         <item quantity="many">%1$d ofert</item>
         <item quantity="other">%1$d oferty</item>
     </plurals>
+    <string name="route_bounties">Nagrody</string>
+    <string name="bounties_tab_open">Otwarte</string>
+    <string name="bounties_tab_mine">Moje</string>
+    <string name="bounties_tab_arbiters">Arbitrzy</string>
+    <string name="bounties_new_bounty">Nowa nagroda</string>
+    <string name="bounties_new_arbiter_service">Nowa usługa arbitra</string>
+    <string name="bounties_empty_open">Brak otwartych nagród. Spróbuj szerszej listy obserwowanych albo opublikuj pierwszą.</string>
+    <string name="bounties_empty_mine">Nie masz jeszcze nagród jako zleceniodawca, arbiter ani wykonawca.</string>
+    <string name="bounties_empty_arbiters">Brak usług arbitrów.</string>
 </resources>

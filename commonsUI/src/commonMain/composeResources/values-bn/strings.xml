@@ -13261,4 +13261,13 @@
         <item quantity="one">%1$dটি বিড</item>
         <item quantity="other">%1$dটি বিড</item>
     </plurals>
+    <string name="route_bounties">বাউন্টি</string>
+    <string name="bounties_tab_open">খোলা</string>
+    <string name="bounties_tab_mine">আমার</string>
+    <string name="bounties_tab_arbiters">সালিশকারী</string>
+    <string name="bounties_new_bounty">নতুন বাউন্টি</string>
+    <string name="bounties_new_arbiter_service">নতুন সালিশকারী পরিষেবা</string>
+    <string name="bounties_empty_open">এখনও কোনো খোলা বাউন্টি নেই। আরও বড় ফলো তালিকা চেষ্টা করুন, অথবা প্রথমটি পোস্ট করুন।</string>
+    <string name="bounties_empty_mine">পৃষ্ঠপোষক, সালিশকারী বা কর্মী হিসেবে আপনার এখনও কোনো বাউন্টি নেই।</string>
+    <string name="bounties_empty_arbiters">এখনও কোনো সালিশকারী পরিষেবা নেই।</string>
 </resources>

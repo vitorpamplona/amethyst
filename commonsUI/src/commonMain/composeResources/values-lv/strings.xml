@@ -13792,4 +13792,13 @@
         <item quantity="one">%1$d piedāvājums</item>
         <item quantity="other">%1$d piedāvājumi</item>
     </plurals>
+    <string name="route_bounties">Atlīdzības</string>
+    <string name="bounties_tab_open">Atvērtās</string>
+    <string name="bounties_tab_mine">Manas</string>
+    <string name="bounties_tab_arbiters">Šķīrēji</string>
+    <string name="bounties_new_bounty">Jauna atlīdzība</string>
+    <string name="bounties_new_arbiter_service">Jauns šķīrēja pakalpojums</string>
+    <string name="bounties_empty_open">Atvērtu atlīdzību vēl nav. Izmēģiniet plašāku sekošanas sarakstu vai publicējiet pirmo.</string>
+    <string name="bounties_empty_mine">Jums vēl nav atlīdzību ne kā pasūtītājam, ne kā šķīrējam vai izpildītājam.</string>
+    <string name="bounties_empty_arbiters">Šķīrēju pakalpojumu vēl nav.</string>
 </resources>

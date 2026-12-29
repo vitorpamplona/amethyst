@@ -12727,4 +12727,13 @@
     <plurals name="catallax_bids_count">
         <item quantity="other">입찰 %1$d건</item>
     </plurals>
+    <string name="route_bounties">현상금</string>
+    <string name="bounties_tab_open">진행 중</string>
+    <string name="bounties_tab_mine">내 현상금</string>
+    <string name="bounties_tab_arbiters">중재자</string>
+    <string name="bounties_new_bounty">새 현상금</string>
+    <string name="bounties_new_arbiter_service">새 중재 서비스</string>
+    <string name="bounties_empty_open">아직 진행 중인 현상금이 없습니다. 더 넓은 팔로우 목록을 사용하거나 첫 현상금을 게시해 보세요.</string>
+    <string name="bounties_empty_mine">의뢰인, 중재자, 작업자로 참여한 현상금이 아직 없습니다.</string>
+    <string name="bounties_empty_arbiters">아직 중재 서비스가 없습니다.</string>
 </resources>

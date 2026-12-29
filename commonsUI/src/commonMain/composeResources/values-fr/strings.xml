@@ -13273,4 +13273,13 @@
         <item quantity="one">%1$d offre</item>
         <item quantity="other">%1$d offres</item>
     </plurals>
+    <string name="route_bounties">Primes</string>
+    <string name="bounties_tab_open">Ouvertes</string>
+    <string name="bounties_tab_mine">Les miennes</string>
+    <string name="bounties_tab_arbiters">Arbitres</string>
+    <string name="bounties_new_bounty">Nouvelle prime</string>
+    <string name="bounties_new_arbiter_service">Nouveau service d'arbitrage</string>
+    <string name="bounties_empty_open">Aucune prime ouverte pour l'instant. Essayez une liste d'abonnements plus large, ou publiez la première.</string>
+    <string name="bounties_empty_mine">Vous n'avez encore aucune prime, ni comme commanditaire, ni comme arbitre, ni comme réalisateur.</string>
+    <string name="bounties_empty_arbiters">Aucun service d'arbitrage pour l'instant.</string>
 </resources>

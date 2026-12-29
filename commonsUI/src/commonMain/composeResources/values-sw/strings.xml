@@ -13261,4 +13261,13 @@
         <item quantity="one">zabuni %1$d</item>
         <item quantity="other">zabuni %1$d</item>
     </plurals>
+    <string name="route_bounties">Zawadi</string>
+    <string name="bounties_tab_open">Wazi</string>
+    <string name="bounties_tab_mine">Zangu</string>
+    <string name="bounties_tab_arbiters">Wasuluhishi</string>
+    <string name="bounties_new_bounty">Zawadi mpya</string>
+    <string name="bounties_new_arbiter_service">Huduma mpya ya msuluhishi</string>
+    <string name="bounties_empty_open">Bado hakuna zawadi zilizo wazi. Jaribu orodha pana zaidi ya unaowafuata, au chapisha ya kwanza.</string>
+    <string name="bounties_empty_mine">Bado huna zawadi zozote, kama mfadhili, msuluhishi au mtekelezaji.</string>
+    <string name="bounties_empty_arbiters">Bado hakuna huduma za msuluhishi.</string>
 </resources>

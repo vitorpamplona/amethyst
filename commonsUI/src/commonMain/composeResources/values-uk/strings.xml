@@ -14329,4 +14329,13 @@
         <item quantity="many">%1$d заявок</item>
         <item quantity="other">%1$d заявки</item>
     </plurals>
+    <string name="route_bounties">Винагороди</string>
+    <string name="bounties_tab_open">Відкриті</string>
+    <string name="bounties_tab_mine">Мої</string>
+    <string name="bounties_tab_arbiters">Арбітри</string>
+    <string name="bounties_new_bounty">Нова винагорода</string>
+    <string name="bounties_new_arbiter_service">Нова послуга арбітра</string>
+    <string name="bounties_empty_open">Відкритих винагород поки немає. Спробуйте ширший список підписок або опублікуйте першу.</string>
+    <string name="bounties_empty_mine">У вас поки немає винагород ні як у замовника, ні як в арбітра чи виконавця.</string>
+    <string name="bounties_empty_arbiters">Послуг арбітрів поки немає.</string>
 </resources>

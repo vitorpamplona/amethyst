@@ -13261,4 +13261,13 @@
         <item quantity="one">%1$d پیشنهاد</item>
         <item quantity="other">%1$d پیشنهاد</item>
     </plurals>
+    <string name="route_bounties">جایزه\u200Cها</string>
+    <string name="bounties_tab_open">باز</string>
+    <string name="bounties_tab_mine">مال من</string>
+    <string name="bounties_tab_arbiters">داوران</string>
+    <string name="bounties_new_bounty">جایزه جدید</string>
+    <string name="bounties_new_arbiter_service">خدمت داوری جدید</string>
+    <string name="bounties_empty_open">هنوز جایزهٔ بازی نیست. فهرست دنبال\u200Cشوندگان گسترده\u200Cتری را امتحان کنید، یا نخستین جایزه را منتشر کنید.</string>
+    <string name="bounties_empty_mine">هنوز هیچ جایزه\u200Cای ندارید، نه به\u200Cعنوان حامی، نه داور و نه انجام\u200Cدهنده.</string>
+    <string name="bounties_empty_arbiters">هنوز خدمت داوری وجود ندارد.</string>
 </resources>

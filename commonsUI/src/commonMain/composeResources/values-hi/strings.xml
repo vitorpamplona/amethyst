@@ -13261,4 +13261,13 @@
         <item quantity="one">%1$d बोली</item>
         <item quantity="other">%1$d बोलियाँ</item>
     </plurals>
+    <string name="route_bounties">पुरस्कार</string>
+    <string name="bounties_tab_open">खुले</string>
+    <string name="bounties_tab_mine">मेरे</string>
+    <string name="bounties_tab_arbiters">मध्यस्थ</string>
+    <string name="bounties_new_bounty">नया पुरस्कार</string>
+    <string name="bounties_new_arbiter_service">नई मध्यस्थ सेवा</string>
+    <string name="bounties_empty_open">अभी तक कोई खुला पुरस्कार नहीं है। एक बड़ी फ़ॉलो सूची आज़माएँ, या पहला पुरस्कार पोस्ट करें।</string>
+    <string name="bounties_empty_mine">संरक्षक, मध्यस्थ या कार्यकर्ता के रूप में अभी आपके पास कोई पुरस्कार नहीं है।</string>
+    <string name="bounties_empty_arbiters">अभी तक कोई मध्यस्थ सेवा नहीं है।</string>
 </resources>

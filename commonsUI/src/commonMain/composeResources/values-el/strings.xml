@@ -13261,4 +13261,13 @@
         <item quantity="one">%1$d προσφορά</item>
         <item quantity="other">%1$d προσφορές</item>
     </plurals>
+    <string name="route_bounties">Αμοιβές</string>
+    <string name="bounties_tab_open">Ανοιχτές</string>
+    <string name="bounties_tab_mine">Δικές μου</string>
+    <string name="bounties_tab_arbiters">Διαιτητές</string>
+    <string name="bounties_new_bounty">Νέα αμοιβή</string>
+    <string name="bounties_new_arbiter_service">Νέα υπηρεσία διαιτητή</string>
+    <string name="bounties_empty_open">Δεν υπάρχουν ακόμη ανοιχτές αμοιβές. Δοκιμάστε μια ευρύτερη λίστα ακολούθησης ή δημοσιεύστε την πρώτη.</string>
+    <string name="bounties_empty_mine">Δεν έχετε ακόμη αμοιβές, ούτε ως χορηγός ούτε ως διαιτητής ή εκτελεστής.</string>
+    <string name="bounties_empty_arbiters">Δεν υπάρχουν ακόμη υπηρεσίες διαιτητή.</string>
 </resources>

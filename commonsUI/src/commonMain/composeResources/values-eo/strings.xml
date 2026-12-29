@@ -13261,4 +13261,13 @@
         <item quantity="one">%1$d oferto</item>
         <item quantity="other">%1$d ofertoj</item>
     </plurals>
+    <string name="route_bounties">Premioj</string>
+    <string name="bounties_tab_open">Malfermitaj</string>
+    <string name="bounties_tab_mine">Miaj</string>
+    <string name="bounties_tab_arbiters">Arbitraciantoj</string>
+    <string name="bounties_new_bounty">Nova premio</string>
+    <string name="bounties_new_arbiter_service">Nova arbitracia servo</string>
+    <string name="bounties_empty_open">Ankoraŭ neniuj malfermitaj premioj. Provu pli vastan sekvoliston, aŭ afiŝu la unuan.</string>
+    <string name="bounties_empty_mine">Vi ankoraŭ havas neniujn premiojn, nek kiel mecenato, nek kiel arbitracianto aŭ laboranto.</string>
+    <string name="bounties_empty_arbiters">Ankoraŭ neniuj arbitraciaj servoj.</string>
 </resources>

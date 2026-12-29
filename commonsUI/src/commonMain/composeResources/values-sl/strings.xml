@@ -14329,4 +14329,13 @@
         <item quantity="few">%1$d ponudbe</item>
         <item quantity="other">%1$d ponudb</item>
     </plurals>
+    <string name="route_bounties">Nagrade</string>
+    <string name="bounties_tab_open">Odprte</string>
+    <string name="bounties_tab_mine">Moje</string>
+    <string name="bounties_tab_arbiters">Razsodniki</string>
+    <string name="bounties_new_bounty">Nova nagrada</string>
+    <string name="bounties_new_arbiter_service">Nova storitev razsodnika</string>
+    <string name="bounties_empty_open">Odprtih nagrad še ni. Poskusi širši seznam sledenih ali objavi prvo.</string>
+    <string name="bounties_empty_mine">Še nimaš nagrad, ne kot naročnik ne kot razsodnik ali izvajalec.</string>
+    <string name="bounties_empty_arbiters">Storitev razsodnikov še ni.</string>
 </resources>

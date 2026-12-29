@@ -12727,4 +12727,13 @@
     <plurals name="catallax_bids_count">
         <item quantity="other">%1$d tawaran</item>
     </plurals>
+    <string name="route_bounties">Imbalan</string>
+    <string name="bounties_tab_open">Terbuka</string>
+    <string name="bounties_tab_mine">Milik saya</string>
+    <string name="bounties_tab_arbiters">Arbiter</string>
+    <string name="bounties_new_bounty">Imbalan baru</string>
+    <string name="bounties_new_arbiter_service">Layanan arbiter baru</string>
+    <string name="bounties_empty_open">Belum ada imbalan terbuka. Coba daftar ikuti yang lebih luas, atau posting yang pertama.</string>
+    <string name="bounties_empty_mine">Anda belum memiliki imbalan, baik sebagai pemberi tugas, arbiter, maupun pelaksana.</string>
+    <string name="bounties_empty_arbiters">Belum ada layanan arbiter.</string>
 </resources>

@@ -14329,4 +14329,13 @@
         <item quantity="many">%1$d nabídky</item>
         <item quantity="other">%1$d nabídek</item>
     </plurals>
+    <string name="route_bounties">Odměny</string>
+    <string name="bounties_tab_open">Otevřené</string>
+    <string name="bounties_tab_mine">Moje</string>
+    <string name="bounties_tab_arbiters">Arbitři</string>
+    <string name="bounties_new_bounty">Nová odměna</string>
+    <string name="bounties_new_arbiter_service">Nová služba arbitra</string>
+    <string name="bounties_empty_open">Zatím žádné otevřené odměny. Zkuste širší seznam sledovaných, nebo zveřejněte první.</string>
+    <string name="bounties_empty_mine">Zatím nemáte žádné odměny jako zadavatel, arbitr ani řešitel.</string>
+    <string name="bounties_empty_arbiters">Zatím žádné služby arbitrů.</string>
 </resources>

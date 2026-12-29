@@ -13300,4 +13300,13 @@
         <item quantity="one">%1$d Gebot</item>
         <item quantity="other">%1$d Gebote</item>
     </plurals>
+    <string name="route_bounties">Belohnungen</string>
+    <string name="bounties_tab_open">Offen</string>
+    <string name="bounties_tab_mine">Meine</string>
+    <string name="bounties_tab_arbiters">Schiedsrichter</string>
+    <string name="bounties_new_bounty">Neue Belohnung</string>
+    <string name="bounties_new_arbiter_service">Neuer Schiedsrichterdienst</string>
+    <string name="bounties_empty_open">Noch keine offenen Belohnungen. Probiere eine größere Folgeliste oder veröffentliche die erste.</string>
+    <string name="bounties_empty_mine">Du hast noch keine Belohnungen, weder als Auftraggeber noch als Schiedsrichter oder Bearbeiter.</string>
+    <string name="bounties_empty_arbiters">Noch keine Schiedsrichterdienste.</string>
 </resources>

@@ -13277,4 +13277,13 @@
         <item quantity="one">%1$d oferta</item>
         <item quantity="other">%1$d ofertas</item>
     </plurals>
+    <string name="route_bounties">Recompensas</string>
+    <string name="bounties_tab_open">Abiertas</string>
+    <string name="bounties_tab_mine">Mías</string>
+    <string name="bounties_tab_arbiters">Árbitros</string>
+    <string name="bounties_new_bounty">Nueva recompensa</string>
+    <string name="bounties_new_arbiter_service">Nuevo servicio de arbitraje</string>
+    <string name="bounties_empty_open">Aún no hay recompensas abiertas. Prueba con una lista de seguidos más amplia o publica la primera.</string>
+    <string name="bounties_empty_mine">Aún no tienes recompensas, ni como patrocinador, ni como árbitro ni como ejecutor.</string>
+    <string name="bounties_empty_arbiters">Aún no hay servicios de arbitraje.</string>
 </resources>

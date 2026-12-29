@@ -13178,4 +13178,13 @@
     <plurals name="catallax_bids_count">
         <item quantity="other">%1$d lượt đặt giá</item>
     </plurals>
+    <string name="route_bounties">Tiền thưởng</string>
+    <string name="bounties_tab_open">Đang mở</string>
+    <string name="bounties_tab_mine">Của tôi</string>
+    <string name="bounties_tab_arbiters">Trọng tài</string>
+    <string name="bounties_new_bounty">Tiền thưởng mới</string>
+    <string name="bounties_new_arbiter_service">Dịch vụ trọng tài mới</string>
+    <string name="bounties_empty_open">Chưa có tiền thưởng nào đang mở. Hãy thử danh sách theo dõi rộng hơn, hoặc đăng tiền thưởng đầu tiên.</string>
+    <string name="bounties_empty_mine">Bạn chưa có tiền thưởng nào, dù là người bảo trợ, trọng tài hay người thực hiện.</string>
+    <string name="bounties_empty_arbiters">Chưa có dịch vụ trọng tài nào.</string>
 </resources>

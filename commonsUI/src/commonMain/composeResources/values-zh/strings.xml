@@ -12764,4 +12764,13 @@
     <plurals name="catallax_bids_count">
         <item quantity="other">%1$d 个竞标</item>
     </plurals>
+    <string name="route_bounties">赏金</string>
+    <string name="bounties_tab_open">开放中</string>
+    <string name="bounties_tab_mine">我的</string>
+    <string name="bounties_tab_arbiters">仲裁人</string>
+    <string name="bounties_new_bounty">新建赏金</string>
+    <string name="bounties_new_arbiter_service">新建仲裁服务</string>
+    <string name="bounties_empty_open">暂无开放中的赏金。试试更广的关注列表，或发布第一个赏金。</string>
+    <string name="bounties_empty_mine">您还没有任何赏金，无论是作为发起人、仲裁人还是执行者。</string>
+    <string name="bounties_empty_arbiters">暂无仲裁服务。</string>
 </resources>

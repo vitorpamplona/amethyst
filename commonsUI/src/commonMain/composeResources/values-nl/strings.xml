@@ -13261,4 +13261,13 @@
         <item quantity="one">%1$d bod</item>
         <item quantity="other">%1$d biedingen</item>
     </plurals>
+    <string name="route_bounties">Bounty's</string>
+    <string name="bounties_tab_open">Open</string>
+    <string name="bounties_tab_mine">Mijn</string>
+    <string name="bounties_tab_arbiters">Arbiters</string>
+    <string name="bounties_new_bounty">Nieuwe bounty</string>
+    <string name="bounties_new_arbiter_service">Nieuwe arbiterdienst</string>
+    <string name="bounties_empty_open">Nog geen open bounty's. Probeer een bredere volglijst, of plaats de eerste.</string>
+    <string name="bounties_empty_mine">Je hebt nog geen bounty's, niet als opdrachtgever, arbiter of uitvoerder.</string>
+    <string name="bounties_empty_arbiters">Nog geen arbiterdiensten.</string>
 </resources>

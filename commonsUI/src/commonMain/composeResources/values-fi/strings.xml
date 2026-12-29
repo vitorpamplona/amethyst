@@ -13261,4 +13261,13 @@
         <item quantity="one">%1$d tarjous</item>
         <item quantity="other">%1$d tarjousta</item>
     </plurals>
+    <string name="route_bounties">Palkkiot</string>
+    <string name="bounties_tab_open">Avoimet</string>
+    <string name="bounties_tab_mine">Omat</string>
+    <string name="bounties_tab_arbiters">Välimiehet</string>
+    <string name="bounties_new_bounty">Uusi palkkio</string>
+    <string name="bounties_new_arbiter_service">Uusi välimiespalvelu</string>
+    <string name="bounties_empty_open">Avoimia palkkioita ei vielä ole. Kokeile laajempaa seurattavien listaa tai julkaise ensimmäinen.</string>
+    <string name="bounties_empty_mine">Sinulla ei ole vielä palkkioita tilaajana, välimiehenä eikä tekijänä.</string>
+    <string name="bounties_empty_arbiters">Välimiespalveluita ei vielä ole.</string>
 </resources>

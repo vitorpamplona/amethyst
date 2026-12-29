@@ -12727,4 +12727,13 @@
     <plurals name="catallax_bids_count">
         <item quantity="other">%1$d ข้อเสนอ</item>
     </plurals>
+    <string name="route_bounties">เงินรางวัล</string>
+    <string name="bounties_tab_open">เปิดอยู่</string>
+    <string name="bounties_tab_mine">ของฉัน</string>
+    <string name="bounties_tab_arbiters">ผู้ชี้ขาด</string>
+    <string name="bounties_new_bounty">เงินรางวัลใหม่</string>
+    <string name="bounties_new_arbiter_service">บริการผู้ชี้ขาดใหม่</string>
+    <string name="bounties_empty_open">ยังไม่มีเงินรางวัลที่เปิดอยู่ ลองใช้รายการติดตามที่กว้างขึ้น หรือโพสต์รายการแรก</string>
+    <string name="bounties_empty_mine">คุณยังไม่มีเงินรางวัล ทั้งในฐานะผู้ว่าจ้าง ผู้ชี้ขาด หรือผู้ทำงาน</string>
+    <string name="bounties_empty_arbiters">ยังไม่มีบริการผู้ชี้ขาด</string>
 </resources>

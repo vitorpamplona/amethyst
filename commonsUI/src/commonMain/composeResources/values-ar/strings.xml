@@ -15397,4 +15397,13 @@
         <item quantity="many">%1$d عرضًا</item>
         <item quantity="other">%1$d عرض</item>
     </plurals>
+    <string name="route_bounties">المكافآت</string>
+    <string name="bounties_tab_open">المفتوحة</string>
+    <string name="bounties_tab_mine">الخاصة بي</string>
+    <string name="bounties_tab_arbiters">المحكّمون</string>
+    <string name="bounties_new_bounty">مكافأة جديدة</string>
+    <string name="bounties_new_arbiter_service">خدمة تحكيم جديدة</string>
+    <string name="bounties_empty_open">لا توجد مكافآت مفتوحة بعد. جرّب قائمة متابعة أوسع، أو انشر أول مكافأة.</string>
+    <string name="bounties_empty_mine">ليست لديك مكافآت بعد، لا كراعٍ ولا كمحكّم ولا كمنفّذ.</string>
+    <string name="bounties_empty_arbiters">لا توجد خدمات تحكيم بعد.</string>
 </resources>

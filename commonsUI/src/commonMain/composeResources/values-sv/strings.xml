@@ -13261,4 +13261,13 @@
         <item quantity="one">%1$d bud</item>
         <item quantity="other">%1$d bud</item>
     </plurals>
+    <string name="route_bounties">Belöningar</string>
+    <string name="bounties_tab_open">Öppna</string>
+    <string name="bounties_tab_mine">Mina</string>
+    <string name="bounties_tab_arbiters">Skiljedomare</string>
+    <string name="bounties_new_bounty">Ny belöning</string>
+    <string name="bounties_new_arbiter_service">Ny skiljedomartjänst</string>
+    <string name="bounties_empty_open">Inga öppna belöningar ännu. Prova en bredare följlista, eller publicera den första.</string>
+    <string name="bounties_empty_mine">Du har inga belöningar ännu, varken som beställare, skiljedomare eller utförare.</string>
+    <string name="bounties_empty_arbiters">Inga skiljedomartjänster ännu.</string>
 </resources>

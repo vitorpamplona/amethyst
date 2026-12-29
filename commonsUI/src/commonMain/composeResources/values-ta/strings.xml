@@ -13261,4 +13261,13 @@
         <item quantity="one">%1$d ஏலம்</item>
         <item quantity="other">%1$d ஏலங்கள்</item>
     </plurals>
+    <string name="route_bounties">வெகுமதிகள்</string>
+    <string name="bounties_tab_open">திறந்தவை</string>
+    <string name="bounties_tab_mine">என்னுடையவை</string>
+    <string name="bounties_tab_arbiters">நடுவர்கள்</string>
+    <string name="bounties_new_bounty">புதிய வெகுமதி</string>
+    <string name="bounties_new_arbiter_service">புதிய நடுவர் சேவை</string>
+    <string name="bounties_empty_open">இன்னும் திறந்த வெகுமதிகள் இல்லை. பரந்த பின்தொடர்வுப் பட்டியலை முயற்சிக்கவும், அல்லது முதல் வெகுமதியை இடுகையிடவும்.</string>
+    <string name="bounties_empty_mine">ஆதரவாளராகவோ நடுவராகவோ பணியாளராகவோ உங்களுக்கு இன்னும் வெகுமதிகள் இல்லை.</string>
+    <string name="bounties_empty_arbiters">இன்னும் நடுவர் சேவைகள் இல்லை.</string>
 </resources>
