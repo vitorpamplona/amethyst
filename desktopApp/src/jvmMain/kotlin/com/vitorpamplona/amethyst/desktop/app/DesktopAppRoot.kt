@@ -32,6 +32,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntOffset
@@ -74,6 +76,7 @@ import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.AssistantDockPanel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.buildSettingsCatalog
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.translations.ScreenGrabber
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.desktop.napplet.DesktopNappletHost
 import com.vitorpamplona.amethyst.desktop.napplet.NostrAppScreen
@@ -86,6 +89,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
+import org.jetbrains.skiko.SkiaLayer
+import java.awt.Container
+import java.awt.Window
 import java.io.File
 
 /**
@@ -101,6 +107,9 @@ class DesktopAppRoot(
     override val privacyLockSettings: PrivacyLockSettings get() = modules.privacyLockSettings
 
     override val blurWalletWhenUnfocused: Boolean = true
+
+    // The window as Skia drew it, its popups and dialogs in it: the root's own layer misses those.
+    override val screenGrabber: ScreenGrabber = ScreenGrabber { withContext(Dispatchers.Main) { focusedWindowPicture() } }
 
     override val keyStorage: KeyStorageController get() = modules.keyStorageController
 
@@ -404,3 +413,21 @@ internal const val PINNED_WEB_APP = "pinned:"
 
 /** Looked up once: the dock's panel list is asked for on every composition of the shell. */
 private val hasDevices: Boolean by lazy { Devices.supported }
+
+/** The focused Amethyst window (else the first showing one) as Skia last drew it; null before its first frame. */
+private fun focusedWindowPicture(): ImageBitmap? =
+    Window
+        .getWindows()
+        .filter { it.isShowing }
+        .sortedByDescending { it.isFocused }
+        .firstNotNullOfOrNull { skiaLayerIn(it) }
+        ?.screenshot()
+        ?.asComposeImageBitmap()
+
+private fun skiaLayerIn(container: Container): SkiaLayer? {
+    if (container is SkiaLayer) return container
+    for (child in container.components) {
+        if (child is Container) skiaLayerIn(child)?.let { return it }
+    }
+    return null
+}

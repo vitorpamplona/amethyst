@@ -12969,6 +12969,7 @@
     <string name="assistant_card_translation_removed_regional">%1$s: %2$s போலவே உள்ளது, எனவே இந்தப் பகுதியின் நகல் நீக்கப்படுகிறது</string>
     <string name="assistant_card_translation_native">%1$s உங்கள் தாய்மொழி என்று சொன்னீர்கள்</string>
     <string name="assistant_card_translation_not_native">%1$s உங்கள் தாய்மொழி அல்ல என்று சொன்னீர்கள்</string>
+    <string name="assistant_card_translation_picture">உரையைச் சுற்றியுள்ள உங்கள் திரையின் கீழே உள்ள படத்துடன்: புல் ரிக்வெஸ்டில் யார் வேண்டுமானாலும் பார்க்கலாம்</string>
     <string name="assistant_card_translation_native_unknown">இது உங்கள் தாய்மொழியா என்று சொல்லவில்லை</string>
     <string name="assistant_card_translation_unsure">மீண்டும் சரிபார்க்க வேண்டிய சொற்கள்: %1$s</string>
     <string name="assistant_card_coding_session_start">%1$s இல் ஒரு நிரலாக்க அமர்வைத் திற</string>
@@ -12976,6 +12977,9 @@
     <string name="assistant_card_coding_session_brief">அதன் அறிவுறுத்தல் அரட்டையில் காத்திருக்கிறது, நீங்களே அனுப்புவீர்கள்: %1$s</string>
     <string name="assistant_card_coding_session_unknown_repo">இந்த செயலிக்குத் தெரியாத களஞ்சியம்: %1$s</string>
     <string name="assistant_card_coding_session_push">அது தனது புதிய agent/ கிளைகளுக்கு மட்டுமே push செய்ய முடியும்</string>
+    <string name="translation_point_go">திருத்த வேண்டிய உரைக்குச் சென்று, பிறகு திரையைப் பிடிக்கவும்</string>
+    <string name="translation_point_capture">பிடி</string>
+    <string name="translation_point_tap">திருத்த வேண்டிய உரையைத் தட்டவும்</string>
     <string name="assistant_card_your_ai_key">உங்கள் AI சாவி</string>
     <string name="assistant_card_your_cashu_mint">உங்கள் Cashu mint</string>
     <string name="assistant_card_your_comment">உங்கள் கருத்து: %1$s</string>

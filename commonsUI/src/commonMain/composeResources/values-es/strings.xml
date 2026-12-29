@@ -13020,6 +13020,7 @@
     <string name="assistant_card_translation_removed_regional">%1$s: igual que en %2$s, así que se quita la copia de esta región</string>
     <string name="assistant_card_translation_native">Dijiste que eres hablante nativo de %1$s</string>
     <string name="assistant_card_translation_not_native">Dijiste que no eres hablante nativo de %1$s</string>
+    <string name="assistant_card_translation_picture">Con la imagen de abajo, de tu pantalla alrededor del texto: cualquiera puede verla en la pull request</string>
     <string name="assistant_card_translation_native_unknown">No dijiste si eres hablante nativo</string>
     <string name="assistant_card_translation_unsure">Términos para revisar: %1$s</string>
     <string name="assistant_card_coding_session_start">Abrir una sesión de programación en %1$s</string>
@@ -13027,6 +13028,9 @@
     <string name="assistant_card_coding_session_brief">Sus instrucciones esperan en el chat para que las envíes tú: %1$s</string>
     <string name="assistant_card_coding_session_unknown_repo">Un repositorio que esta app no conoce: %1$s</string>
     <string name="assistant_card_coding_session_push">Solo puede hacer push a ramas agent/ nuevas y propias</string>
+    <string name="translation_point_go">Ve al texto que quieres corregir y luego captura la pantalla</string>
+    <string name="translation_point_capture">Capturar</string>
+    <string name="translation_point_tap">Toca el texto que quieres corregir</string>
     <string name="assistant_card_your_ai_key">tu clave de IA</string>
     <string name="assistant_card_your_cashu_mint">tu mint de Cashu</string>
     <string name="assistant_card_your_comment">Tu comentario: %1$s</string>

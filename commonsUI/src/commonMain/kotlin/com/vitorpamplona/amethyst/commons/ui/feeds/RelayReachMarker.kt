@@ -46,11 +46,11 @@ import com.vitorpamplona.amethyst.commons.resources.chats_history_fully_loaded
 import com.vitorpamplona.amethyst.commons.resources.chats_history_fully_loaded_label
 import com.vitorpamplona.amethyst.commons.resources.chats_history_loading_label
 import com.vitorpamplona.amethyst.commons.resources.chats_history_relays
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
 
 // A relay-reach divider is hair-thin; inlined here so the shared component carries no app-theme dep.
 private val DividerThickness = 0.25.dp
@@ -297,7 +297,7 @@ private fun RelayReachMarker(
         // oldest-end pile of only-done relays is "Fully loaded:".
         Text(
             text =
-                stringResource(
+                stringRes(
                     if (hasActiveFrontier) Res.string.chats_history_loading_label else Res.string.chats_history_fully_loaded_label,
                 ),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -324,10 +324,10 @@ private fun RelayReachMarker(
                 // mixed line (caption "Loading:") needs the done chip tagged "(fully loaded)" — a pure-done
                 // line already says so in its "Fully loaded:" caption.
                 val names = list.map { it.name }
-                val label = reachInlineNames(names) ?: pluralStringResource(Res.plurals.chats_history_relays, names.size, names.size)
+                val label = reachInlineNames(names) ?: pluralStringRes(Res.plurals.chats_history_relays, names.size, names.size)
                 val chip = reachGlyph(state) + " " + label
                 Text(
-                    text = if (state == RelayReachState.DONE && hasActiveFrontier) chip + " " + stringResource(Res.string.chats_history_fully_loaded) else chip,
+                    text = if (state == RelayReachState.DONE && hasActiveFrontier) chip + " " + stringRes(Res.string.chats_history_fully_loaded) else chip,
                     color = reachColor(state),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,

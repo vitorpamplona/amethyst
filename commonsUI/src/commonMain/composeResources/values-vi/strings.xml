@@ -12890,6 +12890,7 @@
     <string name="assistant_card_translation_removed_regional">%1$s: giống với %2$s, nên bản sao của vùng này bị xoá</string>
     <string name="assistant_card_translation_native">Bạn nói bạn là người bản ngữ %1$s</string>
     <string name="assistant_card_translation_not_native">Bạn nói bạn không phải người bản ngữ %1$s</string>
+    <string name="assistant_card_translation_picture">Kèm ảnh bên dưới, chụp màn hình quanh chữ đó: ai cũng có thể xem trong pull request</string>
     <string name="assistant_card_translation_native_unknown">Bạn chưa nói mình có phải người bản ngữ không</string>
     <string name="assistant_card_translation_unsure">Thuật ngữ cần kiểm tra lại: %1$s</string>
     <string name="assistant_card_coding_session_start">Mở một phiên lập trình trên %1$s</string>
@@ -12897,6 +12898,9 @@
     <string name="assistant_card_coding_session_brief">Chỉ dẫn của phiên chờ trong cuộc trò chuyện để bạn tự gửi: %1$s</string>
     <string name="assistant_card_coding_session_unknown_repo">Kho mã mà ứng dụng chưa biết: %1$s</string>
     <string name="assistant_card_coding_session_push">Chỉ được push lên các nhánh agent/ mới của riêng nó</string>
+    <string name="translation_point_go">Đi tới chữ bạn muốn sửa, rồi chụp màn hình</string>
+    <string name="translation_point_capture">Chụp</string>
+    <string name="translation_point_tap">Chạm vào chữ bạn muốn sửa</string>
     <string name="assistant_card_your_ai_key">khóa AI của bạn</string>
     <string name="assistant_card_your_cashu_mint">mint Cashu của bạn</string>
     <string name="assistant_card_your_comment">Bình luận của bạn: %1$s</string>

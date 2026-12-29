@@ -13477,6 +13477,7 @@
     <string name="assistant_card_translation_removed_regional">%1$s: tāds pats kā %2$s, tāpēc šī reģiona kopija tiek noņemta</string>
     <string name="assistant_card_translation_native">Jūs teicāt, ka %1$s ir jūsu dzimtā valoda</string>
     <string name="assistant_card_translation_not_native">Jūs teicāt, ka %1$s nav jūsu dzimtā valoda</string>
+    <string name="assistant_card_translation_picture">Ar zemāk redzamo attēlu no jūsu ekrāna ap tekstu: to pull request var redzēt ikviens</string>
     <string name="assistant_card_translation_native_unknown">Jūs neteicāt, vai šī ir jūsu dzimtā valoda</string>
     <string name="assistant_card_translation_unsure">Termini, ko pārbaudīt: %1$s</string>
     <string name="assistant_card_coding_session_start">Atvērt programmēšanas sesiju %1$s</string>
@@ -13484,6 +13485,9 @@
     <string name="assistant_card_coding_session_brief">Tās uzdevums gaida tērzēšanā, jūs to nosūtīsiet paši: %1$s</string>
     <string name="assistant_card_coding_session_unknown_repo">Repozitorijs, ko lietotne nezina: %1$s</string>
     <string name="assistant_card_coding_session_push">Tā drīkst veikt push tikai uz saviem jauniem agent/ zariem</string>
+    <string name="translation_point_go">Dodieties uz tekstu, ko vēlaties labot, un tad uzņemiet ekrānu</string>
+    <string name="translation_point_capture">Uzņemt</string>
+    <string name="translation_point_tap">Pieskarieties tekstam, ko vēlaties labot</string>
     <string name="assistant_card_your_ai_key">jūsu MI atslēga</string>
     <string name="assistant_card_your_cashu_mint">jūsu Cashu kaltuve</string>
     <string name="assistant_card_your_comment">Jūsu komentārs: %1$s</string>

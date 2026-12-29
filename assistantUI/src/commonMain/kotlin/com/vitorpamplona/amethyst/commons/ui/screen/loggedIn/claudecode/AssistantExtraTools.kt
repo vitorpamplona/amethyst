@@ -27,6 +27,7 @@ import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.ActivitiesToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.BlossomToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.LabelPicture
 import com.vitorpamplona.amethyst.commons.claudecode.MessagesToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.NavigationToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.ObserverToolServer
@@ -41,6 +42,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.TranslationToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.WalletToolServer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
+import com.vitorpamplona.amethyst.commons.ui.translations.LabelPointer
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -87,9 +89,18 @@ fun rememberAssistantExtraTools(
             BlossomToolServer(accountViewModel, services::blossomClient),
             ServerToolServer(accountViewModel, services),
             SourceToolServer(accountViewModel),
-            TranslationToolServer(accountViewModel),
+            TranslationToolServer(accountViewModel, ::pointAtLabel, services::blossomClient),
         )
     }
 }
 
 private val navScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+/**
+ * The label the user points at on the app's screen ([LabelPointer]), as the translation tools take
+ * it; null when they cancel or no app window shows (an assistant reached from outside the app).
+ */
+suspend fun pointAtLabel(): LabelPicture? =
+    LabelPointer.point()?.let { pointed ->
+        LabelPicture(pointed.drawn.mapValues { it.value.template }, pointed.picture, pointed.keyPicture)
+    }

@@ -12492,6 +12492,7 @@
     <string name="assistant_card_translation_removed_regional">%1$s: %2$s と同じため、この地域のコピーを削除</string>
     <string name="assistant_card_translation_native">%1$s のネイティブスピーカーだと答えました</string>
     <string name="assistant_card_translation_not_native">%1$s のネイティブスピーカーではないと答えました</string>
+    <string name="assistant_card_translation_picture">下の画像（文字列の周りの画面）付き：プルリクエストで誰でも見られます</string>
     <string name="assistant_card_translation_native_unknown">ネイティブスピーカーかどうかは答えていません</string>
     <string name="assistant_card_translation_unsure">確認してほしい用語: %1$s</string>
     <string name="assistant_card_coding_session_start">%1$s でコーディングセッションを開く</string>
@@ -12499,6 +12500,9 @@
     <string name="assistant_card_coding_session_brief">指示はチャットで待機し、送信はあなたが行います: %1$s</string>
     <string name="assistant_card_coding_session_unknown_repo">このアプリが知らないリポジトリ: %1$s</string>
     <string name="assistant_card_coding_session_push">プッシュできるのは自身の新しい agent/ ブランチだけです</string>
+    <string name="translation_point_go">直したい文字列のある画面に移動してから、画面をキャプチャしてください</string>
+    <string name="translation_point_capture">キャプチャ</string>
+    <string name="translation_point_tap">直したい文字列をタップしてください</string>
     <string name="assistant_card_your_ai_key">あなたの AI キー</string>
     <string name="assistant_card_your_cashu_mint">あなたの Cashu ミント</string>
     <string name="assistant_card_your_comment">あなたのコメント: %1$s</string>

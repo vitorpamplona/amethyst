@@ -88,7 +88,6 @@ import com.vitorpamplona.cordn.client.CordnInvitations
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.pluralStringResource
 
 /**
  * Invitations to cordn groups, waiting to be answered.
@@ -320,7 +319,7 @@ private fun InvitationCard(
 
             // "Already in it", never "invited you" — see the screen KDoc.
             Text(
-                text = pluralStringResource(Res.plurals.cordn_invitations_members, welcome.members.size, welcome.members.size),
+                text = pluralStringRes(Res.plurals.cordn_invitations_members, welcome.members.size, welcome.members.size),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

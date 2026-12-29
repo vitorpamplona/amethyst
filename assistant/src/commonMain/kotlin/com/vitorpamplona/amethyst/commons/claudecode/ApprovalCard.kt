@@ -32,9 +32,18 @@ import kotlinx.serialization.json.JsonObject
  * commons stays headless. One line per entry of [lines].
  */
 @Immutable
-data class ApprovalCard(
+class ApprovalCard(
     val lines: List<CardText>,
-)
+    /** Pictures the call would publish (PNG or JPEG bytes), drawn under the lines so the user sees them first. */
+    val pictures: List<ByteArray> = emptyList(),
+) {
+    // By content: a card drawn again for the same call is the same card.
+    override fun equals(other: Any?): Boolean = other is ApprovalCard && lines == other.lines && pictures.size == other.pictures.size && pictures.indices.all { pictures[it].contentEquals(other.pictures[it]) }
+
+    override fun hashCode(): Int = lines.hashCode() * 31 + pictures.sumOf { it.contentHashCode() }
+
+    override fun toString(): String = "ApprovalCard(lines=$lines, pictures=${pictures.size})"
+}
 
 /** One piece of a card: a sentence, a counted sentence, the user's own data, or a list of pieces. */
 @Immutable

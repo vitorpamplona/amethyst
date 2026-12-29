@@ -1,0 +1,72 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.ui.translations
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.toPixelMap
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+
+/** The crop a pointed-at label goes out as: its size, where it sits on the screen, the ring. */
+class LabelPointerTest {
+    private fun screen(
+        width: Int,
+        height: Int,
+    ): ImageBitmap {
+        val image = ImageBitmap(width, height)
+        // A white screen with one black dot at (900, 900), to find where the crop came from.
+        val canvas = Canvas(image)
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), Paint().apply { color = Color.White })
+        canvas.drawRect(900f, 900f, 901f, 901f, Paint().apply { color = Color.Black })
+        return image
+    }
+
+    @Test
+    fun aCropIsCenteredOnTheTapAndStaysInsideTheScreen() {
+        val big = screen(1400, 1600)
+        val centered = crop(big, Offset(900f, 900f), ring = false)
+        assertEquals(720, centered.width)
+        assertEquals(400, centered.height)
+        assertEquals(Color.Black, centered.toPixelMap()[360, 200])
+
+        // Near the corner the crop slides in rather than running off the screen.
+        val corner = crop(big, Offset(10f, 10f), ring = false)
+        assertEquals(720, corner.width)
+        assertEquals(Color.White, corner.toPixelMap()[0, 0])
+
+        // A screen smaller than the crop is taken whole.
+        assertEquals(300, crop(screen(300, 200), Offset(5f, 5f), ring = false).width)
+    }
+
+    @Test
+    fun theRingMarksTheTap() {
+        val big = screen(1400, 1600)
+        val ringed = crop(big, Offset(900f, 900f), ring = true).toPixelMap()
+        // The ring's radius is 40: on it the picture changes, at its center it doesn't.
+        assertNotEquals(Color.White, ringed[360 + 40, 200])
+        assertEquals(Color.Black, ringed[360, 200])
+    }
+}

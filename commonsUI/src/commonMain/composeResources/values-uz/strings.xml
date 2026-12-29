@@ -12969,6 +12969,7 @@
     <string name="assistant_card_translation_removed_regional">%1$s: %2$s bilan bir xil, shuning uchun bu hudud nusxasi olib tashlanadi</string>
     <string name="assistant_card_translation_native">Siz %1$s ona tilingiz ekanini aytdingiz</string>
     <string name="assistant_card_translation_not_native">Siz %1$s ona tilingiz emasligini aytdingiz</string>
+    <string name="assistant_card_translation_picture">Quyidagi rasm bilan, matn atrofidagi ekraningiz: pull requestda uni har kim ko'ra oladi</string>
     <string name="assistant_card_translation_native_unknown">Bu ona tilingizmi yoki yo'qmi, aytmadingiz</string>
     <string name="assistant_card_translation_unsure">Qayta tekshiriladigan atamalar: %1$s</string>
     <string name="assistant_card_coding_session_start">%1$s da dasturlash seansini ochish</string>
@@ -12976,6 +12977,9 @@
     <string name="assistant_card_coding_session_brief">Uning topshirig'i chatda kutmoqda, uni o'zingiz yuborasiz: %1$s</string>
     <string name="assistant_card_coding_session_unknown_repo">Ilova bilmaydigan repozitoriy: %1$s</string>
     <string name="assistant_card_coding_session_push">Faqat o'zining yangi agent/ tarmoqlariga push qila oladi</string>
+    <string name="translation_point_go">Tuzatmoqchi bo'lgan matnga o'ting, so'ng ekranni suratga oling</string>
+    <string name="translation_point_capture">Suratga olish</string>
+    <string name="translation_point_tap">Tuzatmoqchi bo'lgan matnga teging</string>
     <string name="assistant_card_your_ai_key">AI kalitingiz</string>
     <string name="assistant_card_your_cashu_mint">Cashu mintingiz</string>
     <string name="assistant_card_your_comment">Izohingiz: %1$s</string>

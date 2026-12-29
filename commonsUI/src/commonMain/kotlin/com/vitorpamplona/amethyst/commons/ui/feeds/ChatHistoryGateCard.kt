@@ -68,9 +68,9 @@ import com.vitorpamplona.amethyst.commons.resources.chats_history_gate_stop
 import com.vitorpamplona.amethyst.commons.resources.retry
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.nip01Core.relay.client.paging.RelayPagingProgress
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * The older-history card at the top of a conversation whose NIP-17 history is paged by a
@@ -108,56 +108,56 @@ fun ChatHistoryGateCard(
     val title =
         when (phase) {
             ChatHistoryPhase.AUTO -> {
-                stringResource(Res.string.chats_history_gate_auto_title)
+                stringRes(Res.string.chats_history_gate_auto_title)
             }
 
             ChatHistoryPhase.PAUSED -> {
-                stringResource(Res.string.chats_history_gate_paused_title)
+                stringRes(Res.string.chats_history_gate_paused_title)
             }
 
             ChatHistoryPhase.BUTTON -> {
-                stringResource(Res.string.chats_history_gate_none_title, chatName)
+                stringRes(Res.string.chats_history_gate_none_title, chatName)
             }
 
             ChatHistoryPhase.SEARCH -> {
-                stringResource(Res.string.chats_history_gate_search_title)
+                stringRes(Res.string.chats_history_gate_search_title)
             }
 
             else -> {
                 if (incomplete) {
-                    stringResource(Res.string.chats_history_gate_incomplete_title)
+                    stringRes(Res.string.chats_history_gate_incomplete_title)
                 } else {
-                    stringResource(Res.string.chats_history_gate_start_title, chatName)
+                    stringRes(Res.string.chats_history_gate_start_title, chatName)
                 }
             }
         }
     val body =
         when (phase) {
             ChatHistoryPhase.AUTO -> {
-                stringResource(Res.string.chats_history_gate_auto_body)
+                stringRes(Res.string.chats_history_gate_auto_body)
             }
 
             ChatHistoryPhase.PAUSED -> {
                 if (date != null) {
-                    stringResource(Res.string.chats_history_gate_loaded_to, date)
+                    stringRes(Res.string.chats_history_gate_loaded_to, date)
                 } else {
-                    stringResource(Res.string.chats_history_gate_has_more)
+                    stringRes(Res.string.chats_history_gate_has_more)
                 }
             }
 
             ChatHistoryPhase.BUTTON -> {
-                date?.let { stringResource(Res.string.chats_history_gate_none_body, it) }
+                date?.let { stringRes(Res.string.chats_history_gate_none_body, it) }
             }
 
             ChatHistoryPhase.SEARCH -> {
-                date?.let { stringResource(Res.string.chats_history_gate_search_body, it, chatName) }
+                date?.let { stringRes(Res.string.chats_history_gate_search_body, it, chatName) }
             }
 
             else -> {
                 if (incomplete) {
-                    stringResource(Res.string.chats_history_gate_incomplete_body, stalledRelays.joinToString(", "))
+                    stringRes(Res.string.chats_history_gate_incomplete_body, stalledRelays.joinToString(", "))
                 } else {
-                    stringResource(Res.string.chats_history_gate_start_body)
+                    stringRes(Res.string.chats_history_gate_start_body)
                 }
             }
         }
@@ -213,14 +213,14 @@ fun ChatHistoryGateCard(
                     )
                 }
                 when {
-                    phase == ChatHistoryPhase.PAUSED -> GateAction(stringResource(Res.string.chats_history_gate_continue), primary = true, onResume)
+                    phase == ChatHistoryPhase.PAUSED -> GateAction(stringRes(Res.string.chats_history_gate_continue), primary = true, onResume)
 
-                    phase == ChatHistoryPhase.BUTTON -> GateAction(stringResource(Res.string.chats_history_gate_keep_looking), primary = true, onKeepLooking)
+                    phase == ChatHistoryPhase.BUTTON -> GateAction(stringRes(Res.string.chats_history_gate_keep_looking), primary = true, onKeepLooking)
 
-                    phase == ChatHistoryPhase.SEARCH -> GateAction(stringResource(Res.string.chats_history_gate_stop), primary = false, onStop)
+                    phase == ChatHistoryPhase.SEARCH -> GateAction(stringRes(Res.string.chats_history_gate_stop), primary = false, onStop)
 
                     // A stalled relay is retried by paging it again, which is what Keep looking does.
-                    incomplete -> GateAction(stringResource(Res.string.retry), primary = false, onKeepLooking)
+                    incomplete -> GateAction(stringRes(Res.string.retry), primary = false, onKeepLooking)
                 }
             }
         }

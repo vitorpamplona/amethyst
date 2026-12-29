@@ -14031,6 +14031,7 @@
     <string name="assistant_card_translation_removed_regional">%1$s: так же, как в %2$s, поэтому региональная копия удаляется</string>
     <string name="assistant_card_translation_native">Вы сказали, что %1$s — ваш родной язык</string>
     <string name="assistant_card_translation_not_native">Вы сказали, что %1$s — не ваш родной язык</string>
+    <string name="assistant_card_translation_picture">С картинкой ниже — вашим экраном вокруг текста: её увидит любой в pull request</string>
     <string name="assistant_card_translation_native_unknown">Вы не сказали, родной ли это ваш язык</string>
     <string name="assistant_card_translation_unsure">Термины для проверки: %1$s</string>
     <string name="assistant_card_coding_session_start">Открыть сессию программирования в %1$s</string>
@@ -14038,6 +14039,9 @@
     <string name="assistant_card_coding_session_brief">Её задание ждёт в чате, отправите его вы сами: %1$s</string>
     <string name="assistant_card_coding_session_unknown_repo">Репозиторий, который приложение не знает: %1$s</string>
     <string name="assistant_card_coding_session_push">Может отправлять только в свои новые ветки agent/</string>
+    <string name="translation_point_go">Перейдите к тексту, который хотите исправить, и сделайте снимок экрана</string>
+    <string name="translation_point_capture">Снять</string>
+    <string name="translation_point_tap">Нажмите на текст, который хотите исправить</string>
     <string name="assistant_card_your_ai_key">ваш ключ ИИ</string>
     <string name="assistant_card_your_cashu_mint">ваш минт Cashu</string>
     <string name="assistant_card_your_comment">Ваш комментарий: %1$s</string>

@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -70,6 +72,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.vitorpamplona.agents.ContentBlock
 import com.vitorpamplona.agents.PermissionRequest
 import com.vitorpamplona.amethyst.commons.assistant.AssistantChatState
 import com.vitorpamplona.amethyst.commons.assistant.AssistantItem
@@ -112,6 +115,8 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.decodeToImageBitmap
+import kotlin.io.encoding.Base64
 
 /**
  * The Amethyst assistant as a screen of its own: what a phone opens from Settings, and what a
@@ -237,6 +242,7 @@ private fun Messages(
                         ToolCallRow(item, canUndo = runtime.chat.canUndo(item), onUndo = { runtime.chat.undo(item) })
                         // What a read found, as the app's own screens draw it.
                         if (item.done && !item.isError) AssistantNoteCards(item.tool, item.notes, accountViewModel, nav)
+                        if (item.pictures.isNotEmpty()) ToolPictures(item.pictures)
                     }
                 }
 
@@ -470,5 +476,21 @@ private fun NoAgent(
             modifier = Modifier.widthIn(max = 420.dp),
         )
         Button(onClick = onAddKey) { Text(stringRes(Res.string.assistant_add_key)) }
+    }
+}
+
+/** The pictures a tool gave back, as the agent saw them. */
+@Composable
+private fun ToolPictures(pictures: List<ContentBlock.Image>) {
+    val decoded = remember(pictures) { pictures.mapNotNull { picture -> picture.base64?.let { runCatching { Base64.decode(it).decodeToImageBitmap() }.getOrNull() } } }
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        decoded.forEach { picture ->
+            Image(
+                picture,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.weight(1f).heightIn(max = 240.dp).clip(RoundedCornerShape(8.dp)),
+            )
+        }
     }
 }

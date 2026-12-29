@@ -234,4 +234,16 @@ class TranslationFixTest {
             assertTrue("\"relé\"" in description)
             assertEquals("fix(i18n): pt translation of last", TranslationMessages.title(plan))
         }
+
+    @Test
+    fun theDescriptionShowsThePictureOnlyAtAPlainAddress() =
+        runTest {
+            val plan = plan("pt", text("last", "Concluído"))
+            val shown = TranslationMessages.description(plan, TranslationNotes(true, draftedBy = "test", pictures = listOf("On screen" to "https://b.example/abc.png")))
+            assertTrue("## Where it shows\n\n![On screen](https://b.example/abc.png)" in shown, shown)
+            // A server's answer can't close the link and write its own markdown.
+            val hostile = TranslationMessages.description(plan, TranslationNotes(true, draftedBy = "test", pictures = listOf("x" to "https://b.example/a.png) [click](https://evil.example")))
+            assertFalse("Where it shows" in hostile, hostile)
+            assertFalse("evil" in hostile, hostile)
+        }
 }

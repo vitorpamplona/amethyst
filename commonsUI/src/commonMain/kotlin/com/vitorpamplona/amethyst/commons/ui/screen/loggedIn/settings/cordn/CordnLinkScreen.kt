@@ -91,7 +91,6 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * "Someone sent me a `cordn1…` link" — what it points at, and what following it
@@ -141,8 +140,8 @@ fun CordnLinkScreen(
                 title = Res.string.cordn_link_section_input,
                 subtitle = Res.string.cordn_link_explainer,
             ) {
-                val paste = stringResource(Res.string.cordn_link_paste)
-                val clear = stringResource(Res.string.cordn_link_clear)
+                val paste = stringRes(Res.string.cordn_link_paste)
+                val clear = stringRes(Res.string.cordn_link_clear)
                 val scan = stringRes(Res.string.cordn_link_scan)
                 FormTextField(
                     value = input,
@@ -154,7 +153,7 @@ fun CordnLinkScreen(
                         inspection = null
                         requestState = null
                     },
-                    placeholder = stringResource(Res.string.cordn_link_field),
+                    placeholder = stringRes(Res.string.cordn_link_field),
                     leadingIcon = MaterialSymbols.Link,
                     // Paste while empty, clear once filled, and the scanner
                     // always: a cordn ref is a long bech32 string nobody types.
@@ -196,7 +195,7 @@ fun CordnLinkScreen(
 
                 (inspection as? CordnLinkInspection.Invalid)?.let { result ->
                     Text(
-                        text = stringResource(Res.string.cordn_link_invalid, result.reason),
+                        text = stringRes(Res.string.cordn_link_invalid, result.reason),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(horizontal = 4.dp),
@@ -208,7 +207,7 @@ fun CordnLinkScreen(
                     enabled = input.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(stringResource(Res.string.cordn_link_inspect))
+                    Text(stringRes(Res.string.cordn_link_inspect))
                 }
             }
 
@@ -241,11 +240,11 @@ fun CordnLinkScreen(
                             // the group is called before joining, as the sender saw it.
                             result.metadata?.let { preview ->
                                 LabelledValue(
-                                    stringResource(Res.string.cordn_link_shared_name),
+                                    stringRes(Res.string.cordn_link_shared_name),
                                     listOfNotNull(preview.icon, preview.name).joinToString(" "),
                                 )
                             }
-                            LabelledValue(stringResource(Res.string.cordn_link_group_id), result.ref.gid)
+                            LabelledValue(stringRes(Res.string.cordn_link_group_id), result.ref.gid)
 
                             result.coordinator?.let { coordinator ->
                                 // The screen exists to answer "should I trust this
@@ -253,14 +252,14 @@ fun CordnLinkScreen(
                                 // trusted -- so it is shown as whoever it is, with a
                                 // face, rather than as 64 characters nobody reads.
                                 LabelledCoordinator(
-                                    label = stringResource(Res.string.cordn_link_coordinator),
+                                    label = stringRes(Res.string.cordn_link_coordinator),
                                     pubKey = coordinator.pubKey,
                                     coordinatorLabel = coordinator.label,
                                     accountViewModel = accountViewModel,
                                     nav = nav,
                                 )
                                 LabelledValue(
-                                    stringResource(Res.string.cordn_link_relays),
+                                    stringRes(Res.string.cordn_link_relays),
                                     coordinator.relays.joinToString("\n") { it.url },
                                 )
                             }
@@ -272,14 +271,14 @@ fun CordnLinkScreen(
                     if (!result.isFollowable) {
                         // A two-sentence note, so it is body text beside the icon rather
                         // than a Banner's bold title.
-                        InfoNote(stringResource(Res.string.cordn_link_no_coordinator))
+                        InfoNote(stringRes(Res.string.cordn_link_no_coordinator))
                     }
 
                     Text(
                         // Still true, and still worth saying: reading a link
                         // is not joining, and the button below is the only
                         // thing on this screen that tells anyone anything.
-                        text = stringResource(Res.string.cordn_link_not_joinable),
+                        text = stringRes(Res.string.cordn_link_not_joinable),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.grayText,
                     )

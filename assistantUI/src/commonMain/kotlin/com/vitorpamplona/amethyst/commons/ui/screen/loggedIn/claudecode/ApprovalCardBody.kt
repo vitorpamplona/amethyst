@@ -20,10 +20,14 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +35,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCard
@@ -42,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /** At most this many faces under a card; the rest are named in its words. */
 private const val MAX_FACES = 8
@@ -74,5 +81,25 @@ fun ApprovalCardBody(
             }
         }
         notes.forEach { note -> key(note.idHex) { NoteCompose(baseNote = note, makeItShort = true, quotesLeft = 0, accountViewModel = accountViewModel, nav = nav) } }
+        ApprovalCardPictures(card)
+    }
+}
+
+/** The pictures [card] would publish, as they are: the user approves what they saw. */
+@Composable
+fun ApprovalCardPictures(card: ApprovalCard) {
+    val pictures = remember(card) { card.pictures.mapNotNull { bytes -> runCatching { bytes.decodeToImageBitmap() }.getOrNull() } }
+    pictures.forEach { picture ->
+        Image(
+            picture,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 320.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp)),
+        )
     }
 }

@@ -46,7 +46,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.use_direct_url
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ReportShown
-import org.jetbrains.compose.resources.stringResource
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 private val DividerThickness = 0.25.dp
 private val RowSpacing = 10.dp
@@ -94,7 +94,7 @@ fun ShowEmojiSuggestionList(
                     ) {
                         Icon(
                             symbol = MaterialSymbols.OpenInFull,
-                            contentDescription = stringResource(Res.string.use_direct_url),
+                            contentDescription = stringRes(Res.string.use_direct_url),
                             modifier = Modifier.size(20.dp),
                         )
                     }

@@ -76,6 +76,8 @@ class TranslationNotes(
     val unsureTerms: List<String> = emptyList(),
     /** Who drafted it, for the AI disclosure line: "the Amethyst assistant", "amy". */
     val draftedBy: String,
+    /** Pictures of where the strings show, for the reviewers: a caption and the picture's address. */
+    val pictures: List<Pair<String, String>> = emptyList(),
 )
 
 /**
@@ -210,6 +212,18 @@ object TranslationMessages {
                 }
                 append('\n')
             }
+            // A server named the address: only a plain one goes in, so it can't end the link and write markdown.
+            val pictures = notes.pictures.filter { (_, url) -> PICTURE_URL.matches(url) }
+            if (pictures.isNotEmpty()) {
+                append("\n## Where it shows\n\n")
+                pictures.forEach { (caption, url) ->
+                    append("![")
+                        .append(caption.replace("]", ""))
+                        .append("](")
+                        .append(url)
+                        .append(")\n\n")
+                }
+            }
             append("\n## Translator\n\n")
             append(
                 when (notes.nativeSpeaker) {
@@ -233,6 +247,9 @@ object TranslationMessages {
         }
 
     private fun oneLine(text: String) = text.replace("\n", "\\n")
+
+    /** An address a markdown link can hold as it is: http(s), no spaces, brackets or quotes. */
+    private val PICTURE_URL = Regex("https?://[^\\s()<>\\[\\]\"']+")
 }
 
 /**

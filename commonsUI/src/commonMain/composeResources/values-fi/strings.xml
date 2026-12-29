@@ -12969,6 +12969,7 @@
     <string name="assistant_card_translation_removed_regional">%1$s: sama kuin %2$s, joten alueen oma kopio poistetaan</string>
     <string name="assistant_card_translation_native">Kerroit puhuvasi äidinkielenäsi kieltä %1$s</string>
     <string name="assistant_card_translation_not_native">Kerroit, ettei %1$s ole äidinkielesi</string>
+    <string name="assistant_card_translation_picture">Alla olevan kuvan kanssa näytöstäsi tekstin ympäriltä: kuka tahansa voi nähdä sen pull requestissa</string>
     <string name="assistant_card_translation_native_unknown">Et kertonut, onko kieli äidinkielesi</string>
     <string name="assistant_card_translation_unsure">Tarkistettavat termit: %1$s</string>
     <string name="assistant_card_coding_session_start">Avaa ohjelmointi-istunto kohteessa %1$s</string>
@@ -12976,6 +12977,9 @@
     <string name="assistant_card_coding_session_brief">Sen tehtävänanto odottaa keskustelussa, lähetät sen itse: %1$s</string>
     <string name="assistant_card_coding_session_unknown_repo">Repositorio, jota sovellus ei tunne: %1$s</string>
     <string name="assistant_card_coding_session_push">Se saa pushata vain omiin uusiin agent/-haaroihinsa</string>
+    <string name="translation_point_go">Siirry tekstiin, jonka haluat korjata, ja kaappaa sitten näyttö</string>
+    <string name="translation_point_capture">Kaappaa</string>
+    <string name="translation_point_tap">Napauta tekstiä, jonka haluat korjata</string>
     <string name="assistant_card_your_ai_key">tekoälyavaimesi</string>
     <string name="assistant_card_your_cashu_mint">Cashu-minttisi</string>
     <string name="assistant_card_your_comment">Kommenttisi: %1$s</string>

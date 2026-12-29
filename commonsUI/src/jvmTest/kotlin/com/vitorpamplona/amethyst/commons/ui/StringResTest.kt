@@ -116,4 +116,35 @@ class StringResTest {
             }
         }
     }
+
+    @Test
+    fun aRecorderGetsEveryKeyAndCanDrawTheKeysInstead() {
+        val drawn = mutableListOf<String>()
+        val recorder = StringKeyRecorder(showKeys = true)
+        val quiet = StringKeyRecorder(showKeys = false)
+        val scene =
+            ImageComposeScene(10, 10, Density(1f)) {
+                CompositionLocalProvider(LocalStringKeys provides recorder) {
+                    drawn += stringRes(Res.string.show_more)
+                    drawn += stringRes(Res.string.chats_history_gate_search_body, "May 3", "Bob")
+                    drawn += pluralStringRes(Res.plurals.chats_history_relays, 2, 2)
+                }
+                CompositionLocalProvider(LocalStringKeys provides quiet) {
+                    drawn += stringRes(Res.string.show_more)
+                }
+                drawn += stringRes(Res.string.show_more)
+            }
+        try {
+            scene.render()
+        } finally {
+            scene.close()
+        }
+        assertEquals(listOf("show_more", "chats_history_gate_search_body", "chats_history_relays"), drawn.take(3))
+        // Recording alone changes nothing on screen, and without a recorder nothing is recorded.
+        assertEquals(drawn[4], drawn[3])
+        assertEquals(listOf("show_more", "chats_history_gate_search_body", "chats_history_relays"), recorder.drawn.keys.toList())
+        assertEquals("2 relays", recorder.drawn.getValue("chats_history_relays").shown)
+        assertEquals(listOf("show_more"), quiet.drawn.keys.toList())
+        assertEquals(drawn[3], quiet.drawn.getValue("show_more").shown)
+    }
 }

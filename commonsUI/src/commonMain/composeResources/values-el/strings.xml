@@ -12969,6 +12969,7 @@
     <string name="assistant_card_translation_removed_regional">%1$s: ίδιο με το %2$s, άρα αφαιρείται το αντίγραφο αυτής της περιοχής</string>
     <string name="assistant_card_translation_native">Είπατε ότι είστε φυσικός ομιλητής της γλώσσας %1$s</string>
     <string name="assistant_card_translation_not_native">Είπατε ότι δεν είστε φυσικός ομιλητής της γλώσσας %1$s</string>
+    <string name="assistant_card_translation_picture">Με την παρακάτω εικόνα της οθόνης σας γύρω από το κείμενο: όλοι μπορούν να τη δουν στο pull request</string>
     <string name="assistant_card_translation_native_unknown">Δεν είπατε αν είστε φυσικός ομιλητής</string>
     <string name="assistant_card_translation_unsure">Όροι για έλεγχο: %1$s</string>
     <string name="assistant_card_coding_session_start">Άνοιγμα συνεδρίας προγραμματισμού στο %1$s</string>
@@ -12976,6 +12977,9 @@
     <string name="assistant_card_coding_session_brief">Οι οδηγίες της περιμένουν στη συνομιλία για να τις στείλετε εσείς: %1$s</string>
     <string name="assistant_card_coding_session_unknown_repo">Αποθετήριο που η εφαρμογή δεν έχει δει: %1$s</string>
     <string name="assistant_card_coding_session_push">Μπορεί να κάνει push μόνο σε δικούς της νέους κλάδους agent/</string>
+    <string name="translation_point_go">Πηγαίνετε στο κείμενο που θέλετε να διορθώσετε και μετά τραβήξτε την οθόνη</string>
+    <string name="translation_point_capture">Λήψη</string>
+    <string name="translation_point_tap">Πατήστε το κείμενο που θέλετε να διορθώσετε</string>
     <string name="assistant_card_your_ai_key">το κλειδί τεχνητής νοημοσύνης σας</string>
     <string name="assistant_card_your_cashu_mint">το mint Cashu σας</string>
     <string name="assistant_card_your_comment">Το σχόλιό σας: %1$s</string>

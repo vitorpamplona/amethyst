@@ -391,6 +391,7 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_translation_c
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_translation_native
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_translation_native_unknown
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_translation_not_native
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_translation_picture
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_translation_propose
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_translation_removed_regional
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_translation_unsure
@@ -891,6 +892,7 @@ fun CardKey.resource(): StringResource =
         CardKey.TRANSLATION_NATIVE -> Res.string.assistant_card_translation_native
         CardKey.TRANSLATION_NATIVE_UNKNOWN -> Res.string.assistant_card_translation_native_unknown
         CardKey.TRANSLATION_NOT_NATIVE -> Res.string.assistant_card_translation_not_native
+        CardKey.TRANSLATION_PICTURE -> Res.string.assistant_card_translation_picture
         CardKey.TRANSLATION_REMOVED_REGIONAL -> Res.string.assistant_card_translation_removed_regional
         CardKey.TRANSLATION_UNSURE -> Res.string.assistant_card_translation_unsure
         CardKey.UNBOOKMARK -> Res.string.assistant_card_unbookmark

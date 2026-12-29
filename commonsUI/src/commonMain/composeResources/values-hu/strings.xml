@@ -13005,6 +13005,7 @@
     <string name="assistant_card_translation_removed_regional">%1$s: ugyanaz, mint %2$s, ezért a régiós másolat törlődik</string>
     <string name="assistant_card_translation_native">Azt mondtad, hogy a(z) %1$s az anyanyelved</string>
     <string name="assistant_card_translation_not_native">Azt mondtad, hogy a(z) %1$s nem az anyanyelved</string>
+    <string name="assistant_card_translation_picture">Az alábbi képpel a képernyődről a szöveg körül: a pull requestben bárki láthatja</string>
     <string name="assistant_card_translation_native_unknown">Nem mondtad meg, hogy anyanyelvi beszélő vagy-e</string>
     <string name="assistant_card_translation_unsure">Ellenőrizendő kifejezések: %1$s</string>
     <string name="assistant_card_coding_session_start">Programozási munkamenet megnyitása itt: %1$s</string>
@@ -13012,6 +13013,9 @@
     <string name="assistant_card_coding_session_brief">A feladatleírása a csevegésben vár, te küldöd el: %1$s</string>
     <string name="assistant_card_coding_session_unknown_repo">Az alkalmazás által nem ismert tároló: %1$s</string>
     <string name="assistant_card_coding_session_push">Csak a saját új agent/ ágaiba pusholhat</string>
+    <string name="translation_point_go">Menj a javítandó szöveghez, majd rögzítsd a képernyőt</string>
+    <string name="translation_point_capture">Rögzítés</string>
+    <string name="translation_point_tap">Koppints a javítandó szövegre</string>
     <string name="assistant_card_your_ai_key">az Ön MI-kulcsa</string>
     <string name="assistant_card_your_cashu_mint">az Ön Cashu-pénzverdéje</string>
     <string name="assistant_card_your_comment">Az Ön hozzászólása: %1$s</string>

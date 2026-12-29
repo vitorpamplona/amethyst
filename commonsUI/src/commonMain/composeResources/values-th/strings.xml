@@ -12458,6 +12458,7 @@
     <string name="assistant_card_translation_removed_regional">%1$s: เหมือนกับ %2$s จึงลบสำเนาของภูมิภาคนี้</string>
     <string name="assistant_card_translation_native">คุณบอกว่าคุณเป็นเจ้าของภาษา %1$s</string>
     <string name="assistant_card_translation_not_native">คุณบอกว่าคุณไม่ใช่เจ้าของภาษา %1$s</string>
+    <string name="assistant_card_translation_picture">พร้อมภาพด้านล่างของหน้าจอรอบข้อความ: ทุกคนเห็นได้ในพูลรีเควสต์</string>
     <string name="assistant_card_translation_native_unknown">คุณไม่ได้บอกว่าเป็นเจ้าของภาษาหรือไม่</string>
     <string name="assistant_card_translation_unsure">คำที่ควรตรวจซ้ำ: %1$s</string>
     <string name="assistant_card_coding_session_start">เปิดเซสชันเขียนโค้ดใน %1$s</string>
@@ -12465,6 +12466,9 @@
     <string name="assistant_card_coding_session_brief">คำสั่งของเซสชันรออยู่ในแชตให้คุณส่งเอง: %1$s</string>
     <string name="assistant_card_coding_session_unknown_repo">รีโพสิทอรีที่แอปนี้ไม่รู้จัก: %1$s</string>
     <string name="assistant_card_coding_session_push">พุชได้เฉพาะสาขา agent/ ใหม่ของตัวเองเท่านั้น</string>
+    <string name="translation_point_go">ไปที่ข้อความที่ต้องการแก้ แล้วจับภาพหน้าจอ</string>
+    <string name="translation_point_capture">จับภาพ</string>
+    <string name="translation_point_tap">แตะข้อความที่ต้องการแก้</string>
     <string name="assistant_card_your_ai_key">คีย์ AI ของคุณ</string>
     <string name="assistant_card_your_cashu_mint">mint ของ Cashu ของคุณ</string>
     <string name="assistant_card_your_comment">ความคิดเห็นของคุณ: %1$s</string>

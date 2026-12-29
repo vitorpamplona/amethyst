@@ -12367,6 +12367,7 @@
     <string name="assistant_card_translation_removed_regional">%1$s: stejné jako v %2$s, takže se regionální kopie odstraní</string>
     <string name="assistant_card_translation_native">Uvedli jste, že jste rodilý mluvčí jazyka %1$s</string>
     <string name="assistant_card_translation_not_native">Uvedli jste, že nejste rodilý mluvčí jazyka %1$s</string>
+    <string name="assistant_card_translation_picture">S obrázkem níže, výřezem vaší obrazovky kolem textu: v pull requestu ho uvidí kdokoli</string>
     <string name="assistant_card_translation_native_unknown">Neuvedli jste, zda jste rodilý mluvčí</string>
     <string name="assistant_card_translation_unsure">Výrazy ke kontrole: %1$s</string>
     <string name="assistant_card_coding_session_start">Otevřít relaci programování v %1$s</string>
@@ -12374,6 +12375,9 @@
     <string name="assistant_card_coding_session_brief">Její zadání čeká v chatu, odešlete ho sami: %1$s</string>
     <string name="assistant_card_coding_session_unknown_repo">Repozitář, který aplikace nezná: %1$s</string>
     <string name="assistant_card_coding_session_push">Smí pushovat jen do vlastních nových větví agent/</string>
+    <string name="translation_point_go">Přejděte k textu, který chcete opravit, a pak zachyťte obrazovku</string>
+    <string name="translation_point_capture">Zachytit</string>
+    <string name="translation_point_tap">Klepněte na text, který chcete opravit</string>
     <string name="assistant_card_your_ai_key">váš AI klíč</string>
     <string name="assistant_card_your_cashu_mint">vaši mincovnu Cashu</string>
     <string name="assistant_card_your_comment">Váš komentář: %1$s</string>

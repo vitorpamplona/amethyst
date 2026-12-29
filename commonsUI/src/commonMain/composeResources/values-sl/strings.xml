@@ -14031,6 +14031,7 @@
     <string name="assistant_card_translation_removed_regional">%1$s: enako kot v %2$s, zato se regionalna kopija odstrani</string>
     <string name="assistant_card_translation_native">Povedali ste, da je %1$s vaš materni jezik</string>
     <string name="assistant_card_translation_not_native">Povedali ste, da %1$s ni vaš materni jezik</string>
+    <string name="assistant_card_translation_picture">S spodnjo sliko vašega zaslona okoli besedila: v pull requestu jo lahko vidi vsak</string>
     <string name="assistant_card_translation_native_unknown">Niste povedali, ali je to vaš materni jezik</string>
     <string name="assistant_card_translation_unsure">Izrazi za preverjanje: %1$s</string>
     <string name="assistant_card_coding_session_start">Odpri sejo programiranja v %1$s</string>
@@ -14038,6 +14039,9 @@
     <string name="assistant_card_coding_session_brief">Njena navodila čakajo v klepetu, pošljete jih sami: %1$s</string>
     <string name="assistant_card_coding_session_unknown_repo">Repozitorij, ki ga aplikacija ne pozna: %1$s</string>
     <string name="assistant_card_coding_session_push">Potiska lahko samo v svoje nove veje agent/</string>
+    <string name="translation_point_go">Pojdite do besedila, ki ga želite popraviti, nato zajemite zaslon</string>
+    <string name="translation_point_capture">Zajemi</string>
+    <string name="translation_point_tap">Tapnite besedilo, ki ga želite popraviti</string>
     <string name="assistant_card_your_ai_key">tvoj ključ UI</string>
     <string name="assistant_card_your_cashu_mint">tvoja kovnica Cashu</string>
     <string name="assistant_card_your_comment">Tvoj komentar: %1$s</string>

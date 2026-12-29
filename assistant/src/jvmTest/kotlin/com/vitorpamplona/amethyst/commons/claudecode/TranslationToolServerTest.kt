@@ -154,4 +154,68 @@ class TranslationToolServerTest {
         server.run(TranslationToolServer.PROPOSE, """{"draft_id":"t1"}""")
         assertEquals(2, repo.proposed.size)
     }
+
+    @Test
+    fun pointingGivesBothPicturesAndTheKeysDrawn() {
+        val pointed = LabelPicture(mapOf("log_in" to "Log in", "relays_title" to "Relays"), byteArrayOf(1), byteArrayOf(2))
+        val server = TranslationToolServer(open = { repo }, canSign = { true }, point = { pointed })
+        val result = server.run(TranslationToolServer.POINT, "{}")
+        assertFalse(result.isError, result.text)
+        assertContains(result.text, "picture_id \"p1\"")
+        assertContains(result.text, "- log_in: \"Log in\"")
+        assertEquals(listOf("label-p1.png", "label-p1-keys.png"), result.images.map { it.name })
+    }
+
+    @Test
+    fun pointingWhereTheAppCantAsksForAScreenshot() {
+        val result = server().run(TranslationToolServer.POINT, "{}")
+        assertTrue(result.isError)
+        assertContains(result.text, "screenshot")
+    }
+
+    @Test
+    fun theCardShowsThePictureAndThePullRequestGetsItsAddress() {
+        val picture = byteArrayOf(7, 8, 9)
+        val published = mutableListOf<ByteArray>()
+        val server =
+            TranslationToolServer(
+                open = { repo },
+                canSign = { true },
+                point = { LabelPicture(mapOf("log_in" to "Log in"), picture, byteArrayOf(0)) },
+                publishPicture = { png ->
+                    published += png
+                    "https://blossom.example/abc.png"
+                },
+            )
+        server.run(TranslationToolServer.POINT, "{}")
+        assertTrue(server.run(TranslationToolServer.DRAFT, """{"locale":"pt","strings":[{"key":"log_in","text":"Entrar"}],"picture_id":"p9"}""").isError)
+        assertFalse(server.run(TranslationToolServer.DRAFT, """{"locale":"pt","strings":[{"key":"log_in","text":"Entrar"}],"picture_id":"p1"}""").isError)
+
+        val card = assertNotNull(server.card(TranslationToolServer.PROPOSE, args("""{"draft_id":"t1","native_speaker":true}""")))
+        assertTrue(card.lines.any { (it as? CardText.Text)?.key == CardKey.TRANSLATION_PICTURE })
+        assertEquals(listOf(picture), card.pictures)
+        // The chat tidies the card before it shows it: the picture stays.
+        assertEquals(listOf(picture), card.tidied().pictures)
+
+        server.run(TranslationToolServer.PROPOSE, """{"draft_id":"t1","native_speaker":true}""")
+        assertEquals(listOf(picture), published)
+        assertEquals(
+            "https://blossom.example/abc.png",
+            repo.proposed
+                .single()
+                .second.pictures
+                .single()
+                .second,
+        )
+    }
+
+    @Test
+    fun withNowhereToPublishTheCardPromisesNoPicture() {
+        val server = TranslationToolServer(open = { repo }, canSign = { true }, point = { LabelPicture(emptyMap(), byteArrayOf(1), byteArrayOf(2)) })
+        server.run(TranslationToolServer.POINT, "{}")
+        server.run(TranslationToolServer.DRAFT, """{"locale":"pt","strings":[{"key":"log_in","text":"Entrar"}],"picture_id":"p1"}""")
+        val card = assertNotNull(server.card(TranslationToolServer.PROPOSE, args("""{"draft_id":"t1"}""")))
+        assertTrue(card.pictures.isEmpty())
+        assertFalse(card.lines.any { (it as? CardText.Text)?.key == CardKey.TRANSLATION_PICTURE })
+    }
 }

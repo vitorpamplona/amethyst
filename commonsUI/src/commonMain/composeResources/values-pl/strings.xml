@@ -14031,6 +14031,7 @@
     <string name="assistant_card_translation_removed_regional">%1$s: tak samo jak w %2$s, więc kopia regionalna zostaje usunięta</string>
     <string name="assistant_card_translation_native">Podałeś, że %1$s to twój język ojczysty</string>
     <string name="assistant_card_translation_not_native">Podałeś, że %1$s nie jest twoim językiem ojczystym</string>
+    <string name="assistant_card_translation_picture">Z obrazem poniżej, fragmentem ekranu wokół tekstu: każdy może go zobaczyć w pull requeście</string>
     <string name="assistant_card_translation_native_unknown">Nie podałeś, czy to twój język ojczysty</string>
     <string name="assistant_card_translation_unsure">Terminy do sprawdzenia: %1$s</string>
     <string name="assistant_card_coding_session_start">Otwórz sesję programowania w %1$s</string>
@@ -14038,6 +14039,9 @@
     <string name="assistant_card_coding_session_brief">Jej polecenie czeka w czacie, wyślesz je sam: %1$s</string>
     <string name="assistant_card_coding_session_unknown_repo">Repozytorium, którego aplikacja nie zna: %1$s</string>
     <string name="assistant_card_coding_session_push">Może pushować tylko do własnych nowych gałęzi agent/</string>
+    <string name="translation_point_go">Przejdź do tekstu, który chcesz poprawić, a potem przechwyć ekran</string>
+    <string name="translation_point_capture">Przechwyć</string>
+    <string name="translation_point_tap">Stuknij tekst, który chcesz poprawić</string>
     <string name="assistant_card_your_ai_key">Twój klucz AI</string>
     <string name="assistant_card_your_cashu_mint">Twój mint Cashu</string>
     <string name="assistant_card_your_comment">Twój komentarz: %1$s</string>

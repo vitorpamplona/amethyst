@@ -11501,6 +11501,7 @@
     <string name="assistant_card_translation_removed_regional">%1$s: samma som i %2$s, så regionens kopia tas bort</string>
     <string name="assistant_card_translation_native">Du sa att %1$s är ditt modersmål</string>
     <string name="assistant_card_translation_not_native">Du sa att %1$s inte är ditt modersmål</string>
+    <string name="assistant_card_translation_picture">Med bilden nedan, av din skärm runt texten: vem som helst kan se den i pull requesten</string>
     <string name="assistant_card_translation_native_unknown">Du sa inte om det är ditt modersmål</string>
     <string name="assistant_card_translation_unsure">Termer att dubbelkolla: %1$s</string>
     <string name="assistant_card_coding_session_start">Öppna en kodsession för %1$s</string>
@@ -11508,6 +11509,9 @@
     <string name="assistant_card_coding_session_brief">Uppdraget väntar i chatten, du skickar det själv: %1$s</string>
     <string name="assistant_card_coding_session_unknown_repo">Ett repository som appen inte känner till: %1$s</string>
     <string name="assistant_card_coding_session_push">Får bara pusha till egna nya agent/-grenar</string>
+    <string name="translation_point_go">Gå till texten du vill rätta och fånga sedan skärmen</string>
+    <string name="translation_point_capture">Fånga</string>
+    <string name="translation_point_tap">Tryck på texten du vill rätta</string>
     <string name="assistant_card_your_ai_key">din AI-nyckel</string>
     <string name="assistant_card_your_cashu_mint">din Cashu-mint</string>
     <string name="assistant_card_your_comment">Din kommentar: %1$s</string>

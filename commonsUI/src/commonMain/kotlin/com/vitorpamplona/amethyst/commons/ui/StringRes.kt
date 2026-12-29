@@ -83,8 +83,23 @@ private fun template(id: StringResource): String {
     return stringResource(id).also { if (it.isNotEmpty()) known[id] = it }
 }
 
+/**
+ * [text], unless a [StringKeyRecorder] is listening: then it is recorded, and the key may show
+ * instead. Not @Composable: a group at each of the 9,000-odd call sites would cost every frame that composes.
+ */
+private fun keyed(
+    recorder: StringKeyRecorder?,
+    key: String,
+    template: String,
+    text: String = template,
+): String {
+    if (recorder == null) return text
+    recorder.record(key, template, text)
+    return if (recorder.showKeys) key else text
+}
+
 @Composable
-fun stringRes(id: StringResource): String = template(id)
+fun stringRes(id: StringResource): String = keyed(LocalStringKeys.current, id.key, template(id))
 
 /**
  * stringResource(id, *args)'s formatting, which compose-resources keeps internal: each positional
@@ -98,7 +113,7 @@ internal fun String.withArgs(args: List<String>): String = positionalArg.replace
 fun stringRes(
     id: StringResource,
     vararg args: Any?,
-): String = template(id).withArgs(args.map { it?.toString() ?: "" })
+): String = template(id).let { keyed(LocalStringKeys.current, id.key, it, it.withArgs(args.map { arg -> arg?.toString() ?: "" })) }
 
 /**
  * [templates] for plurals: the unformatted string compose-resources picks for a resource and a
@@ -136,14 +151,14 @@ private fun pluralTemplate(
 fun pluralStringRes(
     id: PluralStringResource,
     count: Int,
-): String = pluralTemplate(id, count)
+): String = keyed(LocalStringKeys.current, id.key, pluralTemplate(id, count))
 
 @Composable
 fun pluralStringRes(
     id: PluralStringResource,
     count: Int,
     vararg args: Any?,
-): String = pluralTemplate(id, count).withArgs(args.map { it?.toString() ?: "" })
+): String = pluralTemplate(id, count).let { keyed(LocalStringKeys.current, id.key, it, it.withArgs(args.map { arg -> arg?.toString() ?: "" })) }
 
 /** Non-composable resolver (launch/onClick scopes) — twin of the `ctx`-taking overloads. */
 suspend fun loadStringRes(id: StringResource): String = stringsReadAhead?.get(id.key) ?: getString(id)

@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.notices.ui.ResUserNoticeResolver
 import com.vitorpamplona.amethyst.commons.settings.registry.AmethystSettings
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.ToastManager
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.pointAtLabel
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.amethyst.ui.platform.AndroidAppServices
 import com.vitorpamplona.amethyst.ui.screen.loggedIn.AndroidAccountViewModelHost
@@ -223,7 +224,7 @@ object AssistantToolBridge {
                 BlossomToolServer(accountViewModel, Amethyst.instance::blossomClient),
                 ServerToolServer(accountViewModel, AndroidAppServices),
                 SourceToolServer(accountViewModel),
-                TranslationToolServer(accountViewModel),
+                TranslationToolServer(accountViewModel, ::pointAtLabel, Amethyst.instance::blossomClient),
             )
         return Bound(account, store, sessions, servers.flatMap { server -> server.tools.map { it.name to server } }.toMap())
     }

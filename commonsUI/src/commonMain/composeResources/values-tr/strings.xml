@@ -12969,6 +12969,7 @@
     <string name="assistant_card_translation_removed_regional">%1$s: %2$s ile aynı, bu yüzden bu bölgenin kopyası kaldırılıyor</string>
     <string name="assistant_card_translation_native">%1$s dilinin anadil konuşucusu olduğunu söyledin</string>
     <string name="assistant_card_translation_not_native">%1$s dilinin anadil konuşucusu olmadığını söyledin</string>
+    <string name="assistant_card_translation_picture">Aşağıdaki, metnin çevresindeki ekranınızın resmiyle: pull request'te herkes görebilir</string>
     <string name="assistant_card_translation_native_unknown">Anadil konuşucusu olup olmadığını söylemedin</string>
     <string name="assistant_card_translation_unsure">Tekrar kontrol edilecek terimler: %1$s</string>
     <string name="assistant_card_coding_session_start">%1$s üzerinde bir kodlama oturumu aç</string>
@@ -12976,6 +12977,9 @@
     <string name="assistant_card_coding_session_brief">Talimatı sohbette bekliyor, kendin göndereceksin: %1$s</string>
     <string name="assistant_card_coding_session_unknown_repo">Bu uygulamanın tanımadığı bir depo: %1$s</string>
     <string name="assistant_card_coding_session_push">Yalnızca kendi yeni agent/ dallarına push yapabilir</string>
+    <string name="translation_point_go">Düzeltmek istediğiniz metne gidin, sonra ekranı yakalayın</string>
+    <string name="translation_point_capture">Yakala</string>
+    <string name="translation_point_tap">Düzeltmek istediğiniz metne dokunun</string>
     <string name="assistant_card_your_ai_key">yapay zekâ anahtarınız</string>
     <string name="assistant_card_your_cashu_mint">Cashu mint'iniz</string>
     <string name="assistant_card_your_comment">Yorumunuz: %1$s</string>

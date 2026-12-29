@@ -12529,6 +12529,7 @@
     <string name="assistant_card_translation_removed_regional">%1$s：与 %2$s 相同，因此删除此地区的副本</string>
     <string name="assistant_card_translation_native">你说过你的母语是 %1$s</string>
     <string name="assistant_card_translation_not_native">你说过你的母语不是 %1$s</string>
+    <string name="assistant_card_translation_picture">附带下方的图片，即文字周围的屏幕：任何人都能在拉取请求中看到</string>
     <string name="assistant_card_translation_native_unknown">你没有说明这是否是你的母语</string>
     <string name="assistant_card_translation_unsure">需要再确认的术语：%1$s</string>
     <string name="assistant_card_coding_session_start">在 %1$s 上打开一个编程会话</string>
@@ -12536,6 +12537,9 @@
     <string name="assistant_card_coding_session_brief">它的任务说明在聊天中等待，由你自己发送：%1$s</string>
     <string name="assistant_card_coding_session_unknown_repo">此应用不认识的仓库：%1$s</string>
     <string name="assistant_card_coding_session_push">它只能推送到自己新建的 agent/ 分支</string>
+    <string name="translation_point_go">前往你要修正的文字所在处，然后截取屏幕</string>
+    <string name="translation_point_capture">截取</string>
+    <string name="translation_point_tap">点按你要修正的文字</string>
     <string name="assistant_card_your_ai_key">您的 AI 密钥</string>
     <string name="assistant_card_your_cashu_mint">您的 Cashu 铸币厂</string>
     <string name="assistant_card_your_comment">您的评论：%1$s</string>

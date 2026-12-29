@@ -23,6 +23,8 @@ package com.vitorpamplona.amethyst.commons.claudecode
 import com.vitorpamplona.agents.HostTool
 import com.vitorpamplona.agents.HostToolResult
 import com.vitorpamplona.agents.HostToolServer
+import com.vitorpamplona.agents.ImageInput
+import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.nip34Git.gitHttpTransport
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposalResult
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposals
@@ -38,19 +40,60 @@ import com.vitorpamplona.amethyst.commons.nip34Git.translations.TranslationPropo
 import com.vitorpamplona.amethyst.commons.nip34Git.translations.TranslationRepository
 import com.vitorpamplona.amethyst.commons.nip34Git.translations.TranslationSearch
 import com.vitorpamplona.amethyst.commons.nip34Git.translations.TranslationUnavailable
+import com.vitorpamplona.amethyst.commons.service.upload.BlossomBlobClient
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
+import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpClient
+import com.vitorpamplona.quartz.utils.Hex
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.io.encoding.Base64
+
+/** A label the user pointed at on the app's own screen ([TranslationToolServer.POINT]): PNGs and the keys it drew. */
+class LabelPicture(
+    /** Every key the screen drew, with its text in the user's language. */
+    val drawn: Map<String, String>,
+    /** The part of the screen around the label, as the user sees it, with a ring where they tapped. */
+    val picture: ByteArray,
+    /** The same part with every label drawn as its key. */
+    val keyPicture: ByteArray,
+)
+
+/** [png] on the first of the account's Blossom servers that takes it; its address, or null. */
+private suspend fun uploadPicture(
+    account: Account,
+    blossomClient: (server: String) -> BlossomBlobClient,
+    png: ByteArray,
+): String? {
+    val servers =
+        account.blossomServers.flow.value
+            .map { it.trimEnd('/') }
+            .distinct()
+    if (servers.isEmpty()) return null
+    val hash = Hex.encode(sha256(png))
+    val auth = account.createBlossomUploadAuth(hash, png.size.toLong(), "Picture for a translation fix", servers).toAuthorizationHeader()
+    for (server in servers) {
+        try {
+            val result = blossomClient(server).upload(png, "image/png", server, auth)
+            return result.url ?: "$server/$hash.png"
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("TranslationToolServer", "Could not upload the label's picture to $server", e)
+        }
+    }
+    return null
+}
 
 /**
  * Translation fixes to Amethyst itself: the user reads the app in their language, sees a string
@@ -66,9 +109,19 @@ class TranslationToolServer(
     /** The repository as a target and a proposer for it, for the account now. */
     private val open: suspend () -> TranslationRepository,
     private val canSign: () -> Boolean,
+    /** Asks the user to point at a label on the app's own screen; null where the app can't. */
+    private val point: (suspend () -> LabelPicture?)? = null,
+    /** Puts a picture where the pull request can show it, its address back; null where it can't. */
+    private val publishPicture: (suspend (ByteArray) -> String?)? = null,
 ) : HostToolServer,
     ApprovalCards {
-    constructor(accountViewModel: BaseAccountViewModel) : this(
+    constructor(
+        accountViewModel: BaseAccountViewModel,
+        point: (suspend () -> LabelPicture?)? = null,
+        blossomClient: ((server: String) -> BlossomBlobClient)? = null,
+    ) : this(
+        point = point,
+        publishPicture = blossomClient?.let { client -> { png -> uploadPicture(accountViewModel.account, client, png) } },
         open = {
             val transport = accountViewModel.httpClientBuilder.gitHttpTransport()
             val proposals = GitProposals(accountViewModel.account, transport)
@@ -89,11 +142,15 @@ class TranslationToolServer(
         val repository: TranslationRepository,
         val plan: TranslationPlan,
         val unsure: List<String>,
+        /** The picture of the label the user pointed at, for the pull request. */
+        val picture: ByteArray?,
     )
 
     private val lock = KmpLock()
     private val drafts = LinkedHashMap<String, Draft>()
     private var nextDraft = 1
+    private val pictures = LinkedHashMap<String, ByteArray>()
+    private var nextPicture = 1
 
     private var cached: TranslationRepository? = null
     private var cachedAt = 0L
@@ -118,6 +175,7 @@ class TranslationToolServer(
                 FIND -> find(arguments)
                 DRAFT -> draft(arguments)
                 PROPOSE -> propose(arguments)
+                POINT -> pointAt()
                 else -> HostToolResult("No tool named $tool", isError = true)
             }
         } catch (e: CancellationException) {
@@ -192,6 +250,8 @@ class TranslationToolServer(
                 }
             }
         val unsure = (arguments["unsure_terms"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content?.trim()?.ifEmpty { null } }.orEmpty()
+        val pictureId = arguments.string("picture_id")?.trim()?.ifEmpty { null }
+        val picture = pictureId?.let { pid -> lock.withLock { pictures[pid] } ?: return HostToolResult("No picture $pid: point at the label again with $POINT.", isError = true) }
         val source = source()
         val plan = source.plan(locale, edits)
         if (!plan.canPropose) {
@@ -201,7 +261,7 @@ class TranslationToolServer(
         val id =
             lock.withLock {
                 val id = "t${nextDraft++}"
-                drafts[id] = Draft(id, source, plan, unsure)
+                drafts[id] = Draft(id, source, plan, unsure, picture)
                 while (drafts.size > MAX_DRAFTS) drafts.remove(drafts.keys.first())
                 id
             }
@@ -237,7 +297,15 @@ class TranslationToolServer(
         val id = arguments.string("draft_id")?.trim().orEmpty()
         // Claimed before sending, so two calls with one draft can't both open a pull request.
         val draft = lock.withLock { drafts.remove(id) } ?: return HostToolResult("No draft $id: make one with $DRAFT first, or it is being sent already.", isError = true)
-        val notes = TranslationNotes(arguments.bool("native_speaker"), draft.unsure, draftedBy = "the Amethyst assistant")
+        // The picture goes public with the pull request: the card showed it, and the user approved.
+        val pictureUrl = draft.picture?.let { png -> publishPicture?.invoke(png) }
+        val notes =
+            TranslationNotes(
+                arguments.bool("native_speaker"),
+                draft.unsure,
+                draftedBy = "the Amethyst assistant",
+                pictures = listOfNotNull(pictureUrl?.let { "The label on the requester's screen" to it }),
+            )
         val result =
             try {
                 draft.repository.propose(draft.plan, notes)
@@ -264,6 +332,47 @@ class TranslationToolServer(
                 }
             }
         }
+    }
+
+    private suspend fun pointAt(): HostToolResult {
+        val ask = point ?: return HostToolResult("This app can't capture its own screen here: ask the user for a screenshot of the label instead, and read it.", isError = true)
+        val pointed = withTimeoutOrNull(POINT_TIMEOUT_MS) { ask() } ?: return HostToolResult("The user didn't point at a label (they cancelled, or it took too long).", isError = true)
+        val id =
+            lock.withLock {
+                val id = "p${nextPicture++}"
+                pictures[id] = pointed.picture
+                while (pictures.size > MAX_PICTURES) pictures.remove(pictures.keys.first())
+                id
+            }
+        val text =
+            buildString {
+                append("The user pointed at the label ringed in red in the first picture (picture_id \"").append(id).append("\"). ")
+                append("The second picture is the same part of the screen with every label drawn as its key: read the key under the ring there. ")
+                append("Every key the screen drew, with its text in the user's language:\n")
+                pointed.drawn.entries
+                    .take(MAX_LISTED_KEYS)
+                    .forEach { (key, text) ->
+                        append("- ")
+                            .append(key)
+                            .append(": \"")
+                            .append(text.replace("\n", "\\n"))
+                            .append("\"\n")
+                    }
+                if (pointed.drawn.size > MAX_LISTED_KEYS) append("- … and ").append(pointed.drawn.size - MAX_LISTED_KEYS).append(" more\n")
+                append("Check the key against this list, then call ")
+                    .append(DRAFT)
+                    .append(" with picture_id \"")
+                    .append(id)
+                    .append("\" so the pull request shows where it is.")
+            }
+        return HostToolResult(
+            text,
+            images =
+                listOf(
+                    ImageInput("label-$id.png", "image/png", Base64.encode(pointed.picture)),
+                    ImageInput("label-$id-keys.png", "image/png", Base64.encode(pointed.keyPicture)),
+                ),
+        )
     }
 
     private fun draftOf(arguments: JsonObject): Draft? {
@@ -297,7 +406,9 @@ class TranslationToolServer(
             },
         )
         if (draft.unsure.isNotEmpty()) lines.add(phrase(CardKey.TRANSLATION_UNSURE, itemsOf(draft.unsure)))
-        return ApprovalCard(lines)
+        val picture = draft.picture?.takeIf { publishPicture != null }
+        if (picture != null) lines.add(phrase(CardKey.TRANSLATION_PICTURE))
+        return ApprovalCard(lines, listOfNotNull(picture))
     }
 
     private fun valueCard(value: StringValue?): CardText =
@@ -331,10 +442,16 @@ class TranslationToolServer(
         const val FIND = "translation_find"
         const val DRAFT = "translation_draft"
         const val PROPOSE = "translation_propose"
+        const val POINT = "translation_point"
         private const val TAG = "TranslationToolServer"
 
         private const val SOURCE_TTL_SECONDS = 600L
         private const val MAX_DRAFTS = 20
+        private const val MAX_PICTURES = 10
+        private const val MAX_LISTED_KEYS = 150
+
+        /** How long the user has to go to the screen and point at the label. */
+        private const val POINT_TIMEOUT_MS = 10 * 60 * 1000L
 
         /** Sending the pull request publishes in the user's name, so it always asks. */
         val ALWAYS_ASK = setOf(PROPOSE)
@@ -352,6 +469,13 @@ class TranslationToolServer(
                     schema("""{"type":"object","properties":{"query":{"type":"string","description":"A key, or a piece of the text as shown"},$LOCALE_ARG},"required":["query"]}"""),
                 ),
                 HostTool(
+                    POINT,
+                    "Asks the user to point at the label on Amethyst's own screen: the app asks them to go to it, capture the " +
+                        "screen and tap the label. Returns a picture of it ringed and the same place with every label drawn as its key, " +
+                        "with every key that screen drew. Use it when they want to fix a label and can show it. Read-only: nothing is sent.",
+                    schema("""{"type":"object","properties":{}}"""),
+                ),
+                HostTool(
                     DRAFT,
                     "Checks a translation fix against English (placeholders such as %1\$s, every plural category the language needs, the " +
                         "files' escaping) and works out the change to that language's strings.xml, without sending anything. Give each " +
@@ -360,7 +484,8 @@ class TranslationToolServer(
                     schema(
                         """{"type":"object","properties":{$LOCALE_ARG,"strings":{"type":"array","items":{"type":"object","properties":{"key":{"type":"string"},""" +
                             """"text":{"type":"string","description":"The new text, for a single string"},"plural":{"type":"object","description":"For a plural: category (zero, one, two, few, many, other) to text","additionalProperties":{"type":"string"}}},"required":["key"]}},""" +
-                            """"unsure_terms":{"type":"array","items":{"type":"string"},"description":"Words you weren't sure how to translate, for a native speaker to check"}},"required":["locale","strings"]}""",
+                            """"unsure_terms":{"type":"array","items":{"type":"string"},"description":"Words you weren't sure how to translate, for a native speaker to check"},""" +
+                            """"picture_id":{"type":"string","description":"From $POINT: the picture of the label, shown in the pull request"}},"required":["locale","strings"]}""",
                     ),
                 ),
                 HostTool(
@@ -377,11 +502,12 @@ class TranslationToolServer(
             AssistantToolSpec(
                 name = NAME,
                 tools = TOOLS,
-                readOnly = listOf(FIND, DRAFT),
+                readOnly = listOf(FIND, DRAFT, POINT),
                 alwaysAsk = ALWAYS_ASK,
                 brief =
                     "When the user says one of Amethyst's own labels or messages is badly translated, or still in English, in their " +
-                        "language, offer to send the fix to the developers (amethyst-translations): $FIND to find the string, $DRAFT to " +
+                        "language, offer to send the fix to the developers (amethyst-translations): $POINT to have them show it on screen " +
+                        "(or read a screenshot they attach), $FIND to find the string, $DRAFT to " +
                         "check it, then $PROPOSE, which they approve. Keep the meaning of the English and its placeholders; use the " +
                         "words the rest of that language's translation already uses for Nostr terms (relay, note, zap) rather than " +
                         "coining new ones; ask when unsure rather than guess, and list what you weren't sure of in unsure_terms. " +

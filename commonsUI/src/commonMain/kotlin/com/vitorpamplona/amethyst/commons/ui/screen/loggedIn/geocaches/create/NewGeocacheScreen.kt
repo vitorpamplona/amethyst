@@ -122,7 +122,6 @@ import com.vitorpamplona.quartz.nipCCGeocaching.listing.tags.CacheSize
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.tags.CacheType
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.tags.TypeModifier
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * The cache composer, in four numbered cards, and the screen with the most at stake.
@@ -270,7 +269,7 @@ fun NewGeocacheScreen(
                     ComposerChoiceRow {
                         CacheType.entries.forEach { entry ->
                             ComposerChoiceTile(
-                                title = entry.geocacheEmoji() + "  " + entry.geocacheLabelRes()?.let { stringResource(it) }.orEmpty(),
+                                title = entry.geocacheEmoji() + "  " + entry.geocacheLabelRes()?.let { stringRes(it) }.orEmpty(),
                                 selected = model.type.value == entry,
                                 onClick = { model.type.value = entry },
                                 modifier = Modifier.weight(1f),
@@ -281,7 +280,7 @@ fun NewGeocacheScreen(
                     ComposerChoiceRow {
                         CacheSize.entries.forEach { entry ->
                             ComposerChoiceTile(
-                                title = stringResource(entry.geocacheLabelRes()),
+                                title = stringRes(entry.geocacheLabelRes()),
                                 selected = model.size.value == entry,
                                 onClick = { model.size.value = entry },
                                 modifier = Modifier.weight(1f),

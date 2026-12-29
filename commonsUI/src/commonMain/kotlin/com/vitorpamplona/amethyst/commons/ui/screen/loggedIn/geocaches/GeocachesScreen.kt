@@ -61,10 +61,10 @@ import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
 import com.vitorpamplona.amethyst.commons.ui.platform.GeocacheMapTab
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.geocaches.datasource.GeocachesFilterAssemblerSubscription
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.TabRowHeight
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * The geocaching hub: five views over one subscription.
@@ -185,7 +185,7 @@ private fun GeocacheTabRow(
         tabs.forEachIndexed { index, tab ->
             Tab(
                 selected = pagerState.currentPage == index,
-                text = { Text(stringResource(tab.labelRes())) },
+                text = { Text(stringRes(tab.labelRes())) },
                 onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
             )
         }

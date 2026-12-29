@@ -12969,6 +12969,7 @@
     <string name="assistant_card_translation_removed_regional">%1$s: %2$s-এর মতোই, তাই এই অঞ্চলের কপি সরানো হচ্ছে</string>
     <string name="assistant_card_translation_native">আপনি বলেছেন আপনি %1$s-এর মাতৃভাষী</string>
     <string name="assistant_card_translation_not_native">আপনি বলেছেন আপনি %1$s-এর মাতৃভাষী নন</string>
+    <string name="assistant_card_translation_picture">নিচের ছবিসহ, লেখাটির চারপাশে আপনার স্ক্রিনের: পুল রিকোয়েস্টে যে কেউ এটি দেখতে পারবে</string>
     <string name="assistant_card_translation_native_unknown">আপনি মাতৃভাষী কি না বলেননি</string>
     <string name="assistant_card_translation_unsure">আবার যাচাই করার শব্দ: %1$s</string>
     <string name="assistant_card_coding_session_start">%1$s-এ একটি কোডিং সেশন খুলুন</string>
@@ -12976,6 +12977,9 @@
     <string name="assistant_card_coding_session_brief">এর নির্দেশনা চ্যাটে অপেক্ষা করছে, আপনি নিজে পাঠাবেন: %1$s</string>
     <string name="assistant_card_coding_session_unknown_repo">এই অ্যাপ আগে দেখেনি এমন রিপোজিটরি: %1$s</string>
     <string name="assistant_card_coding_session_push">এটি শুধু নিজের নতুন agent/ ব্রাঞ্চে পুশ করতে পারবে</string>
+    <string name="translation_point_go">যে লেখাটি ঠিক করতে চান সেখানে যান, তারপর স্ক্রিন ক্যাপচার করুন</string>
+    <string name="translation_point_capture">ক্যাপচার</string>
+    <string name="translation_point_tap">যে লেখাটি ঠিক করতে চান তাতে ট্যাপ করুন</string>
     <string name="assistant_card_your_ai_key">আপনার AI কী</string>
     <string name="assistant_card_your_cashu_mint">আপনার Cashu মিন্ট</string>
     <string name="assistant_card_your_comment">আপনার মন্তব্য: %1$s</string>

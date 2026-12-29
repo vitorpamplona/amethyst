@@ -12969,6 +12969,7 @@
     <string name="assistant_card_translation_removed_regional">%1$s: sawa na %2$s, kwa hiyo nakala ya eneo hili inaondolewa</string>
     <string name="assistant_card_translation_native">Ulisema wewe ni mzungumzaji asilia wa %1$s</string>
     <string name="assistant_card_translation_not_native">Ulisema wewe si mzungumzaji asilia wa %1$s</string>
+    <string name="assistant_card_translation_picture">Pamoja na picha iliyo hapa chini ya skrini yako kuzunguka maandishi: yeyote anaweza kuiona kwenye pull request</string>
     <string name="assistant_card_translation_native_unknown">Hukusema kama wewe ni mzungumzaji asilia</string>
     <string name="assistant_card_translation_unsure">Istilahi za kukagua tena: %1$s</string>
     <string name="assistant_card_coding_session_start">Fungua kipindi cha uandishi wa msimbo kwenye %1$s</string>
@@ -12976,6 +12977,9 @@
     <string name="assistant_card_coding_session_brief">Maelekezo yake yanasubiri kwenye gumzo uyatume wewe mwenyewe: %1$s</string>
     <string name="assistant_card_coding_session_unknown_repo">Hazina ambayo programu hii haiijui: %1$s</string>
     <string name="assistant_card_coding_session_push">Kinaweza kusukuma tu kwenye matawi mapya ya agent/ yake</string>
+    <string name="translation_point_go">Nenda kwenye maandishi unayotaka kurekebisha, kisha piga picha ya skrini</string>
+    <string name="translation_point_capture">Piga picha</string>
+    <string name="translation_point_tap">Gusa maandishi unayotaka kurekebisha</string>
     <string name="assistant_card_your_ai_key">ufunguo wako wa AI</string>
     <string name="assistant_card_your_cashu_mint">mint yako ya Cashu</string>
     <string name="assistant_card_your_comment">Maoni yako: %1$s</string>
