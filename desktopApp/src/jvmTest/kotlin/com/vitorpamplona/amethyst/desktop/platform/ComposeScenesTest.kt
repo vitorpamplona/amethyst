@@ -37,6 +37,7 @@ import androidx.compose.ui.awt.RenderSettings
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import org.junit.Assume.assumeFalse
+import org.junit.Assume.assumeTrue
 import java.awt.GraphicsEnvironment
 import javax.swing.JFrame
 import javax.swing.SwingUtilities
@@ -46,8 +47,18 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-internal fun onShownFrame(block: (JFrame) -> Unit) {
+/**
+ * Skips a test that shows a real window unless it runs on Linux with a display. Only Wayland routes
+ * touches this way, and CI runs these tests on Linux under xvfb, so a desktop on another OS only gets
+ * windows flashing on its screen and no extra coverage.
+ */
+internal fun assumeLinuxDisplay() {
+    assumeTrue("Shows a window; runs only on Linux, where Wayland touch lives", PlatformInfo.host.isLinux)
     assumeFalse(GraphicsEnvironment.isHeadless())
+}
+
+internal fun onShownFrame(block: (JFrame) -> Unit) {
+    assumeLinuxDisplay()
     SwingUtilities.invokeAndWait {
         val frame = JFrame()
         try {
@@ -74,7 +85,7 @@ class ComposeScenesTest {
         content: @Composable () -> Unit,
         block: (settle: () -> Unit) -> Unit,
     ) {
-        assumeFalse(GraphicsEnvironment.isHeadless())
+        assumeLinuxDisplay()
         lateinit var frame: JFrame
         SwingUtilities.invokeAndWait {
             frame = JFrame()

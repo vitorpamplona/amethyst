@@ -54,12 +54,12 @@ val WalletIcon: ImageVector by lazy {
             viewportHeight = 512f,
         ).apply {
             // The source art is full-bleed on its 512 grid, ~1.2dp walls.
-            // Shrunk to the ~20dp optical box the sibling glyphs occupy, the
-            // fill walls alone fall to ~1.0dp; the stroke lifts the weight to
-            // match the row.
+            // Shrunk to the 18/24 box Material Symbols' own wallet occupies
+            // (a square body reads bigger than the round glyphs beside it at
+            // their ~20/24); the stroke keeps the walls at the row's weight.
             group(
-                scaleX = 0.8333f,
-                scaleY = 0.8333f,
+                scaleX = 0.75f,
+                scaleY = 0.75f,
                 pivotX = 256f,
                 pivotY = 256f,
             ) {

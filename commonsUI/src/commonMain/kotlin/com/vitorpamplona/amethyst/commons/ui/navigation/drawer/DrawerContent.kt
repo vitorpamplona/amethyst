@@ -1274,6 +1274,13 @@ fun IconRow(
     }
 }
 
+/**
+ * The relays art is full-bleed on its grid, while the Material Symbols beside it sit inside the
+ * font's ~20/24 optical box. Same 22dp slot and end gap as [IconRow]'s icons, inset to their glyph
+ * size so the row doesn't draw a bigger icon than its siblings.
+ */
+private val RelaysIconModifier = Size22ModifierWith4Padding.padding(1.5.dp)
+
 @Composable
 fun IconRowRelays(
     accountViewModel: AccountViewModel,
@@ -1290,7 +1297,7 @@ fun IconRowRelays(
         Icon(
             painter = painterRes(Res.drawable.relays, 4),
             contentDescription = stringRes(Res.string.relay_setup),
-            modifier = Size22Modifier,
+            modifier = RelaysIconModifier,
             tint = MaterialTheme.colorScheme.onSurface,
         )
 
