@@ -68,6 +68,7 @@ object ArgNames {
             "collaborative",
             "complete",
             "counts",
+            "crowdfund",
             "default",
             "default-grasp",
             "defaults",
