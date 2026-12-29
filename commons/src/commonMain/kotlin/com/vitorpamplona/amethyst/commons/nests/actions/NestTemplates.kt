@@ -25,20 +25,41 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip01Core.signers.update
+import com.vitorpamplona.quartz.nip23LongContent.tags.ImageTag
+import com.vitorpamplona.quartz.nip23LongContent.tags.SummaryTag
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.endpoint
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.image
-import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.participants
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.relays
+import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.room
+import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.service
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.starts
+import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.status
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.summary
+import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.tags.EndpointUrlTag
+import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.tags.RoomNameTag
+import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.tags.ServiceUrlTag
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.tags.StatusTag
+import com.vitorpamplona.quartz.nip53LiveActivities.nestsServers.NestsServer
+import com.vitorpamplona.quartz.nip53LiveActivities.nestsServers.NestsServersEvent
+import com.vitorpamplona.quartz.nip53LiveActivities.nestsServers.nestsServers
+import com.vitorpamplona.quartz.nip53LiveActivities.nestsServers.tags.NestsServerTag
 import com.vitorpamplona.quartz.nip53LiveActivities.presence.MeetingRoomPresenceEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.tags.ParticipantTag
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.tags.ROLE
 import com.vitorpamplona.quartz.utils.TimeUtils
+
+/**
+ * The public `nostrnests.com` deployment, for an account that has saved no server of its own.
+ *
+ * Its two halves live on different hosts: moq-auth speaks HTTPS on :443 to mint JWTs, while the
+ * relay's :4443 is the QUIC/WebTransport endpoint and does not accept TCP. Never collapse them into
+ * one URL: an HTTP client without HTTP/3 that posts to :4443 hangs and fails.
+ */
+val DEFAULT_NEST_SERVER = NestsServer(relay = "https://moq.nostrnests.com:4443", auth = "https://moq-auth.nostrnests.com")
 
 /**
  * The NIP-53 audio-room (nests) events, as the app's create / edit sheets, its presence
@@ -104,42 +125,38 @@ object NestTemplates {
         }
 
     /**
-     * [original] with [room]'s fields and [status], at the same address. Keeps its participants
-     * (the host first), its `relays` (without them the edit reaches only the host's outbox, not
-     * the room's own relays) and its scheduled start.
+     * [original] with [room]'s fields and [status], at the same address. Starts from the original's
+     * tags, so its participants, its `relays` (without them the edit reaches only the host's outbox,
+     * not the room's own relays), its scheduled start, its theme and any tag this version doesn't
+     * know survive.
      */
     fun edit(
         original: MeetingSpaceEvent,
         room: Room,
         status: StatusTag.STATUS,
-    ): EventTemplate<MeetingSpaceEvent> {
-        val allParticipants = original.participants()
-        val host =
-            allParticipants.firstOrNull { it.role.equals(ROLE.HOST.code, true) }
-                ?: ParticipantTag(original.pubKey, null, ROLE.HOST.code, null)
-        val others = allParticipants.filterNot { it.pubKey == host.pubKey }
-        return MeetingSpaceEvent.build(
-            room = room.name.trim(),
-            status = status,
-            service = room.serviceUrl.trim(),
-            host = host,
-            dTag = original.dTag(),
-            createdAt = TimeUtils.nextCreatedAt(original.createdAt, TimeUtils.now()),
-        ) {
+        startsAt: Long? = null,
+    ): EventTemplate<MeetingSpaceEvent> =
+        original.update(TimeUtils.nextCreatedAt(original.createdAt, TimeUtils.now())) {
+            remove(RoomNameTag.LEGACY_TAG_NAME)
+            room(room.name.trim())
+            status(status)
+            startsAt?.let { starts(it) }
+
+            remove(ServiceUrlTag.LEGACY_TAG_NAME)
+            service(room.serviceUrl.trim())
+            remove(EndpointUrlTag.LEGACY_TAG_NAME)
             endpoint(room.endpointUrl.trim())
-            original.starts()?.let { starts(it) }
-            room.summary
-                .trim()
-                .takeIf { it.isNotBlank() }
-                ?.let { summary(it) }
-            room.imageUrl
-                .trim()
-                .takeIf { it.isNotBlank() }
-                ?.let { image(it) }
-            original.relays().takeIf { it.isNotEmpty() }?.let { relays(it) }
-            if (others.isNotEmpty()) participants(others)
+
+            val summary = room.summary.trim()
+            if (summary.isEmpty()) remove(SummaryTag.TAG_NAME) else summary(summary)
+            val image = room.imageUrl.trim()
+            if (image.isEmpty()) remove(ImageTag.TAG_NAME) else image(image)
+
+            if (original.participants().none { it.role.equals(ROLE.HOST.code, true) }) {
+                remove(ParticipantTag.TAG_NAME, original.pubKey)
+                addFirst(ParticipantTag.assemble(original.pubKey, null, ROLE.HOST.code, null))
+            }
         }
-    }
 
     /** [original]'s fields as a [Room], to edit or close it verbatim. */
     fun roomOf(original: MeetingSpaceEvent): Room =
@@ -153,6 +170,20 @@ object NestTemplates {
 
     /** [original] ended, everything else verbatim: the host's "Close room" and close-on-leave. */
     fun close(original: MeetingSpaceEvent): EventTemplate<MeetingSpaceEvent> = edit(original, roomOf(original), StatusTag.STATUS.ENDED)
+
+    /** The host's saved audio servers (kind 10112), first one the default; [original]'s other tags survive. */
+    fun serverList(
+        servers: List<NestsServer>,
+        original: NestsServersEvent? = null,
+    ): EventTemplate<NestsServersEvent> =
+        original?.update(TimeUtils.nextCreatedAt(original.createdAt, TimeUtils.now())) {
+            remove(NestsServerTag.TAG_NAME)
+            remove(NestsServerTag.LEGACY_TAG_NAME)
+            nestsServers(servers)
+        } ?: NestsServersEvent.build(servers)
+
+    /** Off the room: hand down, off the stage, publishing nothing. */
+    fun leave(room: MeetingSpaceEvent): EventTemplate<MeetingRoomPresenceEvent> = presence(room, handRaised = false, publishing = false, onstage = false)
 
     /**
      * The listener's presence (kind 10312) in [room]: whether their hand is up, and, for a

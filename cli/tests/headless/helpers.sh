@@ -163,15 +163,7 @@ start_local_relay() {
     exit 1
   fi
 
-  # `amy serve` resolves its admin pubkey from the account, so the relay
-  # needs an identity of its own. Idempotent across --reuse-state runs.
-  if [[ ! -d "$relay_home/.amy/relay" ]]; then
-    HOME="$relay_home" "$AMY_BIN" --account relay --secret-backend plaintext --json init \
-      >"$RELAY_DATA/logs/init.log" 2>&1 \
-      || { fail_msg "amy init failed for the relay account (see $RELAY_DATA/logs/init.log)"; exit 1; }
-  fi
-
-  nohup env HOME="$relay_home" "$AMY_BIN" --account relay --secret-backend plaintext \
+  nohup env HOME="$relay_home" "$AMY_BIN" \
     serve --host "$bind" --port "$RELAY_PORT" \
     >"$RELAY_DATA/logs/stdout.log" 2>"$RELAY_DATA/logs/stderr.log" &
   echo "$!" > "$RELAY_DATA/pid"

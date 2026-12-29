@@ -163,12 +163,9 @@
     <string name="send_payment_onchain_fee">Naknada mreže</string>
     <string name="lightning_tips">Lightning napojnice</string>
     <string name="note_to_receiver">Poruka primaocu</string>
-    <string name="thank_you_so_much">Hvala vam puno!</string>
     <string name="amount_in_sats">Iznos u Sats</string>
     <string name="send_sats">Pošalji Sats</string>
-    <string name="secret_emoji_maker">Kreator tajnih emojija</string>
     <string name="secret_emoji_maker_explainer">Dodajte emoji sa skrivenom porukom u objavu</string>
-    <string name="secret_note_to_receiver">Tajna poruka primaocu</string>
     <string name="secret_note_to_receiver_placeholder">Moja skrivena poruka</string>
     <string name="secret_visible_text">Vidljivi prefiks</string>
     <string name="secret_add_to_text">Dodaj u objavu</string>
@@ -309,7 +306,6 @@
     <string name="old_bookmarks_explainer">Vaši stari obeleživači</string>
     <string name="migrate_bookmarks_button">Premesti sve u nove obeleživače</string>
     <string name="schedule_post">Zakaži</string>
-    <string name="schedule_post_time_label">Zakazano vreme</string>
     <string name="schedule_post_helper">Objave se objavljuju u roku od ~15 minuta od zakazanog vremena.</string>
     <string name="schedule_post_pick_time">Odaberi zakazano vreme</string>
     <string name="schedule_post_pick_label">Zakaži za…</string>
@@ -752,7 +748,6 @@
     <string name="max_hashtag_limit_title">Maksimalan broj heštegova po objavi</string>
     <string name="max_hashtag_limit_explainer">Sakriva objave sa više heštegova od ovog ograničenja. Postavite na 0 za isključivanje</string>
     <string name="zapraiser_explainer">Dodaje ciljani iznos sats za prikupljanje za ovu objavu. Podržani klijenti mogu prikazati ovo kao traku napretka radi podsticanja donacija</string>
-    <string name="zapraiser_target_amount_in_sats">Ciljani iznos u Sats</string>
     <string name="sats_to_complete">Zapraiser na %1$s. %2$s sats do cilja</string>
     <string name="relay_event_count">Sačuvani događaji</string>
     <string name="owner">Vlasnik</string>
@@ -854,7 +849,6 @@
     <string name="nip05_checking">Proveravam Nostr adresu</string>
     <string name="default_relays">Podrazumevano</string>
     <string name="default_relays_longer">Vrati na podrazumevano</string>
-    <string name="geohash_title">Izloži lokaciju kao </string>
     <string name="geohash_explainer">Dodaje Geohash vaše lokacije objavi. Javnost će znati da se nalazite unutar 5 km od trenutne lokacije</string>
     <string name="hashtag_exclusive">Objava isključivo za hešteg</string>
     <string name="external_url_scope">Komentiši na veb-sajtu</string>
@@ -906,7 +900,6 @@
     <string name="error_dialog_button_ok">U redu</string>
     <string name="zap_split_title">Podeli i prosledi Zap-ove</string>
     <string name="zap_split_explainer">Podržani klijenti će podeliti i proslediti Zap-ove korisnicima ovde dodanim umesto vama</string>
-    <string name="zap_split_search_and_add_user">Pronađi i dodaj korisnika</string>
     <string name="zap_split_search_and_add_user_placeholder">Korisničko ime ili ime za prikaz</string>
     <string name="paid">Plaćeno</string>
     <string name="wallet_number">Novčanik %1$s</string>
@@ -954,7 +947,7 @@
     <string name="media_compression_quality_medium">Srednji</string>
     <string name="media_compression_quality_high">Visok</string>
     <string name="media_compression_quality_uncompressed">Nekomprimovano</string>
-    <string name="metadata_strip_failed_body">Ovaj format datoteke ne podržava uklanjanje metapodataka. Privatne informacije kao što su lokacija i podaci o uređaju mogu biti uključeni. Otpremiti svejedno?</string>
+    <string name="metadata_strip_failed_body">Privatne informacije kao što su lokacija i podaci o uređaju mogu biti uključeni. Otpremiti svejedno?</string>
     <string name="metadata_strip_failed_upload">Otpremi svejedno</string>
     <string name="edit_draft">Uredi nacrt</string>
     <string name="login_with_qr_code">Prijava pomoću QR koda</string>
@@ -1337,7 +1330,6 @@
     <string name="accessibility_play_username">Reprodukuj korisničko ime kao audio</string>
     <string name="accessibility_pushpin">Pribadača</string>
     <string name="accessibility_scan_qr_code">Skeniraj QR kod</string>
-    <string name="load_from_text">Iz poruke</string>
     <string name="dvm_looking_for_app">Traženje aplikacije</string>
     <string name="dvm_waiting_status">Posao zatražen, čekanje na odgovor</string>
     <string name="dvm_requesting_job">Zahtevanje posla od DVM-a</string>
@@ -1834,7 +1826,6 @@
     <string name="add_a_nip96_server">Dodaj NIP-96 server</string>
     <string name="add_client_tag_explainer">Kada je omogućeno, Amethyst dodaje NIP-89 klijentsku oznaku događajima koje objavljujete.</string>
     <string name="add_client_tag_title">Dodaj klijentsku oznaku mojim događajima</string>
-    <string name="add_sensitive_content_label">Osetljiv sadržaj</string>
     <string name="add_to_public_bookmarks">Dodaj u javne oznake</string>
     <string name="ai_writing_setting_description">Koristi AI model na uređaju za predlaganje ispravki teksta i promena tona.</string>
     <string name="ai_writing_setting_title">Predloži poboljšanja teksta</string>
@@ -4676,7 +4667,6 @@
     <string name="geocache_log_type_note">Napomena</string>
     <string name="geocache_log_type_maintenance">Potrebno održavanje</string>
     <string name="geocache_log_cache_label">Keš</string>
-    <string name="geocache_log_your_log">Vaš zapis</string>
     <string name="geocache_log_placeholder">Kako je prošlo?</string>
     <string name="geocache_log_add_photo">Dodaj fotografiju</string>
     <string name="geocache_log_mission_answer">Vaš odgovor na potragu za ključem</string>
@@ -4823,7 +4813,6 @@
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_onchain">On-chain</string>
     <string name="send_payment_method_cashu">Cashu</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="relay_url_not_valid">Adresa relay-a nije važeća. Koristite ime hosta ili IP adresu u uglastim zagradama (na primer [201:d0e:9ba5:8bbc::1]:8080).</string>
     <string name="my_awesome_name">Noje Nojević</string>
     <string name="pinned_chat_no_messages_loaded">Nema učitanih skorašnjih poruka</string>
@@ -5183,6 +5172,10 @@
     <string name="nip46_signer_rotate_confirm_title">Generisati novu adresu?</string>
     <string name="nip46_signer_rotate_confirm_message">Ovim se pravi nova bunker adresa i prekida veza sa svim trenutno povezanim aplikacijama. Ko god ima staru adresu — uključujući spamere — više ne može da vam pristupi. Ponovo povežite svoje aplikacije skeniranjem novog koda.</string>
     <string name="nip46_signer_rotate_confirm_button">Generiši</string>
+    <string name="nip46_signer_new_secret">Нова тајна за упаривање</string>
+    <string name="nip46_signer_new_secret_confirm_title">Направити нову тајну за упаривање?</string>
+    <string name="nip46_signer_new_secret_confirm_message">Веза и код приказани овде се мењају. Повезане апликације остају повезане. Копија старе везе коју још ниједна апликација није искористила престаје да ради, а апликација коју сте заборавили не може да се врати помоћу ње. Да бисте уместо тога прекинули везу са свим апликацијама, користите „%1$s“.</string>
+    <string name="nip46_signer_new_secret_done">Направљена је нова тајна за упаривање</string>
     <string name="nip46_signer_cancel">Otkaži</string>
     <string name="nip46_signer_connect_label">Poveži aplikaciju</string>
     <string name="nip46_signer_connect_hint">Nalepite nostrconnect:// link</string>
@@ -7792,17 +7785,12 @@
         <item quantity="few">%1$d glasa ›</item>
         <item quantity="other">%1$d glasova ›</item>
     </plurals>
-    <string name="poll_remove">Ukloni anketu</string>
-    <string name="poll_zap_votes">Glasanje zap-ovima</string>
     <string name="poll_zap_votes_on">Svaki glas je zap, sa težinom prema poslatim sats-ima</string>
     <string name="poll_zap_votes_off">Besplatni glasovi, jedan po osobi</string>
     <string name="poll_pick_one">Svaki glasač bira jedan odgovor</string>
     <string name="poll_pick_many">Svaki glasač može da izabere više odgovora</string>
-    <string name="poll_zap_value_range">Iznos glasa</string>
     <string name="poll_zap_value_range_explainer">Ograničenja sprečavaju spam i da jedan veliki zap preuzme anketu. Ostavite prazno da prihvatite bilo koji iznos.</string>
     <string name="poll_zap_value_range_invalid">Minimum je veći od maksimuma.</string>
-    <string name="poll_zap_value_any">Bilo koji</string>
-    <string name="poll_deadline_custom">Prilagođeno</string>
     <string name="poll_deadline_passed">To vreme je već prošlo. Izaberite kasnije.</string>
     <string name="publish">Objavi</string>
     <string name="composer_pop_out">Otvori u zasebnom prozoru</string>
@@ -13370,14 +13358,12 @@
     <string name="group_poll_options">Opcije</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">Ukloni opciju</string>
-    <string name="group_poll_multiple_answers">Više odgovora</string>
     <string name="group_poll_pick_one">Svaki član bira jedan odgovor</string>
     <string name="group_poll_pick_many">Svaki član može da izabere više odgovora</string>
     <string name="group_poll_closes_at">Zatvara se %1$s</string>
     <string name="group_poll_stays_open">Ostaje otvorena za glasanje</string>
     <string name="group_poll_duplicate_option">Dve opcije su iste.</string>
     <string name="group_poll_invalid_text">Ovaj tekst je predugačak ili sadrži znakove koje anketa ne može da prikaže.</string>
-    <string name="group_poll_has_deadline">Zatvori nakon</string>
     <string name="group_poll_no_deadline">Nikad</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="one">%1$d sat</item>
@@ -13394,4 +13380,54 @@
     <string name="relay_auth_prompt_always">Prijavi se na sve relay-e</string>
     <string name="relay_auth_prompt_only_this">Samo ovaj relay</string>
     <string name="relay_auth_prompt_all_accounts">Svi nalozi</string>
+    <string name="composer_options">Opcije</string>
+    <string name="composer_options_title">Opcije objave</string>
+    <plurals name="composer_options_active">
+        <item quantity="one">%1$d uključena</item>
+        <item quantity="few">%1$d uključene</item>
+        <item quantity="other">%1$d uključenih</item>
+    </plurals>
+    <string name="composer_options_section_zaps">Zap-ovi</string>
+    <string name="composer_options_section_reach">Domet i vidljivost</string>
+    <string name="composer_options_section_extras">Dodaci</string>
+    <string name="composer_option_zap_split">Podela zap-ova</string>
+    <string name="composer_option_expiration">Ističe</string>
+    <string name="composer_option_secret_emoji">Tajni emoji</string>
+    <string name="composer_option_invoice">Faktura</string>
+    <string name="composer_option_pow">Dokaz rada</string>
+    <string name="zap_split_you">Vi</string>
+    <string name="zap_split_keep_share">Zadržite deo za sebe</string>
+    <string name="zap_split_keep_share_subtitle">Isključeno: svaki zap ide navedenim osobama</string>
+    <string name="zap_split_add_mentioned">Dodaj sve pomenute u tekstu</string>
+    <string name="zap_split_summary_empty">Dodajte kome idu zap-ovi</string>
+    <string name="zap_split_summary_you">Vi %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="one">Vi %1$s · još %2$d osoba</item>
+        <item quantity="few">Vi %1$s · još %2$d osobe</item>
+        <item quantity="other">Vi %1$s · još %2$d osoba</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="one">Sve za %1$d osobu</item>
+        <item quantity="few">Sve za %1$d osobe</item>
+        <item quantity="other">Sve za %1$d osoba</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">Cilj: %1$s sats</string>
+    <string name="invoice_summary_to">Plaćeno na %1$s</string>
+    <string name="invoice_create_and_add">Napravi i dodaj fakturu</string>
+    <string name="composer_content_warning_spoiler">Spojler</string>
+    <string name="poll_composer_info">Tekst objave je pitanje. Glasači biraju između opcija ispod.</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="one">%1$d opcija</item>
+        <item quantity="few">%1$d opcije</item>
+        <item quantity="other">%1$d opcija</item>
+    </plurals>
+    <string name="secret_emoji_summary">Skriveno iza %1$s</string>
+    <string name="composer_section_details">Detalji</string>
+    <string name="composer_section_sharing">Deljenje</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="one">Grupna anketa se zatvara u roku od %1$d dana. Izaberite raniji termin.</item>
+        <item quantity="few">Grupna anketa se zatvara u roku od %1$d dana. Izaberite raniji termin.</item>
+        <item quantity="other">Grupna anketa se zatvara u roku od %1$d dana. Izaberite raniji termin.</item>
+    </plurals>
+    <string name="calendar_event_when_section">Kada</string>
 </resources>

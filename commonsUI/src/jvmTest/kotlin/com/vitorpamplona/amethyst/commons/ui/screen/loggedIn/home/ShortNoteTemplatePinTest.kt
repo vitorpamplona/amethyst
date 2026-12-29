@@ -78,6 +78,7 @@ import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.client
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.CoroutineScope
@@ -100,6 +101,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -298,6 +300,25 @@ class ShortNoteTemplatePinTest {
             assertTrue(tags.any { it.startsWith("[relay, ") }, tags.toString())
         }
 
+    @Test
+    fun aPollTurnsOffPostOnceItsPickedClosingTimeGoesBy() =
+        runTest {
+            vm.load(replyingTo = null, quote = null, fork = null, version = null, draft = null)
+            vm.wantsPoll = true
+            vm.message.setTextAndPlaceCursorAtEnd("which one?")
+            vm.pollOptions.clear()
+            vm.pollOptions.add(PollOptionDraft("opt001", "first"))
+            vm.pollOptions.add(PollOptionDraft("opt002", "second"))
+            val closesAt = TimeUtils.now() + 3_600
+            vm.pollDeadline = PollDeadline.At(closesAt)
+            assertTrue(vm.canPost(), "an hour ahead is open")
+
+            // The poll card's clock ticks past it while the composer stays open.
+            vm.pollClockSec = closesAt
+            assertTrue(vm.isPollDeadlinePassed())
+            assertFalse(vm.canPost(), "Post turns off without the deadline being edited")
+        }
+
     /** amy's `notes reply` (ReplyActions over the same cache) signs what the composer signs. */
     @Test
     fun amysReplyIsTheComposersReply() =
@@ -324,6 +345,29 @@ class ShortNoteTemplatePinTest {
             assertEquals(app.kind, amy.kind)
             assertEquals(app.content, amy.content)
             assertEquals(symbolic(app), symbolic(amy))
+        }
+
+    /** An anonymous quote is signed by a throwaway key: a zap share for the account would name who posted it. */
+    @Test
+    fun anAnonymousQuoteHasNoShareForUs() =
+        runTest {
+            val quoted = signed(alice, TextNoteEvent.build("quote me namelessly"))
+            LocalCache.justConsume(quoted, real, true)
+
+            vm.load(replyingTo = null, quote = LocalCache.getNoteIfExists(quoted.id)!!, fork = null, version = null, draft = null)
+            vm.turnOnAnonymous()
+            assertEquals(
+                listOf(alice.pubKey.toHex()),
+                vm.forwardZapTo.value.items
+                    .map { it.key.pubkeyHex },
+            )
+            vm.turnOffAnonymous()
+            assertEquals(
+                setOf(alice.pubKey.toHex(), me.pubKey.toHex()),
+                vm.forwardZapTo.value.items
+                    .map { it.key.pubkeyHex }
+                    .toSet(),
+            )
         }
 
     /** amy's `notes quote` (the composer's quote text and zap splits through NotePostBuilder) signs what the composer signs. */

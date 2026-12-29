@@ -33,6 +33,7 @@ import com.vitorpamplona.quartz.nip18Reposts.quotes.QAddressableTag
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
 import com.vitorpamplona.quartz.nip32Labeling.tags.LabelTag
+import com.vitorpamplona.quartz.nip34Git.coverNote.GitCoverNoteEvent
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.issue.notify
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
@@ -161,7 +162,7 @@ object GitTemplates {
         }
 
     /**
-     * A review (gitworkshop's kind 1990) of [reviewed] with [verdict] and [summary], quoting
+     * A review (gitworkshop's kind 7321) of [reviewed] with [verdict] and [summary], quoting
      * [myInlineComments], the reviewer's own comments with a code location on it.
      */
     fun review(
@@ -190,11 +191,30 @@ object GitTemplates {
     fun labelsKeptAfterRemoving(
         mine: List<LabelEvent>,
         removed: String,
-    ): List<String> =
-        mine
+    ): List<String> = labelsKeptAfterRemoving(mine, setOf(removed))
+
+    /** [labelsKeptAfterRemoving] for several labels at once. A label is the same in any case, as the item shows it. */
+    fun labelsKeptAfterRemoving(
+        mine: List<LabelEvent>,
+        removed: Set<String>,
+    ): List<String> {
+        val gone = removed.mapTo(HashSet()) { it.lowercase() }
+        return mine
             .flatMap { it.labelsByNamespace(LabelEvent.HASHTAG_NAMESPACE).map { tag -> tag.label } }
-            .filter { it != removed }
+            .filter { it.lowercase() !in gone }
             .distinct()
+    }
+
+    /** The label events of [signer] among [labels] that put any of [removed] on [item]: the ones to delete to take those back. */
+    fun labelEventsToDelete(
+        item: Event,
+        labels: Collection<LabelEvent>,
+        removed: Set<String>,
+        signer: HexKey,
+    ): List<LabelEvent> {
+        val gone = removed.mapTo(HashSet()) { it.lowercase() }
+        return labels.filter { it.pubKey == signer && item.id in it.labeledEvents() && it.hashtagAssociations().any { label -> label.lowercase() in gone } }
+    }
 
     /**
      * [label] on [item] again, exactly as it was written: neither [normalizeLabel] nor the
@@ -226,12 +246,16 @@ object GitTemplates {
         threadComment: EventHintBundle<out Event>,
     ): EventTemplate<CommentEvent> = CommentEvent.replyBuilder(RESOLVED_CONTENT, root = item, replyingTo = threadComment) { resolvesThread() }
 
-    /** A NIP-22 comment (1111) on an issue, patch, PR or repository. */
+    /** A NIP-22 comment (1111) on an issue, patch, PR or repository, with an `imeta` for each upload [body] links. */
     @Suppress("UNCHECKED_CAST")
     fun comment(
         body: String,
         target: EventHintBundle<out Event>,
-    ): EventTemplate<CommentEvent> = CommentEvent.replyBuilder(body.trim(), target as EventHintBundle<Event>)
+        imetas: List<IMetaTag> = emptyList(),
+    ): EventTemplate<CommentEvent> =
+        CommentEvent.replyBuilder(body.trim(), target as EventHintBundle<Event>) {
+            if (imetas.isNotEmpty()) imetas(imetas)
+        }
 
     /**
      * An inline review comment on [reviewed]: a NIP-22 reply naming the file, the commit and the
@@ -254,6 +278,12 @@ object GitTemplates {
             reviewedLines(ReviewedLinesTag(startLine, maxOf(endLine, startLine), removedSide))
             coordinates.forEach { add(QAddressableTag.assemble(it, null)) }
         }
+
+    /** A cover note (1624) on [item]: the summary shown above its description, replacing the one before. */
+    fun coverNote(
+        markdown: String,
+        item: EventHintBundle<out Event>,
+    ): EventTemplate<GitCoverNoteEvent> = GitCoverNoteEvent.build(markdown.trim(), item)
 
     /** The repository state (30618) of [identifier]: its branches and tags, and the branch HEAD points at. */
     fun state(

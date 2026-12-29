@@ -23,7 +23,6 @@ package com.vitorpamplona.amethyst.service.uploads
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
-import androidx.exifinterface.media.ExifInterface
 import com.davotoula.lightcompressor.sanitizer.Mp4Sanitizer
 import com.davotoula.lightcompressor.sanitizer.SanitizeResult
 import io.mockk.MockKAnnotations
@@ -41,8 +40,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -93,50 +92,60 @@ class MetadataStripperTest {
         unmockkAll()
     }
 
+    private fun avif(name: String) = File("src/androidTest/assets/avif/$name").readBytes()
+
+    private fun serves(
+        type: String,
+        bytes: ByteArray,
+    ) {
+        every { resolver.getType(uri) } returns type
+        every { resolver.openInputStream(uri) } answers { ByteArrayInputStream(bytes) }
+    }
+
     @Test
-    fun `AVIF with no sensitive tags returns original uri marked stripped`() {
-        // Arrange: AVIF content; tag reader returns null for every tag (no sensitive tags).
-        every { resolver.getType(uri) } returns "image/avif"
-        every { resolver.openInputStream(uri) } returns ByteArrayInputStream(ByteArray(16))
+    fun `AVIF with nothing to remove returns original uri marked stripped`() {
+        serves("image/avif", avif("still-tiny-8x8.avif"))
 
-        // Act: inject a pure-lambda tag reader — no ExifInterface instantiation needed.
-        val result =
-            MetadataStripper.stripImageMetadata(uri, context) { _ ->
-                { _: String -> null }
-            }
+        val result = MetadataStripper.stripImageMetadata(uri, context)
 
-        // Assert: original URI returned, marked stripped (i.e. "verified clean").
         assertEquals(uri, result.uri)
         assertTrue(result.stripped)
     }
 
-    @Test(expected = AvifMetadataNotVerifiableException::class)
-    fun `AVIF with GPS EXIF throws AvifMetadataNotVerifiableException`() {
-        // Arrange: AVIF content; tag reader reports GPS_LATITUDE present.
-        every { resolver.getType(uri) } returns "image/avif"
-        every { resolver.openInputStream(uri) } returns ByteArrayInputStream(ByteArray(16))
+    @Test
+    fun `AVIF with GPS EXIF is cleaned in place`() {
+        val source = avif("still-tiny-8x8-exif-gps.avif")
+        serves("image/avif", source)
 
-        // Act: should throw before returning a StrippingResult
-        MetadataStripper.stripImageMetadata(uri, context) { _ ->
-            { tag: String ->
-                if (tag == ExifInterface.TAG_GPS_LATITUDE) "40.7128" else null
-            }
-        }
+        val result = MetadataStripper.stripImageMetadata(uri, context)
 
-        // Assert: handled by `expected` annotation; reaching here is a failure
-        fail("Expected AvifMetadataNotVerifiableException, but no exception was thrown")
+        assertTrue(result.stripped)
+        val clean = File(result.uri.path!!).readBytes()
+        assertEquals(source.size, clean.size)
+        assertFalse(source.contentEquals(clean))
     }
 
-    @Test(expected = AvifMetadataNotVerifiableException::class)
-    fun `AVIF where ExifInterface fails throws AvifMetadataNotVerifiableException`() {
-        // Arrange: AVIF content; tag reader factory throws on invocation (simulates parse failure).
-        every { resolver.getType(uri) } returns "image/avif"
-        every { resolver.openInputStream(uri) } returns ByteArrayInputStream(ByteArray(16))
+    @Test
+    fun `AVIF that cannot be read throws AvifMetadataNotVerifiableException`() {
+        serves("image/avif", avif("still-tiny-8x8-exif-gps.avif").copyOf(100))
 
-        MetadataStripper.stripImageMetadata(uri, context) { _ ->
-            throw RuntimeException("malformed AVIF")
-        }
-        fail("Expected AvifMetadataNotVerifiableException")
+        assertThrows(AvifMetadataNotVerifiableException::class.java) { MetadataStripper.stripImageMetadata(uri, context) }
+    }
+
+    @Test
+    fun `a damaged PNG returns the original unstripped`() {
+        serves("image/png", byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0))
+
+        val result = MetadataStripper.stripImageMetadata(uri, context)
+
+        assertSame(uri, result.uri)
+        assertFalse(result.stripped)
+        assertTrue(
+            tempFolder.root
+                .listFiles()
+                .orEmpty()
+                .isEmpty(),
+        )
     }
 
     @Test

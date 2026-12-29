@@ -26,8 +26,13 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Identity
 import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.PendingLogin
+import com.vitorpamplona.amethyst.cli.RelaySockets
+import com.vitorpamplona.amethyst.cli.printable
+import com.vitorpamplona.amethyst.cli.printableUrl
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.domain.nip46.NostrConnectLoginUseCase
+import com.vitorpamplona.amethyst.commons.domain.nip46.SignerRelaysUnreachableException
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
@@ -56,14 +61,14 @@ object NostrConnect {
         val perms: String? = null,
     )
 
-    /** Parse `nostrconnect://<client-pubkey>?relay=…&secret=…&perms=…&name=…` (percent-decoded). */
+    /** Parse `nostrconnect://<client-pubkey>?relay=…&secret=…&perms=…&name=…` (percent-decoded), its [Offer.name] and [Offer.perms] fit to print. */
     fun parseOffer(uri: String): Offer? {
         val parsed = NostrConnectURI.parseNostrConnect(uri) ?: return null
-        return Offer(parsed.clientPubKey, parsed.relays, parsed.secret, parsed.name, parsed.perms)
+        return Offer(parsed.clientPubKey, parsed.relays, parsed.secret, printable(parsed.name).ifEmpty { null }, printable(parsed.perms, 1_000).ifEmpty { null })
     }
 
     /**
-     * `amy login --nostrconnect [--relay URL[,URL…]] [--name N] [--timeout SECS]`
+     * `amy login --nostrconnect [--relay URL[,URL…]] [--name N] [--timeout SECS] [--connect-as KEY]`
      *
      * Mint a local transport keypair, print a `nostrconnect://` offer for the
      * user to paste into a signer, then wait for the signer that answers with
@@ -75,9 +80,7 @@ object NostrConnect {
         dataDir: DataDir,
         args: Args,
     ): Int {
-        if (dataDir.identityExists()) {
-            return Output.error("exists", "identity already exists at ${dataDir.identityFile}; use a fresh --data-dir or delete it first")
-        }
+        LoginCommand.requireRoom(dataDir, args.bool("replace"))?.let { return it }
         val relays = RawEventSupport.relayFlag(args).ifEmpty { Context.fallbackRelays(DefaultNIP65RelaySet) }
         if (relays.isEmpty()) return Output.error("bad_args", "no relays; pass --relay URL[,URL…]")
         val timeoutMs = args.timeoutMs(120)
@@ -86,11 +89,16 @@ object NostrConnect {
         // rides along in the offer so a signer that honors `perms` (e.g. Amethyst's informed-consent
         // sheet) can pre-grant exactly these ops. Blank is treated as absent.
         val perms = args.flag("perms")?.ifBlank { null }
+        val chosenKey = ClientKeyFlag.read(args)
+        val qrCode = args.bool("qrcode")
         // `--nostrconnect` itself was consumed by LoginCommand on this same Args
         // instance before delegating here, so a plain rejectUnknown suffices.
         args.rejectUnknown()
 
-        val clientKey = KeyPair()
+        val clientKey = chosenKey?.keyPair ?: KeyPair()
+        // Before the offer: a signer must not be paired with a key that can't be saved.
+        val storedKey = dataDir.storeClientKey(clientKey)
+        var saved = false
         val code =
             NostrConnectLoginUseCase.generateUri(
                 ephemeralKeyPair = clientKey,
@@ -99,12 +107,8 @@ object NostrConnect {
                 perms = perms,
             )
 
-        // Surface the offer immediately so the human/harness can paste it.
-        System.err.println("[nostrconnect] paste this into your signer within ${timeoutMs / 1000}s:")
-        System.err.println(code.uri)
-
-        val okhttp = LocalOnly.httpClientBuilder().socketFactory(TcpNoDelaySocketFactory).build()
-        val client = NostrClient(websocketBuilder = BasicOkHttpWebSocket.Builder { okhttp })
+        val okhttp = RelaySockets.over(LocalOnly.httpClientBuilder().socketFactory(TcpNoDelaySocketFactory).build())
+        val client = RelaySockets.traced(NostrClient(websocketBuilder = BasicOkHttpWebSocket.Builder { okhttp }))
         try {
             client.connect()
             // The shared flow: wait for the signer that proves the code's secret, then ask it which
@@ -116,12 +120,20 @@ object NostrConnect {
                         uriData = code,
                         client = client,
                         connectTimeoutMs = timeoutMs,
-                        onAuthUrl = { url -> System.err.println("[nip46] authorize this request in a browser, then it will continue:\n  $url") },
+                        onAuthUrl = { url -> System.err.println("[nip46] authorize this request in a browser, then it will continue:\n  ${printableUrl(url)}") },
+                        // Shown once a relay listens for the answer: a signer that answers at once is heard.
+                        onListening = {
+                            System.err.println("[nostrconnect] paste this into your signer within ${timeoutMs / 1000}s:")
+                            System.err.println(code.uri)
+                            if (qrCode) TerminalQr.print(code.uri)
+                        },
                     )
                 } catch (e: CancellationException) {
                     throw e
+                } catch (e: SignerRelaysUnreachableException) {
+                    return Output.error("relays_unreachable", "could not reach any relay of the offer, so it was not shown: ${relays.joinToString { it.url }}")
                 } catch (e: SignerExceptions) {
-                    return Output.error("signer_error", "the signer connected but did not say which account it signs for: ${e.message}")
+                    return Output.error("signer_error", "the signer connected but did not say which account it signs for: ${printable(e.message, 300)}")
                 } catch (e: Exception) {
                     return Output.error("timeout", "no signer connected within ${timeoutMs / 1000}s")
                 }
@@ -135,7 +147,8 @@ object NostrConnect {
                     clientPrivKeyHex = clientKey.privKey!!.toHexKey(),
                     userPubkey = login.pubKeyHex,
                 )
-            dataDir.saveIdentity(identity)
+            LoginCommand.save(dataDir, identity, storedKey)
+            saved = true
             Output.emit(
                 mapOf(
                     "npub" to identity.npub,
@@ -143,11 +156,14 @@ object NostrConnect {
                     "read_only" to false,
                     "signer" to "bunker",
                     "bunker_relays" to identity.bunker?.relays,
+                    "client_pubkey" to clientKey.pubKey.toHexKey(),
                     "data_dir" to dataDir.root.absolutePath,
                 ),
             )
             return 0
         } finally {
+            // Nothing to come back to: the next offer has a secret of its own.
+            if (!saved) PendingLogin.dropKey(dataDir, storedKey)
             client.close()
         }
     }

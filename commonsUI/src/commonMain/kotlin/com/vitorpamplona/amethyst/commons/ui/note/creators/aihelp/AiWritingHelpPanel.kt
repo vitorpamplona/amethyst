@@ -31,17 +31,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.ai_tone_correct
 import com.vitorpamplona.amethyst.commons.resources.ai_tone_elaborate
@@ -55,9 +55,20 @@ import com.vitorpamplona.amethyst.commons.resources.ai_writing_use_this
 import com.vitorpamplona.amethyst.commons.service.ai.WritingResult
 import com.vitorpamplona.amethyst.commons.service.ai.WritingTone
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerButton
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerCardShape
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerChoiceTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileShape
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileSpacing
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.composerCardColor
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.composerTileColor
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import kotlinx.collections.immutable.ImmutableMap
 
+/**
+ * The on-device writing assistant's suggestions, in the composer kit's language: the tones that
+ * are ready as choice tiles, the selected one's text in a tile, and Use This / Dismiss under it.
+ */
 @Composable
 fun AiWritingHelpPanel(
     isVisible: Boolean,
@@ -76,88 +87,86 @@ fun AiWritingHelpPanel(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp),
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .clip(ComposerCardShape)
+                    .background(composerCardColor())
+                    .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(ComposerTileSpacing),
         ) {
+            ToneChoiceRow(
+                readyTones = readyResults.keys,
+                selectedTone = selectedResult?.tone,
+                onToneSelected = onToneSelected,
+            )
+
             selectedResult?.let {
-                AiResultCard(
+                AiResultPreview(
                     result = it,
                     onApply = onApply,
                     onDismiss = onDismiss,
                 )
             }
-
-            ToneChipRow(
-                readyTones = readyResults.keys,
-                selectedTone = selectedResult?.tone,
-                onToneSelected = onToneSelected,
-            )
         }
     }
 }
 
 @Composable
-private fun AiResultCard(
+private fun AiResultPreview(
     result: WritingResult,
     onApply: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Column(
+    Text(
+        text = result.transformedText,
+        style = MaterialTheme.typography.bodyMedium,
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(vertical = 4.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .padding(12.dp),
-    ) {
-        Text(
-            text = result.transformedText,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 150.dp)
-                    .keyboardVerticalScroll(rememberScrollState()),
-        )
+                .clip(ComposerTileShape)
+                .background(composerTileColor())
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .heightIn(max = 150.dp)
+                .keyboardVerticalScroll(rememberScrollState()),
+    )
 
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-            horizontalArrangement = Arrangement.End,
-        ) {
-            TextButton(onClick = onDismiss) {
-                Text(stringRes(Res.string.ai_writing_dismiss))
-            }
-            OutlinedButton(onClick = onApply) {
-                Text(stringRes(Res.string.ai_writing_use_this))
-            }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ComposerTileSpacing),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(onClick = onDismiss) {
+            Text(stringRes(Res.string.ai_writing_dismiss))
         }
+        ComposerButton(
+            text = stringRes(Res.string.ai_writing_use_this),
+            icon = MaterialSymbols.Check,
+            onClick = onApply,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
+/** The tones whose suggestion is ready, one choice tile each; the row scrolls when they don't fit. */
 @Composable
-private fun ToneChipRow(
+private fun ToneChoiceRow(
     readyTones: Set<WritingTone>,
     selectedTone: WritingTone?,
     onToneSelected: (WritingTone) -> Unit,
 ) {
-    val scrollState = rememberScrollState()
     Row(
         modifier =
             Modifier
-                .horizontalScroll(scrollState)
-                .fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(ComposerTileSpacing),
     ) {
         WritingTone.entries.forEach { tone ->
             if (tone in readyTones) {
-                FilterChip(
+                ComposerChoiceTile(
+                    title = toneDisplayName(tone),
                     selected = tone == selectedTone,
                     onClick = { onToneSelected(tone) },
-                    label = { Text(toneDisplayName(tone)) },
+                    modifier = Modifier.widthIn(min = 88.dp),
                 )
             }
         }

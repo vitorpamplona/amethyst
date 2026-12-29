@@ -26,7 +26,7 @@ import com.vitorpamplona.amethyst.commons.service.http.HttpRequest
 import com.vitorpamplona.amethyst.commons.service.http.HttpResponse
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.crypto.digest.DigestInstance
-import com.vitorpamplona.crypto.sha2.sha256
+import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.JsonMapper
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -36,7 +36,10 @@ import com.vitorpamplona.quartz.nipB7Blossom.BlossomServerUrl
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomUploadResult
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.serialization.Serializable
+import okio.IOException
 import okio.Path
+import okio.buffer
+import okio.use
 import kotlin.coroutines.cancellation.CancellationException
 
 /** Result of a BUD-06 `HEAD /upload` or `HEAD /media` preflight. */
@@ -53,6 +56,44 @@ class ServedBlob(
     val contentType: String?,
 )
 
+/** What a Blossom server answered: its [status], and why it refused when it said so. */
+open class BlossomAnswer(
+    val status: Int,
+    /** The `X-Reason` header, or a short text body of a refusal. */
+    val reason: String? = null,
+) {
+    val isSuccessful get() = status in 200..299
+
+    /** 401 or 403: a signed request may be let through. */
+    val isAuthRefusal get() = status == 401 || status == 403
+}
+
+/** The answer to a download: [blob] is what was read, or null when the server refused. */
+class BlossomDownload(
+    status: Int,
+    reason: String?,
+    val blob: ServedBlob?,
+) : BlossomAnswer(status, reason)
+
+/** A download whose bytes are not the ones asked for. Nothing was kept. */
+class BlossomHashMismatchException(
+    val url: String,
+    val expected: HexKey,
+    val actual: HexKey,
+) : RuntimeException("$url returned content that hashes to $actual, not $expected")
+
+/** A download that went past [maxBytes]. Nothing was kept. */
+class BlossomTooLargeException(
+    val url: String,
+    val maxBytes: Long,
+) : RuntimeException("$url has more than the $maxBytes bytes allowed")
+
+/** The bytes came, but could not be written to [directory]: a full disk, a missing permission. No server is to blame. */
+class BlossomSaveException(
+    val directory: Path,
+    cause: IOException,
+) : IOException("could not write to $directory: ${cause.message}", cause)
+
 /** What a `HEAD` on a blob URL said. */
 sealed interface ServedHead {
     /** It is served; [size] is its length when the server named it unencoded. */
@@ -63,6 +104,11 @@ sealed interface ServedHead {
 
     /** The server has no `HEAD` (405, 501): only a download can tell. */
     data object HeadNotSupported : ServedHead
+
+    /** The server wants a signed read, or refuses this one: 401 or 403. */
+    class NeedsAuth(
+        val status: Int,
+    ) : ServedHead
 
     /** Not served (yet): any other status. */
     data object Missing : ServedHead
@@ -85,7 +131,8 @@ open class BlossomClient(
      * BUD-02 `PUT /upload` of [body], stored as sent. [sha256], when known, goes up front as
      * `X-SHA-256` (BUD-06): servers that bind the body to the token's `x` before reading it (Buzz
      * answers 401 without it) need it. [contentDigest] also sends it as `Content-Digest` (the hex
-     * hash, as zsp sends it): cdn.zapstore.dev refuses an upload without one.
+     * hash, as zsp sends it): cdn.zapstore.dev refuses an upload without one. That is not the RFC 9530
+     * form, so a server that answers it with a 400 is sent the blob once more without it.
      */
     open suspend fun upload(
         body: HttpBody,
@@ -94,14 +141,16 @@ open class BlossomClient(
         sha256: HexKey? = null,
         contentDigest: Boolean = false,
     ): BlossomUploadResult {
-        val headers =
-            buildList {
-                if (sha256 != null) {
-                    add(BlossomServerUrl.X_SHA_256_HEADER to sha256)
-                    if (contentDigest) add(CONTENT_DIGEST_HEADER to sha256)
-                }
-            }
-        return putBlob(BlossomServerUrl.upload(serverBaseUrl), body, serverBaseUrl, authHeader, headers)
+        val headers = if (sha256 != null) listOf(BlossomServerUrl.X_SHA_256_HEADER to sha256) else emptyList()
+        val endpoint = BlossomServerUrl.upload(serverBaseUrl)
+        if (!contentDigest || sha256 == null) return putBlob(endpoint, body, serverBaseUrl, authHeader, headers)
+        return try {
+            putBlob(endpoint, body, serverBaseUrl, authHeader, headers + (CONTENT_DIGEST_HEADER to sha256))
+        } catch (e: BlossomRequestException) {
+            if (e.status != 400) throw e
+            Log.d(TAG) { "$serverBaseUrl answered 400 to an upload with Content-Digest: ${e.reason}" }
+            putBlob(endpoint, body, serverBaseUrl, authHeader, headers)
+        }
     }
 
     /** BUD-02 `PUT /upload` of the file at [path], streamed; [onProgress] follows the bytes sent, restarting on a retry. */
@@ -183,18 +232,23 @@ open class BlossomClient(
         serverBaseUrl: String,
         authHeader: String?,
         paymentProof: BlossomPaymentProof?,
+    ): BlossomUploadResult = BlossomMirrorSource(sourceUrl, expectedHash).use { mirrorOrUpload(it, contentType, serverBaseUrl, authHeader, paymentProof) }
+
+    /** The same for one of several servers: those without `/mirror` share the one download of [source]. */
+    override suspend fun mirrorOrUpload(
+        source: BlossomMirrorSource,
+        contentType: String,
+        serverBaseUrl: String,
+        authHeader: String?,
+        paymentProof: BlossomPaymentProof?,
     ): BlossomUploadResult =
         try {
-            mirror(sourceUrl, serverBaseUrl, authHeader, paymentProof)
+            mirror(source.url, serverBaseUrl, authHeader, paymentProof)
         } catch (e: BlossomMirrorUnsupportedException) {
-            val bytes =
-                download(sourceUrl)
-                    ?: throw RuntimeException("Could not download $sourceUrl to upload to $serverBaseUrl")
-            val actualHash = sha256(bytes).toHexKey()
-            if (actualHash != expectedHash) {
-                throw RuntimeException("$sourceUrl returned content ($actualHash) that does not match the expected $expectedHash")
-            }
-            upload(HttpBody.of(bytes, contentType), serverBaseUrl, authHeader, sha256 = expectedHash)
+            Log.d(TAG) { "${e.message}: sending it the bytes" }
+            val file = source.file(this)
+            val length = platformFileSystem.metadata(file).size ?: 0L
+            upload(HttpBody(contentType, length) { platformFileSystem.source(file) }, serverBaseUrl, authHeader, sha256 = source.hash)
         }
 
     /**
@@ -208,10 +262,7 @@ open class BlossomClient(
     ): List<BlossomUploadResult> =
         http.execute(HttpRequest.get(BlossomServerUrl.list(serverBaseUrl, pubkey), auth(authHeader))) { response ->
             if (response.status == 402) throw BlossomPaymentException(serverBaseUrl, BlossomPaymentRequired.fromHeaders(response::header))
-            if (!response.isSuccessful) {
-                val reason = response.header(BlossomServerUrl.REASON_HEADER) ?: response.status.toString()
-                throw RuntimeException("List failed ($serverBaseUrl): $reason")
-            }
+            if (!response.isSuccessful) throw BlossomRequestException(serverBaseUrl, response.status, response.header(BlossomServerUrl.REASON_HEADER))
             JsonMapper.fromJson<List<BlossomUploadResult>>(response.text().ifBlank { "[]" })
         }
 
@@ -221,7 +272,15 @@ open class BlossomClient(
         serverBaseUrl: String,
         authHeader: String?,
         extension: String,
-    ): Boolean = http.execute(HttpRequest.delete(BlossomServerUrl.blob(serverBaseUrl, hash, extension), auth(authHeader))) { it.isSuccessful }
+    ): Boolean = deleteAnswer(hash, serverBaseUrl, authHeader, extension).isSuccessful
+
+    /** [delete] with what the server said. */
+    open suspend fun deleteAnswer(
+        hash: HexKey,
+        serverBaseUrl: String,
+        authHeader: String?,
+        extension: String = "",
+    ): BlossomAnswer = http.execute(HttpRequest.delete(BlossomServerUrl.blob(serverBaseUrl, hash, extension), auth(authHeader))) { answerOf(it) }
 
     /**
      * The blob [put] stores on [serverBaseUrl], or, when the server refuses the upload, the blob it
@@ -257,15 +316,32 @@ open class BlossomClient(
     override suspend fun has(
         hash: HexKey,
         serverBaseUrl: String,
-    ): Boolean =
+    ): Boolean = presence(hash, serverBaseUrl) == BlobPresence.HELD
+
+    override suspend fun presence(
+        hash: HexKey,
+        serverBaseUrl: String,
+    ): BlobPresence =
         try {
-            http.execute(HttpRequest.head(BlossomServerUrl.blob(serverBaseUrl, hash))) { it.isSuccessful }
+            val answer = probe(hash, serverBaseUrl)
+            when {
+                answer.isSuccessful -> BlobPresence.HELD
+                answer.status == 404 || answer.status == 410 -> BlobPresence.MISSING
+                else -> BlobPresence.UNKNOWN
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "HEAD $hash on $serverBaseUrl failed", e)
-            false
+            BlobPresence.UNREACHABLE
         }
+
+    /** [has] with what the server said; a server that can't be reached throws. [authHeader] is a `t=get` token. */
+    open suspend fun probe(
+        hash: HexKey,
+        serverBaseUrl: String,
+        authHeader: String? = null,
+    ): BlossomAnswer = http.execute(HttpRequest.head(BlossomServerUrl.blob(serverBaseUrl, hash), auth(authHeader))) { answerOf(it) }
 
     /**
      * BUD-06 preflight: `HEAD /upload` (or `/media` when [media] is true). A 200 means the server
@@ -295,7 +371,13 @@ open class BlossomClient(
     override suspend fun report(
         serverBaseUrl: String,
         reportEventJson: String,
-    ): Boolean = http.execute(HttpRequest.put(BlossomServerUrl.report(serverBaseUrl), HttpBody.json(reportEventJson))) { it.isSuccessful }
+    ): Boolean = reportAnswer(serverBaseUrl, reportEventJson).isSuccessful
+
+    /** [report] with what the server said. */
+    open suspend fun reportAnswer(
+        serverBaseUrl: String,
+        reportEventJson: String,
+    ): BlossomAnswer = http.execute(HttpRequest.put(BlossomServerUrl.report(serverBaseUrl), HttpBody.json(reportEventJson))) { answerOf(it) }
 
     /**
      * Download a blob from an absolute URL, typically `<server>/<sha256>`. Null on a non-2xx status;
@@ -304,7 +386,13 @@ open class BlossomClient(
      * This does NOT verify the blob's hash: a Blossom server is untrusted, so content-addressed
      * verification is the caller's (see [hashServed], quartz `StaticSiteResolver.verify`).
      */
-    open suspend fun download(url: String): ByteArray? = http.execute(HttpRequest.get(url)) { if (it.isSuccessful) it.bytes() else null }
+    open suspend fun download(url: String): ByteArray? = download(url, null)
+
+    /** [download] with a BUD-01 `t=get` token, for a server that asks who reads. */
+    suspend fun download(
+        url: String,
+        authHeader: String?,
+    ): ByteArray? = http.execute(HttpRequest.get(url, auth(authHeader))) { if (it.isSuccessful) it.bytes() else null }
 
     /**
      * The hash and size of what [url] serves, hashed as it streams so a long video is never held
@@ -312,17 +400,83 @@ open class BlossomClient(
      */
     open suspend fun hashServed(url: String): ServedBlob? =
         try {
-            http.execute(HttpRequest.get(url)) { response ->
-                if (!response.isSuccessful) return@execute null
-                val digest = DigestInstance("SHA-256")
-                val size = response.readChunks { buffer, count -> digest.update(if (count == buffer.size) buffer else buffer.copyOf(count)) }
-                ServedBlob(digest.digest().toHexKey(), size, response.header(CONTENT_TYPE))
-            }
+            stream(url).blob
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Hashing what $url serves failed", e)
             null
+        }
+
+    /**
+     * Reads what [url] serves, hashed as it streams and handed to [onChunk] piece by piece, so a blob of
+     * any size is never held in memory. A refusal is an answer without a [BlossomDownload.blob]; a
+     * transport failure throws. [authHeader] is a `t=get` token: it goes to [url]'s own host only, a
+     * redirect to another one is followed without it.
+     */
+    open suspend fun stream(
+        url: String,
+        authHeader: String? = null,
+        onChunk: (buffer: ByteArray, count: Int) -> Unit = { _, _ -> },
+    ): BlossomDownload =
+        http.execute(HttpRequest.get(url, auth(authHeader))) { response ->
+            if (!response.isSuccessful) {
+                val refusal = answerOf(response)
+                return@execute BlossomDownload(refusal.status, refusal.reason, null)
+            }
+            val digest = DigestInstance("SHA-256")
+            val size =
+                response.readChunks { buffer, count ->
+                    digest.update(if (count == buffer.size) buffer else buffer.copyOf(count))
+                    onChunk(buffer, count)
+                }
+            BlossomDownload(response.status, null, ServedBlob(digest.digest().toHexKey(), size, response.header(CONTENT_TYPE)))
+        }
+
+    /**
+     * [stream] into a file of [directory] that [nameOf] names once the blob is known. The bytes go to a
+     * temporary file beside it, renamed at the end: a transfer cut short, or one that does not hash to
+     * [expectedHash] ([BlossomHashMismatchException]) or is over [maxBytes] ([BlossomTooLargeException]),
+     * leaves whatever was there untouched. A file that can't be written is a [BlossomSaveException].
+     */
+    suspend fun downloadInto(
+        url: String,
+        directory: Path,
+        authHeader: String? = null,
+        expectedHash: HexKey? = null,
+        maxBytes: Long = Long.MAX_VALUE,
+        nameOf: (ServedBlob) -> String,
+    ): BlossomDownload {
+        val part = directory / ".blossom-${RandomInstance.randomChars(12)}.part"
+        PartialFiles.shared.track(part)
+        try {
+            val answer =
+                savingTo(directory) { platformFileSystem.sink(part, mustCreate = true).buffer() }.use { sink ->
+                    var received = 0L
+                    stream(url, authHeader) { buffer, count ->
+                        received += count
+                        if (received > maxBytes) throw BlossomTooLargeException(url, maxBytes)
+                        val _ = savingTo(directory) { sink.write(buffer, 0, count) }
+                    }.also { savingTo(directory) { sink.flush() } }
+                }
+            val blob = answer.blob ?: return answer
+            if (expectedHash != null && !blob.sha256.equals(expectedHash, ignoreCase = true)) throw BlossomHashMismatchException(url, expectedHash, blob.sha256)
+            savingTo(directory) { platformFileSystem.atomicMove(part, directory / nameOf(blob)) }
+            return answer
+        } finally {
+            platformFileSystem.delete(part, mustExist = false)
+            PartialFiles.shared.forget(part)
+        }
+    }
+
+    private inline fun <T> savingTo(
+        directory: Path,
+        write: () -> T,
+    ): T =
+        try {
+            write()
+        } catch (e: IOException) {
+            throw BlossomSaveException(directory, e)
         }
 
     /** A `HEAD` on [url]: served (and its unencoded length), no `HEAD` here, or not served. */
@@ -338,6 +492,10 @@ open class BlossomClient(
                     ServedHead.HeadNotSupported
                 }
 
+                response.status == 401 || response.status == 403 -> {
+                    ServedHead.NeedsAuth(response.status)
+                }
+
                 else -> {
                     ServedHead.Missing
                 }
@@ -351,6 +509,27 @@ open class BlossomClient(
         authHeader: String?,
         headers: List<Pair<String, String>> = emptyList(),
     ): BlossomUploadResult = http.execute(HttpRequest.put(endpoint, body, auth(authHeader) + headers)) { descriptorOf(it, serverBaseUrl) }
+
+    /** [response] as an answer: a refusal is explained by `X-Reason`, or by its body when that is a line of text. */
+    private suspend fun answerOf(response: HttpResponse): BlossomAnswer {
+        if (response.isSuccessful) return BlossomAnswer(response.status)
+        val reason = response.header(BlossomServerUrl.REASON_HEADER)?.ifBlank { null } ?: reasonInBody(response)
+        return BlossomAnswer(response.status, reason)
+    }
+
+    private suspend fun reasonInBody(response: HttpResponse): String? {
+        val length = response.header(CONTENT_LENGTH)?.toLongOrNull() ?: return null
+        if (length !in 1..MAX_REASON_BYTES || response.header(CONTENT_TYPE)?.contains("html", ignoreCase = true) == true) return null
+        return try {
+            response.text().trim().ifEmpty { null }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The answer to a HEAD names the length of a body it does not carry.
+            Log.d(TAG) { "No reason in the body of a ${response.status}: ${e.message}" }
+            null
+        }
+    }
 
     private suspend fun descriptorOf(
         response: HttpResponse,
@@ -379,6 +558,8 @@ open class BlossomClient(
         private const val CONTENT_TYPE = "Content-Type"
         private const val CONTENT_LENGTH = "Content-Length"
         private const val CONTENT_ENCODING = "Content-Encoding"
+
+        private const val MAX_REASON_BYTES = 500L
 
         private const val TAG = "BlossomClient"
 

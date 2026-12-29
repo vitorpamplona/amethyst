@@ -390,6 +390,7 @@ import com.vitorpamplona.quartz.nip43RelayMembers.addMember.RelayAddMemberEvent
 import com.vitorpamplona.quartz.nip43RelayMembers.list.RelayMembershipListEvent
 import com.vitorpamplona.quartz.nip43RelayMembers.removeMember.RelayRemoveMemberEvent
 import com.vitorpamplona.quartz.nip43RelayMembers.roles.RelayRoleEvent
+import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectEvent
 import com.vitorpamplona.quartz.nip47WalletConnect.events.NwcRequestEvent
 import com.vitorpamplona.quartz.nip47WalletConnect.events.NwcResponseEvent
 import com.vitorpamplona.quartz.nip50Search.SearchRelayListEvent
@@ -403,6 +404,7 @@ import com.vitorpamplona.quartz.nip51Lists.favoriteAlgoFeedsList.FavoriteAlgoFee
 import com.vitorpamplona.quartz.nip51Lists.favoriteFollowSetsList.FavoriteFollowSetsListEvent
 import com.vitorpamplona.quartz.nip51Lists.followSet.FollowSetEvent
 import com.vitorpamplona.quartz.nip51Lists.geohashList.GeohashListEvent
+import com.vitorpamplona.quartz.nip51Lists.gitRepositoryList.GitRepositoryListEvent
 import com.vitorpamplona.quartz.nip51Lists.interestList.InterestListEvent
 import com.vitorpamplona.quartz.nip51Lists.interestSet.InterestSetEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
@@ -1225,6 +1227,12 @@ open class EventCache :
 
     fun getOrCreatePublicChatChannel(key: HexKey): PublicChatChannel = publicChatChannels.getOrCreate(key) { PublicChatChannel(key) }
 
+    override fun privateGitRelaysOf(repository: Address): Set<NormalizedRelayUrl>? =
+        when (repository.kind) {
+            GitRepositoryEvent.KIND, GitRepositoryStateEvent.KIND -> getGitRepositoryIfExists(repository.dTag)?.privateRelaysOf(repository.pubKeyHex)
+            else -> null
+        }
+
     fun getGitRepositoryIfExists(identifier: String): GitRepository? = gitRepositories.get(identifier)
 
     fun getOrCreateGitRepository(identifier: String): GitRepository = gitRepositories.getOrCreate(identifier) { GitRepository(identifier) }
@@ -1786,7 +1794,9 @@ open class EventCache :
             }
 
             is CommentEvent -> {
-                event.tagsWithoutCitations().mapNotNull { checkGetOrCreateNote(it) }
+                // A comment on an addressable event names it up to four times (`A`, `a`, `E`, `e`), and all
+                // four are one note.
+                event.tagsWithoutCitations().mapNotNull { checkGetOrCreateNote(it) }.distinct()
             }
 
             is BidEvent -> {
@@ -4880,6 +4890,9 @@ open class EventCache :
                 // CiStatusIndex reads it for the PR / patch CI badge; not linked into any thread.
                 is CiWorkflowProgressEvent,
                 is UserGraspListEvent,
+                // The repositories a user follows (kind 10018). Unlisted, the follow button read an empty
+                // list every time, so each follow replaced the ones before it.
+                is GitRepositoryListEvent,
                 is AppCatalogRelayListEvent,
                 is SlashCommandEvent,
                 is InstalledSlashCommandsEvent,
@@ -5228,7 +5241,9 @@ open class EventCache :
                     } else if (event.kind in KINDS_HANDLED_ELSEWHERE) {
                         // Known kinds whose meaning is applied where they arrive, never stored:
                         // Marmot push gossip by the group's push coordinator, ContextVM messages
-                        // (cordn's coordinator traffic) by their transport. Not news, so no warning.
+                        // (cordn's coordinator traffic) by their transport, remote-signer requests and
+                        // answers (NIP-46) by the signer or the account that signs through one. Not
+                        // news, so no warning.
                         Log.d("EventCache") { "Kind ${event.kind} is handled outside the cache; not stored" }.let { false }
                     } else {
                         Log.w("Event Not Supported") { "From ${relay?.url}: ${event.toJson()}" }.let { false }
@@ -5362,7 +5377,7 @@ class LocalCacheFlow {
 }
 
 /** Kinds [EventCache] leaves unstored on purpose: see the branch that reads it. */
-private val KINDS_HANDLED_ELSEWHERE = setOf(TokenRequestEvent.KIND, TokenListEvent.KIND, TokenRemovalEvent.KIND, CvmMessageEvent.KIND)
+private val KINDS_HANDLED_ELSEWHERE = setOf(TokenRequestEvent.KIND, TokenListEvent.KIND, TokenRemovalEvent.KIND, CvmMessageEvent.KIND, NostrConnectEvent.KIND)
 
 /**
  * The [GroupId]s of one group id's cached channels and their host relays, swapped as one value so a

@@ -22,9 +22,15 @@ package com.vitorpamplona.amethyst.commons.model.buzz
 
 import com.vitorpamplona.quartz.buzz.oaOwnerAttestation.OwnerAttestation
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip42RelayAuth.RelayAuthEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * The NIP-OA [OwnerAttestation] this account holds — an owner-signed authorization letting its key
@@ -76,4 +82,59 @@ class BuzzHeldAttestations(
     fun clear() {
         held.value = null
     }
+
+    companion object {
+        /**
+         * An `["auth", owner, conditions, sig]` tag as its owner hands it over, a JSON array, checked
+         * to authorize [agentPubKey].
+         */
+        fun parse(
+            input: String,
+            agentPubKey: HexKey,
+        ): ParsedAttestation {
+            val tag =
+                try {
+                    Json
+                        .parseToJsonElement(input.trim())
+                        .jsonArray
+                        .map { it.jsonPrimitive.content }
+                        .toTypedArray()
+                } catch (e: IllegalArgumentException) {
+                    return ParsedAttestation.NotJson
+                }
+            val attestation = OwnerAttestation.parse(tag) ?: return ParsedAttestation.NotAuthTag
+            if (!attestation.verify(agentPubKey)) return ParsedAttestation.NotForThisKey
+            return ParsedAttestation.Valid(attestation)
+        }
+    }
+}
+
+/** What [BuzzHeldAttestations.parse] made of a pasted attestation. */
+sealed interface ParsedAttestation {
+    class Valid(
+        val attestation: OwnerAttestation,
+    ) : ParsedAttestation
+
+    /** Not a JSON array of strings. */
+    data object NotJson : ParsedAttestation
+
+    /** An array, but not an `auth` tag. */
+    data object NotAuthTag : ParsedAttestation
+
+    /** An `auth` tag whose signature doesn't verify for this key. */
+    data object NotForThisKey : ParsedAttestation
+}
+
+/**
+ * This NIP-42 answer to [relay] with the owner-signed [authTag] appended when [relay] speaks the
+ * Buzz dialect, so it grants virtual membership to a key it never enrolled. Unchanged on any other
+ * relay, and without an attestation valid at the moment it is signed.
+ */
+fun EventTemplate<RelayAuthEvent>.withBuzzAttestation(
+    relay: NormalizedRelayUrl,
+    authTag: (authCreatedAt: Long) -> Array<String>?,
+): EventTemplate<RelayAuthEvent> {
+    if (!BuzzRelayDialect.isBuzz(relay)) return this
+    val tag = authTag(createdAt) ?: return this
+    return EventTemplate(createdAt, kind, tags + arrayOf(tag), content)
 }

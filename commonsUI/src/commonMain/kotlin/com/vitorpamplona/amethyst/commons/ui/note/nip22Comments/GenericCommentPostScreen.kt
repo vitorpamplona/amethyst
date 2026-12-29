@@ -58,13 +58,11 @@ import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCodeLocationBanner
 import com.vitorpamplona.amethyst.commons.nip72ModCommunities.ui.CommunityRulesViolationBanner
 import com.vitorpamplona.amethyst.commons.relayClient.communities.CommunityFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.composer_option_pow
 import com.vitorpamplona.amethyst.commons.resources.geo_post_change_place
 import com.vitorpamplona.amethyst.commons.resources.geo_post_posting_to
-import com.vitorpamplona.amethyst.commons.resources.lightning_create_and_add_invoice
-import com.vitorpamplona.amethyst.commons.resources.lightning_invoice
 import com.vitorpamplona.amethyst.commons.resources.post_anonymously
 import com.vitorpamplona.amethyst.commons.resources.what_s_on_your_mind
-import com.vitorpamplona.amethyst.commons.resources.zapraiser
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.OnIncomingShare
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.rememberSharedMediaResolver
@@ -78,29 +76,26 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.PostingTopBar
 import com.vitorpamplona.amethyst.commons.ui.note.BaseUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
-import com.vitorpamplona.amethyst.commons.ui.note.creators.contentWarning.ContentSensitivityExplainer
 import com.vitorpamplona.amethyst.commons.ui.note.creators.emojiSuggestions.WatchAndLoadMyEmojiList
-import com.vitorpamplona.amethyst.commons.ui.note.creators.expiration.ExpirationDatePicker
-import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.InvoiceRequest
-import com.vitorpamplona.amethyst.commons.ui.note.creators.location.GeoHashPostSection
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptions
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.MessageField
 import com.vitorpamplona.amethyst.commons.ui.note.creators.notify.AudienceFlap
 import com.vitorpamplona.amethyst.commons.ui.note.creators.notify.AudienceSheet
 import com.vitorpamplona.amethyst.commons.ui.note.creators.notify.rememberAudienceLists
-import com.vitorpamplona.amethyst.commons.ui.note.creators.pow.PowOverrideButton
+import com.vitorpamplona.amethyst.commons.ui.note.creators.pow.PowOptionCard
 import com.vitorpamplona.amethyst.commons.ui.note.creators.previews.DisplayPreviews
-import com.vitorpamplona.amethyst.commons.ui.note.creators.secretEmoji.SecretEmojiRequest
 import com.vitorpamplona.amethyst.commons.ui.note.creators.slashCommands.ShowSlashCommandSuggestions
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerMediaTools
-import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerPostOptionTools
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerPostOptionCards
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerPostOptionSheetSections
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerToolbar
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.activePostOptionCount
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.composerBody
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.AttachedMediaFailureBanner
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.AttachedMediaStudioDialogs
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.rememberAttachedMediaBlocks
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
-import com.vitorpamplona.amethyst.commons.ui.note.creators.zapraiser.ZapRaiserRequest
-import com.vitorpamplona.amethyst.commons.ui.note.creators.zapsplits.ForwardZapTo
 import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.DisplayExternalId
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LoadCityName
 import com.vitorpamplona.amethyst.commons.ui.note.types.ReplyRenderType
@@ -252,6 +247,10 @@ private fun GenericCommentPostBody(
     val scrollState = rememberScrollState()
     val audienceLists = rememberAudienceLists(accountViewModel)
 
+    // The PoW card is opened from the options sheet; a draft that already overrides it opens with it.
+    var wantsPowOptions by remember { mutableStateOf(false) }
+    val showPowCard = wantsPowOptions || postViewModel.powOverride != null
+
     Column(Modifier.fillMaxSize()) {
         // Hosted outside the scrolling content: the sheet is its own window, so
         // it survives wherever the composer scrolls to.
@@ -356,7 +355,7 @@ private fun GenericCommentPostBody(
                     if (postViewModel.wantsAnonymousPost) {
                         IconButton(
                             modifier = Size35Modifier,
-                            onClick = { postViewModel.wantsAnonymousPost = false },
+                            onClick = { postViewModel.turnOffAnonymous() },
                         ) {
                             Icon(
                                 symbol = MaterialSymbols.NoAccounts,
@@ -369,7 +368,7 @@ private fun GenericCommentPostBody(
                         Box(
                             modifier =
                                 Modifier.clickable {
-                                    postViewModel.wantsAnonymousPost = true
+                                    postViewModel.turnOnAnonymous()
                                 },
                         ) {
                             BaseUserPicture(
@@ -390,99 +389,33 @@ private fun GenericCommentPostBody(
 
                 DisplayPreviews(postViewModel.urlPreviews, postViewModel.iMetaAttachments, accountViewModel, nav)
 
-                if (postViewModel.wantsToMarkAsSensitive) {
-                    Row(
-                        verticalAlignment = CenterVertically,
-                        modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                    ) {
-                        ContentSensitivityExplainer(
-                            description = postViewModel.contentWarningDescription,
-                            onDescriptionChange = { postViewModel.contentWarningDescription = it },
-                        )
-                    }
-                }
-
-                if (postViewModel.wantsExpirationDate) {
-                    Row(
-                        verticalAlignment = CenterVertically,
-                        modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                    ) {
-                        ExpirationDatePicker(postViewModel)
-                    }
-                }
-
-                if (postViewModel.wantsToAddGeoHash) {
-                    Row(
-                        verticalAlignment = CenterVertically,
-                        modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                    ) {
-                        GeoHashPostSection(postViewModel)
-                    }
-                }
-
-                if (postViewModel.wantsForwardZapTo) {
-                    Row(
-                        verticalAlignment = CenterVertically,
-                        modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                    ) {
-                        ForwardZapTo(postViewModel, accountViewModel)
-                    }
-                }
-
                 AttachedMediaFailureBanner(
                     items = postViewModel.media.inOrder(),
                     modifier = Modifier.padding(horizontal = Size10dp),
                 )
 
-                AttachedMediaStudioDialogs(postViewModel.media, postViewModel.mediaUploadTracker.isUploading, accountViewModel)
-
-                if (postViewModel.wantsInvoice) {
-                    postViewModel.lnAddress()?.let { lud16 ->
-                        Row(
-                            verticalAlignment = CenterVertically,
-                            modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                        ) {
-                            InvoiceRequest(
-                                lud16,
-                                accountViewModel.account.userProfile(),
-                                accountViewModel,
-                                stringRes(id = Res.string.lightning_invoice),
-                                stringRes(id = Res.string.lightning_create_and_add_invoice),
-                                onNewInvoice = {
-                                    postViewModel.insertAtCursor(it)
-                                    postViewModel.wantsInvoice = false
+                // Every option that is on, as a card under the text: set it up there, × turns it off.
+                ComposerPostOptionCards(
+                    vm = postViewModel,
+                    accountViewModel = accountViewModel,
+                    modifier = Modifier.padding(bottom = Size10dp),
+                    after = {
+                        if (showPowCard) {
+                            PowOptionCard(
+                                effectiveDifficulty = postViewModel.effectivePowDifficulty(),
+                                defaultDifficulty = postViewModel.defaultPowDifficulty(),
+                                isOverridden = postViewModel.powOverride != null,
+                                onSelect = { postViewModel.powOverride = it },
+                                onRemove = {
+                                    postViewModel.powOverride = null
+                                    wantsPowOptions = false
                                 },
-                                onError = { title, message -> accountViewModel.toastManager.toast(title, message) },
                             )
                         }
-                    }
-                }
+                    },
+                )
 
-                if (postViewModel.wantsSecretEmoji) {
-                    Row(
-                        verticalAlignment = CenterVertically,
-                        modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                    ) {
-                        Column(Modifier.fillMaxWidth()) {
-                            SecretEmojiRequest {
-                                postViewModel.insertAtCursor(it)
-                                postViewModel.wantsSecretEmoji = false
-                            }
-                        }
-                    }
-                }
-
-                if (postViewModel.wantsZapRaiser && postViewModel.hasLnAddress()) {
-                    Row(
-                        verticalAlignment = CenterVertically,
-                        modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                    ) {
-                        ZapRaiserRequest(
-                            stringRes(id = Res.string.zapraiser),
-                            postViewModel,
-                        )
-                    }
-                }
+                AttachedMediaStudioDialogs(postViewModel.media, postViewModel.mediaUploadTracker.isUploading, accountViewModel)
             }
         }
 
@@ -515,7 +448,18 @@ private fun GenericCommentPostBody(
         // NIP-9B: surface the first community-rules violation found in the current draft.
         postViewModel.validationResult?.let { CommunityRulesViolationBanner(it) }
 
-        BottomRowActions(postViewModel)
+        BottomRowActions(
+            postViewModel,
+            powActive = showPowCard,
+            onTogglePow = {
+                if (showPowCard) {
+                    postViewModel.powOverride = null
+                    wantsPowOptions = false
+                } else {
+                    wantsPowOptions = true
+                }
+            },
+        )
     }
 }
 
@@ -570,19 +514,29 @@ private fun GeoPostLocationChannel(postViewModel: CommentPostViewModel) {
 }
 
 @Composable
-private fun BottomRowActions(postViewModel: CommentPostViewModel) {
+private fun BottomRowActions(
+    postViewModel: CommentPostViewModel,
+    powActive: Boolean,
+    onTogglePow: () -> Unit,
+) {
     ComposerToolbar { _ ->
         ComposerMediaTools(postViewModel)
 
         EmojiPickerButton(postViewModel.emojiSuggestions?.emojiPacks, postViewModel.message)
 
-        ComposerPostOptionTools(postViewModel)
-
-        PowOverrideButton(
-            effectiveDifficulty = postViewModel.effectivePowDifficulty(),
-            defaultDifficulty = postViewModel.defaultPowDifficulty(),
-            isOverridden = postViewModel.powOverride != null,
-            onSelect = { postViewModel.powOverride = it },
-        )
+        // Zaps, reach and extras are one tap away, in the options sheet.
+        ComposerOptions(activeCount = postViewModel.activePostOptionCount() + (if (powActive) 1 else 0)) {
+            ComposerPostOptionSheetSections(
+                vm = postViewModel,
+                extras = {
+                    ComposerOptionTile(
+                        label = stringRes(Res.string.composer_option_pow),
+                        icon = MaterialSymbols.Manufacturing,
+                        active = powActive,
+                        onToggle = onTogglePow,
+                    )
+                },
+            )
+        }
     }
 }

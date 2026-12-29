@@ -160,12 +160,9 @@
     <string name="send_payment_onchain_fee">ค่าธรรมเนียมเครือข่าย</string>
     <string name="lightning_tips">ส่งทิปให้เบา ๆ</string>
     <string name="note_to_receiver">โน้ตถึงผู้รับ</string>
-    <string name="thank_you_so_much">ขอบคุณมาก!</string>
     <string name="amount_in_sats">จำนวนในหน่วย sat</string>
     <string name="send_sats">ส่ง Sats</string>
-    <string name="secret_emoji_maker">ผู้สร้าง Emoji ลับ</string>
     <string name="secret_emoji_maker_explainer">เพิ่ม emoji พร้อมข้อความที่ซ่อนอยู่ในโพสต์</string>
-    <string name="secret_note_to_receiver">บันทึกลับถึงผู้รับ</string>
     <string name="secret_note_to_receiver_placeholder">ข้อความที่ซ่อนของฉัน</string>
     <string name="secret_visible_text">คำนำหน้าที่มองเห็นได้</string>
     <string name="secret_add_to_text">เพิ่มในโพสต์</string>
@@ -307,7 +304,6 @@
     <string name="old_bookmarks_explainer">บุ๊กมาร์กเก่าของคุณ</string>
     <string name="migrate_bookmarks_button">ย้ายทั้งหมดไปยังบุ๊กมาร์กใหม่</string>
     <string name="schedule_post">กำหนดเวลา</string>
-    <string name="schedule_post_time_label">เวลาที่กำหนด</string>
     <string name="schedule_post_helper">โพสต์จะเผยแพร่ภายใน ~15 นาทีของเวลาที่กำหนด</string>
     <string name="schedule_post_pick_time">เลือกเวลาที่กำหนด</string>
     <string name="schedule_post_pick_label">กำหนดเวลาสำหรับ…</string>
@@ -744,7 +740,6 @@
     <string name="max_hashtag_limit_explainer">ซ่อนโพสต์ที่มี hashtag มากกว่าขีดจำกัดนี้ ตั้งเป็น 0 เพื่อปิดใช้งาน</string>
     <string name="zapraiser">ระดมทุน</string>
     <string name="zapraiser_explainer">เพิ่มจํานวนเป้าหมายของ sats ที่จะเพิ่มสําหรับโพสต์นี้ การสนับสนุนไคลเอนต์อาจแสดงสิ่งนี้เป็นแถบความคืบหน้าเพื่อจูงใจการบริจาค</string>
-    <string name="zapraiser_target_amount_in_sats">จำนวนเป้าหมายในหน่วย Sats</string>
     <string name="sats_to_complete">Zapraiser at %1$s. %2$s sats เพื่อไปถึงเป้าหมาย</string>
     <string name="relay_event_count">กิจกรรมที่จัดเก็บ</string>
     <string name="owner">เจ้าของ</string>
@@ -842,7 +837,6 @@
     <string name="nip05_checking">ตรวจสอบ Nostr address</string>
     <string name="default_relays">ค่าเริ่มต้น</string>
     <string name="default_relays_longer">รีเซ็ตเป็นค่าเริ่มต้น</string>
-    <string name="geohash_title">เปิดเผยตําแหน่งที่ตั้ง </string>
     <string name="geohash_explainer">เพิ่ม Geohash ของตําแหน่งของคุณลงในโพสต์ สาธารณชนจะรู้ว่าคุณอยู่ภายใน 5 กม. (3 ไมล์) จากตําแหน่งปัจจุบัน</string>
     <string name="hashtag_exclusive">โพสต์เฉพาะ hashtag</string>
     <string name="external_url_scope">แสดงความคิดเห็นบนเว็บไซต์</string>
@@ -893,7 +887,6 @@
     <string name="error_dialog_button_ok">ตกลง</string>
     <string name="zap_split_title">แบ่ง และส่งต่อ Zaps</string>
     <string name="zap_split_explainer">แอพที่รองรับจะทำการแบ่ง Zaps ที่ได้ไปยังผู้ใช้ที่เพิ่มมาในรายการนี้</string>
-    <string name="zap_split_search_and_add_user">ค้นหา และเพิ่มผู้ใช้</string>
     <string name="zap_split_search_and_add_user_placeholder">ชื่อผู้ใช้ หรือชื่อที่แสดง</string>
     <string name="paid">ชำระแล้ว</string>
     <string name="wallet_number">กระเป๋า: %1$s</string>
@@ -941,7 +934,7 @@
     <string name="media_compression_quality_medium">กลาง</string>
     <string name="media_compression_quality_high">สูง</string>
     <string name="media_compression_quality_uncompressed">ไม่บีบอัด</string>
-    <string name="metadata_strip_failed_body">รูปแบบไฟล์นี้ไม่รองรับการลบข้อมูลเมตา ข้อมูลส่วนตัวเช่นตำแหน่งและข้อมูลอุปกรณ์อาจถูกรวมอยู่ด้วย ต้องการอัปโหลดต่อไปหรือไม่?</string>
+    <string name="metadata_strip_failed_body">ข้อมูลส่วนตัวเช่นตำแหน่งและข้อมูลอุปกรณ์อาจถูกรวมอยู่ด้วย ต้องการอัปโหลดต่อไปหรือไม่?</string>
     <string name="metadata_strip_failed_upload">อัปโหลดต่อไป</string>
     <string name="edit_draft">แก้ไขฉบับร่าง</string>
     <string name="login_with_qr_code">เข้าสู่ระบบด้วย qr code</string>
@@ -1764,7 +1757,6 @@
     <string name="add_a_nip96_server">เพิ่ม เซิร์ฟเวอร์ NIP-96</string>
     <string name="add_client_tag_explainer">เมื่อเปิดใช้งาน Amethyst จะเพิ่มแท็กไคลเอนต์ NIP-89 ในกิจกรรมที่คุณเผยแพร่</string>
     <string name="add_client_tag_title">เพิ่มแท็กไคลเอนต์ในกิจกรรมของฉัน</string>
-    <string name="add_sensitive_content_label">เนื้อหาที่ละเอียดอ่อน</string>
     <string name="add_to_public_bookmarks">เพิ่มไปยังบุ๊คมาร์คสาธรณะ</string>
     <string name="ai_writing_setting_description">ใช้โมเดล AI บนอุปกรณ์เพื่อเสนอการแก้ไขข้อความและการเปลี่ยนแปลงโทนเสียง</string>
     <string name="ai_writing_setting_title">เสนอการปรับปรุงข้อความ</string>
@@ -2764,7 +2756,6 @@
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_onchain">On-chain</string>
     <string name="send_payment_method_cashu">Cashu</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="nsec_npub_hex_private_key">nsec.. or npub..</string>
     <string name="new_community_rules_kind_custom_label">Custom kind</string>
     <string name="platform_android">Android</string>
@@ -2806,7 +2797,6 @@
     <string name="blocked_relays_title">Blocked Relays</string>
     <string name="git_repo_tab_issues">Issues</string>
     <string name="git_repo_tab_patches">Patches &amp; PRs</string>
-    <string name="load_from_text">From Msg</string>
     <string name="group_relay">Chat Relay</string>
     <string name="search_source_relays">Relays</string>
     <string name="language_preference_pair">%1$s → %2$s</string>
@@ -4461,7 +4451,6 @@
     <string name="geocache_log_type_note">โน้ต</string>
     <string name="geocache_log_type_maintenance">ต้องบำรุงรักษา</string>
     <string name="geocache_log_cache_label">แคช</string>
-    <string name="geocache_log_your_log">บันทึกของคุณ</string>
     <string name="geocache_log_placeholder">เป็นอย่างไรบ้าง?</string>
     <string name="geocache_log_add_photo">เพิ่มรูปภาพ</string>
     <string name="geocache_log_mission_answer">คำตอบ Key Quest ของคุณ</string>
@@ -4932,6 +4921,10 @@
     <string name="nip46_signer_rotate_confirm_title">สร้างที่อยู่ใหม่หรือไม่?</string>
     <string name="nip46_signer_rotate_confirm_message">การดำเนินการนี้จะสร้างที่อยู่ bunker ใหม่และตัดการเชื่อมต่อทุกแอปที่เชื่อมต่ออยู่ ผู้ที่มีที่อยู่เดิม — รวมถึงสแปมเมอร์ — จะติดต่อคุณไม่ได้อีก เชื่อมต่อแอปของคุณใหม่โดยสแกนรหัสใหม่</string>
     <string name="nip46_signer_rotate_confirm_button">สร้าง</string>
+    <string name="nip46_signer_new_secret">รหัสลับจับคู่ใหม่</string>
+    <string name="nip46_signer_new_secret_confirm_title">สร้างรหัสลับจับคู่ใหม่หรือไม่</string>
+    <string name="nip46_signer_new_secret_confirm_message">ลิงก์และโค้ดที่แสดงที่นี่จะเปลี่ยนไป แอปที่เชื่อมต่ออยู่จะยังเชื่อมต่อต่อไป สำเนาลิงก์เก่าที่ยังไม่มีแอปใดใช้จะใช้ไม่ได้อีก และแอปที่คุณลืมไปแล้วจะกลับมาด้วยลิงก์นั้นไม่ได้ หากต้องการตัดการเชื่อมต่อทุกแอป ให้ใช้ “%1$s”</string>
+    <string name="nip46_signer_new_secret_done">สร้างรหัสลับจับคู่ใหม่แล้ว</string>
     <string name="nip46_signer_cancel">ยกเลิก</string>
     <string name="nip46_signer_connect_label">เชื่อมต่อแอป</string>
     <string name="nip46_signer_connect_hint">วางลิงก์ nostrconnect://</string>
@@ -7254,17 +7247,12 @@
     <plurals name="poll_results_vote_count_link">
         <item quantity="other">%1$d โหวต ›</item>
     </plurals>
-    <string name="poll_remove">ลบโพล</string>
-    <string name="poll_zap_votes">โหวตด้วย zap</string>
     <string name="poll_zap_votes_on">แต่ละโหวตคือ zap ถ่วงน้ำหนักตามจำนวน sats ที่ส่ง</string>
     <string name="poll_zap_votes_off">โหวตฟรี คนละหนึ่งครั้ง</string>
     <string name="poll_pick_one">ผู้โหวตแต่ละคนเลือกได้หนึ่งคำตอบ</string>
     <string name="poll_pick_many">ผู้โหวตแต่ละคนเลือกได้หลายคำตอบ</string>
-    <string name="poll_zap_value_range">จำนวนต่อโหวต</string>
     <string name="poll_zap_value_range_explainer">ขีดจำกัดช่วยกันสแปมและไม่ให้ผู้ส่ง zap รายใหญ่ครอบงำผล เว้นว่างเพื่อรับทุกจำนวน</string>
     <string name="poll_zap_value_range_invalid">ค่าต่ำสุดมากกว่าค่าสูงสุด</string>
-    <string name="poll_zap_value_any">เท่าใดก็ได้</string>
-    <string name="poll_deadline_custom">กำหนดเอง</string>
     <string name="poll_deadline_passed">เวลานั้นผ่านไปแล้ว เลือกเวลาที่ช้ากว่านี้</string>
     <string name="publish">เผยแพร่</string>
     <string name="composer_pop_out">เปิดในหน้าต่างแยก</string>
@@ -12320,14 +12308,12 @@
     <string name="group_poll_options">ตัวเลือก</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">ลบตัวเลือก</string>
-    <string name="group_poll_multiple_answers">หลายคำตอบ</string>
     <string name="group_poll_pick_one">สมาชิกแต่ละคนเลือกได้หนึ่งคำตอบ</string>
     <string name="group_poll_pick_many">สมาชิกแต่ละคนเลือกได้หลายคำตอบ</string>
     <string name="group_poll_closes_at">ปิด %1$s</string>
     <string name="group_poll_stays_open">เปิดรับโหวตตลอด</string>
     <string name="group_poll_duplicate_option">มีสองตัวเลือกที่ข้อความเหมือนกัน</string>
     <string name="group_poll_invalid_text">ข้อความนี้ยาวเกินไป หรือมีตัวอักษรที่โพลแสดงไม่ได้</string>
-    <string name="group_poll_has_deadline">ปิดหลังจาก</string>
     <string name="group_poll_no_deadline">ไม่ปิด</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="other">%1$d ชั่วโมง</item>
@@ -12340,4 +12326,44 @@
     <string name="relay_auth_prompt_always">เข้าสู่ระบบทุกรีเลย์</string>
     <string name="relay_auth_prompt_only_this">เฉพาะรีเลย์นี้</string>
     <string name="relay_auth_prompt_all_accounts">ทุกบัญชี</string>
+    <string name="composer_options">ตัวเลือก</string>
+    <string name="composer_options_title">ตัวเลือกโพสต์</string>
+    <plurals name="composer_options_active">
+        <item quantity="other">เปิด %1$d รายการ</item>
+    </plurals>
+    <string name="composer_options_section_zaps">Zaps</string>
+    <string name="composer_options_section_reach">การเข้าถึงและการมองเห็น</string>
+    <string name="composer_options_section_extras">เพิ่มเติม</string>
+    <string name="composer_option_zap_split">แบ่ง Zap</string>
+    <string name="composer_option_expiration">หมดอายุ</string>
+    <string name="composer_option_secret_emoji">อีโมจิลับ</string>
+    <string name="composer_option_invoice">ใบแจ้งหนี้</string>
+    <string name="composer_option_pow">Proof of work</string>
+    <string name="zap_split_you">คุณ</string>
+    <string name="zap_split_keep_share">เก็บส่วนแบ่งไว้เอง</string>
+    <string name="zap_split_keep_share_subtitle">ปิด: ทุก Zap จะไปยังคนในรายการ</string>
+    <string name="zap_split_add_mentioned">เพิ่มทุกคนที่กล่าวถึงในข้อความ</string>
+    <string name="zap_split_summary_empty">เพิ่มผู้รับ Zap</string>
+    <string name="zap_split_summary_you">คุณ %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="other">คุณ %1$s · อีก %2$d คน</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="other">ทั้งหมดให้ %1$d คน</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">เป้าหมาย: %1$s sats</string>
+    <string name="invoice_summary_to">จ่ายให้ %1$s</string>
+    <string name="invoice_create_and_add">สร้างและเพิ่มใบแจ้งหนี้</string>
+    <string name="composer_content_warning_spoiler">สปอยล์</string>
+    <string name="poll_composer_info">ข้อความของโพสต์คือคำถาม ผู้โหวตเลือกจากตัวเลือกด้านล่าง</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="other">%1$d ตัวเลือก</item>
+    </plurals>
+    <string name="secret_emoji_summary">ซ่อนอยู่หลัง %1$s</string>
+    <string name="composer_section_details">รายละเอียด</string>
+    <string name="composer_section_sharing">การแชร์</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="other">โพลกลุ่มจะปิดภายใน %1$d วัน เลือกเวลาที่เร็วกว่านี้</item>
+    </plurals>
+    <string name="calendar_event_when_section">เมื่อไร</string>
 </resources>

@@ -21,11 +21,15 @@
 package com.vitorpamplona.geode.grasp
 
 import com.vitorpamplona.geode.server.RelayHttpExtension
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.store.IEventStore
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
+import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip34Git.git.GitHttpAuth
+import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
+import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
 import com.vitorpamplona.quartz.nip98HttpAuth.Nip98AuthVerifier
@@ -34,27 +38,41 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.httpMethod
+import io.ktor.server.request.path
 import io.ktor.server.request.receive
 import io.ktor.server.response.header
+import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import io.ktor.server.routing.options
 import io.ktor.server.routing.post
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+
+/** One answered git request: its path as the client wrote it, and the HTTP status it got. */
+class GitAccess(
+    val method: String,
+    val path: String,
+    val status: Int?,
+)
 
 /**
  * A development GRASP server's git half, on the relay's own port: `/<npub>/<repo>.git/…` is served
  * by `git http-backend` (run as a CGI subprocess, never linked) from [root], for repositories
  * announced to this relay. It enforces what a GRASP server must:
  *
- * - anyone may push `refs/nostr/<event-id>` (a pull request's commits, GRASP-01);
+ * - anyone may push `refs/nostr/<event-id>` (a pull request's commits, GRASP-01), unless that event
+ *   is here and names another commit; one whose event never comes is deleted ([sweep]);
  * - a branch or tag push must move the ref to what the newest kind-30618 state of one of the
  *   repository's maintainers says (so only maintainers move branches, by signing first);
  * - a private repository (`["private","true"]`, GRASP-08) wants, on every request, a NIP-98
@@ -62,6 +80,9 @@ import java.util.zip.GZIPInputStream
  *
  * For tests and local development: it trusts its own relay's store and keeps no other state.
  * Repositories are created on first use, bare, with pushes and partial fetches enabled.
+ *
+ * Every answer carries GRASP-01's CORS headers, refusals too: without them a browser reports a 401
+ * as a network failure.
  */
 class GraspGitHost(
     private val root: File,
@@ -69,15 +90,38 @@ class GraspGitHost(
     /** The server's base URL as clients write it, e.g. `http://127.0.0.1:7447`. */
     private val publicBase: () -> String,
     private val git: String = "git",
+    /** Other base URLs the server answers at (`http://localhost:7447`): a client signs the one it called. */
+    private val alternateBases: () -> Collection<String> = { emptyList() },
+    /** Which announcements this server hosts; null hosts every one in the store. */
+    private val rules: GraspRules? = null,
+    /** Told of each request once it is answered. It never sees the `Authorization` header. */
+    private val onAccess: ((GitAccess) -> Unit)? = null,
 ) : RelayHttpExtension {
     private val verifier = Nip98AuthVerifier()
 
     override fun install(route: Route) {
-        route.get("/{npub}/{repo}/{rest...}") { serve(call) }
-        route.post("/{npub}/{repo}/{rest...}") { serve(call) }
+        route.get(PATH) { answer(call) }
+        route.post(PATH) { answer(call) }
+        route.options(PATH) {
+            allowCrossOrigin(call)
+            call.respond(HttpStatusCode.NoContent)
+        }
+    }
+
+    private suspend fun answer(call: ApplicationCall) {
+        allowCrossOrigin(call)
+        serve(call)
+        onAccess?.invoke(GitAccess(call.request.httpMethod.value, call.request.path(), call.response.status()?.value))
+    }
+
+    private fun allowCrossOrigin(call: ApplicationCall) {
+        call.response.header("Access-Control-Allow-Origin", "*")
+        call.response.header("Access-Control-Allow-Methods", "GET, POST")
+        call.response.header("Access-Control-Allow-Headers", "Content-Type")
     }
 
     private suspend fun serve(call: ApplicationCall) {
+        // Ktor has decoded these once. Decoding again would turn a harmless `%252e%252e` into `..`.
         val npub = call.parameters["npub"].orEmpty()
         val repo = call.parameters["repo"].orEmpty()
         val rest =
@@ -85,9 +129,10 @@ class GraspGitHost(
                 .getAll("rest")
                 .orEmpty()
                 .joinToString("/")
-        // npub paths only: a hex owner would be a second directory for the same repository.
-        val owner = if (npub.startsWith("npub1")) decodePublicKeyAsHexOrNull(npub) else null
-        if (owner == null || !repo.endsWith(".git") || repo.contains("..") || rest.contains("..")) {
+        // Only the npub itself: the decoder also takes a hex key, and an npub with anything after it,
+        // and this text names the directory.
+        val owner = decodePublicKeyAsHexOrNull(npub)?.takeIf { NPub.create(it) == npub }
+        if (owner == null || !repo.endsWith(".git") || repo.contains("..") || rest.contains("..") || repo.any { it.isISOControl() }) {
             return call.respondText("not a repository", status = HttpStatusCode.NotFound)
         }
         val identifier = repo.removeSuffix(".git")
@@ -96,16 +141,20 @@ class GraspGitHost(
                 .query<GitRepositoryEvent>(Filter(kinds = listOf(GitRepositoryEvent.KIND), authors = listOf(owner), tags = mapOf("d" to listOf(identifier))))
                 .maxByOrNull { it.createdAt }
                 ?: return call.respondText("no announcement for $npub/$identifier on this relay", status = HttpStatusCode.NotFound)
+        rules?.refusal(announcement)?.let { return call.respondText(it, status = HttpStatusCode.NotFound) }
         val maintainers = (listOf(announcement.pubKey) + announcement.maintainers()).toSet()
 
         if (announcement.isPrivate()) {
-            val url = GitHttpAuth.repositoryUrl("${publicBase().trimEnd('/')}/$npub/$repo")
-            val result = verifier.preverify(call.request.headers["Authorization"], "GET", url)
-            val signer = (result as? Nip98AuthVerifier.Result.Verified)?.pubkey
+            val signer = signerOf(call)
             if (signer == null || signer !in maintainers) {
                 call.response.header("WWW-Authenticate", "Nostr")
                 return call.respondText("private repository: sign in (GRASP-08)", status = HttpStatusCode.Unauthorized)
             }
+        }
+
+        if (rest.isEmpty()) {
+            if (call.request.httpMethod.value != "GET") return call.respondText("not a git endpoint", status = HttpStatusCode.NotFound)
+            return call.respondText(RepositoryPage.html(announcement), ContentType.Text.Html)
         }
 
         val declared = call.request.headers["Content-Length"]?.toLongOrNull()
@@ -133,11 +182,14 @@ class GraspGitHost(
             if (refusal != null) return call.respondText(refusal, status = HttpStatusCode.Forbidden)
         }
 
+        // The path git reads and the directory here must be the same one.
+        val folder = folderOf(repo)
+        val directory = File(File(root, npub), folder)
         val output =
             withContext(Dispatchers.IO) {
-                ensureRepository(File(File(root, npub), repo))
+                ensureRepository(directory)
                 runBackend(
-                    pathInfo = "/$npub/$repo/$rest",
+                    pathInfo = "/$npub/$folder/$rest",
                     method = call.request.httpMethod.value,
                     query =
                         call.request.local.uri
@@ -150,8 +202,24 @@ class GraspGitHost(
             }
         if (output == null) return call.respondText("git http-backend failed for $npub/$repo", status = HttpStatusCode.InternalServerError)
         // HEAD follows the maintainers' signed state, so a clone checks out their default branch.
-        state?.head()?.let { head -> withContext(Dispatchers.IO) { runCatching { run(File(File(root, npub), repo), "symbolic-ref", "HEAD", "refs/heads/$head") } } }
+        state?.head()?.let { head -> withContext(Dispatchers.IO) { runCatching { run(directory, "symbolic-ref", "HEAD", "refs/heads/$head") } } }
         respondCgi(call, output)
+    }
+
+    /** Who signed the request in, for this repository's URL at one of the server's addresses; null for nobody. */
+    private fun signerOf(call: ApplicationCall): HexKey? {
+        val header = call.request.headers["Authorization"] ?: return null
+        // As the client wrote it: a name with a space is signed as `%20`.
+        val repository =
+            call.request
+                .path()
+                .split('/')
+                .take(3)
+                .joinToString("/")
+        return (listOf(publicBase()) + alternateBases()).distinct().firstNotNullOfOrNull { base ->
+            val url = GitHttpAuth.repositoryUrl(base.trimEnd('/') + repository)
+            (verifier.preverify(header, "GET", url) as? Nip98AuthVerifier.Result.Verified)?.pubkey
+        }
     }
 
     /** The newest state one of [maintainers] signed for [identifier]. */
@@ -164,7 +232,7 @@ class GraspGitHost(
             .maxByOrNull { it.createdAt }
 
     /** Why a push is refused, or null: each ref update checked against GRASP's rules and the [signed] state. */
-    private fun refuse(
+    private suspend fun refuse(
         commands: List<Triple<String, String, String>>,
         signed: GitRepositoryStateEvent?,
     ): String? {
@@ -173,6 +241,9 @@ class GraspGitHost(
                 if (!ref.removePrefix("refs/nostr/").matches(HEX64)) return "refs/nostr/ takes an event id: $ref"
                 // Anyone may create one; nobody may move or delete another's.
                 if (old != ZERO || new == ZERO) return "$ref can only be created"
+                // The event may well come after its commits: only one that is here can contradict them.
+                val tip = tipNamedBy(ref.removePrefix("refs/nostr/"))
+                if (tip != null && tip != new) return "$ref must be the commit its event names ($tip), not $new"
                 continue
             }
             if (!ref.startsWith("refs/heads/") && !ref.startsWith("refs/tags/")) return "only branches, tags and refs/nostr/<id> are pushed here: $ref"
@@ -183,6 +254,69 @@ class GraspGitHost(
         }
         return null
     }
+
+    /** The commit the pull request (or update) event [id] names, or null when it is not here or names none. */
+    private suspend fun tipNamedBy(id: HexKey): String? =
+        when (val event = store.query<Event>(Filter(ids = listOf(id))).firstOrNull()) {
+            is GitPullRequestEvent -> event.currentCommit()
+            is GitPullRequestUpdateEvent -> event.currentCommit()
+            else -> null
+        }
+
+    /**
+     * Deletes each `refs/nostr/<id>` older than [olderThan] that no event here names (GRASP-01: 20
+     * minutes), so anyone's right to push one is not a right to keep it. Returns how many.
+     */
+    suspend fun sweep(
+        now: Long = System.currentTimeMillis(),
+        olderThan: Duration = ORPHAN_AGE,
+    ): Int {
+        var deleted = 0
+        for (repository in withContext(Dispatchers.IO) { repositories() }) {
+            for ((ref, tip) in withContext(Dispatchers.IO) { pullRefs(repository) }) {
+                // A packed ref has no file of its own: the pack's age is the least it can be.
+                val written = File(repository, ref).takeIf { it.isFile } ?: File(repository, "packed-refs")
+                if (now - written.lastModified() < olderThan.inWholeMilliseconds) continue
+                if (tipNamedBy(ref.removePrefix("refs/nostr/")) == tip) continue
+                try {
+                    // With the old value, so a ref that moved meanwhile stays.
+                    withContext(Dispatchers.IO) { run(repository, "update-ref", "-d", ref, tip) }
+                    deleted++
+                } catch (e: IllegalStateException) {
+                    Log.w(TAG, "could not delete $ref in $repository", e)
+                }
+            }
+        }
+        return deleted
+    }
+
+    /** Runs [sweep] every minute until cancelled. */
+    suspend fun keepSweeping() {
+        while (true) {
+            delay(SWEEP_EVERY)
+            try {
+                val _ = sweep()
+            } catch (e: IllegalStateException) {
+                // One repository git cannot read must not stop the server, nor the next round.
+                Log.w(TAG, "could not look for abandoned refs/nostr", e)
+            }
+        }
+    }
+
+    /** How many repositories are on disk. */
+    fun repositoryCount(): Int = repositories().size
+
+    private fun repositories(): List<File> =
+        root
+            .listFiles { file -> file.isDirectory && file.name.startsWith("npub1") }
+            .orEmpty()
+            .flatMap { owner -> owner.listFiles { file -> file.name.endsWith(".git") && File(file, "HEAD").isFile }.orEmpty().toList() }
+
+    private fun pullRefs(repository: File): List<Pair<String, String>> =
+        output(repository, "for-each-ref", "--format=%(refname) %(objectname)", "refs/nostr/")
+            .lines()
+            .filter { it.isNotBlank() }
+            .map { it.substringBefore(' ') to it.substringAfter(' ') }
 
     /** The ref updates at the head of a receive-pack request: `old new ref` pkt-lines up to the flush. */
     private fun commandsOf(body: ByteArray): List<Triple<String, String, String>> {
@@ -229,9 +363,17 @@ class GraspGitHost(
         directory: File,
         vararg args: String,
     ) {
+        val _ = output(directory, *args)
+    }
+
+    private fun output(
+        directory: File,
+        vararg args: String,
+    ): String {
         val process = ProcessBuilder(listOf(git) + args).directory(directory).redirectErrorStream(true).start()
         val out = process.inputStream.readBytes().decodeToString()
         check(process.waitFor(30, TimeUnit.SECONDS) && process.exitValue() == 0) { "git ${args.joinToString(" ")}: $out" }
+        return out
     }
 
     private fun runBackend(
@@ -316,6 +458,17 @@ class GraspGitHost(
 
     companion object {
         private const val TAG = "GraspGitHost"
+        private const val PATH = "/{npub}/{repo}/{rest...}"
+        private val ORPHAN_AGE = 20.minutes
+        private val SWEEP_EVERY = 1.minutes
+
+        /**
+         * The directory of a repository named [repo]. An identifier may hold a `/`, which must not
+         * reach the disk: `a.git/hooks` would sit inside the repository `a`. Every other name is its
+         * own directory.
+         */
+        internal fun folderOf(repo: String): String = repo.replace("%", "%25").replace("/", "%2F").replace("\\", "%5C")
+
         private const val ZERO = "0000000000000000000000000000000000000000"
         private val HEX64 = Regex("^[0-9a-f]{64}$")
 

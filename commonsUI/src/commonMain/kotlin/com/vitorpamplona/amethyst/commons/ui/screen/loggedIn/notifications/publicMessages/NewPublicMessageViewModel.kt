@@ -30,6 +30,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.amethyst.commons.actions.notes.PostExtras
+import com.vitorpamplona.amethyst.commons.actions.notes.PublicMessageTemplates
 import com.vitorpamplona.amethyst.commons.drawing.RenderedDrawing
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
@@ -71,25 +73,15 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
-import com.vitorpamplona.quartz.nip01Core.tags.geohash.geohash
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.getGeoHash
-import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
-import com.vitorpamplona.quartz.nip01Core.tags.references.references
-import com.vitorpamplona.quartz.nip10Notes.content.findHashtags
-import com.vitorpamplona.quartz.nip10Notes.content.findNostrUris
 import com.vitorpamplona.quartz.nip10Notes.content.findURLs
-import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
-import com.vitorpamplona.quartz.nip30CustomEmoji.emojis
-import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarningReason
 import com.vitorpamplona.quartz.nip36SensitiveContent.isSensitive
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
 import com.vitorpamplona.quartz.nip40Expiration.expiration
 import com.vitorpamplona.quartz.nip57Zaps.splits.ZapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplitSetup
-import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplits
-import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiser
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiserAmount
 import com.vitorpamplona.quartz.nip92IMeta.imetas
 import com.vitorpamplona.quartz.nip94FileMetadata.alt
@@ -186,7 +178,7 @@ class NewPublicMessageViewModel :
 
     // NSFW, Sensitive
     override var wantsToMarkAsSensitive by mutableStateOf(false)
-    var contentWarningDescription by mutableStateOf("")
+    override var contentWarningDescription by mutableStateOf("")
 
     // Expiration Date (NIP-40)
     override var wantsExpirationDate by mutableStateOf(false)
@@ -202,7 +194,7 @@ class NewPublicMessageViewModel :
     override var wantsZapRaiser by mutableStateOf(false)
     override var zapRaiserAmount = mutableStateOf<Long?>(null)
 
-    fun lnAddress(): String? = account.userProfile().lnAddress()
+    override fun lnAddress(): String? = account.userProfile().lnAddress()
 
     override fun hasLnAddress(): Boolean = account.userProfile().lnAddress() != null
 
@@ -403,23 +395,11 @@ class NewPublicMessageViewModel :
         val contentWarningReason = if (wantsToMarkAsSensitive) contentWarningDescription else null
         val localExpirationDate = if (wantsExpirationDate) expirationDate else null
 
-        return PublicMessageEvent.build(
+        return PublicMessageTemplates.message(
             to = toUsers.toList(),
-            msg = tagger.message,
-        ) {
-            hashtags(findHashtags(tagger.message))
-            references(findURLs(tagger.message))
-            quotes(findNostrUris(tagger.message))
-
-            geoHash?.let { geohash(it) }
-            localZapRaiserAmount?.let { zapraiser(it) }
-            zapReceiver?.let { zapSplits(it) }
-            contentWarningReason?.let { contentWarning(it) }
-            localExpirationDate?.let { expiration(it) }
-
-            emojis(emojis)
-            imetas(usedAttachments)
-        }
+            message = tagger.message,
+            extras = PostExtras(geoHash, localZapRaiserAmount, zapReceiver, contentWarningReason, localExpirationDate, emojis, usedAttachments),
+        )
     }
 
     /** Uploads a hand drawing ([uploadDrawing]) and puts its GIF in the message. */
@@ -561,7 +541,7 @@ class NewPublicMessageViewModel :
             (toUsers.text.isNotBlank()) &&
             multiOrchestrator == null
 
-    fun insertAtCursor(newElement: String) {
+    override fun insertAtCursor(newElement: String) {
         message.insertUrlAtCursor(newElement)
     }
 

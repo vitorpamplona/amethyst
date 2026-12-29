@@ -31,14 +31,22 @@ fun LocalClock.atTime(
     date: SearchDate,
     hour: Int,
     minute: Int,
+): Long = atTime(date, hour, minute) { utcOffsetSeconds(it) }
+
+/** [LocalClock.atTime] on the clock whose [offsets] these are. */
+internal fun atTime(
+    date: SearchDate,
+    hour: Int,
+    minute: Int,
+    offsets: ZoneOffsets,
 ): Long {
     val wall = date.daysFromEpoch() * TimeUtils.ONE_DAY + hour * TimeUtils.ONE_HOUR + minute * TimeUtils.ONE_MINUTE
     // The offsets in force a day either side bracket any change this wall time could fall in.
-    val before = wall - utcOffsetSeconds(wall - TimeUtils.ONE_DAY)
-    val after = wall - utcOffsetSeconds(wall + TimeUtils.ONE_DAY)
+    val before = wall - offsets.at(wall - TimeUtils.ONE_DAY)
+    val after = wall - offsets.at(wall + TimeUtils.ONE_DAY)
     return when {
-        before + utcOffsetSeconds(before) == wall -> before
-        after + utcOffsetSeconds(after) == wall -> after
+        before + offsets.at(before) == wall -> before
+        after + offsets.at(after) == wall -> after
         else -> before
     }
 }

@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.Bolt12ZapActions
-import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
@@ -38,7 +37,7 @@ import com.vitorpamplona.quartz.nipB1Bolt12Zaps.verify.Bolt12ZapValidation
 
 /**
  * The BOLT12 send-side sub-verbs of `amy bolt12` (split from [Bolt12Commands] to keep
- * each file focused). Two steps because amy has no NWC rail to fetch the proof itself:
+ * each file focused), for an offer paid outside amy (`amy zap --with nwc` does it all):
  * [intent] signs the 9737 and prints the `payer_note`; the caller pays the offer
  * out-of-band with that note; [zap] wraps the same intent + settled proof into a 9736.
  */
@@ -47,16 +46,15 @@ object Bolt12SendCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val eventMode = rest.firstOrNull() == "event"
-        val body = if (eventMode) rest.drop(1).toTypedArray() else rest
-        if (body.size < 2) {
-            return Output.error("bad_args", "bolt12 intent [event] <user|event> <sats> --offer <lno1> [--comment X] [--anon]")
-        }
-        val target = body[0]
+        val args = Args(rest)
+        val eventMode = args.positionalOrNull(0) == "event"
+        val (target, amount) =
+            args
+                .firstPositionals(if (eventMode) 3 else 2, "bolt12 intent [event] <user|event> <sats> --offer <lno1> [--comment X] [--anon]")
+                .takeLast(2)
         val sats =
-            body[1].toLongOrNull()?.takeIf { it > 0 }
-                ?: return Output.error("bad_args", "sats must be a positive integer (got '${body[1]}')")
-        val args = Args(body.drop(2).toTypedArray())
+            amount.toLongOrNull()?.takeIf { it > 0 }
+                ?: return Output.error("bad_args", "sats must be a positive integer (got '$amount')")
         val offerArg = args.flag("offer") ?: return Output.error("bad_args", "--offer <lno1…> is required")
         val offer = Bolt12ZapActions.canonicalOfferOrNull(offerArg) ?: return Output.error("bad_args", "--offer is not a valid BOLT12 offer")
         val comment = args.flag("comment") ?: ""
@@ -79,7 +77,7 @@ object Bolt12SendCommands {
                             return Output.error("bad_args", e.message)
                         }
                     val zappedEvent =
-                        EventLocator.locate(NoteSupport.access(ctx), ref, refresh = false, timeoutMs = 8_000)?.event
+                        PrivateNotes.locatePublic(ctx, ref, refresh = false, timeoutMs = 8_000)?.event
                             ?: return Output.error("not_found", "event $target not found in the store or on relays")
                     val recipient = zappedEvent.pubKey
                     Bolt12ZapActions.buildEventIntent(signer, recipient, amountMsat, offer, zappedEvent, comment)

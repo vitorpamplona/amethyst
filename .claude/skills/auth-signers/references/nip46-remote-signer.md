@@ -40,6 +40,13 @@ saves the new relays into `remoteSignerBunkerUri`; `AccountsTorStateConnector` r
 every settings save. `logout()` sends NIP-46 `logout`: `AccountSessionManager.logOff` runs
 `RemoteSignerLogoutUseCase` (its own short-lived signer on the saved transport key, bounded, never
 throws) before the account's settings are deleted. The CLI sends neither.
+Don't call it on an account's signer directly: it moves at once, and a relay out of reach loses the
+signer for good. `FollowSignerRelaysUseCase` (commons) tries the move on a second connection first.
+
+A signer relay that requires a login (NIP-42) gets the **client key**, signed locally: the account's
+signature would have to come through that very relay. `AuthCoordinator` (apps) and amy's
+`Context.relayAuth` do it for saved accounts, a `ClientKeyAuth` for a login. The account's own AUTH
+there is made beside the round (`BackgroundAuths`), never awaited in it.
 
 On the signer side (`server/`), `BunkerRequestProcessor`'s `switchRelays` hook answers
 `switch_relays` (paired clients only; strangers get `null`). `Nip46SignerState` uses it to move a

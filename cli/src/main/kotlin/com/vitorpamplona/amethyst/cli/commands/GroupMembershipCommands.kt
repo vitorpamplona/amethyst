@@ -30,11 +30,13 @@ object GroupMembershipCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.size < 2) return Output.error("bad_args", "group remove <gid> <npub>")
+        val args = Args(rest)
+        val given = args.firstPositionals(2, "group remove <gid> <npub>")
+        args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
-            val target = ctx.requireUserHex(rest[1])
+            val gid = ctx.resolveGroupId(given[0])
+            val target = ctx.requireUserHex(given[1])
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 
@@ -42,6 +44,7 @@ object GroupMembershipCommands {
             // commit; removing one leaf would keep it a member through the rest.
             val leafIndices = ctx.marmot.leafIndicesOf(gid, target)
             if (leafIndices.isEmpty()) return Output.error("target_not_member", "$target is not a member of group $gid")
+            if (!ctx.marmot.isGroupAdmin(gid)) return Output.error("not_admin", "only a group admin may remove a member of $gid")
 
             val outbound = ctx.marmot.removeAccount(nostrGroupId = gid, account = target)
             val targets = ctx.marmotGroupRelays(gid).ifEmpty { ctx.outboxRelays() }
@@ -65,10 +68,12 @@ object GroupMembershipCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "group leave <gid>")
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "group leave <gid>")
+        args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 
             val targets = ctx.marmotGroupRelays(gid).ifEmpty { ctx.outboxRelays() }
@@ -78,6 +83,8 @@ object GroupMembershipCommands {
             // The account's other devices leave too: the decline goes out while this one is a member.
             ctx.marmotDevices?.beforeLeave(gid)
             val departure = ctx.marmot.leave(gid, targets.toList())
+            // Its pin, mute and archive end with it: a later invite to the same chat starts afresh.
+            ctx.marmotChatSettings.forget(gid)
             val ack = departure.selfRemove?.let { ctx.publish(it.signedEvent, targets) }
             Output.emit(
                 mapOf(
@@ -106,8 +113,8 @@ object GroupMembershipCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "group disband <gid> --yes")
-        val args = Args(rest.drop(1).toTypedArray())
+        val args = Args(rest)
+        val given = args.firstPositionals(1, "group disband <gid> --yes")
         val confirmed = args.bool("yes")
         args.rejectUnknown()
         if (!confirmed) {
@@ -119,7 +126,7 @@ object GroupMembershipCommands {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val gid = ctx.resolveGroupId(rest[0])
+            val gid = ctx.resolveGroupId(given[0])
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 

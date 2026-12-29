@@ -245,15 +245,15 @@ else
 fi
 
 # ----------------------------------------------------------------------
-# 7. Maintenance verbs work even when the selected account has no
-#    identity yet — they only construct the FsEventStore, never
-#    `Context.open`. We use a fresh fake $HOME so the empty store has
+# 7. Maintenance verbs work with no account at all — they only
+#    construct the FsEventStore, never `Context.open`. We use a fresh fake $HOME so the empty store has
 #    no inherited events.
 # ----------------------------------------------------------------------
 banner "T7 — store maintenance verbs (sweep/scrub/compact) on an empty store"
 TMP_HOME=$(mktemp -d)
-T7_AMY=(${AMY_BIN} --secret-backend plaintext --account throwaway --json store)
+T7_AMY=(${AMY_BIN} --secret-backend plaintext --json store)
 T7_STAT=$(HOME="$TMP_HOME" "${T7_AMY[@]}" stat)
+T7_TYPO=$(HOME="$TMP_HOME" "$AMY_BIN" --account throwaway --json store stat 2>&1 | grep '^{')
 T7_SWEEP=$(HOME="$TMP_HOME" "${T7_AMY[@]}" sweep-expired)
 T7_SCRUB=$(HOME="$TMP_HOME" "${T7_AMY[@]}" scrub)
 T7_COMPACT=$(HOME="$TMP_HOME" "${T7_AMY[@]}" compact)
@@ -265,4 +265,6 @@ assert_eq "$(printf '%s' "$T7_SCRUB" | jq -r '.ok')" "true" T7.scrub.ok "" \
     && record_result T7.scrub pass "scrub works on empty store"
 assert_eq "$(printf '%s' "$T7_COMPACT" | jq -r '.ok')" "true" T7.compact.ok "" \
     && record_result T7.compact pass "compact works on empty store"
+assert_eq "$(printf '%s' "$T7_TYPO" | jq -r '.error')" "no_account" T7.typo "" \
+    && record_result T7.typo pass "an unknown --account is an error, not an empty account"
 rm -rf "$TMP_HOME"

@@ -21,32 +21,34 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
-import com.vitorpamplona.amethyst.cli.CliJson
+import com.vitorpamplona.amethyst.cli.BadArgs
+import com.vitorpamplona.amethyst.cli.CliFailure
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
-import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.nip82SoftwareApps.nextAppCatalogRelayList
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
+import com.vitorpamplona.amethyst.commons.relays.settings.RelayJob
 import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.catalogRelays.AppCatalogRelayListEvent
 import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.catalogRelays.catalogRelays
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrlOrNull
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.toHttp
-import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
+import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip37Drafts.privateOutbox.PrivateOutboxRelayListEvent
 import com.vitorpamplona.quartz.nip50Search.SearchRelayListEvent
+import com.vitorpamplona.quartz.nip51Lists.PrivateTagArrayEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BlockedRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BroadcastRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.FavoriteRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.IndexerRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.ProxyRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.TrustedRelayListEvent
+import com.vitorpamplona.quartz.nip51Lists.relayLists.tags.relays
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayFacet
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.addFacet
@@ -54,9 +56,6 @@ import com.vitorpamplona.quartz.nip65RelayList.applyFacet
 import com.vitorpamplona.quartz.nip65RelayList.setFacet
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayType
-import com.vitorpamplona.quartz.nip66RelayMonitor.reachability.RelayProber
-import okhttp3.Request
-import java.io.File
 
 /**
  * `amy relay …` — manage every relay list this account maintains, mirroring
@@ -93,19 +92,22 @@ import java.io.File
  * `relay nip65` shows the combined read/write view; `relay nip65 remove R` drops
  * R regardless of marker and `relay nip65 clear` wipes the whole event.
  *
- * Edits are local-first: they build, sign, and ingest the new list event into
- * the local store but do not broadcast — run `relay publish-lists` to push them.
+ * Edits are local-first: they read the published list (best effort, [RelayListSync]), then build,
+ * sign, and ingest the new list event into the local store but do not broadcast — `relay
+ * publish-lists` or `--publish` push them.
  */
 object RelayCommands {
     private const val SHORT_USAGE =
-        "relay <outbox|inbox|nip65|dm|key-package|search|private|blocked|trusted|proxy|indexer|broadcast|feeds|add|remove|list|publish-lists|info|probe|checkup> …"
+        "relay <outbox|inbox|nip65|dm|key-package|search|private|blocked|trusted|proxy|indexer|app-catalog|broadcast|feeds|local|add|remove|replace|list|defaults|refresh|publish-lists|auth|info|probe|checkup|move|gather> …"
 
     val USAGE: String =
         """
         |Relays: `relay NOUN [add|remove|set|clear|list] …` (bare NOUN lists it)
         |  NOUN = outbox|inbox|nip65 (kind:10002)  dm (10050)  key-package (10051)
         |         search (10007)  private (10013)  blocked|trusted|proxy|indexer|
-        |         broadcast|feeds (NIP-51, encrypted)
+        |         broadcast|feeds (NIP-51, encrypted)  app-catalog (10067)
+        |  An edit first reads the published list from your relays, and stays on this machine until
+        |  `publish-lists` or --publish. Every edit takes [--publish] [--timeout SECS].
         |  relay outbox add URL          add URL as a write relay (read-only → both)
         |  relay inbox add URL           add URL as a read relay (write-only → both)
         |  relay outbox remove URL       drop write (both → read; write-only → gone)
@@ -114,22 +116,54 @@ object RelayCommands {
         |  relay nip65 remove|clear      drop one relay regardless of marker / wipe the event
         |  relay add URL                 fan-out: nip65(both)+dm+key-package
         |  relay remove URL              fan-out remove from those three
+        |  relay replace NOUN OLD NEW    NEW takes OLD's place in the list
         |  relay list                    print every configured relay bucket
-        |  relay publish-lists           broadcast every configured relay list
-        |  relay info URL                fetch + print a relay's NIP-11 info document (stateless)
-        |  relay checkup [--roles R,…] [--timeout SECS]
+        |  relay defaults [NOUN]         the relays the apps start a list with
+        |  relay refresh [NOUN…] [--theirs]
+        |                                read the published lists back and compare; --theirs drops an
+        |                                 unpublished edit that conflicts with the published list
+        |  relay publish-lists [NOUN…] [--relay URL,…] [--force]
+        |                                broadcast the lists; refuses to overwrite a published list
+        |                                 your edit was not made on, unless --force
+        |  relay auth [list]             per-relay NIP-42 login exceptions of this account
+        |  relay auth allow|deny|forget URL
+        |  relay local [list|add|remove|set|clear] [URL…]
+        |                                relays on this machine or network that keep a copy (a
+        |                                 setting of this machine, never published)
+        |  relay local sync              copy your notes, mentions and DMs to them
+        |  relay gather [--from URL,…] [--since TS] [--until TS] [--kind K,…] [--negentropy]
+        |               [--resume] [--timeout SECS]
+        |                                copy your events to your outbox, mentions to your inbox and
+        |                                 DMs to your DM relays, from your relays or --from
+        |  relay move --to URL [--from URL] [--roles R,…] [--keep-old] [--timeout SECS]
+        |                                check URL, copy what your lists hold there, verify, then put
+        |                                 it in --from's place
+        |  relay info URL…|-             print each relay's NIP-11 document as it is served (stateless)
+        |    [--nip66 CHECKS]             check it as a monitor instead: `relay probe --checks`
+        |  relay checkup [URL] [--roles R,…] [--timeout SECS] [--send-lists] [--remove-dead --yes] [--dry-run]
         |                                test every relay of every list for its job (reach, NIP-11,
         |                                 writes, holds your events, privacy, search) as the
         |                                 app's Relay Checkup does; --roles limits it (outbox,
-        |                                 inbox, dm, key-package, private, indexer, search, …)
-        |  relay probe [--timeout SECS]  relay census: mass-connect every relay the store
-        |    [--concurrency N]            knows and record live/dead + measured rtt-open
-        |    [--file PATH]                into the reachability cache (NIP-66 kind:30166),
-        |                                 so reachability-aware commands (graperank crawl/
-        |                                 refresh) skip dead relays and wait once
-        |                                 (--timeout: per wave, default 15s; --file: also
-        |                                 probe candidate urls, one per line, each run
-        |                                 through the relay url normalizer first)
+        |                                 inbox, dm, key-package, private, indexer, search, …).
+        |                                 URL tests that one relay for --roles, listed or not;
+        |                                 --send-lists republishes your lists where they are old or
+        |                                 missing; --remove-dead drops relays that never answered
+        |                                 from your lists; --dry-run prints both plans only
+        |  relay probe URL…|- [--timeout SECS] [--concurrency N]
+        |                                are these relays up, and how fast? Dials only the ones
+        |                                 named (- reads them from stdin, --only --file PATH from
+        |                                 a file), with no account, and records nothing; exit 1
+        |                                 when one is down
+        |  relay probe URL… --checks open,read,write,nip11|all [--timeout SECS]
+        |                                measure each as a NIP-66 monitor and print the unsigned
+        |                                 kind:30166; write publishes one ephemeral event under a
+        |                                 throwaway key (each check is capped at 7s)
+        |  relay probe [--file PATH] [--timeout SECS] [--concurrency N]
+        |                                relay census: mass-connect every relay the store knows,
+        |                                 plus the candidates of --file (one per line, normalized
+        |                                 first), and record live/dead + rtt-open in the
+        |                                 reachability cache (NIP-66 kind:30166), so graperank
+        |                                 crawl/refresh skip dead relays (--timeout: per wave, 15s)
         """.trimMargin()
 
     // ------------------------------------------------------------------
@@ -171,6 +205,20 @@ object RelayCommands {
         }
     }
 
+    /**
+     * The public and private relays of the held NIP-51 list of [kind]. Throws when the signer can't
+     * decrypt it (a bunker that timed out or refused): the plain reads say "no private relays" then,
+     * and an edit of that would publish the list without them.
+     */
+    private suspend fun privateRelaysToEdit(
+        ctx: Context,
+        pubKey: HexKey,
+        kind: Int,
+    ): List<NormalizedRelayUrl> {
+        val held = ctx.latestReplaceable(pubKey, kind) as? PrivateTagArrayEvent ?: return emptyList()
+        return (held.tags.relays() + held.decrypt(ctx.signer).relays()).distinct()
+    }
+
     private val FLATS: List<Flat> =
         listOf(
             Flat(
@@ -202,6 +250,7 @@ object RelayCommands {
                 emptySet(),
                 read = { c, pk -> (c.latestReplaceable(pk, SearchRelayListEvent.KIND) as? SearchRelayListEvent)?.relays(c.signer).orEmpty() },
                 build = { c, r, at -> SearchRelayListEvent.create(r, c.signer, createdAt = at) },
+                readToEdit = { c, pk -> privateRelaysToEdit(c, pk, SearchRelayListEvent.KIND) },
                 update = { a, r -> a.searchRelayList.saveRelayList(r) },
             ),
             Flat(
@@ -211,6 +260,7 @@ object RelayCommands {
                 setOf("private-outbox", "private_outbox", "nip37"),
                 read = { c, pk -> (c.latestReplaceable(pk, PrivateOutboxRelayListEvent.KIND) as? PrivateOutboxRelayListEvent)?.relays(c.signer).orEmpty() },
                 build = { c, r, at -> PrivateOutboxRelayListEvent.create(r, c.signer, createdAt = at) },
+                readToEdit = { c, pk -> privateRelaysToEdit(c, pk, PrivateOutboxRelayListEvent.KIND) },
                 update = { a, r -> a.privateStorageRelayList.saveRelayList(r) },
             ),
             Flat(
@@ -220,6 +270,7 @@ object RelayCommands {
                 emptySet(),
                 read = { c, pk -> (c.latestReplaceable(pk, BlockedRelayListEvent.KIND) as? BlockedRelayListEvent)?.relays(c.signer).orEmpty() },
                 build = { c, r, at -> BlockedRelayListEvent.create(r, c.signer, createdAt = at) },
+                readToEdit = { c, pk -> privateRelaysToEdit(c, pk, BlockedRelayListEvent.KIND) },
                 update = { a, r -> a.blockedRelayList.saveRelayList(r) },
             ),
             Flat(
@@ -229,6 +280,7 @@ object RelayCommands {
                 emptySet(),
                 read = { c, pk -> (c.latestReplaceable(pk, TrustedRelayListEvent.KIND) as? TrustedRelayListEvent)?.decryptRelays(c.signer).orEmpty() },
                 build = { c, r, at -> TrustedRelayListEvent.create(r, c.signer, createdAt = at) },
+                readToEdit = { c, pk -> privateRelaysToEdit(c, pk, TrustedRelayListEvent.KIND) },
                 update = { a, r -> a.trustedRelayList.saveRelayList(r) },
             ),
             Flat(
@@ -238,6 +290,7 @@ object RelayCommands {
                 emptySet(),
                 read = { c, pk -> (c.latestReplaceable(pk, ProxyRelayListEvent.KIND) as? ProxyRelayListEvent)?.decryptRelays(c.signer).orEmpty() },
                 build = { c, r, at -> ProxyRelayListEvent.create(r, c.signer, createdAt = at) },
+                readToEdit = { c, pk -> privateRelaysToEdit(c, pk, ProxyRelayListEvent.KIND) },
                 update = { a, r -> a.proxyRelayList.saveRelayList(r) },
             ),
             Flat(
@@ -247,6 +300,7 @@ object RelayCommands {
                 emptySet(),
                 read = { c, pk -> (c.latestReplaceable(pk, IndexerRelayListEvent.KIND) as? IndexerRelayListEvent)?.decryptRelays(c.signer).orEmpty() },
                 build = { c, r, at -> IndexerRelayListEvent.create(r, c.signer, createdAt = at) },
+                readToEdit = { c, pk -> privateRelaysToEdit(c, pk, IndexerRelayListEvent.KIND) },
                 update = { a, r -> a.indexerRelayList.saveRelayList(r) },
             ),
             Flat(
@@ -281,6 +335,7 @@ object RelayCommands {
                 emptySet(),
                 read = { c, pk -> (c.latestReplaceable(pk, BroadcastRelayListEvent.KIND) as? BroadcastRelayListEvent)?.decryptRelays(c.signer).orEmpty() },
                 build = { c, r, at -> BroadcastRelayListEvent.create(r, c.signer, createdAt = at) },
+                readToEdit = { c, pk -> privateRelaysToEdit(c, pk, BroadcastRelayListEvent.KIND) },
                 update = { a, r -> a.broadcastRelayList.saveRelayList(r) },
             ),
             Flat(
@@ -290,6 +345,7 @@ object RelayCommands {
                 setOf("favorites", "relay_feeds"),
                 read = { c, pk -> (c.latestReplaceable(pk, FavoriteRelayListEvent.KIND) as? FavoriteRelayListEvent)?.decryptRelays(c.signer).orEmpty() },
                 build = { c, r, at -> FavoriteRelayListEvent.create(r, c.signer, createdAt = at) },
+                readToEdit = { c, pk -> privateRelaysToEdit(c, pk, FavoriteRelayListEvent.KIND) },
                 update = { a, r -> a.favoriteRelayList.saveRelayList(r) },
             ),
         )
@@ -323,17 +379,44 @@ object RelayCommands {
         if (tail.isEmpty()) return Output.error("bad_args", SHORT_USAGE)
         val head = tail[0]
         if (head == "--help" || head == "-h" || head == "help") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
         }
         val rest = tail.drop(1).toTypedArray()
         return when (head) {
             "list" -> {
-                listAll(dataDir)
+                listAll(dataDir, rest)
+            }
+
+            "refresh" -> {
+                refresh(dataDir, rest)
             }
 
             "publish-lists" -> {
-                publishLists(dataDir)
+                publishLists(dataDir, rest)
+            }
+
+            "replace" -> {
+                replace(dataDir, rest)
+            }
+
+            "defaults" -> {
+                defaults(rest)
+            }
+
+            "auth" -> {
+                RelayAuthCommands.dispatch(dataDir, rest)
+            }
+
+            "local" -> {
+                RelayCopyCommands.local(dataDir, rest)
+            }
+
+            "gather" -> {
+                RelayCopyCommands.gather(dataDir, rest)
+            }
+
+            "move" -> {
+                RelayCopyCommands.move(dataDir, rest)
             }
 
             // `info` is also intercepted in Main before account resolution
@@ -381,165 +464,13 @@ object RelayCommands {
     // relay info URL — stateless NIP-11 fetch
     // ------------------------------------------------------------------
 
-    fun info(rest: Array<String>): Int {
-        val args = Args(rest)
-        args.rejectUnknown()
-        val raw = args.positional(0, "relay-url")
-        val normalized =
-            raw.normalizeRelayUrlOrNull()
-                ?: return Output.invalidRelayUrl(raw)
-        val httpUrl = normalized.toHttp()
+    suspend fun info(rest: Array<String>): Int = RelayInfoCommand.run(rest)
 
-        val request =
-            Request
-                .Builder()
-                .url(httpUrl)
-                .header("Accept", Nip11RelayInformation.CONTENT_TYPE)
-                .get()
-                .build()
-
-        return try {
-            LocalOnly.httpClient().newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    return Output.error("http_error", "relay returned HTTP ${response.code} for $httpUrl")
-                }
-                val body = response.body.string()
-                val relayInfo = Nip11RelayInformation.fromJson(body)
-                Output.emit(
-                    mapOf(
-                        "relay" to normalized.url,
-                        "url" to httpUrl,
-                        "info" to CliJson.parse(relayInfo.toJson()),
-                    ),
-                )
-                0
-            }
-        } catch (e: Exception) {
-            Output.error("http_error", "could not fetch NIP-11 from $httpUrl: ${e.message}")
-        }
-    }
-
-    // ------------------------------------------------------------------
-    // relay probe — the relay census (feeds the NIP-66 reachability cache)
-    // ------------------------------------------------------------------
-
-    /**
-     * `amy relay probe [--timeout SECS] [--concurrency N]` —
-     * the relay census. Mass-connects the ENTIRE relay universe the local store knows
-     * (every relay advertised in any stored kind:10002, deduped per host, plus
-     * everything already in the reachability cache) in parallel waves with a no-op
-     * REQ, so the "is this relay alive, and how slow?" wait is paid once, up front,
-     * concurrently — then records per-relay verdicts with real measured `rtt-open`
-     * into the NIP-66 reachability cache (kind:30166).
-     *
-     * Every reachability-aware command reads that cache to skip the dead set without
-     * dialing it: `graperank crawl` also pre-connects the live set in one storm,
-     * separating "working but slow" (kept; the crawler's patient park path waits for
-     * them) from "not working" (skipped entirely). Typical flow the first time:
-     * `graperank crawl --max-hops 2` (cheap, saves the relay lists) → `relay probe`
-     * → full `graperank crawl`. (`graperank probe` is kept as an alias.)
-     */
+    /** See [RelayProbeCommand]. */
     suspend fun probe(
         dataDir: DataDir,
         rest: Array<String>,
-    ): Int {
-        val args = Args(rest)
-        // Per probe WAVE, not per relay or total — a wave's stragglers are cut off
-        // together when it elapses.
-        val timeoutMs = args.timeoutMs(15)
-        // Relays dialed at once; --relay-concurrency accepted as the alias the
-        // graperank verbs spell it with.
-        val waveSize = args.intFlag("concurrency", args.intFlag("relay-concurrency", Context.defaultPreconnectCap))
-        // Optional external candidate list: one raw url per line, run through the
-        // same RelayUrlNormalizer the app uses, so a probe doubles as a census of
-        // how a corpus of relay hints normalizes (rejects are counted, not dialed).
-        val fromFile = args.flag("file")
-        args.rejectUnknown()
-
-        var fileRaw = 0
-        var fileRejected = 0
-        var fileOnion = 0
-        val fileRelays = HashSet<NormalizedRelayUrl>()
-        if (fromFile != null) {
-            val candidates = File(fromFile)
-            if (!candidates.canRead()) return Output.error("bad_args", "cannot read --file $fromFile")
-            candidates.forEachLine { line ->
-                if (line.isBlank()) return@forEachLine
-                fileRaw++
-                val normalized = line.normalizeRelayUrlOrNull()
-                if (normalized == null) {
-                    fileRejected++
-                } else if (RelayUrlNormalizer.isOnion(normalized.url)) {
-                    fileOnion++
-                } else {
-                    fileRelays.add(normalized)
-                }
-            }
-            System.err.println(
-                "[relay-probe] $fromFile: $fileRaw urls → ${fileRelays.size} unique clearnet relays " +
-                    "($fileRejected rejected by the normalizer, $fileOnion onion skipped)",
-            )
-        }
-
-        Context.openOrAnonymous(dataDir).use { ctx ->
-            ctx.prepare()
-            val cached = ctx.reachability.snapshot()
-            val universe = RelayProber.knownRelayUniverse(ctx.store) + cached.live + cached.dead + fileRelays
-            if (universe.isEmpty()) {
-                Output.emit(
-                    linkedMapOf<String, Any?>(
-                        "probed" to 0,
-                        "note" to "no relays known locally — run `amy graperank crawl` first to gather kind:10002 relay lists",
-                    ),
-                )
-                return 0
-            }
-
-            System.err.println(
-                "[relay-probe] probing ${universe.size} relays in waves of $waveSize " +
-                    "(${timeoutMs / 1000}s per wave; open-files limit ${Context.maxFileDescriptors})",
-            )
-            val result =
-                RelayProber(ctx.client) { System.err.println(it) }
-                    .probe(universe, timeoutMs, waveSize)
-
-            ctx.reachability.recordProbed(result.reachableRttMs(), result.deadRelays())
-
-            val rtts =
-                result.reachable
-                    .map { it.rttOpenMs }
-                    .filter { it >= 0 }
-                    .sorted()
-
-            fun pct(p: Int): Long? = if (rtts.isEmpty()) null else rtts[(rtts.size - 1) * p / 100]
-            val slowest =
-                result.reachable
-                    .filter { it.rttOpenMs >= 0 }
-                    .sortedByDescending { it.rttOpenMs }
-                    .take(10)
-                    .map { mapOf("relay" to it.relay.url, "rtt_open_ms" to it.rttOpenMs) }
-            val authWalled = result.reachable.count { it.error?.startsWith("closed:") == true }
-
-            Output.emit(
-                linkedMapOf<String, Any?>(
-                    "probed" to result.verdicts.size,
-                    "file_urls" to (if (fromFile != null) fileRaw else null),
-                    "file_normalized" to (if (fromFile != null) fileRelays.size else null),
-                    "file_rejected" to (if (fromFile != null) fileRejected else null),
-                    "file_onion_skipped" to (if (fromFile != null) fileOnion else null),
-                    "reachable" to result.reachable.size,
-                    "dead" to result.dead.size,
-                    "closed_by_policy" to authWalled,
-                    "elapsed_ms" to result.elapsedMs,
-                    "rtt_open_p50_ms" to pct(50),
-                    "rtt_open_p90_ms" to pct(90),
-                    "rtt_open_p99_ms" to pct(99),
-                    "slowest" to slowest,
-                ),
-            )
-        }
-        return 0
-    }
+    ): Int = RelayProbeCommand.run(rest) { dataDir }
 
     // ------------------------------------------------------------------
     // Flat-bucket verbs
@@ -551,56 +482,140 @@ object RelayCommands {
         rest: Array<String>,
     ): Int {
         val verb = rest.getOrNull(0) ?: "list"
-        val args = Args(rest.drop(1).toTypedArray())
-        args.rejectUnknown()
         if (verb !in VERBS) return Output.error("bad_args", "relay ${flat.noun} $verb ($VERB_LIST)")
+        val args = Args(rest.drop(1).toTypedArray())
+        val urls = verbUrls(args, verb, "relay ${flat.noun}")
+        val report = linkedMapOf<String, Any?>("noun" to flat.noun, "kind" to flat.kind)
+        if (verb == "list") {
+            args.rejectUnknown()
+            return Context.open(dataDir).use { ctx ->
+                Output.emit(report + ("relays" to flat.read(ctx, ctx.identity.pubKeyHex).map { it.url }))
+                0
+            }
+        }
 
-        Context.open(dataDir).use { ctx ->
-            val self = ctx.identity.pubKeyHex
-            when (verb) {
-                "add" -> {
-                    val url = urlArg(args) ?: return Output.invalidRelayUrl(args.positional(0, "url"))
-                    val existing = flat.readToEdit(ctx, self)
+        val flags = editFlags(args)
+        return when (verb) {
+            "add" -> {
+                val url = urls.first()
+                edit(dataDir, listOf(flat.own), flags) { ctx ->
+                    val existing = flat.readToEdit(ctx, ctx.identity.pubKeyHex)
                     // Report what the STORE did, not what we decided to try.
                     // These used to report the decision, so a rejected write
                     // printed `added: yes` and the caller only found out much
                     // later, when a publish silently fell back to defaults.
-                    val added =
-                        existing.none { it.url == url.url } &&
-                            ctx.verifyAndStore(flat.next(ctx, existing + url))
-                    Output.emit(mapOf("noun" to flat.noun, "kind" to flat.kind, "url" to url.url, "added" to added))
-                }
-
-                "remove", "rm" -> {
-                    val url = urlArg(args) ?: return Output.invalidRelayUrl(args.positional(0, "url"))
-                    val existing = flat.readToEdit(ctx, self)
-                    val removed =
-                        existing.any { it.url == url.url } &&
-                            ctx.verifyAndStore(flat.next(ctx, existing.filterNot { it.url == url.url }))
-                    Output.emit(mapOf("noun" to flat.noun, "kind" to flat.kind, "url" to url.url, "removed" to removed))
-                }
-
-                "set" -> {
-                    val relays = parseUrls(args.positional) ?: return badUrlIn(args.positional)
-                    if (relays.isEmpty()) return Output.error("bad_args", "set needs at least one URL; use `relay ${flat.noun} clear` to empty it")
-                    val signed = flat.next(ctx, relays)
-                    ctx.verifyAndStore(signed)
-                    Output.emit(mapOf("noun" to flat.noun, "kind" to flat.kind, "event_id" to signed.id, "relays" to relays.map { it.url }))
-                }
-
-                "clear" -> {
-                    val signed = flat.next(ctx, emptyList())
-                    ctx.verifyAndStore(signed)
-                    Output.emit(mapOf("noun" to flat.noun, "kind" to flat.kind, "event_id" to signed.id, "relays" to emptyList<String>()))
-                }
-
-                "list" -> {
-                    Output.emit(mapOf("noun" to flat.noun, "kind" to flat.kind, "relays" to flat.read(ctx, self).map { it.url }))
+                    val added = existing.none { it.url == url.url } && saveFlat(ctx, flat, existing + url) != null
+                    report + mapOf("url" to url.url, "added" to added)
                 }
             }
-            return 0
+
+            "remove", "rm" -> {
+                val url = urls.first()
+                edit(dataDir, listOf(flat.own), flags) { ctx ->
+                    val existing = flat.readToEdit(ctx, ctx.identity.pubKeyHex)
+                    val removed = existing.any { it.url == url.url } && saveFlat(ctx, flat, existing.filterNot { it.url == url.url }) != null
+                    report + mapOf("url" to url.url, "removed" to removed)
+                }
+            }
+
+            else -> {
+                edit(dataDir, listOf(flat.own), flags) { ctx ->
+                    val signed = saveFlat(ctx, flat, urls) ?: throw CliFailure("not_stored", "the new ${flat.noun} list could not be stored on this machine")
+                    report + mapOf("event_id" to signed.id, "relays" to urls.map { it.url })
+                }
+            }
         }
     }
+
+    /** What every edit verb takes: how long to look for the published list first, and whether to publish after. */
+    private class EditFlags(
+        val timeoutMs: Long,
+        val publish: Boolean,
+    )
+
+    /** The last read of an edit verb's [args]: anything else in them is refused. */
+    private fun editFlags(args: Args): EditFlags {
+        val flags = EditFlags(args.timeoutMs(REFRESH_SECS), args.bool("publish"))
+        args.rejectUnknown()
+        return flags
+    }
+
+    /**
+     * One edit of [lists]: reads the published versions first (best effort, so the first list of an
+     * account can be written with no relay up), makes the change with [change], then reports it, or
+     * publishes it too with `--publish`.
+     */
+    private suspend fun edit(
+        dataDir: DataDir,
+        lists: List<OwnRelayList>,
+        flags: EditFlags,
+        change: suspend (Context) -> Map<String, Any?>,
+    ): Int =
+        Context.open(dataDir).use { ctx ->
+            val sync = RelayListSync(ctx)
+            val found = sync.refreshForEdit(lists, flags.timeoutMs)
+            val report = change(ctx)
+            if (flags.publish) {
+                return publishOwn(ctx, lists, emptySet(), force = false, found) { report + ("refreshed" to found.answered) + it }
+            }
+            Output.emit(report + mapOf("refreshed" to found.answered, "unpublished" to lists.any { sync.isDraft(it.kind) }))
+            0
+        }
+
+    /** Signs and stores the next version of [flat], unpublished; null when the store refused it. */
+    private suspend fun saveFlat(
+        ctx: Context,
+        flat: Flat,
+        relays: List<NormalizedRelayUrl>,
+    ): Event? {
+        val previous = ctx.latestReplaceable(ctx.identity.pubKeyHex, flat.kind)
+        val next = flat.next(ctx, relays)
+        if (!ctx.verifyAndStore(next)) return null
+        RelayListSync(ctx).edited(previous, next)
+        return next
+    }
+
+    private val Flat.own: OwnRelayList
+        get() =
+            OwnRelayList(
+                key = jsonKey,
+                kind = kind,
+                relays = { c -> read(c, c.identity.pubKeyHex).map { it.url } },
+                capture = { c ->
+                    val held = readToEdit(c, c.identity.pubKeyHex)
+                    val redo: suspend (Context) -> Unit = { saveFlat(it, this, held) }
+                    redo
+                },
+            )
+
+    private val NIP65_LIST =
+        OwnRelayList(
+            key = "nip65",
+            kind = AdvertisedRelayListEvent.KIND,
+            relays = { c -> readNip65(c, c.identity.pubKeyHex).map { it.relayUrl.url } },
+            capture = { c ->
+                val held = readNip65(c, c.identity.pubKeyHex)
+                val redo: suspend (Context) -> Unit = { mutateNip65(it, it.identity.pubKeyHex) { held } }
+                redo
+            },
+        )
+
+    private val OWN_LISTS: List<OwnRelayList> by lazy { listOf(NIP65_LIST) + FLATS.map { it.own } }
+
+    /** The lists [nouns] name, or every one; `outbox` and `inbox` are the NIP-65 list. */
+    private fun ownLists(nouns: List<String>): List<OwnRelayList> =
+        if (nouns.isEmpty()) {
+            OWN_LISTS
+        } else {
+            nouns
+                .map { noun ->
+                    if (noun == "nip65" || Facet.entries.any { it.noun == noun }) {
+                        NIP65_LIST
+                    } else {
+                        flatFor(noun)?.own ?: throw BadArgs("unknown relay noun: $noun")
+                    }
+                }.distinctBy { it.kind }
+        }
 
     // ------------------------------------------------------------------
     // NIP-65 facet verbs (outbox / inbox)
@@ -612,46 +627,37 @@ object RelayCommands {
         rest: Array<String>,
     ): Int {
         val verb = rest.getOrNull(0) ?: "list"
-        val args = Args(rest.drop(1).toTypedArray())
-        args.rejectUnknown()
         if (verb !in VERBS) return Output.error("bad_args", "relay ${facet.noun} $verb ($VERB_LIST)")
-
-        Context.open(dataDir).use { ctx ->
-            val self = ctx.identity.pubKeyHex
-            when (verb) {
-                "add", "remove", "rm" -> {
-                    val present = verb == "add"
-                    val url = urlArg(args) ?: return Output.invalidRelayUrl(args.positional(0, "url"))
-                    val changed = mutateNip65(ctx, self) { it.applyFacet(url, facet.rw, present) }
-                    Output.emit(
-                        mapOf(
-                            "noun" to facet.noun,
-                            "kind" to AdvertisedRelayListEvent.KIND,
-                            "url" to url.url,
-                            (if (present) "added" else "removed") to changed,
-                            "marker" to markerLabel(readNip65(ctx, self), url),
-                        ),
-                    )
-                }
-
-                "set", "clear" -> {
-                    val relays =
-                        if (verb == "clear") {
-                            emptyList()
-                        } else {
-                            val parsed = parseUrls(args.positional) ?: return badUrlIn(args.positional)
-                            if (parsed.isEmpty()) return Output.error("bad_args", "set needs at least one URL; use `relay ${facet.noun} clear` to empty it")
-                            parsed
-                        }
-                    mutateNip65(ctx, self) { it.setFacet(relays, facet.rw) }
-                    Output.emit(mapOf("noun" to facet.noun, "kind" to AdvertisedRelayListEvent.KIND, "relays" to facetUrls(ctx, self, facet)))
-                }
-
-                "list" -> {
-                    Output.emit(mapOf("noun" to facet.noun, "kind" to AdvertisedRelayListEvent.KIND, "relays" to facetUrls(ctx, self, facet)))
-                }
+        val args = Args(rest.drop(1).toTypedArray())
+        val urls = verbUrls(args, verb, "relay ${facet.noun}")
+        val report = linkedMapOf<String, Any?>("noun" to facet.noun, "kind" to AdvertisedRelayListEvent.KIND)
+        if (verb == "list") {
+            args.rejectUnknown()
+            return Context.open(dataDir).use { ctx ->
+                Output.emit(report + ("relays" to facetUrls(ctx, ctx.identity.pubKeyHex, facet)))
+                0
             }
-            return 0
+        }
+
+        val flags = editFlags(args)
+        if (verb == "set" || verb == "clear") {
+            return edit(dataDir, listOf(NIP65_LIST), flags) { ctx ->
+                val self = ctx.identity.pubKeyHex
+                mutateNip65(ctx, self) { it.setFacet(urls, facet.rw) }
+                report + ("relays" to facetUrls(ctx, self, facet))
+            }
+        }
+        val present = verb == "add"
+        val url = urls.first()
+        return edit(dataDir, listOf(NIP65_LIST), flags) { ctx ->
+            val self = ctx.identity.pubKeyHex
+            val changed = mutateNip65(ctx, self) { it.applyFacet(url, facet.rw, present) }
+            report +
+                mapOf(
+                    "url" to url.url,
+                    (if (present) "added" else "removed") to changed,
+                    "marker" to markerLabel(readNip65(ctx, self), url),
+                )
         }
     }
 
@@ -662,12 +668,11 @@ object RelayCommands {
     ): Int {
         val verb = rest.getOrNull(0) ?: "list"
         val args = Args(rest.drop(1).toTypedArray())
-        args.rejectUnknown()
-        Context.open(dataDir).use { ctx ->
-            val self = ctx.identity.pubKeyHex
-            when (verb) {
-                "list" -> {
-                    val nip65 = ctx.relaysOf(self)
+        when (verb) {
+            "list" -> {
+                args.rejectUnknown()
+                return Context.open(dataDir).use { ctx ->
+                    val nip65 = ctx.relaysOf(ctx.identity.pubKeyHex)
                     Output.emit(
                         mapOf(
                             "noun" to "nip65",
@@ -680,31 +685,37 @@ object RelayCommands {
                             "relays" to (nip65?.relaysNorm()?.map { it.url } ?: emptyList<String>()),
                         ),
                     )
-                }
-
-                "remove", "rm" -> {
-                    val url = urlArg(args) ?: return Output.invalidRelayUrl(args.positional(0, "url"))
-                    val removed = mutateNip65(ctx, self) { infos -> infos.filterNot { it.relayUrl.url == url.url } }
-                    Output.emit(mapOf("noun" to "nip65", "kind" to AdvertisedRelayListEvent.KIND, "url" to url.url, "removed" to removed))
-                }
-
-                "clear" -> {
-                    mutateNip65(ctx, self) { emptyList() }
-                    Output.emit(mapOf("noun" to "nip65", "kind" to AdvertisedRelayListEvent.KIND, "relays" to emptyList<String>()))
-                }
-
-                "add", "set" -> {
-                    return Output.error(
-                        "bad_args",
-                        "nip65 carries read/write markers — use `relay outbox $verb` (write) or `relay inbox $verb` (read)",
-                    )
-                }
-
-                else -> {
-                    return Output.error("bad_args", "relay nip65 $verb (list|remove|clear)")
+                    0
                 }
             }
-            return 0
+
+            "remove", "rm" -> {
+                val url = urlArg(args)
+                val flags = editFlags(args)
+                return edit(dataDir, listOf(NIP65_LIST), flags) { ctx ->
+                    val removed = mutateNip65(ctx, ctx.identity.pubKeyHex) { infos -> infos.filterNot { it.relayUrl.url == url.url } }
+                    mapOf("noun" to "nip65", "kind" to AdvertisedRelayListEvent.KIND, "url" to url.url, "removed" to removed)
+                }
+            }
+
+            "clear" -> {
+                val flags = editFlags(args)
+                return edit(dataDir, listOf(NIP65_LIST), flags) { ctx ->
+                    mutateNip65(ctx, ctx.identity.pubKeyHex) { emptyList() }
+                    mapOf("noun" to "nip65", "kind" to AdvertisedRelayListEvent.KIND, "relays" to emptyList<String>())
+                }
+            }
+
+            "add", "set" -> {
+                return Output.error(
+                    "bad_args",
+                    "nip65 carries read/write markers — use `relay outbox $verb` (write) or `relay inbox $verb` (read)",
+                )
+            }
+
+            else -> {
+                return Output.error("bad_args", "relay nip65 $verb (list|remove|clear)")
+            }
         }
     }
 
@@ -717,9 +728,10 @@ object RelayCommands {
         args: Args,
         add: Boolean,
     ): Int {
-        args.rejectUnknown()
-        val url = urlArg(args) ?: return Output.invalidRelayUrl(args.positional(0, "url"))
-        Context.open(dataDir).use { ctx ->
+        val url = urlArg(args)
+        val flags = editFlags(args)
+        val flats = listOf("dm", "key-package").map { flatFor(it)!! }
+        return edit(dataDir, listOf(NIP65_LIST) + flats.map { it.own }, flags) { ctx ->
             val self = ctx.identity.pubKeyHex
             val changed = linkedMapOf<String, Boolean>()
 
@@ -731,37 +743,110 @@ object RelayCommands {
                     mutateNip65(ctx, self) { infos -> infos.filterNot { it.relayUrl.url == url.url } }
                 }
 
-            for (noun in listOf("dm", "key-package")) {
-                val flat = flatFor(noun)!!
+            for (flat in flats) {
                 val existing = flat.readToEdit(ctx, self)
+                val listed = existing.any { it.url == url.url }
                 changed[flat.jsonKey] =
                     if (add) {
-                        existing.none { it.url == url.url } &&
-                            ctx.verifyAndStore(flat.next(ctx, existing + url))
+                        !listed && saveFlat(ctx, flat, existing + url) != null
                     } else {
-                        existing.any { it.url == url.url } &&
-                            ctx.verifyAndStore(flat.next(ctx, existing.filterNot { it.url == url.url }))
+                        listed && saveFlat(ctx, flat, existing.filterNot { it.url == url.url }) != null
                     }
             }
 
             val hit = changed.filterValues { it }.keys.toList()
             val miss = changed.filterValues { !it }.keys.toList()
-            Output.emit(
-                if (add) {
-                    mapOf("url" to url.url, "added_to" to hit, "already_present" to miss)
-                } else {
-                    mapOf("url" to url.url, "removed_from" to hit, "not_present" to miss)
-                },
-            )
-            return 0
+            if (add) {
+                mapOf("url" to url.url, "added_to" to hit, "already_present" to miss)
+            } else {
+                mapOf("url" to url.url, "removed_from" to hit, "not_present" to miss)
+            }
         }
     }
 
+    /** `relay replace NOUN OLD NEW`: NEW takes OLD's place in the list, in one edit. */
+    private suspend fun replace(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val noun = args.positional(0, "noun")
+        val old = RawEventSupport.relayUrl(args.positional(1, "old-url"))
+        val new = RawEventSupport.relayUrl(args.positional(2, "new-url"))
+        val flags = editFlags(args)
+        val list = ownLists(listOf(noun)).single()
+        return edit(dataDir, listOf(list), flags) { ctx ->
+            val replaced = replaceIn(ctx, noun, old, new)
+            if (!replaced) throw CliFailure("not_found", "${old.url} is not in your $noun list")
+            mapOf("noun" to noun, "kind" to list.kind, "old" to old.url, "new" to new.url, "replaced" to true, "relays" to list.relays(ctx))
+        }
+    }
+
+    private suspend fun replaceIn(
+        ctx: Context,
+        noun: String,
+        old: NormalizedRelayUrl,
+        new: NormalizedRelayUrl,
+    ): Boolean {
+        val self = ctx.identity.pubKeyHex
+
+        fun swap(relays: List<NormalizedRelayUrl>) = relays.map { if (it == old) new else it }.distinct()
+        val facet = Facet.entries.firstOrNull { it.noun == noun }
+        val flat = flatFor(noun)
+        return when {
+            facet != null -> {
+                val held = facetRelays(ctx, self, facet)
+                old in held && mutateNip65(ctx, self) { it.setFacet(swap(held), facet.rw) }
+            }
+
+            flat != null -> {
+                val held = flat.readToEdit(ctx, self)
+                old in held && saveFlat(ctx, flat, swap(held)) != null
+            }
+
+            else -> {
+                val held = readNip65(ctx, self)
+                held.any { it.relayUrl == old } && mutateNip65(ctx, self) { infos -> infos.map { if (it.relayUrl == old) AdvertisedRelayInfo(new, it.type) else it }.distinctBy { it.relayUrl } }
+            }
+        }
+    }
+
+    /** `relay defaults [NOUN]`: what the apps put in a list the user never made ([RelayJob.defaults]). */
+    private fun defaults(rest: Array<String>): Int {
+        val args = Args(rest)
+        val noun = args.positionalOrNull(0)
+        args.rejectUnknown()
+        if (noun == null) {
+            Output.emit(JOB_NOUNS.mapKeys { it.key.replace('-', '_') }.mapValues { (_, job) -> job.defaults.map { it.url } })
+            return 0
+        }
+        val job = JOB_NOUNS[flatFor(noun)?.noun ?: noun] ?: return Output.error("bad_args", "unknown relay noun: $noun (${JOB_NOUNS.keys.joinToString("|")})")
+        Output.emit(mapOf("noun" to noun, "relays" to job.defaults.map { it.url }))
+        return 0
+    }
+
+    private val JOB_NOUNS: Map<String, RelayJob> =
+        linkedMapOf(
+            "outbox" to RelayJob.OUTBOX,
+            "inbox" to RelayJob.INBOX,
+            "dm" to RelayJob.DM_INBOX,
+            "key-package" to RelayJob.KEY_PACKAGE,
+            "search" to RelayJob.SEARCH,
+            "indexer" to RelayJob.INDEXER,
+            "app-catalog" to RelayJob.APP_CATALOG,
+            "grasp" to RelayJob.GRASP,
+        )
+
     // ------------------------------------------------------------------
-    // relay list / publish-lists
+    // relay list / refresh / publish-lists
     // ------------------------------------------------------------------
 
-    private suspend fun listAll(dataDir: DataDir): Int {
+    private suspend fun listAll(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             val self = ctx.identity.pubKeyHex
             val nip65 = ctx.relaysOf(self)
@@ -772,41 +857,158 @@ object RelayCommands {
             for (flat in FLATS) {
                 out[flat.jsonKey] = flat.read(ctx, self).map { it.url }
             }
+            out["grasp"] = ctx.graspRelays().map { it.url }
+            out["local"] = relaysIn(ctx, RelayRole.LOCAL).map { it.url }
+            val drafts = RelayListSync(ctx)
+            out["unpublished"] = OWN_LISTS.filter { drafts.isDraft(it.kind) }.map { it.key }
             Output.emit(out)
             return 0
         }
     }
 
-    private suspend fun publishLists(dataDir: DataDir): Int {
+    /** `relay refresh [NOUN…] [--theirs]`: reads the published lists back, and says how the held ones compare. */
+    private suspend fun refresh(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val timeoutMs = args.timeoutMs(REFRESH_SECS)
+        val theirs = args.bool("theirs")
+        val lists = ownLists(args.positional)
+        args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
-            ctx.prepare()
+            val sync = RelayListSync(ctx)
+            val found = sync.refresh(lists, timeoutMs)
+            if (!found.answered) return Output.error("no_relays", "no relay answered; the lists on this machine are unchanged")
+            val taken = if (theirs) sync.takePublished(lists, found) else emptySet()
             val self = ctx.identity.pubKeyHex
-
-            val events = linkedMapOf<String, Event?>()
-            events["nip65"] = ctx.relaysOf(self)
-            for (flat in FLATS) {
-                events[flat.jsonKey] = ctx.latestReplaceable(self, flat.kind)
-            }
-
-            if (events.values.all { it == null }) {
-                return Output.error(
-                    "no_relays",
-                    "no relay lists in the local store; run `amy relay add` first or `amy create` to bootstrap defaults",
-                )
-            }
-
-            val targets = ctx.anyRelays()
-            val eventIds = linkedMapOf<String, String?>()
-            val results = linkedMapOf<String, Map<String, Any?>>()
-            for ((key, event) in events) {
-                eventIds[key] = event?.id
-                val result = event?.let { ctx.publish(it, targets) }.orEmpty()
-                results[key] = RawEventSupport.ackFields(result)
-            }
-
-            Output.emit(mapOf("event_ids" to eventIds, "results" to results))
+            Output.emit(
+                mapOf(
+                    "lists" to
+                        lists.associate { list ->
+                            val held = ctx.latestReplaceable(self, list.kind)
+                            val published = found.published[list.kind]
+                            list.key to
+                                mapOf(
+                                    "kind" to list.kind,
+                                    "status" to
+                                        when {
+                                            held == null -> "missing"
+                                            list.key in found.unmerged && list.key !in taken -> "conflict"
+                                            sync.isDraft(list.kind) -> "unpublished"
+                                            held.id == published?.id -> "published"
+                                            else -> "not_on_relays"
+                                        },
+                                    "event_id" to held?.id,
+                                    "created_at" to held?.createdAt,
+                                    "published_id" to published?.id,
+                                    "relays" to list.relays(ctx),
+                                )
+                        },
+                    "replaced" to found.replaced,
+                    "taken" to taken.toList(),
+                ),
+            )
             return 0
         }
+    }
+
+    private suspend fun publishLists(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val timeoutMs = args.timeoutMs(REFRESH_SECS)
+        val force = args.bool("force")
+        val relays = RawEventSupport.relayFlag(args)
+        val lists = ownLists(args.positional)
+        args.rejectUnknown()
+        Context.open(dataDir).use { ctx ->
+            val found = RelayListSync(ctx).refresh(lists, timeoutMs, also = relays)
+            return publishOwn(ctx, lists, relays, force, found, refuseReplaced = true) { it }
+        }
+    }
+
+    /**
+     * Sends the held version of each of [lists], unless a relay holds one it was not made on
+     * ([RelayListSync]) and [force] is off. A relay newly in the outbox gets the account's other
+     * lists and its profile too, as in the apps.
+     */
+    private suspend fun publishOwn(
+        ctx: Context,
+        lists: List<OwnRelayList>,
+        relays: Set<NormalizedRelayUrl>,
+        force: Boolean,
+        found: RelayListSync.Refreshed,
+        refuseReplaced: Boolean = false,
+        report: (Map<String, Any?>) -> Map<String, Any?>,
+    ): Int {
+        val self = ctx.identity.pubKeyHex
+        val sync = RelayListSync(ctx)
+        if (lists.all { ctx.latestReplaceable(self, it.kind) == null }) {
+            return Output.error(
+                "no_relays",
+                "no relay lists in the local store; run `amy relay add` first or `amy create` to bootstrap defaults",
+            )
+        }
+        if (!force) {
+            if (!found.answered) {
+                return Output.error("no_relays", "no relay answered, so what is published could not be compared with your edits; nothing was sent (--force sends them unseen)")
+            }
+            if (refuseReplaced && found.replaced.isNotEmpty()) {
+                return Output.error(
+                    "newer_list",
+                    "newer lists were published elsewhere and are now the ones held here; your unpublished edits, listed under \"replaced\", were dropped: make them again on the new lists",
+                    extra = mapOf("replaced" to found.replaced),
+                )
+            }
+            if (found.unmerged.isNotEmpty()) {
+                return Output.error(
+                    "unmerged_list",
+                    "the relays hold lists yours were not made on: ${found.unmerged.joinToString()}. `relay refresh --theirs` takes the published ones, --force overwrites them",
+                    extra = mapOf("lists" to found.unmerged.toList()),
+                )
+            }
+        }
+        if (force) found.redo.values.forEach { it(ctx) }
+
+        val events = lists.associate { it.key to ctx.latestReplaceable(self, it.kind) }
+        val own = if (relays.isEmpty()) ctx.anyRelays() else emptySet()
+        val eventIds = linkedMapOf<String, String?>()
+        val results = linkedMapOf<String, Map<String, Any?>>()
+        val failed = mutableListOf<String>()
+        val acks = mutableListOf<Pair<String, Map<NormalizedRelayUrl, PublishResult>>>()
+        val sends = events.mapNotNull { (key, event) -> event?.let { key to (it to relays.ifEmpty { own + sync.lookupTargets(it, found.published[it.kind]) }) } }
+        val sent = sends.map { it.first }.zip(ctx.publishAll(sends.map { it.second })).toMap()
+        for ((key, event) in events) {
+            eventIds[key] = event?.id
+            val ack = sent[key].orEmpty()
+            results[key] = RawEventSupport.ackFields(ack)
+            if (event == null) continue
+            acks += event.id to ack
+            if (ack.any { it.value.accepted }) sync.settled(event.kind) else failed += key
+        }
+        if (failed.size == acks.size) acks.firstOrNull()?.let { (id, ack) -> RawEventSupport.publishGuard(ack, id)?.let { return it } }
+
+        val sentTo = if (relays.isEmpty()) sendSettingsToNewOutboxes(ctx, events["nip65"], found.published[AdvertisedRelayListEvent.KIND]) else emptySet()
+        Output.emit(report(mapOf("event_ids" to eventIds, "results" to results, "failed" to failed, "settings_sent_to" to sentTo.map { it.url })))
+        return if (failed.isEmpty()) 0 else 1
+    }
+
+    /** The write relays [now] has that [before] lacked get the account's profile, follows and lists. */
+    private suspend fun sendSettingsToNewOutboxes(
+        ctx: Context,
+        now: Event?,
+        before: Event?,
+    ): Set<NormalizedRelayUrl> {
+        // With no published list to compare with, this is the account's first: nothing moved.
+        if (now !is AdvertisedRelayListEvent || before !is AdvertisedRelayListEvent) return emptySet()
+        val added = now.allWriteRelaysNorm().orEmpty().toSet() - before.allWriteRelaysNorm().orEmpty().toSet()
+        if (added.isEmpty()) return emptySet()
+        val settings = ctx.account().accountSettingsEvents().filter { it.id != now.id && it.kind !in OWN_LISTS.map { l -> l.kind } }
+        return ctx
+            .publishAll(settings.map { it to added })
+            .flatMapTo(LinkedHashSet()) { acks -> acks.filterValues { it.accepted }.keys }
     }
 
     // ------------------------------------------------------------------
@@ -816,20 +1018,33 @@ object RelayCommands {
     private val VERBS = setOf("add", "remove", "rm", "set", "clear", "list")
     private const val VERB_LIST = "add|remove|set|clear|list"
 
-    private fun parseUrl(raw: String): NormalizedRelayUrl? = raw.normalizeRelayUrlOrNull()
+    /** How long an edit waits for the relays that may hold a newer list. */
+    private const val REFRESH_SECS = 5L
 
-    /** The single relay-URL argument every add/remove verb takes, or null if it doesn't parse. */
-    private fun urlArg(args: Args): NormalizedRelayUrl? = parseUrl(args.positional(0, "url"))
+    /** The single relay-URL argument every add/remove verb takes. */
+    private fun urlArg(args: Args): NormalizedRelayUrl = RawEventSupport.relayUrl(args.positional(0, "url"))
 
-    /** Normalize + dedupe (order-preserving) a list of raw URLs, or null on any bad one. */
-    private fun parseUrls(raws: List<String>): List<NormalizedRelayUrl>? {
-        val out = mutableListOf<NormalizedRelayUrl>()
-        for (raw in raws) out.add(raw.normalizeRelayUrlOrNull() ?: return null)
-        return out.distinctBy { it.url }
-    }
+    /** The URLs a list [verb] works on, normalized and deduped in order; only the ones it takes are read. */
+    private fun verbUrls(
+        args: Args,
+        verb: String,
+        bucket: String,
+    ): List<NormalizedRelayUrl> =
+        when (verb) {
+            "add", "remove", "rm" -> {
+                listOf(urlArg(args))
+            }
 
-    /** Error exit naming the first URL in [raws] that made [parseUrls] fail. */
-    private fun badUrlIn(raws: List<String>): Int = Output.invalidRelayUrl(raws.first { parseUrl(it) == null })
+            "set" -> {
+                args.positional.map(RawEventSupport::relayUrl).distinctBy { it.url }.ifEmpty {
+                    throw BadArgs("set needs at least one URL; use `$bucket clear` to empty it")
+                }
+            }
+
+            else -> {
+                emptyList()
+            }
+        }
 
     private suspend fun readNip65(
         ctx: Context,
@@ -845,7 +1060,10 @@ object RelayCommands {
         val before = readNip65(ctx, self)
         val after = transform(before)
         if (infoKey(before) == infoKey(after)) return false
-        ctx.verifyAndStore(ctx.account().nip65RelayList.saveRelayList(after))
+        val previous = ctx.latestReplaceable(self, AdvertisedRelayListEvent.KIND)
+        val next = ctx.account().nip65RelayList.saveRelayList(after)
+        if (!ctx.verifyAndStore(next)) return false
+        RelayListSync(ctx).edited(previous, next)
         return true
     }
 
@@ -855,11 +1073,124 @@ object RelayCommands {
         ctx: Context,
         self: HexKey,
         facet: Facet,
-    ): List<String> {
+    ): List<String> = facetRelays(ctx, self, facet).map { it.url }
+
+    private suspend fun facetRelays(
+        ctx: Context,
+        self: HexKey,
+        facet: Facet,
+    ): List<NormalizedRelayUrl> {
         val nip65 = ctx.relaysOf(self)
-        val urls = if (facet == Facet.OUTBOX) nip65?.allWriteRelaysNorm() else nip65?.allReadRelaysNorm()
-        return urls?.map { it.url } ?: emptyList()
+        return (if (facet == Facet.OUTBOX) nip65?.allWriteRelaysNorm() else nip65?.allReadRelaysNorm()).orEmpty()
     }
+
+    // ------------------------------------------------------------------
+    // The relay tools' edits (checkup, move): lists by RelayRole
+    // ------------------------------------------------------------------
+
+    /** The relays of [role] as this machine holds them; the local ones are a setting, not an event. */
+    internal suspend fun relaysIn(
+        ctx: Context,
+        role: RelayRole,
+    ): List<NormalizedRelayUrl> {
+        val self = ctx.identity.pubKeyHex
+        return when (role) {
+            RelayRole.OUTBOX -> {
+                facetRelays(ctx, self, Facet.OUTBOX)
+            }
+
+            RelayRole.INBOX -> {
+                facetRelays(ctx, self, Facet.INBOX)
+            }
+
+            RelayRole.LOCAL -> {
+                ctx.localRelays()
+            }
+
+            else -> {
+                ROLE_NOUNS[role]?.let { flatRelays(ctx, self, it) }.orEmpty()
+            }
+        }.distinct()
+    }
+
+    /**
+     * Makes each of [edits] on its list as published now, then publishes it, refusing where
+     * `publish-lists` would. An edit says what to change rather than what the list becomes: the
+     * caller decided it on the list this machine held, and the published one may be newer.
+     * Returns the roles saved.
+     */
+    internal suspend fun saveAndPublish(
+        ctx: Context,
+        edits: Map<RelayRole, RelayListEdit>,
+    ): Set<RelayRole> {
+        val self = ctx.identity.pubKeyHex
+        val sync = RelayListSync(ctx)
+        val byList =
+            edits.keys
+                .mapNotNull { role ->
+                    when (role) {
+                        RelayRole.OUTBOX, RelayRole.INBOX -> NIP65_LIST
+                        else -> ROLE_NOUNS[role]?.let { flatFor(it)?.own }
+                    }?.let { it to role }
+                }.groupBy({ it.first.kind }, { it.second })
+        val lists = (listOf(NIP65_LIST) + FLATS.map { it.own }).filter { it.kind in byList }
+        if (lists.isEmpty()) return emptySet()
+
+        val found = sync.refreshForEdit(lists, REFRESH_SECS * 1000)
+        if (!found.answered) return emptySet()
+        // Read before the edits: a relay leaving a list must hear that it did.
+        val before = ctx.anyRelays()
+        val held = lists.associate { it.kind to ctx.latestReplaceable(self, it.kind) }
+
+        val edited =
+            lists.filter { list ->
+                if (list.key in found.unmerged || list.key in found.replaced) return@filter false
+                val roles = byList.getValue(list.kind)
+                try {
+                    if (list.kind == AdvertisedRelayListEvent.KIND) {
+                        // One kind 10002 holds both directions: one publish, so the second never undoes the first.
+                        val outbox = edits[RelayRole.OUTBOX]?.invoke(facetRelays(ctx, self, Facet.OUTBOX))
+                        val inbox = edits[RelayRole.INBOX]?.invoke(facetRelays(ctx, self, Facet.INBOX))
+                        mutateNip65(ctx, self) { infos ->
+                            var next = infos
+                            outbox?.let { next = next.setFacet(it, AdvertisedRelayFacet.WRITE) }
+                            inbox?.let { next = next.setFacet(it, AdvertisedRelayFacet.READ) }
+                            next
+                        }
+                        true
+                    } else {
+                        val flat = FLATS.first { it.kind == list.kind }
+                        val relays = flat.readToEdit(ctx, self)
+                        val next = edits.getValue(roles.single())(relays)
+                        next == relays || saveFlat(ctx, flat, next) != null
+                    }
+                } catch (e: SignerExceptions) {
+                    System.err.println("[relay] the ${list.key} list was left as it is: ${e.message ?: e::class.simpleName}")
+                    false
+                }
+            }
+
+        val own = before + ctx.anyRelays()
+        val sends = edited.mapNotNull { list -> ctx.latestReplaceable(self, list.kind)?.let { list to (it to own + sync.lookupTargets(it, held[list.kind])) } }
+        val acks = ctx.publishAll(sends.map { it.second })
+        val published = sends.map { it.first }.filterIndexed { i, _ -> acks[i].any { it.value.accepted } }
+        published.forEach { sync.settled(it.kind) }
+        return published.flatMapTo(LinkedHashSet()) { byList.getValue(it.kind) }
+    }
+
+    /** The flat bucket each role reads; outbox and inbox come from the NIP-65. */
+    internal val ROLE_NOUNS =
+        mapOf(
+            RelayRole.DM_INBOX to "dm",
+            RelayRole.KEY_PACKAGE to "key-package",
+            RelayRole.PRIVATE_HOME to "private",
+            RelayRole.INDEXER to "indexer",
+            RelayRole.SEARCH to "search",
+            RelayRole.BROADCAST to "broadcast",
+            RelayRole.PROXY to "proxy",
+            RelayRole.FAVORITE to "feeds",
+            RelayRole.TRUSTED to "trusted",
+        )
 
     private fun markerLabel(
         infos: List<AdvertisedRelayInfo>,

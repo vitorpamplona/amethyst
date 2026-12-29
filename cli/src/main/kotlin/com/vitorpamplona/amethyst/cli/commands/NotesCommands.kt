@@ -28,32 +28,68 @@ import com.vitorpamplona.amethyst.cli.DataDir
  * `profile` (kind:0) and `dm` (NIP-17) as a top-level verb group so the CLI
  * shape mirrors the Amethyst UI: one subcommand group per event family.
  *
- * EVENT is a 64-hex id, `note1…`, `nevent1…` or `naddr1…` (optionally
- * `nostr:`-prefixed). Every verb that takes one looks it up cache-first;
+ * EVENT is a 64-hex id, `note1…`, `nevent1…`, `naddr1…` (optionally
+ * `nostr:`-prefixed) or `kind:pubkey:d`. Every verb that takes one looks it up cache-first;
  * `--refresh` re-drains it from relays.
  */
 object NotesCommands {
     val USAGE: String =
         """
         |Notes (NIP-10 kind:1) and interactions:
-        |  notes post TEXT [--relay URL]               publish a kind:1 short text note
-        |             [--pow BITS [--pow-timeout SECS]] mine a NIP-13 proof of work first
-        |                                              (exit 124 on timeout, nothing published)
-        |                                              (--relay accepts comma-separated extras)
-        |  notes feed [--author USER]                  fetch kind:1 notes
-        |             [--following | --hashtag TAG]    (default: own; --author: one user;
-        |             [--limit N]                       --following: every contact-list pubkey;
-        |             [--since TS] [--until TS]         --hashtag: anyone's notes tagged TAG)
-        |             [--timeout SECS]
+        |  notes post [TEXT]                           publish a kind:1 short text note
+        |  notes reply EVENT [TEXT]                    reply: NIP-10 kind:1 to a kind:1, else (and
+        |                                              to top-level Amethyst posts, like the app)
+        |                                              a NIP-22 kind:1111 comment
+        |             [--as comment|reply]             (--as picks one)
+        |  notes quote EVENT [TEXT]                    NIP-18 quote post (kind:1 + q tag); TEXT may
+        |                                              be `-` or --file PATH, but is never awaited
+        |  notes fork EVENT [TEXT]                     your version of someone's note
+        |  notes comment SUBJECT [TEXT]                comment on '#hashtag', geo:HASH, a web address
+        |  notes comments SUBJECT [--limit N]          or another NIP-73 id; and read them
+        |  notes message USER[,USER] [TEXT]            NIP-A4 public message (kind:24)
+        |  notes scheduled list|cancel|publish-now|run-due   posts parked with --at
+        |  No TEXT: stdin; `-` too, or --file PATH. post and reply take --edit, to write in
+        |  ${'$'}VISUAL or ${'$'}EDITOR (what you wrote is kept in a file, and named, whenever it is
+        |  not posted).
+        |
+        |  What the composer offers, on every verb that writes text:
+        |    [--attach FILE|… [--alt TEXT|…] [--server URL] [--keep-metadata]]
+        |                                              upload to Blossom and add; metadata removed first
+        |    [--cw REASON] [--expire WHEN] [--geohash HASH] [--subject TEXT]
+        |    [--zap-split USER[:W],…] [--zapraiser SATS] [--imeta 'URL k=v'|…]
+        |    [--emoji CODE=URL,…]                      `:code:` also resolves from your emoji packs
+        |    [--mention USER,…] [--no-notify]          who else, or nobody but whom the text names
+        |    [--tag NAME=VALUE]…                       an extra tag (repeatable; more values after `;`;
+        |                                              `--tag -`: protected)
+        |    [--created-at WHEN]                       its time, instead of now
+        |    [--pow BITS [--pow-timeout SECS]]         NIP-13 proof of work (exit 124 on timeout,
+        |                                              nothing published); default: your settings
+        |  How it goes out (one of):
+        |    --private [--to USER,…]                   gift-wrapped to them (a reply: to its thread)
+        |    --anonymous                               signed by a throwaway key
+        |    --at WHEN                                 later: a date, unix seconds or a span (30m, 7d)
+        |    --draft [--draft-tag TAG]                 saved, not sent (see `amy draft`)
+        |    --dry-run                                 sign and show the event and the relays it would
+        |                                              go to; send nothing
+        |  On post and quote, a poll:
+        |    --poll-option 'A|B' [--poll-closes WHEN] [--poll-multi]
+        |    --poll-zap [--poll-min N] [--poll-max N] [--poll-consensus PCT]   voted with zaps
+        |
+        |  notes feed [SELECTION] [--type T,…]         read notes. SELECTION: --author USER,
+        |             [--limit N]                      --following, --hashtag TAG, --global,
+        |             [--since TS] [--until TS]        --relay URL, --geohash HASH, --list LIST,
+        |             [--timeout SECS]                 --community ADDR, --private (default: your own)
         |  notes show EVENT [--raw]                    render one event (any kind): author, body
         |                                              spans, reply/root, mentions, media, details
         |  notes thread EVENT [--limit N]              the whole conversation EVENT is in, depth-first
-        |  notes reply EVENT TEXT                      reply: NIP-10 kind:1 to a kind:1, else (and
-        |                                              to top-level Amethyst posts, like the app)
-        |                                              a NIP-22 kind:1111 comment
-        |  notes quote EVENT [TEXT]                    NIP-18 quote post (kind:1 + q tag)
-        |  notes react EVENT [--content +|-|EMOJI]     NIP-25 reaction (default +, a like)
+        |             [--relay URL]                    (--relay looks there too)
+        |  notes interactions EVENT [--limit N]        who reacted, reposted, zapped, replied, quoted
+        |
+        |  notes react EVENT [--content +|-|EMOJI|:CODE:]    NIP-25 reaction (default +, a like)
+        |  notes unreact EVENT [--content …]           take your reactions back
         |  notes repost EVENT                          NIP-18 repost (kind:6, or kind:16 for non-notes)
+        |  notes unrepost EVENT                        take your reposts back
+        |  notes broadcast EVENT                       send an event again, as it is
         |  notes delete EVENT…                         NIP-09 deletion of your own events (= amy delete)
         |
         |  Interaction verbs publish to your outbox + the relays the target was seen on +
@@ -68,7 +104,7 @@ object NotesCommands {
         route(
             "notes",
             tail,
-            "notes <post|feed|show|thread|reply|quote|react|repost|delete> …",
+            "notes <post|reply|quote|fork|comment|comments|message|scheduled|feed|show|thread|interactions|react|unreact|repost|unrepost|broadcast|delete> …",
             help = USAGE,
             routes =
                 mapOf(
@@ -80,6 +116,15 @@ object NotesCommands {
                     "quote" to { rest -> NoteActionCommands.quote(dataDir, rest) },
                     "react" to { rest -> NoteActionCommands.react(dataDir, rest) },
                     "repost" to { rest -> NoteActionCommands.repost(dataDir, rest) },
+                    "fork" to { rest -> NoteActionCommands.fork(dataDir, rest) },
+                    "unreact" to { rest -> NoteActionCommands.unreact(dataDir, rest) },
+                    "unrepost" to { rest -> NoteActionCommands.unrepost(dataDir, rest) },
+                    "broadcast" to { rest -> NoteActionCommands.broadcast(dataDir, rest) },
+                    "interactions" to { rest -> NoteActionCommands.interactions(dataDir, rest) },
+                    "comment" to { rest -> CommentCommands.comment(dataDir, rest) },
+                    "comments" to { rest -> CommentCommands.comments(dataDir, rest) },
+                    "message" to { rest -> CommentCommands.message(dataDir, rest) },
+                    "scheduled" to { rest -> ScheduledCommands.dispatch(dataDir, rest) },
                     "delete" to { rest -> DeleteCommand.run(dataDir, rest) },
                 ),
         )

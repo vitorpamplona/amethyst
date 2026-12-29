@@ -40,6 +40,10 @@ class NoteVerbsTest {
             arrayOf("notes", "thread"),
             arrayOf("notes", "reply", id),
             arrayOf("notes", "reply", id, "  "),
+            arrayOf("notes", "reply", id, "text", "--as", "bogus"),
+            arrayOf("notes", "reply", id, "text", "--edit"),
+            arrayOf("notes", "post", "two", "words"),
+            arrayOf("notes", "post", "text", "--tag", "novalue"),
             arrayOf("notes", "react"),
             arrayOf("notes", "repost"),
             arrayOf("notes", "quote"),
@@ -48,6 +52,59 @@ class NoteVerbsTest {
             arrayOf("notes", "thread", id, "--limit", "0"),
             arrayOf("notifications", "--type", "likes"),
             arrayOf("notes", "feed", "--following", "--hashtag", "nostr"),
+            arrayOf("notes", "feed", "--global", "--geohash", "u4pru"),
+            arrayOf("notes", "feed", "--since", "soon"),
+            arrayOf("notes", "feed", "--type", "songs"),
+            arrayOf("notes", "feed", "extra"),
+            arrayOf("notes", "show", id, "extra"),
+            arrayOf("notes", "thread", id, "extra"),
+            arrayOf("notes", "post", "hello", "world"),
+            arrayOf("notes", "post"),
+            arrayOf("notes", "post", "hi", "--private", "--anonymous"),
+            arrayOf("notes", "post", "hi", "--at", "soon"),
+            arrayOf("notes", "post", "hi", "--attach", "/no/such/file.jpg"),
+            arrayOf("notes", "post", "hi", "--draft-tag", "t"),
+            arrayOf("notes", "fork", id),
+            arrayOf("notes", "unreact"),
+            arrayOf("notes", "unrepost"),
+            arrayOf("notes", "broadcast"),
+            arrayOf("notes", "interactions", id, "--limit", "0"),
+            arrayOf("notes", "comment", "nostr", "no such subject"),
+            arrayOf("notes", "comment", "#nostr"),
+            arrayOf("notes", "comments"),
+            arrayOf("notes", "message", id),
+            arrayOf("notes", "scheduled"),
+            arrayOf("notes", "scheduled", "cancel"),
+            arrayOf("notifications", "extra"),
+            arrayOf("draft"),
+            arrayOf("draft", "save"),
+            arrayOf("draft", "show"),
+            arrayOf("draft", "delete", "tag"),
+            arrayOf("draft", "delete", "--all"),
+            arrayOf("draft", "delete", "tag", "--all", "--yes"),
+            arrayOf("draft", "edit"),
+            arrayOf("draft", "edit", "tag", "text", "--pow", "8"),
+            arrayOf("ots", "stamp"),
+            arrayOf("ots", "verify", "not-an-event"),
+            arrayOf("edit", id),
+            arrayOf("edit", id, "two", "words"),
+            arrayOf("edit", "accept"),
+            arrayOf("user-status", "set"),
+            arrayOf("user-status", "set", "two", "words"),
+            arrayOf("user-status", "set", "busy", "--expiration", "soon"),
+            arrayOf("article", "edit", "mine", "body", "--slug", "other"),
+            arrayOf("article", "publish", "--title", "T"),
+            arrayOf("article", "delete", "mine"),
+            arrayOf("wiki", "publish", "slug", "body"),
+            arrayOf("wiki", "edit", "slug"),
+            arrayOf("wiki", "redirect", "slug", "not-an-address"),
+            arrayOf("wiki", "merge-request", "slug"),
+            arrayOf("wiki", "delete", "slug"),
+            arrayOf("highlight", "a quote"),
+            arrayOf("highlight", "a quote", "--event", "30023:$id:post"),
+            arrayOf("highlight", "delete", id),
+            arrayOf("highlight", "list", "--url", "https://a.example", "--event", id),
+            arrayOf("highlight", "list", "--article", "nope"),
         )) {
             val r = amy(*argv)
             assertEquals(2, r.exit, "amy ${argv.joinToString(" ")} → ${r.stderr}")
@@ -59,8 +116,8 @@ class NoteVerbsTest {
     fun notesHelpListsTheNewVerbs() {
         val r = amy("notes", "--help")
         assertEquals(0, r.exit)
-        for (verb in listOf("show", "thread", "reply", "quote", "react", "repost", "delete")) {
-            assertTrue(r.stderr.contains("notes $verb"), "help should mention notes $verb")
+        for (verb in listOf("show", "thread", "reply", "quote", "react", "repost", "delete", "fork", "comment", "message", "scheduled", "interactions")) {
+            assertTrue(r.stdout.contains("notes $verb"), "help should mention notes $verb")
         }
     }
 }

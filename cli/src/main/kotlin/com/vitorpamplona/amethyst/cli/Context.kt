@@ -22,27 +22,47 @@ package com.vitorpamplona.amethyst.cli
 
 import com.sun.management.UnixOperatingSystemMXBean
 import com.vitorpamplona.amethyst.cli.commands.AccountSync
+import com.vitorpamplona.amethyst.cli.commands.NoteSupport
 import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
 import com.vitorpamplona.amethyst.cli.commands.SignerGateConsent
+import com.vitorpamplona.amethyst.cli.stores.AmyMarmotStores
+import com.vitorpamplona.amethyst.cli.stores.GroupStateLock
 import com.vitorpamplona.amethyst.cli.stores.MarmotStoreMigration
 import com.vitorpamplona.amethyst.commons.cashu.CashuWalletReader
 import com.vitorpamplona.amethyst.commons.cashu.ops.CashuWalletOps
 import com.vitorpamplona.amethyst.commons.cashu.ops.RestoreOutcome
 import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.defaults.DefaultDMRelayList
+import com.vitorpamplona.amethyst.commons.defaults.DefaultGlobalRelays
 import com.vitorpamplona.amethyst.commons.defaults.DefaultIndexerRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
+import com.vitorpamplona.amethyst.commons.defaults.DefaultSearchRelayList
+import com.vitorpamplona.amethyst.commons.domain.nip46.FollowSignerRelaysUseCase
+import com.vitorpamplona.amethyst.commons.domain.nip46.SignerAnswersWatch
+import com.vitorpamplona.amethyst.commons.domain.nip46.SignerRelaysAnswer
 import com.vitorpamplona.amethyst.commons.graph.AppGraph
 import com.vitorpamplona.amethyst.commons.marmot.MarmotPostQuantumSuiteSwitch
 import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
+import com.vitorpamplona.amethyst.commons.model.SecretKeyGuardSigner
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzHeldAttestations
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
+import com.vitorpamplona.amethyst.commons.model.buzz.withBuzzAttestation
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettings
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.indexerRelays.IndexerRelayListDecryptionCache
+import com.vitorpamplona.amethyst.commons.model.preferences.BuzzAttestationStore
+import com.vitorpamplona.amethyst.commons.relayClient.auth.BackgroundAuths
 import com.vitorpamplona.amethyst.commons.relayClient.auth.ScreenAuthAccount
 import com.vitorpamplona.amethyst.commons.relayClient.auth.UserAuthChoice
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.NamedUser
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.PetnameInput
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UnresolvedUser
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.fetchAllBounded
+import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import com.vitorpamplona.amethyst.commons.relays.dialableRelays
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
@@ -55,6 +75,7 @@ import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.marmot.mip03GroupMessages.GroupEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
@@ -64,7 +85,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PageRetryBack
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagedFetchResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllPagesFromPoolWithHooks
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCollectResults
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndConfirm
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAwaitingOkThroughAuth
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.streamAllPagesFromPoolWithHooks
@@ -72,6 +93,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthenticator
 import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.SubscriptionListener
 import com.vitorpamplona.quartz.nip01Core.relay.client.single.newSubId
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.CachingEventDecoder
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.MachineReadablePrefix
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -80,14 +102,18 @@ import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSoc
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.SurgeDns
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.SurgeDnsStore
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.TcpNoDelaySocketFactory
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip01Core.store.IEventStore
 import com.vitorpamplona.quartz.nip01Core.store.verifyAndInsert
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
-import com.vitorpamplona.quartz.nip05DnsIdentifiers.resolveUserHexOrNull
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
+import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
+import com.vitorpamplona.quartz.nip34Git.grasp.UserGraspListEvent
+import com.vitorpamplona.quartz.nip42RelayAuth.RelayAuthEvent
 import com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BlockedRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.IndexerRelayListEvent
@@ -104,7 +130,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
@@ -115,16 +144,17 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Dispatcher
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import okhttp3.coroutines.executeAsync
 import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.lang.management.ManagementFactory
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.Volatile
-import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Per-invocation wiring. Each CLI run constructs a Context, does its work,
@@ -180,7 +210,9 @@ class Context(
     private val dnsStore =
         SurgeDnsStore(dataDir.dnsCacheFile, surgeDns).also {
             // Best-effort warm start (~25KB read); a corrupt/missing blob just means a cold cache.
-            val _ = runCatching { it.load() }
+            if (!dataDir.storeInMemory) {
+                val _ = runCatching { it.load() }
+            }
         }
 
     // Internal (not private) so [CashuContext] can reuse the shared instance
@@ -203,7 +235,7 @@ class Context(
             // (not 5s): a 5s cap struck too many merely-busy relays as connect
             // failures — the crawl treats a connect *timeout* as retryable anyway,
             // but the extra headroom lets slow-but-alive relays finish the handshake.
-            .connectTimeout(7, TimeUnit.SECONDS)
+            .connectTimeout(RelaySockets.connectSecs(7), TimeUnit.SECONDS)
             // DNS dominates a mass connection ramp without help: Dns.SYSTEM blocks a
             // dispatcher thread per lookup, the JVM's own cache lasts ~30s (useless
             // over a 30-minute crawl), a dead domain burns 10-30s of resolver
@@ -233,15 +265,31 @@ class Context(
      * The Blossom client every command uses: it rides [okhttp], so [LocalOnly] covers Blossom
      * uploads and downloads the same way it covers relay sockets.
      */
-    val blossom: BlossomClient by lazy { BlossomClient(okhttp) }
+    private val blossomHttp by lazy { BlossomHttp.client(okhttp) }
+
+    val blossom: BlossomClient by lazy { BlossomClient(blossomHttp) }
+
+    /**
+     * [blossom] for the servers someone else's site names: from a public one, nothing leads to this machine
+     * or its network (see [BlossomHttp.strangersClient]), except the [named] servers of `--server`.
+     */
+    fun siteBlossom(named: List<String>): BlossomClient = if (LocalOnly.enabled) blossom else BlossomClient(BlossomHttp.strangersClient(blossomHttp, named.mapNotNullTo(HashSet()) { it.toHttpUrlOrNull()?.host }))
+
+    internal val sockets = RelaySockets.over(okhttp)
 
     val client: NostrClient =
-        NostrClient(
-            websocketBuilder = BasicOkHttpWebSocket.Builder { okhttp },
-            // Skips re-parsing EVENT frames that arrive again via another
-            // subscription or relay.
-            decoder = CachingEventDecoder(),
+        RelaySockets.traced(
+            NostrClient(
+                websocketBuilder = BasicOkHttpWebSocket.Builder { sockets },
+                // Skips re-parsing EVENT frames that arrive again via another
+                // subscription or relay.
+                decoder = CachingEventDecoder(),
+            ),
         )
+
+    /** The remote signer sent a page to open, so its answer takes as long as the user does. */
+    @Volatile
+    private var signerAskedForBrowser = false
 
     /**
      * The key's own signer, without the app's decorators: a [NostrSignerInternal] over the stored
@@ -252,6 +300,9 @@ class Context(
      */
     val baseSigner: NostrSigner =
         identity.bunker?.let { b ->
+            // It subscribes as it is built, and a relay may ask for a login at once: nothing is dialed
+            // before [relayAuth] is there to hear it.
+            client.disconnect()
             NostrSignerRemote(
                 signer = NostrSignerInternal(identity.clientKeyPair()),
                 remotePubkey = b.remotePubkey,
@@ -259,13 +310,16 @@ class Context(
                 client = client,
                 secret = b.connectSecret,
                 // Bunker requires web authorization: surface the URL; the request keeps waiting.
-                onAuthUrl = { url -> System.err.println("[nip46] authorize this request in a browser, then it will continue:\n  $url") },
+                onAuthUrl = { url ->
+                    signerAskedForBrowser = true
+                    System.err.println("[nip46] authorize this request in a browser, then it will continue:\n  ${printableUrl(url)}")
+                },
             ).also {
                 // signer.pubKey must be the USER identity, not the ephemeral transport key, so
                 // self-encryption/decryption (Concord list, private NIP-51 lists) uses the right peer.
                 it.bindUserPubkey(identity.pubKeyHex)
             }
-        } ?: NostrSignerInternal(identity.keyPair())
+        } ?: identity.browser ?: NostrSignerInternal(identity.keyPair())
 
     /** The bunker account's remote signer, or null for a local key. */
     val remoteSigner: NostrSignerRemote? get() = baseSigner as? NostrSignerRemote
@@ -274,22 +328,28 @@ class Context(
     val localSigner: NostrSignerInternal? get() = (baseSigner as? NostrSignerInternal)?.takeIf { it.keyPair.privKey != null }
 
     /**
-     * The account's signer, as the apps sign: [baseSigner] with the NIP-89 client tag
+     * The account's signer, as the apps sign: [baseSigner], refusing a text that holds a private key
+     * ([SecretKeyGuardSigner]), with the NIP-89 client tag
      * (`["client","Amethyst"]`) while the account's synced client-tag setting is on (`amy settings
-     * set client-tag on|off`). The loaded [account] decides; before it is loaded, the value the last
+     * set client-tag on|off`, or for this machine alone with `--local`). The loaded [account] decides; before it is loaded, the value the last
      * run that loaded it saw ([AmyLocalSettings.clientTagMirror]), else the app's default, on.
      */
     val signer: NostrSigner =
         NostrSignerWithClientTag(
-            inner = baseSigner,
+            inner = SecretKeyGuardSigner(baseSigner),
             clientName = AMETHYST_CLIENT_TAG_NAME,
             disabled = { !clientTagEnabled() },
         )
 
-    private val clientTagMirror: Boolean? by lazy { if (anonymous) null else AmyLocalSettings(dataDir).clientTagMirror }
+    private val localSettings: AmyLocalSettings? by lazy { if (anonymous) null else AmyLocalSettings(dataDir) }
+
+    private val clientTagMirror: Boolean? get() = localSettings?.clientTagMirror
+
+    /** This machine's own client-tag switch (`settings set client-tag … --local`), over the account's; null follows it. */
+    val clientTagLocal: Boolean? get() = localSettings?.clientTagLocal
 
     private fun clientTagEnabled(): Boolean =
-        accountValue
+        clientTagLocal ?: accountValue
             ?.settings
             ?.syncedSettings
             ?.security
@@ -346,16 +406,75 @@ class Context(
         secrets: List<ByteArray>,
     ) = concordAuth.register(relays, secrets)
 
-    /** The bunker account's AUTH answers; null for a local key. See [BunkerRelayAuth]. */
+    /** The AUTH answers of a bunker or a browser extension, where each may be a prompt; null for a local key. See [BunkerRelayAuth]. */
     private val bunkerAuth: BunkerRelayAuth? =
-        remoteSigner?.let { remote ->
-            BunkerRelayAuth(timeoutMs = REMOTE_AUTH_TIMEOUT_MS) { template -> remote.sign(template) }
+        (remoteSigner ?: identity.browser)?.let { remote ->
+            BunkerRelayAuth(timeoutMs = REMOTE_AUTH_TIMEOUT_MS, signerRelays = { remoteSigner?.relays.orEmpty() }) { template -> remote.sign(template) }
                 .also { client.addConnectionListener(it) }
         }
 
+    /** Where the graph's nodes and the account run their background work; cancelled by [close]. */
+    private val graphScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** The account's AUTHs on the relays its remote signer is reached through. */
+    private val backgroundAuths = BackgroundAuths(graphScope, ::resendAuths)
+
+    private fun resendAuths(relay: NormalizedRelayUrl) = relayAuth.reauthenticate(relay)
+
+    /**
+     * [remote]'s relay asks for a login: the client key answers at once, or the signer could never be
+     * asked anything. It names nobody, so a saved `relay-auth-policy never` does not hold it back. The
+     * account's own AUTH follows only where that allows it, and if the relay still refuses something.
+     */
+    private suspend fun signInToSignerRelay(
+        remote: NostrSignerRemote,
+        relay: NormalizedRelayUrl,
+        template: EventTemplate<RelayAuthEvent>,
+    ): List<RelayAuthEvent> {
+        val asClient = remote.signer.sign<RelayAuthEvent>(template)
+        bunkerAuth?.signedInAsClient(relay, asClient.id)
+        if (!authGate.allows(relay)) return listOf(asClient)
+        val asAccount = backgroundAuths.signed(identity.pubKeyHex, relay, template) { bunkerAuth?.answer(relay, template, interactive = true)?.firstOrNull() }
+        return listOfNotNull(asClient, asAccount)
+    }
+
+    /** Which relays asked for a login, for `--pre-auth`: it may start after a relay did. */
+    internal val authChallenges = AuthChallenges().also { client.addConnectionListener(it) }
+
+    /**
+     * What answers AUTH in a run without an account that was asked to log in (`--auth`, `--pre-auth`): a
+     * key of its own, made for this run and used for nothing else.
+     */
+    private val anonymousAuth: NostrSigner? = if (anonymous && RunOptions.auth == RelayAuthPolicy.ALWAYS) NostrSignerInternal(KeyPair()) else null
+
+    /** Whether this run may tell a relay who it is; asked before every AUTH that no loaded [account] answers. */
+    private val authGate =
+        RelayAuthGate(
+            runPolicy = RunOptions.auth,
+            ask = { localSettings?.relayAuthAsk != AmyLocalSettings.DENY },
+            saved = {
+                accountValue?.let { return@RelayAuthGate savedRelayAuthOf(it) }
+                localSettings?.let { local ->
+                    // An account from before amy kept the copy: read its saved policy once, and keep it.
+                    local.relayAuthMirror ?: AmyPlatformFactories.savedRelayAuth(dataDir, identity)?.also { local.setRelayAuthMirror(it) }
+                }
+            },
+        )
+
+    private suspend fun savedRelayAuthOf(account: Account) = SavedRelayAuth(account.settings.defaultRelayAuthPolicy.value, account.relayAuthPermissions.allDecisions())
+
+    /**
+     * Whether an AUTH that names the account may go to [relay]: `--auth` / `--no-auth`, else the
+     * account's own NIP-42 settings. For a client of its own (a bulk sync); [client] asks by itself.
+     */
+    suspend fun mayAuthenticate(relay: NormalizedRelayUrl): Boolean = authGate.allows(relay)
+
+    /** `--pre-auth`: a bunker account signs in when [relays] challenge it, instead of when they first refuse something. */
+    fun signOnFirstChallenge(relays: Set<NormalizedRelayUrl>) = relays.forEach { bunkerAuth?.refusedUntilAuth(it) }
+
     /**
      * NIP-42 responder: answers a relay's AUTH challenge by signing with the
-     * account key, so auth-gated relays serve our reads instead of CLOSing the
+     * account key, where the user's settings allow it ([authGate]), so auth-gated relays serve our reads instead of CLOSing the
      * subscription. Constructing it registers its own listener on [client].
      * A local key signs every challenge. A NIP-46 bunker account goes through
      * [bunkerAuth], which signs only for relays that refused us until we sign
@@ -363,27 +482,50 @@ class Context(
      * serve only the account that AUTHs, but each bunker signature is a round
      * trip and maybe a prompt. Any Concord stream keys registered via
      * [registerConcordStreamKeys] for the challenging relay are signed alongside
-     * the account AUTH.
+     * the account AUTH; they name no user, so only `--no-auth` holds them back.
      */
     private val relayAuth: RelayAuthenticator =
         RelayAuthenticator(
             client = client,
-            signWithAllLoggedInUsers = { relay, template, interactive ->
+            signWithAllLoggedInUsers = signAll@{ relay, template, interactive ->
+                if (RunOptions.auth == RelayAuthPolicy.NEVER) return@signAll emptyList()
                 // Once a verb loaded the account, the graph's AuthCoordinator answers for it, through
                 // the account's RelayAuthPermissionLedger (its policy, per-relay overrides, grants).
+                val remote = remoteSigner?.takeIf { relay in it.relays }
                 val accountAuth =
                     when {
                         accountValue != null -> emptyList()
-                        else -> bunkerAuth?.answer(relay, template, interactive) ?: runCatching { listOf(signer.sign(template)) }.getOrElse { emptyList() }
+                        remote != null -> signInToSignerRelay(remote, relay, template)
+                        !authGate.allows(relay) -> emptyList()
+                        else -> withHeldAttestation(relay, template).let { own -> bunkerAuth?.answer(relay, own, interactive) ?: runCatching { listOf((anonymousAuth ?: signer).sign(own)) }.getOrElse { emptyList() } }
                     }
                 accountAuth + concordAuth.signAuths(relay, template)
             },
         )
 
-    // ---------------------------------------------------------------- the app graph
+    /** This account's owner attestation (`buzz attest hold`), read once from where the app keeps it. */
+    @Volatile
+    private var heldAttestation: BuzzHeldAttestations? = null
 
-    /** Where the graph's nodes and the account run their background work; cancelled by [close]. */
-    private val graphScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /** [template] as the account's own AUTH to a Buzz workspace carries it: with the attestation it holds, if any. */
+    private suspend fun withHeldAttestation(
+        relay: NormalizedRelayUrl,
+        template: EventTemplate<RelayAuthEvent>,
+    ): EventTemplate<RelayAuthEvent> {
+        if (anonymous || !BuzzRelayDialect.isBuzz(relay)) return template
+        val held =
+            heldAttestation ?: BuzzHeldAttestations(identity.pubKeyHex).also { held ->
+                BuzzAttestationStore.load(AmyPlatformFactories.sharedSettings(dataDir), identity.pubKeyHex)?.let(held::put)
+                heldAttestation = held
+            }
+        return template.withBuzzAttestation(relay, held::authTag)
+    }
+
+    init {
+        if (!client.isActive()) client.connect()
+    }
+
+    // ---------------------------------------------------------------- the app graph
 
     private val graphLazy = lazy { AppGraph(AmyPlatformFactories(this, graphScope)) }
 
@@ -420,6 +562,21 @@ class Context(
         return accountLock.withLock { accountValue ?: buildAccount().also { accountValue = it } }
     }
 
+    /** The account's own settings, read without loading the account when nothing else needs it. */
+    private suspend fun savedSettings(): AccountSettings? = loadedAccount?.settings ?: (graph.platform as AmyPlatformFactories).sessionStore.loadAccountConfigFromEncryptedStorage(identity.npub)
+
+    /** The relays on this machine or network that keep a copy: a setting, not an event. */
+    suspend fun localRelays(): List<NormalizedRelayUrl> =
+        savedSettings()
+            ?.localRelayServers
+            ?.value
+            .orEmpty()
+            .mapNotNull(RelayUrlNormalizer::normalizeOrNull)
+            .distinct()
+
+    /** The account's GRASP servers (kind 10317), as `GraspRelayListState` reads them; empty without a list. */
+    suspend fun graspRelays(): List<NormalizedRelayUrl> = (latestReplaceable(identity.pubKeyHex, UserGraspListEvent.KIND) as? UserGraspListEvent ?: savedSettings()?.backupGraspList)?.graspsNorm()?.distinct().orEmpty()
+
     private suspend fun buildAccount(): Account {
         check(!anonymous) { "this command needs an account: run `amy login` or `amy create` first" }
         val platform = graph.platform as AmyPlatformFactories
@@ -446,6 +603,7 @@ class Context(
         // The base signer: the accounts cache wraps it for the client tag, as for the apps.
         val account = graph.accountsCache.loadAccount(baseSigner, settings)
         account.marmotManager?.let { configureMarmot(it) }
+        graph.authCoordinator.runPolicy = RunOptions.auth
         graph.authCoordinator.subscribe(ScreenAuthAccount(account))
         answerAuthPrompts(account)
 
@@ -479,6 +637,8 @@ class Context(
         }
     }
 
+    private val namecoin by lazy { AmyNamecoin(dataDir, okhttp, graphScope) }
+
     /**
      * NIP-05 resolver for turning `alice@damus.io`-style identifiers into pubkeys.
      * Uses the same OkHttp instance as the WebSocket client so we share connection
@@ -489,6 +649,8 @@ class Context(
             fetcher =
                 com.vitorpamplona.quartz.nip05DnsIdentifiers
                     .OkHttpNip05Fetcher(okHttpClient = { _ -> okhttp }),
+            // `.bit` addresses resolve on the Namecoin blockchain, as in the apps, not over HTTP.
+            namecoinResolverBuilder = { namecoin.resolver() },
         )
 
     /**
@@ -520,6 +682,12 @@ class Context(
      */
     private val storeDelegate: Lazy<IEventStore> = lazy { StoreFactory.open(dataDir) }
     val store: IEventStore by storeDelegate
+
+    /** What this account heard lately in chats no relay stores. */
+    val heardChats: HeardChatStore by lazy { HeardChatStore(dataDir) }
+
+    /** What the gift wraps to this account hold, opened once each. */
+    val openedWraps: OpenedWraps by lazy { OpenedWraps.of(dataDir, identity, signer) }
 
     /**
      * Shared relay-reachability cache (NIP-66 kind:30166 records in [store]), signed by
@@ -561,7 +729,25 @@ class Context(
         loadedAccount?.takeIf { it.marmotRestored.isCompleted }?.let { return it }
         check(!anonymous) { "Marmot needs an account: run `amy login` or `amy create` first" }
         // The verbs read `ctx.marmot` as a property; the account loads on IO threads meanwhile.
-        return runBlocking(Dispatchers.IO) { account().also { it.awaitMarmotRestored() } }
+        // Under the lock from the first read of the state to [close] (or [releaseMarmot]).
+        return runBlocking(Dispatchers.IO) {
+            marmotLock.acquire()
+            account().also { it.awaitMarmotRestored() }
+        }
+    }
+
+    /** Keeps other amy processes out of this account's Marmot state while this one holds it. */
+    val marmotLock: GroupStateLock by lazy { AmyMarmotStores.lockFor(dataDir, File(dataDir.appDir, "accounts/${identity.pubKeyHex}")) }
+
+    /**
+     * Writes the Marmot state and lets other amy commands in, between two passes of a verb that
+     * keeps running ([MarmotPasses][com.vitorpamplona.amethyst.cli.commands.MarmotPasses]). The next pass starts with [marmotLock]'s `resume`.
+     */
+    suspend fun releaseMarmot() {
+        if (marmotLock.isStale) return marmotLock.release()
+        loadedAccount?.flushMarmotReceivedState()
+        dataDir.saveRunState(state)
+        marmotLock.release()
     }
 
     /** The settings amy's Marmot runs with beyond the account's own: its env vars and one-shot runs. */
@@ -624,11 +810,17 @@ class Context(
         get() = if (deviceGroupsEnabled) marmotAccount().marmotDevices else null
 
     /** This account's Blossom servers (its kind 10063), from its outbox relays, in its order. */
-    suspend fun accountBlossomServers(timeoutMs: Long = 4_000): List<String> {
-        val self = identity.pubKeyHex
-        val filter = Filter(kinds = listOf(BlossomServersEvent.KIND), authors = listOf(self), limit = 1)
-        drain(outboxRelays().associateWith { listOf(filter) }, timeoutMs)
-        return (latestReplaceable(self, BlossomServersEvent.KIND) as? BlossomServersEvent)?.servers().orEmpty()
+    suspend fun accountBlossomServers(timeoutMs: Long = 4_000): List<String> = blossomServersOf(identity.pubKeyHex, outboxRelays(), timeoutMs)
+
+    /** The Blossom servers [pubKey] lists in its kind 10063, looked for on [relays], in its order. */
+    suspend fun blossomServersOf(
+        pubKey: HexKey,
+        relays: Set<NormalizedRelayUrl>,
+        timeoutMs: Long = 4_000,
+    ): List<String> {
+        val filter = Filter(kinds = listOf(BlossomServersEvent.KIND), authors = listOf(pubKey), limit = 1)
+        drain(relays.associateWith { listOf(filter) }, timeoutMs)
+        return (latestReplaceable(pubKey, BlossomServersEvent.KIND) as? BlossomServersEvent)?.servers().orEmpty()
     }
 
     /** Pin, mute and archive of this account's Marmot chats (`amy marmot devices chats|pin|mute|archive`). */
@@ -651,7 +843,8 @@ class Context(
      * [CordnContext]. Lazy for the same reason: a run that never says `cordn`
      * opens no ContextVM transport and writes no blob key.
      */
-    val cordn: CordnContext by lazy { CordnContext(this) }
+    private val cordnDelegate = lazy { CordnContext(this) }
+    val cordn: CordnContext by cordnDelegate
 
     /** See [CashuContext.ops]. */
     fun cashuOps(): CashuWalletOps = cashu.ops()
@@ -665,7 +858,9 @@ class Context(
     /** See [CashuContext.restore]. */
     suspend fun cashuRestore(mintUrl: String): RestoreOutcome? = cashu.restore(mintUrl)
 
-    private var prepared = false
+    private val prepareLock = Mutex()
+
+    @Volatile private var prepared = false
 
     /**
      * Hydrate MarmotManager from disk (groups + KeyPackage bundles) and
@@ -673,42 +868,83 @@ class Context(
      * no-ops.
      */
     suspend fun prepare() {
-        if (prepared) return
+        if (!prepared) prepareLock.withLock { if (!prepared) connect() }
+    }
+
+    private suspend fun connect() {
         // Marmot is the account's: restored when a verb first reads `marmot` (see [marmotAccount]).
         client.connect()
         // A bunker account must open its NIP-46 response subscription and run
         // the connect handshake before any signing/encryption call.
         remoteSigner?.let {
-            it.openSubscription()
-            it.connect()
+            SignerAnswersWatch(it).use { answers ->
+                it.openSubscription()
+                answers.await()
+            }
+            try {
+                connectTo(it)
+            } catch (e: SignerExceptions.ManuallyUnauthorizedException) {
+                throw RemoteSignerException("${e.message}. The signer knows this client as ${it.signer.pubKey}: authorize that key there, or log in again", it.signer.pubKey)
+            }
             askToSwitchRelays(it)
         }
         prepared = true
+    }
+
+    /** `connect`, given up after [REMOTE_CONNECT_TIMEOUT_MS] unless the signer sent the user to a page. */
+    private suspend fun connectTo(remote: NostrSignerRemote) {
+        val answered =
+            coroutineScope {
+                val connecting = async { remote.connect() }
+                val inTime = withTimeoutOrNull(REMOTE_CONNECT_TIMEOUT_MS) { connecting.join() } != null
+                if (inTime || signerAskedForBrowser) {
+                    connecting.await()
+                    true
+                } else {
+                    connecting.cancel()
+                    false
+                }
+            }
+        if (answered) return
+        val on = remote.relays.joinToString { it.url }
+        throw RemoteSignerException("the remote signer did not answer in ${REMOTE_CONNECT_TIMEOUT_MS / 1000}s on $on. Is it running? It knows this client as ${remote.signer.pubKey}", remote.signer.pubKey)
     }
 
     /**
      * NIP-46 asks clients to send `switch_relays` once connected, so a signer that moved can say so.
      * amy runs once per command, so it asks at most once a [SWITCH_RELAYS_INTERVAL_SECONDS] and
      * waits [SWITCH_RELAYS_TIMEOUT_MS]: a signer from before the method may never answer it. A
-     * refusal or no answer changes nothing; a new relay list is saved for the next run.
+     * refusal or no answer changes nothing; a new relay list is saved for the next run once the
+     * signer answered there.
      */
     private suspend fun askToSwitchRelays(remote: NostrSignerRemote) {
         val bunker = identity.bunker ?: return
+        // A one-off key's address is the user's to keep, and says where the signer is.
+        if (dataDir.isOneOff) return
         val now = TimeUtils.now()
         val checkedAt = bunker.relaysCheckedAt
         if (checkedAt != null && now - checkedAt < SWITCH_RELAYS_INTERVAL_SECONDS) return
 
-        val moved =
-            try {
-                withTimeoutOrNull(SWITCH_RELAYS_TIMEOUT_MS) { remote.switchRelays() }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                System.err.println("[nip46] remote signer did not take switch_relays: ${e.message}")
-                null
+        val relays =
+            when (val answer = FollowSignerRelaysUseCase.execute(remote, SWITCH_RELAYS_TIMEOUT_MS, SWITCH_RELAYS_TIMEOUT_MS)) {
+                SignerRelaysAnswer.Stayed -> {
+                    remote.relays
+                }
+
+                is SignerRelaysAnswer.Moved -> {
+                    System.err.println("[nip46] remote signer moved to ${answer.relays.joinToString { it.url }}")
+                    answer.relays
+                }
+
+                is SignerRelaysAnswer.Unreachable -> {
+                    System.err.println(
+                        "[nip46] warning: the remote signer says it moved to ${answer.relays.joinToString { it.url }}, but does not answer there. " +
+                            "Staying on ${remote.relays.joinToString { it.url }}",
+                    )
+                    remote.relays
+                }
             }
-        if (moved != null) System.err.println("[nip46] remote signer moved to ${moved.joinToString { it.url }}")
-        dataDir.updateBunkerRelays(remote.relays.map { it.url }, now)
+        dataDir.updateBunkerRelays(relays.map { it.url }, now)
     }
 
     /**
@@ -721,36 +957,44 @@ class Context(
     private val aliases by lazy { Aliases.load(dataDir) }
 
     private fun aliasFor(input: String): String? {
-        val nameShaped = input.length in 1..64 && input.all { it.isLetterOrDigit() || it == '_' || it == '-' }
-        val hexShaped = input.length == 64 && input.all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }
-        if (!nameShaped || hexShaped) return null
+        if (!Aliases.isValidName(input)) return null
         return aliases[input]
     }
 
     /**
-     * Resolve an alias (per-account `aliases.json`) / `npub…` / `nprofile…` /
-     * 64-hex / `name@domain.tld` to a pubkey hex. Aliases are checked first —
-     * they are local, unambiguous names the user chose (`amy dm send bob "hi"`)
-     * — then the input delegates to the shared [resolveUserHexOrNull] in quartz
-     * so the UI and CLI accept the exact same identifier formats. Throws on
-     * unrecognised input — command handlers catch [IllegalArgumentException] at
-     * the top level and translate to `{"error": "bad_args"}`.
-     *
-     * A pubkey is always 32 bytes, so we require exactly 64 hex chars: the shared
-     * resolver's fallback runs a lenient `Hex.decode` that turns a short
-     * bech32/hex-ish word (e.g. a mistyped verb like `sync`) into a bogus few-byte
-     * "pubkey" instead of failing — this rejects that so a bad OBSERVER/USER errors
-     * cleanly rather than silently scoring/fetching garbage.
+     * The person [input] names: an alias (per-account `aliases.json`), an npub, nprofile or 64 hex,
+     * a `name@domain` or a bare domain, with the relays that came with the name, or a NIP-02
+     * petname path (`~/erin/david`, [PetnameInput]), whose npub is said on stderr. Aliases are checked
+     * first: they are local, unambiguous names the user chose (`amy dm send bob "hi"`). Anything
+     * else must be the name and nothing more ([UserInput]), or it throws an
+     * [IllegalArgumentException], which the top level answers with `bad_args`. An nsec is refused:
+     * whom to pay, follow or write to is public, and a private key has no place on a command line.
      */
-    suspend fun requireUserHex(input: String): HexKey {
-        val notResolved = "Could not resolve user: '$input' (accepts an alias, npub, nprofile, 64-hex, or name@domain.tld)"
-        val resolvable = aliasFor(input) ?: input
-        val hex =
-            resolveUserHexOrNull(resolvable, nip05Client)
-                ?: throw IllegalArgumentException(notResolved)
-        require(hex.length == 64) { notResolved }
-        return hex
+    suspend fun requireUser(input: String): NamedUser {
+        val named = aliasFor(input) ?: input
+        if (!PetnameInput.looksLikePath(named)) return UserInput.resolve(named, nip05Client)
+        UserInput.refusal(named)?.let { throw UnresolvedUser(it) }
+        val path =
+            PetnameInput.parseOrNull(named)
+                ?: throw UnresolvedUser("not a petname path: ${UserInput.shown(named)} (like '~/erin/david', '~npub1…/erin' or '~name@domain/erin'; names are letters, digits and _)")
+        // Quoting is easy to forget, and what a path means changes with the follow lists: show whom it named.
+        val pubKey =
+            withTimeoutOrNull(PETNAME_TIMEOUT_MS) {
+                prepare()
+                val access = NoteSupport.access(this@Context)
+                PetnameInput.walk(
+                    path = path,
+                    reader = identity.pubKeyHex.takeUnless { anonymous },
+                    followListOf = { key, refresh -> PetnameInput.followList(access, key, refresh, PETNAME_HOP_MS) },
+                    resolveNip05 = { UserInput.resolve(it, nip05Client).pubKey },
+                )
+            } ?: throw UnresolvedUser("${path.encode()} took over ${PETNAME_TIMEOUT_MS / 1000} seconds to follow")
+        System.err.println("${path.encode()} is ${NPub.create(pubKey)}")
+        return NamedUser(pubKey)
     }
+
+    /** The key of [requireUser], for a caller that has no use for the relays the name came with. */
+    suspend fun requireUserHex(input: String): HexKey = requireUser(input).pubKey
 
     /**
      * Outbox / NIP-65 write relays for this account. Read from the
@@ -851,6 +1095,32 @@ class Context(
         val account = account()
         AccountSync.awaitRoutingLists(this, account, everywhere = false)
         return account.marmot.keyPackageRelayChoice(fallbackRelays(Constants.eventFinderRelays)).relays
+    }
+
+    /**
+     * [relays], a set the loaded account's own routing answered, without the stock relays that
+     * stand in for a list this account never published: `AMY_BOOTSTRAP_RELAYS` replaces those, as
+     * [fallbackRelays] does for amy's own reads. Unchanged when it is not set. A stock relay the
+     * user's own lists name stays.
+     */
+    suspend fun withoutStockRelays(relays: Set<NormalizedRelayUrl>): Set<NormalizedRelayUrl> {
+        val override = bootstrapOverride() ?: return relays
+        return replaceStockRelays(relays, declaredRelays(), override)
+    }
+
+    /** The relays this account's own published lists name, no default among them. */
+    private suspend fun declaredRelays(): Set<NormalizedRelayUrl> {
+        val me = identity.pubKeyHex
+        return buildSet {
+            relaysOf(me)?.relaysNorm()?.let { addAll(it) }
+            dmInboxOf(me)?.allRelays()?.let { addAll(it) }
+            keyPackageRelaysOf(me)?.allRelays()?.let { addAll(it) }
+            loadedAccount?.let {
+                addAll(it.privateStorageRelayList.flow.value)
+                addAll(it.broadcastRelayList.flow.value)
+                addAll(it.localRelayList.flow.value)
+            }
+        }
     }
 
     /** Union of all three buckets. */
@@ -983,11 +1253,13 @@ class Context(
         event: Event,
         relayList: Set<NormalizedRelayUrl>,
         timeoutSecs: Long = 15,
+        /** False for an event that must not count until a relay took it: the caller stores it then. */
+        store: Boolean = true,
     ): Map<NormalizedRelayUrl, PublishResult> {
         // Persist locally before broadcasting. The store is the source of
         // truth — even if every relay rejects, we want our own outbound
         // event in the local cache.
-        verifyAndStore(event)
+        if (store) verifyAndStore(event)
         // A blocked relay, or under AMY_LOCAL_ONLY a refused one, is answered here without dialing
         // it: the user said never to, or the socket would only fail and the pool wait out its timeout.
         val allowed = dialable(relayList)
@@ -1004,10 +1276,45 @@ class Context(
         // `duplicate:`. [publishAwaitingOkThroughAuth] keeps one OK listener open across the AUTH and
         // warms it up with a `pendingOnAuthRequired` read, the same code the app runs. A relay that
         // refuses our AUTH `blocked:` (a banned key) answers with that at once.
-        return client.publishAwaitingOkThroughAuth(event, allowed, timeoutSecs) { needAuth ->
+        return publishThroughAuth(event, allowed, timeoutSecs) + refusedResults
+    }
+
+    /**
+     * [publish] for events that don't depend on each other, each with its relays, all at once: one
+     * after another, a relay that never answers was waited for once per event. Answers in [sends]' order.
+     */
+    suspend fun publishAll(sends: List<Pair<Event, Set<NormalizedRelayUrl>>>): List<Map<NormalizedRelayUrl, PublishResult>> = coroutineScope { sends.map { (event, relays) -> async { publish(event, relays) } }.awaitAll() }
+
+    /** What this run learned about relays that don't answer; a client's failed dials cost it the full wait only once. */
+    private val quietRelays = QuietRelays()
+
+    /**
+     * The sending half of [publish], for relays already checked against [dialable] and an event that isn't
+     * stored. Those that were quiet before get a short wait, beside the others.
+     */
+    suspend fun publishThroughAuth(
+        event: Event,
+        relays: Set<NormalizedRelayUrl>,
+        timeoutSecs: Long = 15,
+    ): Map<NormalizedRelayUrl, PublishResult> {
+        suspend fun send(
+            to: Set<NormalizedRelayUrl>,
+            secs: Long,
+        ) = client.publishAwaitingOkThroughAuth(event, to, secs) { needAuth ->
             val warmFilter = listOf(Filter(kinds = listOf(event.kind), limit = 1))
             drain(needAuth.associateWith { warmFilter }, idleTimeoutMs = if (bunkerAuth != null) REMOTE_AUTH_TIMEOUT_MS else 8_000, pendingOnAuthRequired = true)
-        } + refusedResults
+        }
+
+        val split = quietRelays.split(relays, timeoutSecs * 1000)
+        if (split.quiet.isEmpty()) return send(relays, timeoutSecs).also { quietRelays.learn(it, timeoutSecs * 1000) }
+        return coroutineScope {
+            val full = async { if (split.full.isEmpty()) emptyMap() else send(split.full, timeoutSecs).also { quietRelays.learn(it, timeoutSecs * 1000) } }
+            val quick = client.publishAndCollectResults(event, split.quiet, QuietRelays.SHORT_PUBLISH_SECS, transportRetries = 0)
+            quietRelays.afterShortWait(quick)
+            // One that asks for AUTH is back: it gets the whole exchange.
+            val back = quick.filterValues { MachineReadablePrefix.parse(it.message) == MachineReadablePrefix.AUTH_REQUIRED }.keys
+            quick + (if (back.isEmpty()) emptyMap() else send(back, timeoutSecs)) + full.await()
+        }
     }
 
     /**
@@ -1015,8 +1322,10 @@ class Context(
      * until either every relay has sent EOSE or the line has been silent for
      * the timeout (an idle window — progress resets it), and
      * return them. Used for one-shot catch-up queries — not live subscriptions.
-     * Thin adapter over the shared [fetchAllWithHooks] accessory: every arriving
-     * event is verified + persisted via [verifyAndStore] before it is surfaced.
+     * Thin adapter over commons' [fetchAllBounded]: an event nobody asked that relay for is
+     * dropped, a relay that delivered its filters' limits is done, and the whole takes at most ten
+     * times [idleTimeoutMs]. Every event left is verified + persisted via [verifyAndStore] before
+     * it is surfaced.
      *
      * Returns the events only. Use [drainResult] when the per-relay outcome matters:
      * it carries `FetchAllResult.dead` (relays that reported they could not be
@@ -1051,17 +1360,59 @@ class Context(
      * each of the rest stopped ([FetchAllResult.doneReasons]). The previous
      * `diagnoseSlow` flag printed exactly that to stderr but no caller ever set it, so
      * it only ever ran as dead code.
+     *
+     * [onEvent] hears each valid event as it arrives, one at a time and once per relay that sent it.
      */
     suspend fun drainResult(
         filters: Map<NormalizedRelayUrl, List<Filter>>,
         idleTimeoutMs: Long = 8_000,
         pendingOnAuthRequired: Boolean = true,
-    ): FetchAllResult =
-        client.fetchAllWithHooks(
-            filters = dialable(filters),
-            idleTimeoutMs = idleTimeoutMs,
+        unverified: UnverifiedEvents? = null,
+        onEvent: ((relay: NormalizedRelayUrl, event: Event) -> Unit)? = null,
+    ): FetchAllResult {
+        val allowed = dialable(filters)
+        val accepted = ConcurrentHashMap<HexKey, Event>()
+        // The groups below are asked side by side, and [onEvent] hears one event at a time.
+        val telling = Mutex()
+
+        suspend fun accept(
+            relay: NormalizedRelayUrl,
+            event: Event,
+        ): Boolean {
+            // Most events come from several relays: a copy equal to one already verified is taken as it is.
+            val known = accepted[event.id]
+            val valid =
+                when {
+                    unverified != null -> unverified.accept(event)
+                    known != null && known.hasSameContentAs(event) -> true
+                    else -> verifyAndStore(event).also { if (it) accepted[event.id] = event }
+                }
+            if (valid && onEvent != null) telling.withLock { onEvent(relay, event) }
+            return valid
+        }
+
+        suspend fun fetch(
+            relays: Set<NormalizedRelayUrl>,
+            windowMs: Long,
+        ) = client.fetchAllBounded(
+            filters = if (relays.size == allowed.size) allowed else allowed.filterKeys { it in relays },
+            idleTimeoutMs = windowMs,
             pendingOnAuthRequired = pendingOnAuthRequired,
-        ) { _, event -> verifyAndStore(event) }
+            onEvent = ::accept,
+        )
+
+        val split = quietRelays.split(allowed.keys, idleTimeoutMs)
+        if (split.quiet.isEmpty()) return fetch(allowed.keys, idleTimeoutMs).also { quietRelays.learn(it, idleTimeoutMs) }
+        // On their own: an unreachable relay's failed dials would restart the others' idle window.
+        return coroutineScope {
+            val full = async { if (split.full.isEmpty()) null else fetch(split.full, idleTimeoutMs).also { quietRelays.learn(it, idleTimeoutMs) } }
+            val short =
+                listOf(split.silent, split.unreachable)
+                    .filter { it.isNotEmpty() }
+                    .map { relays -> async { quietRelays.afterShortWait(fetch(relays, QuietRelays.SHORT_WAIT_MS)) } }
+            QuietRelays.merge(listOfNotNull(full.await()) + short.awaitAll())
+        }
+    }
 
     /**
      * Like [drain], but paginates every relay to completion via
@@ -1091,6 +1442,7 @@ class Context(
         onRelayResult: ((relay: NormalizedRelayUrl, result: PagedFetchResult) -> Unit)? = null,
         resumeBackoff: PageRetryBackoff? = null,
         onRelayResume: ((relay: NormalizedRelayUrl, attempt: Int, last: PagedFetchResult) -> Unit)? = null,
+        unverified: UnverifiedEvents? = null,
     ): List<Pair<NormalizedRelayUrl, Event>> =
         client.fetchAllPagesFromPoolWithHooks(
             filters = dialable(filters),
@@ -1099,7 +1451,7 @@ class Context(
             onRelayResult = onRelayResult,
             resumeBackoff = resumeBackoff,
             onRelayResume = onRelayResume,
-        ) { _, event -> verifyAndStore(event) }
+        ) { _, event -> unverified?.accept(event) ?: verifyAndStore(event) }
 
     /**
      * [drainAllPages] for a walk too large to hold: the same paging, verify+store and
@@ -1107,7 +1459,8 @@ class Context(
      * then dropped — only the dedup set's ids stay in memory. Events come in arrival order
      * (several relays page at once, so their events interleave), not sorted. A slow [onEvent]
      * holds the walks back. Returns how many were accepted. [cache] false verifies without
-     * storing, for an export too large for the local store.
+     * storing, for an export too large for the local store; [unverified] lets every event
+     * through, forged ones included, and stores none.
      */
     suspend fun streamAllPages(
         filters: Map<NormalizedRelayUrl, List<Filter>>,
@@ -1117,6 +1470,7 @@ class Context(
         cache: Boolean = true,
         resumeBackoff: PageRetryBackoff? = null,
         onRelayResume: ((relay: NormalizedRelayUrl, attempt: Int, last: PagedFetchResult) -> Unit)? = null,
+        unverified: UnverifiedEvents? = null,
         onEvent: (relay: NormalizedRelayUrl, event: Event) -> Unit,
     ): Int =
         client.streamAllPagesFromPoolWithHooks(
@@ -1126,7 +1480,7 @@ class Context(
             onRelayResult = onRelayResult,
             resumeBackoff = resumeBackoff,
             onRelayResume = onRelayResume,
-        ) { relay, event -> (if (cache) verifyAndStore(event) else event.verify()).also { if (it) onEvent(relay, event) } }
+        ) { relay, event -> (unverified?.accept(event) ?: if (cache) verifyAndStore(event) else event.verify()).also { if (it) onEvent(relay, event) } }
 
     /**
      * Publish [request] to [relays], then wait for the FIRST signed event matching [responseFilter]
@@ -1154,6 +1508,7 @@ class Context(
         val reachable = dialable(relays)
         if (reachable.isEmpty()) return RequestOutcome.NotSent(emptyMap())
         val reply = CompletableDeferred<Event>()
+        val listening = reachable.associateWith { CompletableDeferred<Unit>() }
         val subId = newSubId()
         val filters = reachable.associateWith { listOf(responseFilter) }
         val listener =
@@ -1170,14 +1525,46 @@ class Context(
                     if (reply.isCompleted || !responseFilter.match(event) || !event.verify()) return
                     reply.complete(event)
                 }
+
+                override fun onEose(
+                    relay: NormalizedRelayUrl,
+                    forFilters: List<Filter>?,
+                ) = settled(relay)
+
+                override fun onClosed(
+                    message: String,
+                    relay: NormalizedRelayUrl,
+                    forFilters: List<Filter>?,
+                ) = settled(relay)
+
+                override fun onCannotConnect(
+                    relay: NormalizedRelayUrl,
+                    message: String,
+                    forFilters: List<Filter>?,
+                ) = settled(relay)
+
+                private fun settled(relay: NormalizedRelayUrl) {
+                    listening[relay]?.complete(Unit)
+                }
             }
         client.subscribe(subId, filters, listener)
         return try {
-            RequestOutcome.settle(publish(request, reachable), reply, timeoutMs, ::verifyAndStore)
+            // Published while a connection is still opening, the client sends the request twice: with
+            // what it replays on connecting, and again right after. A wallet pays the first copy and
+            // answers the second "already paid", and whichever answer lands first is the one we
+            // report. Once the relay has answered our subscription, the request goes out once.
+            // Each relay waits for its own answer only: a dead one holds up neither the others nor a reply.
+            RequestOutcome.exchange(reachable, reply, timeoutMs, ::verifyAndStore) { relay ->
+                withTimeoutOrNull(minOf(timeoutMs, LISTENING_TIMEOUT_MS)) { listening.getValue(relay).await() }
+                publish(request, setOf(relay))
+            }
         } finally {
             client.unsubscribe(subId)
         }
     }
+
+    /** Whether [other] is this event in every field, so that this one's verification holds for it too. */
+    private fun Event.hasSameContentAs(other: Event) = this === other || (id == other.id && sig == other.sig && pubKey == other.pubKey && createdAt == other.createdAt && kind == other.kind && content == other.content && tags.contentDeepEquals(other.tags))
 
     /**
      * Verify [event]'s NIP-01 id+signature and, if valid, persist it to [store].
@@ -1338,9 +1725,10 @@ class Context(
             cursors =
                 object : MarmotSyncPolicy.Cursors {
                     override var giftWrapSince: Long?
-                        get() = state.giftWrapSince
+                        // The policy takes it from the wraps' own dates: one dated ahead would hide every later Welcome.
+                        get() = state.giftWrapSince?.takeIf { it <= TimeUtils.now() }
                         set(value) {
-                            state.giftWrapSince = value
+                            state.giftWrapSince = value?.coerceAtMost(TimeUtils.now())
                         }
 
                     override fun groupSince(groupId: HexKey): Long? = state.groupSince[groupId]
@@ -1512,16 +1900,23 @@ class Context(
     override fun close() {
         try {
             // Nothing to persist for an anonymous run (no account dir to write into).
-            if (!anonymous) closeStep("save the run state to ${dataDir.stateFile}") { dataDir.saveRunState(state) }
+            // A run whose Marmot state another command moved past saved its own cursors before that.
+            val stale = !anonymous && marmotLock.isStale
+            if (!anonymous && !stale) closeStep("save the run state to ${dataDir.stateFile}") { dataDir.saveRunState(state) }
             // The account's settings are saved after a debounce: write them now, then stop its work.
             accountValue?.let { account ->
                 // Marmot's receive ratchets are written after a burst; write them now, before the scope
                 // goes. A lost write means re-deriving keys a peer already moved past, so it gets longer.
-                writeOnClose("the Marmot receive state", MARMOT_FLUSH_TIMEOUT_MS) { account.flushMarmotReceivedState() }
+                if (!stale) writeOnClose("the Marmot receive state", MARMOT_FLUSH_TIMEOUT_MS) { account.flushMarmotReceivedState() }
                 writeOnClose("the account settings", ACCOUNT_SETTLE_TIMEOUT_MS) { graph.platform.saveAccountSettings(account.settings) }
                 closeStep("save the client-tag setting") {
                     val tag = account.settings.syncedSettings.security.addClientTag.value
                     if (tag != clientTagMirror) AmyLocalSettings(dataDir).set(AmyLocalSettings.CLIENT_TAG_MIRROR, tag.toString())
+                }
+                writeOnClose("the relay-auth settings", ACCOUNT_SETTLE_TIMEOUT_MS) {
+                    val local = AmyLocalSettings(dataDir)
+                    val auth = savedRelayAuthOf(account)
+                    if (auth != local.relayAuthMirror) local.setRelayAuthMirror(auth)
                 }
                 closeStep("stop the relay-auth coordinator") { graph.authCoordinator.destroy() }
                 closeStep("unload the account") { graph.accountsCache.removeAccount(account.pubKey) }
@@ -1529,9 +1924,11 @@ class Context(
             closeStep("cancel the background work") { graphScope.cancel() }
             // Persist the DNS cache (shared dir, account-independent) so the next run's
             // connection storm starts with every known host pre-resolved.
-            closeStep("save the DNS cache") { dnsStore.save() }
+            if (!dataDir.storeInMemory) closeStep("save the DNS cache") { dnsStore.save() }
             remoteSigner?.let { closeStep("close the remote signer's subscription") { it.closeSubscription() } }
         } finally {
+            if (!anonymous) closeStep("release the Marmot lock") { marmotLock.release() }
+            if (cordnDelegate.isInitialized()) closeStep("release the cordn lock") { cordn.release() }
             closeStep("close the relay client") { client.close() }
             // Only close the store if it was actually opened — by-lazy
             // otherwise allocates the lock channel just to release it.
@@ -1545,7 +1942,7 @@ class Context(
          * [IllegalArgumentException] (exit 2, `bad_args`) when it is set but names no valid relay:
          * `amy create` would otherwise sign relay lists that list nothing and exit 0.
          */
-        fun bootstrapOverride(): Set<NormalizedRelayUrl>? = parseBootstrapOverride(System.getenv(BOOTSTRAP_ENV))
+        fun bootstrapOverride(): Set<NormalizedRelayUrl>? = parseBootstrapOverride(Env[BOOTSTRAP_ENV])
 
         internal fun parseBootstrapOverride(raw: String?): Set<NormalizedRelayUrl>? {
             if (raw.isNullOrBlank()) return null
@@ -1560,6 +1957,20 @@ class Context(
          * an offline harness's accounts stay on its own relays even when nobody advertised a list.
          */
         fun fallbackRelays(defaults: Set<NormalizedRelayUrl>): Set<NormalizedRelayUrl> = bootstrapOverride() ?: defaults
+
+        /** The public relays the apps fall back to for a list an account never published. */
+        private val STOCK_RELAYS: Set<NormalizedRelayUrl> =
+            DefaultNIP65RelaySet + DefaultDMRelayList + DefaultIndexerRelayList + DefaultSearchRelayList + DefaultGlobalRelays + Constants.eventFinderRelays
+
+        /** [relays] with every stock relay not in [declared] dropped, and [override] in when any was. */
+        internal fun replaceStockRelays(
+            relays: Set<NormalizedRelayUrl>,
+            declared: Set<NormalizedRelayUrl>,
+            override: Set<NormalizedRelayUrl>,
+        ): Set<NormalizedRelayUrl> {
+            val stock = relays.filterTo(HashSet()) { it in STOCK_RELAYS && it !in declared && it !in override }
+            return if (stock.isEmpty()) relays else relays - stock + override
+        }
 
         /** How long [account] waits for its relay-list states to settle, and [close] for its settings to save. */
         private const val ACCOUNT_SETTLE_TIMEOUT_MS = 2_000L
@@ -1609,8 +2020,18 @@ class Context(
         /** How often a bunker account asks its signer `switch_relays`: once a day. */
         private const val SWITCH_RELAYS_INTERVAL_SECONDS = 24 * 60 * 60L
 
+        /** How long [requestOutcome] waits for a relay to answer its subscription before sending anyway. */
+        private const val LISTENING_TIMEOUT_MS = 5_000L
+
         /** How long that one question may hold up a command. */
         private const val SWITCH_RELAYS_TIMEOUT_MS = 10_000L
+
+        /** How long a remote signer has to answer `connect`. A phone may have to wake up first. */
+        private const val REMOTE_CONNECT_TIMEOUT_MS = 45_000L
+
+        /** For a whole petname path: every hop may ask relays for a relay list and a follow list. */
+        private const val PETNAME_TIMEOUT_MS = 30_000L
+        private const val PETNAME_HOP_MS = 5_000L
 
         /**
          * How long one AUTH waits on the bunker, long enough for a tap on the phone. A read waits
@@ -1656,7 +2077,7 @@ class Context(
          * signing verbs can't run without one. Throws [IllegalArgumentException]
          * (→ exit 2) when no account was resolvable, carrying the "which
          * account?" hint from [DataDir.resolveOptional]; throws
-         * [IllegalStateException] when the account exists but has no identity.
+         * [NoAccountException] when the account has no identity.
          */
         fun open(dataDir: DataDir): Context {
             require(dataDir.hasAccount) {
@@ -1664,10 +2085,7 @@ class Context(
             }
             val identity =
                 dataDir.loadIdentityOrNull()
-                    ?: run {
-                        System.err.println("No identity found at ${dataDir.identityFile}. Run `amy --account ${dataDir.accountName} init` first.")
-                        throw IllegalStateException("no identity")
-                    }
+                    ?: throw NoAccountException(dataDir.accountName)
             return Context(
                 dataDir = dataDir,
                 identity = identity,

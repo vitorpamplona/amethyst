@@ -29,8 +29,6 @@ import com.vitorpamplona.amethyst.cli.stores.StoredCommunity
 import com.vitorpamplona.amethyst.commons.actions.ChannelPlane
 import com.vitorpamplona.amethyst.commons.actions.ConcordActions
 import com.vitorpamplona.amethyst.commons.actions.ConcordMedia
-import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
-import com.vitorpamplona.amethyst.commons.service.upload.BlossomAuth
 import com.vitorpamplona.amethyst.commons.service.upload.upload
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordDissolution
@@ -45,6 +43,7 @@ import com.vitorpamplona.quartz.nip14Subject.SubjectTag
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import java.io.File
+import kotlin.coroutines.cancellation.CancellationException
 
 /** `amy concord channels|send|read` — the per-channel chat verbs. */
 object ConcordChannelCommands {
@@ -104,13 +103,14 @@ object ConcordChannelCommands {
         val args = Args(rest)
         val handle = args.positional(0, "community")
         val channelRef = args.positional(1, "channel")
-        // --file PATH --server URL: an encrypted attachment (CORD-03 §3), sealed with a fresh
-        // AES-256-GCM key, its ciphertext uploaded to the Blossom server; TEXT is the caption.
+        // --file PATH[,PATH…]: encrypted attachments (CORD-03 §3), each sealed with a fresh AES-256-GCM
+        // key, the ciphertext uploaded to --server or the account's own Blossom server; TEXT is the caption.
         val filePath = args.flag("file")
-        val server = args.flag("server")
+        val server = BlossomArgs.server(args)
         val mime = args.flag("mime")
+        val keepMetadata = args.bool("keep-metadata")
         val text = if (filePath != null) args.positionalOrNull(2) ?: "" else args.positional(2, "text")
-        if (filePath != null && server == null) return Output.error("bad_args", "--file needs --server URL (a Blossom server)").let { 2 }
+        require(filePath != null || (server == null && mime == null)) { "--server and --mime go with --file" }
         // --unchecked: publish even where readers will drop the post (a Locked channel this account
         // can't write), for interop negatives.
         val unchecked = args.bool("unchecked")
@@ -118,6 +118,7 @@ object ConcordChannelCommands {
         // readers would drop it, so the send is refused rather than going out untitled (as the app).
         val title = args.flag("title")?.trim()?.takeIf { it.isNotEmpty() }
         args.rejectUnknown()
+        val files = filePath?.let { ConcordComposer.files(it) }.orEmpty()
         if (title != null && !ConcordForum.isValidTitle(title)) {
             return Output.error("bad_args", "a post title is at most ${ConcordForum.SUBJECT_MAX_BYTES} UTF-8 bytes (CORD-03 §3)").let { 2 }
         }
@@ -156,38 +157,15 @@ object ConcordChannelCommands {
                 ConcordActions.currentChannelPlane(ConcordCommands.entryFor(sc), state, channelId)
                     ?: return Output.error("no_channel_key", "channel '$channelRef' is not folded, or is private and this account holds no key for it (CORD-03 §1)")
             val channel = plane.key
-            // The composer's tagger, as the app's send runs it: a cited npub becomes a `nostr:`
-            // reference and a `p` tag, which is how every Concord client finds a mention.
-            val tagged = OneShotNoteCache(NoteSupport.access(ctx)).tag(text)
-            val mentions = ConcordActions.mentionTags(tagged.mentions.map { it.pubKey }, ctx.signer.pubKey)
+            val body = ConcordComposer.body(ctx, text)
             // CORD-08 §2: the folded timer rides inside the signed rumor, and on the wrap for relays.
-            val attachment =
-                if (filePath != null) {
-                    val file = File(filePath)
-                    if (!file.isFile) return Output.error("bad_args", "no file at $filePath").let { 2 }
-                    val sealed = ConcordMedia.seal(file.readBytes())
-                    val url =
-                        try {
-                            val auth = BlossomAuth.createUploadAuth(sealed.ciphertextSha256, sealed.ciphertext.size.toLong(), "Encrypted attachment", ctx.signer)
-                            val result = ctx.blossom.upload(sealed.ciphertext, "application/octet-stream", server!!, auth)
-                            if (result.sha256 != null && result.sha256 != sealed.ciphertextSha256) {
-                                return Output.error("hash_mismatch", "blossom returned ${result.sha256}, expected ${sealed.ciphertextSha256}")
-                            }
-                            result.url ?: (server.trimEnd('/') + "/" + sealed.ciphertextSha256)
-                        } catch (e: Exception) {
-                            return Output.error("upload_failed", "${e.message}")
-                        }
-                    sealed to url
-                } else {
-                    null
-                }
+            val timer = state.metadata?.messageExpirationSecs()
+            val uploads = if (files.isEmpty()) emptyList() else ConcordComposer.upload(ctx, files, server, mime, keepMetadata)
             val wrap =
-                if (attachment != null) {
-                    val (sealed, url) = attachment
-                    val imeta = sealed.imeta(url, mime ?: guessMime(filePath!!))
-                    ConcordActions.buildChannelImageMessage(ctx.signer, channel, channelId, plane.epoch, tagged.message, listOf(imeta), TimeUtils.now(), mentions + titleTags, timerSecs = state.metadata?.messageExpirationSecs())
+                if (uploads.isNotEmpty()) {
+                    ConcordActions.buildChannelImageMessage(ctx.signer, channel, channelId, plane.epoch, body.text, uploads.map { it.imeta() }, TimeUtils.now(), body.tags + titleTags, timerSecs = timer)
                 } else {
-                    ConcordActions.buildChannelMessage(ctx.signer, channel, channelId, plane.epoch, tagged.message, TimeUtils.now(), mentions + titleTags, timerSecs = state.metadata?.messageExpirationSecs())
+                    ConcordActions.buildChannelMessage(ctx.signer, channel, channelId, plane.epoch, body.text, TimeUtils.now(), body.tags + titleTags, timerSecs = timer)
                 }
             val relays = ConcordCommands.relaysFor(ctx, sc)
             // A relay that gates writes behind NIP-42 wants the wrap's author (the stream key) authenticated.
@@ -202,8 +180,9 @@ object ConcordChannelCommands {
                     "expiration" to rumor?.let { ConcordDisappearing.expirationOf(it) },
                     "wrap_expiration" to ConcordDisappearing.expirationOf(wrap),
                 )
-            val media = attachment?.let { (sealed, url) -> mapOf("url" to url, "ox" to sealed.plaintextSha256, "x" to sealed.ciphertextSha256, "size" to sealed.size) }
-            Output.emit(mapOf("event_id" to wrap.id, "rumor_id" to rumor?.id, "channel" to channelId, "attachment" to media) + expiry + RawEventSupport.ackFields(ack))
+            // `attachment` is the first of them, `attachments` all.
+            val media = uploads.map { it.json() }
+            Output.emit(mapOf("event_id" to wrap.id, "rumor_id" to rumor?.id, "channel" to channelId, "attachment" to media.firstOrNull(), "attachments" to media) + expiry + RawEventSupport.ackFields(ack))
             return 0
         }
     }
@@ -212,10 +191,10 @@ object ConcordChannelCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
+        val args = Args(rest, booleanFlags = setOf("history"))
         val handle = args.positional(0, "community")
         val channelRef = args.positional(1, "channel")
-        val limit = args.intFlag("limit", 50)
+        val limit = args.intFlag("limit", 50, min = 0)
         // --history: also page back across every earlier plane this account can read — held prior
         // roots, older channel keys and the planes the Channel's `history` publishes (CORD-03 §2).
         val withHistory = args.bool("history")
@@ -350,6 +329,11 @@ object ConcordChannelCommands {
                                         .map { a -> mapOf("url" to a.url, "m" to a.mimeType, "algo" to a.algo, "ox" to a.originalHash, "dim" to a.dim) }
                                         .ifEmpty { null },
                                 "reactions" to row.reactions.associate { it.key to it.count },
+                                // Who reacted, and the reaction's own rumor id (what `delete` names).
+                                "reactors" to
+                                    row.reactions
+                                        .flatMap { t -> t.reactors.map { (who, id) -> mapOf("reaction" to t.key, "author" to who, "event_id" to id) } }
+                                        .ifEmpty { null },
                                 "reaction_images" to
                                     row.reactions
                                         .mapNotNull { t -> t.url?.let { t.key to it } }
@@ -371,18 +355,6 @@ object ConcordChannelCommands {
         }
     }
 
-    /** A MIME type from [path]'s extension, for an attachment's `m`. */
-    private fun guessMime(path: String): String? =
-        when (path.substringAfterLast('.', "").lowercase()) {
-            "png" -> "image/png"
-            "jpg", "jpeg" -> "image/jpeg"
-            "gif" -> "image/gif"
-            "webp" -> "image/webp"
-            "txt" -> "text/plain"
-            "pdf" -> "application/pdf"
-            else -> null
-        }
-
     /**
      * `amy concord media COMMUNITY CHANNEL RUMOR_ID [--out PATH] [--index N]`: fetch a message's
      * encrypted attachment (CORD-03 §3), decrypt it under the key its `imeta` carries, and check the
@@ -399,26 +371,19 @@ object ConcordChannelCommands {
         val out = args.flag("out")
         val index = args.intFlag("index", 0)
         args.rejectUnknown()
-        val sc = ConcordStore(dataDir.concordFile).find(handle) ?: return ConcordCommands.notFound(handle)
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val channelId = resolve(ctx, sc, channelRef) ?: return Output.error("not_found", "no channel '$channelRef'")
-            val state = foldState(ctx, sc)
-            val plane =
-                ConcordActions.currentChannelPlane(ConcordCommands.entryFor(sc), state, channelId)
-                    ?: return Output.error("no_channel_key", "channel '$channelRef' is private and this account holds no key for it (CORD-03 §1)")
-            val relays = ConcordCommands.relaysFor(ctx, sc)
-            ctx.registerConcordStreamKeys(relays, listOf(plane.key.secretKey))
-            val wraps = ctx.drain(relays.associateWith { listOf(ConcordActions.planeFilterFor(listOf(plane.key.publicKeyHex))) }, pendingOnAuthRequired = true).map { it.second }
-            val rumor =
-                ConcordActions.channelRumors(wraps, plane.key, channelId, plane.epoch).firstOrNull { it.id == rumorId }
-                    ?: return Output.error("not_found", "no message $rumorId on this channel's current plane")
+            val (channel, code) = ConcordOpenChannel.open(ctx, dataDir, handle, channelRef, readOnly = true)
+            channel ?: return code
+            val rumor = channel.rumor(rumorId) ?: return Output.error("not_found", "no message $rumorId on any plane of this channel this account reads")
             val attachment =
                 ChannelChat.encryptedImagesOf(rumor).getOrNull(index)
                     ?: return Output.error("not_found", "message $rumorId carries no encrypted attachment #$index")
             val ciphertext =
                 try {
                     ctx.blossom.download(attachment.url)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     return Output.error("download_failed", "${e.message}")
                 } ?: return Output.error("download_failed", "blob ${attachment.url} not available")
@@ -464,7 +429,17 @@ object ConcordChannelCommands {
     ): String? {
         if (ref == "general" && sc.generalChannelId.isNotBlank()) return sc.generalChannelId
         if (HEX64.matches(ref)) return ref
-        val state = foldState(ctx, sc)
+        return resolveIn(foldState(ctx, sc), sc, ref)
+    }
+
+    /** [resolve] against a community already folded. */
+    internal fun resolveIn(
+        state: ConcordCommunityState,
+        sc: StoredCommunity,
+        ref: String,
+    ): String? {
+        if (ref == "general" && sc.generalChannelId.isNotBlank()) return sc.generalChannelId
+        if (HEX64.matches(ref)) return ref
         return state.channels.values
             .firstOrNull { it.definition.name.equals(ref, ignoreCase = true) }
             ?.channelIdHex

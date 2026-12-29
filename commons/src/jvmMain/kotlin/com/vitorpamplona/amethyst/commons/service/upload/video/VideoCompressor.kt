@@ -74,6 +74,9 @@ interface VideoCompressor {
     /** A remuxed copy of [source] with no metadata, chapters, subtitle or data tracks; null when unavailable or failed. */
     suspend fun strip(source: File): File?
 
+    /** Whether [source] has a subtitle track, which [strip] leaves out; false when unknown. */
+    suspend fun hasSubtitles(source: File): Boolean = false
+
     /** The sound of [source] in its own container with no tags (artist, title, location); null when it could not be written. */
     suspend fun stripAudio(source: File): File? = null
 

@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.cli
 
+import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -46,5 +48,16 @@ class BootstrapOverrideTest {
     fun aValueWithNoValidRelayIsABadArgument() {
         assertFailsWith<IllegalArgumentException> { Context.parseBootstrapOverride(",") }
         assertFailsWith<IllegalArgumentException> { Context.parseBootstrapOverride("not a relay") }
+    }
+
+    @Test
+    fun theOverrideReplacesStockRelaysOnly() {
+        val override = setOf(NormalizedRelayUrl("ws://127.0.0.1:7777/"))
+        val mine = NormalizedRelayUrl("wss://mine.example/")
+        val stock = DefaultNIP65RelaySet.first()
+        assertEquals(override + mine, Context.replaceStockRelays(DefaultNIP65RelaySet + mine, setOf(mine), override))
+        assertEquals(setOf(mine), Context.replaceStockRelays(setOf(mine), setOf(mine), override))
+        // A stock relay the user's own list names is theirs.
+        assertEquals(setOf(stock), Context.replaceStockRelays(setOf(stock), setOf(stock), override))
     }
 }

@@ -20,50 +20,35 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note.creators.invoice
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.hashtags.CustomHashTagIcons
-import com.vitorpamplona.amethyst.commons.hashtags.Lightning
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.amount_in_sats
+import com.vitorpamplona.amethyst.commons.resources.invoice_summary_to
 import com.vitorpamplona.amethyst.commons.resources.lightning_tips
 import com.vitorpamplona.amethyst.commons.resources.note_to_receiver
 import com.vitorpamplona.amethyst.commons.resources.sats
 import com.vitorpamplona.amethyst.commons.resources.send_sats
-import com.vitorpamplona.amethyst.commons.resources.thank_you_so_much
-import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
-import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
-import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
-import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerButton
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
-import com.vitorpamplona.amethyst.commons.ui.theme.Size20Modifier
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
+/**
+ * A lightning invoice to [lud16], for the screens that are not on the option cards yet (and the
+ * post editor): the same tiles as [InvoiceOptionCard], in a card with no remove button.
+ */
 @Composable
 fun InvoiceRequest(
     lud16: String,
@@ -74,85 +59,80 @@ fun InvoiceRequest(
     onNewInvoice: (String) -> Unit,
     onError: (String, String) -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+    ComposerOptionCard(
+        icon = MaterialSymbols.CurrencyBitcoin,
+        title = titleText ?: stringRes(Res.string.lightning_tips),
+        summary = stringRes(Res.string.invoice_summary_to, lud16),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(
-                imageVector = CustomHashTagIcons.Lightning,
-                null,
-                modifier = Size20Modifier,
-                tint = Color.Unspecified,
-            )
-
-            Text(
-                text = titleText ?: stringRes(Res.string.lightning_tips),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-
-        var message by remember { mutableStateOf("") }
-        var amount by remember { mutableLongStateOf(1000L) }
-
-        // The amount leads: the sats suffix says what it is, so it needs no label.
-        val amountDescription = stringRes(Res.string.amount_in_sats)
-        FormTextField(
-            modifier = Modifier.semantics { contentDescription = amountDescription },
-            value = amount.toString(),
-            onValueChange = {
-                val _ =
-                    runCatching {
-                        if (it.isEmpty()) {
-                            amount = 0
-                        } else {
-                            amount = it.toLong()
-                        }
-                    }
-            },
-            placeholder = "1000",
-            suffix = stringRes(Res.string.sats),
-            textStyle = MaterialTheme.typography.titleLarge,
-            keyboardOptions =
-                KeyboardOptions.Default.copy(
-                    keyboardType = KeyboardType.Number,
-                ),
+        InvoiceTiles(
+            lud16 = lud16,
+            user = user,
+            accountViewModel = accountViewModel,
+            buttonText = buttonText ?: stringRes(Res.string.send_sats),
+            onNewInvoice = onNewInvoice,
+            onError = onError,
         )
-
-        LabeledField(Res.string.note_to_receiver) {
-            FormProseField(
-                value = message,
-                onValueChange = { message = it },
-                placeholder = stringRes(Res.string.thank_you_so_much),
-                minLines = 1,
-                maxLines = 1,
-                keyboardOptions =
-                    KeyboardOptions.Default.copy(
-                        capitalization = KeyboardCapitalization.Sentences,
-                    ),
-            )
-        }
-
-        Button(
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            onClick = {
-                accountViewModel.sendSats(
-                    lnAddress = lud16,
-                    user = user,
-                    milliSats = amount * 1000,
-                    message = message,
-                    onNewInvoice = onNewInvoice,
-                    onError = onError,
-                    onProgress = {},
-                )
-            },
-            shape = ButtonBorder,
-        ) {
-            Text(text = buttonText ?: stringRes(Res.string.send_sats))
-        }
     }
+}
+
+/**
+ * The amount, a note to the payer's wallet, and the button that asks [lud16]'s server for the
+ * invoice. The button waits while a request is out.
+ */
+@Composable
+fun InvoiceTiles(
+    lud16: String,
+    user: User,
+    accountViewModel: AccountViewModel,
+    buttonText: String,
+    onNewInvoice: (String) -> Unit,
+    onError: (String, String) -> Unit,
+) {
+    var amount by remember { mutableStateOf("1000") }
+    var message by remember { mutableStateOf("") }
+    var requesting by remember { mutableStateOf(false) }
+
+    val amountDescription = stringRes(Res.string.amount_in_sats)
+    ComposerTextTile(
+        value = amount,
+        onValueChange = { text -> amount = text.filter { it.isDigit() } },
+        placeholder = "1000",
+        prose = false,
+        leadingIcon = MaterialSymbols.Bolt,
+        suffix = stringRes(Res.string.sats),
+        keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
+        modifier = Modifier.semantics { contentDescription = amountDescription },
+    )
+
+    ComposerTextTile(
+        value = message,
+        onValueChange = { message = it },
+        placeholder = stringRes(Res.string.note_to_receiver),
+        leadingIcon = MaterialSymbols.AutoMirrored.Message,
+    )
+
+    val sats = amount.toLongOrNull() ?: 0L
+    ComposerButton(
+        text = buttonText,
+        icon = MaterialSymbols.Bolt,
+        enabled = sats > 0 && !requesting,
+        onClick = {
+            requesting = true
+            accountViewModel.sendSats(
+                lnAddress = lud16,
+                user = user,
+                milliSats = sats * 1000,
+                message = message,
+                onNewInvoice = {
+                    requesting = false
+                    onNewInvoice(it)
+                },
+                onError = { title, error ->
+                    requesting = false
+                    onError(title, error)
+                },
+                onProgress = {},
+            )
+        },
+    )
 }

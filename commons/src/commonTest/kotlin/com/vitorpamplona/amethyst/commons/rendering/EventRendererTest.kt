@@ -181,6 +181,17 @@ class EventRendererTest {
         }
 
     @Test
+    fun aThreadHasItsTitle() =
+        runTest {
+            val rendered = EventRendererRegistry.render(raw(11, "body #Tag", arrayOf("title", "The topic")))
+            assertEquals("The topic", rendered.title)
+            assertEquals(listOf("tag"), rendered.hashtags)
+            // Clients before NIP-7D wrote it as a subject.
+            assertEquals("Older", EventRendererRegistry.render(raw(11, "body", arrayOf("subject", "Older"))).title)
+            assertNull(EventRendererRegistry.render(raw(11, "body")).title)
+        }
+
+    @Test
     fun unknownKindsStillRender() =
         runTest {
             val odd = raw(31999, "whatever #Tag", arrayOf("p", bob.pubKey), arrayOf("t", "TAG"))
@@ -313,5 +324,24 @@ class EventRendererTest {
             val details = assertIs<RenderedDetails.Zap>(EventRendererRegistry.render(spoofed).details)
             assertNull(details.sender)
             assertNull(details.comment)
+        }
+
+    @Test
+    fun pollsCalendarsGeocachesAndRoomsHaveDetails() =
+        runTest {
+            val poll = EventRendererRegistry.render(raw(1068, "Tea?", arrayOf("option", "a", "Yes"), arrayOf("option", "b", "No"), arrayOf("endsAt", "1800000000")))
+            assertEquals(RenderedDetails.Poll(listOf("a" to "Yes", "b" to "No"), false, 1_800_000_000), poll.details)
+
+            val day = EventRendererRegistry.render(raw(31922, "", arrayOf("d", "x"), arrayOf("title", "Trip"), arrayOf("start", "2026-05-01")))
+            assertEquals("Trip", day.title)
+            assertEquals("2026-05-01", assertIs<RenderedDetails.Appointment>(day.details).start)
+
+            val cache = EventRendererRegistry.render(raw(37516, "", arrayOf("d", "x"), arrayOf("name", "Oak"), arrayOf("D", "2"), arrayOf("hint", "ebpx")))
+            assertEquals("Oak", cache.title)
+            assertEquals("ebpx", assertIs<RenderedDetails.Geocache>(cache.details).hint)
+
+            val room = EventRendererRegistry.render(raw(30312, "", arrayOf("d", "x"), arrayOf("room", "Talk"), arrayOf("status", "ended")))
+            assertEquals("Talk", room.title)
+            assertNotNull(JsonEventFormatter.toMap(room)["details"])
         }
 }

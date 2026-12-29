@@ -2126,6 +2126,16 @@ class AccountSettings(
         saveAccountSettings()
     }
 
+    /** Pins or unpins [room]; false when it already was. */
+    fun setChatroomPin(
+        room: ChatroomKey,
+        pinned: Boolean,
+    ): Boolean {
+        if ((room in syncedSettings.chats.pinnedChatrooms.value) == pinned) return false
+        toggleChatroomPin(room)
+        return true
+    }
+
     // ---
     // muted public chats
     // ---

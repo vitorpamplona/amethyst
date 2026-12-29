@@ -103,7 +103,8 @@ class FileUploaderTest {
     private fun tempFiles() =
         AmethystTempDir
             .rootDir()
-            .listFiles()
+            // A test of the cropper may run in another process, over the same folder.
+            .listFiles { file -> !file.name.startsWith("amethyst_crop_") }
             .orEmpty()
             .toSet()
 
@@ -121,7 +122,7 @@ class FileUploaderTest {
             assertEquals(sha256(sent).toHexKey(), result.metadata.sha256)
             assertEquals(BlossomServerUrl.blob(server.base, result.metadata.sha256), result.blossom.url)
             assertEquals(server.base, result.server)
-            assertEquals(before, tempFiles(), "the re-encoded temp is deleted afterwards")
+            assertEquals(emptySet(), tempFiles() - before, "the re-encoded temp is deleted afterwards")
         }
 
     @Test
@@ -155,7 +156,7 @@ class FileUploaderTest {
             assertTrue(result.blossom.url!!.startsWith("https://up.test/"), "landed on the fallback: ${result.blossom.url}")
             assertEquals(up.base, result.server)
             assertEquals("up.test", assertIs<UploadNotice.UploadedToAnotherServer>(result.notices.single()).usedServer)
-            assertEquals(before, tempFiles(), "the re-encoded temp is deleted after a fallback too")
+            assertEquals(emptySet(), tempFiles() - before, "the re-encoded temp is deleted after a fallback too")
         }
 
     @Test
@@ -182,7 +183,7 @@ class FileUploaderTest {
             assertTrue(error.params.single().contains("refused by a"), error.params.toString())
             val before = tempFiles()
             assertFailsWith<UploadFailedException> { uploader(a).upload(makeJpeg(800, 600), null, a.base, signer, quality = CompressionQuality.MEDIUM) }
-            assertEquals(before, tempFiles(), "the re-encoded temp is deleted when the upload fails")
+            assertEquals(emptySet(), tempFiles() - before, "the re-encoded temp is deleted when the upload fails")
         }
 
     @Test

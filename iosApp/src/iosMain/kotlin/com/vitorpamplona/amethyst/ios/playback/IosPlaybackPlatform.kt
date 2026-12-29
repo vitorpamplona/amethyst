@@ -61,6 +61,7 @@ import com.vitorpamplona.amethyst.commons.resources.play_on_another_device_descr
 import com.vitorpamplona.amethyst.commons.richtext.BaseMediaContent
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.ui.playback.composable.MediaControllerState
+import com.vitorpamplona.amethyst.commons.ui.playback.controls.HoldControls
 import com.vitorpamplona.amethyst.commons.ui.playback.mediaitem.MediaItemData
 import com.vitorpamplona.amethyst.commons.ui.playback.pip.BackgroundMedia
 import com.vitorpamplona.amethyst.commons.ui.playback.player.AmethystPlayer
@@ -359,6 +360,7 @@ internal class IosPlaybackPlatform(
         @Composable
         override fun Content() {
             if (!pickerOpen) return
+            HoldControls()
             AlertDialog(
                 onDismissRequest = { pickerOpen = false },
                 title = { Text(contentDescription) },

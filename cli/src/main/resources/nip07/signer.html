@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>amy signer</title>
+<style>
+:root { color-scheme: light dark; }
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; }
+li { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<h1>amy signer</h1>
+<p id="status" role="status">Looking for a NIP-07 extension…</p>
+<ul id="log"></ul>
+<script>
+const statusLine = document.getElementById("status");
+const list = document.getElementById("log");
+
+function log(text) {
+  const item = document.createElement("li");
+  item.textContent = new Date().toLocaleTimeString() + " " + text;
+  list.prepend(item);
+}
+
+function describe(request) {
+  if (request.method !== "signEvent") return request.method;
+  const event = request.params[0];
+  return "signEvent kind " + event.kind + ": " + event.content.slice(0, 80);
+}
+
+// Extensions add window.nostr after the page has loaded.
+async function extension() {
+  for (let i = 0; i < 50 && !window.nostr; i++) await new Promise((done) => setTimeout(done, 100));
+  return window.nostr;
+}
+
+async function ask(request) {
+  const names = request.method.split(".");
+  const name = names.pop();
+  const target = names.length ? window.nostr[names[0]] : window.nostr;
+  if (!target || typeof target[name] !== "function") throw new Error("the extension does not support " + request.method);
+  return await target[name](...request.params);
+}
+
+// amy takes its answers from one page only. The tab keeps that page's session, so it can be reloaded.
+async function claimSession() {
+  const kept = sessionStorage.getItem(location.pathname);
+  if (kept) return kept;
+  const response = await fetch("claim", { method: "POST" });
+  if (!response.ok) return null;
+  const session = await response.text();
+  sessionStorage.setItem(location.pathname, session);
+  return session;
+}
+
+async function run() {
+  if (!(await extension())) {
+    statusLine.textContent = "No NIP-07 extension found. Install one and reload this page, or open its address in a browser that has one.";
+    return;
+  }
+  let session;
+  try {
+    session = await claimSession();
+  } catch (error) {
+    statusLine.textContent = "amy is done. You can close this page.";
+    return;
+  }
+  if (!session) {
+    statusLine.textContent = "Another window already signs for this command, so amy stopped it. Close both and run the command again.";
+    return;
+  }
+  statusLine.textContent = "Connected. Keep this page open while amy runs.";
+  try {
+    while (true) {
+      const response = await fetch("next", { headers: { "X-Amy-Session": session } });
+      if (response.status === 204) continue;
+      if (!response.ok) throw new Error("not served any more");
+      const request = await response.json();
+      const answer = { id: request.id };
+      try {
+        answer.result = await ask(request);
+        log(describe(request));
+      } catch (error) {
+        answer.error = String((error && error.message) || error) || "refused";
+        log(describe(request) + " failed: " + answer.error);
+      }
+      await fetch("result", { method: "POST", headers: { "Content-Type": "application/json", "X-Amy-Session": session }, body: JSON.stringify(answer) });
+    }
+  } catch (error) {
+    statusLine.textContent = "amy is done. You can close this page.";
+  }
+}
+
+run();
+</script>
+</body>
+</html>

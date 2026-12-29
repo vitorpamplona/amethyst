@@ -28,7 +28,7 @@ import com.vitorpamplona.quartz.nip43RelayMembers.joinRequest.RelayJoinRequestEv
 import com.vitorpamplona.quartz.nip43RelayMembers.leaveRequest.RelayLeaveRequestEvent
 
 /**
- * NIP-43 membership requests, as the app's relay members screen and `amy relay join|leave` send
+ * NIP-43 membership requests, as the app's relay members screen and `amy relay-member join|leave` send
  * them: signed by the user and sent to that one relay only (a join carries the invite claim the
  * relay gave out; a relay that knows the user decides).
  */

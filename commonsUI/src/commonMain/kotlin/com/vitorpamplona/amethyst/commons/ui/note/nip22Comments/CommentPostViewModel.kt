@@ -30,6 +30,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.amethyst.commons.actions.notes.ExternalCommentTemplates
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePostBuilder
+import com.vitorpamplona.amethyst.commons.actions.notes.PostExtras
+import com.vitorpamplona.amethyst.commons.communities.actions.CommunityTemplates
+import com.vitorpamplona.amethyst.commons.drafts.actions.DraftTemplates
 import com.vitorpamplona.amethyst.commons.drawing.RenderedDrawing
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
@@ -70,6 +75,7 @@ import com.vitorpamplona.amethyst.commons.ui.text.appendSignature
 import com.vitorpamplona.amethyst.commons.ui.text.currentWord
 import com.vitorpamplona.amethyst.commons.ui.text.insertUrlAtCursor
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
+import com.vitorpamplona.amethyst.commons.ui.text.removeSignature
 import com.vitorpamplona.amethyst.commons.ui.text.replaceCurrentWord
 import com.vitorpamplona.amethyst.commons.ui.text.setTextAndPlaceCursorAtBeginning
 import com.vitorpamplona.amethyst.commons.ui.uploads.uploadDrawingIntoText
@@ -93,6 +99,7 @@ import com.vitorpamplona.quartz.nip10Notes.content.findNostrUris
 import com.vitorpamplona.quartz.nip10Notes.content.findURLs
 import com.vitorpamplona.quartz.nip13Pow.miner.PoWMiner
 import com.vitorpamplona.quartz.nip18Reposts.quotes.QAddressableTag
+import com.vitorpamplona.quartz.nip18Reposts.quotes.QTag
 import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip22Comments.notify
@@ -190,6 +197,9 @@ open class CommentPostViewModel :
     // message is treated as blank instead of auto-saved as a junk draft.
     private var appliedSignature: String? = null
 
+    /** The signature was taken out of an anonymous comment; it comes back with the account's name. */
+    private var signatureWithdrawn = false
+
     val iMetaAttachments = IMetaAttachments()
 
     var notifying by mutableStateOf<List<User>?>(null)
@@ -272,7 +282,7 @@ open class CommentPostViewModel :
 
     // NSFW, Sensitive
     override var wantsToMarkAsSensitive by mutableStateOf(false)
-    var contentWarningDescription by mutableStateOf("")
+    override var contentWarningDescription by mutableStateOf("")
 
     // Expiration Date (NIP-40)
     override var wantsExpirationDate by mutableStateOf(false)
@@ -289,6 +299,23 @@ open class CommentPostViewModel :
     override val zapRaiserAmount = mutableStateOf<Long?>(null)
 
     var wantsAnonymousPost by mutableStateOf(false)
+        private set
+
+    fun turnOnAnonymous() {
+        wantsAnonymousPost = true
+        // A comment that quotes opens with a share of its zaps for us, which would name who posts it.
+        forwardZapTo.value.withdrawOwnDefault()
+        signatureWithdrawn = appliedSignature?.let(message::removeSignature) == true
+        draftTag.newVersion()
+    }
+
+    fun turnOffAnonymous() {
+        wantsAnonymousPost = false
+        forwardZapTo.value.restoreOwnDefault()
+        if (signatureWithdrawn) appliedSignature?.let(message::appendSignature)
+        signatureWithdrawn = false
+        draftTag.newVersion()
+    }
 
     // NIP-13 per-post override from the composer chip: null = follow the
     // appropriate default (account settings when identified, off when anonymous),
@@ -315,7 +342,7 @@ open class CommentPostViewModel :
 
     fun anonymousSigner(): NostrSigner = anonymousSignerCache ?: NostrSignerInternal(KeyPair()).also { anonymousSignerCache = it }
 
-    fun lnAddress(): String? = account.userProfile().lnAddress()
+    override fun lnAddress(): String? = account.userProfile().lnAddress()
 
     override fun hasLnAddress(): Boolean = account.userProfile().lnAddress() != null
 
@@ -421,8 +448,7 @@ open class CommentPostViewModel :
     /**
      * Runs the NIP-9B validator against the current draft and updates
      * [validationResult]. Web-of-trust gates and per-day quota checks are deferred
-     * to a follow-up (see NIP-9B track), so [postsTodayByKind] and `wot` are null
-     * here; the validator skips those checks cleanly.
+     * to a follow-up (see NIP-9B track); the validator skips those checks cleanly.
      */
     private fun revalidateDraft() {
         val rules = communityRules
@@ -434,34 +460,10 @@ open class CommentPostViewModel :
         if (!::account.isInitialized) return
 
         validationResult =
-            validateDraft(
+            CommunityTemplates.postViolation(
                 rules = rules,
                 author = account.signer.pubKey,
-                draftContent = AttachedMediaState.stripMarkers(message.text.toString()),
-            )
-    }
-
-    companion object {
-        /**
-         * Pure helper that runs the NIP-9B validator for a `kind:1111` reply with
-         * [draftContent]. Sizes are estimated from the content bytes; tags add bytes,
-         * so this can under-count on the boundary, but relays still enforce the real
-         * cap. Good enough for a pre-send preview.
-         *
-         * Web-of-trust gates and per-day quota lookups are deferred to a follow-up;
-         * see the NIP-9B track in the issue tracker.
-         */
-        internal fun validateDraft(
-            rules: CommunityRulesEvent,
-            author: String,
-            draftContent: String,
-        ): CommunityRulesValidator.Violation? =
-            CommunityRulesValidator(rules).validate(
-                author = author,
-                kind = CommentEvent.KIND,
-                sizeBytes = draftContent.encodeToByteArray().size,
-                postsTodayByKind = null,
-                wot = null,
+                content = AttachedMediaState.stripMarkers(message.text.toString()),
             )
     }
 
@@ -470,15 +472,7 @@ open class CommentPostViewModel :
 
         quote.author?.let { quotedUser ->
             if (quotedUser.pubkeyHex != accountViewModel.userProfile().pubkeyHex) {
-                if (forwardZapTo.value.items.none { it.key.pubkeyHex == quotedUser.pubkeyHex }) {
-                    forwardZapTo.value.addItem(quotedUser)
-                }
-                if (forwardZapTo.value.items.none { it.key.pubkeyHex == accountViewModel.userProfile().pubkeyHex }) {
-                    forwardZapTo.value.addItem(accountViewModel.userProfile())
-                }
-
-                val pos = forwardZapTo.value.items.indexOfFirst { it.key.pubkeyHex == quotedUser.pubkeyHex }
-                forwardZapTo.value.updatePercentage(pos, 0.9f)
+                forwardZapTo.value.addDefaults(quotedUser, NotePostBuilder.QUOTED_AUTHOR_SHARE.toFloat(), accountViewModel.userProfile())
             }
         }
 
@@ -512,6 +506,7 @@ open class CommentPostViewModel :
 
     private fun loadFromDraft(draftEvent: CommentEvent) {
         this.externalIdentity = draftEvent.scope()
+        wantsAnonymousPost = DraftTemplates.isAnonymousPost(draftEvent)
         // An inline review comment's draft keeps its place in the diff.
         reviewLocation = draftEvent.gitCodeLocation()
 
@@ -526,6 +521,7 @@ open class CommentPostViewModel :
             val value = it.last().toFloatOrNull() ?: 0f
             forwardZapTo.value.addItem(user, value)
         }
+        if (!wantsAnonymousPost && draftEvent.tags.any { it.size > 1 && it[0] == QTag.TAG_NAME }) forwardZapTo.value.assumeDefault(accountViewModel.userProfile())
         forwardZapToEditting.clearText()
         wantsForwardZapTo = localForwardZapTo.isNotEmpty()
 
@@ -667,7 +663,7 @@ open class CommentPostViewModel :
                         // the clock keeps created_at current for the whole run
                         // (NIP-13 recommendation), starting from the moment a worker
                         // picks the job up rather than when it was queued.
-                        val mined = PoWMiner.mine(template, anonSigner.pubKey, powDifficulty, accountViewModel.account.powMinerWorkers(), isActive, TimeUtils::now)
+                        val mined = PoWMiner.mine(accountViewModel.account.anonymousTemplate(template), anonSigner.pubKey, powDifficulty, accountViewModel.account.powMinerWorkers(), isActive, TimeUtils::now)
                         accountViewModel.account.signAnonymouslyAndBroadcast(mined, anonymousSigner = anonSigner)
                         accountViewModel.account.deleteDraftInBackground(draftToDelete)
                     }
@@ -698,7 +694,8 @@ open class CommentPostViewModel :
             accountViewModel.account.deleteDraftIgnoreErrors(draftNote)
         } else if (accountViewModel.settings.automaticallyCreateDrafts()) {
             val template = createTemplate() ?: return
-            accountViewModel.account.createAndSendDraftIgnoreErrors(draftTag.current, template)
+            val draft = if (wantsAnonymousPost) DraftTemplates.marked(template, DraftTemplates.ANONYMOUS_POST_TAG) else template
+            accountViewModel.account.createAndSendDraftIgnoreErrors(draftTag.current, draft)
         }
     }
 
@@ -710,7 +707,12 @@ open class CommentPostViewModel :
             )
         tagger.run()
 
-        val geoHash = (if (wantsToAddGeoHash) pickedGeoHash else null) ?: (location?.value as? LocationResult.Success)?.geoHash?.toString()
+        val geoHash =
+            if (wantsToAddGeoHash) {
+                pickedGeoHash ?: (location?.value as? LocationResult.Success)?.geoHash?.toString()
+            } else {
+                null
+            }
 
         val emojis = account.emoji.findEmojiTags(tagger.message)
         val urls = findURLs(tagger.message)
@@ -804,25 +806,12 @@ open class CommentPostViewModel :
                 }
             } else {
                 val externalIdentity = externalIdentity ?: return null
-                CommentEvent.replyExternalIdentity(
-                    msg = tagger.message,
-                    extId = externalIdentity,
-                ) {
-                    tagger.pTags?.let { pTagList -> notify(pTagList.map { it.toPTag() }) }
-
-                    hashtags(findHashtags(tagger.message))
-                    references(findURLs(tagger.message))
-                    quotes(findNostrUris(tagger.message))
-
-                    localZapRaiserAmount?.let { zapraiser(it) }
-                    zapReceiver?.let { zapSplits(it) }
-                    contentWarningReason?.let { contentWarning(it) }
-                    localExpirationDate?.let { expiration(it) }
-
-                    emojis(emojis)
-                    imetas(usedAttachments)
-                    geoHash?.let { geohash(it) }
-                }
+                ExternalCommentTemplates.comment(
+                    subject = externalIdentity,
+                    message = tagger.message,
+                    mentions = tagger.pTags?.map { it.toPTag() },
+                    extras = PostExtras(geoHash, localZapRaiserAmount, zapReceiver, contentWarningReason, localExpirationDate, emojis, usedAttachments),
+                )
             }
 
         return template
@@ -972,7 +961,7 @@ open class CommentPostViewModel :
             multiOrchestrator == null &&
             validationResult == null
 
-    fun insertAtCursor(newElement: String) {
+    override fun insertAtCursor(newElement: String) {
         message.insertUrlAtCursor(newElement)
     }
 

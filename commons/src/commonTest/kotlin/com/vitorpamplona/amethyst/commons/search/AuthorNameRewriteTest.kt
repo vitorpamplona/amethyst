@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.search
 
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -160,4 +161,12 @@ class AuthorNameRewriteTest {
         assertEquals(listOf(VITOR_HEX), query.authors.toList())
         assertEquals(listOf(MSTROFNONE_HEX), query.mentions.toList())
     }
+
+    @Test
+    fun everyKnownNameIsRewrittenAndTheOthersAreReported() =
+        runTest {
+            val result = AuthorNameRewrite.resolveAll("from:bob hello to:nobody from:alice@example.com") { if (it == "nobody") null else VITOR_HEX }
+            assertEquals("from:$NPUB hello to:nobody from:$NPUB", result.text)
+            assertEquals(listOf("nobody"), result.unresolved.map { it.name })
+        }
 }

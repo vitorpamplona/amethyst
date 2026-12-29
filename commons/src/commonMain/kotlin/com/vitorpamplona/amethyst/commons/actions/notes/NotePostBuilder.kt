@@ -50,19 +50,24 @@ import com.vitorpamplona.quartz.nip10Notes.tags.MarkedETag
 import com.vitorpamplona.quartz.nip10Notes.tags.markedETags
 import com.vitorpamplona.quartz.nip10Notes.tags.notify
 import com.vitorpamplona.quartz.nip10Notes.tags.prepareETagsAsReplyTo
+import com.vitorpamplona.quartz.nip14Subject.SubjectTag
 import com.vitorpamplona.quartz.nip14Subject.subject
 import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip22Comments.notify
 import com.vitorpamplona.quartz.nip29RelayGroups.groupId
 import com.vitorpamplona.quartz.nip29RelayGroups.hTag
+import com.vitorpamplona.quartz.nip29RelayGroups.moderation.previous
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.emojis
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
+import com.vitorpamplona.quartz.nip36SensitiveContent.isSensitiveOrNSFW
 import com.vitorpamplona.quartz.nip40Expiration.expiration
 import com.vitorpamplona.quartz.nip57Zaps.splits.ZapSplitSetup
+import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplits
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiser
+import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiserAmount
 import com.vitorpamplona.quartz.nip7DThreads.ThreadEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.tags.OptionTag
@@ -72,6 +77,18 @@ import com.vitorpamplona.quartz.nip92IMeta.imetas
 
 /** Signs a template of any kind ([NotePostBuilder.build] returns one whose kind depends on the options). */
 suspend fun NostrSigner.signTemplate(template: EventTemplate<out Event>): Event = sign(template.createdAt, template.kind, template.tags, template.content)
+
+/** Which kind a reply is written as. */
+enum class ReplyForm {
+    /** What the app picks: [ReplyActions.repliesAsComment], or a comment when [NotePostOptions.asComment] says so. */
+    AUTO,
+
+    /** A NIP-22 comment (kind 1111), whatever the parent is. */
+    COMMENT,
+
+    /** A NIP-10 kind 1, which only answers another kind 1. */
+    REPLY,
+}
 
 /** One poll option as written: its NIP-88 id and its text (before tagging). */
 class NotePollOption(
@@ -126,6 +143,8 @@ data class NotePostOptions(
     val zapSplits: List<ZapSplitSetup>? = null,
     val contentWarning: String? = null,
     val expiration: Long? = null,
+    /** The event's time, for a post dated by hand; now without it. */
+    val createdAt: Long? = null,
     /** Uploaded files' `imeta`; those whose URL the text carries go on the event. */
     val attachments: List<IMetaTag> = emptyList(),
     val poll: NotePoll? = null,
@@ -137,6 +156,14 @@ data class NotePostOptions(
      * every parent that is not a kind 1.
      */
     val asComment: Boolean = false,
+    /** A choice made by hand, over [asComment] and the app's own rule. */
+    val replyForm: ReplyForm = ReplyForm.AUTO,
+    /** People to notify besides those the text cites and the thread's: a `p` tag each, in every kind. */
+    val mentions: List<User> = emptyList(),
+    /** Tags to add as they are, except one whose name and value the event already has. */
+    val extraTags: List<Array<String>> = emptyList(),
+    /** For a [groupThreadId] post, the group's recent events it names (`previous`: RelayGroupChannel.previousEventRefs). */
+    val groupPrevious: List<String> = emptyList(),
 )
 
 /**
@@ -161,8 +188,13 @@ class NotePostBuilder(
     private val dao: Dao = cache,
     private val emojiTags: (String) -> List<EmojiUrlTag> = { emptyList() },
 ) {
-    /** The template for [options], or null when it can't be built (a poll without options, a reply to a note not loaded). */
-    suspend fun build(options: NotePostOptions): EventTemplate<out Event>? {
+    /**
+     * The template for [options], or null when it can't be built (a poll without options, a reply to a
+     * note not loaded). A private key typed into any of its fields stays, for the signer to refuse ([com.vitorpamplona.amethyst.commons.model.SecretKeyGuardSigner]).
+     */
+    suspend fun build(options: NotePostOptions): EventTemplate<out Event>? = buildNow(options)?.let { finish(it, options) }
+
+    private suspend fun buildNow(options: NotePostOptions): EventTemplate<out Event>? {
         val tagger = NewMessageTagger(options.message, options.audience, options.threadNotes, dao)
         tagger.run()
 
@@ -178,6 +210,7 @@ class NotePostBuilder(
             // authorizes the write.
             ThreadEvent.build(tagger.message, options.subject.orEmpty()) {
                 hTag(groupThread)
+                previous(options.groupPrevious)
                 // `p` mentions for everyone cited in the body, so a named member is notified and the
                 // `nostr:` reference resolves — matching the poll branches below.
                 pTags(tagger.directMentionsUsers.map { it.toPTag() })
@@ -199,6 +232,9 @@ class NotePostBuilder(
                 pTags(pollMentions(tagger, tagged).map { it.toPTag() })
                 quotes(pollQuotes(tagger, tagged))
                 hashtags(findHashtags(tagger.message))
+
+                // Quartz's subject() builder takes only text notes; the tag itself fits any kind.
+                options.subject?.takeIf { it.isNotBlank() }?.let { addUnique(SubjectTag.assemble(it)) }
 
                 options.geohash?.let { geohash(it) }
                 options.zapRaiser?.let { zapraiser(it) }
@@ -222,6 +258,9 @@ class NotePostBuilder(
                 pTags(pollMentions(tagger, tagged).map { it.toPTag() })
                 quotes(pollQuotes(tagger, tagged))
                 hashtags(findHashtags(tagger.message))
+
+                // Quartz's subject() builder takes only text notes; the tag itself fits any kind.
+                options.subject?.takeIf { it.isNotBlank() }?.let { addUnique(SubjectTag.assemble(it)) }
 
                 options.geohash?.let { geohash(it) }
                 options.zapRaiser?.let { zapraiser(it) }
@@ -308,7 +347,20 @@ class NotePostBuilder(
     private fun repliesAsComment(options: NotePostOptions): Boolean {
         if (options.privateNote || options.forkedFrom != null) return false
         val parent = options.replyingTo?.event ?: return false
-        return options.asComment || ReplyActions.repliesAsComment(parent)
+        return when (options.replyForm) {
+            ReplyForm.AUTO -> {
+                options.asComment || ReplyActions.repliesAsComment(parent)
+            }
+
+            ReplyForm.COMMENT -> {
+                true
+            }
+
+            ReplyForm.REPLY -> {
+                require(parent is TextNoteEvent) { "a kind ${parent.kind} is answered with a comment: only a kind 1 takes a kind-1 reply" }
+                false
+            }
+        }
     }
 
     private class TaggedOption(
@@ -338,6 +390,18 @@ class NotePostBuilder(
     ): List<EmojiUrlTag> = (messageEmojis + options.flatMap { emojiTags(it.tagger.message) }).distinctBy { it.code }
 
     companion object {
+        /** A finished [template] of any kind, with what [options] adds to it: the people to notify, then the extra tags, and its time. */
+        fun <T : Event> finish(
+            template: EventTemplate<T>,
+            options: NotePostOptions,
+        ): EventTemplate<T> {
+            val present = template.tags.mapTo(HashSet()) { it.take(2) }
+            val people = options.mentions.map { it.toPTag().toTagArray() }
+            val added = (people + options.extraTags).filter { it.isNotEmpty() && present.add(it.take(2)) }
+            if (added.isEmpty() && options.createdAt == null) return template
+            return EventTemplate(options.createdAt ?: template.createdAt, template.kind, template.tags + added, template.content)
+        }
+
         /**
          * Who a reply to [replyNote] notifies: whoever the parent already p-tags, plus the author
          * of every note in the reply chain ([threadNotes]) and of the parent. The composer shows
@@ -361,18 +425,62 @@ class NotePostBuilder(
          * The zap splits a quote of a note by [quotedAuthor] starts with: 90% to the quoted
          * author, 10% to [me], each with their best relay hint. Null when quoting yourself or a
          * note whose author is unknown. The composer pre-fills its split editor with these; amy
-         * uses them unless `--zap-split` says otherwise.
+         * uses them unless `--zap-split` says otherwise. Without [me] (an anonymous post, which these
+         * shares would sign) all of it goes to the quoted author.
          */
         fun quoteZapSplits(
             quotedAuthor: User?,
-            me: User,
+            me: User?,
         ): List<ZapSplitSetup>? {
-            if (quotedAuthor == null || quotedAuthor.pubkeyHex == me.pubkeyHex) return null
+            if (quotedAuthor == null || quotedAuthor.pubkeyHex == me?.pubkeyHex) return null
+            if (me == null) return listOf(ZapSplitSetup(quotedAuthor.pubkeyHex, quotedAuthor.bestRelayHint(), 1.0))
             return listOf(
                 ZapSplitSetup(quotedAuthor.pubkeyHex, quotedAuthor.bestRelayHint(), QUOTED_AUTHOR_SHARE),
                 ZapSplitSetup(me.pubkeyHex, me.bestRelayHint(), QUOTER_SHARE),
             )
         }
+
+        /**
+         * What the composer starts from when it opens as a fork of [forked] with [message] typed:
+         * the original's author notified, its sensitive-content mark and zapraiser kept, and its
+         * zap splits, or without any 80% to its author and 20% to [me], all of it to its author
+         * without [me] (an anonymous fork).
+         */
+        fun forkOptions(
+            forked: Note,
+            message: String,
+            me: User?,
+        ): NotePostOptions {
+            val event = forked.event
+            val author = forked.author
+            val shares = event?.zapSplitSetup()?.filterIsInstance<ZapSplitSetup>().orEmpty()
+            val total = shares.sumOf { it.weight }
+            val splits =
+                if (shares.isNotEmpty() && total > 0) {
+                    shares.map { ZapSplitSetup(it.pubKeyHex, it.relay, it.weight / total) }
+                } else if (author != null && me == null) {
+                    listOf(ZapSplitSetup(author.pubkeyHex, author.bestRelayHint(), 1.0))
+                } else if (author != null && me != null && author.pubkeyHex != me.pubkeyHex) {
+                    listOf(
+                        ZapSplitSetup(author.pubkeyHex, author.bestRelayHint(), FORKED_AUTHOR_SHARE),
+                        ZapSplitSetup(me.pubkeyHex, me.bestRelayHint(), FORKER_SHARE),
+                    )
+                } else {
+                    null
+                }
+            return NotePostOptions(
+                message = message,
+                audience = listOfNotNull(author),
+                forkedFrom = forked,
+                contentWarning = if (event?.isSensitiveOrNSFW() == true) "" else null,
+                zapRaiser = event?.zapraiserAmount(),
+                zapSplits = splits,
+            )
+        }
+
+        /** The original author's share of a fork's zaps ([forkOptions]). */
+        const val FORKED_AUTHOR_SHARE = 0.8
+        private const val FORKER_SHARE = 0.2
 
         /** The quoted author's share of a quote's zaps ([quoteZapSplits]). */
         const val QUOTED_AUTHOR_SHARE = 0.9

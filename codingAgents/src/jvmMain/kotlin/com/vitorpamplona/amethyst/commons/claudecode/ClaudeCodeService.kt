@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentReviews
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentRole
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitWorkItem
 import com.vitorpamplona.amethyst.commons.util.appDataDir
+import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
 import com.vitorpamplona.claudecode.ClaudeBackend
 import com.vitorpamplona.codex.CodexBackend
 import com.vitorpamplona.quartz.utils.Log
@@ -74,6 +75,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
+import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.io.IOException
@@ -1165,7 +1167,7 @@ class ClaudeCodeService(
                             agentContainers.create(dir.name, dir, environmentId) { line -> chat.preparing(PrepareStep.IMAGE, line) }.also { chat.preparing(null) }
                         } catch (e: Throwable) {
                             // Nothing was cloned yet: the folder goes, as a failed clone's does.
-                            if (!dir.deleteRecursively()) Log.w(TAG) { "Could not remove $dir" }
+                            if (!FileSystem.SYSTEM.deleteRecursivelyQuietly(dir.toOkioPath())) Log.w(TAG) { "Could not remove $dir" }
                             throw e
                         }
                     } else {

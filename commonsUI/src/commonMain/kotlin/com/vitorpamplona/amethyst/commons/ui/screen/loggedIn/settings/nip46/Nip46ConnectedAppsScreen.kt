@@ -61,8 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46ClientInfo
-import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46PermissionAuthorizer
+import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46ConnectedApp
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.AppSignerPolicy
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -81,7 +80,6 @@ import com.vitorpamplona.amethyst.commons.resources.nip46_signer_apps_empty
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_manage_apps
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_reconnecting
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_remote_app
-import com.vitorpamplona.amethyst.commons.service.AppServices
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -97,15 +95,6 @@ import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
-
-/** One connected NIP-46 remote-signer client, with everything the row needs to render. */
-private data class Nip46AppEntry(
-    val coordinate: String,
-    val clientPubKey: HexKey,
-    val policy: AppSignerPolicy?,
-    val info: Nip46ClientInfo?,
-    val lastUsedSeconds: Long?,
-)
 
 /**
  * The remote-signer clients connected to this account. Kept separate from the shared Connected Apps
@@ -134,12 +123,12 @@ fun Nip46ConnectedAppsScreen(
     val connectedRelays by account.client.connectedRelaysFlow().collectAsStateWithLifecycle()
     val inboxRelays by account.nip46Signer.inboxRelays.collectAsStateWithLifecycle()
 
-    var items by remember { mutableStateOf<List<Nip46AppEntry>?>(null) }
+    var items by remember { mutableStateOf<List<Nip46ConnectedApp>?>(null) }
     // Bumped on resume so a Forget performed on the detail screen is reflected when we return.
     var refreshKey by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(refreshKey) {
-        items = withContext(Dispatchers.IO) { loadNip46Apps(services, signerPubKey) }
+        items = withContext(Dispatchers.IO) { Nip46ConnectedApp.allOf(signerPubKey, services.signerPermissionStore, services.nip46ClientStore) }
     }
 
     Scaffold(
@@ -204,7 +193,7 @@ fun Nip46ConnectedAppsScreen(
 
 @Composable
 private fun Nip46AppCard(
-    entry: Nip46AppEntry,
+    entry: Nip46ConnectedApp,
     online: Boolean?,
     onReconnect: () -> Unit,
     onClick: () -> Unit,
@@ -263,14 +252,12 @@ private fun Nip46AppCard(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                entry.policy?.let { policy ->
-                    // The trust level is changed on the detail screen, so the chip opens it too
-                    // (it would otherwise swallow the tap that the card underneath should get).
-                    SuggestionChip(
-                        onClick = onClick,
-                        label = { Text(policy.shortLabel(), style = MaterialTheme.typography.labelSmall) },
-                    )
-                }
+                // The trust level is changed on the detail screen, so the chip opens it too
+                // (it would otherwise swallow the tap that the card underneath should get).
+                SuggestionChip(
+                    onClick = onClick,
+                    label = { Text(entry.policy.shortLabel(), style = MaterialTheme.typography.labelSmall) },
+                )
                 if (online == false) {
                     Nip46ReconnectPill(onReconnect)
                 } else {
@@ -407,27 +394,4 @@ fun nip46ClientSubtitle(
             ?.substringBefore('/')
             ?.ifBlank { null }
     return host ?: runCatching { NPub.create(clientPubKey) }.getOrDefault(clientPubKey.take(12) + "…")
-}
-
-private suspend fun loadNip46Apps(
-    services: AppServices,
-    signerPubKey: HexKey,
-): List<Nip46AppEntry> {
-    val store = services.signerPermissionStore
-    val clientStore = services.nip46ClientStore
-    // allPolicies() already carries each app's policy — read it from the map instead of a second
-    // loadPolicy() call per app.
-    return store
-        .allPolicies()
-        .filterKeys { Nip46PermissionAuthorizer.belongsTo(it, signerPubKey) }
-        .mapNotNull { (coordinate, policy) ->
-            val clientPubKey = Nip46PermissionAuthorizer.clientPubKeyOf(coordinate) ?: return@mapNotNull null
-            Nip46AppEntry(
-                coordinate = coordinate,
-                clientPubKey = clientPubKey,
-                policy = policy,
-                info = clientStore.load(coordinate),
-                lastUsedSeconds = store.loadLastUsed(coordinate),
-            )
-        }.sortedByDescending { it.lastUsedSeconds ?: 0L }
 }

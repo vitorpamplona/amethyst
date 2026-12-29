@@ -27,7 +27,6 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.EmojiPackActions
 import com.vitorpamplona.amethyst.commons.actions.EmojiPackActions.OnConflict
 import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -182,7 +181,7 @@ object EmojiCommands {
             ctx.prepare()
             val outbox = RawEventSupport.requireOutbox(ctx) ?: return RawEventSupport.noRelays()
             if (dTag != null) {
-                val existing = fetchPack(ctx, Address(EmojiPackEvent.KIND, ctx.identity.pubKeyHex, dTag), timeoutMs)
+                val existing = ownPack(ctx, Address(EmojiPackEvent.KIND, ctx.identity.pubKeyHex, dTag), timeoutMs)
                 if (existing != null) return Output.error("exists", "you already have a pack with d tag '$dTag'")
             }
             val event =
@@ -305,7 +304,7 @@ object EmojiCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val self = ctx.identity.pubKeyHex
-            val selection = fetchEmojiList(ctx, self, timeoutMs)
+            val selection = OwnLists.read<EmojiListEvent>(ctx, EmojiListEvent.KIND, timeoutMs).latest
             Output.emit(
                 mapOf(
                     "event_id" to selection?.id,
@@ -332,7 +331,9 @@ object EmojiCommands {
             val outbox = RawEventSupport.requireOutbox(ctx) ?: return RawEventSupport.noRelays()
             val address = resolvePack(ctx, packArg) ?: return badPack(packArg)
             val pack = fetchPack(ctx, address, timeoutMs) ?: return Output.error("not_found", "no emoji pack at ${address.toValue()}")
-            val selection = fetchEmojiList(ctx, ctx.identity.pubKeyHex, timeoutMs)
+            val list = OwnLists.read<EmojiListEvent>(ctx, EmojiListEvent.KIND, timeoutMs)
+            if (list.unsafeToEdit) return list.refuse("emoji list (kind 10030)")
+            val selection = list.latest
             val listed = selection?.hasEmojiPack(pack.addressTag()) == true
             val fields = mapOf("address" to pack.addressTag(), "op" to if (add) "use" else "unuse", "based_on" to selection?.id)
 
@@ -370,7 +371,7 @@ object EmojiCommands {
             val outbox = RawEventSupport.requireOutbox(ctx) ?: return RawEventSupport.noRelays()
             val address = resolvePack(ctx, packArg) ?: return badPack(packArg)
             if (address.pubKeyHex != ctx.identity.pubKeyHex) return Output.error("bad_args", "${address.toValue()} is not your pack")
-            val pack = fetchPack(ctx, address, timeoutMs) ?: return Output.error("not_found", "you have no emoji pack '${address.dTag}'")
+            val pack = ownPack(ctx, address, timeoutMs) ?: return Output.error("not_found", "you have no emoji pack '${address.dTag}'")
             return block(ctx, pack, outbox)
         }
     }
@@ -425,15 +426,12 @@ object EmojiCommands {
         return ctx.store.query<EmojiPackEvent>(filter).maxByOrNull { it.createdAt }
     }
 
-    private suspend fun fetchEmojiList(
+    /** One of the user's own packs, for an edit: fails with `fetch_failed` when no relay could say what its newest version is. */
+    private suspend fun ownPack(
         ctx: Context,
-        self: HexKey,
+        address: Address,
         timeoutMs: Long,
-    ): EmojiListEvent? {
-        val filter = Filter(kinds = listOf(EmojiListEvent.KIND), authors = listOf(self), limit = 1)
-        ctx.drain(ctx.outboxRelays().associateWith { listOf(filter) }, timeoutMs)
-        return ctx.latestReplaceable(self, EmojiListEvent.KIND) as? EmojiListEvent
-    }
+    ): EmojiPackEvent? = ActionSupport.newestOwn(ctx, Filter(kinds = listOf(address.kind), tags = mapOf("d" to listOf(address.dTag)), limit = 1), timeoutMs = timeoutMs) as? EmojiPackEvent
 
     private suspend fun packSummary(
         ctx: Context,

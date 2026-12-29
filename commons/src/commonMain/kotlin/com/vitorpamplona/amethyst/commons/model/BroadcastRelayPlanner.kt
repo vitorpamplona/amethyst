@@ -20,40 +20,63 @@
  */
 package com.vitorpamplona.amethyst.commons.model
 
+import com.vitorpamplona.amethyst.commons.actions.notes.AnonymousPosts
+import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelaySet
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelaySource
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelays
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.GroupHostKinds
+import com.vitorpamplona.amethyst.commons.nip34Git.repository.repositoryRelays
+import com.vitorpamplona.quartz.experimental.trustedLists.users.UserTrustedListEvent
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.fastForEach
+import com.vitorpamplona.quartz.nip01Core.core.isReplaceable
 import com.vitorpamplona.quartz.nip01Core.hints.AddressHintProvider
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintProvider
 import com.vitorpamplona.quartz.nip01Core.hints.PubKeyHintProvider
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip17Dm.base.BaseDMGroupEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.groupId
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
-import com.vitorpamplona.quartz.nip34Git.grasp.GraspServer
+import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupAdminsEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMembersEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupParticipantsEvent
+import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
+import com.vitorpamplona.quartz.nip51Lists.appCurationSet.AppCurationSetEvent
+import com.vitorpamplona.quartz.nip51Lists.articleCurationSet.ArticleCurationSetEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.BookmarkListEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.OldBookmarkListEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkSet.BookmarkSetEvent
+import com.vitorpamplona.quartz.nip51Lists.followSet.FollowSetEvent
+import com.vitorpamplona.quartz.nip51Lists.interestSet.InterestSetEvent
+import com.vitorpamplona.quartz.nip51Lists.kindMuteSet.KindMuteSetEvent
+import com.vitorpamplona.quartz.nip51Lists.mediaStarterPack.MediaStarterPackEvent
+import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
+import com.vitorpamplona.quartz.nip51Lists.pictureCurationSet.PictureCurationSetEvent
+import com.vitorpamplona.quartz.nip51Lists.relaySets.RelaySetEvent
+import com.vitorpamplona.quartz.nip51Lists.releaseArtifactSet.ReleaseArtifactSetEvent
+import com.vitorpamplona.quartz.nip51Lists.starterPack.StarterPackEvent
+import com.vitorpamplona.quartz.nip51Lists.videoCurationSet.VideoCurationSetEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingRoomEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEvent
+import com.vitorpamplona.quartz.nip58Badges.accepted.AcceptedBadgeSetEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.seals.SealEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip64Chess.jester.JesterEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
+import com.vitorpamplona.quartz.nip85TrustedAssertions.users.UserAssertionEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
 import com.vitorpamplona.quartz.nipCDSlashCommands.definition.SlashCommandEvent
 import com.vitorpamplona.quartz.nipCDSlashCommands.definition.tags.ScopeTag
@@ -250,27 +273,17 @@ class BroadcastRelayPlanner(
     private fun privateGitRelays(event: Event): Set<NormalizedRelayUrl>? {
         // Gift wraps, seals, rumors and NIP-29 group content have their own routing rules.
         if (event is GiftWrapEvent || event is SealEvent || event is BaseDMGroupEvent || event.sig.isEmpty()) return null
-        if (event is GitRepositoryEvent) return if (event.isPrivate()) repositoryRelaysOf(event) else null
+        if (event is GitRepositoryEvent) return if (event.isPrivate()) event.repositoryRelays() else null
         if (groupHostsOf(event).isNotEmpty()) return null
         val walk = gitWalk(event)
         if (walk.repositories.isEmpty()) return null
         val announcements = walk.repositories.map { cache.getAddressableNoteIfExists(it)?.event as? GitRepositoryEvent }
         val private = announcements.filterNotNull().filter { it.isPrivate() }
-        if (private.isNotEmpty()) return private.flatMapTo(HashSet()) { repositoryRelaysOf(it) }
+        if (private.isNotEmpty()) return private.flatMapTo(HashSet()) { it.repositoryRelays() }
         if (announcements.all { it != null }) return null
         // Unknown: where its items were seen, rather than a hint someone else wrote; nowhere known,
         // the usual routing is all there is.
         return walk.seenOn.ifEmpty { walk.hints }.ifEmpty { null }
-    }
-
-    /** A private repository's relays: its `relays`, or with none listed, its GRASP servers' (from its clone URLs). */
-    private fun repositoryRelaysOf(announcement: GitRepositoryEvent): Set<NormalizedRelayUrl> {
-        val listed = announcement.relaysNorm().toSet()
-        if (listed.isNotEmpty()) return listed
-        return announcement
-            .clones()
-            .filter { it.contains("/npub1") }
-            .mapNotNullTo(HashSet()) { clone -> GraspServer.relayUrl(clone)?.let { RelayUrlNormalizer.normalizeOrNull(it) } }
     }
 
     /** What [gitWalk] found: the repositories an event belongs to, where its items were seen, and the hints naming them. */
@@ -525,14 +538,18 @@ class BroadcastRelayPlanner(
      */
     fun computeGiftWrapRelays(wrap: GiftWrapEvent): Nip17WrapRelaySet {
         val receiver = wrap.recipientPubKey() ?: return Nip17WrapRelaySet(emptySet(), Nip17WrapRelaySource.NONE)
-        return Nip17WrapRelays.resolve(
+        return computeGiftWrapRelays(receiver)
+    }
+
+    /** Where a gift wrap to [receiver] goes: known before there is a wrap, so a file for them is not uploaded in vain. */
+    fun computeGiftWrapRelays(receiver: HexKey): Nip17WrapRelaySet =
+        Nip17WrapRelays.resolve(
             cache,
             receiver,
             source.userProfile().pubkeyHex,
             myRelays = { source.notificationRelays() + source.outboxRelays() },
             notificationRelays = source::notificationRelays,
         )
-    }
 
     /**
      * Where the user's own lists and settings go (kind:3, kind:0 edits aside): their full outbox,
@@ -684,8 +701,8 @@ class BroadcastRelayPlanner(
      * a deletion it receives (NIP-09: "broadcast deletion request events to other relays which
      * don't have it"), so that is our outbox, every relay a target was seen on, and every relay
      * a target was routed to when it was published: a reply or a reaction also went to the
-     * inboxes of the people it notified. A list that tags a crowd (a kind:3) was not sent to
-     * them ([addressedPeople]).
+     * inboxes of the people it notified. A list of people (a kind:3, a follow set) was not sent
+     * to them ([isListOfPeople]).
      *
      * NIP-29 group content lives only on its group's host relay: its deletion goes there and
      * nowhere else (the kind:5 carries the group's `h`, see `DeletionActions`), even when the
@@ -712,14 +729,72 @@ class BroadcastRelayPlanner(
         return myRelayList
     }
 
+    /**
+     * [template] with nothing in it that points at the account, to be signed by a throwaway key
+     * ([AnonymousPosts]). A poll's answers are read from [pollRelays], where new accounts start.
+     */
+    fun <T : Event> anonymous(
+        template: EventTemplate<T>,
+        pollRelays: Set<NormalizedRelayUrl> = DefaultNIP65RelaySet,
+    ): EventTemplate<T> =
+        AnonymousPosts(
+            cache = cache,
+            me = source.userProfile().pubkeyHex,
+            ourRelays = source.outboxRelays() + source.notificationRelays() + source.broadcastRelays(),
+            pollRelays = pollRelays,
+        ).scrub(template)
+
     companion object {
         /** More tagged people than this and an event is a list (a kind:3 tags every follow), not addressed to them. */
         const val MAX_ADDRESSED_PEOPLE = 50
 
-        /** Whom [event] is addressed to: its author and the people it tags, unless it tags a whole list of them. */
-        fun addressedPeople(event: Event): List<HexKey> {
-            val tagged = event.taggedUserIds()
-            return if (tagged.size <= MAX_ADDRESSED_PEOPLE) listOf(event.pubKey) + tagged else listOf(event.pubKey)
-        }
+        /** Whom [event] is addressed to: its author and the people it tags, unless it is a list of them. */
+        fun addressedPeople(event: Event): List<HexKey> = if (isListOfPeople(event)) listOf(event.pubKey) else listOf(event.pubKey) + event.taggedUserIds()
+
+        /**
+         * Whether the people [event] tags are what it lists, rather than whom it is for. Following,
+         * muting or badging someone is not writing to them, so such an event stays in its author's
+         * outbox, however short the list is: a mute list of one must not land in that one's inbox.
+         */
+        fun isListOfPeople(event: Event): Boolean = isListKind(event.kind) || event.tags.count { it.size > 1 && (it[0] == "p" || it[0] == "P") } > MAX_ADDRESSED_PEOPLE
+
+        /**
+         * - NIP-02's follow list (3), and every other replaceable kind: NIP-51's standard lists (10000 mute,
+         *   10001 pin, 10017 and 10101 authors, 10020 media follows…), NIP-85's providers (10040) and the rest
+         *   of that range are the author's own state; none is a message to someone.
+         * - Of the addressable kinds only the sets. An article, a calendar event or an audio room tags the
+         *   people it mentions or invites, so those are addressed.
+         */
+        private fun isListKind(kind: Int): Boolean = kind.isReplaceable() || kind in SET_KINDS
+
+        private val SET_KINDS =
+            setOf(
+                // NIP-51 sets: 30000 follow, 30001 the old bookmarks, 30002 relay, 30003 bookmark, 30004-30006 curation, 30007 kind mutes, 30015 interest.
+                FollowSetEvent.KIND,
+                OldBookmarkListEvent.KIND,
+                RelaySetEvent.KIND,
+                BookmarkSetEvent.KIND,
+                ArticleCurationSetEvent.KIND,
+                VideoCurationSetEvent.KIND,
+                PictureCurationSetEvent.KIND,
+                KindMuteSetEvent.KIND,
+                InterestSetEvent.KIND,
+                // 30029 mute sets, 30063 releases, 30267 app curation, 39089 and 39092 starter packs.
+                MuteSetEvent.KIND,
+                ReleaseArtifactSetEvent.KIND,
+                AppCurationSetEvent.KIND,
+                StarterPackEvent.KIND,
+                MediaStarterPackEvent.KIND,
+                // NIP-58's accepted badges (30008), NIP-30's emoji packs (30030).
+                AcceptedBadgeSetEvent.KIND,
+                EmojiPackEvent.KIND,
+                // NIP-85: 30382 is a score or a private note about a person, 30392 a computed list of people.
+                UserAssertionEvent.KIND,
+                UserTrustedListEvent.KIND,
+                // NIP-29: 39001, 39002 and 39004 are a group's admins, members and participants, kept by its relay.
+                GroupAdminsEvent.KIND,
+                GroupMembersEvent.KIND,
+                GroupParticipantsEvent.KIND,
+            )
     }
 }

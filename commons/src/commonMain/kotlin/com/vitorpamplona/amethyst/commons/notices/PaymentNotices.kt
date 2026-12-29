@@ -228,6 +228,14 @@ sealed interface CashuMeltNotice : UserNotice {
     ) : CashuMeltNotice
 }
 
+/**
+ * The wallet's key was not changed or deleted: mints may have signed ecash for it that is not saved, up
+ * to [satsByMint], and only that key gets it back, with "Recover from seed".
+ */
+data class CashuUnsavedEcash(
+    val satsByMint: Map<String, Long>,
+) : UserNotice
+
 /** How a melt that pays an invoice ended; the screen words a [CashuMeltNotice] itself. */
 sealed interface CashuMeltOutcome {
     /** The invoice is settled: it took [paidSats] and the mint kept [feeSats] on top. */

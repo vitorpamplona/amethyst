@@ -35,7 +35,7 @@ object WebBookmarkTemplates {
         description: String,
         hashtags: List<String> = emptyList(),
         editing: WebBookmarkEvent? = null,
-        now: Long = TimeUtils.now(),
+        now: Long = TimeUtils.nextCreatedAt(editing?.createdAt),
     ): EventTemplate<WebBookmarkEvent> =
         WebBookmarkEvent.build(
             url.trim(),

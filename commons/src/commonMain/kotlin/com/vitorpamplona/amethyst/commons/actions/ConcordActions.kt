@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.actions
 import androidx.collection.LruCache
 import com.vitorpamplona.amethyst.commons.model.ConcordDirectInviteDraft
 import com.vitorpamplona.amethyst.commons.model.ConcordDirectInviteSendResult
+import com.vitorpamplona.amethyst.commons.model.localPrivKeyOrNull
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.crypto.random.RandomInstance
@@ -56,6 +57,8 @@ import com.vitorpamplona.quartz.concord.cord05Invites.CommunityInvite
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordDirectInvite
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteBundle
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteLink
+import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteListDocument
+import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteListEntry
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteVend
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordStrandedRecovery
 import com.vitorpamplona.quartz.concord.cord05Invites.InviteBundleStatus
@@ -81,12 +84,12 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
-import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
+import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.withoutClientTag
 import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -132,6 +135,9 @@ typealias HistoricalChannelPlane = ChannelPlane
  * persistence of the community's secrets.
  */
 object ConcordActions {
+    /** The site an invite link points at when the caller names none. The apps open its `/invite/…` links. */
+    const val DEFAULT_INVITE_BASE = "https://amethyst.social"
+
     // ---- plane key derivation -------------------------------------------------
 
     /**
@@ -671,7 +677,7 @@ object ConcordActions {
      * The secret that derives this author's wrap owners (CORD-01 "Deletions"): a local key's, or null
      * for a remote or external signer, whose wraps then carry a fresh `p` nobody can re-derive.
      */
-    fun wrapOwnerSecretOf(signer: NostrSigner): ByteArray? = (signer as? NostrSignerInternal)?.keyPair?.privKey
+    fun wrapOwnerSecretOf(signer: NostrSigner): ByteArray? = signer.localPrivKeyOrNull()
 
     /** What [scrubOwnWraps] reached: the owner deletions every CORD-01 relay honors, and the stream key's for the rest. */
     data class WrapScrub(
@@ -1131,7 +1137,7 @@ object ConcordActions {
         recipient: HexKey,
         invite: CommunityInvite,
         createdAt: Long = TimeUtils.now(),
-    ): GiftWrapEvent = ConcordDirectInvite.build(senderSigner, recipient, invite, createdAt)
+    ): GiftWrapEvent = ConcordDirectInvite.build(senderSigner.withoutClientTag(), recipient, invite, createdAt)
 
     /** Opens + validates a Direct Invite wrap addressed to [recipientSigner] (see [ConcordDirectInvite.open]). */
     suspend fun openDirectInvite(
@@ -1155,6 +1161,17 @@ object ConcordActions {
         val inbox = lists?.dmInboxOrFallback().orEmpty()
         if (inbox.isNotEmpty()) return inbox.toSet()
         return fallback ?: InviteRelayDictionary.STOCK.mapNotNullTo(LinkedHashSet()) { RelayUrlNormalizer.normalizeOrNull(it) }
+    }
+
+    /** The links of [communityId] that [list] still holds, newest first: a retired one is gone from its minter's list. */
+    fun liveInviteLinks(
+        list: ConcordInviteListDocument,
+        communityId: HexKey,
+    ): List<ConcordInviteListEntry> {
+        val tombstoned = list.tombstones.mapTo(HashSet()) { it.token }
+        return list.entries
+            .filter { it.communityId == communityId && it.token !in tombstoned }
+            .sortedByDescending { it.createdAt }
     }
 
     /** Mints a shareable public invite link + bundle event (see [ConcordInviteBundle.mintLink]). */

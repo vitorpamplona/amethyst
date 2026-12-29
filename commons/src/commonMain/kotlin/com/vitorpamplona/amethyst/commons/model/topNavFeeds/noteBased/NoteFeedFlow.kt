@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.topNavFeeds.noteBased
 
+import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.FeedDecryptionCaches
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedFlowsType
@@ -56,6 +57,7 @@ class NoteFeedFlow(
     val blockedRelays: StateFlow<Set<NormalizedRelayUrl>>,
     val proxyRelays: StateFlow<Set<NormalizedRelayUrl>>,
     val caches: FeedDecryptionCaches,
+    val fallbackRelays: Set<NormalizedRelayUrl> = Constants.eventFinderRelays,
 ) : IFeedFlowsType {
     fun processByOutbox(
         noteEvent: Event,
@@ -64,22 +66,22 @@ class NoteFeedFlow(
         when (noteEvent) {
             is FollowSetEvent -> {
                 if (noteEvent.dTag() == FollowSetEvent.BLOCK_LIST_D_TAG) {
-                    MutedAuthorsByOutboxTopNavFilter(caches.peopleListCache.cachedUserIdSet(noteEvent), blockedRelays)
+                    MutedAuthorsByOutboxTopNavFilter(caches.peopleListCache.cachedUserIdSet(noteEvent), blockedRelays, fallbackRelays)
                 } else {
-                    AuthorsByOutboxTopNavFilter(caches.peopleListCache.cachedUserIdSet(noteEvent), blockedRelays)
+                    AuthorsByOutboxTopNavFilter(caches.peopleListCache.cachedUserIdSet(noteEvent), blockedRelays, fallbackRelays)
                 }
             }
 
             is MuteListEvent -> {
-                MutedAuthorsByOutboxTopNavFilter(caches.muteListCache.cachedUserIdSet(noteEvent), blockedRelays)
+                MutedAuthorsByOutboxTopNavFilter(caches.muteListCache.cachedUserIdSet(noteEvent), blockedRelays, fallbackRelays)
             }
 
             is StarterPackEvent -> {
-                AuthorsByOutboxTopNavFilter(noteEvent.followIdSet(), blockedRelays)
+                AuthorsByOutboxTopNavFilter(noteEvent.followIdSet(), blockedRelays, fallbackRelays)
             }
 
             is DrssFeedListEvent -> {
-                AuthorsByOutboxTopNavFilter(noteEvent.feedKeys().toSet(), blockedRelays)
+                AuthorsByOutboxTopNavFilter(noteEvent.feedKeys().toSet(), blockedRelays, fallbackRelays)
             }
 
             is CommunityListEvent -> {
@@ -100,11 +102,12 @@ class NoteFeedFlow(
                     authors = noteEvent.moderatorKeys().toSet().ifEmpty { null },
                     relays = noteEvent.relayUrls().toSet(),
                     blockedRelays = blockedRelays,
+                    fallbackRelays = fallbackRelays,
                 )
             }
 
             else -> {
-                AuthorsByOutboxTopNavFilter(emptySet(), blockedRelays)
+                AuthorsByOutboxTopNavFilter(emptySet(), blockedRelays, fallbackRelays)
             }
         }
 
@@ -115,22 +118,22 @@ class NoteFeedFlow(
         when (noteEvent) {
             is FollowSetEvent -> {
                 if (noteEvent.dTag() == FollowSetEvent.BLOCK_LIST_D_TAG) {
-                    emit(MutedAuthorsByOutboxTopNavFilter(caches.peopleListCache.userIdSet(noteEvent), blockedRelays))
+                    emit(MutedAuthorsByOutboxTopNavFilter(caches.peopleListCache.userIdSet(noteEvent), blockedRelays, fallbackRelays))
                 } else {
-                    emit(AuthorsByOutboxTopNavFilter(caches.peopleListCache.userIdSet(noteEvent), blockedRelays))
+                    emit(AuthorsByOutboxTopNavFilter(caches.peopleListCache.userIdSet(noteEvent), blockedRelays, fallbackRelays))
                 }
             }
 
             is MuteListEvent -> {
-                emit(MutedAuthorsByOutboxTopNavFilter(caches.muteListCache.mutedUserIdSet(noteEvent), blockedRelays))
+                emit(MutedAuthorsByOutboxTopNavFilter(caches.muteListCache.mutedUserIdSet(noteEvent), blockedRelays, fallbackRelays))
             }
 
             is StarterPackEvent -> {
-                emit(AuthorsByOutboxTopNavFilter(noteEvent.followIdSet(), blockedRelays))
+                emit(AuthorsByOutboxTopNavFilter(noteEvent.followIdSet(), blockedRelays, fallbackRelays))
             }
 
             is DrssFeedListEvent -> {
-                emit(AuthorsByOutboxTopNavFilter(noteEvent.feedKeys().toSet(), blockedRelays))
+                emit(AuthorsByOutboxTopNavFilter(noteEvent.feedKeys().toSet(), blockedRelays, fallbackRelays))
             }
 
             is CommunityListEvent -> {
@@ -152,13 +155,14 @@ class NoteFeedFlow(
                         authors = noteEvent.moderatorKeys().toSet().ifEmpty { null },
                         relays = noteEvent.relayUrls().toSet(),
                         blockedRelays = blockedRelays,
+                        fallbackRelays = fallbackRelays,
                     ),
                 )
             }
 
             else -> {
                 emit(
-                    AuthorsByOutboxTopNavFilter(emptySet(), blockedRelays),
+                    AuthorsByOutboxTopNavFilter(emptySet(), blockedRelays, fallbackRelays),
                 )
             }
         }
@@ -207,6 +211,7 @@ class NoteFeedFlow(
                     authors = noteEvent.moderatorKeys().toSet().ifEmpty { null },
                     relays = noteEvent.relayUrls().toSet(),
                     blockedRelays = blockedRelays,
+                    fallbackRelays = fallbackRelays,
                 )
             }
 
@@ -259,6 +264,7 @@ class NoteFeedFlow(
                         authors = noteEvent.moderatorKeys().toSet().ifEmpty { null },
                         relays = noteEvent.relayUrls().toSet(),
                         blockedRelays = blockedRelays,
+                        fallbackRelays = fallbackRelays,
                     ),
                 )
             }
@@ -276,7 +282,7 @@ class NoteFeedFlow(
         combineTransform(metadataFlow, outboxRelays, proxyRelays) { noteState, outboxRelays, proxyRelays ->
             val noteEvent = noteState?.note?.event
             if (noteEvent == null) {
-                emit(AuthorsByOutboxTopNavFilter(emptySet(), blockedRelays))
+                emit(AuthorsByOutboxTopNavFilter(emptySet(), blockedRelays, fallbackRelays))
             } else {
                 if (proxyRelays.isEmpty()) {
                     processByOutbox(noteEvent, outboxRelays)
@@ -289,7 +295,7 @@ class NoteFeedFlow(
     override fun startValue(): IFeedTopNavFilter {
         val noteEvent = metadataFlow.value?.note?.event
         return if (noteEvent == null) {
-            AuthorsByOutboxTopNavFilter(emptySet(), blockedRelays)
+            AuthorsByOutboxTopNavFilter(emptySet(), blockedRelays, fallbackRelays)
         } else {
             if (proxyRelays.value.isEmpty()) {
                 processByOutbox(noteEvent, outboxRelays.value)
@@ -302,7 +308,7 @@ class NoteFeedFlow(
     override suspend fun startValue(collector: FlowCollector<IFeedTopNavFilter>) {
         val noteEvent = metadataFlow.value?.note?.event
         if (noteEvent == null) {
-            collector.emit(AuthorsByOutboxTopNavFilter(emptySet(), blockedRelays))
+            collector.emit(AuthorsByOutboxTopNavFilter(emptySet(), blockedRelays, fallbackRelays))
         } else {
             if (proxyRelays.value.isEmpty()) {
                 collector.processByOutbox(noteEvent, outboxRelays.value)

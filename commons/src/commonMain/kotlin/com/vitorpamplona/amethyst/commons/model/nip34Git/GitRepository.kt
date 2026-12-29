@@ -25,9 +25,11 @@ import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.NotesGatherer
 import com.vitorpamplona.amethyst.commons.model.cache.LargeSoftCache
+import com.vitorpamplona.amethyst.commons.nip34Git.repository.repositoryRelays
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryMembership
 
@@ -72,6 +74,18 @@ class GitRepository(
 
     /** [author]'s announcement under this identifier, when it has loaded. */
     fun announcement(author: HexKey): GitRepositoryEvent? = announcementNotes.get(author)?.event as? GitRepositoryEvent
+
+    /**
+     * GRASP-08: the only relays that may be asked about [author]'s coordinate under this identifier,
+     * or null when it isn't known to be private: [author]'s own announcement decides, else a
+     * private one that names them (a co-maintainer whose announcement hasn't loaded).
+     */
+    fun privateRelaysOf(author: HexKey): Set<NormalizedRelayUrl>? {
+        val announcements = announcements()
+        val own = announcements[author]
+        val private = if (own != null) listOf(own) else announcements.values.filter { author in it.namedPubKeys() }
+        return private.filter { it.isPrivate() }.ifEmpty { null }?.flatMapTo(LinkedHashSet()) { it.repositoryRelays() }
+    }
 
     /**
      * The membership of the repository [selectedAuthor]'s announcement belongs to, seen from its

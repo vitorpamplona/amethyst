@@ -141,6 +141,21 @@ class FfmpegVideoCompressorFfmpegTest {
             assertNull(s.location)
         }
 
+    @Test
+    fun stripCopiesTheStreamsAsTheyAreAndKeepsTheRotation() =
+        runBlocking {
+            if (!ffmpegForTests()) return@runBlocking
+            val source = Fixtures.tracks
+            val stripped = assertNotNull(compressor().strip(source))
+            val s = probe(stripped)
+            // Subtitles stay out: cameras and drones write positions there. The upload says so.
+            assertEquals(listOf("video", "audio", "audio"), s.streamTypes)
+            assertTrue(compressor().hasSubtitles(source))
+            assertFalse(compressor().hasSubtitles(stripped))
+            assertTrue(s.hasSideData, "the rotation")
+            assertEquals(Fixtures.streamHashes(source), Fixtures.streamHashes(stripped), "copied, not encoded again")
+        }
+
     private class Probed(
         val width: Int,
         val height: Int,
@@ -242,6 +257,19 @@ class FfmpegVideoCompressorFfmpegTest {
                 )
             }
         }
+
+        /** A rotated clip with two sound tracks and subtitles. */
+        val tracks: File by lazy {
+            val subtitles = File(dir, "s.srt").apply { writeText("1\n00:00:00,000 --> 00:00:00,900\nhello\n") }
+            val upright = File(dir, "upright.mp4")
+            val inputs = listOf("-f", "lavfi", "-i", "testsrc=size=320x240:d=1", "-f", "lavfi", "-i", "sine=d=1", "-f", "lavfi", "-i", "sine=f=880:d=1", "-i", subtitles.absolutePath)
+            val codecs = listOf("-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-c:s", "mov_text")
+            ffmpeg(*(inputs + listOf("-map", "0", "-map", "1", "-map", "2", "-map", "3") + codecs + upright.absolutePath).toTypedArray())
+            File(dir, "tracks.mp4").also { ffmpeg("-display_rotation", "90", "-i", upright.absolutePath, "-map", "0", "-c", "copy", it.absolutePath) }
+        }
+
+        /** A hash of each picture and sound stream's packets. */
+        fun streamHashes(file: File): String = capture(ffmpeg, "-v", "error", "-i", file.absolutePath, "-map", "0:v", "-map", "0:a", "-c", "copy", "-f", "streamhash", "-")
 
         /** Low entropy, ~55 KB, with a title tag: every encode is larger, so the original is remuxed. */
         val easy: File by lazy {

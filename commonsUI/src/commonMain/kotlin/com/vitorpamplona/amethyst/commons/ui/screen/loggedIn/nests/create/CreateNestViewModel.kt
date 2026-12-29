@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.create
 
 import androidx.lifecycle.ViewModel
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.nests.actions.DEFAULT_NEST_SERVER
 import com.vitorpamplona.amethyst.commons.nests.actions.NestTemplates
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.failed_to_upload_media_no_details
@@ -319,8 +320,8 @@ class CreateNestViewModel : ViewModel() {
                 FormState(
                     roomName = "",
                     summary = "",
-                    serviceUrl = DEFAULT_SERVICE_URL,
-                    endpointUrl = DEFAULT_ENDPOINT_URL,
+                    serviceUrl = DEFAULT_NEST_SERVER.auth,
+                    endpointUrl = DEFAULT_NEST_SERVER.relay,
                     imageUrl = "",
                     isPublishing = false,
                     error = null,
@@ -341,23 +342,4 @@ class CreateNestViewModel : ViewModel() {
         val roomId: String,
         val kind: Int,
     )
-
-    companion object {
-        /**
-         * Public nostrnests deployment — a blank form produces a working
-         * room here. Users can edit either field to point at their own
-         * moq-auth / moq-relay pair.
-         *
-         * The auth sidecar (moq-auth) and the WebTransport relay
-         * (moq-rs) live on different hosts: moq-auth speaks regular
-         * HTTPS on :443 to mint JWTs; moq.nostrnests.com:4443 is the
-         * QUIC/WebTransport endpoint and does NOT accept TCP. Don't
-         * collapse them back into a single URL — OkHttp can't speak
-         * HTTP/3, so a TCP POST to :4443 will hang and fail. Both
-         * defaults are emitted on the kind-30312 event as the deployed
-         * `streaming` (relay) and `auth` (sidecar) tags.
-         */
-        const val DEFAULT_SERVICE_URL: String = "https://moq-auth.nostrnests.com"
-        const val DEFAULT_ENDPOINT_URL: String = "https://moq.nostrnests.com:4443"
-    }
 }

@@ -182,12 +182,15 @@ class EventWatcherSubAssembler(
         val addressables = lastNotesOnFilter.filterIsInstance<AddressableNote>()
         val events = lastNotesOnFilter.filter { it !is AddressableNote }
 
+        val accountOf = keys.associateBy({ it.note }, { it.account })
+        val restrictedTo: RestrictedRelays = { it.privateGitRelays() ?: accountOf[it]?.privatelyFollowedRepositoryRelays(it.address) }
+
         val engagement =
             filterRepliesAndReactionsToNotes(events, ::sinceByRelay, soleAccountPubKey).orEmpty() +
-                filterRepliesAndReactionsToAddresses(addressables, ::sinceByRelay, soleAccountPubKey).orEmpty()
+                filterRepliesAndReactionsToAddresses(addressables, ::sinceByRelay, soleAccountPubKey, restrictedTo).orEmpty()
 
         // Stable: each builder's order holds inside a set.
-        return engagement.sortedBy { it.filter.since != null } + filterNewVersionsOfAddresses(addressables).orEmpty()
+        return engagement.sortedBy { it.filter.since != null } + filterNewVersionsOfAddresses(addressables, restrictedTo).orEmpty()
     }
 
     override fun distinct(key: EventFinderQueryState) = key.note

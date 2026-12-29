@@ -57,4 +57,19 @@ class StaticSitePublisherTest {
             root.deleteRecursively()
         }
     }
+
+    @Test
+    fun hiddenFilesAreNamed() {
+        val root = createTempDirectory("nsite").toFile()
+        try {
+            for (path in listOf("index.html", ".env", ".git/config", ".git/refs/main", ".well-known/nostr.json", "a/.DS_Store", "a/b.js")) {
+                File(root, path).apply { parentFile.mkdirs() }.writeText(path)
+            }
+            val plan = StaticSitePublisher.plan(root)
+            assertEquals(7, plan.files.size)
+            assertEquals(listOf("/.env", "/.git/config", "/.git/refs/main", "/a/.DS_Store"), plan.hidden.map { it.path })
+        } finally {
+            root.deleteRecursively()
+        }
+    }
 }

@@ -159,35 +159,74 @@ object ConcordModCommands {
         // --delete ROLE-ID deletes a Role (terminal); --id ROLE-ID edits one instead of creating it.
         val deleteId = args.flag("delete")?.lowercase()
         val editId = args.flag("id")?.lowercase()
-        val name = if (deleteId == null) args.positional(1, "name") else ""
-        val position =
-            if (deleteId == null) {
-                args.positional(2, "position").toLongOrNull() ?: return Output.error("bad_args", "position must be an integer").let { 2 }
-            } else {
-                1L
+        val nameFlag = args.flag("name")
+        val positionFlag = args.flag("position")
+        val addPerms = args.listFlagOrNull("add-perm")
+        val removePerms = args.listFlagOrNull("remove-perm")
+        require(deleteId == null || editId == null) { "--delete and --id are two different actions" }
+        if (deleteId != null) {
+            args.rejectExtraPositionals(1)
+            require(listOf(nameFlag, positionFlag, addPerms, removePerms).all { it == null }) { "--delete takes no other change" }
+        }
+        // A new Role takes its name and position; an edit changes only what it is given.
+        // A flag takes the place of its positional, so what follows moves up one.
+        var next = 1
+        val changing = deleteId != null || editId != null
+        // An edit by flag names what it changes: the words beside it are permissions, or a position.
+        val byFlag = changing && (nameFlag != null || positionFlag != null)
+        val name =
+            nameFlag ?: when {
+                byFlag -> null
+                changing -> args.positionalOrNull(next++)
+                else -> args.positional(next++, "name")
             }
-        val permBits = if (deleteId == null) args.positional.drop(3).mapNotNull { permByName(it) } else emptyList()
+        val positionText =
+            positionFlag ?: when {
+                byFlag && args.positionalOrNull(next)?.toLongOrNull() == null -> null
+                changing -> args.positionalOrNull(next++)
+                else -> args.positional(next++, "position")
+            }
+        val position = positionText?.let { requireNotNull(it.toLongOrNull()) { "position must be an integer" } }
+        // Permission words replace the Role's whole set (`none` empties it); --add-perm/--remove-perm edit it.
+        val permWords = args.positional.drop(next)
         args.rejectUnknown()
+        val permBits = if (permWords.isEmpty()) null else permBitsOf(permWords.filterNot { it.equals("none", ignoreCase = true) })
+        val addBits = permBitsOf(addPerms.orEmpty())
+        val removeBits = permBitsOf(removePerms.orEmpty())
         // The CORD-04 §2/§3 rules every reader enforces at fold, refused here as bad input.
-        if (!ConcordLimits.nameFits(name)) return Output.error("bad_args", "role name exceeds ${ConcordLimits.NAME_MAX_BYTES} bytes").let { 2 }
-        if (position < 1) return Output.error("bad_args", "position must be 1 or greater (position 0 is the owner's)").let { 2 }
+        require(name == null || name.isNotBlank()) { "a role needs a name" }
+        require(name == null || ConcordLimits.nameFits(name)) { "role name exceeds ${ConcordLimits.NAME_MAX_BYTES} bytes" }
+        require(position == null || position >= 1) { "position must be 1 or greater (position 0 is the owner's)" }
+        require(editId == null || name != null || position != null || permBits != null || addBits.isNotEmpty() || removeBits.isNotEmpty()) {
+            "role --id needs a change: --name, --position, --add-perm, --remove-perm, or NAME POSITION PERM…"
+        }
         val sc = ConcordStore(dataDir.concordFile).find(handle) ?: return ConcordCommands.notFound(handle)
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val (cp, loaded) = load(ctx, sc, dataDir)
+            val store = ConcordStore(dataDir.concordFile)
+            val control = ConcordPrivateChannelCommands.loadCurrentKeys(ctx, store, sc, dataDir)
+            val (cp, loaded) = control
             writeGuard(cp)?.let { return it }
             val communityId = sc.communityId.hexToByteArray()
             val existingId = deleteId ?: editId
-            val state = ConcordCommunityState.fold(loaded, communityId, sc.owner)
+            val state = control.state()
             val existing = existingId?.let { state.roles[it] ?: return Output.error("not_found", "no live role '$it'") }
             val roleId = existingId?.hexToByteArray() ?: RandomInstance.bytes(32)
             val role =
                 if (deleteId != null) {
                     existing!!.copy(deleted = true)
                 } else {
-                    (existing ?: RoleEntity()).copy(name = name, position = position, permissions = ConcordPermissions.of(*permBits.toIntArray()).toWire(), deleted = false)
+                    val base = existing ?: RoleEntity()
+                    // Bits this client doesn't name survive an edit that only adds or removes.
+                    val kept = permBits?.let { ConcordPermissions.of(*it.toIntArray()) } ?: base.permissionBits()
+                    val permissions = (kept union ConcordPermissions.of(*addBits.toIntArray())) minus ConcordPermissions.of(*removeBits.toIntArray())
+                    base.copy(name = name ?: base.name, position = position ?: base.position, permissions = permissions.toWire(), deleted = false)
                 }
+            // Every reader drops an edition its author couldn't write, so publishing one would only look done.
+            if (!state.authority.canWriteRole(ctx.signer.pubKey, roleId.toHexKey(), role)) {
+                return Output.error("forbidden", "writing this role takes MANAGE_ROLES, a rank above it where it stands and where it goes, and every permission it carries (CORD-04 §2)")
+            }
             val relays = ConcordCommands.relaysFor(ctx, sc)
             // An edit that drops a bit, moves the Role down or deletes it reduces its holders: each
             // one's Tenure goes first (CORD-04 §9), and the edit is refused when we can't seal one whole.
@@ -204,14 +243,17 @@ object ConcordModCommands {
             val wrap = ConcordModeration.defineRole(ctx.signer, cp, communityId, roleId, role, editions, TimeUtils.now(), owner = sc.owner)
             val ack = ctx.publish(wrap, relays)
             RawEventSupport.publishGuard(ack, wrap.id)?.let { return it }
+            // A Role's permissions or its deletion can open or close a private channel, like a Grant.
+            val access = ConcordPrivateChannelCommands.reconcileAccess(ctx, store, control.community, state, editions + ConcordActions.controlEditions(listOf(wrap), cp))
             Output.emit(
                 mapOf(
                     "role_id" to roleId.toHexKey(),
                     "name" to role.name,
                     "position" to role.position,
+                    "permissions" to permNames(role.permissionBits()),
                     "deleted" to role.deleted,
                     "tenures" to tenures.size,
-                ) + RawEventSupport.ackFields(ack),
+                ) + access + RawEventSupport.ackFields(ack),
             )
             return 0
         }
@@ -243,13 +285,17 @@ object ConcordModCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val member = ctx.requireUserHex(userRef)
-            val loaded = load(ctx, sc, dataDir)
+            val store = ConcordStore(dataDir.concordFile)
+            val loaded = ConcordPrivateChannelCommands.loadCurrentKeys(ctx, store, sc, dataDir)
             val (cp, granting) = loaded
             writeGuard(cp)?.let { return it }
             val relays = ConcordCommands.relaysFor(ctx, sc)
+            val state = loaded.state()
+            val authority = state.authority
             // A Grant replaces the member's whole Role set: one that drops a Role is a strip, and
             // writes the member's Tenure first (CORD-04 §9).
-            val held = AuthorityResolver.resolve(granting, sc.communityId.hexToByteArray(), sc.owner).rolesOf(member)
+            val held = authority.rolesOf(member)
+            grantRefusal(state, ctx.signer.pubKey, member, roleIds.toSet())?.let { (code, message) -> return Output.error(code, message) }
             val strips = (held - roleIds.toSet()).isNotEmpty()
             // A strip whose sealer can't seal the member's standing whole MUST be refused (CORD-04 §9).
             if (strips && !ConcordModeration.canSealWhole(granting, sc.communityId.hexToByteArray(), sc.owner, ctx.signer.pubKey, member)) {
@@ -278,12 +324,35 @@ object ConcordModCommands {
             val ack = ctx.publish(wrap, relays)
             RawEventSupport.publishGuard(ack, wrap.id)?.let { return it }
             // Role-gated channel keys follow the Grant (CORD-03/06): vend what it opened, rotate what it closed.
-            val before = AuthorityResolver.resolve(editions, sc.communityId.hexToByteArray(), sc.owner)
             val after = editions + ConcordActions.controlEditions(listOf(wrap), cp)
-            val access = ConcordPrivateChannelCommands.reconcileAccess(ctx, ConcordStore(dataDir.concordFile), loaded.community, before, after)
+            val access = ConcordPrivateChannelCommands.reconcileAccess(ctx, store, loaded.community, state, after)
             Output.emit(mapOf("member" to member, "roles" to roleIds, "tenure" to (editions !== granting)) + access + RawEventSupport.ackFields(ack))
             return 0
         }
+    }
+
+    /**
+     * Why every reader would drop a Grant by [actor] giving [member] exactly [roleIds] (CORD-04 §2-3),
+     * or null when it lands: it takes MANAGE_ROLES, a strict outrank of the member (never the owner)
+     * and of every Role it adds or takes, and a live Role behind each id. Published anyway it would
+     * print success and change nothing.
+     */
+    private fun grantRefusal(
+        state: ConcordCommunityState,
+        actor: HexKey,
+        member: HexKey,
+        roleIds: Set<String>,
+    ): Pair<String, String>? {
+        val authority = state.authority
+        roleIds.firstOrNull { it !in state.roles }?.let { return "not_found" to "no live role '$it' (`amy concord roles` lists them)" }
+        if (authority.isOwner(member)) return "forbidden" to "the owner holds every permission and takes no role (CORD-04 §3)"
+        if (authority.isOwner(actor)) return null
+        if (!authority.canActOn(actor, member, ConcordPermissions.MANAGE_ROLES)) return "forbidden" to "granting takes MANAGE_ROLES and a strict outrank of $member (CORD-04 §3)"
+        val rank = authority.rank(actor) ?: return "forbidden" to "this account holds no rank in the community (CORD-04 §3)"
+        val held = authority.rolesOf(member)
+        val moved = (roleIds - held) + (held - roleIds)
+        moved.firstOrNull { id -> state.roles[id]?.let { it.position <= rank } == true }?.let { return "forbidden" to "this account does not outrank role '$it' (CORD-04 §3, equal cannot act on equal)" }
+        return null
     }
 
     /** Bans a member: `ban <community> <user>`. */
@@ -421,11 +490,12 @@ object ConcordModCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val member = ctx.requireUserHex(userRef)
-            val loaded = load(ctx, sc, dataDir)
+            val loaded = ConcordPrivateChannelCommands.loadCurrentKeys(ctx, store, sc, dataDir)
             val (cp, editions) = loaded
             val cid = sc.communityId.hexToByteArray()
             val me = ctx.signer.pubKey
-            val authority = AuthorityResolver.resolve(editions, cid, sc.owner)
+            val state = loaded.state()
+            val authority = state.authority
             if (!unchecked && !authority.canActOn(me, member, ConcordPermissions.KICK)) {
                 return Output.error("forbidden", "kicking $member takes KICK and a strict outrank in '$handle' (CORD-04 §6)")
             }
@@ -434,7 +504,6 @@ object ConcordModCommands {
             // Strip first, so the target's rank is gone before the departure lands; on Roles v2 the
             // member's Tenure goes ahead of the strip (CORD-04 §9).
             var chain = editions
-            var access: Map<String, Any?> = emptyMap()
             var sealed = false
             val strip = authority.rolesOf(member).isNotEmpty() && cp.canWrite && authority.canActOn(me, member, ConcordPermissions.MANAGE_ROLES)
             if (strip) {
@@ -443,11 +512,12 @@ object ConcordModCommands {
                 val stripWrap = ConcordModeration.grant(ctx.signer, cp, cid, member, emptyList(), stripOn, TimeUtils.now(), owner = sc.owner)
                 if (ctx.publish(stripWrap, relays).values.any { it.accepted }) {
                     chain = stripOn + ConcordActions.controlEditions(listOf(stripWrap), cp)
-                    access = ConcordPrivateChannelCommands.reconcileAccess(ctx, store, loaded.community, authority, chain)
                 } else {
                     System.err.println("[concord] the role strip for $member was not accepted by any relay; kicking anyway")
                 }
             }
+            // Also with nothing stripped now: an earlier kick may have stripped them and failed to rotate.
+            val access = ConcordPrivateChannelCommands.reconcileAccess(ctx, store, loaded.community, state, chain)
 
             val gb = ConcordActions.guestbookPlane(sc.root.hexToByteArray(), cid, sc.rootEpoch)
             ctx.registerConcordStreamKeys(relays, listOf(gb.secretKey))
@@ -473,7 +543,7 @@ object ConcordModCommands {
         val args = Args(rest)
         val handle = args.positional(0, "community")
         val userRef = args.positional(1, "user")
-        val forSecs = args.flag("for")?.let { it.toLongOrNull()?.takeIf { s -> s >= 1 } ?: return Output.error("bad_args", "--for takes a number of seconds").let { 2 } }
+        val forSecs = args.longFlagOrNull("for", min = 1)
         val lift = args.bool("lift")
         args.rejectUnknown()
         if ((forSecs == null) == !lift) return Output.error("bad_args", "give --for SECONDS or --lift").let { 2 }
@@ -576,9 +646,17 @@ object ConcordModCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val member = ctx.requireUserHex(userRef)
-            val (cp, loadedEditions) = load(ctx, sc, dataDir)
+            val store = ConcordStore(dataDir.concordFile)
+            val loaded = ConcordPrivateChannelCommands.loadCurrentKeys(ctx, store, sc, dataDir)
+            val (cp, loadedEditions) = loaded
             writeGuard(cp)?.let { return it }
             val cid = sc.communityId.hexToByteArray()
+            val before = loaded.state()
+            // CORD-04 §3: BAN, never against the owner or someone at or above this account. Every
+            // reader drops a Banlist edition without it, so publishing one would only look done.
+            if (!before.authority.canActOn(ctx.signer.pubKey, member, ConcordPermissions.BAN)) {
+                return Output.error("forbidden", "${if (ban) "banning" else "unbanning"} $member takes BAN and a strict outrank in '$handle' (CORD-04 §3)")
+            }
             val relays = ConcordCommands.relaysFor(ctx, sc)
             val extra = LinkedHashMap<String, Any?>()
             val editions =
@@ -613,6 +691,7 @@ object ConcordModCommands {
                 }
             val ack = ctx.publish(wrap, relays)
             RawEventSupport.publishGuard(ack, wrap.id)?.let { return it }
+            var chain = editions + ConcordActions.controlEditions(listOf(wrap), cp)
             if (ban) {
                 // CORD-04 §6: a Ban is the Banlist edition with the Grant strip alongside. Best-effort:
                 // the ban already silences them.
@@ -622,10 +701,16 @@ object ConcordModCommands {
                 if (authority.rolesOf(member).isNotEmpty() && (authority.isOwner(me) || authority.canActOn(me, member, ConcordPermissions.MANAGE_ROLES))) {
                     val strip = ConcordModeration.grant(ctx.signer, cp, cid, member, emptyList(), editions, TimeUtils.now(), owner = sc.owner)
                     stripped = ctx.publish(strip, relays).values.any { it.accepted }
+                    if (stripped) chain = chain + ConcordActions.controlEditions(listOf(strip), cp)
                     if (!stripped) System.err.println("[concord] the role strip for $member was not accepted by any relay; the ban stands")
                 }
                 extra["roles_stripped"] = stripped
             }
+            // CORD-04 §6: the Private Channels the target could read are cut by their own rekeys. In
+            // a Private community the Refounding rotates them again, but it is a command of its own
+            // here, and until it runs the banned member would read everything said in them. An un-ban
+            // opens again those the roles they still hold give them, so it hands the keys back.
+            val access = ConcordPrivateChannelCommands.reconcileAccess(ctx, store, loaded.community, before, chain, banned = member.takeIf { ban })
             // CORD-06 §3 / CORD-05 §5: a Public ban is the Banlist alone; a ban from a Private
             // community owes a Refounding (`concord refound COMMUNITY --remove USER`). Judged with
             // the target's own invite registry left out, since the ban stops honoring it.
@@ -638,7 +723,7 @@ object ConcordModCommands {
                 } else {
                     emptyMap()
                 }
-            Output.emit(mapOf("member" to member, "banned" to ban) + mode + extra + RawEventSupport.ackFields(ack))
+            Output.emit(mapOf("member" to member, "banned" to ban) + mode + extra + access + RawEventSupport.ackFields(ack))
             return 0
         }
     }
@@ -649,7 +734,7 @@ object ConcordModCommands {
      * owed (a legacy Community, nothing they authored, a sealer who can't seal there) or no relay
      * took it.
      */
-    private suspend fun publishTenure(
+    internal suspend fun publishTenure(
         ctx: Context,
         cp: ControlPlaneKeys,
         sc: StoredCommunity,
@@ -680,7 +765,16 @@ object ConcordModCommands {
         operator fun component1() = keys
 
         operator fun component2() = editions
+
+        /** What [editions] fold to, a held Private Channel's sealed metadata opened (CORD-03 §2). */
+        fun state(): ConcordCommunityState = fold(community, editions)
     }
+
+    /** [editions] folded as the app folds them: with the held Private Channel keys, which open a sealed Channel. */
+    internal fun fold(
+        sc: StoredCommunity,
+        editions: List<ControlEdition>,
+    ): ConcordCommunityState = ConcordCommunityState.fold(editions, sc.communityId.hexToByteArray(), sc.owner, emptyMap(), ConcordActions.channelConversationKeys(ConcordCommands.entryFor(sc)))
 
     /**
      * `concord refound COMMUNITY --remove USER[,USER…]` — a CORD-06 Refounding: the hard removal.
@@ -707,7 +801,7 @@ object ConcordModCommands {
     ): Int {
         val args = Args(rest)
         val handle = args.positional(0, "community")
-        val removeArg = args.flag("remove")
+        val removeArg = args.listFlagOrNull("remove")
         // CORD-06 §3 "converting a Public Community to Private": a Refounding that removes nobody,
         // owed when the last live invite link is retired (CORD-05 §2/§5).
         val privatize = args.bool("privatize")
@@ -719,9 +813,6 @@ object ConcordModCommands {
             ctx.prepare()
             val removed =
                 removeArg
-                    ?.split(',')
-                    ?.map { it.trim() }
-                    ?.filter { it.isNotEmpty() }
                     ?.map { ctx.requireUserHex(it).lowercase() }
                     ?.toSet()
                     .orEmpty()
@@ -732,9 +823,9 @@ object ConcordModCommands {
                 return Output.error("dissolved", "community '$handle' has been dissolved; a Refounding cannot cross the tombstone (CORD-02 §9)")
             }
 
-            val loaded = load(ctx, sc, dataDir)
+            val loaded = ConcordPrivateChannelCommands.loadCurrentKeys(ctx, ConcordStore(dataDir.concordFile), sc, dataDir)
             val (cp, editions) = loaded
-            val state = ConcordCommunityState.fold(editions, sc.communityId.hexToByteArray(), sc.owner)
+            val state = loaded.state()
             val authority = state.authority
             val me = ctx.signer.pubKey
 
@@ -847,7 +938,7 @@ object ConcordModCommands {
             // 4b. Rotate every held Private Channel (CORD-06 §3), each to its OWN entitled set among
             //     the kept members, sealed under the PRIOR root so a base-fork loser can still open
             //     it. One that no relay takes keeps its key and is reported: resumable, not atomic.
-            val afterBans = ConcordCommunityState.fold(chain, sc.communityId.hexToByteArray(), sc.owner)
+            val afterBans = fold(loaded.community, chain)
             val kept = recipients.mapTo(HashSet()) { it.lowercase() }
             var withChannels = ConcordCommands.entryFor(loaded.community)
             val channelsRotated = mutableListOf<String>()
@@ -855,7 +946,7 @@ object ConcordModCommands {
             for (held in withChannels.privateChannels) {
                 val id = held.channelId.lowercase()
                 if (id !in afterBans.privateChannelIds || ConcordChannelKeyring.heldKey(withChannels, id) == null) continue
-                val keep = ConcordPrivateChannels.keepSet(afterBans.authority, id, me).filterTo(HashSet()) { it in kept || it == me.lowercase() }
+                val keep = ConcordPrivateChannels.keepSet(afterBans, id, me).filterTo(HashSet()) { it in kept || it == me.lowercase() }
                 val newKey = ConcordChannelRekey.mintKey()
                 val wraps = ConcordPrivateChannels.buildRotation(ctx.signer, priorRoot, held, newKey, keep, TimeUtils.now(), citation)
                 if (wraps.all { wrap -> ctx.publish(wrap, relays).values.any { it.accepted } }) {
@@ -982,7 +1073,7 @@ object ConcordModCommands {
      */
     private fun boundRecipients(
         candidates: Set<String>,
-        authority: com.vitorpamplona.quartz.concord.cord04Roles.AuthorityResolver,
+        authority: AuthorityResolver,
     ): List<String> {
         if (candidates.size <= MAX_REFOUNDING_RECIPIENTS) return candidates.toList()
         val vouched = (authority.roleHolders() + authority.staffMembers()).mapTo(HashSet()) { it.lowercase() }
@@ -994,13 +1085,13 @@ object ConcordModCommands {
         }
         val dropped = candidates.size - kept.size
         if (dropped > 0) {
-            System.err.println("[concord] refounding recipient set trimmed to ${kept.size} of ${candidates.size}: $dropped member(s) will be stranded on the prior epoch")
+            Output.warn("refounding recipient set trimmed to ${kept.size} of ${candidates.size}: $dropped member(s) will be stranded on the prior epoch")
         }
         return kept.toList()
     }
 
     /** Owner + everyone holding a role — owner-rooted, so it cannot be padded from outside. */
-    private fun rosterOf(authority: com.vitorpamplona.quartz.concord.cord04Roles.AuthorityResolver): Set<String> = (authority.roleHolders() + authority.staffMembers()).mapTo(HashSet()) { it.lowercase() }
+    private fun rosterOf(authority: AuthorityResolver): Set<String> = (authority.roleHolders() + authority.staffMembers()).mapTo(HashSet()) { it.lowercase() }
 
     /** Live Guestbook membership at this epoch (joins minus later leaves, CORD-02 §5). */
     private suspend fun guestbookMembersOf(
@@ -1074,18 +1165,28 @@ object ConcordModCommands {
         return 1
     }
 
-    private fun permByName(name: String): Int? =
-        when (name.uppercase()) {
-            "MANAGE_ROLES" -> ConcordPermissions.MANAGE_ROLES
-            "MANAGE_CHANNELS" -> ConcordPermissions.MANAGE_CHANNELS
-            "MANAGE_METADATA" -> ConcordPermissions.MANAGE_METADATA
-            "KICK" -> ConcordPermissions.KICK
-            "BAN" -> ConcordPermissions.BAN
-            "MANAGE_MESSAGES" -> ConcordPermissions.MANAGE_MESSAGES
-            "CREATE_INVITE" -> ConcordPermissions.CREATE_INVITE
-            "VIEW_AUDIT_LOG" -> ConcordPermissions.VIEW_AUDIT_LOG
-            "MENTION_EVERYONE" -> ConcordPermissions.MENTION_EVERYONE
-            "PIN_MESSAGES" -> ConcordPermissions.PIN_MESSAGES
-            else -> null
+    /** [names] as permission bits; one this client doesn't know is `bad_args`, never a Role quietly without it. */
+    private fun permBitsOf(names: List<String>): List<Int> =
+        names.map { it.trim() }.filter { it.isNotEmpty() }.map { name ->
+            requireNotNull(permByName(name)) { "unknown permission '$name' (use ${PERMISSIONS.keys.joinToString(", ")}, or none)" }
         }
+
+    /** The names of the permissions [bits] carries, in the order an editor lists them. */
+    internal fun permNames(bits: ConcordPermissions): List<String> = PERMISSIONS.filterValues { bits.has(it) }.keys.toList()
+
+    private fun permByName(name: String): Int? = PERMISSIONS[name.uppercase()]
+
+    private val PERMISSIONS: Map<String, Int> =
+        linkedMapOf(
+            "MANAGE_ROLES" to ConcordPermissions.MANAGE_ROLES,
+            "MANAGE_CHANNELS" to ConcordPermissions.MANAGE_CHANNELS,
+            "MANAGE_METADATA" to ConcordPermissions.MANAGE_METADATA,
+            "KICK" to ConcordPermissions.KICK,
+            "BAN" to ConcordPermissions.BAN,
+            "MANAGE_MESSAGES" to ConcordPermissions.MANAGE_MESSAGES,
+            "CREATE_INVITE" to ConcordPermissions.CREATE_INVITE,
+            "VIEW_AUDIT_LOG" to ConcordPermissions.VIEW_AUDIT_LOG,
+            "MENTION_EVERYONE" to ConcordPermissions.MENTION_EVERYONE,
+            "PIN_MESSAGES" to ConcordPermissions.PIN_MESSAGES,
+        )
 }

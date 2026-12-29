@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.model.mediaServers.blossomUploadOrder
 import com.vitorpamplona.amethyst.commons.notices.UploadNotice
 import com.vitorpamplona.amethyst.commons.service.http.HttpBody
 import com.vitorpamplona.amethyst.commons.service.http.Nip98Auth
+import com.vitorpamplona.amethyst.commons.service.upload.BlossomAuth
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomIdenticalMediaException
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomPaymentException
@@ -64,7 +65,9 @@ import kotlin.coroutines.cancellation.CancellationException
  *   this picture's dimensions.
  * - **Served check**: a server that stored exactly the bytes sent is asked with a `HEAD` (its size
  *   must match); otherwise, or without `HEAD`, what it serves is downloaded, hashed and must match
- *   its descriptor. A changed picture (`/media`) is described again from what is served.
+ *   its descriptor. A changed picture (`/media`) is described again from what is served. A server
+ *   that wants a login to read (401, 403) fails this check, since nobody else could load the file,
+ *   unless the caller takes private reads ([onPrivateRead]).
  * - **Mirror** (BUD-04): when the user asked for it, the account's other servers pull the blob
  *   after the upload is done, on [UploadAccount.mirrorScope], so it never delays or fails the post.
  * - **Buzz workspace**: no fallback, no mirror, no `/media`; the blob is cleaned of the metadata
@@ -76,6 +79,10 @@ import kotlin.coroutines.cancellation.CancellationException
  * [blossomFor] gives the client for a server, so a fallback keeps its own route (Tor or not).
  * [describeImage] reads a served picture with the platform's decoders. [failureText] words a
  * failure for the user (commonsUI's `uploadFailureText`, in their language).
+ *
+ * Two options are off for the apps, which post the link they get, and on for amy, whose user asked for
+ * that server: [onPrivateRead] takes a server whose reads need a login, and is told the status its
+ * anonymous read got; [contentDigest] also names the hash as `Content-Digest` ([BlossomClient.upload]).
  */
 class ServerUploader(
     private val blossomFor: (serverBaseUrl: String) -> BlossomClient,
@@ -85,6 +92,8 @@ class ServerUploader(
     private val servedAttempts: Int = 15,
     private val servedRetryMs: Long = 1000,
     private val verifyNip96Served: Boolean = true,
+    private val contentDigest: Boolean = false,
+    private val onPrivateRead: ((status: Int) -> Unit)? = null,
 ) {
     /**
      * Sends [blob] to [server] for [account] and returns how it ended, also shown in [progress].
@@ -226,7 +235,7 @@ class ServerUploader(
                     } else {
                         try {
                             client.uploadOrHeld(blob.hash, blob.size, blob.contentType, serverBaseUrl) {
-                                client.upload(body, serverBaseUrl, token, sha256 = blob.hash)
+                                client.upload(body, serverBaseUrl, token, sha256 = blob.hash, contentDigest = contentDigest)
                             }
                         } catch (e: BlossomIdenticalMediaException) {
                             // nostr.download keeps one copy of a picture: it refuses this file because it
@@ -285,9 +294,15 @@ class ServerUploader(
             progress.updateState(READ_BACK, UploadingState.Downloading)
             val type = descriptor.type ?: blob.contentType
             if (!useMedia && descriptor.sha256.equals(blob.hash, ignoreCase = true)) {
-                when (val head = retry { client.head(url).takeUnless { it == ServedHead.Missing } }) {
+                when (val head = retry { client.head(url).takeIf(::settlesTheCheck) }) {
                     null -> {
                         return UploadingState.Error(UploadError.COULD_NOT_DOWNLOAD_FROM_SERVER, emptyArray())
+                    }
+
+                    is ServedHead.NeedsAuth -> {
+                        // The server named the hash of the bytes sent, and only keeps strangers from reading them.
+                        onPrivateRead?.invoke(head.status)
+                        return finished(header(type, blob.hash, blob.size, blob.local), url, descriptor, blob)
                     }
 
                     is ServedHead.Served -> {
@@ -300,6 +315,12 @@ class ServerUploader(
 
                     else -> {}
                 }
+            }
+
+            // A blob the server may have changed: only its owner can read back what a private server keeps.
+            if (useMedia && onPrivateRead != null) {
+                val head = retry { client.head(url).takeIf(::settlesTheCheck) } ?: return UploadingState.Error(UploadError.COULD_NOT_DOWNLOAD_FROM_SERVER, emptyArray())
+                if (head is ServedHead.NeedsAuth) return verifyPrivately(client, blob, descriptor, url, type, head.status)
             }
 
             // A changed picture is described from the bytes it serves: one GET for the hash and the
@@ -330,6 +351,25 @@ class ServerUploader(
                     null
                 }
             return finished(header(servedType, served.sha256, served.size, described ?: blob.local), url, descriptor, blob)
+        }
+
+        private fun settlesTheCheck(head: ServedHead) = head != ServedHead.Missing && (head !is ServedHead.NeedsAuth || onPrivateRead != null)
+
+        /** [verifyServed] with a `t=get` token for that one blob on that one host. */
+        private suspend fun verifyPrivately(
+            client: BlossomClient,
+            blob: UploadBlob,
+            descriptor: BlossomUploadResult,
+            url: String,
+            type: String?,
+            status: Int,
+        ): UploadingState.UploadingFinalState {
+            val stored = descriptor.sha256?.lowercase() ?: return UploadingState.Error(UploadError.COULD_NOT_DOWNLOAD_FROM_SERVER, emptyArray())
+            val token = BlossomAuth.createGetAuth(stored, "Reading back $stored", signer, listOf(url))
+            val served = client.stream(url, token).blob ?: return UploadingState.Error(UploadError.COULD_NOT_DOWNLOAD_FROM_SERVER, emptyArray())
+            if (served.sha256 != stored) return UploadingState.Error(UploadError.SERVER_RETURNED_DIFFERENT_FILE, arrayOf(BlossomServerUrl.domain(url)))
+            onPrivateRead?.invoke(status)
+            return finished(header(type ?: served.contentType, served.sha256, served.size, blob.local), url, descriptor, blob)
         }
 
         /**

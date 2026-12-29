@@ -24,20 +24,22 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.SecureFileIO
+import com.vitorpamplona.amethyst.cli.withoutKeys
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzJobAggregator
 import com.vitorpamplona.amethyst.commons.model.buzz.JobState
 import com.vitorpamplona.amethyst.commons.model.buzz.JobView
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.UserInput
+import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
 import com.vitorpamplona.quartz.buzz.jobs.JobAcceptedEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobErrorEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobProgressEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobResultEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.core.isValid
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
-import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMembersEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
 import kotlinx.coroutines.CancellationException
@@ -52,9 +54,10 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.util.Collections
-import java.util.concurrent.TimeUnit
 
 /**
  * `amy buzz agent …` — the AGENT side of the Buzz job protocol: a headless SCHEDULER that
@@ -145,13 +148,13 @@ object BuzzAgentCommands {
         val args = Args(rest)
         val usage = "buzz agent up RELAY --repo DIR --approver NPUB [--channel GID] [--base-ref REF] [--poll SECS] [--once]"
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
-        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val repo = args.flag("repo") ?: return Output.error("bad_args", "pass --repo DIR (your git checkout — the agent works and opens PRs here)")
         if (!File(repo).resolve(".git").exists()) return Output.error("bad_args", "--repo is not a git repository: $repo")
         val approver = args.flag("approver") ?: return Output.error("bad_args", "pass --approver NPUB (the human who signs off each run)")
         val baseRef = args.flag(FLAG_BASE_REF)
-        val poll = args.flag("poll")
-        val timeout = args.flag("timeout")
+        val poll = args.longFlagOrNull("poll", min = 0)
+        val timeout = args.longFlagOrNull("timeout", min = 0)
         val once = args.bool("once")
         val explicitChannel = args.flag("channel")
         args.rejectUnknown("repo", "approver", "channel", FLAG_BASE_REF, "poll", "timeout", "once")
@@ -160,7 +163,7 @@ object BuzzAgentCommands {
             explicitChannel
                 ?: Context.open(dataDir).use { ctx ->
                     ctx.prepare()
-                    resolveSingleChannel(ctx, relay, timeout?.toLongOrNull() ?: 8)
+                    resolveSingleChannel(ctx, relay, timeout ?: 8)
                         ?: return Output.error("bad_args", "couldn't pick a channel automatically — pass --channel GID (this relay hosts none or several)")
                 }
 
@@ -186,11 +189,11 @@ object BuzzAgentCommands {
                 }
                 poll?.let {
                     add("--poll")
-                    add(it)
+                    add(it.toString())
                 }
                 timeout?.let {
                     add("--timeout")
-                    add(it)
+                    add(it.toString())
                 }
                 if (once) add("--once")
             }.toTypedArray()
@@ -216,7 +219,7 @@ object BuzzAgentCommands {
 
     /** Extract the bundled gated wrappers to ~/.amy/buzz-agent and return (agentStepPath, shipStepPath). */
     private fun extractWrappers(): Pair<String, String> {
-        val dir = File(System.getProperty("user.home"), ".amy/buzz-agent").apply { mkdirs() }
+        val dir = File(DataDir.DEFAULT_ROOT, "buzz-agent").also(SecureFileIO::secureMkdirs)
 
         fun extract(name: String): String {
             val out = File(dir, name)
@@ -261,17 +264,22 @@ object BuzzAgentCommands {
             check("worktree clean", status.stdout.isBlank(), if (status.stdout.isBlank()) "no uncommitted changes" else "uncommitted changes present")
         }
 
-        val ghAuth = runExec("gh auth status", "", emptyMap(), 20, repo)
+        val ghAuth = ShellExec.run("gh auth status", "", emptyMap(), 20, repo)
         val ghOk = ghAuth.exit == 0
         check("gh authenticated", ghOk, if (ghOk) "ok" else "run: gh auth login")
 
         if (ghOk) {
-            val perm = runExec("gh repo view --json viewerPermission -q .viewerPermission", "", emptyMap(), 20, repo).stdout.trim()
+            val perm = ShellExec.run("gh repo view --json viewerPermission -q .viewerPermission", "", emptyMap(), 20, repo).stdout.trim()
             val canWrite = perm == "WRITE" || perm == "MAINTAIN" || perm == "ADMIN"
             check("token can write to repo", canWrite, if (canWrite) "permission: $perm" else "permission: ${perm.ifBlank { "unknown" }} — needs Contents:RW + Pull requests:RW on this repo")
 
-            val def = runExec("gh repo view --json defaultBranchRef -q .defaultBranchRef.name", "", emptyMap(), 20, repo).stdout.trim().ifBlank { "main" }
-            val prot = runExec("gh api repos/{owner}/{repo}/branches/$def/protection --jq .allow_force_pushes.enabled", "", emptyMap(), 20, repo)
+            val def =
+                ShellExec
+                    .run("gh repo view --json defaultBranchRef -q .defaultBranchRef.name", "", emptyMap(), 20, repo)
+                    .stdout
+                    .trim()
+                    .ifBlank { "main" }
+            val prot = ShellExec.run("gh api repos/{owner}/{repo}/branches/$def/protection --jq .allow_force_pushes.enabled", "", emptyMap(), 20, repo)
             val isProtected = prot.exit == 0
             val forcePushOff = prot.stdout.trim() == "false"
             check(
@@ -312,7 +320,7 @@ object BuzzAgentCommands {
     ): Int {
         val args = Args(rest)
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", USAGE)
-        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val relay = buzzRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val dryRun = args.bool("dry-run")
         val exec = args.flag("exec")
         if (exec == null && !dryRun) return Output.error("bad_args", "pass --exec CMD (or --dry-run to test without running anything)")
@@ -320,23 +328,19 @@ object BuzzAgentCommands {
         val claimUntargeted = args.bool("claim-untargeted")
         val postProgress = !args.bool("no-progress")
         val once = args.bool("once")
-        val parallel = args.flag("parallel")?.toIntOrNull()?.coerceAtLeast(1) ?: 1
-        val pollSecs = args.flag("poll")?.toLongOrNull() ?: 5
-        val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
-        val execTimeoutSecs = args.flag("exec-timeout")?.toLongOrNull() ?: 1800
+        val parallel = args.intFlag("parallel", 1, min = 1)
+        val pollSecs = args.longFlag("poll", 5, min = 0)
+        val timeoutSecs = args.longFlag("timeout", 8, min = 0)
+        val execTimeoutSecs = args.longFlag("exec-timeout", 1800, min = 0)
         val worktreeBase = args.flag("worktree")
         val baseRef = args.flag(FLAG_BASE_REF) ?: "HEAD"
         val branchPrefix = args.flag("branch-prefix") ?: "claude/job-"
         val fromChannel = args.bool("accept-from-channel")
         val acceptFrom =
             args
-                .flag("accept-from")
-                ?.split(",")
-                ?.mapNotNull { it.trim().ifBlank { null } }
-                ?.map {
-                    decodePublicKeyAsHexOrNull(it)?.takeIf { hex -> hex.isValid() }
-                        ?: return Output.error("bad_args", "invalid --accept-from key (npub or 64-char hex): $it")
-                }?.toMutableSet()
+                .listFlagOrNull("accept-from")
+                ?.map { UserInput.requireKey(it, "--accept-from") }
+                ?.toMutableSet()
         args.rejectUnknown(
             "exec",
             "channel",
@@ -398,8 +402,8 @@ object BuzzAgentCommands {
                 Runtime.getRuntime().addShutdownHook(
                     Thread {
                         activeWorktrees.toList().forEach { (path, branch) ->
-                            val _ = runCatching { ProcessBuilder("git", "-C", worktreeBase, "worktree", "remove", "--force", path).start().waitFor() }
-                            val _ = runCatching { ProcessBuilder("git", "-C", worktreeBase, "branch", "-D", branch).start().waitFor() }
+                            val _ = runCatching { ProcessBuilder("git", "-C", worktreeBase, "worktree", "remove", "--force", path).withoutKeys().start().waitFor() }
+                            val _ = runCatching { ProcessBuilder("git", "-C", worktreeBase, "branch", "-D", branch).withoutKeys().start().waitFor() }
                         }
                     },
                 )
@@ -582,7 +586,7 @@ object BuzzAgentCommands {
                         // (reset-or-create) makes the branch idempotent so a leftover branch from a
                         // hard-killed run doesn't make the job permanently un-runnable.
                         git(opts.worktreeBase, "worktree", "prune")
-                        wt.deleteRecursively()
+                        FileSystem.SYSTEM.deleteRecursivelyQuietly(wt.toOkioPath())
                         git(opts.worktreeBase, "worktree", "add", "-B", branch, worktreePath, opts.baseRef)
                     }
                 if (add.exit != 0) {
@@ -610,7 +614,7 @@ object BuzzAgentCommands {
                         put("BUZZ_BASE_REF", opts.baseRef)
                     }
                 }
-            val run = runExec(opts.exec!!, job.request ?: "", env, opts.execTimeoutSecs, workdir)
+            val run = ShellExec.run(opts.exec!!, job.request ?: "", env, opts.execTimeoutSecs, workdir)
 
             return if (run.exit == 0) {
                 val body = run.stdout.ifBlank { "(no output)" }
@@ -656,52 +660,15 @@ object BuzzAgentCommands {
         val stderr: String,
     )
 
-    /** Run `sh -c CMD` in [workdir], piping [input] to stdin and exporting [env]; capture both streams. */
-    private suspend fun runExec(
-        cmd: String,
-        input: String,
-        env: Map<String, String>,
-        timeoutSecs: Long,
-        workdir: String?,
-    ): ExecResult =
-        withContext(Dispatchers.IO) {
-            val pb = ProcessBuilder("sh", "-c", cmd)
-            workdir?.let { pb.directory(File(it)) }
-            pb.environment().putAll(env)
-            val proc = pb.start()
-            coroutineScope {
-                // Drain stdout and stderr on their own coroutines and feed stdin on another, so a
-                // child that fills one pipe while we block on the other can't deadlock. The timeout
-                // is enforced by waitFor (NOT by the reads, which have none): on expiry we
-                // destroyForcibly, which closes the child's pipes and lets the readers finish.
-                val outDeferred = async { proc.inputStream.readBytes().decodeToString() }
-                val errDeferred = async { proc.errorStream.readBytes().decodeToString() }
-                launch { val _ = runCatching { proc.outputStream.use { it.write(input.encodeToByteArray()) } } }
-
-                val finished =
-                    if (timeoutSecs > 0) {
-                        proc.waitFor(timeoutSecs, TimeUnit.SECONDS)
-                    } else {
-                        proc.waitFor()
-                        true
-                    }
-                if (!finished) proc.destroyForcibly()
-
-                val out = outDeferred.await()
-                val err = errDeferred.await()
-                if (finished) ExecResult(proc.exitValue(), out, err) else ExecResult(124, out, "exec timed out after ${timeoutSecs}s")
-            }
-        }
-
     /** Run `git -C dir args…`, capturing exit + both streams. */
     private suspend fun git(
         dir: String,
         vararg gitArgs: String,
     ): ExecResult =
         withContext(Dispatchers.IO) {
-            val proc = ProcessBuilder(listOf("git", "-C", dir) + gitArgs).start()
+            val proc = ProcessBuilder(listOf("git", "-C", dir) + gitArgs).withoutKeys().start()
             coroutineScope {
-                // Drain both pipes concurrently (same rationale as runExec) before waiting.
+                // Drain both pipes concurrently (same rationale as [ShellExec]) before waiting.
                 val outDeferred = async { proc.inputStream.readBytes().decodeToString() }
                 val errDeferred = async { proc.errorStream.readBytes().decodeToString() }
                 proc.waitFor()

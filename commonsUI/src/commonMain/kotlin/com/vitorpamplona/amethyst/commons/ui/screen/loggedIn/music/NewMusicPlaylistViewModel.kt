@@ -23,8 +23,9 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import com.vitorpamplona.amethyst.commons.model.Account
-import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.composer.EditedEvent
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
+import com.vitorpamplona.amethyst.commons.music.actions.MusicPlaylistTemplates
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.music_playlist_send_failed_title
 import com.vitorpamplona.amethyst.commons.resources.upload_no_server_message
@@ -54,7 +55,7 @@ import kotlinx.coroutines.withContext
  * addressable event with the returned URL) and fills the metadata fields.
  *
  * In edit mode (`editDTag` set AND the event resolves from LocalCache), publishes via
- * [MusicPlaylistEvent.edit] so the playlist's track list (`a` tags) and every other tag the
+ * [MusicPlaylistTemplates.playlist] so the playlist's track list (`a` tags) and every other tag the
  * composer doesn't surface are preserved across save. When `editDTag` is set but the event isn't
  * in cache, falls back to create-mode so the user isn't trapped on a Delete button that wouldn't
  * do anything.
@@ -106,15 +107,10 @@ class NewMusicPlaylistViewModel : ViewModel() {
     val mediaQualitySlider = mutableStateOf(CompressorQuality.defaultSliderPosition)
     val stripMetadata = mutableStateOf(true)
 
-    /** Stable d-tag for the addressable: null = create-new, non-null = edit-existing. */
-    private var dTag: String? = null
+    private val edited = EditedEvent({ it as? MusicPlaylistEvent })
 
-    /** The loaded event in edit mode; needed for `edit()` + NIP-09 deletion. */
-    private var loadedEvent: MusicPlaylistEvent? = null
-
-    /** Only `true` once an existing event has been resolved from cache. */
     val isEditing: Boolean
-        get() = loadedEvent != null
+        get() = edited.isEditing
 
     fun init(
         accountViewModel: AccountViewModel,
@@ -126,11 +122,8 @@ class NewMusicPlaylistViewModel : ViewModel() {
         this.stripMetadata.value = account.settings.stripLocationOnUpload
 
         if (editDTag != null) {
-            val existingAddress = Address(MusicPlaylistEvent.KIND, account.userProfile().pubkeyHex, editDTag)
-            val existingNote = LocalCache.addressables.get(existingAddress)
-            (existingNote?.event as? MusicPlaylistEvent)?.let { existing ->
-                dTag = editDTag
-                loadedEvent = existing
+            // Not here to load: the form stays an edit that can't be saved, or it would publish a second one.
+            edited.open(Address(MusicPlaylistEvent.KIND, account.userProfile().pubkeyHex, editDTag))?.let { existing ->
                 title.value = existing.title().orEmpty()
                 description.value = existing.description().orEmpty()
                 notes.value = existing.content
@@ -139,7 +132,6 @@ class NewMusicPlaylistViewModel : ViewModel() {
                 isCollaborative.value = existing.isCollaborative()
                 tracks.value = existing.trackAddresses()
             }
-            // If the lookup fails, dTag stays null and the screen renders as create-mode.
         }
     }
 
@@ -181,7 +173,9 @@ class NewMusicPlaylistViewModel : ViewModel() {
     }
 
     /** A title is the only hard requirement; everything else is optional. */
-    fun isValid(): Boolean = title.value.isNotBlank()
+    fun isValid(): Boolean =
+        !edited.isMissing &&
+            title.value.isNotBlank()
 
     /**
      * Upload the picked cover (if any), then sign and broadcast the event. The whole operation
@@ -217,7 +211,7 @@ class NewMusicPlaylistViewModel : ViewModel() {
                 server = server,
                 quality = CompressorQuality.fromSlider(mediaQualitySlider.value),
                 stripMetadata = stripMetadata.value,
-                loadedEvent = loadedEvent,
+                loadedEvent = edited.newest(),
                 uploader = accountViewModel.mediaUploader,
             )
 
@@ -312,36 +306,21 @@ class NewMusicPlaylistViewModel : ViewModel() {
         snapshot: SendSnapshot,
         coverUrl: String?,
     ) {
-        val existing = snapshot.loadedEvent
-        val template =
-            if (existing != null) {
-                MusicPlaylistEvent.edit(
-                    earlierVersion = existing,
-                    title = snapshot.title,
-                    content = snapshot.notes,
-                    image = coverUrl,
-                    description = snapshot.description,
-                    tracks = snapshot.tracks,
-                    isPrivate = snapshot.isPrivate,
-                    isCollaborative = snapshot.isCollaborative,
-                )
-            } else {
-                MusicPlaylistEvent.build(
-                    title = snapshot.title,
-                    content = snapshot.notes,
-                    image = coverUrl,
-                    description = snapshot.description,
-                    tracks = snapshot.tracks,
-                    isPrivate = snapshot.isPrivate,
-                    isCollaborative = snapshot.isCollaborative,
-                )
-            }
-
-        account.signAndComputeBroadcast(template)
+        val playlist =
+            MusicPlaylistTemplates.Playlist(
+                title = snapshot.title,
+                description = snapshot.description,
+                notes = snapshot.notes,
+                coverUrl = coverUrl,
+                tracks = snapshot.tracks,
+                isPrivate = snapshot.isPrivate,
+                isCollaborative = snapshot.isCollaborative,
+            )
+        account.signAndComputeBroadcast(MusicPlaylistTemplates.playlist(playlist, snapshot.loadedEvent))
     }
 
     suspend fun deleteLoaded(): Boolean {
-        val target = loadedEvent ?: return false
+        val target = edited.newest() ?: return false
         account.delete(target, emptySet())
         return true
     }

@@ -33,15 +33,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -52,7 +50,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -83,7 +80,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -98,13 +94,11 @@ import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.ShowEmojiSuggesti
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.close
 import com.vitorpamplona.amethyst.commons.resources.group_poll_add_option
-import com.vitorpamplona.amethyst.commons.resources.group_poll_closes_at
 import com.vitorpamplona.amethyst.commons.resources.group_poll_create
+import com.vitorpamplona.amethyst.commons.resources.group_poll_deadline_too_far
 import com.vitorpamplona.amethyst.commons.resources.group_poll_duplicate_option
-import com.vitorpamplona.amethyst.commons.resources.group_poll_has_deadline
 import com.vitorpamplona.amethyst.commons.resources.group_poll_invalid
 import com.vitorpamplona.amethyst.commons.resources.group_poll_invalid_text
-import com.vitorpamplona.amethyst.commons.resources.group_poll_multiple_answers
 import com.vitorpamplona.amethyst.commons.resources.group_poll_new
 import com.vitorpamplona.amethyst.commons.resources.group_poll_not_anonymous
 import com.vitorpamplona.amethyst.commons.resources.group_poll_option
@@ -113,21 +107,28 @@ import com.vitorpamplona.amethyst.commons.resources.group_poll_options
 import com.vitorpamplona.amethyst.commons.resources.group_poll_pick_many
 import com.vitorpamplona.amethyst.commons.resources.group_poll_pick_one
 import com.vitorpamplona.amethyst.commons.resources.group_poll_question
-import com.vitorpamplona.amethyst.commons.resources.group_poll_stays_open
+import com.vitorpamplona.amethyst.commons.resources.poll_deadline_passed
+import com.vitorpamplona.amethyst.commons.resources.poll_multiple_choice
+import com.vitorpamplona.amethyst.commons.resources.poll_single_choice
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
-import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerChoiceRow
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerChoiceTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileShape
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileSpacing
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.composerTileColor
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserSuggestionState
-import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.PollDeadline
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.text.MentionPreservingInputTransformation
 import com.vitorpamplona.amethyst.commons.ui.text.TransformedTextInputGuard
 import com.vitorpamplona.amethyst.commons.ui.text.currentWord
-import com.vitorpamplona.amethyst.commons.ui.theme.CardSurfaces
 import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightChat
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -179,7 +180,9 @@ private class PollDraft(
     val question = TextFieldState()
     val questionFocus = FocusRequester()
     var multiple by mutableStateOf(false)
-    var deadline by mutableStateOf<Long?>(null)
+
+    /** A length counted from when the poll is sent, or a date picked in the calendar. */
+    var deadline by mutableStateOf<PollDeadline>(PollDeadline.Never)
 
     /** The field being typed in: the `@` and `:` suggestion lists open under it. */
     var active by mutableStateOf<TextFieldState?>(null)
@@ -214,12 +217,20 @@ private class PollDraft(
     /** Two options voters cannot tell apart split the vote for nothing. */
     fun isDuplicate(option: DraftOption) = option.label.isNotEmpty() && options.count { it.label.equals(option.label, ignoreCase = true) } > 1
 
+    /** A picked closing time that has already gone by. */
+    fun deadlinePassed(now: Long = TimeUtils.now()): Boolean = (deadline as? PollDeadline.At)?.let { it.epochSeconds <= now } ?: false
+
+    /** A picked closing time past the longest a group poll may stay open (MDK caps it). */
+    fun deadlineTooFar(now: Long = TimeUtils.now()): Boolean = (deadline as? PollDeadline.At)?.let { it.epochSeconds > now + rules.longestDeadline } ?: false
+
     val isReady: Boolean
         get() =
             questionText.isNotEmpty() &&
                 !questionInvalid &&
                 labels.size in rules.minOptions..rules.maxOptions &&
-                options.none { isInvalid(it) || isDuplicate(it) }
+                options.none { isInvalid(it) || isDuplicate(it) } &&
+                !deadlinePassed() &&
+                !deadlineTooFar()
 }
 
 /**
@@ -263,8 +274,9 @@ private class PollSuggestions(
  * it and says whether it went; the sheet closes on true and says it was refused on false.
  * [priorityPubkeys] are the group's members, suggested first for an `@`.
  *
- * The options are drawn the way the poll card draws them, with the glyph a voter will tap
- * (round for one answer, square for several), so what is written is what members see.
+ * It speaks the New Post poll card's language: the question in a filled tile, then one card with
+ * the option tiles (the glyph a voter will tap, round for one answer, square for several), the
+ * single/multiple choice and when voting closes (presets plus a closing-time tile).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -291,8 +303,10 @@ fun CreatePollSheet(
         }
     DisposableEffect(Unit) { onDispose { suggestions.reset() } }
     var sending by remember { mutableStateOf(false) }
-    // Reads every field: derived, so the sheet does not recompose on each keystroke for it.
-    val ready by remember(draft) { derivedStateOf { draft.isReady } }
+    // Reads every field: derived, so the sheet does not recompose on each keystroke for it. Keyed
+    // on the clock too, so a picked closing time that goes by turns Create off.
+    val now by rememberPollClock()
+    val ready by remember(draft, now) { derivedStateOf { draft.isReady } }
     var refused by remember { mutableStateOf(false) }
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -304,7 +318,7 @@ fun CreatePollSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = CardSurfaces.color,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         // Insets before the scroll, so its viewport ends above the keyboard and the nav bar: inside
         // it they would only add space at the end, and a focused option could sit under the
@@ -316,9 +330,9 @@ fun CreatePollSheet(
                     .imePaddingSafe()
                     .navigationBarsPadding()
                     .keyboardVerticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
+                    .padding(horizontal = 16.dp)
                     .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             PollSheetHeader(onClose = ::close)
 
@@ -334,9 +348,7 @@ fun CreatePollSheet(
                 },
             )
 
-            OptionsSection(draft, suggestions, accountViewModel)
-
-            SettingsCard(draft)
+            PollCard(draft, suggestions, accountViewModel)
 
             AnimatedVisibility(visible = refused, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Text(stringRes(Res.string.group_poll_invalid), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -346,10 +358,11 @@ fun CreatePollSheet(
                 // One poll per tap: a second tap while the first is being sent would post it twice.
                 enabled = ready && !sending,
                 onClick = {
+                    if (!draft.isReady) return@Button
                     if (accountViewModel.refusesSecretKey(draft.questionText, *draft.labels.toTypedArray())) return@Button
                     sending = true
                     refused = false
-                    val endsAt = draft.deadline?.let { TimeUtils.now() + it }
+                    val endsAt = draft.deadline.closesAt(TimeUtils.now())
                     scope.launch {
                         if (onCreate(draft.questionText, draft.labels, draft.multiple, endsAt)) {
                             close()
@@ -359,8 +372,8 @@ fun CreatePollSheet(
                         }
                     }
                 },
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = ComposerTileShape,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) {
                 if (sending) {
                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
@@ -411,7 +424,7 @@ private fun PollSheetHeader(onClose: () -> Unit) {
     }
 }
 
-/** The question, set like a headline: it is what the poll is. Enter moves on to the options. */
+/** The question, set large in a filled tile: it is what the poll is. Enter moves on to the options. */
 @Composable
 private fun QuestionField(
     draft: PollDraft,
@@ -420,9 +433,9 @@ private fun QuestionField(
     onNext: () -> Unit,
 ) {
     LaunchedEffect(Unit) { draft.questionFocus.requestFocus() }
-    val style = MaterialTheme.typography.headlineSmall.copy(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+    val style = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
 
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         PollTextField(
             state = draft.question,
             placeholder = stringRes(Res.string.group_poll_question),
@@ -433,15 +446,16 @@ private fun QuestionField(
                 suggestions.onEdited(draft.question)
             },
             onEnter = onNext,
-            modifier = Modifier.fillMaxWidth().focusRequester(draft.questionFocus),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(ComposerTileShape)
+                    .background(if (draft.questionInvalid) MaterialTheme.colorScheme.errorContainer else composerTileColor())
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                    .focusRequester(draft.questionFocus),
         )
         AnimatedVisibility(visible = draft.questionInvalid, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-            Text(
-                stringRes(Res.string.group_poll_invalid_text),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 4.dp),
-            )
+            PollErrorText(stringRes(Res.string.group_poll_invalid_text))
         }
         FieldSuggestions(draft.question, draft.questionFocus, draft, suggestions, accountViewModel)
     }
@@ -537,53 +551,107 @@ private fun PollTextField(
 
 private val PollInputTransformation = MentionPreservingInputTransformation.then(NoLineBreaks)
 
+/**
+ * The poll itself, as the New Post poll card draws it: the option tiles, how many answers each
+ * member picks, and when voting closes. The summary counts the options written out of the most.
+ */
 @Composable
-private fun OptionsSection(
+private fun PollCard(
+    draft: PollDraft,
+    suggestions: PollSuggestions,
+    accountViewModel: AccountViewModel,
+) {
+    val deadline = draft.deadline
+    val now by rememberPollClock()
+    val closesAt = remember(deadline, now) { deadline.closesAt(now) }
+    val passed = remember(deadline, now) { draft.deadlinePassed(now) }
+    val tooFar = remember(deadline, now) { draft.deadlineTooFar(now) }
+    val deadlineText = pollDeadlineText(closesAt, passed)
+
+    ComposerOptionCard(
+        icon = MaterialSymbols.Poll,
+        title = stringRes(Res.string.group_poll_options),
+        summary = stringRes(Res.string.group_poll_option_count, draft.labels.size, draft.rules.maxOptions) + " · " + deadlineText,
+    ) {
+        OptionTiles(draft, suggestions, accountViewModel)
+
+        ComposerChoiceRow {
+            ComposerChoiceTile(
+                title = stringRes(Res.string.poll_single_choice),
+                detail = stringRes(Res.string.group_poll_pick_one),
+                icon = MaterialSymbols.RadioButtonChecked,
+                selected = !draft.multiple,
+                onClick = { draft.multiple = false },
+                modifier = Modifier.weight(1f),
+            )
+            ComposerChoiceTile(
+                title = stringRes(Res.string.poll_multiple_choice),
+                detail = stringRes(Res.string.group_poll_pick_many),
+                icon = MaterialSymbols.DoneAll,
+                selected = draft.multiple,
+                onClick = { draft.multiple = true },
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        PollDeadlineSetting(
+            deadline = deadline,
+            presets = draft.rules.deadlines,
+            deadlineText = deadlineText,
+            pickerStart = closesAt?.takeIf { !passed && !tooFar } ?: TimeUtils.oneDayAhead(),
+            onDeadline = { draft.deadline = it },
+            latest = TimeUtils.now() + draft.rules.longestDeadline,
+        )
+
+        AnimatedVisibility(visible = passed || tooFar, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+            val days = (draft.rules.longestDeadline / TimeUtils.ONE_DAY).toInt()
+            PollErrorText(
+                if (passed) {
+                    stringRes(Res.string.poll_deadline_passed)
+                } else {
+                    pluralStringRes(Res.plurals.group_poll_deadline_too_far, days, days)
+                },
+            )
+        }
+    }
+}
+
+/** The option tiles, an empty one at the end to type the next into, and what is wrong with them. */
+@Composable
+private fun OptionTiles(
     draft: PollDraft,
     suggestions: PollSuggestions,
     accountViewModel: AccountViewModel,
 ) {
     val focusManager = LocalFocusManager.current
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringRes(Res.string.group_poll_options),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                stringRes(Res.string.group_poll_option_count, draft.labels.size, draft.rules.maxOptions),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.placeholderText,
-            )
-        }
-
+    Column(verticalArrangement = Arrangement.spacedBy(ComposerTileSpacing)) {
         draft.options.forEachIndexed { index, option ->
             key(option.id) {
                 // New rows grow in; the two the sheet opens with are simply there.
                 val appear = remember { MutableTransitionState(index < draft.rules.minOptions) }.apply { targetState = true }
                 AnimatedVisibility(visibleState = appear, enter = fadeIn() + expandVertically()) {
-                    OptionRow(
-                        option = option,
+                    val trailing = draft.isTrailing(option)
+                    PollOptionTile(
+                        state = option.state,
                         placeholder =
-                            if (draft.isTrailing(option)) {
+                            if (trailing) {
                                 stringRes(Res.string.group_poll_add_option)
                             } else {
                                 stringRes(Res.string.group_poll_option, index + 1)
                             },
-                        multiple = draft.multiple,
-                        trailing = draft.isTrailing(option),
+                        trailing = trailing,
                         error = draft.isInvalid(option) || draft.isDuplicate(option),
-                        canRemove = draft.canRemove(option),
-                        focusRequester = option.focus,
+                        // Group polls show no picture under an option.
+                        showImages = false,
+                        onRemove = if (draft.canRemove(option)) ({ draft.remove(option) }) else null,
                         onEdited = {
                             draft.active = option.state
                             draft.keepTrailingRow()
                             suggestions.onEdited(option.state)
                         },
                         onNext = { focusManager.moveFocus(FocusDirection.Down) },
-                        onRemove = { draft.remove(option) },
+                        fieldModifier = Modifier.focusRequester(option.focus),
+                        leading = { PollChoiceGlyph(multiple = draft.multiple, active = option.label.isNotEmpty()) },
                     )
                 }
                 FieldSuggestions(option.state, option.focus, draft, suggestions, accountViewModel)
@@ -597,82 +665,7 @@ private fun OptionsSection(
                 else -> null
             }
         AnimatedVisibility(visible = problem != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-            problem?.let { Text(stringRes(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-        }
-    }
-}
-
-/** One option, shaped like the row a voter will tap in the poll card. */
-@Composable
-private fun OptionRow(
-    option: DraftOption,
-    placeholder: String,
-    multiple: Boolean,
-    trailing: Boolean,
-    error: Boolean,
-    canRemove: Boolean,
-    focusRequester: FocusRequester,
-    onEdited: () -> Unit,
-    onNext: () -> Unit,
-    onRemove: () -> Unit,
-) {
-    var focused by remember { mutableStateOf(false) }
-    val style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
-
-    PollOptionFrame(
-        focused = focused,
-        error = error,
-        trailing = trailing,
-        onRemove = if (canRemove) onRemove else null,
-        leading = { PollChoiceGlyph(multiple = multiple, active = option.label.isNotEmpty()) },
-    ) {
-        PollTextField(
-            state = option.state,
-            placeholder = placeholder,
-            style = style,
-            maxLines = 3,
-            onEdited = onEdited,
-            onEnter = onNext,
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .padding(vertical = 14.dp)
-                    .focusRequester(focusRequester)
-                    .onFocusChanged { focused = it.isFocused },
-        )
-    }
-}
-
-@Composable
-private fun SettingsCard(draft: PollDraft) {
-    PollSettingsCard {
-        PollSettingRow(
-            symbol = if (draft.multiple) MaterialSymbols.DoneAll else MaterialSymbols.RadioButtonChecked,
-            title = stringRes(Res.string.group_poll_multiple_answers),
-            subtitle = stringRes(if (draft.multiple) Res.string.group_poll_pick_many else Res.string.group_poll_pick_one),
-            modifier = Modifier.toggleable(value = draft.multiple, role = Role.Switch, onValueChange = { draft.multiple = it }),
-        ) {
-            Switch(checked = draft.multiple, onCheckedChange = null)
-        }
-
-        PollSettingsDivider()
-
-        val closesAt = remember(draft.deadline) { draft.deadline?.let { (TimeUtils.now() + it) * 1000 } }
-        PollSettingRow(
-            symbol = if (draft.deadline == null) MaterialSymbols.TimerOff else MaterialSymbols.Timer,
-            title = stringRes(Res.string.group_poll_has_deadline),
-            subtitle =
-                closesAt?.let { stringRes(Res.string.group_poll_closes_at, formatDateTime(it, DateTimeStyle.MEDIUM, DateTimeStyle.SHORT)) }
-                    ?: stringRes(Res.string.group_poll_stays_open),
-        )
-        PollDeadlineChips {
-            draft.rules.deadlines.forEach { seconds ->
-                PollDeadlineChip(
-                    selected = draft.deadline == seconds,
-                    label = pollDeadlineLabel(seconds),
-                    onClick = { draft.deadline = seconds },
-                )
-            }
+            problem?.let { PollErrorText(stringRes(it)) }
         }
     }
 }

@@ -21,10 +21,13 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.BadArgs
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.LocalSignerClients
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.SignerRunLock
+import com.vitorpamplona.amethyst.cli.printable
 import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerHost
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
@@ -62,8 +65,11 @@ object SignerCommand {
         """
         |Local signer (NIP-5F):
         |  signer [--socket PATH]          sign for programs on this computer over a Unix socket
-        |    [--perms P] [--interactive]    (default: ~/.local/share/nostr/signer.sock); same gating
-        |    [--timeout SECS]               flags as bunker. Runs until interrupt/timeout.
+        |    [--perms P] [--interactive]    (default: ~/.local/share/nostr/signer.sock); --perms
+        |    [--timeout SECS]               and --interactive as for bunker. Runs until
+        |                                    interrupt/timeout.
+        |  signer clients                  the programs that logged in and are remembered
+        |  signer logout CLIENT            forget one: its id, a prefix of it, or its name
         """.trimMargin()
 
     suspend fun run(
@@ -71,14 +77,29 @@ object SignerCommand {
         rest: Array<String>,
     ): Int {
         if (rest.firstOrNull() == "--help" || rest.firstOrNull() == "-h") {
-            System.err.println(USAGE)
-            return 0
+            return Output.help(USAGE)
+        }
+        // Flags alone run the signer. Any other word must be a verb: a typo must not open a signer.
+        rest.firstOrNull()?.takeIf { !it.startsWith("--") }?.let {
+            return route(
+                "signer",
+                rest,
+                "signer <clients|logout> (or flags alone, to serve)",
+                help = USAGE,
+                routes =
+                    mapOf(
+                        "clients" to { r -> clients(dataDir, r) },
+                        "logout" to { r -> logout(dataDir, r) },
+                    ),
+            )
         }
         val args = Args(rest)
         val timeoutMs = args.timeoutMsOrNull()
-        SignerGate.interactiveTtyError(args)?.let { return it }
+        SignerGate.check(args, "signer")?.let { return it }
         val socket = args.flag("socket")?.let { Path.of(it) } ?: defaultSocket()
-        args.rejectUnknown("perms")
+        if (args.given("trust")) throw BadArgs("--trust goes with `amy bunker`, which keeps a trust level per client: use --perms or --interactive here")
+        args.rejectUnknown()
+        val gate = SignerGate.fromArgs(args, "signer")
         if (dataDir.loadIdentityFileOrNull()?.bunker != null) {
             return Output.error("bad_account", "this account signs through a remote bunker; run the signer from a local-key account")
         }
@@ -101,7 +122,7 @@ object SignerCommand {
             val cleanup = Thread { listener.close() }
             Runtime.getRuntime().addShutdownHook(cleanup)
 
-            val gate = SignerGate.fromArgs(args, "signer")
+            val lock = SignerRunLock.serving(dataDir.localSignerLockFile)
             val server = Nip5fSignerServer(listener, CliSignerHost(dataDir, ctx.baseSigner, gate))
             Output.emit(mapOf("socket" to socket.toString(), "pubkey" to ctx.signer.pubKey))
             System.err.println("[signer] signing as ${ctx.signer.pubKey.take(8)}… at $socket")
@@ -115,14 +136,51 @@ object SignerCommand {
                 }
             } finally {
                 server.stop()
+                lock.close()
                 val _ = runCatching { Runtime.getRuntime().removeShutdownHook(cleanup) }
             }
             return 0
         }
     }
 
-    /** NIP-5F's socket under `$HOME` (amy's home, so `HOME=… amy` isolates it too). */
-    private fun defaultSocket(): Path = Path.of(Nip5f.socketPath(DataDir.DEFAULT_ROOT.parentFile.path, System::getenv))
+    private suspend fun clients(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        Args(rest).rejectUnknown()
+        val known = LocalSignerClients.load(dataDir)
+        Output.emit(mapOf("count" to known.size, "clients" to known.map { (id, name) -> mapOf("client_id" to id, "name" to printable(name).ifEmpty { null }) }))
+        return 0
+    }
+
+    private suspend fun logout(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val client = args.positional(0, "client")
+        args.rejectUnknown()
+        // An unset variable would name whoever gave no name.
+        if (client.isBlank()) throw BadArgs("logout needs a client (see `amy signer clients`)")
+        SignerRunLock.editing(dataDir.localSignerLockFile, "amy signer").use {
+            val known = LocalSignerClients.load(dataDir)
+            val found = known.entries.filter { (id, name) -> id == client || name == client || (client.length >= MIN_ID_PREFIX && id.startsWith(client)) }
+            val one = found.singleOrNull() ?: return if (found.isEmpty()) Output.error("not_found", "no logged-in client '$client'; see `amy signer clients`") else Output.error("ambiguous", "'$client' fits ${found.size} clients; give the id")
+            val (id, name) = one.toPair()
+            known.remove(id)
+            LocalSignerClients.save(dataDir, known)
+            Output.emit(mapOf("logged_out" to id, "name" to printable(name).ifEmpty { null }))
+            return 0
+        }
+    }
+
+    private const val MIN_ID_PREFIX = 6
+
+    /**
+     * NIP-5F's socket under `$HOME` (amy's home, so `HOME=… amy` isolates it too), where clients look for
+     * it: `--data-dir` doesn't move it.
+     */
+    private fun defaultSocket(): Path = Path.of(Nip5f.socketPath(DataDir.homeRoot().parentFile.path, System::getenv))
 
     /** One account, the operator's: logins are approved by [gate] and remembered in `local-signer.json`. */
     private class CliSignerHost(
@@ -135,7 +193,7 @@ object SignerCommand {
         private val lock = Mutex()
         private val clients = LocalSignerClients.load(dataDir)
 
-        private fun label(client: Nip5fCaller) = client.hello.client?.ifBlank { null } ?: "client ${client.id.take(8)}…"
+        private fun label(client: Nip5fCaller) = printable(client.hello.client).ifEmpty { null } ?: "client ${client.id.take(8)}…"
 
         override suspend fun isKnownClient(clientId: String) = lock.withLock { clientId in clients }
 

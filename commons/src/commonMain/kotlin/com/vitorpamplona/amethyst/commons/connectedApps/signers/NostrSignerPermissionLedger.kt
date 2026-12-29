@@ -94,13 +94,19 @@ class NostrSignerPermissionLedger(
                 return decision
             }
         }
-        return when (store.loadPolicy(coordinate)) {
+        return store.loadPolicy(coordinate)?.let { decisionAt(it, op) } ?: NostrOpDecision.ASK
+    }
+
+    /** What [policy] alone says of [op], for an app without a record here. */
+    fun decisionAt(
+        policy: AppSignerPolicy,
+        op: NostrSignerOp,
+    ): NostrOpDecision =
+        when (policy) {
             AppSignerPolicy.FULL_TRUST -> NostrOpDecision.ALLOW
             AppSignerPolicy.PARANOID -> NostrOpDecision.ASK
             AppSignerPolicy.REASONABLE -> reasonableDecision(op)
-            null -> NostrOpDecision.ASK
         }
-    }
 
     /** Stores the user's chosen trust level for [coordinate]. */
     suspend fun setPolicy(

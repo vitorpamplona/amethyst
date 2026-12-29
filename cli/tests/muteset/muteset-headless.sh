@@ -22,7 +22,7 @@
 #      report not_found and the subscriber's `subscriptions` report the set
 #      unavailable.
 #   7. `create --subscribe` ends with the set and the subscription.
-#   8. A repeated flag is refused with exit 2; bad arguments give exit 2;
+#   8. A repeated single-value flag is refused with exit 2, a repeated list is one list; bad arguments give exit 2;
 #      `--json` on each verb is one object with the keys the README documents.
 #
 # Usage: ./muteset-headless.sh [--no-build] [--host IP] [--port N]
@@ -234,7 +234,7 @@ check delete-still-subscribed "$(curator muteset delete "$MINE_D")" '.still_subs
 
 step "8. argument errors and the --json shapes"
 check_exit repeated-flag 2 curator muteset create --title A --title B
-check_exit repeated-words 2 curator muteset create --title A --words one-word --words two-word
+check repeated-words "$(curator muteset create --title A --words one-word --words two-word)" '.word_count == 2'
 check_exit bad-set 2 subscriber muteset show naddr1nothing
 check_exit not-your-set 2 subscriber muteset add "$(ref big2)" some-word
 check_exit missing-word 2 curator muteset add big2

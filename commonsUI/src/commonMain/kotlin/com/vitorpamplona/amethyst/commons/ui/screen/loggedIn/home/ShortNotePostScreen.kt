@@ -46,7 +46,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -76,13 +75,12 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.ShowEmojiSuggestionList
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.audience_send_privately
+import com.vitorpamplona.amethyst.commons.resources.composer_option_pow
 import com.vitorpamplona.amethyst.commons.resources.disable_poll
 import com.vitorpamplona.amethyst.commons.resources.disable_private_note
 import com.vitorpamplona.amethyst.commons.resources.geohash_exclusive
 import com.vitorpamplona.amethyst.commons.resources.geohash_exclusive_explainer
 import com.vitorpamplona.amethyst.commons.resources.group_poll_question
-import com.vitorpamplona.amethyst.commons.resources.lightning_create_and_add_invoice
-import com.vitorpamplona.amethyst.commons.resources.lightning_invoice
 import com.vitorpamplona.amethyst.commons.resources.messages_new_message_subject
 import com.vitorpamplona.amethyst.commons.resources.messages_new_message_subject_caption
 import com.vitorpamplona.amethyst.commons.resources.poll
@@ -91,12 +89,12 @@ import com.vitorpamplona.amethyst.commons.resources.post_anonymously
 import com.vitorpamplona.amethyst.commons.resources.private_note
 import com.vitorpamplona.amethyst.commons.resources.private_note_locked
 import com.vitorpamplona.amethyst.commons.resources.relay_group_thread_title_label
+import com.vitorpamplona.amethyst.commons.resources.schedule_post
 import com.vitorpamplona.amethyst.commons.resources.schedule_post_always_on_prompt_continue
 import com.vitorpamplona.amethyst.commons.resources.schedule_post_always_on_prompt_message
 import com.vitorpamplona.amethyst.commons.resources.schedule_post_always_on_prompt_open_settings
 import com.vitorpamplona.amethyst.commons.resources.schedule_post_always_on_prompt_title
 import com.vitorpamplona.amethyst.commons.resources.what_s_on_your_mind
-import com.vitorpamplona.amethyst.commons.resources.zapraiser
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.FileServerSelectionRow
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.OnIncomingShare
@@ -120,45 +118,35 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.PostingTopBar
 import com.vitorpamplona.amethyst.commons.ui.note.BaseUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
 import com.vitorpamplona.amethyst.commons.ui.note.creators.aihelp.AiWritingHelpPanel
-import com.vitorpamplona.amethyst.commons.ui.note.creators.contentWarning.ContentSensitivityExplainer
-import com.vitorpamplona.amethyst.commons.ui.note.creators.contentWarning.MarkAsSensitiveButton
 import com.vitorpamplona.amethyst.commons.ui.note.creators.emojiSuggestions.WatchAndLoadMyEmojiList
-import com.vitorpamplona.amethyst.commons.ui.note.creators.expiration.ExpirationDateButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.expiration.ExpirationDatePicker
-import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.AddLnInvoiceButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.InvoiceRequest
-import com.vitorpamplona.amethyst.commons.ui.note.creators.location.AddGeoHashButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.location.GeoHashPostSection
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptionTile
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptions
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerSwitchTile
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.MessageField
 import com.vitorpamplona.amethyst.commons.ui.note.creators.notify.AudienceFlap
 import com.vitorpamplona.amethyst.commons.ui.note.creators.notify.AudienceSheet
 import com.vitorpamplona.amethyst.commons.ui.note.creators.notify.rememberAudienceLists
 import com.vitorpamplona.amethyst.commons.ui.note.creators.polls.PollComposer
-import com.vitorpamplona.amethyst.commons.ui.note.creators.pow.PowOverrideButton
+import com.vitorpamplona.amethyst.commons.ui.note.creators.pow.PowOptionCard
 import com.vitorpamplona.amethyst.commons.ui.note.creators.previews.DisplayPreviews
-import com.vitorpamplona.amethyst.commons.ui.note.creators.scheduling.ScheduleAtButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.scheduling.ScheduleAtPicker
+import com.vitorpamplona.amethyst.commons.ui.note.creators.scheduling.ScheduleOptionCard
 import com.vitorpamplona.amethyst.commons.ui.note.creators.scheduling.roundUpToNextQuarterHour
-import com.vitorpamplona.amethyst.commons.ui.note.creators.secretEmoji.AddSecretEmojiButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.secretEmoji.SecretEmojiRequest
 import com.vitorpamplona.amethyst.commons.ui.note.creators.slashCommands.ShowSlashCommandSuggestions
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerMediaTools
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerPostOptionCards
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerPostOptionSheetSections
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerToolbar
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerToolsStartPadding
+import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.activePostOptionCount
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.composerBody
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.AttachedMediaFailureBanner
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.AttachedMediaStudioDialogs
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.rememberAttachedMediaBlocks
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
-import com.vitorpamplona.amethyst.commons.ui.note.creators.zapraiser.AddZapraiserButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.zapraiser.ZapRaiserRequest
-import com.vitorpamplona.amethyst.commons.ui.note.creators.zapsplits.ForwardZapTo
-import com.vitorpamplona.amethyst.commons.ui.note.creators.zapsplits.ForwardZapToButton
 import com.vitorpamplona.amethyst.commons.ui.note.platform.MAX_VOICE_RECORD_SECONDS
 import com.vitorpamplona.amethyst.commons.ui.note.types.ReplyRenderType
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.ObserveInboxRelayListAndDisplayIfNotFound
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.ShortNotePostViewModel
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsRow
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
@@ -272,7 +260,8 @@ internal fun NewPostScreenInner(
     HoldOpenWhile(postViewModel) { postViewModel.isPosting }
 
     val onPost: () -> Unit = {
-        if (postViewModel.tryStartPosting()) {
+        // Checked again here: a poll's closing time can pass while Post still shows enabled.
+        if (postViewModel.canPost() && postViewModel.tryStartPosting()) {
             val generation = postViewModel.postingGeneration
             // Read-only while posting, keyboard included: what is shown is what is being sent.
             focusManager.clearFocus()
@@ -465,7 +454,7 @@ private fun NewPostScreenBody(
                         if (postViewModel.wantsAnonymousPost) {
                             IconButton(
                                 modifier = Size35Modifier,
-                                onClick = { postViewModel.wantsAnonymousPost = false },
+                                onClick = { postViewModel.turnOffAnonymous() },
                             ) {
                                 Icon(
                                     symbol = MaterialSymbols.NoAccounts,
@@ -514,65 +503,49 @@ private fun NewPostScreenBody(
 
                 DisplayPreviews(postViewModel.urlPreviews, postViewModel.iMetaAttachments, accountViewModel, nav)
 
-                if (postViewModel.wantsToMarkAsSensitive) {
-                    Row(
-                        verticalAlignment = CenterVertically,
-                        modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                    ) {
-                        ContentSensitivityExplainer(
-                            description = postViewModel.contentWarningDescription,
-                            onDescriptionChange = { postViewModel.contentWarningDescription = it },
-                        )
-                    }
-                }
-
-                if (postViewModel.wantsExpirationDate) {
-                    Row(
-                        verticalAlignment = CenterVertically,
-                        modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                    ) {
-                        ExpirationDatePicker(postViewModel)
-                    }
-                }
-
                 val alwaysOnEnabled by accountViewModel.account.settings.alwaysOnNotificationService
                     .collectAsStateWithLifecycle()
                 val savedAccounts by accountViewModel.host.savedAccounts
                     .collectAsStateWithLifecycle(emptySet())
                 val hasMultipleAccounts = savedAccounts.size > 1
-                postViewModel.scheduledForSec?.let { current ->
-                    Row(
-                        verticalAlignment = CenterVertically,
-                        modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                    ) {
-                        ScheduleAtPicker(
-                            scheduledForSec = current,
-                            onChanged = { postViewModel.scheduledForSec = it },
-                            alwaysOnEnabled = alwaysOnEnabled,
-                            hasMultipleAccounts = hasMultipleAccounts,
+
+                // Every option that is on, as a card under the text: set it up there, × turns it off.
+                ComposerPostOptionCards(
+                    vm = postViewModel,
+                    accountViewModel = accountViewModel,
+                    modifier = Modifier.padding(bottom = Size10dp),
+                    locationExtra = {
+                        ComposerSwitchTile(
+                            title = stringRes(Res.string.geohash_exclusive),
+                            subtitle = stringRes(Res.string.geohash_exclusive_explainer),
+                            checked = postViewModel.wantsExclusiveGeoPost,
+                            onChange = { postViewModel.wantsExclusiveGeoPost = it },
                         )
-                    }
-                }
-
-                if (postViewModel.wantsToAddGeoHash) {
-                    GeoHashPostSection(postViewModel) {
-                        SettingsRow(
-                            Res.string.geohash_exclusive,
-                            Res.string.geohash_exclusive_explainer,
-                        ) {
-                            Switch(postViewModel.wantsExclusiveGeoPost, onCheckedChange = { postViewModel.wantsExclusiveGeoPost = it })
+                    },
+                    after = {
+                        postViewModel.scheduledForSec?.let { current ->
+                            ScheduleOptionCard(
+                                scheduledForSec = current,
+                                onChanged = { postViewModel.scheduledForSec = it },
+                                alwaysOnEnabled = alwaysOnEnabled,
+                                hasMultipleAccounts = hasMultipleAccounts,
+                                onRemove = { postViewModel.scheduledForSec = null },
+                            )
                         }
-                    }
-                }
-
-                if (postViewModel.wantsForwardZapTo) {
-                    Row(
-                        verticalAlignment = CenterVertically,
-                        modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                    ) {
-                        ForwardZapTo(postViewModel, accountViewModel)
-                    }
-                }
+                        if (postViewModel.wantsPowOptions) {
+                            PowOptionCard(
+                                effectiveDifficulty = postViewModel.effectivePowDifficulty(),
+                                defaultDifficulty = postViewModel.defaultPowDifficulty(),
+                                isOverridden = postViewModel.powOverride != null,
+                                onSelect = { postViewModel.powOverride = it },
+                                onRemove = {
+                                    postViewModel.powOverride = null
+                                    postViewModel.wantsPowOptions = false
+                                },
+                            )
+                        }
+                    },
+                )
 
                 AttachedMediaStudioDialogs(postViewModel.media, postViewModel.mediaUploadTracker.isUploading, accountViewModel)
 
@@ -619,54 +592,6 @@ private fun NewPostScreenBody(
                             fileServers = fileServers,
                             selectedServer = postViewModel.voiceSelectedServer ?: accountViewModel.account.settings.defaultFileServer,
                             onSelect = { postViewModel.voiceSelectedServer = it },
-                        )
-                    }
-                }
-
-                if (postViewModel.wantsInvoice) {
-                    postViewModel.lnAddress()?.let { lud16 ->
-                        Row(
-                            verticalAlignment = CenterVertically,
-                            modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                        ) {
-                            InvoiceRequest(
-                                lud16,
-                                accountViewModel.account.userProfile(),
-                                accountViewModel,
-                                stringRes(id = Res.string.lightning_invoice),
-                                stringRes(id = Res.string.lightning_create_and_add_invoice),
-                                onNewInvoice = {
-                                    postViewModel.insertAtCursor(it)
-                                    postViewModel.wantsInvoice = false
-                                },
-                                onError = { title, message -> accountViewModel.toastManager.toast(title, message) },
-                            )
-                        }
-                    }
-                }
-
-                if (postViewModel.wantsSecretEmoji) {
-                    Row(
-                        verticalAlignment = CenterVertically,
-                        modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                    ) {
-                        Column(Modifier.fillMaxWidth()) {
-                            SecretEmojiRequest {
-                                postViewModel.insertAtCursor(it)
-                                postViewModel.wantsSecretEmoji = false
-                            }
-                        }
-                    }
-                }
-
-                if (postViewModel.wantsZapRaiser && postViewModel.hasLnAddress()) {
-                    Row(
-                        verticalAlignment = CenterVertically,
-                        modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
-                    ) {
-                        ZapRaiserRequest(
-                            stringRes(id = Res.string.zapraiser),
-                            postViewModel,
                         )
                     }
                 }
@@ -827,59 +752,59 @@ private fun BottomRowActions(
             }
         }
 
-        ForwardZapToButton(postViewModel.wantsForwardZapTo) {
-            postViewModel.wantsForwardZapTo = !postViewModel.wantsForwardZapTo
-        }
-
-        if (postViewModel.canAddZapRaiser) {
-            AddZapraiserButton(postViewModel.wantsZapRaiser) {
-                postViewModel.wantsZapRaiser = !postViewModel.wantsZapRaiser
-            }
-        }
-
-        PowOverrideButton(
-            effectiveDifficulty = postViewModel.effectivePowDifficulty(),
-            defaultDifficulty = postViewModel.defaultPowDifficulty(),
-            isOverridden = postViewModel.powOverride != null,
-            onSelect = { postViewModel.powOverride = it },
-        )
-
-        // A group thread's title is required, so the field is always shown for it — no toggle.
-        if (postViewModel.groupThreadTarget == null) {
-            AddSubjectButton(postViewModel.wantsSubject) {
-                postViewModel.toggleSubject()
-            }
-        }
-
-        MarkAsSensitiveButton(postViewModel.wantsToMarkAsSensitive) {
-            postViewModel.toggleMarkAsSensitive()
-        }
-
-        ExpirationDateButton(postViewModel.wantsExpirationDate) {
-            postViewModel.toggleExpirationDate()
-        }
-
-        // Private wraps are built and sent immediately; scheduling them would
-        // require wrapping at publish time, so the option is hidden for now. Scheduling also
-        // bypasses the host-relay pin, so it's hidden for NIP-29 group threads too.
-        // An anonymous post is signed with a throwaway key when sent, so it can't be scheduled.
-        // An app that keeps no scheduled posts (iOS) offers no scheduling at all.
-        if (postViewModel.canSchedulePosts && !postViewModel.wantsPrivateNote && !postViewModel.wantsAnonymousPost && postViewModel.groupThreadTarget == null) {
-            ScheduleAtButton(postViewModel.scheduledForSec != null, onScheduleClicked)
-        }
-
-        AddGeoHashButton(postViewModel.wantsToAddGeoHash) {
-            postViewModel.wantsToAddGeoHash = !postViewModel.wantsToAddGeoHash
-        }
-
-        AddSecretEmojiButton(postViewModel.wantsSecretEmoji) {
-            postViewModel.wantsSecretEmoji = !postViewModel.wantsSecretEmoji
-        }
-
-        if (postViewModel.canAddInvoice && postViewModel.hasLnAddress()) {
-            AddLnInvoiceButton(postViewModel.wantsInvoice) {
-                postViewModel.wantsInvoice = !postViewModel.wantsInvoice
-            }
+        // Everything else (zaps, reach, extras) is one tap away, in the options sheet: the strip
+        // keeps only what people reach for while writing.
+        val canSchedule =
+            postViewModel.canSchedulePosts && !postViewModel.wantsPrivateNote && !postViewModel.wantsAnonymousPost && postViewModel.groupThreadTarget == null
+        val ownActive =
+            listOf(
+                postViewModel.wantsSubject && postViewModel.groupThreadTarget == null,
+                postViewModel.scheduledForSec != null && canSchedule,
+                postViewModel.wantsPowOptions,
+            ).count { it }
+        ComposerOptions(activeCount = postViewModel.activePostOptionCount() + ownActive) {
+            ComposerPostOptionSheetSections(
+                vm = postViewModel,
+                reachExtras = {
+                    // Private wraps are built and sent immediately; scheduling them would
+                    // require wrapping at publish time, so the option is hidden for now. Scheduling also
+                    // bypasses the host-relay pin, so it's hidden for NIP-29 group threads too.
+                    // An anonymous post is signed with a throwaway key when sent, so it can't be scheduled.
+                    // An app that keeps no scheduled posts (iOS) offers no scheduling at all.
+                    if (canSchedule) {
+                        ComposerOptionTile(
+                            label = stringRes(Res.string.schedule_post),
+                            icon = MaterialSymbols.Schedule,
+                            active = postViewModel.scheduledForSec != null,
+                            onToggle = onScheduleClicked,
+                        )
+                    }
+                },
+                extras = {
+                    // A group thread's title is required, so the field is always shown for it — no toggle.
+                    if (postViewModel.groupThreadTarget == null) {
+                        ComposerOptionTile(
+                            label = stringRes(Res.string.messages_new_message_subject),
+                            icon = MaterialSymbols.Topic,
+                            active = postViewModel.wantsSubject,
+                            onToggle = { postViewModel.toggleSubject() },
+                        )
+                    }
+                    ComposerOptionTile(
+                        label = stringRes(Res.string.composer_option_pow),
+                        icon = MaterialSymbols.Manufacturing,
+                        active = postViewModel.wantsPowOptions,
+                        onToggle = {
+                            if (postViewModel.wantsPowOptions) {
+                                postViewModel.powOverride = null
+                                postViewModel.wantsPowOptions = false
+                            } else {
+                                postViewModel.wantsPowOptions = true
+                            }
+                        },
+                    )
+                },
+            )
         }
     }
 }
@@ -947,23 +872,6 @@ private fun AddPrivateNoteButton(
                 contentDescription = label,
                 modifier = Modifier.height(22.dp),
                 tint = content,
-            )
-        }
-    }
-}
-
-@Composable
-private fun AddSubjectButton(
-    isActive: Boolean,
-    onClick: () -> Unit,
-) {
-    HoverTooltip(stringRes(Res.string.messages_new_message_subject)) {
-        IconButton(onClick = onClick) {
-            Icon(
-                symbol = MaterialSymbols.Topic,
-                contentDescription = stringRes(Res.string.messages_new_message_subject),
-                modifier = Modifier.height(22.dp),
-                tint = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
             )
         }
     }

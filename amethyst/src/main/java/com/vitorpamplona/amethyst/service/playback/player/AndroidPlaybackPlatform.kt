@@ -67,6 +67,7 @@ import com.vitorpamplona.amethyst.commons.resources.cast_to_device
 import com.vitorpamplona.amethyst.commons.richtext.BaseMediaContent
 import com.vitorpamplona.amethyst.commons.ui.components.getDialogWindow
 import com.vitorpamplona.amethyst.commons.ui.playback.composable.MediaControllerState
+import com.vitorpamplona.amethyst.commons.ui.playback.controls.HoldControls
 import com.vitorpamplona.amethyst.commons.ui.playback.mediaitem.MediaItemData
 import com.vitorpamplona.amethyst.commons.ui.playback.player.AmethystPlayer
 import com.vitorpamplona.amethyst.commons.ui.playback.player.DeviceLevels
@@ -367,6 +368,7 @@ private class CastButton(
     @Composable
     override fun Content() {
         if (dialogVisible.value) {
+            HoldControls()
             CastDevicePickerDialog(
                 request =
                     CastRequest(

@@ -26,13 +26,9 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAll
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCollectResults
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
-import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
-import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
-import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -179,12 +175,7 @@ class NwcBackupState(
         if (targets.isEmpty()) return fail(Failure.NoRelays)
 
         return try {
-            val tombstone =
-                signer.sign(
-                    AppSpecificDataEvent.build(dTag = NwcBackupFormat.D_TAG, description = "") {
-                        add(DELETED_TAG)
-                    },
-                )
+            val tombstone = NwcBackupActions.tombstone(signer)
             val results = client.publishAndCollectResults(tombstone, targets, timeoutInSeconds = PUBLISH_CONFIRM_TIMEOUT_S)
             val confirmed = results.filterValues { it.accepted || it.isDuplicate() }.keys
             if (confirmed.isEmpty()) {
@@ -192,7 +183,7 @@ class NwcBackupState(
                 return fail(Failure.Rejected(firstRelayReason(results)))
             }
 
-            client.publish(signer.sign(DeletionRequestEvent.build(listOf(tombstone))), targets)
+            client.publish(NwcBackupActions.deletion(signer, tombstone), targets)
             lastPublishedJson = null
 
             val confirmedUrls = confirmed.mapTo(HashSet()) { it.url }
@@ -238,25 +229,7 @@ class NwcBackupState(
     suspend fun hasBackup(): Boolean? = fetchLiveBackupEvents()?.isNotEmpty()
 
     /** Reads Wisp, Sidecar and zap.cooking backups too. Does not merge: the user confirms what to restore. */
-    suspend fun fetchBackup(): FoundNwcBackup? {
-        val wallets = ArrayList<RestorableWallet>()
-        val seen = HashSet<Nip47WalletConnect.Nip47URINorm>()
-        var defaultId: String? = null
-        for (event in fetchLiveBackupEvents().orEmpty()) {
-            val payload = decryptAndDecode(event) ?: continue
-            val dTag = NwcBackupFormat.dTagOf(event.tags) ?: continue
-            if (dTag == NwcBackupFormat.D_TAG) defaultId = payload.defaultId
-            payload.wallets.forEach { entry ->
-                val key = entry.uri.normalize() ?: return@forEach
-                if (seen.add(key)) wallets += RestorableWallet(entry, dTag, event.createdAt)
-            }
-        }
-        if (wallets.isEmpty()) return null
-        return FoundNwcBackup(
-            wallets = wallets,
-            defaultId = defaultId?.takeIf { id -> wallets.any { it.wallet.id == id } },
-        )
-    }
+    suspend fun fetchBackup(): FoundNwcBackup? = NwcBackupActions.open(fetchLiveBackupEvents().orEmpty(), signer)
 
     /** The live backup events on the user's relays, or null when the relays could not be asked. */
     private suspend fun fetchLiveBackupEvents(): List<Event>? {
@@ -273,16 +246,7 @@ class NwcBackupState(
                 client.connectedRelaysFlow().first { connected -> relays.any { it in connected } }
             } ?: Log.w(TAG) { "No relay connected within ${RELAY_CONNECT_WAIT_MS}ms; asking anyway" }
 
-            // One filter per d-tag so limit = 1 yields the newest event for each app.
-            val filters =
-                NwcBackupFormat.RESTORE_D_TAGS.map { dTag ->
-                    Filter(
-                        kinds = listOf(AppSpecificDataEvent.KIND),
-                        authors = listOf(signer.pubKey),
-                        tags = mapOf("d" to listOf(dTag)),
-                        limit = 1,
-                    )
-                }
+            val filters = NwcBackupActions.filters(signer.pubKey)
 
             val events =
                 try {
@@ -301,16 +265,6 @@ class NwcBackupState(
             relays.forEach { client.releaseConnection(it) }
         }
     }
-
-    private suspend fun decryptAndDecode(event: Event): NwcBackupPayload? =
-        try {
-            // decrypt also handles zap.cooking's older NIP-04 backups.
-            NwcBackupFormat.decodePlaintext(signer.decrypt(event.content, event.pubKey))
-        } catch (e: Throwable) {
-            if (e is CancellationException) throw e
-            Log.w(TAG, "Failed to decrypt NWC backup ${event.id.take(8)}", e)
-            null
-        }
 
     private class Snapshot(
         val json: String,
@@ -356,13 +310,7 @@ class NwcBackupState(
 
         _status.value = Status.Publishing
         try {
-            val encrypted = signer.nip44Encrypt(snapshot.json, signer.pubKey)
-            val event =
-                signer.sign(
-                    AppSpecificDataEvent.build(dTag = NwcBackupFormat.D_TAG, description = encrypted) {
-                        add(NwcBackupFormat.contentTag())
-                    },
-                )
+            val event = NwcBackupActions.backup(signer, snapshot.json)
             val results = client.publishAndCollectResults(event, relays, timeoutInSeconds = PUBLISH_CONFIRM_TIMEOUT_S)
             // duplicate/replaced: the relay already holds this or a newer backup.
             val confirmed = results.filterValues { it.accepted || it.isDuplicate() || it.message.startsWith("replaced", ignoreCase = true) }.keys
@@ -418,8 +366,5 @@ class NwcBackupState(
         private const val PUBLISH_CONFIRM_TIMEOUT_S = 10L
 
         private const val MAX_REASON_LENGTH = 140
-
-        /** Wisp's tombstone marker. */
-        private val DELETED_TAG = arrayOf("deleted", "true")
     }
 }

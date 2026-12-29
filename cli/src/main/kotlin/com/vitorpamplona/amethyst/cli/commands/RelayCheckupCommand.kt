@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupState
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupSubject
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
+import com.vitorpamplona.amethyst.commons.relays.settings.typedRelayUrlOrNull
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -51,7 +52,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * `amy relay checkup [--roles outbox,inbox,…] [--timeout SECS]`: the app's Relay Checkup over the
+ * `amy relay checkup [URL] [--roles outbox,inbox,…] [--timeout SECS] [--send-lists] [--remove-dead --yes] [--dry-run]`: the app's Relay Checkup over the
  * account's relay lists as the local store holds them. A thin wrapper over commons'
  * [RelayCheckup]; this file only reads the lists and shapes the report.
  */
@@ -59,7 +60,7 @@ object RelayCheckupCommand {
     /** How long a stopped run gets to settle before amy reports what it has. */
     private const val STOP_GRACE_MS = 5_000L
 
-    private val ROLE_NAMES =
+    internal val ROLE_NAMES =
         mapOf(
             "outbox" to RelayRole.OUTBOX,
             "inbox" to RelayRole.INBOX,
@@ -71,20 +72,7 @@ object RelayCheckupCommand {
             "broadcast" to RelayRole.BROADCAST,
             "proxy" to RelayRole.PROXY,
             "feeds" to RelayRole.FAVORITE,
-        )
-
-    /** The flat bucket each role reads (`RelayCommands` nouns); outbox and inbox come from the NIP-65. */
-    private val FLAT_OF =
-        mapOf(
-            RelayRole.DM_INBOX to "dm",
-            RelayRole.KEY_PACKAGE to "key-package",
-            RelayRole.PRIVATE_HOME to "private",
-            RelayRole.INDEXER to "indexer",
-            RelayRole.SEARCH to "search",
-            RelayRole.BROADCAST to "broadcast",
-            RelayRole.PROXY to "proxy",
-            RelayRole.FAVORITE to "feeds",
-            RelayRole.TRUSTED to "trusted",
+            "trusted" to RelayRole.TRUSTED,
         )
 
     suspend fun run(
@@ -94,40 +82,25 @@ object RelayCheckupCommand {
         val args = Args(rest)
         val timeoutMs = args.timeoutMs(180)
         val roleArg = args.flag("roles")
+        val sendLists = args.bool("send-lists")
+        val removeDead = args.bool("remove-dead")
+        val dryRun = args.bool("dry-run")
+        val yes = args.bool("yes")
+        val single = args.positionalOrNull(0)?.let { typedRelayUrlOrNull(it) ?: return Output.invalidRelayUrl(it) }
         args.rejectUnknown()
         val roles =
             roleArg?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.map {
                 ROLE_NAMES[it] ?: return Output.error("bad_args", "unknown role: $it (one of ${ROLE_NAMES.keys.joinToString(", ")})")
             } ?: ROLE_NAMES.values.filter { it in RelayRole.CHECKUP_ORDER }
+        if (single != null && (sendLists || removeDead || dryRun)) return Output.error("bad_args", "--send-lists, --remove-dead and --dry-run fix the whole report; leave the relay url out")
+        if (removeDead && !yes && !dryRun) return Output.error("bad_args", "--remove-dead edits and publishes your relay lists: add --yes, or --dry-run to see what it would remove")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val self = ctx.identity.pubKeyHex
-            val nip65 = ctx.relaysOf(self)
-            val lists =
-                roles.associateWith { role ->
-                    when (role) {
-                        RelayRole.OUTBOX -> nip65?.allWriteRelaysNorm().orEmpty()
-                        RelayRole.INBOX -> nip65?.allReadRelaysNorm().orEmpty()
-                        else -> FLAT_OF[role]?.let { RelayCommands.flatRelays(ctx, self, it) }.orEmpty()
-                    }.distinct()
-                }
-            val blocked = RelayCommands.flatRelays(ctx, self, "blocked").toSet()
-            val latest =
-                RelayCheckupSubject.KNOWN_KINDS
-                    .mapNotNull { kind ->
-                        val event =
-                            if (kind == KeyPackageEvent.KIND) {
-                                ctx.store.query<Event>(Filter(authors = listOf(self), kinds = listOf(kind))).maxByOrNull { it.createdAt }
-                            } else {
-                                ctx.latestReplaceable(self, kind)
-                            }
-                        event?.let { kind to it }
-                    }.toMap()
-
             val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
             try {
-                val checkup = RelayCheckup(CliSubject(ctx, self, lists, blocked, latest), scope)
+                val checkup = RelayCheckup(subject(ctx, roles), scope)
+                if (single != null) return checkOne(ctx, checkup, single, roleArg?.let { roles.toSet() }, timeoutMs)
                 checkup.start(roles.toSet())
                 val done = withTimeoutOrNull(timeoutMs) { checkup.state.first { it.phase == CheckupPhase.DONE } }
                 if (done == null) {
@@ -136,17 +109,98 @@ object RelayCheckupCommand {
                 }
                 // The stopped run settles at once; a check stuck in a blocking call must not hold amy past --timeout.
                 val state = done ?: withTimeoutOrNull(STOP_GRACE_MS) { checkup.state.first { it.phase == CheckupPhase.DONE } } ?: checkup.state.value
-                Output.emit(report(state))
+                val fixes = if (done == null) emptyMap() else fix(checkup, state, sendLists, removeDead, dryRun)
+                Output.emit(report(state) + fixes)
                 // 124: the run timed out (partial report); 1: it could not check (no relays, offline, signer).
                 return when {
                     done == null -> 124
                     state.failure != null -> 1
+                    fixes.values.any { (it as? Map<*, *>)?.get("failed").let { f -> f is Collection<*> && f.isNotEmpty() } } -> 1
                     else -> 0
                 }
             } finally {
                 scope.cancel()
             }
         }
+    }
+
+    /** One relay against [roles] (or the jobs it has in the lists, else outbox), listed or not. */
+    private suspend fun checkOne(
+        ctx: Context,
+        checkup: RelayCheckup,
+        relay: NormalizedRelayUrl,
+        roles: Set<RelayRole>?,
+        timeoutMs: Long,
+    ): Int {
+        val jobs = roles ?: RelayRole.CHECKUP_ORDER.filterTo(LinkedHashSet()) { relay in RelayCommands.relaysIn(ctx, it) }.ifEmpty { setOf(RelayRole.OUTBOX) }
+        var last: RelayResult? = null
+        val inTime = withTimeoutOrNull(timeoutMs) { checkup.check(relay, jobs).collect { last = it } } != null
+        val result = last ?: return Output.error("timeout", "no answer about ${relay.url} in ${timeoutMs / 1000} s")
+        Output.emit(relayReport(result))
+        return if (inTime) 0 else 124
+    }
+
+    /** The two fix buttons of the app's report, or with [dryRun] what each would do. */
+    private suspend fun fix(
+        checkup: RelayCheckup,
+        state: RelayCheckupState,
+        sendLists: Boolean,
+        removeDead: Boolean,
+        dryRun: Boolean,
+    ): Map<String, Any?> {
+        val out = linkedMapOf<String, Any?>()
+
+        fun roles(byRole: Map<RelayRole, Set<NormalizedRelayUrl>>) = byRole.entries.associate { (role, relays) -> role.name.lowercase() to relays.map { it.url } }
+
+        val both = dryRun && !sendLists && !removeDead
+        if (sendLists || both) {
+            val lacking = state.findability.flatMapTo(LinkedHashSet()) { it.stale + it.missing }
+            out["send_lists"] =
+                if (dryRun) {
+                    mapOf("dry_run" to true, "relays" to lacking.map { it.url })
+                } else {
+                    val sent = checkup.republishLatestLists()
+                    mapOf("dry_run" to false, "relays" to lacking.map { it.url }, "tried" to sent.tried, "took" to sent.took, "not_kept" to sent.notKept)
+                }
+        }
+        if (removeDead || both) {
+            val plan = checkup.notAnsweringPlan()
+            out["remove_dead"] =
+                if (dryRun) {
+                    mapOf("dry_run" to true, "removals" to roles(plan.removals), "kept_last" to roles(plan.keptLast))
+                } else {
+                    val result = checkup.removeNotAnswering()
+                    mapOf(
+                        "dry_run" to false,
+                        "removals" to roles(plan.removals.filterKeys { it !in result.failed }),
+                        "kept_last" to roles(plan.keptLast),
+                        "failed" to result.failed.map { it.name.lowercase() },
+                    )
+                }
+        }
+        return out
+    }
+
+    /** The account's lists of [roles] (every role by default) and its newest events, from the local store. */
+    internal suspend fun subject(
+        ctx: Context,
+        roles: Collection<RelayRole> = ROLE_NAMES.values,
+    ): RelayCheckupSubject {
+        val self = ctx.identity.pubKeyHex
+        val latest =
+            RelayCheckupSubject.KNOWN_KINDS
+                .mapNotNull { kind ->
+                    val event =
+                        if (kind == KeyPackageEvent.KIND) {
+                            ctx.store.query<Event>(Filter(authors = listOf(self), kinds = listOf(kind))).maxByOrNull { it.createdAt }
+                        } else {
+                            ctx.latestReplaceable(self, kind)
+                        }
+                    event?.let { kind to it }
+                }.toMap()
+        // Inbox and outbox are saved in one event, so an edit of one needs the other.
+        val lists = (roles + RelayRole.OUTBOX + RelayRole.INBOX).distinct().associateWith { RelayCommands.relaysIn(ctx, it) }
+        return CliSubject(ctx, self, lists, RelayCommands.flatRelays(ctx, self, "blocked").toSet(), latest)
     }
 
     /** The account as `amy` holds it: lists and latest events precomputed from the local store. */
@@ -166,12 +220,13 @@ object RelayCheckupCommand {
         override fun canDial(relay: NormalizedRelayUrl) = true
 
         // The run's own client (it logs in as the account); the run must not close it.
-        override fun crawlClient(): INostrClient =
-            object : INostrClient by ctx.client {
-                override fun close() {}
-            }
+        override fun crawlClient(): INostrClient = BorrowedClient(ctx.client)
 
-        override fun anonymousClient(): INostrClient = NostrClient(BasicOkHttpWebSocket.Builder { ctx.okhttp })
+        override suspend fun saveLists(lists: Map<RelayRole, List<NormalizedRelayUrl>>): Set<RelayRole> =
+            // The checkup only drops relays, from the lists as they were when it started.
+            RelayCommands.saveAndPublish(ctx, lists.mapValues { (role, wanted) -> RelayListEdit.removing(relaysIn(role), wanted) })
+
+        override fun anonymousClient(): INostrClient = NostrClient(BasicOkHttpWebSocket.Builder { ctx.sockets })
 
         override suspend fun relayInfo(relay: NormalizedRelayUrl): Nip11Answer {
             val info = ctx.relayInfo(relay)

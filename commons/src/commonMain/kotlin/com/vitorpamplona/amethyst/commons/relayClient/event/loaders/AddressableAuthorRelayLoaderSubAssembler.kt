@@ -74,7 +74,7 @@ class AddressableAuthorRelayLoaderSubAssembler(
 
         allKeys().forEach { key ->
             val note = key.note
-            if (note is AddressableNote && note.event == null) {
+            if (note is AddressableNote && note.event == null && key.account.privatelyFollowedRepositoryRelays(note.address) == null) {
                 val author = cache.getOrCreateUser(note.address.pubKeyHex)
                 if (author != null && author.authorRelayList() == null) {
                     needed.add(author to key.account)

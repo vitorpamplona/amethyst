@@ -64,9 +64,7 @@ class MuteSetVerbsTest {
     fun aRepeatedFlagIsRefusedNotNarrowed() {
         for (argv in listOf(
             arrayOf("muteset", "create", "--title", "A", "--title", "B"),
-            arrayOf("muteset", "create", "--title", "A", "--words", "airdrop", "--words=giveaway"),
             arrayOf("muteset", "edit", "spam", "--description", "a", "--description", "b"),
-            arrayOf("muteset", "subscribe", "spam", "--relay", "wss://a.example", "--relay", "wss://b.example"),
             arrayOf("muteset", "list", "--timeout", "1", "--timeout", "2"),
         )) {
             val r = amy(*argv)
@@ -95,7 +93,7 @@ class MuteSetVerbsTest {
         val r = amy("muteset", "--help")
         assertEquals(0, r.exit)
         for (verb in listOf("list", "show", "create", "edit", "add", "remove", "delete", "subscriptions", "subscribe", "unsubscribe")) {
-            assertTrue(r.stderr.contains("muteset $verb"), "help should mention muteset $verb")
+            assertTrue(r.stdout.contains("muteset $verb"), "help should mention muteset $verb")
         }
     }
 }

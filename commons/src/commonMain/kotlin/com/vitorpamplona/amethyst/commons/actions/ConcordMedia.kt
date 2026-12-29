@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.actions
 
 import com.vitorpamplona.crypto.aes.AESGCM
 import com.vitorpamplona.crypto.sha2.sha256
+import com.vitorpamplona.quartz.concord.cord02Community.ImagePointer
 import com.vitorpamplona.quartz.concord.cord03Channels.ChannelChat
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordImageAttachment
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -49,6 +50,9 @@ object ConcordMedia {
             dim: String? = null,
             blurhash: String? = null,
         ): IMetaTag = ChannelChat.encryptedImageImeta(url, mimeType, dim, blurhash, cipher, plaintextSha256)
+
+        /** The pointer a community's `icon` or `banner` names this file with once uploaded to [url] (CORD-02 §6). */
+        fun imagePointer(url: String): ImagePointer = ImagePointer(url = url, key = cipher.keyBytes.toHexKey(), nonce = cipher.nonce.toHexKey(), hash = plaintextSha256)
     }
 
     /** Seals [plaintext] under a fresh key and nonce. */

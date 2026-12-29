@@ -122,6 +122,37 @@ class NsiteTarget private constructor(
             return if (supported) NsiteTargetParseResult.Parsed(NsiteTarget(original, route.entity)) else NsiteTargetParseResult.Invalid
         }
 
+        /**
+         * [parse], or the site a gateway serves at a host such as `npub1….nsite.lol` or
+         * `https://npub1….nsite.lol/page`: that `npub`'s root site. Apart from [parse], which feeds the
+         * address bar and must never take a DNS name. The base36 host labels of NIP-5A named sites are
+         * not read ([isBase36SiteLabel] tells one).
+         */
+        fun parseSite(input: String): NsiteTargetParseResult {
+            val label = gatewayLabel(input) ?: return parse(input)
+            return if (label.startsWith("npub1")) parse(label) else NsiteTargetParseResult.NotNsite
+        }
+
+        /** Whether [input] is, or is a gateway host starting with, a NIP-5A base36 label: 50 digits of pubkey, then the `d` tag. */
+        fun isBase36SiteLabel(input: String): Boolean = BASE36_LABEL.matches(gatewayLabel(input) ?: input.trim())
+
+        /** The first label of the host in [input] when it is a URL or a host with a dot, lowercased. */
+        private fun gatewayLabel(input: String): String? {
+            val trimmed = input.trim()
+            val isUrl = trimmed.startsWith("https://", ignoreCase = true) || trimmed.startsWith("http://", ignoreCase = true)
+            val host =
+                (if (isUrl) trimmed.substringAfter("://") else trimmed)
+                    .substringBefore('/')
+                    .substringBefore('?')
+                    .substringBefore('#')
+                    .substringBefore(':')
+            if ('@' in host || (!isUrl && '.' !in host)) return null
+            return host.substringBefore('.').lowercase()
+        }
+
+        // 32 bytes are 50 base36 digits, the first at most 6: a 64-digit hex key or a longer name is not one.
+        private val BASE36_LABEL = Regex("[0-6][0-9a-z]{49}[a-z0-9-]{0,13}")
+
         private const val NOSTR_PREFIX = "nostr:"
     }
 }

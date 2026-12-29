@@ -163,12 +163,9 @@
     <string name="send_payment_onchain_fee">নেটওয়ার্ক ফি</string>
     <string name="lightning_tips">বিজলি-বকশিশ</string>
     <string name="note_to_receiver">প্রাপকের উদ্দেশে চিরকুট</string>
-    <string name="thank_you_so_much">আপনাকে অনেক ধন্যবাদ!</string>
     <string name="amount_in_sats">স্যাটে মোট পরিমাণ</string>
     <string name="send_sats">স্যাট পাঠান</string>
-    <string name="secret_emoji_maker">সিক্রেট ইমোজি মেকার</string>
     <string name="secret_emoji_maker_explainer">পোস্টে লুকানো বার্তা সহ একটি ইমোজি যোগ করুন</string>
-    <string name="secret_note_to_receiver">প্রাপকের জন্য গোপন নোট</string>
     <string name="secret_note_to_receiver_placeholder">আমার লুকানো বার্তা</string>
     <string name="secret_visible_text">দৃশ্যমান উপসর্গ</string>
     <string name="secret_add_to_text">পোস্টে যোগ করুন</string>
@@ -309,7 +306,6 @@
     <string name="old_bookmarks_explainer">আপনার পুরানো বুকমার্কগুলি</string>
     <string name="migrate_bookmarks_button">সব নতুন বুকমার্কে সরান</string>
     <string name="schedule_post">নির্ধারণ করুন</string>
-    <string name="schedule_post_time_label">নির্ধারিত সময়</string>
     <string name="schedule_post_helper">পোস্টগুলি নির্ধারিত সময়ের ~১৫ মিনিটের মধ্যে প্রকাশিত হয়।</string>
     <string name="schedule_post_pick_time">নির্ধারিত সময় বাছুন</string>
     <string name="schedule_post_pick_label">এর জন্য নির্ধারণ করুন…</string>
@@ -754,7 +750,6 @@
     <string name="max_hashtag_limit_explainer">এই সীমার চেয়ে বেশি হ্যাশট্যাগ সহ পোস্ট লুকায়। অক্ষম করতে 0 সেট করুন</string>
     <string name="zapraiser">জ্যাপরেইজার</string>
     <string name="zapraiser_explainer">এই পোস্টের জন্য স্যাটের একটি লক্ষ্যমাত্রা যোগ করে। সহায়তাকারী ক্লায়েন্টরা অনুদানকে উৎসাহিত করার জন্য একে একটি অগ্রগতির মানদণ্ড হিসাবে দেখাতে পারে</string>
-    <string name="zapraiser_target_amount_in_sats">পরিমাণের লক্ষ্যমাত্রা স্যাট দ্বারা জানান</string>
     <string name="sats_to_complete">জ্যাপরাইজার %1$s তে আছে। %2$s স্যাট লক্ষ্যমাত্রা</string>
     <string name="relay_event_count">সংরক্ষিত ইভেন্ট</string>
     <string name="owner">মালিক</string>
@@ -854,7 +849,6 @@
     <string name="nip05_checking">নস্টার ঠিকানাটি পরীক্ষা করে দেখা হচ্ছে</string>
     <string name="default_relays">পূর্ব-নির্ধারিত</string>
     <string name="default_relays_longer">ডিফল্টে ফিরে যান</string>
-    <string name="geohash_title">আপনার অবস্থান এভাবে প্রকাশ করুন </string>
     <string name="geohash_explainer">পোস্টে আপনার অবস্থানের একটি জিওহ্যাশ যোগ করে। জনসাধারণ জানবে যে আপনি বর্তমান অবস্থান থেকে ৫ কিলোমিটার (৩ মাইল) এর মধ্যে আছেন</string>
     <string name="hashtag_exclusive">হ্যাশট্যাগ-এক্সক্লুসিভ পোস্ট</string>
     <string name="external_url_scope">একটি ওয়েবসাইটে মন্তব্য করুন</string>
@@ -905,7 +899,6 @@
     <string name="error_dialog_button_ok">ঠিক আছে</string>
     <string name="zap_split_title">জ্যাপগুলি ভাগ করুন এবং পাঠান</string>
     <string name="zap_split_explainer">সমর্থিত ক্লায়েন্টরা জ্যাপ ভাগ করবে এবং আপনার পরিবর্তে এখানে সংযুক্ত ব্যবহারকারীদেরকে পাঠাবে</string>
-    <string name="zap_split_search_and_add_user">ব্যবহারকারীদের অনুসন্ধান করুন এবং যুক্ত করুন</string>
     <string name="zap_split_search_and_add_user_placeholder">ইউজারনেম কিংবা প্রদর্শিত নাম দিন</string>
     <string name="paid">পরিশোধিত</string>
     <string name="wallet_number">ওয়ালেট %1$s</string>
@@ -953,7 +946,7 @@
     <string name="media_compression_quality_medium">মাঝারি</string>
     <string name="media_compression_quality_high">উচ্চ</string>
     <string name="media_compression_quality_uncompressed">আনকম্প্রেসড</string>
-    <string name="metadata_strip_failed_body">এই ফাইল ফরম্যাটটি মেটাডেটা স্ট্রিপিং সমর্থন করে না। লোকেশন এবং ডিভাইস তথ্যের মতো ব্যক্তিগত তথ্য অন্তর্ভুক্ত থাকতে পারে। যেভাবেই হোক আপলোড করবেন?</string>
+    <string name="metadata_strip_failed_body">লোকেশন এবং ডিভাইস তথ্যের মতো ব্যক্তিগত তথ্য অন্তর্ভুক্ত থাকতে পারে। যেভাবেই হোক আপলোড করবেন?</string>
     <string name="metadata_strip_failed_upload">যেভাবেই হোক আপলোড করুন</string>
     <string name="edit_draft">খসড়া সম্পাদনা করুন</string>
     <string name="login_with_qr_code">QR কোড দিয়ে লগইন করুন</string>
@@ -1329,7 +1322,6 @@
     <string name="accessibility_play_username">ব্যবহারকারীর নাম অডিও হিসেবে চালান</string>
     <string name="accessibility_pushpin">পুশপিন</string>
     <string name="accessibility_scan_qr_code">QR কোড স্ক্যান করুন</string>
-    <string name="load_from_text">বার্তা থেকে</string>
     <string name="dvm_looking_for_app">অ্যাপ্লিকেশন খোঁজা হচ্ছে</string>
     <string name="dvm_waiting_status">কাজের অনুরোধ করা হয়েছে, উত্তরের জন্য অপেক্ষা করা হচ্ছে</string>
     <string name="dvm_requesting_job">DVM থেকে কাজের অনুরোধ করা হচ্ছে</string>
@@ -1812,7 +1804,6 @@
     <string name="add_a_nip96_server">একটি NIP-96 সার্ভার যোগ করুন</string>
     <string name="add_client_tag_explainer">সক্ষম করলে, Amethyst আপনার প্রকাশিত ইভেন্টে একটি NIP-89 ক্লায়েন্ট ট্যাগ যোগ করে।</string>
     <string name="add_client_tag_title">আমার ইভেন্টে ক্লায়েন্ট ট্যাগ যোগ করুন</string>
-    <string name="add_sensitive_content_label">সংবেদনশীল আধেয়</string>
     <string name="add_to_public_bookmarks">সর্বজনীন বুকমার্কে যুক্ত করুন</string>
     <string name="ai_writing_setting_description">পাঠ্য সংশোধন এবং সুরের পরিবর্তন প্রস্তাব করতে ডিভাইসে AI মডেল ব্যবহার করে।</string>
     <string name="ai_writing_setting_title">পাঠ্য উন্নতির প্রস্তাব দিন</string>
@@ -4544,7 +4535,6 @@
     <string name="geocache_log_type_note">নোট</string>
     <string name="geocache_log_type_maintenance">রক্ষণাবেক্ষণ প্রয়োজন</string>
     <string name="geocache_log_cache_label">ক্যাশ</string>
-    <string name="geocache_log_your_log">আপনার লগ</string>
     <string name="geocache_log_placeholder">কেমন হলো?</string>
     <string name="geocache_log_add_photo">ছবি যোগ করুন</string>
     <string name="geocache_log_mission_answer">আপনার কী কোয়েস্টের উত্তর</string>
@@ -4686,7 +4676,6 @@
     <string name="bolt12_lightning_offer">BOLT12 অফার</string>
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_cashu">Cashu</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="relay_url_not_valid">বৈধ relay ঠিকানা নয়। হোস্টের নাম, অথবা বন্ধনীতে IP ঠিকানা ব্যবহার করুন (যেমন [201:d0e:9ba5:8bbc::1]:8080)।</string>
     <string name="my_awesome_name">অসাধারণ উটপাখি</string>
     <string name="pinned_chat_no_messages_loaded">সাম্প্রতিক কোনো বার্তা লোড হয়নি</string>
@@ -5036,6 +5025,10 @@
     <string name="nip46_signer_rotate_confirm_title">নতুন ঠিকানা তৈরি করবেন?</string>
     <string name="nip46_signer_rotate_confirm_message">এটি একটি নতুন bunker ঠিকানা তৈরি করে এবং বর্তমানে সংযুক্ত প্রতিটি অ্যাপ বিচ্ছিন্ন করে। যার কাছে পুরনো ঠিকানা আছে — স্প্যামারসহ — সে আর আপনার কাছে পৌঁছাতে পারবে না। নতুন কোড স্ক্যান করে আপনার নিজের অ্যাপগুলো আবার সংযুক্ত করুন।</string>
     <string name="nip46_signer_rotate_confirm_button">তৈরি করুন</string>
+    <string name="nip46_signer_new_secret">নতুন পেয়ারিং সিক্রেট</string>
+    <string name="nip46_signer_new_secret_confirm_title">নতুন পেয়ারিং সিক্রেট তৈরি করবেন?</string>
+    <string name="nip46_signer_new_secret_confirm_message">এখানে দেখানো লিংক ও কোড বদলে যাবে। সংযুক্ত অ্যাপগুলো সংযুক্ত থাকবে। পুরোনো লিংকের যে কপি এখনো কোনো অ্যাপ ব্যবহার করেনি তা আর কাজ করবে না, এবং আপনি যে অ্যাপ ভুলে গেছেন সেটি এটি দিয়ে ফিরতে পারবে না। সব অ্যাপের সংযোগ বিচ্ছিন্ন করতে “%1$s” ব্যবহার করুন।</string>
+    <string name="nip46_signer_new_secret_done">নতুন পেয়ারিং সিক্রেট তৈরি হয়েছে</string>
     <string name="nip46_signer_cancel">বাতিল</string>
     <string name="nip46_signer_connect_label">একটি অ্যাপ সংযুক্ত করুন</string>
     <string name="nip46_signer_connect_hint">একটি nostrconnect:// লিংক পেস্ট করুন</string>
@@ -7520,17 +7513,12 @@
         <item quantity="one">%1$dটি ভোট ›</item>
         <item quantity="other">%1$dটি ভোট ›</item>
     </plurals>
-    <string name="poll_remove">পোল সরান</string>
-    <string name="poll_zap_votes">zap দিয়ে ভোট</string>
     <string name="poll_zap_votes_on">প্রতিটি ভোট একটি zap, পাঠানো sats অনুযায়ী ওজন নির্ধারিত</string>
     <string name="poll_zap_votes_off">বিনামূল্যে ভোট, প্রতি জনে একটি</string>
     <string name="poll_pick_one">প্রত্যেক ভোটার একটি উত্তর বেছে নেন</string>
     <string name="poll_pick_many">প্রত্যেক ভোটার কয়েকটি বেছে নিতে পারেন</string>
-    <string name="poll_zap_value_range">ভোটের পরিমাণ</string>
     <string name="poll_zap_value_range_explainer">সীমা স্প্যাম দূরে রাখে এবং একজন বড় zap-দাতাকে সব দখল করতে দেয় না। যেকোনো পরিমাণ গ্রহণ করতে খালি রাখুন।</string>
     <string name="poll_zap_value_range_invalid">সর্বনিম্ন সর্বোচ্চের চেয়ে বেশি।</string>
-    <string name="poll_zap_value_any">যেকোনো</string>
-    <string name="poll_deadline_custom">কাস্টম</string>
     <string name="poll_deadline_passed">সেই সময় ইতিমধ্যে পেরিয়ে গেছে। পরের একটি সময় বেছে নিন।</string>
     <string name="publish">প্রকাশ করুন</string>
     <string name="composer_pop_out">আলাদা উইন্ডোতে খুলুন</string>
@@ -12845,14 +12833,12 @@
     <string name="group_poll_options">বিকল্প</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">বিকল্প সরান</string>
-    <string name="group_poll_multiple_answers">একাধিক উত্তর</string>
     <string name="group_poll_pick_one">প্রত্যেক সদস্য একটি উত্তর বেছে নেন</string>
     <string name="group_poll_pick_many">প্রত্যেক সদস্য একাধিক বেছে নিতে পারেন</string>
     <string name="group_poll_closes_at">%1$s বন্ধ হবে</string>
     <string name="group_poll_stays_open">ভোটের জন্য খোলা থাকবে</string>
     <string name="group_poll_duplicate_option">দুটি বিকল্প একই কথা বলছে।</string>
     <string name="group_poll_invalid_text">এই লেখা খুব লম্বা, অথবা এতে এমন অক্ষর আছে যা পোল দেখাতে পারে না।</string>
-    <string name="group_poll_has_deadline">যত সময় পর বন্ধ হবে</string>
     <string name="group_poll_no_deadline">কখনো না</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="one">%1$d ঘণ্টা</item>
@@ -12867,4 +12853,49 @@
     <string name="relay_auth_prompt_always">সব রিলেতে লগ ইন করুন</string>
     <string name="relay_auth_prompt_only_this">শুধু এই রিলে</string>
     <string name="relay_auth_prompt_all_accounts">সব অ্যাকাউন্ট</string>
+    <string name="composer_options">বিকল্প</string>
+    <string name="composer_options_title">পোস্টের বিকল্প</string>
+    <plurals name="composer_options_active">
+        <item quantity="one">%1$dটি চালু</item>
+        <item quantity="other">%1$dটি চালু</item>
+    </plurals>
+    <string name="composer_options_section_zaps">জ্যাপস</string>
+    <string name="composer_options_section_reach">নাগাল ও দৃশ্যমানতা</string>
+    <string name="composer_options_section_extras">অতিরিক্ত</string>
+    <string name="composer_option_zap_split">জ্যাপ ভাগ</string>
+    <string name="composer_option_expiration">মেয়াদ শেষ</string>
+    <string name="composer_option_secret_emoji">গোপন ইমোজি</string>
+    <string name="composer_option_invoice">ইনভয়েস</string>
+    <string name="composer_option_pow">প্রুফ অব ওয়ার্ক</string>
+    <string name="zap_split_you">আপনি</string>
+    <string name="zap_split_keep_share">নিজের জন্য একটি অংশ রাখুন</string>
+    <string name="zap_split_keep_share_subtitle">বন্ধ: প্রতিটি জ্যাপ তালিকাভুক্ত ব্যক্তিদের কাছে যায়</string>
+    <string name="zap_split_add_mentioned">লেখায় উল্লিখিত সবাইকে যোগ করুন</string>
+    <string name="zap_split_summary_empty">জ্যাপ কারা পাবে তা যোগ করুন</string>
+    <string name="zap_split_summary_you">আপনি %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="one">আপনি %1$s · আরও %2$d জন</item>
+        <item quantity="other">আপনি %1$s · আরও %2$d জন</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="one">সব %1$d জনকে</item>
+        <item quantity="other">সব %1$d জনকে</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">লক্ষ্য: %1$s স্যাটস</string>
+    <string name="invoice_summary_to">%1$s-এ প্রদত্ত</string>
+    <string name="invoice_create_and_add">ইনভয়েস তৈরি করে যোগ করুন</string>
+    <string name="composer_content_warning_spoiler">স্পয়লার</string>
+    <string name="poll_composer_info">পোস্টের লেখাটিই প্রশ্ন। ভোটাররা নিচের বিকল্পগুলো থেকে বেছে নেন।</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="one">%1$dটি বিকল্প</item>
+        <item quantity="other">%1$dটি বিকল্প</item>
+    </plurals>
+    <string name="secret_emoji_summary">%1$s-এর পেছনে লুকানো</string>
+    <string name="composer_section_details">বিবরণ</string>
+    <string name="composer_section_sharing">শেয়ারিং</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="one">গ্রুপ পোল %1$d দিনের মধ্যে বন্ধ হয়। আরও আগের সময় বেছে নিন।</item>
+        <item quantity="other">গ্রুপ পোল %1$d দিনের মধ্যে বন্ধ হয়। আরও আগের সময় বেছে নিন।</item>
+    </plurals>
+    <string name="calendar_event_when_section">কখন</string>
 </resources>

@@ -23,15 +23,14 @@ package com.vitorpamplona.amethyst.commons.geocaches.hunt
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
+import com.vitorpamplona.amethyst.commons.geocaches.actions.GeocacheHuntTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
-import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.composer.EditedEvent
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nipCCGeocaching.curation.GeocacheCurationListEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.curation.tags.ListTheme
 import com.vitorpamplona.quartz.nipCCGeocaching.curation.tags.MapStyle
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 
 /**
  * The hunt composer's state.
@@ -52,10 +51,10 @@ class NewGeocacheHuntViewModel : ViewModel() {
     val mapStyle = mutableStateOf<MapStyle?>(null)
     val isPublishing = mutableStateOf(false)
 
-    private var editAddress: Address? = null
+    private val edited = EditedEvent({ it as? GeocacheCurationListEvent })
 
     val isEditing: Boolean
-        get() = editAddress != null
+        get() = edited.isEditing
 
     fun init(account: Account) {
         if (!::account.isInitialized) this.account = account
@@ -66,11 +65,8 @@ class NewGeocacheHuntViewModel : ViewModel() {
         pubKeyHex: String,
         dTag: String,
     ) {
-        if (editAddress != null) return
-        val address = Address(kind, pubKeyHex, dTag)
-        val existing = LocalCache.addressables.get(address)?.event as? GeocacheCurationListEvent ?: return
+        val existing = edited.open(Address(kind, pubKeyHex, dTag)) ?: return
 
-        editAddress = address
         title.value = existing.title().orEmpty()
         description.value = existing.description().orEmpty()
         bannerUrl.value = existing.image().orEmpty()
@@ -98,21 +94,24 @@ class NewGeocacheHuntViewModel : ViewModel() {
 
     fun isValid() = title.value.isNotBlank() && caches.isNotEmpty()
 
-    @OptIn(ExperimentalUuidApi::class)
     suspend fun publish(): Boolean {
-        if (!isValid()) return false
+        if (!isValid() || edited.isMissing) return false
 
         isPublishing.value = true
         try {
+            // The newest version we hold, so an edit keeps what the form doesn't show.
+            val original = edited.newest()
             val template =
-                GeocacheCurationListEvent.build(
-                    title = title.value.trim(),
-                    geocaches = caches.toList(),
-                    description = description.value.trim().ifBlank { null },
-                    image = bannerUrl.value.trim().ifBlank { null },
-                    theme = theme.value,
-                    mapStyle = mapStyle.value,
-                    dTag = editAddress?.dTag ?: Uuid.random().toString(),
+                GeocacheHuntTemplates.hunt(
+                    GeocacheHuntTemplates.Hunt(
+                        title = title.value,
+                        caches = caches.toList(),
+                        description = description.value,
+                        imageUrl = bannerUrl.value,
+                        theme = theme.value,
+                        mapStyle = mapStyle.value,
+                    ),
+                    original,
                 )
 
             return runCatchingCancellable { account.signAndComputeBroadcast(template) }.isSuccess

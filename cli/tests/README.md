@@ -36,7 +36,10 @@ cli/tests/
 │   ├── setup.sh                    # preflight + identities
 │   └── tests-dm.sh
 ├── git/                   # NIP-34 git collaboration vs embedded `amy serve`
-│   └── git-nip34-headless.sh
+│   ├── git-nip34-headless.sh       # events, apply, status-deriving reads
+│   └── git-grasp-e2e.sh            # GRASP server: PRs, merge, clone/fetch/pull, status/sync, private
+├── install/               # packaging/install.sh against a stand-in for GitHub — no build, runs in CI
+│   └── install-test.sh
 ├── marmot/                # Marmot / MLS group-messaging interop
 │   ├── marmot-interop.sh           # interactive — prompts Amethyst Android UI
 │   ├── marmot-interop-headless.sh  # zero-prompt
@@ -190,7 +193,7 @@ Suite notes:
   nothing (`no_relay_served`); more sets take the subscriber past 5,000 words
   (the crossing set and every one after it `over_limit`, back to `applied` after
   an `unsubscribe`); `edit`, `remove`, `delete` (then `show` is `not_found` and
-  the subscription `unavailable`); `create --subscribe`; repeated flags and bad
+  the subscription `unavailable`); `create --subscribe`; repeated single-value flags and bad
   arguments exit 2; every verb's `--json` keys. Loopback is enough (`--host` to
   change it): no check reads another account's relay list.
 - **`notes/notes-headless.sh`** runs the core social loop between two
@@ -313,6 +316,12 @@ Suite notes:
   the git smart-HTTP reads (`git browse`/`cat`/`log`) against a real public
   repo (`$LIVE_REPO`, default octocat/Hello-World) — skipped by default since
   it needs a reachable git host.
+- **`git/git-grasp-e2e.sh`** does the same with real git objects, against `amy serve --git-root` (a
+  relay that is also a dev GRASP server): signed pushes, `pr --source`, `edit` and `merge`, then a
+  checkout (`git clone`, `fetch`, `pull` with a rebase and a conflict, an unsigned tag, a signed
+  commit no server has), `git status` and `git sync` with a second server that was down (and a
+  `git state` refused while it is), and a private
+  repository. It takes three ports from `--port N`; nothing leaves the machine.
 
 The Marmot harnesses come in two flavours, same scenarios:
 
@@ -702,6 +711,8 @@ structure verbs: Categories (create, file, sidebar order, rename, delete unfiles
 that keeps its Category, a Role edit that writes the holders' Tenure first and a Role delete, one
 Grant of several Roles, a self-delete that retires the author's own wrap by its wrap-owner key
 (CORD-01 Deletions), a metadata rename, and the Guestbook snapshot (kind 3312) a Refounding writes.
+27 is a ban on a Public community by a member who holds only BAN: it rotates the Private Channel the
+banned member could read (CORD-06 §3), so they read nothing said after it.
 amy has no verb that Locks a Channel, so Locked Channels are covered by armada-interop (h13–h16c).
 
 `concord-ui.sh` is the real-UI check, modeled on `chess/chess-ui.sh`. `setup` starts the relay on

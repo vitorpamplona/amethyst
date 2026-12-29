@@ -22,22 +22,26 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.RelayListChecks
 import com.vitorpamplona.amethyst.commons.model.AccountBroadcastRelaySource
 import com.vitorpamplona.amethyst.commons.model.BroadcastRelayPlanner
 import com.vitorpamplona.amethyst.commons.model.BroadcastRelaySource
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.LocatedEvent
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotRelayAccess
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.withoutDeletions
 import com.vitorpamplona.amethyst.commons.rendering.EventRendererRegistry
 import com.vitorpamplona.amethyst.commons.rendering.RenderContext
 import com.vitorpamplona.amethyst.commons.rendering.json.JsonEventFormatter
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.FetchAllResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.nip29RelayGroups.groupId
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * amy's adapters for the verbs that act on notes (`notes show / reply / quote / react /
@@ -51,24 +55,52 @@ object NoteSupport {
     /**
      * [Context]'s store and relay pool as the port the commons one-shot loaders run over.
      * The relay sets are read once: each costs several store reads and one command asks
-     * for them many times.
+     * for them many times. [onResult] hears how each fetch ended, by the relays it asked.
+     *
+     * [skipSilent] is for a read of many steps: a relay that let one fetch time out without sending
+     * anything is not asked again through this access, so its timeout is paid once, not per step.
      */
-    fun access(ctx: Context): OneShotRelayAccess =
+    internal fun access(
+        ctx: Context,
+        onResult: ((asked: Set<NormalizedRelayUrl>, result: FetchAllResult) -> Unit)? = null,
+        skipSilent: Boolean = false,
+    ): OneShotRelayAccess =
         object : OneShotRelayAccess {
+            private val silent = ConcurrentHashMap.newKeySet<NormalizedRelayUrl>()
             private var bootstrap: Set<NormalizedRelayUrl>? = null
             private var index: Set<NormalizedRelayUrl>? = null
+
+            override val relayListTrust = RelayListChecks(ctx.dataDir.relayListChecksFile)
 
             override suspend fun query(filter: Filter): List<Event> = ctx.store.query(filter)
 
             override suspend fun fetch(
                 filters: Map<NormalizedRelayUrl, List<Filter>>,
                 timeoutMs: Long,
-            ) = ctx.drain(filters, timeoutMs)
+            ): List<Pair<NormalizedRelayUrl, Event>> {
+                val asked = if (silent.isEmpty()) filters else filters.filterKeys { it !in silent }
+                if (asked.isEmpty()) return emptyList()
+                val result = ctx.drainResult(asked, timeoutMs)
+                if (skipSilent && result.stalled.isNotEmpty()) silent += result.stalled - result.events.mapTo(HashSet()) { it.first }
+                onResult?.invoke(asked.keys, result)
+                return result.events
+            }
 
             override suspend fun bootstrapRelays() = bootstrap ?: ctx.bootstrapRelays().also { bootstrap = it }
 
             override suspend fun indexRelays() = index ?: ctx.indexRelays().also { index = it }
         }
+
+    /** What [filter] matches on [relays] and in the store, less what its authors deleted since. */
+    suspend fun read(
+        ctx: Context,
+        filter: Filter,
+        relays: Set<NormalizedRelayUrl>,
+        timeoutMs: Long,
+    ): List<Event> {
+        ctx.drain(relays.associateWith { listOf(filter) }, timeoutMs)
+        return access(ctx).withoutDeletions(ctx.store.query<Event>(filter), relays, timeoutMs)
+    }
 
     /** Whom [event] is addressed to ([BroadcastRelayPlanner.addressedPeople], the planner's rule). */
     fun addressedPeople(event: Event): List<HexKey> = BroadcastRelayPlanner.addressedPeople(event)
@@ -86,7 +118,9 @@ object NoteSupport {
         extraRelays: Set<NormalizedRelayUrl>,
     ): Int? {
         if (!target.isGroupScoped() || notes.cache.relayGroupHostsFor(target).isNotEmpty()) return null
-        if (extraRelays.isNotEmpty()) notes.add(target, extraRelays)
+        // One not signed yet (a draft) was seen on no relay, and answers itself.
+        if (extraRelays.isNotEmpty() && target.sig.isNotEmpty()) notes.add(target, extraRelays)
+        target.groupId()?.let { group -> extraRelays.forEach { notes.cache.getOrCreateRelayGroupChannel(GroupId(group, it)) } }
         if (notes.cache.relayGroupHostsFor(target).isNotEmpty()) return null
         // Only a kind the cache files into its room (a chat message) names the host by being seen
         // there; a reaction or repost doesn't. `--relay HOST` is the caller naming the host.
@@ -97,7 +131,7 @@ object NoteSupport {
         }
         return Output.error(
             "bad_args",
-            "event ${target.id} belongs to NIP-29 group '${target.groupId()}' and its host relay is unknown; pass --relay HOST",
+            "${if (target.sig.isEmpty()) "this draft" else "event ${target.id}"} belongs to NIP-29 group '${target.groupId()}' and its host relay is unknown; pass --relay HOST",
         )
     }
 
@@ -147,7 +181,7 @@ object NoteSupport {
         notes.user(me)
         val account = ctx.account()
         AccountSync.awaitRoutingLists(ctx, account, everywhere)
-        val source = AccountBroadcastRelaySource(account) { notes.user(me) }
+        val source = overrideStockRelays(ctx, AccountBroadcastRelaySource(account) { notes.user(me) })
         // With no kind:10086 the account indexes on the apps' default set, which
         // `AMY_BOOTSTRAP_RELAYS` replaces in amy, as everywhere amy falls back to a public set.
         val ownIndex = account.indexerRelayList.getIndexerRelayList() != null
@@ -163,6 +197,27 @@ object NoteSupport {
                 }
             },
         )
+    }
+
+    /** [source] with `AMY_BOOTSTRAP_RELAYS` in place of the stock relays, or as it is when that is not set. */
+    private suspend fun overrideStockRelays(
+        ctx: Context,
+        source: BroadcastRelaySource,
+    ): BroadcastRelaySource {
+        if (Context.bootstrapOverride() == null) return source
+        val notification = ctx.withoutStockRelays(source.notificationRelays())
+        val outbox = ctx.withoutStockRelays(source.outboxRelays())
+        val personal = ctx.withoutStockRelays(source.personalOutboxRelays())
+        val everywhere = ctx.withoutStockRelays(source.everywhereRelays())
+        return object : BroadcastRelaySource by source {
+            override fun notificationRelays() = notification
+
+            override fun outboxRelays() = outbox
+
+            override fun personalOutboxRelays() = personal
+
+            override fun everywhereRelays() = everywhere
+        }
     }
 
     fun render(

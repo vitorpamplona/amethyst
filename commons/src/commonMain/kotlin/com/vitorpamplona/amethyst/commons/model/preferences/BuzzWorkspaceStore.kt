@@ -64,8 +64,6 @@ class BuzzWorkspaceStore(
     private val pubKeyHex: HexKey,
     private val workspaces: BuzzWorkspaces,
 ) {
-    private val key = stringSetPreferencesKey("$KEY_PREFIX$pubKeyHex")
-
     init {
         scope.launch {
             restoreFromDisk()
@@ -77,15 +75,7 @@ class BuzzWorkspaceStore(
 
     private suspend fun restoreFromDisk() {
         try {
-            val prefs = store.data.first()
-            // Fall back to the pre-namespacing device-global key so an upgrade doesn't empty the
-            // workspaces hub. That set is whatever any account joined, which is exactly what every
-            // account already saw before this became per-account — so seeding from it changes
-            // nothing that was true yesterday, and the first join after the upgrade writes to this
-            // account's own key and takes over. The legacy key is left in place for the other
-            // accounts to seed from; nothing writes it again.
-            val raw = prefs[key] ?: prefs[LEGACY_KEY] ?: return
-            val relays = raw.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }.toSet()
+            val relays = load(store, pubKeyHex)
             if (relays.isNotEmpty()) workspaces.restore(relays)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
@@ -95,12 +85,7 @@ class BuzzWorkspaceStore(
 
     private suspend fun persist(relays: Set<NormalizedRelayUrl>) {
         try {
-            // Always write the joined set, empty included — never remove the key. An absent key
-            // means "never migrated" and re-seeds from the legacy one above, so removing it
-            // would undo the user's last removal on the next launch.
-            store.edit { prefs ->
-                prefs[key] = relays.map { it.url }.toSet()
-            }
+            save(store, pubKeyHex, relays)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Log.e("BuzzWorkspacePrefs") { "Error writing joined workspaces: ${e.message}" }
@@ -112,5 +97,35 @@ class BuzzWorkspaceStore(
 
         /** The device-global key written before the set became per-account; read-only now. */
         private val LEGACY_KEY = stringSetPreferencesKey("buzz.joinedWorkspaces")
+
+        private fun keyOf(pubKeyHex: HexKey) = stringSetPreferencesKey("$KEY_PREFIX$pubKeyHex")
+
+        /** The workspaces [store] holds for [pubKeyHex]. */
+        suspend fun load(
+            store: DataStore<Preferences>,
+            pubKeyHex: HexKey,
+        ): Set<NormalizedRelayUrl> {
+            val prefs = store.data.first()
+            // Fall back to the pre-namespacing device-global key so an upgrade doesn't empty the
+            // workspaces hub. That set is whatever any account joined, which is exactly what every
+            // account already saw before this became per-account — so seeding from it changes
+            // nothing that was true yesterday, and the first join after the upgrade writes to this
+            // account's own key and takes over. The legacy key is left in place for the other
+            // accounts to seed from; nothing writes it again.
+            val raw = prefs[keyOf(pubKeyHex)] ?: prefs[LEGACY_KEY] ?: return emptySet()
+            return raw.mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }.toSet()
+        }
+
+        /** Saves [relays] as the workspaces of [pubKeyHex]. */
+        suspend fun save(
+            store: DataStore<Preferences>,
+            pubKeyHex: HexKey,
+            relays: Set<NormalizedRelayUrl>,
+        ) {
+            // Always write the joined set, empty included — never remove the key. An absent key
+            // means "never migrated" and re-seeds from the legacy one above, so removing it
+            // would undo the user's last removal on the next launch.
+            store.edit { prefs -> prefs[keyOf(pubKeyHex)] = relays.mapTo(HashSet()) { it.url } }
+        }
     }
 }

@@ -21,16 +21,24 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSetting
 
 object GroupCommands {
     val USAGE: String =
         """
         |amy marmot group — MLS group management
         |
-        |  marmot group create [--name NAME]          create an empty group (self-only);
-        |    [--legacy]                                --legacy builds a MIP-era group that
-        |                                              only 0xF2EE-capable leaves can join
-        |  marmot group list                          list joined groups
+        |  marmot group create [--name NAME]          create a group (self-only until you add someone);
+        |    [--description TEXT] [--image FILE]       --image commits an encrypted avatar, uploaded to
+        |    [--server URL] [--media]                  --server; --media commits a media policy from your
+        |    [--invite NPUB[,NPUB]]                    Blossom servers, as the app does; --invite adds people
+        |    [--disappearing-secs N]                   messages expire N seconds after they are sent
+        |    [--ciphersuite ID]                        an MLS suite AMY_MARMOT_CIPHERSUITES turns on
+        |    [--legacy]                                a MIP-era group only 0xF2EE-capable leaves can join
+        |  marmot group list [--known|--requests]     list joined groups with unread counts and settings;
+        |    [--unread]                                --requests are chats none of whose admins you follow
+        |  marmot group read GID|--all                mark read, here and on your linked devices
+        |  marmot group pin|mute|archive GID [on|off] this chat's settings (also marmot devices …)
         |  marmot group show GID                      print full group details
         |  marmot group members GID                   print members
         |  marmot group admins GID                    print admins
@@ -40,7 +48,8 @@ object GroupCommands {
         |  marmot group promote GID NPUB              add admin
         |  marmot group demote GID NPUB               remove admin
         |  marmot group set-image GID FILE            encrypt + commit a group avatar
-        |    [--server URL]                            (--server uploads the ciphertext to Blossom)
+        |    [--server URL] [--mime TYPE]              (--server uploads the ciphertext to Blossom); a
+        |                                              photo's EXIF is always stripped
         |  marmot group clear-image GID               remove the group avatar
         |  marmot group download-image GID --server URL --out FILE
         |                                             fetch + decrypt the group avatar
@@ -69,7 +78,11 @@ object GroupCommands {
             "group <create|list|show|…>",
             mapOf(
                 "create" to { rest -> GroupCreateCommand.run(dataDir, rest) },
-                "list" to { _ -> GroupReadCommands.list(dataDir) },
+                "list" to { rest -> GroupReadCommands.list(dataDir, rest) },
+                "read" to { rest -> GroupReadCommands.read(dataDir, rest) },
+                "pin" to { rest -> MarmotDevicesCommands.chatSetting(dataDir, MarmotChatSetting.PIN, rest, "group pin") },
+                "mute" to { rest -> MarmotDevicesCommands.chatSetting(dataDir, MarmotChatSetting.MUTE, rest, "group mute") },
+                "archive" to { rest -> MarmotDevicesCommands.chatSetting(dataDir, MarmotChatSetting.ARCHIVE, rest, "group archive") },
                 "show" to { rest -> GroupReadCommands.show(dataDir, rest) },
                 "members" to { rest -> GroupReadCommands.members(dataDir, rest) },
                 "admins" to { rest -> GroupReadCommands.admins(dataDir, rest) },

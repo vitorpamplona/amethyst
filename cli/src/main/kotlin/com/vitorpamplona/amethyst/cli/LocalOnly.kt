@@ -31,8 +31,15 @@ import okhttp3.OkHttpClient
 import java.io.IOException
 import java.net.Inet4Address
 import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Proxy
+import java.net.ProxySelector
+import java.net.Socket
+import java.net.SocketAddress
+import java.net.URI
 import java.net.UnknownHostException
 import java.util.concurrent.ConcurrentHashMap
+import javax.net.SocketFactory
 
 /**
  * `AMY_LOCAL_ONLY=1`: amy reaches only hosts on this machine or its private network, whatever a
@@ -45,9 +52,11 @@ import java.util.concurrent.ConcurrentHashMap
  * opens, with an IOException naming the host, and is reported once per host on stderr.
  *
  * Every OkHttp client amy builds goes through [httpClientBuilder], so the rule covers relay
- * sockets and plain HTTP (Blossom, NIP-05, zaps, mints) alike. It is enforced twice: by [dns],
- * on the very addresses a connection dials (a resolver's cached answer included), and by an
- * interceptor, for a request that goes out through a proxy and is never resolved here.
+ * sockets and plain HTTP (Blossom, NIP-05, zaps, mints) alike. It is enforced three times: by [dns],
+ * on the very addresses a connection dials (a resolver's cached answer included); by the proxy
+ * selector, on every host a connection is opened for, a redirect's and an IP address included; and by
+ * an interceptor, before a request does anything. Clients on bare sockets (Namecoin's ElectrumX) take
+ * theirs from [socketFactory].
  */
 object LocalOnly {
     const val ENV = "AMY_LOCAL_ONLY"
@@ -80,7 +89,8 @@ object LocalOnly {
     internal fun hostOf(entry: String): String? {
         if (entry.isEmpty()) return null
         val afterScheme = entry.substringAfter("://", entry)
-        val authority = afterScheme.substringBefore('/').substringAfterLast('@')
+        // `?`, `#` and `\` end the host as `/` does: what follows, an `@` too, is not part of it.
+        val authority = afterScheme.takeWhile { it !in "/?#\\" }.substringAfterLast('@')
         val host =
             if (authority.startsWith("[")) {
                 authority.substringAfter('[').substringBefore(']')
@@ -153,6 +163,7 @@ object LocalOnly {
     ): Dns {
         if (!guarded) return delegate
         return Dns { hostname ->
+            if (hostname.endsWith(REFUSED)) throw UnknownHostException("$ENV is set: refusing to reach ${hostname.removeSuffix(REFUSED)}")
             val addresses = delegate.lookup(hostname)
             val key = hostname.lowercase()
             if (isNamed(key) || addresses.all { isLocalAddress(it) }) {
@@ -164,21 +175,120 @@ object LocalOnly {
         }
     }
 
-    private val interceptor =
+    /** Ends the name of the proxy that stands for a refused host; `.invalid` never resolves (RFC 2606). */
+    private const val REFUSED = ".refused.invalid"
+
+    private fun interceptor(named: Set<String>) =
         Interceptor { chain ->
             val host = chain.request().url.host
-            if (!allows(host)) throw IOException("$ENV is set: refusing to reach $host")
+            if (host !in named && !allows(host)) throw IOException("$ENV is set: refusing to reach $host")
             chain.proceed(chain.request())
         }
 
     /**
-     * The one way amy makes an OkHttp client: a plain builder, plus the [ENV] guard when it is on.
-     * Callers add their own timeouts, socket factory or dispatcher on top. [guarded] is a test seam.
+     * Judges every connection the client opens, redirects included, which [interceptor] never sees: a
+     * host named by the user goes through [proxies], a local one goes direct whatever they say (so that
+     * [dns] judges the address dialed), and any other is refused. A proxy resolves names on its own, so
+     * without this a redirect behind one would leave the machine unnoticed. Refusing is a proxy whose
+     * name [dns] won't resolve: OkHttp asks a selector that throws again and again, without end.
+     */
+    private class GuardedProxies(
+        private val proxies: ProxySelector?,
+        private val named: Set<String>,
+    ) : ProxySelector() {
+        override fun select(uri: URI): List<Proxy> {
+            val host = hostOf(uri.toString())
+            return when {
+                host == null || (host !in named && !allows(host)) -> listOf(Proxy(Proxy.Type.HTTP, InetSocketAddress.createUnresolved("$host$REFUSED", 1)))
+                host in named || isNamed(host) -> proxies?.select(uri) ?: ProxyEnv.DIRECT
+                else -> ProxyEnv.DIRECT
+            }
+        }
+
+        override fun connectFailed(
+            uri: URI,
+            address: SocketAddress,
+            failure: IOException,
+        ) {
+            proxies?.connectFailed(uri, address, failure)
+        }
+    }
+
+    /**
+     * The one way amy makes an OkHttp client: a builder with this run's proxy ([Proxies]) and
+     * certificate authorities ([SystemTrust]), plus the [ENV] guard when it is on. Callers add their own
+     * timeouts, socket factory or dispatcher on top. [guarded] is a test seam.
      */
     fun httpClientBuilder(guarded: Boolean = enabled): OkHttpClient.Builder =
         OkHttpClient.Builder().also {
-            if (guarded) it.addInterceptor(interceptor).dns(dns(Dns.SYSTEM, guarded = true))
+            Proxies.install(it)
+            SystemTrust.install(it)
+            if (guarded) guard(it, Proxies.selector() ?: ProxySelector.getDefault())
         }
+
+    /**
+     * The factory for connections that don't go through OkHttp: the system's, whose sockets refuse to
+     * connect off this machine and its private network while [ENV] is on. [guarded] is a test seam.
+     */
+    fun socketFactory(guarded: Boolean = enabled): SocketFactory = if (guarded) GuardedSocketFactory else SocketFactory.getDefault()
+
+    private object GuardedSocketFactory : SocketFactory() {
+        override fun createSocket(): Socket =
+            object : Socket() {
+                override fun connect(
+                    endpoint: SocketAddress?,
+                    timeout: Int,
+                ) {
+                    val host = (endpoint as? InetSocketAddress)?.hostString
+                    if (host == null || !allows(host)) throw IOException("$ENV is set: refusing to reach $host")
+                    super.connect(endpoint, timeout)
+                }
+
+                override fun connect(endpoint: SocketAddress?) = connect(endpoint, 0)
+            }
+
+        private fun connected(
+            address: InetSocketAddress,
+            local: InetSocketAddress? = null,
+        ): Socket =
+            createSocket().apply {
+                local?.let { bind(it) }
+                connect(address)
+            }
+
+        override fun createSocket(
+            host: String?,
+            port: Int,
+        ): Socket = connected(InetSocketAddress(host, port))
+
+        override fun createSocket(
+            host: String?,
+            port: Int,
+            localHost: InetAddress?,
+            localPort: Int,
+        ): Socket = connected(InetSocketAddress(host, port), InetSocketAddress(localHost, localPort))
+
+        override fun createSocket(
+            host: InetAddress?,
+            port: Int,
+        ): Socket = connected(InetSocketAddress(host, port))
+
+        override fun createSocket(
+            address: InetAddress?,
+            port: Int,
+            localAddress: InetAddress?,
+            localPort: Int,
+        ): Socket = connected(InetSocketAddress(address, port), InetSocketAddress(localAddress, localPort))
+    }
+
+    /** The guard on a client that would use [proxies]. [named] adds to the hosts the environment names, for tests. */
+    internal fun guard(
+        builder: OkHttpClient.Builder,
+        proxies: ProxySelector?,
+        named: Set<String> = emptySet(),
+    ) {
+        builder.addInterceptor(interceptor(named)).dns(dns(Dns.SYSTEM, guarded = true)).proxySelector(GuardedProxies(proxies, named))
+    }
 
     /** [httpClientBuilder] with nothing else set. */
     fun httpClient(): OkHttpClient = httpClientBuilder().build()

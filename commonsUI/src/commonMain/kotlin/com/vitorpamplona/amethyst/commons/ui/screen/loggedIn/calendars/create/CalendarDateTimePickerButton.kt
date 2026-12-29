@@ -20,11 +20,9 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.create
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -37,25 +35,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.calendar_event_pick_time
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.confirm
 import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
 import com.vitorpamplona.amethyst.commons.search.calendar.SearchDate
-import com.vitorpamplona.amethyst.commons.search.calendar.atTime
+import com.vitorpamplona.amethyst.commons.search.calendar.WallClock
 import com.vitorpamplona.amethyst.commons.search.calendar.fromPickerMillis
-import com.vitorpamplona.amethyst.commons.search.calendar.secondOfDay
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerActionTile
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
+import com.vitorpamplona.amethyst.commons.ui.note.formatDateTimeInZone
 import com.vitorpamplona.amethyst.commons.ui.note.rememberIs24HourClock
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
- * Tap-to-edit button that opens a Material3 DatePicker (and, when [includeTime] is true,
+ * A picker tile ([label], the chosen moment, a chevron) that opens a Material3 DatePicker (and, when [includeTime] is true,
  * chains into a TimePicker). The resolved instant is converted to UTC epoch seconds using
- * the device's zone offset *at the picked moment*, so DST transitions are handled correctly.
+ * [clock]'s zone offset *at the picked moment*, so DST transitions are handled correctly.
+ *
+ * A date alone is midnight in the reader's own zone, so the day matches their wall clock.
  *
  * Pass `0L` for [unixSeconds] when the user hasn't picked anything yet — the button shows
  * [placeholder] instead.
@@ -63,11 +65,14 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarDateTimePickerButton(
+    label: String,
     unixSeconds: Long,
     placeholder: String,
     includeTime: Boolean,
     onChange: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    clock: WallClock = WallClock.DEVICE,
+    icon: MaterialSymbol? = null,
 ) {
     var showDate by remember { mutableStateOf(false) }
     var showTime by remember { mutableStateOf(false) }
@@ -76,14 +81,16 @@ fun CalendarDateTimePickerButton(
         if (unixSeconds <= 0L) {
             placeholder
         } else if (includeTime) {
-            formatDateTime(unixSeconds * 1000, DateTimeStyle.MEDIUM, DateTimeStyle.SHORT)
+            clock.zoneId?.let { formatDateTimeInZone(unixSeconds * 1000, DateTimeStyle.MEDIUM, DateTimeStyle.SHORT, it) }
+                ?: formatDateTime(unixSeconds * 1000, DateTimeStyle.MEDIUM, DateTimeStyle.SHORT)
         } else {
             formatDateTime(unixSeconds * 1000, DateTimeStyle.LONG, DateTimeStyle.NONE)
         }
 
     val initialSeconds = if (unixSeconds > 0L) unixSeconds else TimeUtils.now()
-    val initialMillis = initialSeconds * 1000L
-    val initialSecondOfDay = LocalClock.secondOfDay(initialSeconds)
+    // The picker names a day by its UTC midnight: the day on this clock, not the one in UTC.
+    val initialMillis = clock.dateAt(initialSeconds).daysFromEpoch() * TimeUtils.ONE_DAY * 1000L
+    val initialSecondOfDay = clock.secondOfDay(initialSeconds)
     val initialHour = initialSecondOfDay / TimeUtils.ONE_HOUR
     val initialMinute = (initialSecondOfDay % TimeUtils.ONE_HOUR) / TimeUtils.ONE_MINUTE
 
@@ -104,12 +111,13 @@ fun CalendarDateTimePickerButton(
         timePickerState.minute = initialMinute
     }
 
-    OutlinedButton(
+    ComposerActionTile(
+        label = label,
+        value = pretty,
+        icon = icon,
         onClick = { showDate = true },
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Text(pretty)
-    }
+        modifier = modifier,
+    )
 
     if (showDate) {
         DatePickerDialog(
@@ -123,7 +131,7 @@ fun CalendarDateTimePickerButton(
                     if (includeTime) {
                         showTime = true
                     } else {
-                        commit(datePickerState.selectedDateMillis, includeTime = false, hour = 0, minute = 0, onChange = onChange)
+                        datePickerState.selectedDateMillis?.let { onChange(LocalClock.startOfDay(SearchDate.fromPickerMillis(it))) }
                     }
                 }) { Text(stringRes(Res.string.confirm)) }
             },
@@ -147,13 +155,9 @@ fun CalendarDateTimePickerButton(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    commit(
-                        dayMillisUtc = datePickerState.selectedDateMillis,
-                        includeTime = true,
-                        hour = timePickerState.hour,
-                        minute = timePickerState.minute,
-                        onChange = onChange,
-                    )
+                    datePickerState.selectedDateMillis?.let {
+                        onChange(clock.moved(unixSeconds, SearchDate.fromPickerMillis(it), timePickerState.hour, timePickerState.minute))
+                    }
                     showTime = false
                 }) { Text(stringRes(Res.string.confirm)) }
             },
@@ -167,24 +171,4 @@ fun CalendarDateTimePickerButton(
             TimePicker(state = timePickerState)
         }
     }
-}
-
-private fun commit(
-    dayMillisUtc: Long?,
-    includeTime: Boolean,
-    hour: Int,
-    minute: Int,
-    onChange: (Long) -> Unit,
-) {
-    if (dayMillisUtc == null) return
-    val localDate = SearchDate.fromPickerMillis(dayMillisUtc)
-    val picked =
-        if (includeTime) {
-            LocalClock.atTime(localDate, hour, minute)
-        } else {
-            // For date-only events, anchor to midnight in the user's local zone so the day
-            // boundary matches their wall-clock intent.
-            LocalClock.startOfDay(localDate)
-        }
-    onChange(picked)
 }

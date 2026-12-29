@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.appupdate
 
 import com.sun.net.httpserver.HttpServer
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
+import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.application.SoftwareApplicationEvent
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import kotlinx.coroutines.test.runTest
@@ -90,6 +91,29 @@ class ReleaseBundlesTest {
         }
 
     @Test
+    fun everyAppsListingKeepsWhatOthersAdded() =
+        runTest {
+            val coPublisher = arrayOf("p", "a".repeat(64))
+            val published =
+                signer.sign<SoftwareApplicationEvent>(
+                    1_000,
+                    SoftwareApplicationEvent.KIND,
+                    arrayOf(arrayOf("d", DesktopRelease.APP_ID), arrayOf("name", "Old"), coPublisher, arrayOf("f", "linux-riscv64")),
+                    "old",
+                )
+            val signed = ReleaseBundles.signDesktop(signer, "1.0", "", emptyList(), emptyList(), withListing = true, published = published)
+            val listing = signed.listing!!
+            assertTrue(listing.tags.any { it.contentEquals(coPublisher) })
+            assertTrue("linux-riscv64" in listing.platforms())
+            assertEquals(1, listing.tags.count { it[0] == "name" })
+
+            val again = ReleaseBundles.signDesktop(signer, "1.1", "", emptyList(), emptyList(), withListing = true, published = listing)
+            assertEquals(null, again.listing)
+            assertTrue(again.listingUnchanged)
+            assertEquals(false, ReleaseBundles.signDesktop(signer, "1.1", "", emptyList(), emptyList(), withListing = false).listingUnchanged)
+        }
+
+    @Test
     fun mirrorsToBlossomAndChecksTheHash() =
         runTest {
             val file = File(dir, "blob.bin").apply { writeBytes(ByteArray(1000) { it.toByte() }) }
@@ -119,7 +143,7 @@ class ReleaseBundlesTest {
                 returnedHash = "0".repeat(64)
                 assertFailsWith<ReleaseFilesException> { ReleaseBundles.mirrorToBlossom(file, "application/octet-stream", base, signer, blossom) }
 
-                assertEquals("https://cdn.example/$sha256", ReleaseBundles.mirrorToBlossom(file, "application/octet-stream", "https://cdn.example/", signer, blossom, dryRun = true))
+                assertEquals("https://cdn.example/$sha256.bin", ReleaseBundles.mirrorToBlossom(file, "application/octet-stream", "https://cdn.example/", signer, blossom, dryRun = true))
             } finally {
                 server.stop(0)
             }
@@ -134,6 +158,8 @@ class ReleaseBundlesTest {
 
             val media = ReleaseBundles.listingMedia(config, dir, "https://cdn.example", signer, blossom, dryRun = true)
             assertTrue(media.iconUrl!!.startsWith("https://cdn.example/"))
+            assertTrue(media.iconUrl.endsWith(".png"))
+            assertEquals("http://example.com/i.png", ReleaseBundles.listingMedia(ZapstoreConfig(icon = "http://example.com/i.png"), dir, null, signer, blossom).iconUrl)
             assertEquals(listOf("https://example.com/shot.png"), media.imageUrls)
         }
 }

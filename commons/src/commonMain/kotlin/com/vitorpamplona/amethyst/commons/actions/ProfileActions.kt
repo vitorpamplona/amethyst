@@ -108,6 +108,9 @@ object ProfileActions {
      * `https://<instance>/@<user>/<id>`): null leaves a platform's claim as it is and
      * blank removes it. [discordUsername] goes with [discord], whose message link doesn't name
      * its author.
+     *
+     * [legacyClaims] are the `i` tags of the user's kind:0, where identities lived before kind:10011:
+     * a first list ([latest] null) starts from them, since readers stop looking there once it exists.
      */
     fun identities(
         latest: ExternalIdentitiesEvent?,
@@ -117,8 +120,9 @@ object ProfileActions {
         bluesky: String? = null,
         discordUsername: String? = null,
         discord: String? = null,
+        legacyClaims: List<IdentityClaimTag> = emptyList(),
     ): EventTemplate<ExternalIdentitiesEvent> {
-        val current = latest?.identityClaims() ?: emptyList()
+        val current = latest?.identityClaims() ?: legacyClaims
 
         // The proof as it was loaded keeps its claim, even one another client wrote in a form the
         // url parsers don't take. So does a proof nobody can read (a typo): only a blank one removes.
@@ -147,7 +151,7 @@ object ProfileActions {
         return if (latest != null) {
             ExternalIdentitiesEvent.updateClaims(latest, replaced)
         } else {
-            ExternalIdentitiesEvent.build(replaced.values.filterNotNull())
+            ExternalIdentitiesEvent.build(legacyClaims.filter { it.platform() !in replaced } + replaced.values.filterNotNull())
         }
     }
 }

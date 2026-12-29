@@ -217,12 +217,9 @@
     <string name="send_payment_onchain_fee">网络费用</string>
     <string name="lightning_tips">Lightning 小费</string>
     <string name="note_to_receiver">给收款方的留言</string>
-    <string name="thank_you_so_much">非常感谢！</string>
     <string name="amount_in_sats">聪金额</string>
     <string name="send_sats">发送聪</string>
-    <string name="secret_emoji_maker">私密 Emoji 生成器</string>
     <string name="secret_emoji_maker_explainer">在帖子中添加 Emoji 到隐藏消息的帖子中</string>
-    <string name="secret_note_to_receiver">发送私密笔记给收件人</string>
     <string name="secret_note_to_receiver_placeholder">我的隐藏消息</string>
     <string name="secret_visible_text">可见前缀</string>
     <string name="secret_add_to_text">添加到帖子</string>
@@ -396,7 +393,6 @@
     <string name="old_bookmarks_explainer">您的旧书签</string>
     <string name="migrate_bookmarks_button">移动全部到新书签</string>
     <string name="schedule_post">计划</string>
-    <string name="schedule_post_time_label">计划的时间</string>
     <string name="schedule_post_helper">帖子发布时间计划时间的 ~15 分钟内。</string>
     <string name="schedule_post_pick_time">选择计划时间</string>
     <string name="schedule_post_pick_label">选择计划项目…</string>
@@ -562,6 +558,10 @@
     <string name="nip46_signer_rotate_confirm_title">生成一个新地址？</string>
     <string name="nip46_signer_rotate_confirm_message">这会铸造一个新的掩体地址并断开当前连接的每个应用。 任何拥有旧地址的人——包含垃圾邮件发送者——都无法再联系您。通过扫描新代码来重新连接您自己的应用。</string>
     <string name="nip46_signer_rotate_confirm_button">生成</string>
+    <string name="nip46_signer_new_secret">新配对密钥</string>
+    <string name="nip46_signer_new_secret_confirm_title">生成新的配对密钥？</string>
+    <string name="nip46_signer_new_secret_confirm_message">此处显示的链接和二维码会改变。已连接的应用保持连接。尚未被任何应用使用的旧链接会失效，您已忘记的应用也无法用它重新连接。如要断开所有应用，请使用“%1$s”。</string>
+    <string name="nip46_signer_new_secret_done">已生成新的配对密钥</string>
     <string name="nip46_signer_cancel">取消</string>
     <string name="nip46_signer_connect_label">连接一个应用</string>
     <string name="nip46_signer_connect_hint">粘贴一个nostrconnect:// 链接</string>
@@ -1018,7 +1018,6 @@
     <string name="max_hashtag_limit_title">每个帖子最大话题标签数</string>
     <string name="max_hashtag_limit_explainer">隐藏话题超过此限制的帖子。设为 0 表示禁用</string>
     <string name="zapraiser_explainer">为这个帖子添加目标聪金额。支持的客户端可以将此显示为奖励捐赠的进度条</string>
-    <string name="zapraiser_target_amount_in_sats">目标聪金额</string>
     <string name="sats_to_complete">Zapraiser 位于 %1$s。距离目标%2$s聪</string>
     <string name="relay_event_count">已保存的事件</string>
     <string name="owner">机主</string>
@@ -1119,7 +1118,6 @@
     <string name="nip05_checking">正在检查 Nostr 地址</string>
     <string name="default_relays">默认</string>
     <string name="default_relays_longer">重设为默认值</string>
-    <string name="geohash_title">将位置显示为 </string>
     <string name="geohash_explainer">将你所在位置的地理位置添加到帖子。公众会知道你在当前位置的5公里之内（3英里）</string>
     <string name="hashtag_exclusive">话题限定帖</string>
     <string name="external_url_scope">评论网站</string>
@@ -1254,7 +1252,6 @@
     <string name="error_dialog_button_ok">好</string>
     <string name="zap_split_title">拆分及转发打闪</string>
     <string name="zap_split_explainer">支持的客户端将会把打闪拆分及转发到在这里添加的用户，而不是你的</string>
-    <string name="zap_split_search_and_add_user">搜索并添加用户</string>
     <string name="zap_split_search_and_add_user_placeholder">用户名或显示名</string>
     <string name="paid">已支付</string>
     <string name="wallet_number">钱包 %1$s</string>
@@ -1304,7 +1301,7 @@
     <string name="media_compression_quality_medium">中等质量</string>
     <string name="media_compression_quality_high">高质量</string>
     <string name="media_compression_quality_uncompressed">未压缩</string>
-    <string name="metadata_strip_failed_body">此文件格式不支持删除元数据。可以包含位置和设备信息等私人信息。仍然要上传吗？</string>
+    <string name="metadata_strip_failed_body">可以包含位置和设备信息等私人信息。仍然要上传吗？</string>
     <string name="metadata_strip_failed_upload">仍然上传</string>
     <string name="edit_draft">编辑草稿</string>
     <string name="login_with_qr_code">使用二维码登录</string>
@@ -1783,7 +1780,6 @@
     <string name="accessibility_scan_qr_code">扫描二维码</string>
     <string name="draft">草稿</string>
     <string name="bounty_label">赏金</string>
-    <string name="load_from_text">来自消息</string>
     <string name="dvm_looking_for_app">搜寻应用</string>
     <string name="dvm_waiting_status">数据作业已申请，正在等待回复</string>
     <string name="dvm_requesting_job">向 DVM 请求数据作业</string>
@@ -2284,7 +2280,6 @@
     <string name="add_a_nip96_server">添加 NIP-96 服务器</string>
     <string name="add_client_tag_explainer">启用时，Amethyst 将会附加一个 NIP-89 客户端标签到您发布的事件。</string>
     <string name="add_client_tag_title">将客户端标签添加到我的事件</string>
-    <string name="add_sensitive_content_label">敏感内容</string>
     <string name="add_to_public_bookmarks">添加到公开书签</string>
     <string name="ai_writing_setting_description">使用设备上的 AI 模型来提出文本更正和音调更改。</string>
     <string name="ai_writing_setting_title">建议文本改进</string>
@@ -3828,7 +3823,6 @@
     <!-- WalletScrutiny build verifications (kind 30301) -->
     <string name="post_not_found_short">👀</string>
     <string name="send_payment_method_cashu">Cashu</string>
-    <string name="secret_visible_text_placeholder">😎</string>
     <string name="platform_ios">iOS</string>
     <string name="nip82_version_label">v%1$s</string>
     <string name="reload_mint_sats_amount">%1$s sats</string>
@@ -3987,7 +3981,6 @@
     <string name="geocache_log_type_note">备注</string>
     <string name="geocache_log_type_maintenance">需要维护</string>
     <string name="geocache_log_cache_label">藏宝点</string>
-    <string name="geocache_log_your_log">您的日志</string>
     <string name="geocache_log_placeholder">进展如何？</string>
     <string name="geocache_log_add_photo">添加照片</string>
     <string name="geocache_log_mission_answer">您的 Key Quest 答案</string>
@@ -5897,17 +5890,12 @@
     <plurals name="poll_results_vote_count_link">
         <item quantity="other">%1$d 票 ›</item>
     </plurals>
-    <string name="poll_remove">移除投票</string>
-    <string name="poll_zap_votes">用打闪投票</string>
     <string name="poll_zap_votes_on">每一票都是一次打闪，按发送的 sats 加权</string>
     <string name="poll_zap_votes_off">免费投票，每人一票</string>
     <string name="poll_pick_one">每位投票者选择一个答案</string>
     <string name="poll_pick_many">每位投票者可以选择多个</string>
-    <string name="poll_zap_value_range">投票金额</string>
     <string name="poll_zap_value_range_explainer">限额可以阻挡垃圾信息，并防止某位大额打闪者独占结果。留空则接受任意金额。</string>
     <string name="poll_zap_value_range_invalid">最小值高于最大值。</string>
-    <string name="poll_zap_value_any">任意</string>
-    <string name="poll_deadline_custom">自定义</string>
     <string name="poll_deadline_passed">该时间已经过去。请选择更晚的时间。</string>
     <string name="publish">发布</string>
     <string name="composer_pop_out">在单独的窗口中打开</string>
@@ -8375,14 +8363,12 @@
     <string name="group_poll_options">选项</string>
     <string name="group_poll_option_count">%1$d/%2$d</string>
     <string name="group_poll_remove_option">移除选项</string>
-    <string name="group_poll_multiple_answers">多选</string>
     <string name="group_poll_pick_one">每位成员选择一个答案</string>
     <string name="group_poll_pick_many">每位成员可以选择多个</string>
     <string name="group_poll_closes_at">%1$s 截止</string>
     <string name="group_poll_stays_open">保持开放投票</string>
     <string name="group_poll_duplicate_option">有两个选项内容相同。</string>
     <string name="group_poll_invalid_text">此文本过长，或包含投票无法显示的字符。</string>
-    <string name="group_poll_has_deadline">截止时间</string>
     <string name="group_poll_no_deadline">从不</string>
     <plurals name="group_poll_deadline_hours">
         <item quantity="other">%1$d 小时</item>
@@ -12377,4 +12363,44 @@
     <string name="relay_auth_prompt_always">登录所有中继</string>
     <string name="relay_auth_prompt_only_this">仅此中继</string>
     <string name="relay_auth_prompt_all_accounts">所有账户</string>
+    <string name="composer_options">选项</string>
+    <string name="composer_options_title">帖子选项</string>
+    <plurals name="composer_options_active">
+        <item quantity="other">已开启 %1$d 项</item>
+    </plurals>
+    <string name="composer_options_section_zaps">打闪</string>
+    <string name="composer_options_section_reach">覆盖范围与可见性</string>
+    <string name="composer_options_section_extras">更多</string>
+    <string name="composer_option_zap_split">打闪拆分</string>
+    <string name="composer_option_expiration">过期</string>
+    <string name="composer_option_secret_emoji">秘密表情</string>
+    <string name="composer_option_invoice">发票</string>
+    <string name="composer_option_pow">工作量证明</string>
+    <string name="zap_split_you">你</string>
+    <string name="zap_split_keep_share">为自己保留一份</string>
+    <string name="zap_split_keep_share_subtitle">关闭：每笔打闪都发给列出的人</string>
+    <string name="zap_split_add_mentioned">添加正文中提到的所有人</string>
+    <string name="zap_split_summary_empty">添加打闪的接收者</string>
+    <string name="zap_split_summary_you">你 %1$s</string>
+    <plurals name="zap_split_summary_you_and_others">
+        <item quantity="other">你 %1$s · 另外 %2$d 人</item>
+    </plurals>
+    <plurals name="zap_split_summary_others">
+        <item quantity="other">全部给 %1$d 人</item>
+    </plurals>
+    <string name="zapraiser_summary_goal">目标：%1$s 聪</string>
+    <string name="invoice_summary_to">支付给 %1$s</string>
+    <string name="invoice_create_and_add">创建并添加发票</string>
+    <string name="composer_content_warning_spoiler">剧透</string>
+    <string name="poll_composer_info">帖子正文就是问题。投票者从下方选项中选择。</string>
+    <plurals name="poll_composer_option_count">
+        <item quantity="other">%1$d 个选项</item>
+    </plurals>
+    <string name="secret_emoji_summary">隐藏在 %1$s 后面</string>
+    <string name="composer_section_details">详细信息</string>
+    <string name="composer_section_sharing">共享</string>
+    <plurals name="group_poll_deadline_too_far">
+        <item quantity="other">群组投票须在 %1$d 天内结束。请选择更早的时间。</item>
+    </plurals>
+    <string name="calendar_event_when_section">时间</string>
 </resources>

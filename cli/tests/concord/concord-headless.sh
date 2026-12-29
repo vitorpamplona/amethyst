@@ -41,6 +41,8 @@
 #   24 a self-delete retires the author's own wrap by its wrap-owner key (CORD-01 Deletions)
 #   25 metadata: rename and description
 #   26 a Refounding writes a Guestbook snapshot (kind 3312) members find themselves in
+#   27 a ban on a Public community, by a member who holds only BAN, rotates the Private channel the
+#      banned member could read (CORD-06 §3): they read nothing said after it
 #
 # Usage: ./concord-headless.sh [--port N] [--no-build]
 #
@@ -388,3 +390,27 @@ mine=$(printf '%s' "$gb" | jq -r --arg m "${HEX[M]}" '[.guestbook[] | select(.me
 q=$(printf '%s' "$gb" | jq -r --arg q "${HEX[Q]}" '.members | index($q) != null')
 [[ "${snap%%|*}" -ge 1 && "${snap##*|}" == 1 && "$mine" == "true" && "$q" == "false" ]]
 check $? 26-refound-snapshot "members|chunks = $snap; M listed from the snapshot, Q not" "snapshot=$snap; M's entry snapshot='$mine', Q a member: $q ($(err_code)): $(printf '%s' "$gb" | jq -c '[.guestbook[]? | {m: .member[0:8], action, snapshot}]')"
+
+# 27 ----------------------------------------------------------------------------------------------
+# A ban on a Public community (CORD-04 §6): no Refounding follows, so the ban itself rotates each
+# Private channel the banned member could read (CORD-06 §3), also when the moderator only holds BAN.
+W=$(amy_as P concord create --name "Ban Hall" --relay "$RELAY_URL" | jq -r '.community_id // empty')
+link=$(amy_as P concord invite "$W" | jq -r '.url // empty')
+mod=$(amy_as P concord role "$W" Mod 1 BAN | jq -r '.role_id // empty')
+vault=$(amy_as P concord channel create "$W" vault --private --role vaulters)
+VC=$(printf '%s' "$vault" | jq -r '.channel_id // empty'); vr=$(printf '%s' "$vault" | jq -r '.access_role_id // empty')
+for who in M Q; do amy_as "$who" concord join "$link" >/dev/null; done
+amy_as P concord grant "$W" "${HEX[M]}" "$vr,$mod" >/dev/null
+amy_as P concord grant "$W" "${HEX[Q]}" "$vr" >/dev/null
+for who in M Q; do
+  wrap=$(amy_as "$who" concord invites | jq -r --arg w "$W" '[.invites[] | select(.community_id == $w) | .wrap_id][0] // empty')
+  amy_as "$who" concord accept "$wrap" >/dev/null
+done
+amy_as P concord send "$W" "$VC" "before the ban" >/dev/null
+q0=$(amy_as Q concord read "$W" "$VC")
+cut=$(amy_as M concord ban "$W" "${HEX[Q]}" | jq -c '.channels_rotated // empty')
+amy_as P concord rekey "$W" >/dev/null; amy_as Q concord rekey "$W" >/dev/null
+amy_as P concord send "$W" "$VC" "after the ban" >/dev/null
+q1=$(amy_as Q concord read "$W" "$VC"); m1=$(amy_as M concord read "$W" "$VC")
+has_text "$q0" "before the ban" && [[ "$cut" == "[\"$VC\"]" ]] && has_text "$m1" "after the ban" && ! has_text "$q1" "after the ban"
+check $? 27-public-ban-cuts-private-channel "M's ban rotated the vault; M reads on, Q does not" "rotated='$cut'; Q before: $(printf '%s' "$q0" | head -c 200); Q after: $(printf '%s' "$q1" | head -c 200); M: $(printf '%s' "$m1" | head -c 200) ($(err_code))"

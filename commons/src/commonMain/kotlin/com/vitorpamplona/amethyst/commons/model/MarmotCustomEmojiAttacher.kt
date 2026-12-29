@@ -33,9 +33,11 @@ import com.vitorpamplona.marmot.foundation.appEvents.MarmotCustomEmoji
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -190,6 +192,36 @@ class MarmotCustomEmojiAttacher(
         val tags = if (fits) imetas + emojiTags + base else base
         val template = EventTemplate<Event>(rumor.createdAt, rumor.kind, tags.toTypedArray(), rumor.content)
         return PinnedRumor(RumorAssembler.assembleRumor(signerPubKey, template), if (fits) epoch else null)
+    }
+
+    /**
+     * A kind:7 on [targetId] with the custom emoji [emoji], as MDK's `reactWithMedia` builds it: `e`
+     * names the target, then the picture's `imeta`, then the `emoji` tag naming it. Null when the
+     * picture could not be attached; the caller then reacts with the bare shortcode as text, so no
+     * receiver fetches a public URL.
+     */
+    suspend fun reaction(
+        nostrGroupId: HexKey,
+        targetId: HexKey,
+        emoji: EmojiUrlTag,
+    ): PinnedRumor? {
+        var attached = encrypt(nostrGroupId, emoji) ?: return null
+        // Left behind by a commit during the upload: attach again under the new epoch, once.
+        if (attached.epoch != currentMarmotEpoch(nostrGroupId)) attached = encrypt(nostrGroupId, emoji) ?: return null
+        val tags =
+            arrayOf(
+                arrayOf("e", targetId),
+                attached.reference.toImetaTag(),
+                arrayOf(
+                    MarmotCustomEmoji.TAG_EMOJI,
+                    emoji.code,
+                    attached.reference.locators
+                        .first()
+                        .value,
+                ),
+            )
+        val template = EventTemplate<Event>(TimeUtils.now(), ReactionEvent.KIND, tags, ":${emoji.code}:")
+        return PinnedRumor(RumorAssembler.assembleRumor(signerPubKey, template), attached.epoch)
     }
 
     /** Forget the uploads of [nostrGroupId] (a group left or wiped). */

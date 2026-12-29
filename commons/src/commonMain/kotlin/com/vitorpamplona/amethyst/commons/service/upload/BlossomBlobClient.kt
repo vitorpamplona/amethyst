@@ -75,6 +75,18 @@ class BlossomMirrorUnsupportedException(
     val status: Int,
 ) : RuntimeException("$server does not support the /mirror endpoint (HTTP $status)")
 
+/** What a server answered when asked for a blob. */
+enum class BlobPresence {
+    HELD,
+    MISSING,
+
+    /** It answered, but neither way: it takes no `HEAD`, wants an authorization, is overloaded, … */
+    UNKNOWN,
+
+    /** It did not answer at all. */
+    UNREACHABLE,
+}
+
 /**
  * The Blossom blob operations shared code needs: upload, list, probe, delete, mirror and report.
  * [BlossomClient] is the OkHttp implementation; platforms hand one out per server so proxying,
@@ -103,6 +115,15 @@ interface BlossomBlobClient {
         paymentProof: BlossomPaymentProof? = null,
     ): BlossomUploadResult
 
+    /** [mirrorOrUpload] to one of several servers, which can share the download of [source]. */
+    suspend fun mirrorOrUpload(
+        source: BlossomMirrorSource,
+        contentType: String,
+        serverBaseUrl: String,
+        authHeader: String?,
+        paymentProof: BlossomPaymentProof? = null,
+    ): BlossomUploadResult = mirrorOrUpload(source.url, source.hash, contentType, serverBaseUrl, authHeader, paymentProof)
+
     /** BUD-02 `GET /list/<pubkey>`. */
     suspend fun list(
         serverBaseUrl: String,
@@ -123,6 +144,12 @@ interface BlossomBlobClient {
         hash: HexKey,
         serverBaseUrl: String,
     ): Boolean
+
+    /** [has], telling a server that says no from one that says nothing. */
+    suspend fun presence(
+        hash: HexKey,
+        serverBaseUrl: String,
+    ): BlobPresence = if (has(hash, serverBaseUrl)) BlobPresence.HELD else BlobPresence.MISSING
 
     /** BUD-09 `PUT /report`. Returns true on 2xx. */
     suspend fun report(

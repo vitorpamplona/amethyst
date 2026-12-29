@@ -28,14 +28,15 @@ import com.vitorpamplona.amethyst.commons.cashu.ops.TokenEntry
 import com.vitorpamplona.amethyst.commons.cashu.ops.cashuMeltNotice
 import com.vitorpamplona.amethyst.commons.cashu.ops.describeMintError
 import com.vitorpamplona.amethyst.commons.cashu.ops.describeRedeemError
+import com.vitorpamplona.amethyst.commons.cashu.ops.isMintQuoteGone
 import com.vitorpamplona.amethyst.commons.cashu.ops.requireP2pkRedeemable
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.nip60Cashu.CashuWalletState
 import com.vitorpamplona.amethyst.commons.notices.CashuMeltNotice
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MeltQuoteBolt11ResponseDto
-import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpException
 import com.vitorpamplona.quartz.nip60Cashu.p2pk.anyP2pkLocked
 import com.vitorpamplona.quartz.nip60Cashu.token.CashuTokenB64Parser
 import com.vitorpamplona.quartz.nip87Ecash.recommendation.MintRecommendationEvent
@@ -415,9 +416,12 @@ class CashuWalletViewModel : ViewModel() {
     fun deleteWallet(onDone: () -> Unit = {}) {
         val vm = accountViewModel ?: return
         vm.launchSigner {
-            runCatching { state.deleteWallet() }
-                .onFailure { Log.w("CashuWallet", "deleteWallet failed: ${describeMintError(it)}", it) }
+            val refused =
+                runCatching { state.deleteWallet() }
+                    .onFailure { Log.w("CashuWallet", "deleteWallet failed: ${describeMintError(it)}", it) }
+                    .exceptionOrNull() as? UserNoticeException
             onDone()
+            if (refused != null) throw refused
         }
     }
 
@@ -425,7 +429,8 @@ class CashuWalletViewModel : ViewModel() {
      * Rotate the wallet's NIP-61 P2PK key (Danger Zone). [manualPrivkey] null
      * generates a fresh key; a non-blank hex string imports it. [onResult]
      * reports null on success or an error message on failure so the dialog can
-     * surface a bad key paste instead of silently dismissing.
+     * surface a bad key paste instead of silently dismissing. Null too for a refusal
+     * that is reported as a notice of its own.
      */
     fun recreateNutzapKey(
         manualPrivkey: String? = null,
@@ -437,6 +442,9 @@ class CashuWalletViewModel : ViewModel() {
                 try {
                     state.recreateNutzapKey(manualPrivkey)
                     null
+                } catch (e: UserNoticeException) {
+                    onResult(null)
+                    throw e
                 } catch (e: Exception) {
                     Log.w("CashuWallet", "recreateNutzapKey failed: ${describeMintError(e)}", e)
                     describeMintError(e)
@@ -600,6 +608,8 @@ class CashuWalletViewModel : ViewModel() {
                             nutzapRelays =
                                 acc.notificationRelays.flow.value
                                     .toList(),
+                            currentWallet = state.walletEvent.value,
+                            currentInfo = state.nutzapInfoEvent.value,
                         )
                     sessionPrivkeyHex = created.p2pkPrivkeyHex
                     _createState.value = CashuWalletCreateState.Idle
@@ -678,7 +688,7 @@ class CashuWalletViewModel : ViewModel() {
                 ops.completeMintFromLightning(current.mintUrl, current.flow.quoteEvent, current.amountSats)
                 _mintState.value = CashuMintFlowState.Completed(current.amountSats)
             } catch (e: Exception) {
-                if (isQuoteGoneError(e)) {
+                if (e.isMintQuoteGone()) {
                     val _ = runCatching { ops.cancelMintQuote(current.flow.quoteEvent) }
                     _mintState.value = CashuMintFlowState.Idle
                 } else {
@@ -735,7 +745,7 @@ class CashuWalletViewModel : ViewModel() {
                         )
                 }
             } catch (e: Exception) {
-                if (isQuoteGoneError(e)) {
+                if (e.isMintQuoteGone()) {
                     val _ = runCatching { ops.cancelMintQuote(quoteEvent) }
                     _mintState.value = CashuMintFlowState.Idle
                 } else {
@@ -743,23 +753,6 @@ class CashuWalletViewModel : ViewModel() {
                 }
             }
         }
-    }
-
-    /**
-     * True when the mint reports the quote no longer exists — either
-     * because the bolt11 expired before payment or because the wallet
-     * issued the proofs in an earlier session and the local kind:5
-     * cleanup didn't land. Either way the resume path should drop the
-     * local kind:7374 instead of leaving it in the pending banner.
-     */
-    private fun isQuoteGoneError(e: Throwable): Boolean {
-        if (e !is MintHttpException) return false
-        if (e.httpStatus == 404) return true
-        // Most cashu mints return 400 with `detail: "quote not found"` —
-        // match by substring to cover phrasing variants ("quote not
-        // found", "Quote does not exist", etc.).
-        val detail = e.detail?.lowercase() ?: return false
-        return "quote" in detail && ("not found" in detail || "does not exist" in detail || "unknown" in detail)
     }
 
     fun resetMintState() {
