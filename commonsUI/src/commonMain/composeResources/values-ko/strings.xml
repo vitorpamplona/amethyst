@@ -12736,4 +12736,34 @@
     <string name="bounties_empty_open">아직 진행 중인 현상금이 없습니다. 더 넓은 팔로우 목록을 사용하거나 첫 현상금을 게시해 보세요.</string>
     <string name="bounties_empty_mine">의뢰인, 중재자, 작업자로 참여한 현상금이 아직 없습니다.</string>
     <string name="bounties_empty_arbiters">아직 중재 서비스가 없습니다.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="other">%1$d일 후 마감</item>
+    </plurals>
+    <string name="catallax_due_today">오늘 마감</string>
+    <string name="catallax_overdue">기한 지남</string>
+    <string name="catallax_escrow_progress">에스크로 %2$s sats 중 %1$s sats</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="other">스레드에 입찰 %1$d건 더 있음</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="other">현상금 %1$d건의 중재자</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">현상금 게시</string>
+    <string name="catallax_section_work">작업</string>
+    <string name="catallax_section_reward">현상금과 마감일</string>
+    <string name="catallax_section_more">추가 정보</string>
+    <string name="catallax_section_service">내 서비스</string>
+    <string name="catallax_section_your_fee">내 수수료</string>
+    <string name="catallax_section_limits">맡는 현상금 규모</string>
+    <string name="catallax_section_your_bid">내 입찰</string>
+    <string name="catallax_payout_preview">중재자 수수료(%2$s)를 제외하고 작업자는 약 %1$s sats를 받습니다</string>
+    <string name="catallax_fee_preview">%1$s sats 현상금에서 %2$s sats를 벌게 됩니다</string>
+    <string name="catallax_bid_offer">의뢰인이 %1$s sats를 제시합니다</string>
+    <string name="catallax_resolution_successful_help">작업이 승인됨: 작업자에게 지급</string>
+    <string name="catallax_resolution_rejected_help">작업이 요구 사항을 충족하지 못함</string>
+    <string name="catallax_resolution_cancelled_help">의뢰인이 취소함: 의뢰인에게 환불</string>
+    <string name="catallax_resolution_abandoned_help">작업자가 작업을 포기함</string>
+    <string name="catallax_sort_newest">최신순</string>
+    <string name="catallax_sort_reward">현상금 높은순</string>
+    <string name="catallax_sort_deadline">마감 임박순</string>
 </resources>

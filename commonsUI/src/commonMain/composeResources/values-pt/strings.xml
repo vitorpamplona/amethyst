@@ -13280,4 +13280,37 @@
     <string name="bounties_empty_open">Ainda não há recompensas abertas. Tente uma lista de seguidos mais ampla ou publique a primeira.</string>
     <string name="bounties_empty_mine">Você ainda não tem recompensas, nem como patrocinador, nem como árbitro ou executor.</string>
     <string name="bounties_empty_arbiters">Ainda não há serviços de arbitragem.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">Vence em %1$d dia</item>
+        <item quantity="other">Vence em %1$d dias</item>
+    </plurals>
+    <string name="catallax_due_today">Vence hoje</string>
+    <string name="catallax_overdue">Atrasada</string>
+    <string name="catallax_escrow_progress">%1$s de %2$s sats em custódia</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">Mais %1$d lance no fio</item>
+        <item quantity="other">Mais %1$d lances no fio</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">Árbitro em %1$d recompensa</item>
+        <item quantity="other">Árbitro em %1$d recompensas</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Publicar uma recompensa</string>
+    <string name="catallax_section_work">O trabalho</string>
+    <string name="catallax_section_reward">Recompensa e prazo</string>
+    <string name="catallax_section_more">Mais detalhes</string>
+    <string name="catallax_section_service">Seu serviço</string>
+    <string name="catallax_section_your_fee">Sua taxa</string>
+    <string name="catallax_section_limits">Tamanhos de recompensa que você aceita</string>
+    <string name="catallax_section_your_bid">Seu lance</string>
+    <string name="catallax_payout_preview">O executor recebe cerca de %1$s sats após a taxa do árbitro (%2$s)</string>
+    <string name="catallax_fee_preview">Em uma recompensa de %1$s sats você ganha %2$s sats</string>
+    <string name="catallax_bid_offer">O patrocinador oferece %1$s sats</string>
+    <string name="catallax_resolution_successful_help">O trabalho foi aceito: pague o executor</string>
+    <string name="catallax_resolution_rejected_help">O trabalho não atendeu aos requisitos</string>
+    <string name="catallax_resolution_cancelled_help">O patrocinador a cancelou: reembolse o patrocinador</string>
+    <string name="catallax_resolution_abandoned_help">O executor a abandonou</string>
+    <string name="catallax_sort_newest">Mais recentes</string>
+    <string name="catallax_sort_reward">Maior recompensa</string>
+    <string name="catallax_sort_deadline">Prazo mais próximo</string>
 </resources>

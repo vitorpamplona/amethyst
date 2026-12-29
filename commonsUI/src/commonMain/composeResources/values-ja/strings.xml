@@ -12736,4 +12736,34 @@
     <string name="bounties_empty_open">募集中の報奨金はまだありません。フォローリストを広げるか、最初の報奨金を投稿してください。</string>
     <string name="bounties_empty_mine">依頼者、仲裁者、作業者のいずれとしても、報奨金はまだありません。</string>
     <string name="bounties_empty_arbiters">仲裁サービスはまだありません。</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="other">期限まであと %1$d 日</item>
+    </plurals>
+    <string name="catallax_due_today">今日が期限</string>
+    <string name="catallax_overdue">期限切れ</string>
+    <string name="catallax_escrow_progress">エスクロー %2$s sats 中 %1$s sats</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="other">スレッド内にさらに %1$d 件の入札</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="other">%1$d 件の報奨金の仲裁者</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">報奨金を投稿</string>
+    <string name="catallax_section_work">作業内容</string>
+    <string name="catallax_section_reward">報奨金と期限</string>
+    <string name="catallax_section_more">詳細</string>
+    <string name="catallax_section_service">あなたのサービス</string>
+    <string name="catallax_section_your_fee">あなたの手数料</string>
+    <string name="catallax_section_limits">引き受ける報奨金の規模</string>
+    <string name="catallax_section_your_bid">あなたの入札</string>
+    <string name="catallax_payout_preview">仲裁者の手数料 (%2$s) を差し引いて、作業者は約 %1$s sats を受け取ります</string>
+    <string name="catallax_fee_preview">%1$s sats の報奨金で %2$s sats を得ます</string>
+    <string name="catallax_bid_offer">依頼者の提示額は %1$s sats です</string>
+    <string name="catallax_resolution_successful_help">作業が承認されました: 作業者に支払います</string>
+    <string name="catallax_resolution_rejected_help">作業が要件を満たしませんでした</string>
+    <string name="catallax_resolution_cancelled_help">依頼者が取り消しました: 依頼者に返金します</string>
+    <string name="catallax_resolution_abandoned_help">作業者が作業を放棄しました</string>
+    <string name="catallax_sort_newest">新しい順</string>
+    <string name="catallax_sort_reward">報奨金が高い順</string>
+    <string name="catallax_sort_deadline">期限が近い順</string>
 </resources>

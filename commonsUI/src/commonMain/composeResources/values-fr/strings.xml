@@ -13282,4 +13282,37 @@
     <string name="bounties_empty_open">Aucune prime ouverte pour l'instant. Essayez une liste d'abonnements plus large, ou publiez la première.</string>
     <string name="bounties_empty_mine">Vous n'avez encore aucune prime, ni comme commanditaire, ni comme arbitre, ni comme réalisateur.</string>
     <string name="bounties_empty_arbiters">Aucun service d'arbitrage pour l'instant.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">Échéance dans %1$d jour</item>
+        <item quantity="other">Échéance dans %1$d jours</item>
+    </plurals>
+    <string name="catallax_due_today">Échéance aujourd'hui</string>
+    <string name="catallax_overdue">En retard</string>
+    <string name="catallax_escrow_progress">%1$s sur %2$s sats sous séquestre</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">%1$d autre offre dans le fil</item>
+        <item quantity="other">%1$d autres offres dans le fil</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">Arbitre sur %1$d prime</item>
+        <item quantity="other">Arbitre sur %1$d primes</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Publier une prime</string>
+    <string name="catallax_section_work">Le travail</string>
+    <string name="catallax_section_reward">Prime et échéance</string>
+    <string name="catallax_section_more">Plus de détails</string>
+    <string name="catallax_section_service">Votre service</string>
+    <string name="catallax_section_your_fee">Vos frais</string>
+    <string name="catallax_section_limits">Tailles de prime acceptées</string>
+    <string name="catallax_section_your_bid">Votre offre</string>
+    <string name="catallax_payout_preview">Le réalisateur reçoit environ %1$s sats après les frais de l'arbitre (%2$s)</string>
+    <string name="catallax_fee_preview">Sur une prime de %1$s sats, vous gagnez %2$s sats</string>
+    <string name="catallax_bid_offer">Le commanditaire offre %1$s sats</string>
+    <string name="catallax_resolution_successful_help">Le travail a été accepté : payez le réalisateur</string>
+    <string name="catallax_resolution_rejected_help">Le travail ne répondait pas aux exigences</string>
+    <string name="catallax_resolution_cancelled_help">Le commanditaire l'a annulée : remboursez le commanditaire</string>
+    <string name="catallax_resolution_abandoned_help">Le réalisateur l'a abandonnée</string>
+    <string name="catallax_sort_newest">Plus récentes</string>
+    <string name="catallax_sort_reward">Prime la plus élevée</string>
+    <string name="catallax_sort_deadline">Échéance la plus proche</string>
 </resources>

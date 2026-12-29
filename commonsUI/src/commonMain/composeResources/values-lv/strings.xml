@@ -13801,4 +13801,40 @@
     <string name="bounties_empty_open">Atvērtu atlīdzību vēl nav. Izmēģiniet plašāku sekošanas sarakstu vai publicējiet pirmo.</string>
     <string name="bounties_empty_mine">Jums vēl nav atlīdzību ne kā pasūtītājam, ne kā šķīrējam vai izpildītājam.</string>
     <string name="bounties_empty_arbiters">Šķīrēju pakalpojumu vēl nav.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="zero">Termiņš pēc %1$d dienām</item>
+        <item quantity="one">Termiņš pēc %1$d dienas</item>
+        <item quantity="other">Termiņš pēc %1$d dienām</item>
+    </plurals>
+    <string name="catallax_due_today">Termiņš šodien</string>
+    <string name="catallax_overdue">Nokavēts</string>
+    <string name="catallax_escrow_progress">%1$s no %2$s sats darījuma kontā</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="zero">Vēl %1$d piedāvājumu pavedienā</item>
+        <item quantity="one">Vēl %1$d piedāvājums pavedienā</item>
+        <item quantity="other">Vēl %1$d piedāvājumi pavedienā</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="zero">Šķīrējs %1$d atlīdzībās</item>
+        <item quantity="one">Šķīrējs %1$d atlīdzībā</item>
+        <item quantity="other">Šķīrējs %1$d atlīdzībās</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Publicēt atlīdzību</string>
+    <string name="catallax_section_work">Darbs</string>
+    <string name="catallax_section_reward">Atlīdzība un termiņš</string>
+    <string name="catallax_section_more">Vairāk informācijas</string>
+    <string name="catallax_section_service">Jūsu pakalpojums</string>
+    <string name="catallax_section_your_fee">Jūsu maksa</string>
+    <string name="catallax_section_limits">Atlīdzību apmēri, ko pieņemat</string>
+    <string name="catallax_section_your_bid">Jūsu piedāvājums</string>
+    <string name="catallax_payout_preview">Izpildītājs saņem aptuveni %1$s sats pēc šķīrēja maksas (%2$s)</string>
+    <string name="catallax_fee_preview">No %1$s sats atlīdzības jūs nopelnāt %2$s sats</string>
+    <string name="catallax_bid_offer">Pasūtītājs piedāvā %1$s sats</string>
+    <string name="catallax_resolution_successful_help">Darbs pieņemts: samaksājiet izpildītājam</string>
+    <string name="catallax_resolution_rejected_help">Darbs neatbilda prasībām</string>
+    <string name="catallax_resolution_cancelled_help">Pasūtītājs to atcēla: atmaksājiet pasūtītājam</string>
+    <string name="catallax_resolution_abandoned_help">Izpildītājs to pameta</string>
+    <string name="catallax_sort_newest">Jaunākās</string>
+    <string name="catallax_sort_reward">Lielākā atlīdzība</string>
+    <string name="catallax_sort_deadline">Tuvākais termiņš</string>
 </resources>

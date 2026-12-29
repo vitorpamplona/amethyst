@@ -14338,4 +14338,43 @@
     <string name="bounties_empty_open">Brak otwartych nagród. Spróbuj szerszej listy obserwowanych albo opublikuj pierwszą.</string>
     <string name="bounties_empty_mine">Nie masz jeszcze nagród jako zleceniodawca, arbiter ani wykonawca.</string>
     <string name="bounties_empty_arbiters">Brak usług arbitrów.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">Termin za %1$d dzień</item>
+        <item quantity="few">Termin za %1$d dni</item>
+        <item quantity="many">Termin za %1$d dni</item>
+        <item quantity="other">Termin za %1$d dnia</item>
+    </plurals>
+    <string name="catallax_due_today">Termin dziś</string>
+    <string name="catallax_overdue">Po terminie</string>
+    <string name="catallax_escrow_progress">%1$s z %2$s satsów w depozycie</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">Jeszcze %1$d oferta w wątku</item>
+        <item quantity="few">Jeszcze %1$d oferty w wątku</item>
+        <item quantity="many">Jeszcze %1$d ofert w wątku</item>
+        <item quantity="other">Jeszcze %1$d oferty w wątku</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">Arbiter w %1$d nagrodzie</item>
+        <item quantity="few">Arbiter w %1$d nagrodach</item>
+        <item quantity="many">Arbiter w %1$d nagrodach</item>
+        <item quantity="other">Arbiter w %1$d nagrody</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Opublikuj nagrodę</string>
+    <string name="catallax_section_work">Praca</string>
+    <string name="catallax_section_reward">Nagroda i termin</string>
+    <string name="catallax_section_more">Więcej szczegółów</string>
+    <string name="catallax_section_service">Twoja usługa</string>
+    <string name="catallax_section_your_fee">Twoja opłata</string>
+    <string name="catallax_section_limits">Wielkości nagród, które przyjmujesz</string>
+    <string name="catallax_section_your_bid">Twoja oferta</string>
+    <string name="catallax_payout_preview">Wykonawca otrzyma około %1$s satsów po opłacie arbitra (%2$s)</string>
+    <string name="catallax_fee_preview">Przy nagrodzie %1$s satsów zarabiasz %2$s satsów</string>
+    <string name="catallax_bid_offer">Zleceniodawca oferuje %1$s satsów</string>
+    <string name="catallax_resolution_successful_help">Praca została przyjęta: zapłać wykonawcy</string>
+    <string name="catallax_resolution_rejected_help">Praca nie spełniła wymagań</string>
+    <string name="catallax_resolution_cancelled_help">Zleceniodawca ją odwołał: zwróć pieniądze zleceniodawcy</string>
+    <string name="catallax_resolution_abandoned_help">Wykonawca ją porzucił</string>
+    <string name="catallax_sort_newest">Najnowsze</string>
+    <string name="catallax_sort_reward">Najwyższa nagroda</string>
+    <string name="catallax_sort_deadline">Najbliższy termin</string>
 </resources>

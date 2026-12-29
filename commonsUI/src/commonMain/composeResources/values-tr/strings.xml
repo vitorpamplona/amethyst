@@ -13270,4 +13270,37 @@
     <string name="bounties_empty_open">Henüz açık ödül yok. Daha geniş bir takip listesi deneyin ya da ilkini yayınlayın.</string>
     <string name="bounties_empty_mine">İşveren, hakem veya yürütücü olarak henüz hiç ödülünüz yok.</string>
     <string name="bounties_empty_arbiters">Henüz hakem hizmeti yok.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">%1$d gün içinde teslim</item>
+        <item quantity="other">%1$d gün içinde teslim</item>
+    </plurals>
+    <string name="catallax_due_today">Bugün teslim</string>
+    <string name="catallax_overdue">Gecikmiş</string>
+    <string name="catallax_escrow_progress">Emanette %1$s / %2$s sats</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">Konuda %1$d teklif daha</item>
+        <item quantity="other">Konuda %1$d teklif daha</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">%1$d ödülde hakem</item>
+        <item quantity="other">%1$d ödülde hakem</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Ödül yayınla</string>
+    <string name="catallax_section_work">İş</string>
+    <string name="catallax_section_reward">Ödül ve son tarih</string>
+    <string name="catallax_section_more">Diğer ayrıntılar</string>
+    <string name="catallax_section_service">Hizmetiniz</string>
+    <string name="catallax_section_your_fee">Ücretiniz</string>
+    <string name="catallax_section_limits">Üstlendiğiniz ödül büyüklükleri</string>
+    <string name="catallax_section_your_bid">Teklifiniz</string>
+    <string name="catallax_payout_preview">Yürütücü, hakem ücretinden (%2$s) sonra yaklaşık %1$s sats alır</string>
+    <string name="catallax_fee_preview">%1$s sats tutarındaki bir ödülde %2$s sats kazanırsınız</string>
+    <string name="catallax_bid_offer">İşveren %1$s sats teklif ediyor</string>
+    <string name="catallax_resolution_successful_help">İş kabul edildi: yürütücüye ödeme yapın</string>
+    <string name="catallax_resolution_rejected_help">İş gereksinimleri karşılamadı</string>
+    <string name="catallax_resolution_cancelled_help">İşveren iptal etti: işverene iade yapın</string>
+    <string name="catallax_resolution_abandoned_help">Yürütücü işi bıraktı</string>
+    <string name="catallax_sort_newest">En yeni</string>
+    <string name="catallax_sort_reward">En yüksek ödül</string>
+    <string name="catallax_sort_deadline">Son tarihi en yakın</string>
 </resources>

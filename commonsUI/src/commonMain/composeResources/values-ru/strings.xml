@@ -14338,4 +14338,43 @@
     <string name="bounties_empty_open">Открытых наград пока нет. Попробуйте более широкий список подписок или опубликуйте первую.</string>
     <string name="bounties_empty_mine">У вас пока нет наград ни как у заказчика, ни как у арбитра или исполнителя.</string>
     <string name="bounties_empty_arbiters">Услуг арбитров пока нет.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">Срок через %1$d день</item>
+        <item quantity="few">Срок через %1$d дня</item>
+        <item quantity="many">Срок через %1$d дней</item>
+        <item quantity="other">Срок через %1$d дня</item>
+    </plurals>
+    <string name="catallax_due_today">Срок сегодня</string>
+    <string name="catallax_overdue">Просрочено</string>
+    <string name="catallax_escrow_progress">%1$s из %2$s сатоши на депозите</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">Ещё %1$d заявка в ветке</item>
+        <item quantity="few">Ещё %1$d заявки в ветке</item>
+        <item quantity="many">Ещё %1$d заявок в ветке</item>
+        <item quantity="other">Ещё %1$d заявки в ветке</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">Арбитр в %1$d награде</item>
+        <item quantity="few">Арбитр в %1$d наградах</item>
+        <item quantity="many">Арбитр в %1$d наградах</item>
+        <item quantity="other">Арбитр в %1$d награды</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Опубликовать награду</string>
+    <string name="catallax_section_work">Работа</string>
+    <string name="catallax_section_reward">Награда и срок</string>
+    <string name="catallax_section_more">Подробнее</string>
+    <string name="catallax_section_service">Ваша услуга</string>
+    <string name="catallax_section_your_fee">Ваша комиссия</string>
+    <string name="catallax_section_limits">Размеры наград, которые вы берёте</string>
+    <string name="catallax_section_your_bid">Ваша заявка</string>
+    <string name="catallax_payout_preview">Исполнитель получит около %1$s сатоши после комиссии арбитра (%2$s)</string>
+    <string name="catallax_fee_preview">С награды в %1$s сатоши вы заработаете %2$s сатоши</string>
+    <string name="catallax_bid_offer">Заказчик предлагает %1$s сатоши</string>
+    <string name="catallax_resolution_successful_help">Работа принята: заплатите исполнителю</string>
+    <string name="catallax_resolution_rejected_help">Работа не соответствует требованиям</string>
+    <string name="catallax_resolution_cancelled_help">Заказчик отменил её: верните деньги заказчику</string>
+    <string name="catallax_resolution_abandoned_help">Исполнитель бросил работу</string>
+    <string name="catallax_sort_newest">Новые</string>
+    <string name="catallax_sort_reward">Самая высокая награда</string>
+    <string name="catallax_sort_deadline">Скорый срок</string>
 </resources>

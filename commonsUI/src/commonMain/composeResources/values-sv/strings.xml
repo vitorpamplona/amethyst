@@ -13270,4 +13270,37 @@
     <string name="bounties_empty_open">Inga öppna belöningar ännu. Prova en bredare följlista, eller publicera den första.</string>
     <string name="bounties_empty_mine">Du har inga belöningar ännu, varken som beställare, skiljedomare eller utförare.</string>
     <string name="bounties_empty_arbiters">Inga skiljedomartjänster ännu.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">Förfaller om %1$d dag</item>
+        <item quantity="other">Förfaller om %1$d dagar</item>
+    </plurals>
+    <string name="catallax_due_today">Förfaller i dag</string>
+    <string name="catallax_overdue">Försenad</string>
+    <string name="catallax_escrow_progress">%1$s av %2$s sats i deposition</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">%1$d bud till i tråden</item>
+        <item quantity="other">%1$d bud till i tråden</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">Skiljedomare för %1$d belöning</item>
+        <item quantity="other">Skiljedomare för %1$d belöningar</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Publicera en belöning</string>
+    <string name="catallax_section_work">Arbetet</string>
+    <string name="catallax_section_reward">Belöning och tidsfrist</string>
+    <string name="catallax_section_more">Fler detaljer</string>
+    <string name="catallax_section_service">Din tjänst</string>
+    <string name="catallax_section_your_fee">Din avgift</string>
+    <string name="catallax_section_limits">Belöningsstorlekar du tar</string>
+    <string name="catallax_section_your_bid">Ditt bud</string>
+    <string name="catallax_payout_preview">Utföraren får cirka %1$s sats efter skiljedomarens avgift (%2$s)</string>
+    <string name="catallax_fee_preview">På en belöning på %1$s sats tjänar du %2$s sats</string>
+    <string name="catallax_bid_offer">Beställaren erbjuder %1$s sats</string>
+    <string name="catallax_resolution_successful_help">Arbetet godkändes: betala utföraren</string>
+    <string name="catallax_resolution_rejected_help">Arbetet uppfyllde inte kraven</string>
+    <string name="catallax_resolution_cancelled_help">Beställaren avbröt den: återbetala beställaren</string>
+    <string name="catallax_resolution_abandoned_help">Utföraren lämnade den</string>
+    <string name="catallax_sort_newest">Nyaste</string>
+    <string name="catallax_sort_reward">Högsta belöning</string>
+    <string name="catallax_sort_deadline">Förfaller först</string>
 </resources>

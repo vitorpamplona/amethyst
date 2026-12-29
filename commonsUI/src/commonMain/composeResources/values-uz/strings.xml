@@ -13270,4 +13270,37 @@
     <string name="bounties_empty_open">Hozircha ochiq mukofotlar yo‘q. Kengroq kuzatuv ro‘yxatini sinab ko‘ring yoki birinchisini joylang.</string>
     <string name="bounties_empty_mine">Sizda hali buyurtmachi, hakam yoki ijrochi sifatida mukofotlar yo‘q.</string>
     <string name="bounties_empty_arbiters">Hozircha hakamlik xizmatlari yo‘q.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">%1$d kundan keyin muddat</item>
+        <item quantity="other">%1$d kundan keyin muddat</item>
+    </plurals>
+    <string name="catallax_due_today">Muddat bugun</string>
+    <string name="catallax_overdue">Muddati o‘tgan</string>
+    <string name="catallax_escrow_progress">Eskrouda %2$s dan %1$s sats</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">Mavzuda yana %1$d ta taklif</item>
+        <item quantity="other">Mavzuda yana %1$d ta taklif</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">%1$d ta mukofotda hakam</item>
+        <item quantity="other">%1$d ta mukofotda hakam</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Mukofot joylash</string>
+    <string name="catallax_section_work">Ish</string>
+    <string name="catallax_section_reward">Mukofot va muddat</string>
+    <string name="catallax_section_more">Batafsil</string>
+    <string name="catallax_section_service">Xizmatingiz</string>
+    <string name="catallax_section_your_fee">To‘lovingiz</string>
+    <string name="catallax_section_limits">Siz oladigan mukofot hajmlari</string>
+    <string name="catallax_section_your_bid">Taklifingiz</string>
+    <string name="catallax_payout_preview">Hakam to‘lovidan (%2$s) keyin ijrochi taxminan %1$s sats oladi</string>
+    <string name="catallax_fee_preview">%1$s sats mukofotdan siz %2$s sats ishlaysiz</string>
+    <string name="catallax_bid_offer">Buyurtmachi %1$s sats taklif qilmoqda</string>
+    <string name="catallax_resolution_successful_help">Ish qabul qilindi: ijrochiga to‘lang</string>
+    <string name="catallax_resolution_rejected_help">Ish talablarga javob bermadi</string>
+    <string name="catallax_resolution_cancelled_help">Buyurtmachi bekor qildi: buyurtmachiga pulni qaytaring</string>
+    <string name="catallax_resolution_abandoned_help">Ijrochi ishni tashlab ketdi</string>
+    <string name="catallax_sort_newest">Eng yangi</string>
+    <string name="catallax_sort_reward">Eng katta mukofot</string>
+    <string name="catallax_sort_deadline">Muddati eng yaqin</string>
 </resources>

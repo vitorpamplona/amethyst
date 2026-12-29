@@ -13270,4 +13270,37 @@
     <string name="bounties_empty_open">இன்னும் திறந்த வெகுமதிகள் இல்லை. பரந்த பின்தொடர்வுப் பட்டியலை முயற்சிக்கவும், அல்லது முதல் வெகுமதியை இடுகையிடவும்.</string>
     <string name="bounties_empty_mine">ஆதரவாளராகவோ நடுவராகவோ பணியாளராகவோ உங்களுக்கு இன்னும் வெகுமதிகள் இல்லை.</string>
     <string name="bounties_empty_arbiters">இன்னும் நடுவர் சேவைகள் இல்லை.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">%1$d நாளில் காலக்கெடு</item>
+        <item quantity="other">%1$d நாட்களில் காலக்கெடு</item>
+    </plurals>
+    <string name="catallax_due_today">இன்று காலக்கெடு</string>
+    <string name="catallax_overdue">காலக்கெடு கடந்தது</string>
+    <string name="catallax_escrow_progress">எஸ்க்ரோவில் %2$s இல் %1$s sats</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">இழையில் மேலும் %1$d ஏலம்</item>
+        <item quantity="other">இழையில் மேலும் %1$d ஏலங்கள்</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">%1$d வெகுமதியில் நடுவர்</item>
+        <item quantity="other">%1$d வெகுமதிகளில் நடுவர்</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">வெகுமதியை இடுகையிடு</string>
+    <string name="catallax_section_work">பணி</string>
+    <string name="catallax_section_reward">வெகுமதியும் காலக்கெடுவும்</string>
+    <string name="catallax_section_more">மேலும் விவரங்கள்</string>
+    <string name="catallax_section_service">உங்கள் சேவை</string>
+    <string name="catallax_section_your_fee">உங்கள் கட்டணம்</string>
+    <string name="catallax_section_limits">நீங்கள் ஏற்கும் வெகுமதி அளவுகள்</string>
+    <string name="catallax_section_your_bid">உங்கள் ஏலம்</string>
+    <string name="catallax_payout_preview">நடுவரின் கட்டணத்திற்குப் (%2$s) பிறகு பணியாளர் சுமார் %1$s sats பெறுவார்</string>
+    <string name="catallax_fee_preview">%1$s sats வெகுமதியில் நீங்கள் %2$s sats ஈட்டுவீர்கள்</string>
+    <string name="catallax_bid_offer">ஆதரவாளர் %1$s sats வழங்குகிறார்</string>
+    <string name="catallax_resolution_successful_help">பணி ஏற்கப்பட்டது: பணியாளருக்குப் பணம் செலுத்தவும்</string>
+    <string name="catallax_resolution_rejected_help">பணி தேவைகளைப் பூர்த்தி செய்யவில்லை</string>
+    <string name="catallax_resolution_cancelled_help">ஆதரவாளர் இதை ரத்து செய்தார்: ஆதரவாளருக்குத் திருப்பிச் செலுத்தவும்</string>
+    <string name="catallax_resolution_abandoned_help">பணியாளர் இதைக் கைவிட்டார்</string>
+    <string name="catallax_sort_newest">புதியவை</string>
+    <string name="catallax_sort_reward">அதிக வெகுமதி</string>
+    <string name="catallax_sort_deadline">விரைவில் காலக்கெடு</string>
 </resources>

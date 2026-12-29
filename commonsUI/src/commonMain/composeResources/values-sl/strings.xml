@@ -14338,4 +14338,43 @@
     <string name="bounties_empty_open">Odprtih nagrad še ni. Poskusi širši seznam sledenih ali objavi prvo.</string>
     <string name="bounties_empty_mine">Še nimaš nagrad, ne kot naročnik ne kot razsodnik ali izvajalec.</string>
     <string name="bounties_empty_arbiters">Storitev razsodnikov še ni.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">Rok čez %1$d dan</item>
+        <item quantity="two">Rok čez %1$d dneva</item>
+        <item quantity="few">Rok čez %1$d dni</item>
+        <item quantity="other">Rok čez %1$d dni</item>
+    </plurals>
+    <string name="catallax_due_today">Rok danes</string>
+    <string name="catallax_overdue">Zamuda</string>
+    <string name="catallax_escrow_progress">%1$s od %2$s sats v skrbništvu</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">Še %1$d ponudba v niti</item>
+        <item quantity="two">Še %1$d ponudbi v niti</item>
+        <item quantity="few">Še %1$d ponudbe v niti</item>
+        <item quantity="other">Še %1$d ponudb v niti</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">Razsodnik pri %1$d nagradi</item>
+        <item quantity="two">Razsodnik pri %1$d nagradah</item>
+        <item quantity="few">Razsodnik pri %1$d nagradah</item>
+        <item quantity="other">Razsodnik pri %1$d nagradah</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Objavi nagrado</string>
+    <string name="catallax_section_work">Delo</string>
+    <string name="catallax_section_reward">Nagrada in rok</string>
+    <string name="catallax_section_more">Več podrobnosti</string>
+    <string name="catallax_section_service">Tvoja storitev</string>
+    <string name="catallax_section_your_fee">Tvoja provizija</string>
+    <string name="catallax_section_limits">Velikosti nagrad, ki jih sprejmeš</string>
+    <string name="catallax_section_your_bid">Tvoja ponudba</string>
+    <string name="catallax_payout_preview">Izvajalec prejme približno %1$s sats po proviziji razsodnika (%2$s)</string>
+    <string name="catallax_fee_preview">Pri nagradi %1$s sats zaslužiš %2$s sats</string>
+    <string name="catallax_bid_offer">Naročnik ponuja %1$s sats</string>
+    <string name="catallax_resolution_successful_help">Delo je bilo sprejeto: plačaj izvajalcu</string>
+    <string name="catallax_resolution_rejected_help">Delo ni izpolnilo zahtev</string>
+    <string name="catallax_resolution_cancelled_help">Naročnik jo je preklical: vrni denar naročniku</string>
+    <string name="catallax_resolution_abandoned_help">Izvajalec je odstopil</string>
+    <string name="catallax_sort_newest">Najnovejše</string>
+    <string name="catallax_sort_reward">Najvišja nagrada</string>
+    <string name="catallax_sort_deadline">Najbližji rok</string>
 </resources>

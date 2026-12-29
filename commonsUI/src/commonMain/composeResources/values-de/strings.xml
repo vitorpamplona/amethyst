@@ -13309,4 +13309,37 @@
     <string name="bounties_empty_open">Noch keine offenen Belohnungen. Probiere eine größere Folgeliste oder veröffentliche die erste.</string>
     <string name="bounties_empty_mine">Du hast noch keine Belohnungen, weder als Auftraggeber noch als Schiedsrichter oder Bearbeiter.</string>
     <string name="bounties_empty_arbiters">Noch keine Schiedsrichterdienste.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">Fällig in %1$d Tag</item>
+        <item quantity="other">Fällig in %1$d Tagen</item>
+    </plurals>
+    <string name="catallax_due_today">Heute fällig</string>
+    <string name="catallax_overdue">Überfällig</string>
+    <string name="catallax_escrow_progress">%1$s von %2$s Sats in Treuhand</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">%1$d weiteres Gebot im Thread</item>
+        <item quantity="other">%1$d weitere Gebote im Thread</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">Schiedsrichter bei %1$d Belohnung</item>
+        <item quantity="other">Schiedsrichter bei %1$d Belohnungen</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Belohnung veröffentlichen</string>
+    <string name="catallax_section_work">Die Arbeit</string>
+    <string name="catallax_section_reward">Belohnung und Frist</string>
+    <string name="catallax_section_more">Weitere Details</string>
+    <string name="catallax_section_service">Dein Dienst</string>
+    <string name="catallax_section_your_fee">Deine Gebühr</string>
+    <string name="catallax_section_limits">Belohnungsgrößen, die du annimmst</string>
+    <string name="catallax_section_your_bid">Dein Gebot</string>
+    <string name="catallax_payout_preview">Der Bearbeiter erhält etwa %1$s Sats nach der Gebühr des Schiedsrichters (%2$s)</string>
+    <string name="catallax_fee_preview">Bei einer Belohnung von %1$s Sats verdienst du %2$s Sats</string>
+    <string name="catallax_bid_offer">Der Auftraggeber bietet %1$s Sats</string>
+    <string name="catallax_resolution_successful_help">Die Arbeit wurde angenommen: Bearbeiter bezahlen</string>
+    <string name="catallax_resolution_rejected_help">Die Arbeit hat die Anforderungen nicht erfüllt</string>
+    <string name="catallax_resolution_cancelled_help">Der Auftraggeber hat abgebrochen: Auftraggeber erstatten</string>
+    <string name="catallax_resolution_abandoned_help">Der Bearbeiter hat die Arbeit aufgegeben</string>
+    <string name="catallax_sort_newest">Neueste</string>
+    <string name="catallax_sort_reward">Höchste Belohnung</string>
+    <string name="catallax_sort_deadline">Bald fällig</string>
 </resources>

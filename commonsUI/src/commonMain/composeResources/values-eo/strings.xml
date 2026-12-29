@@ -13270,4 +13270,37 @@
     <string name="bounties_empty_open">Ankoraŭ neniuj malfermitaj premioj. Provu pli vastan sekvoliston, aŭ afiŝu la unuan.</string>
     <string name="bounties_empty_mine">Vi ankoraŭ havas neniujn premiojn, nek kiel mecenato, nek kiel arbitracianto aŭ laboranto.</string>
     <string name="bounties_empty_arbiters">Ankoraŭ neniuj arbitraciaj servoj.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">Limdato post %1$d tago</item>
+        <item quantity="other">Limdato post %1$d tagoj</item>
+    </plurals>
+    <string name="catallax_due_today">Limdato hodiaŭ</string>
+    <string name="catallax_overdue">Malfrua</string>
+    <string name="catallax_escrow_progress">%1$s el %2$s satoj en garantia deponejo</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">%1$d plia oferto en la fadeno</item>
+        <item quantity="other">%1$d pliaj ofertoj en la fadeno</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">Arbitracianto de %1$d premio</item>
+        <item quantity="other">Arbitracianto de %1$d premioj</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Afiŝi premion</string>
+    <string name="catallax_section_work">La laboro</string>
+    <string name="catallax_section_reward">Premio kaj limdato</string>
+    <string name="catallax_section_more">Pliaj detaloj</string>
+    <string name="catallax_section_service">Via servo</string>
+    <string name="catallax_section_your_fee">Via kotizo</string>
+    <string name="catallax_section_limits">Premiaj grandoj, kiujn vi akceptas</string>
+    <string name="catallax_section_your_bid">Via oferto</string>
+    <string name="catallax_payout_preview">La laboranto ricevas ĉirkaŭ %1$s satojn post la kotizo de la arbitracianto (%2$s)</string>
+    <string name="catallax_fee_preview">Ĉe premio de %1$s satoj vi gajnas %2$s satojn</string>
+    <string name="catallax_bid_offer">La mecenato proponas %1$s satojn</string>
+    <string name="catallax_resolution_successful_help">La laboro estis akceptita: pagu la laboranton</string>
+    <string name="catallax_resolution_rejected_help">La laboro ne plenumis la postulojn</string>
+    <string name="catallax_resolution_cancelled_help">La mecenato nuligis ĝin: repagu al la mecenato</string>
+    <string name="catallax_resolution_abandoned_help">La laboranto forlasis ĝin</string>
+    <string name="catallax_sort_newest">Plej novaj</string>
+    <string name="catallax_sort_reward">Plej alta premio</string>
+    <string name="catallax_sort_deadline">Plej baldaŭ limdataj</string>
 </resources>

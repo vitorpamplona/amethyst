@@ -12736,4 +12736,34 @@
     <string name="bounties_empty_open">尚無開放中的賞金。試試更廣的追蹤清單，或發布第一個賞金。</string>
     <string name="bounties_empty_mine">您還沒有任何賞金，無論是作為發起人、仲裁人或執行者。</string>
     <string name="bounties_empty_arbiters">尚無仲裁服務。</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="other">%1$d 天後截止</item>
+    </plurals>
+    <string name="catallax_due_today">今天截止</string>
+    <string name="catallax_overdue">已逾期</string>
+    <string name="catallax_escrow_progress">託管中 %1$s / %2$s 聰</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="other">討論串中還有 %1$d 個競標</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="other">擔任 %1$d 個賞金的仲裁人</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">發布賞金</string>
+    <string name="catallax_section_work">工作內容</string>
+    <string name="catallax_section_reward">賞金與截止日期</string>
+    <string name="catallax_section_more">更多詳情</string>
+    <string name="catallax_section_service">您的服務</string>
+    <string name="catallax_section_your_fee">您的費用</string>
+    <string name="catallax_section_limits">您接受的賞金規模</string>
+    <string name="catallax_section_your_bid">您的競標</string>
+    <string name="catallax_payout_preview">扣除仲裁人費用（%2$s）後，執行者約可獲得 %1$s 聰</string>
+    <string name="catallax_fee_preview">在 %1$s 聰的賞金上，您可賺取 %2$s 聰</string>
+    <string name="catallax_bid_offer">發起人出價 %1$s 聰</string>
+    <string name="catallax_resolution_successful_help">工作已被接受：付款給執行者</string>
+    <string name="catallax_resolution_rejected_help">工作未達到要求</string>
+    <string name="catallax_resolution_cancelled_help">發起人已取消：退款給發起人</string>
+    <string name="catallax_resolution_abandoned_help">執行者放棄了工作</string>
+    <string name="catallax_sort_newest">最新</string>
+    <string name="catallax_sort_reward">賞金最高</string>
+    <string name="catallax_sort_deadline">即將截止</string>
 </resources>

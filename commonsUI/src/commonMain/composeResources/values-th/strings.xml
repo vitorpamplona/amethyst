@@ -12736,4 +12736,34 @@
     <string name="bounties_empty_open">ยังไม่มีเงินรางวัลที่เปิดอยู่ ลองใช้รายการติดตามที่กว้างขึ้น หรือโพสต์รายการแรก</string>
     <string name="bounties_empty_mine">คุณยังไม่มีเงินรางวัล ทั้งในฐานะผู้ว่าจ้าง ผู้ชี้ขาด หรือผู้ทำงาน</string>
     <string name="bounties_empty_arbiters">ยังไม่มีบริการผู้ชี้ขาด</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="other">ครบกำหนดใน %1$d วัน</item>
+    </plurals>
+    <string name="catallax_due_today">ครบกำหนดวันนี้</string>
+    <string name="catallax_overdue">เลยกำหนด</string>
+    <string name="catallax_escrow_progress">%1$s จาก %2$s sats ในเอสโครว์</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="other">มีข้อเสนออีก %1$d รายการในเธรด</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="other">ผู้ชี้ขาดใน %1$d งานเงินรางวัล</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">โพสต์เงินรางวัล</string>
+    <string name="catallax_section_work">งาน</string>
+    <string name="catallax_section_reward">เงินรางวัลและกำหนดส่ง</string>
+    <string name="catallax_section_more">รายละเอียดเพิ่มเติม</string>
+    <string name="catallax_section_service">บริการของคุณ</string>
+    <string name="catallax_section_your_fee">ค่าธรรมเนียมของคุณ</string>
+    <string name="catallax_section_limits">ขนาดเงินรางวัลที่คุณรับ</string>
+    <string name="catallax_section_your_bid">ข้อเสนอของคุณ</string>
+    <string name="catallax_payout_preview">ผู้ทำงานจะได้รับประมาณ %1$s sats หลังหักค่าธรรมเนียมผู้ชี้ขาด (%2$s)</string>
+    <string name="catallax_fee_preview">สำหรับเงินรางวัล %1$s sats คุณจะได้ %2$s sats</string>
+    <string name="catallax_bid_offer">ผู้ว่าจ้างเสนอ %1$s sats</string>
+    <string name="catallax_resolution_successful_help">งานได้รับการยอมรับ: จ่ายเงินให้ผู้ทำงาน</string>
+    <string name="catallax_resolution_rejected_help">งานไม่เป็นไปตามข้อกำหนด</string>
+    <string name="catallax_resolution_cancelled_help">ผู้ว่าจ้างยกเลิกแล้ว: คืนเงินให้ผู้ว่าจ้าง</string>
+    <string name="catallax_resolution_abandoned_help">ผู้ทำงานละทิ้งงาน</string>
+    <string name="catallax_sort_newest">ใหม่สุด</string>
+    <string name="catallax_sort_reward">เงินรางวัลสูงสุด</string>
+    <string name="catallax_sort_deadline">ใกล้ครบกำหนด</string>
 </resources>

@@ -13270,4 +13270,37 @@
     <string name="bounties_empty_open">Nog geen open bounty's. Probeer een bredere volglijst, of plaats de eerste.</string>
     <string name="bounties_empty_mine">Je hebt nog geen bounty's, niet als opdrachtgever, arbiter of uitvoerder.</string>
     <string name="bounties_empty_arbiters">Nog geen arbiterdiensten.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">Verloopt over %1$d dag</item>
+        <item quantity="other">Verloopt over %1$d dagen</item>
+    </plurals>
+    <string name="catallax_due_today">Verloopt vandaag</string>
+    <string name="catallax_overdue">Verlopen</string>
+    <string name="catallax_escrow_progress">%1$s van %2$s sats in escrow</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">Nog %1$d bod in de thread</item>
+        <item quantity="other">Nog %1$d biedingen in de thread</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">Arbiter bij %1$d bounty</item>
+        <item quantity="other">Arbiter bij %1$d bounty's</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Een bounty plaatsen</string>
+    <string name="catallax_section_work">Het werk</string>
+    <string name="catallax_section_reward">Beloning en deadline</string>
+    <string name="catallax_section_more">Meer details</string>
+    <string name="catallax_section_service">Jouw dienst</string>
+    <string name="catallax_section_your_fee">Jouw tarief</string>
+    <string name="catallax_section_limits">Bountygroottes die je aanneemt</string>
+    <string name="catallax_section_your_bid">Jouw bod</string>
+    <string name="catallax_payout_preview">De uitvoerder ontvangt ongeveer %1$s sats na de kosten van de arbiter (%2$s)</string>
+    <string name="catallax_fee_preview">Bij een bounty van %1$s sats verdien je %2$s sats</string>
+    <string name="catallax_bid_offer">De opdrachtgever biedt %1$s sats</string>
+    <string name="catallax_resolution_successful_help">Het werk is geaccepteerd: betaal de uitvoerder</string>
+    <string name="catallax_resolution_rejected_help">Het werk voldeed niet aan de eisen</string>
+    <string name="catallax_resolution_cancelled_help">De opdrachtgever heeft het afgeblazen: betaal de opdrachtgever terug</string>
+    <string name="catallax_resolution_abandoned_help">De uitvoerder is ermee gestopt</string>
+    <string name="catallax_sort_newest">Nieuwste</string>
+    <string name="catallax_sort_reward">Hoogste beloning</string>
+    <string name="catallax_sort_deadline">Eerst verlopend</string>
 </resources>

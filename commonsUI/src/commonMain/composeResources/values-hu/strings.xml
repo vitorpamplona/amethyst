@@ -13270,4 +13270,37 @@
     <string name="bounties_empty_open">Még nincs nyitott jutalom. Próbáljon bővebb követési listát, vagy tegye közzé az elsőt.</string>
     <string name="bounties_empty_mine">Még nincs jutalma sem megrendelőként, sem döntőbíróként, sem végrehajtóként.</string>
     <string name="bounties_empty_arbiters">Még nincs döntőbírói szolgáltatás.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">%1$d nap múlva esedékes</item>
+        <item quantity="other">%1$d nap múlva esedékes</item>
+    </plurals>
+    <string name="catallax_due_today">Ma esedékes</string>
+    <string name="catallax_overdue">Lejárt</string>
+    <string name="catallax_escrow_progress">%1$s / %2$s sats letétben</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">Még %1$d ajánlat a szálban</item>
+        <item quantity="other">Még %1$d ajánlat a szálban</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">Döntőbíró %1$d jutalomnál</item>
+        <item quantity="other">Döntőbíró %1$d jutalomnál</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Jutalom közzététele</string>
+    <string name="catallax_section_work">A munka</string>
+    <string name="catallax_section_reward">Jutalom és határidő</string>
+    <string name="catallax_section_more">További részletek</string>
+    <string name="catallax_section_service">Az Ön szolgáltatása</string>
+    <string name="catallax_section_your_fee">Az Ön díja</string>
+    <string name="catallax_section_limits">Vállalt jutalomméretek</string>
+    <string name="catallax_section_your_bid">Az Ön ajánlata</string>
+    <string name="catallax_payout_preview">A végrehajtó a döntőbíró díja (%2$s) után kb. %1$s sats-ot kap</string>
+    <string name="catallax_fee_preview">Egy %1$s sats jutalmon %2$s sats-ot keres</string>
+    <string name="catallax_bid_offer">A megrendelő %1$s sats-ot kínál</string>
+    <string name="catallax_resolution_successful_help">A munkát elfogadták: fizesse ki a végrehajtót</string>
+    <string name="catallax_resolution_rejected_help">A munka nem felelt meg a követelményeknek</string>
+    <string name="catallax_resolution_cancelled_help">A megrendelő visszavonta: fizesse vissza a megrendelőnek</string>
+    <string name="catallax_resolution_abandoned_help">A végrehajtó felhagyott vele</string>
+    <string name="catallax_sort_newest">Legújabb</string>
+    <string name="catallax_sort_reward">Legnagyobb jutalom</string>
+    <string name="catallax_sort_deadline">Leghamarabb esedékes</string>
 </resources>

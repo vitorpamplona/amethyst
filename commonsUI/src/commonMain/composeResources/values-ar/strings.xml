@@ -15406,4 +15406,49 @@
     <string name="bounties_empty_open">لا توجد مكافآت مفتوحة بعد. جرّب قائمة متابعة أوسع، أو انشر أول مكافأة.</string>
     <string name="bounties_empty_mine">ليست لديك مكافآت بعد، لا كراعٍ ولا كمحكّم ولا كمنفّذ.</string>
     <string name="bounties_empty_arbiters">لا توجد خدمات تحكيم بعد.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="zero">مستحقة خلال %1$d يوم</item>
+        <item quantity="one">مستحقة خلال %1$d يوم</item>
+        <item quantity="two">مستحقة خلال %1$d يومين</item>
+        <item quantity="few">مستحقة خلال %1$d أيام</item>
+        <item quantity="many">مستحقة خلال %1$d يومًا</item>
+        <item quantity="other">مستحقة خلال %1$d يوم</item>
+    </plurals>
+    <string name="catallax_due_today">مستحقة اليوم</string>
+    <string name="catallax_overdue">متأخرة</string>
+    <string name="catallax_escrow_progress">%1$s من %2$s ساتوشي في الضمان</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="zero">%1$d عرض إضافي في السلسلة</item>
+        <item quantity="one">%1$d عرض إضافي في السلسلة</item>
+        <item quantity="two">%1$d عرضان إضافيان في السلسلة</item>
+        <item quantity="few">%1$d عروض إضافية في السلسلة</item>
+        <item quantity="many">%1$d عرضًا إضافيًا في السلسلة</item>
+        <item quantity="other">%1$d عرض إضافي في السلسلة</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="zero">محكّم في %1$d مكافأة</item>
+        <item quantity="one">محكّم في %1$d مكافأة</item>
+        <item quantity="two">محكّم في %1$d مكافأتين</item>
+        <item quantity="few">محكّم في %1$d مكافآت</item>
+        <item quantity="many">محكّم في %1$d مكافأة</item>
+        <item quantity="other">محكّم في %1$d مكافأة</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">انشر مكافأة</string>
+    <string name="catallax_section_work">العمل</string>
+    <string name="catallax_section_reward">المكافأة والموعد النهائي</string>
+    <string name="catallax_section_more">تفاصيل إضافية</string>
+    <string name="catallax_section_service">خدمتك</string>
+    <string name="catallax_section_your_fee">رسومك</string>
+    <string name="catallax_section_limits">أحجام المكافآت التي تقبلها</string>
+    <string name="catallax_section_your_bid">عرضك</string>
+    <string name="catallax_payout_preview">يتلقى المنفّذ نحو %1$s ساتوشي بعد رسوم المحكّم (%2$s)</string>
+    <string name="catallax_fee_preview">على مكافأة بقيمة %1$s ساتوشي تكسب %2$s ساتوشي</string>
+    <string name="catallax_bid_offer">يعرض الراعي %1$s ساتوشي</string>
+    <string name="catallax_resolution_successful_help">قُبل العمل: ادفع للمنفّذ</string>
+    <string name="catallax_resolution_rejected_help">لم يستوفِ العمل المتطلبات</string>
+    <string name="catallax_resolution_cancelled_help">ألغاها الراعي: أعد المبلغ إلى الراعي</string>
+    <string name="catallax_resolution_abandoned_help">تخلّى المنفّذ عن العمل</string>
+    <string name="catallax_sort_newest">الأحدث</string>
+    <string name="catallax_sort_reward">أعلى مكافأة</string>
+    <string name="catallax_sort_deadline">الأقرب موعدًا</string>
 </resources>

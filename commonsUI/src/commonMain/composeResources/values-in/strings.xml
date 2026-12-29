@@ -12736,4 +12736,34 @@
     <string name="bounties_empty_open">Belum ada imbalan terbuka. Coba daftar ikuti yang lebih luas, atau posting yang pertama.</string>
     <string name="bounties_empty_mine">Anda belum memiliki imbalan, baik sebagai pemberi tugas, arbiter, maupun pelaksana.</string>
     <string name="bounties_empty_arbiters">Belum ada layanan arbiter.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="other">Jatuh tempo dalam %1$d hari</item>
+    </plurals>
+    <string name="catallax_due_today">Jatuh tempo hari ini</string>
+    <string name="catallax_overdue">Lewat tenggat</string>
+    <string name="catallax_escrow_progress">%1$s dari %2$s sats dalam escrow</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="other">%1$d tawaran lagi di utas</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="other">Arbiter di %1$d imbalan</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Posting imbalan</string>
+    <string name="catallax_section_work">Pekerjaan</string>
+    <string name="catallax_section_reward">Imbalan dan tenggat</string>
+    <string name="catallax_section_more">Detail lainnya</string>
+    <string name="catallax_section_service">Layanan Anda</string>
+    <string name="catallax_section_your_fee">Biaya Anda</string>
+    <string name="catallax_section_limits">Ukuran imbalan yang Anda terima</string>
+    <string name="catallax_section_your_bid">Tawaran Anda</string>
+    <string name="catallax_payout_preview">Pelaksana menerima sekitar %1$s sats setelah biaya arbiter (%2$s)</string>
+    <string name="catallax_fee_preview">Dari imbalan %1$s sats Anda mendapat %2$s sats</string>
+    <string name="catallax_bid_offer">Pemberi tugas menawarkan %1$s sats</string>
+    <string name="catallax_resolution_successful_help">Pekerjaan diterima: bayar pelaksana</string>
+    <string name="catallax_resolution_rejected_help">Pekerjaan tidak memenuhi persyaratan</string>
+    <string name="catallax_resolution_cancelled_help">Pemberi tugas membatalkannya: kembalikan dana ke pemberi tugas</string>
+    <string name="catallax_resolution_abandoned_help">Pelaksana meninggalkannya</string>
+    <string name="catallax_sort_newest">Terbaru</string>
+    <string name="catallax_sort_reward">Imbalan tertinggi</string>
+    <string name="catallax_sort_deadline">Tenggat terdekat</string>
 </resources>

@@ -13804,4 +13804,40 @@
     <string name="bounties_empty_open">Još nema otvorenih nagrada. Probajte širu listu praćenja ili objavite prvu.</string>
     <string name="bounties_empty_mine">Još nemate nagrada, ni kao naručilac, ni kao arbitar ili izvršilac.</string>
     <string name="bounties_empty_arbiters">Još nema usluga arbitara.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">Rok za %1$d dan</item>
+        <item quantity="few">Rok za %1$d dana</item>
+        <item quantity="other">Rok za %1$d dana</item>
+    </plurals>
+    <string name="catallax_due_today">Rok je danas</string>
+    <string name="catallax_overdue">Kasni</string>
+    <string name="catallax_escrow_progress">%1$s od %2$s sats u depozitu</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">Još %1$d ponuda u niti</item>
+        <item quantity="few">Još %1$d ponude u niti</item>
+        <item quantity="other">Još %1$d ponuda u niti</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">Arbitar na %1$d nagradi</item>
+        <item quantity="few">Arbitar na %1$d nagrade</item>
+        <item quantity="other">Arbitar na %1$d nagrada</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Objavi nagradu</string>
+    <string name="catallax_section_work">Posao</string>
+    <string name="catallax_section_reward">Nagrada i rok</string>
+    <string name="catallax_section_more">Više detalja</string>
+    <string name="catallax_section_service">Vaša usluga</string>
+    <string name="catallax_section_your_fee">Vaša naknada</string>
+    <string name="catallax_section_limits">Veličine nagrada koje prihvatate</string>
+    <string name="catallax_section_your_bid">Vaša ponuda</string>
+    <string name="catallax_payout_preview">Izvršilac dobija oko %1$s sats posle naknade arbitra (%2$s)</string>
+    <string name="catallax_fee_preview">Na nagradi od %1$s sats zarađujete %2$s sats</string>
+    <string name="catallax_bid_offer">Naručilac nudi %1$s sats</string>
+    <string name="catallax_resolution_successful_help">Posao je prihvaćen: isplatite izvršioca</string>
+    <string name="catallax_resolution_rejected_help">Posao nije ispunio zahteve</string>
+    <string name="catallax_resolution_cancelled_help">Naručilac je otkazao: vratite novac naručiocu</string>
+    <string name="catallax_resolution_abandoned_help">Izvršilac je odustao</string>
+    <string name="catallax_sort_newest">Najnovije</string>
+    <string name="catallax_sort_reward">Najveća nagrada</string>
+    <string name="catallax_sort_deadline">Najbliži rok</string>
 </resources>

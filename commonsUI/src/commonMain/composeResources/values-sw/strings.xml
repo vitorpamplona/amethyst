@@ -13270,4 +13270,37 @@
     <string name="bounties_empty_open">Bado hakuna zawadi zilizo wazi. Jaribu orodha pana zaidi ya unaowafuata, au chapisha ya kwanza.</string>
     <string name="bounties_empty_mine">Bado huna zawadi zozote, kama mfadhili, msuluhishi au mtekelezaji.</string>
     <string name="bounties_empty_arbiters">Bado hakuna huduma za msuluhishi.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">Inaisha baada ya siku %1$d</item>
+        <item quantity="other">Inaisha baada ya siku %1$d</item>
+    </plurals>
+    <string name="catallax_due_today">Inaisha leo</string>
+    <string name="catallax_overdue">Imechelewa</string>
+    <string name="catallax_escrow_progress">sats %1$s kati ya %2$s kwenye escrow</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">Zabuni %1$d nyingine kwenye mazungumzo</item>
+        <item quantity="other">Zabuni %1$d nyingine kwenye mazungumzo</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">Msuluhishi katika zawadi %1$d</item>
+        <item quantity="other">Msuluhishi katika zawadi %1$d</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Chapisha zawadi</string>
+    <string name="catallax_section_work">Kazi</string>
+    <string name="catallax_section_reward">Zawadi na tarehe ya mwisho</string>
+    <string name="catallax_section_more">Maelezo zaidi</string>
+    <string name="catallax_section_service">Huduma yako</string>
+    <string name="catallax_section_your_fee">Ada yako</string>
+    <string name="catallax_section_limits">Ukubwa wa zawadi unaokubali</string>
+    <string name="catallax_section_your_bid">Zabuni yako</string>
+    <string name="catallax_payout_preview">Mtekelezaji hupokea takriban sats %1$s baada ya ada ya msuluhishi (%2$s)</string>
+    <string name="catallax_fee_preview">Kwenye zawadi ya sats %1$s unapata sats %2$s</string>
+    <string name="catallax_bid_offer">Mfadhili anatoa sats %1$s</string>
+    <string name="catallax_resolution_successful_help">Kazi imekubaliwa: mlipe mtekelezaji</string>
+    <string name="catallax_resolution_rejected_help">Kazi haikutimiza mahitaji</string>
+    <string name="catallax_resolution_cancelled_help">Mfadhili ameisitisha: mrejeshee mfadhili pesa</string>
+    <string name="catallax_resolution_abandoned_help">Mtekelezaji aliiacha</string>
+    <string name="catallax_sort_newest">Mpya zaidi</string>
+    <string name="catallax_sort_reward">Zawadi kubwa zaidi</string>
+    <string name="catallax_sort_deadline">Inaisha karibuni</string>
 </resources>

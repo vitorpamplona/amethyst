@@ -13270,4 +13270,37 @@
     <string name="bounties_empty_open">अभी तक कोई खुला पुरस्कार नहीं है। एक बड़ी फ़ॉलो सूची आज़माएँ, या पहला पुरस्कार पोस्ट करें।</string>
     <string name="bounties_empty_mine">संरक्षक, मध्यस्थ या कार्यकर्ता के रूप में अभी आपके पास कोई पुरस्कार नहीं है।</string>
     <string name="bounties_empty_arbiters">अभी तक कोई मध्यस्थ सेवा नहीं है।</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">%1$d दिन में देय</item>
+        <item quantity="other">%1$d दिनों में देय</item>
+    </plurals>
+    <string name="catallax_due_today">आज देय</string>
+    <string name="catallax_overdue">समय सीमा बीत गई</string>
+    <string name="catallax_escrow_progress">एस्क्रो में %2$s में से %1$s सैट्स</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">थ्रेड में %1$d और बोली</item>
+        <item quantity="other">थ्रेड में %1$d और बोलियाँ</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">%1$d पुरस्कार पर मध्यस्थ</item>
+        <item quantity="other">%1$d पुरस्कारों पर मध्यस्थ</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">पुरस्कार पोस्ट करें</string>
+    <string name="catallax_section_work">काम</string>
+    <string name="catallax_section_reward">पुरस्कार और समय सीमा</string>
+    <string name="catallax_section_more">अधिक विवरण</string>
+    <string name="catallax_section_service">आपकी सेवा</string>
+    <string name="catallax_section_your_fee">आपका शुल्क</string>
+    <string name="catallax_section_limits">आप किस आकार के पुरस्कार लेते हैं</string>
+    <string name="catallax_section_your_bid">आपकी बोली</string>
+    <string name="catallax_payout_preview">मध्यस्थ के शुल्क (%2$s) के बाद कार्यकर्ता को लगभग %1$s सैट्स मिलते हैं</string>
+    <string name="catallax_fee_preview">%1$s सैट्स के पुरस्कार पर आप %2$s सैट्स कमाते हैं</string>
+    <string name="catallax_bid_offer">संरक्षक %1$s सैट्स की पेशकश करता है</string>
+    <string name="catallax_resolution_successful_help">काम स्वीकार हुआ: कार्यकर्ता को भुगतान करें</string>
+    <string name="catallax_resolution_rejected_help">काम आवश्यकताओं पर खरा नहीं उतरा</string>
+    <string name="catallax_resolution_cancelled_help">संरक्षक ने इसे रद्द किया: संरक्षक को धनवापसी करें</string>
+    <string name="catallax_resolution_abandoned_help">कार्यकर्ता ने काम छोड़ दिया</string>
+    <string name="catallax_sort_newest">नवीनतम</string>
+    <string name="catallax_sort_reward">सबसे बड़ा पुरस्कार</string>
+    <string name="catallax_sort_deadline">सबसे जल्दी देय</string>
 </resources>

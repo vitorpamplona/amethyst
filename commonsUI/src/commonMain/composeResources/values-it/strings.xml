@@ -13282,4 +13282,37 @@
     <string name="bounties_empty_open">Ancora nessuna ricompensa aperta. Prova una lista di seguiti più ampia o pubblica la prima.</string>
     <string name="bounties_empty_mine">Non hai ancora ricompense, né come committente né come arbitro o esecutore.</string>
     <string name="bounties_empty_arbiters">Ancora nessun servizio di arbitrato.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">Scade tra %1$d giorno</item>
+        <item quantity="other">Scade tra %1$d giorni</item>
+    </plurals>
+    <string name="catallax_due_today">Scade oggi</string>
+    <string name="catallax_overdue">Scaduta</string>
+    <string name="catallax_escrow_progress">%1$s di %2$s sats in deposito</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">Ancora %1$d offerta nel thread</item>
+        <item quantity="other">Ancora %1$d offerte nel thread</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">Arbitro su %1$d ricompensa</item>
+        <item quantity="other">Arbitro su %1$d ricompense</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Pubblica una ricompensa</string>
+    <string name="catallax_section_work">Il lavoro</string>
+    <string name="catallax_section_reward">Ricompensa e scadenza</string>
+    <string name="catallax_section_more">Altri dettagli</string>
+    <string name="catallax_section_service">Il tuo servizio</string>
+    <string name="catallax_section_your_fee">La tua commissione</string>
+    <string name="catallax_section_limits">Dimensioni delle ricompense che accetti</string>
+    <string name="catallax_section_your_bid">La tua offerta</string>
+    <string name="catallax_payout_preview">L'esecutore riceve circa %1$s sats dopo la commissione dell'arbitro (%2$s)</string>
+    <string name="catallax_fee_preview">Su una ricompensa di %1$s sats guadagni %2$s sats</string>
+    <string name="catallax_bid_offer">Il committente offre %1$s sats</string>
+    <string name="catallax_resolution_successful_help">Il lavoro è stato accettato: paga l'esecutore</string>
+    <string name="catallax_resolution_rejected_help">Il lavoro non soddisfaceva i requisiti</string>
+    <string name="catallax_resolution_cancelled_help">Il committente l'ha annullata: rimborsa il committente</string>
+    <string name="catallax_resolution_abandoned_help">L'esecutore l'ha abbandonata</string>
+    <string name="catallax_sort_newest">Più recenti</string>
+    <string name="catallax_sort_reward">Ricompensa più alta</string>
+    <string name="catallax_sort_deadline">Scadenza più vicina</string>
 </resources>

@@ -13187,4 +13187,34 @@
     <string name="bounties_empty_open">Chưa có tiền thưởng nào đang mở. Hãy thử danh sách theo dõi rộng hơn, hoặc đăng tiền thưởng đầu tiên.</string>
     <string name="bounties_empty_mine">Bạn chưa có tiền thưởng nào, dù là người bảo trợ, trọng tài hay người thực hiện.</string>
     <string name="bounties_empty_arbiters">Chưa có dịch vụ trọng tài nào.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="other">Hết hạn sau %1$d ngày</item>
+    </plurals>
+    <string name="catallax_due_today">Hết hạn hôm nay</string>
+    <string name="catallax_overdue">Quá hạn</string>
+    <string name="catallax_escrow_progress">%1$s / %2$s sats trong ký quỹ</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="other">Còn %1$d lượt đặt giá trong chuỗi</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="other">Trọng tài cho %1$d tiền thưởng</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Đăng tiền thưởng</string>
+    <string name="catallax_section_work">Công việc</string>
+    <string name="catallax_section_reward">Tiền thưởng và hạn chót</string>
+    <string name="catallax_section_more">Thêm chi tiết</string>
+    <string name="catallax_section_service">Dịch vụ của bạn</string>
+    <string name="catallax_section_your_fee">Phí của bạn</string>
+    <string name="catallax_section_limits">Mức tiền thưởng bạn nhận</string>
+    <string name="catallax_section_your_bid">Lượt đặt giá của bạn</string>
+    <string name="catallax_payout_preview">Người thực hiện nhận khoảng %1$s sats sau phí trọng tài (%2$s)</string>
+    <string name="catallax_fee_preview">Với tiền thưởng %1$s sats, bạn kiếm được %2$s sats</string>
+    <string name="catallax_bid_offer">Người bảo trợ đưa ra %1$s sats</string>
+    <string name="catallax_resolution_successful_help">Công việc đã được chấp nhận: trả cho người thực hiện</string>
+    <string name="catallax_resolution_rejected_help">Công việc không đáp ứng yêu cầu</string>
+    <string name="catallax_resolution_cancelled_help">Người bảo trợ đã hủy: hoàn tiền cho người bảo trợ</string>
+    <string name="catallax_resolution_abandoned_help">Người thực hiện đã bỏ dở</string>
+    <string name="catallax_sort_newest">Mới nhất</string>
+    <string name="catallax_sort_reward">Thưởng cao nhất</string>
+    <string name="catallax_sort_deadline">Sắp hết hạn</string>
 </resources>

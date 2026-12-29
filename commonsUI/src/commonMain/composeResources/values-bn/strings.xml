@@ -13270,4 +13270,37 @@
     <string name="bounties_empty_open">এখনও কোনো খোলা বাউন্টি নেই। আরও বড় ফলো তালিকা চেষ্টা করুন, অথবা প্রথমটি পোস্ট করুন।</string>
     <string name="bounties_empty_mine">পৃষ্ঠপোষক, সালিশকারী বা কর্মী হিসেবে আপনার এখনও কোনো বাউন্টি নেই।</string>
     <string name="bounties_empty_arbiters">এখনও কোনো সালিশকারী পরিষেবা নেই।</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">%1$d দিনের মধ্যে জমা</item>
+        <item quantity="other">%1$d দিনের মধ্যে জমা</item>
+    </plurals>
+    <string name="catallax_due_today">আজ জমার শেষ দিন</string>
+    <string name="catallax_overdue">সময় পেরিয়ে গেছে</string>
+    <string name="catallax_escrow_progress">এসক্রোতে %2$s স্যাটের মধ্যে %1$s স্যাট</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">থ্রেডে আরও %1$dটি বিড</item>
+        <item quantity="other">থ্রেডে আরও %1$dটি বিড</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">%1$dটি বাউন্টিতে সালিশকারী</item>
+        <item quantity="other">%1$dটি বাউন্টিতে সালিশকারী</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">একটি বাউন্টি পোস্ট করুন</string>
+    <string name="catallax_section_work">কাজ</string>
+    <string name="catallax_section_reward">পুরস্কার ও সময়সীমা</string>
+    <string name="catallax_section_more">আরও বিবরণ</string>
+    <string name="catallax_section_service">আপনার পরিষেবা</string>
+    <string name="catallax_section_your_fee">আপনার ফি</string>
+    <string name="catallax_section_limits">আপনি যে আকারের বাউন্টি নেন</string>
+    <string name="catallax_section_your_bid">আপনার বিড</string>
+    <string name="catallax_payout_preview">সালিশকারীর ফি (%2$s) বাদে কর্মী প্রায় %1$s স্যাট পান</string>
+    <string name="catallax_fee_preview">%1$s স্যাটের বাউন্টিতে আপনি %2$s স্যাট আয় করেন</string>
+    <string name="catallax_bid_offer">পৃষ্ঠপোষক %1$s স্যাট প্রস্তাব করছেন</string>
+    <string name="catallax_resolution_successful_help">কাজ গৃহীত হয়েছে: কর্মীকে অর্থ দিন</string>
+    <string name="catallax_resolution_rejected_help">কাজটি প্রয়োজনীয়তা পূরণ করেনি</string>
+    <string name="catallax_resolution_cancelled_help">পৃষ্ঠপোষক এটি বাতিল করেছেন: পৃষ্ঠপোষককে অর্থ ফেরত দিন</string>
+    <string name="catallax_resolution_abandoned_help">কর্মী কাজটি ছেড়ে দিয়েছেন</string>
+    <string name="catallax_sort_newest">নতুনতম</string>
+    <string name="catallax_sort_reward">সর্বোচ্চ পুরস্কার</string>
+    <string name="catallax_sort_deadline">সবচেয়ে কাছের সময়সীমা</string>
 </resources>

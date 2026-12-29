@@ -13270,4 +13270,37 @@
     <string name="bounties_empty_open">Avoimia palkkioita ei vielä ole. Kokeile laajempaa seurattavien listaa tai julkaise ensimmäinen.</string>
     <string name="bounties_empty_mine">Sinulla ei ole vielä palkkioita tilaajana, välimiehenä eikä tekijänä.</string>
     <string name="bounties_empty_arbiters">Välimiespalveluita ei vielä ole.</string>
+    <plurals name="catallax_due_in_days">
+        <item quantity="one">Erääntyy %1$d päivässä</item>
+        <item quantity="other">Erääntyy %1$d päivässä</item>
+    </plurals>
+    <string name="catallax_due_today">Erääntyy tänään</string>
+    <string name="catallax_overdue">Myöhässä</string>
+    <string name="catallax_escrow_progress">%1$s / %2$s satsia sulkutilillä</string>
+    <plurals name="catallax_bids_more">
+        <item quantity="one">%1$d tarjous lisää ketjussa</item>
+        <item quantity="other">%1$d tarjousta lisää ketjussa</item>
+    </plurals>
+    <plurals name="catallax_arbiter_tasks">
+        <item quantity="one">Välimiehenä %1$d palkkiossa</item>
+        <item quantity="other">Välimiehenä %1$d palkkiossa</item>
+    </plurals>
+    <string name="catallax_action_post_with_arbiter">Julkaise palkkio</string>
+    <string name="catallax_section_work">Työ</string>
+    <string name="catallax_section_reward">Palkkio ja määräaika</string>
+    <string name="catallax_section_more">Lisätietoja</string>
+    <string name="catallax_section_service">Palvelusi</string>
+    <string name="catallax_section_your_fee">Maksusi</string>
+    <string name="catallax_section_limits">Vastaanottamasi palkkioiden koot</string>
+    <string name="catallax_section_your_bid">Tarjouksesi</string>
+    <string name="catallax_payout_preview">Tekijä saa noin %1$s satsia välimiehen maksun (%2$s) jälkeen</string>
+    <string name="catallax_fee_preview">%1$s satsin palkkiosta ansaitset %2$s satsia</string>
+    <string name="catallax_bid_offer">Tilaaja tarjoaa %1$s satsia</string>
+    <string name="catallax_resolution_successful_help">Työ hyväksyttiin: maksa tekijälle</string>
+    <string name="catallax_resolution_rejected_help">Työ ei täyttänyt vaatimuksia</string>
+    <string name="catallax_resolution_cancelled_help">Tilaaja perui sen: palauta rahat tilaajalle</string>
+    <string name="catallax_resolution_abandoned_help">Tekijä jätti työn kesken</string>
+    <string name="catallax_sort_newest">Uusimmat</string>
+    <string name="catallax_sort_reward">Suurin palkkio</string>
+    <string name="catallax_sort_deadline">Pian erääntyvät</string>
 </resources>
