@@ -13120,4 +13120,14 @@
     <string name="catallax_task_status_submitted">Đã nộp</string>
     <string name="catallax_task_status_concluded">Đã kết thúc</string>
     <string name="catallax_task_status_open">Đang mở</string>
+    <string name="catallax_task_rate">%1$s sats cho mỗi đóng góp</string>
+    <string name="catallax_arbiter_fee">Phí: %1$s</string>
+    <string name="catallax_arbiter_policy">Chính sách</string>
+    <string name="catallax_campaign_closed">Chiến dịch đã đóng</string>
+    <string name="catallax_conclusion_label">Nhiệm vụ đã kết thúc</string>
+    <string name="catallax_conclusion_worker">Người thực hiện</string>
+    <string name="catallax_resolution_successful">Thành công</string>
+    <string name="catallax_resolution_rejected">Bị từ chối</string>
+    <string name="catallax_resolution_cancelled">Đã hủy</string>
+    <string name="catallax_resolution_abandoned">Bị bỏ dở</string>
 </resources>

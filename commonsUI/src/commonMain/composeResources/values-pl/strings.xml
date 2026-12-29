@@ -14268,4 +14268,14 @@
     <string name="catallax_task_status_submitted">Przesłane</string>
     <string name="catallax_task_status_concluded">Zakończone</string>
     <string name="catallax_task_status_open">Otwarte</string>
+    <string name="catallax_task_rate">%1$s satsów za wkład</string>
+    <string name="catallax_arbiter_fee">Opłata: %1$s</string>
+    <string name="catallax_arbiter_policy">Zasady</string>
+    <string name="catallax_campaign_closed">Kampania zamknięta</string>
+    <string name="catallax_conclusion_label">Zadanie zakończone</string>
+    <string name="catallax_conclusion_worker">Wykonawca</string>
+    <string name="catallax_resolution_successful">Udane</string>
+    <string name="catallax_resolution_rejected">Odrzucone</string>
+    <string name="catallax_resolution_cancelled">Anulowane</string>
+    <string name="catallax_resolution_abandoned">Porzucone</string>
 </resources>

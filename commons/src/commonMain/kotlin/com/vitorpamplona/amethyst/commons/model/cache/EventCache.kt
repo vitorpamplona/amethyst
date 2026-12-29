@@ -168,6 +168,8 @@ import com.vitorpamplona.quartz.buzz.workflow.WorkflowStepStartedEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowTriggerEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowTriggeredEvent
 import com.vitorpamplona.quartz.buzz.wpWorkspaceProfile.SetWorkspaceProfileEvent
+import com.vitorpamplona.quartz.catallax.arbiter.CatallaxArbiterEvent
+import com.vitorpamplona.quartz.catallax.conclusion.CatallaxTaskConclusionEvent
 import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListFragmentEvent
@@ -5015,6 +5017,7 @@ open class EventCache :
                 is WebBookmarkEvent,
                 is ExerciseTemplateEvent,
                 is CatallaxTaskEvent,
+                is CatallaxArbiterEvent,
                 is PublicationIndexEvent,
                 is WikiRedirectEvent,
                 is LearningResourceEvent,
@@ -5234,6 +5237,7 @@ open class EventCache :
                 is WakeUpEvent,
                 is WelcomeEvent,
                 is WorkoutRecordEvent,
+                is CatallaxTaskConclusionEvent,
                 is ConcordTimerNoticeEvent,
                 // Legacy MIP-00 KeyPackages (kind 443): the invite lookup now asks for them,
                 // so they arrive; stored like any regular event, never rendered.

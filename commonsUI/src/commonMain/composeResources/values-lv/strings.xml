@@ -13732,4 +13732,14 @@
     <string name="catallax_task_status_submitted">Iesniegts</string>
     <string name="catallax_task_status_concluded">Noslēgts</string>
     <string name="catallax_task_status_open">Atvērts</string>
+    <string name="catallax_task_rate">%1$s sats par ieguldījumu</string>
+    <string name="catallax_arbiter_fee">Maksa: %1$s</string>
+    <string name="catallax_arbiter_policy">Noteikumi</string>
+    <string name="catallax_campaign_closed">Kampaņa slēgta</string>
+    <string name="catallax_conclusion_label">Uzdevums noslēgts</string>
+    <string name="catallax_conclusion_worker">Izpildītājs</string>
+    <string name="catallax_resolution_successful">Veiksmīgs</string>
+    <string name="catallax_resolution_rejected">Noraidīts</string>
+    <string name="catallax_resolution_cancelled">Atcelts</string>
+    <string name="catallax_resolution_abandoned">Pamests</string>
 </resources>

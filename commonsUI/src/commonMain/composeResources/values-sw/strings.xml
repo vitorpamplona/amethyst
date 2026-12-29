@@ -13202,4 +13202,14 @@
     <string name="catallax_task_status_submitted">Imewasilishwa</string>
     <string name="catallax_task_status_concluded">Imekamilika</string>
     <string name="catallax_task_status_open">Wazi</string>
+    <string name="catallax_task_rate">sats %1$s kwa kila mchango</string>
+    <string name="catallax_arbiter_fee">Ada: %1$s</string>
+    <string name="catallax_arbiter_policy">Sera</string>
+    <string name="catallax_campaign_closed">Kampeni imefungwa</string>
+    <string name="catallax_conclusion_label">Kazi imehitimishwa</string>
+    <string name="catallax_conclusion_worker">Mtekelezaji</string>
+    <string name="catallax_resolution_successful">Imefanikiwa</string>
+    <string name="catallax_resolution_rejected">Imekataliwa</string>
+    <string name="catallax_resolution_cancelled">Imeghairiwa</string>
+    <string name="catallax_resolution_abandoned">Imeachwa</string>
 </resources>

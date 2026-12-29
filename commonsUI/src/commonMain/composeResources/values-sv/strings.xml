@@ -13202,4 +13202,14 @@
     <string name="catallax_task_status_submitted">Inlämnad</string>
     <string name="catallax_task_status_concluded">Avslutad</string>
     <string name="catallax_task_status_open">Öppen</string>
+    <string name="catallax_task_rate">%1$s sats per bidrag</string>
+    <string name="catallax_arbiter_fee">Avgift: %1$s</string>
+    <string name="catallax_arbiter_policy">Policy</string>
+    <string name="catallax_campaign_closed">Kampanjen stängd</string>
+    <string name="catallax_conclusion_label">Uppgiften avslutad</string>
+    <string name="catallax_conclusion_worker">Utförare</string>
+    <string name="catallax_resolution_successful">Lyckad</string>
+    <string name="catallax_resolution_rejected">Avvisad</string>
+    <string name="catallax_resolution_cancelled">Avbruten</string>
+    <string name="catallax_resolution_abandoned">Övergiven</string>
 </resources>

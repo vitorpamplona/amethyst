@@ -13214,4 +13214,14 @@
     <string name="catallax_task_status_submitted">Consegnata</string>
     <string name="catallax_task_status_concluded">Conclusa</string>
     <string name="catallax_task_status_open">Aperta</string>
+    <string name="catallax_task_rate">%1$s sats per contributo</string>
+    <string name="catallax_arbiter_fee">Commissione: %1$s</string>
+    <string name="catallax_arbiter_policy">Regole</string>
+    <string name="catallax_campaign_closed">Campagna chiusa</string>
+    <string name="catallax_conclusion_label">Attività conclusa</string>
+    <string name="catallax_conclusion_worker">Esecutore</string>
+    <string name="catallax_resolution_successful">Riuscita</string>
+    <string name="catallax_resolution_rejected">Rifiutata</string>
+    <string name="catallax_resolution_cancelled">Annullata</string>
+    <string name="catallax_resolution_abandoned">Abbandonata</string>
 </resources>

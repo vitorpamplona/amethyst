@@ -13202,4 +13202,14 @@
     <string name="catallax_task_status_submitted">ارسال‌شده</string>
     <string name="catallax_task_status_concluded">پایان‌یافته</string>
     <string name="catallax_task_status_open">باز</string>
+    <string name="catallax_task_rate">%1$s ساتوشی برای هر مشارکت</string>
+    <string name="catallax_arbiter_fee">کارمزد: %1$s</string>
+    <string name="catallax_arbiter_policy">سیاست</string>
+    <string name="catallax_campaign_closed">کمپین بسته شد</string>
+    <string name="catallax_conclusion_label">کار به پایان رسید</string>
+    <string name="catallax_conclusion_worker">انجام‌دهنده</string>
+    <string name="catallax_resolution_successful">موفق</string>
+    <string name="catallax_resolution_rejected">ردشده</string>
+    <string name="catallax_resolution_cancelled">لغوشده</string>
+    <string name="catallax_resolution_abandoned">رهاشده</string>
 </resources>

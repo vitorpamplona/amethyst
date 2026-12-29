@@ -12669,4 +12669,14 @@
     <string name="catallax_task_status_submitted">ส่งแล้ว</string>
     <string name="catallax_task_status_concluded">เสร็จสิ้น</string>
     <string name="catallax_task_status_open">เปิดรับ</string>
+    <string name="catallax_task_rate">%1$s sats ต่อการมีส่วนร่วม</string>
+    <string name="catallax_arbiter_fee">ค่าธรรมเนียม: %1$s</string>
+    <string name="catallax_arbiter_policy">นโยบาย</string>
+    <string name="catallax_campaign_closed">ปิดแคมเปญแล้ว</string>
+    <string name="catallax_conclusion_label">งานสิ้นสุดแล้ว</string>
+    <string name="catallax_conclusion_worker">ผู้ทำงาน</string>
+    <string name="catallax_resolution_successful">สำเร็จ</string>
+    <string name="catallax_resolution_rejected">ถูกปฏิเสธ</string>
+    <string name="catallax_resolution_cancelled">ยกเลิกแล้ว</string>
+    <string name="catallax_resolution_abandoned">ถูกละทิ้ง</string>
 </resources>

@@ -35,11 +35,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,6 +56,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.bounty_label
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_arbiter
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_due
+import com.vitorpamplona.amethyst.commons.resources.catallax_task_rate
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_requirements
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_status_concluded
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_status_funded
@@ -65,18 +68,24 @@ import com.vitorpamplona.amethyst.commons.resources.kind_card_sats
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
+import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
 import com.vitorpamplona.amethyst.commons.ui.note.LoadNote
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
+import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.elements.DisplayUncitedHashtags
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.BitcoinOrange
+import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
+import com.vitorpamplona.amethyst.commons.ui.theme.replyModifier
 import com.vitorpamplona.amethyst.commons.util.showAmount
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
 import com.vitorpamplona.quartz.catallax.task.tags.CatallaxTaskStatus
+import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
 import com.vitorpamplona.quartz.nip75ZapGoals.ZapGoalEvent
 import com.vitorpamplona.quartz.utils.BigDecimal
@@ -92,6 +101,8 @@ import org.jetbrains.compose.resources.StringResource
 fun RenderCatallaxTask(
     baseNote: Note,
     makeItShort: Boolean,
+    quotesLeft: Int,
+    backgroundColor: MutableState<Color>,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
@@ -106,14 +117,16 @@ fun RenderCatallaxTask(
     // The arbiter is worth naming only when it is someone other than the patron who posted it.
     val arbiter = remember(event) { event.arbiter()?.pubKey?.takeIf { it != event.pubKey } }
     val goalId = remember(event) { event.zapGoalId() }
+    val rate = remember(event) { event.rateInSats()?.takeIf { it > 0 } }
+    val targets = remember(event) { event.targets() }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp)) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            TaskChip(stringRes(Res.string.bounty_label), MaterialSymbols.Work)
-            status?.let { TaskChip(stringRes(it.label()), MaterialSymbols.Flag) }
+            CatallaxChip(stringRes(Res.string.bounty_label), MaterialSymbols.Work)
+            status?.let { CatallaxChip(stringRes(it.label()), MaterialSymbols.Flag) }
         }
 
         Spacer(Modifier.height(8.dp))
@@ -172,22 +185,18 @@ fun RenderCatallaxTask(
             }
         }
 
-        arbiter?.let { arbiterHex ->
+        arbiter?.let {
             Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(symbol = MaterialSymbols.Gavel, contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(16.dp))
-                Text(
-                    text = stringRes(Res.string.catallax_task_arbiter),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.grayText,
-                )
-                LoadUser(arbiterHex) { user ->
-                    if (user != null) {
-                        ClickableUserPicture(baseUser = user, size = 20.dp, accountViewModel = accountViewModel, onClick = { nav.nav(routeFor(it)) })
-                        UsernameDisplay(baseUser = user, accountViewModel = accountViewModel)
-                    }
-                }
-            }
+            CatallaxPersonRow(stringRes(Res.string.catallax_task_arbiter), MaterialSymbols.Gavel, it, accountViewModel, nav)
+        }
+
+        rate?.let {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringRes(Res.string.catallax_task_rate, showAmount(BigDecimal(it))),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.grayText,
+            )
         }
 
         if (goalId != null && !makeItShort) {
@@ -201,6 +210,63 @@ fun RenderCatallaxTask(
         if (!makeItShort && event.topics().isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
             DisplayUncitedHashtags(event = event, accountViewModel = accountViewModel, nav = nav)
+        }
+
+        // What a curation campaign asks workers to add to: a Decentralized List or a Brainstorm tag.
+        if (!makeItShort && quotesLeft > 0) {
+            targets.forEach { CatallaxQuote(it.address, quotesLeft, backgroundColor, accountViewModel, nav) }
+        }
+    }
+}
+
+/** A person the Catallax event names in a role, with their picture and name. */
+@Composable
+internal fun CatallaxPersonRow(
+    label: String,
+    icon: MaterialSymbol,
+    pubKeyHex: HexKey,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(symbol = icon, contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(16.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.grayText,
+        )
+        LoadUser(pubKeyHex) { user ->
+            if (user != null) {
+                ClickableUserPicture(baseUser = user, size = 20.dp, accountViewModel = accountViewModel, onClick = { nav.nav(routeFor(it)) })
+                UsernameDisplay(baseUser = user, accountViewModel = accountViewModel)
+            }
+        }
+    }
+}
+
+/** An event a Catallax event points at by address, quoted under its card. */
+@Composable
+internal fun CatallaxQuote(
+    address: Address,
+    quotesLeft: Int,
+    backgroundColor: MutableState<Color>,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    LoadAddressableNote(address) { quoted ->
+        if (quoted != null) {
+            Spacer(modifier = DoubleVertSpacer)
+            NoteCompose(
+                baseNote = quoted,
+                modifier = MaterialTheme.colorScheme.replyModifier,
+                isQuotedNote = true,
+                unPackReply = ReplyRenderType.NONE,
+                makeItShort = true,
+                quotesLeft = quotesLeft - 1,
+                parentBackgroundColor = backgroundColor,
+                accountViewModel = accountViewModel,
+                nav = nav,
+            )
         }
     }
 }
@@ -227,7 +293,7 @@ private fun CatallaxTaskStatus.label(): StringResource =
     }
 
 @Composable
-private fun TaskChip(
+internal fun CatallaxChip(
     label: String,
     icon: MaterialSymbol,
 ) {

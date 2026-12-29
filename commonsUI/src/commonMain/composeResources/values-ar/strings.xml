@@ -15334,4 +15334,14 @@
     <string name="catallax_task_status_submitted">مُسلَّمة</string>
     <string name="catallax_task_status_concluded">مُنجزة</string>
     <string name="catallax_task_status_open">مفتوحة</string>
+    <string name="catallax_task_rate">%1$s ساتوشي لكل مساهمة</string>
+    <string name="catallax_arbiter_fee">الرسوم: %1$s</string>
+    <string name="catallax_arbiter_policy">السياسة</string>
+    <string name="catallax_campaign_closed">انتهت الحملة</string>
+    <string name="catallax_conclusion_label">انتهت المهمة</string>
+    <string name="catallax_conclusion_worker">المنفّذ</string>
+    <string name="catallax_resolution_successful">ناجحة</string>
+    <string name="catallax_resolution_rejected">مرفوضة</string>
+    <string name="catallax_resolution_cancelled">ملغاة</string>
+    <string name="catallax_resolution_abandoned">متروكة</string>
 </resources>

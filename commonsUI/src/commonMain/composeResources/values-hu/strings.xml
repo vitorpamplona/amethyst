@@ -13202,4 +13202,14 @@
     <string name="catallax_task_status_submitted">Beküldve</string>
     <string name="catallax_task_status_concluded">Lezárva</string>
     <string name="catallax_task_status_open">Nyitott</string>
+    <string name="catallax_task_rate">%1$s sats hozzájárulásonként</string>
+    <string name="catallax_arbiter_fee">Díj: %1$s</string>
+    <string name="catallax_arbiter_policy">Szabályzat</string>
+    <string name="catallax_campaign_closed">Kampány lezárva</string>
+    <string name="catallax_conclusion_label">Feladat lezárva</string>
+    <string name="catallax_conclusion_worker">Végrehajtó</string>
+    <string name="catallax_resolution_successful">Sikeres</string>
+    <string name="catallax_resolution_rejected">Elutasítva</string>
+    <string name="catallax_resolution_cancelled">Visszavonva</string>
+    <string name="catallax_resolution_abandoned">Félbehagyva</string>
 </resources>

@@ -12706,4 +12706,14 @@
     <string name="catallax_task_status_submitted">已提交</string>
     <string name="catallax_task_status_concluded">已结束</string>
     <string name="catallax_task_status_open">开放中</string>
+    <string name="catallax_task_rate">每次贡献 %1$s 聪</string>
+    <string name="catallax_arbiter_fee">费用：%1$s</string>
+    <string name="catallax_arbiter_policy">政策</string>
+    <string name="catallax_campaign_closed">活动已结束</string>
+    <string name="catallax_conclusion_label">任务已结束</string>
+    <string name="catallax_conclusion_worker">执行者</string>
+    <string name="catallax_resolution_successful">成功</string>
+    <string name="catallax_resolution_rejected">已拒绝</string>
+    <string name="catallax_resolution_cancelled">已取消</string>
+    <string name="catallax_resolution_abandoned">已放弃</string>
 </resources>

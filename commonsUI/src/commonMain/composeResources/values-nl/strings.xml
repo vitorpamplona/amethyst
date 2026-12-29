@@ -13202,4 +13202,14 @@
     <string name="catallax_task_status_submitted">Ingediend</string>
     <string name="catallax_task_status_concluded">Afgerond</string>
     <string name="catallax_task_status_open">Open</string>
+    <string name="catallax_task_rate">%1$s sats per bijdrage</string>
+    <string name="catallax_arbiter_fee">Kosten: %1$s</string>
+    <string name="catallax_arbiter_policy">Beleid</string>
+    <string name="catallax_campaign_closed">Campagne gesloten</string>
+    <string name="catallax_conclusion_label">Taak afgerond</string>
+    <string name="catallax_conclusion_worker">Uitvoerder</string>
+    <string name="catallax_resolution_successful">Geslaagd</string>
+    <string name="catallax_resolution_rejected">Afgewezen</string>
+    <string name="catallax_resolution_cancelled">Geannuleerd</string>
+    <string name="catallax_resolution_abandoned">Opgegeven</string>
 </resources>

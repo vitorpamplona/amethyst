@@ -13202,4 +13202,14 @@
     <string name="catallax_task_status_submitted">Topshirilgan</string>
     <string name="catallax_task_status_concluded">Yakunlangan</string>
     <string name="catallax_task_status_open">Ochiq</string>
+    <string name="catallax_task_rate">Har bir hissa uchun %1$s sats</string>
+    <string name="catallax_arbiter_fee">To‘lov: %1$s</string>
+    <string name="catallax_arbiter_policy">Siyosat</string>
+    <string name="catallax_campaign_closed">Kampaniya yopildi</string>
+    <string name="catallax_conclusion_label">Vazifa yakunlandi</string>
+    <string name="catallax_conclusion_worker">Ijrochi</string>
+    <string name="catallax_resolution_successful">Muvaffaqiyatli</string>
+    <string name="catallax_resolution_rejected">Rad etildi</string>
+    <string name="catallax_resolution_cancelled">Bekor qilindi</string>
+    <string name="catallax_resolution_abandoned">Tashlab ketildi</string>
 </resources>

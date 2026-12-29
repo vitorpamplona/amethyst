@@ -13735,4 +13735,14 @@
     <string name="catallax_task_status_submitted">Predato</string>
     <string name="catallax_task_status_concluded">Završeno</string>
     <string name="catallax_task_status_open">Otvoreno</string>
+    <string name="catallax_task_rate">%1$s sats po doprinosu</string>
+    <string name="catallax_arbiter_fee">Naknada: %1$s</string>
+    <string name="catallax_arbiter_policy">Pravila</string>
+    <string name="catallax_campaign_closed">Kampanja zatvorena</string>
+    <string name="catallax_conclusion_label">Zadatak završen</string>
+    <string name="catallax_conclusion_worker">Izvršilac</string>
+    <string name="catallax_resolution_successful">Uspešno</string>
+    <string name="catallax_resolution_rejected">Odbijeno</string>
+    <string name="catallax_resolution_cancelled">Otkazano</string>
+    <string name="catallax_resolution_abandoned">Napušteno</string>
 </resources>

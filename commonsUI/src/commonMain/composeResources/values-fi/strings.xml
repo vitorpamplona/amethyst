@@ -13202,4 +13202,14 @@
     <string name="catallax_task_status_submitted">Lähetetty</string>
     <string name="catallax_task_status_concluded">Päättynyt</string>
     <string name="catallax_task_status_open">Avoin</string>
+    <string name="catallax_task_rate">%1$s satsia per panos</string>
+    <string name="catallax_arbiter_fee">Palkkio: %1$s</string>
+    <string name="catallax_arbiter_policy">Käytäntö</string>
+    <string name="catallax_campaign_closed">Kampanja suljettu</string>
+    <string name="catallax_conclusion_label">Tehtävä päätetty</string>
+    <string name="catallax_conclusion_worker">Tekijä</string>
+    <string name="catallax_resolution_successful">Onnistunut</string>
+    <string name="catallax_resolution_rejected">Hylätty</string>
+    <string name="catallax_resolution_cancelled">Peruttu</string>
+    <string name="catallax_resolution_abandoned">Hylätty kesken</string>
 </resources>

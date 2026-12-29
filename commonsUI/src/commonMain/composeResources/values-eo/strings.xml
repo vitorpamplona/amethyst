@@ -13202,4 +13202,14 @@
     <string name="catallax_task_status_submitted">Submetita</string>
     <string name="catallax_task_status_concluded">Finita</string>
     <string name="catallax_task_status_open">Malfermita</string>
+    <string name="catallax_task_rate">%1$s satoj po kontribuo</string>
+    <string name="catallax_arbiter_fee">Kotizo: %1$s</string>
+    <string name="catallax_arbiter_policy">Regularo</string>
+    <string name="catallax_campaign_closed">Kampanjo fermita</string>
+    <string name="catallax_conclusion_label">Tasko finita</string>
+    <string name="catallax_conclusion_worker">Laboranto</string>
+    <string name="catallax_resolution_successful">Sukcesa</string>
+    <string name="catallax_resolution_rejected">Malakceptita</string>
+    <string name="catallax_resolution_cancelled">Nuligita</string>
+    <string name="catallax_resolution_abandoned">Forlasita</string>
 </resources>

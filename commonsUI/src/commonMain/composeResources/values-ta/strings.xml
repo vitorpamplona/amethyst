@@ -13202,4 +13202,14 @@
     <string name="catallax_task_status_submitted">சமர்ப்பிக்கப்பட்டது</string>
     <string name="catallax_task_status_concluded">நிறைவடைந்தது</string>
     <string name="catallax_task_status_open">திறந்துள்ளது</string>
+    <string name="catallax_task_rate">ஒவ்வொரு பங்களிப்புக்கும் %1$s sats</string>
+    <string name="catallax_arbiter_fee">கட்டணம்: %1$s</string>
+    <string name="catallax_arbiter_policy">கொள்கை</string>
+    <string name="catallax_campaign_closed">பிரச்சாரம் மூடப்பட்டது</string>
+    <string name="catallax_conclusion_label">பணி முடிந்தது</string>
+    <string name="catallax_conclusion_worker">பணியாளர்</string>
+    <string name="catallax_resolution_successful">வெற்றி</string>
+    <string name="catallax_resolution_rejected">நிராகரிக்கப்பட்டது</string>
+    <string name="catallax_resolution_cancelled">ரத்துசெய்யப்பட்டது</string>
+    <string name="catallax_resolution_abandoned">கைவிடப்பட்டது</string>
 </resources>

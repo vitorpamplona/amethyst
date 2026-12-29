@@ -12669,4 +12669,14 @@
     <string name="catallax_task_status_submitted">提出済み</string>
     <string name="catallax_task_status_concluded">完了</string>
     <string name="catallax_task_status_open">募集中</string>
+    <string name="catallax_task_rate">貢献ごとに %1$s sats</string>
+    <string name="catallax_arbiter_fee">手数料: %1$s</string>
+    <string name="catallax_arbiter_policy">ポリシー</string>
+    <string name="catallax_campaign_closed">キャンペーン終了</string>
+    <string name="catallax_conclusion_label">タスク完了</string>
+    <string name="catallax_conclusion_worker">作業者</string>
+    <string name="catallax_resolution_successful">成功</string>
+    <string name="catallax_resolution_rejected">却下</string>
+    <string name="catallax_resolution_cancelled">キャンセル</string>
+    <string name="catallax_resolution_abandoned">放棄</string>
 </resources>

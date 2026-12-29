@@ -173,8 +173,10 @@ class RenderableKindsTest {
                 10100,
                 30175,
                 30176,
-                // calendar RSVPs, exercise and workout templates and app definitions
+                // calendar RSVPs, Catallax arbiters, exercise templates (and the Catallax tasks
+                // sharing their kind), workout templates and app definitions
                 31925,
+                33400,
                 33401,
                 33402,
                 31990,

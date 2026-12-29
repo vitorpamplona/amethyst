@@ -13202,4 +13202,14 @@
     <string name="catallax_task_status_submitted">Υποβλήθηκε</string>
     <string name="catallax_task_status_concluded">Ολοκληρώθηκε</string>
     <string name="catallax_task_status_open">Ανοιχτή</string>
+    <string name="catallax_task_rate">%1$s sats ανά συνεισφορά</string>
+    <string name="catallax_arbiter_fee">Χρέωση: %1$s</string>
+    <string name="catallax_arbiter_policy">Πολιτική</string>
+    <string name="catallax_campaign_closed">Η καμπάνια έκλεισε</string>
+    <string name="catallax_conclusion_label">Η εργασία ολοκληρώθηκε</string>
+    <string name="catallax_conclusion_worker">Εκτελεστής</string>
+    <string name="catallax_resolution_successful">Επιτυχής</string>
+    <string name="catallax_resolution_rejected">Απορρίφθηκε</string>
+    <string name="catallax_resolution_cancelled">Ακυρώθηκε</string>
+    <string name="catallax_resolution_abandoned">Εγκαταλείφθηκε</string>
 </resources>

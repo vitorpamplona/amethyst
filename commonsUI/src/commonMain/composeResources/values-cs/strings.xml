@@ -14268,4 +14268,14 @@
     <string name="catallax_task_status_submitted">Odevzdáno</string>
     <string name="catallax_task_status_concluded">Uzavřeno</string>
     <string name="catallax_task_status_open">Otevřeno</string>
+    <string name="catallax_task_rate">%1$s sats za příspěvek</string>
+    <string name="catallax_arbiter_fee">Poplatek: %1$s</string>
+    <string name="catallax_arbiter_policy">Pravidla</string>
+    <string name="catallax_campaign_closed">Kampaň uzavřena</string>
+    <string name="catallax_conclusion_label">Úkol uzavřen</string>
+    <string name="catallax_conclusion_worker">Řešitel</string>
+    <string name="catallax_resolution_successful">Úspěšné</string>
+    <string name="catallax_resolution_rejected">Zamítnuto</string>
+    <string name="catallax_resolution_cancelled">Zrušeno</string>
+    <string name="catallax_resolution_abandoned">Opuštěno</string>
 </resources>

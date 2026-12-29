@@ -12669,4 +12669,14 @@
     <string name="catallax_task_status_submitted">Diserahkan</string>
     <string name="catallax_task_status_concluded">Selesai</string>
     <string name="catallax_task_status_open">Terbuka</string>
+    <string name="catallax_task_rate">%1$s sats per kontribusi</string>
+    <string name="catallax_arbiter_fee">Biaya: %1$s</string>
+    <string name="catallax_arbiter_policy">Kebijakan</string>
+    <string name="catallax_campaign_closed">Kampanye ditutup</string>
+    <string name="catallax_conclusion_label">Tugas selesai</string>
+    <string name="catallax_conclusion_worker">Pelaksana</string>
+    <string name="catallax_resolution_successful">Berhasil</string>
+    <string name="catallax_resolution_rejected">Ditolak</string>
+    <string name="catallax_resolution_cancelled">Dibatalkan</string>
+    <string name="catallax_resolution_abandoned">Ditinggalkan</string>
 </resources>

@@ -13202,4 +13202,14 @@
     <string name="catallax_task_status_submitted">Teslim edildi</string>
     <string name="catallax_task_status_concluded">Tamamlandı</string>
     <string name="catallax_task_status_open">Açık</string>
+    <string name="catallax_task_rate">Katkı başına %1$s sats</string>
+    <string name="catallax_arbiter_fee">Ücret: %1$s</string>
+    <string name="catallax_arbiter_policy">Politika</string>
+    <string name="catallax_campaign_closed">Kampanya kapandı</string>
+    <string name="catallax_conclusion_label">Görev sonuçlandı</string>
+    <string name="catallax_conclusion_worker">Yürütücü</string>
+    <string name="catallax_resolution_successful">Başarılı</string>
+    <string name="catallax_resolution_rejected">Reddedildi</string>
+    <string name="catallax_resolution_cancelled">İptal edildi</string>
+    <string name="catallax_resolution_abandoned">Bırakıldı</string>
 </resources>

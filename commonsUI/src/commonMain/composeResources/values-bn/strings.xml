@@ -13202,4 +13202,14 @@
     <string name="catallax_task_status_submitted">জমা দেওয়া হয়েছে</string>
     <string name="catallax_task_status_concluded">সমাপ্ত</string>
     <string name="catallax_task_status_open">উন্মুক্ত</string>
+    <string name="catallax_task_rate">প্রতি অবদানে %1$s স্যাট</string>
+    <string name="catallax_arbiter_fee">ফি: %1$s</string>
+    <string name="catallax_arbiter_policy">নীতি</string>
+    <string name="catallax_campaign_closed">প্রচারণা বন্ধ</string>
+    <string name="catallax_conclusion_label">কাজ সমাপ্ত</string>
+    <string name="catallax_conclusion_worker">কর্মী</string>
+    <string name="catallax_resolution_successful">সফল</string>
+    <string name="catallax_resolution_rejected">প্রত্যাখ্যাত</string>
+    <string name="catallax_resolution_cancelled">বাতিল</string>
+    <string name="catallax_resolution_abandoned">পরিত্যক্ত</string>
 </resources>

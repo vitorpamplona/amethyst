@@ -14268,4 +14268,14 @@
     <string name="catallax_task_status_submitted">Сдано</string>
     <string name="catallax_task_status_concluded">Завершено</string>
     <string name="catallax_task_status_open">Открыто</string>
+    <string name="catallax_task_rate">%1$s сатоши за вклад</string>
+    <string name="catallax_arbiter_fee">Комиссия: %1$s</string>
+    <string name="catallax_arbiter_policy">Правила</string>
+    <string name="catallax_campaign_closed">Кампания закрыта</string>
+    <string name="catallax_conclusion_label">Задача завершена</string>
+    <string name="catallax_conclusion_worker">Исполнитель</string>
+    <string name="catallax_resolution_successful">Успешно</string>
+    <string name="catallax_resolution_rejected">Отклонено</string>
+    <string name="catallax_resolution_cancelled">Отменено</string>
+    <string name="catallax_resolution_abandoned">Брошено</string>
 </resources>
