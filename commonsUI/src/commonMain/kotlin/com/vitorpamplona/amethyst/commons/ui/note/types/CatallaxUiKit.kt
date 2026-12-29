@@ -65,6 +65,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.goodStatusText
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.ui.theme.warningStatusText
 import com.vitorpamplona.amethyst.commons.util.showAmount
+import com.vitorpamplona.amethyst.commons.util.showAmountWithZero
 import com.vitorpamplona.quartz.catallax.conclusion.tags.CatallaxResolution
 import com.vitorpamplona.quartz.catallax.task.tags.CatallaxTaskStatus
 import com.vitorpamplona.quartz.utils.BigDecimal
@@ -224,7 +225,7 @@ internal fun CatallaxEscrowBar(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(symbol = MaterialSymbols.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(14.dp))
             Text(
-                text = stringRes(Res.string.catallax_escrow_progress, showAmount(BigDecimal(fundedSats)), showAmount(BigDecimal(rewardSats))),
+                text = stringRes(Res.string.catallax_escrow_progress, showAmountWithZero(BigDecimal(fundedSats)), showAmount(BigDecimal(rewardSats))),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.grayText,
             )
@@ -234,4 +235,4 @@ internal fun CatallaxEscrowBar(
 
 /** "1 sat", "21k sats": an amount with the noun in the right form. */
 @Composable
-internal fun satsText(sats: Long): String = pluralStringRes(Res.plurals.cashu_sats, sats.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), showAmount(BigDecimal(sats)))
+internal fun satsText(sats: Long): String = pluralStringRes(Res.plurals.cashu_sats, sats.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), showAmountWithZero(BigDecimal(sats)))
