@@ -1,5 +1,11 @@
 import com.android.build.gradle.tasks.GenerateResValues
 import com.diffplug.gradle.spotless.SpotlessExtensionPredeclare
+import org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenEnvSpec
+import org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenPlugin
+import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsEnvSpec
+import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsPlugin
+import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnPlugin
+import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootEnvSpec
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 import java.util.Properties
 
@@ -83,6 +89,12 @@ extra.set("appVersionName", appVersionNameFor(appVersion))
 
 allprojects {
     version = appVersion
+
+    // The browser build's tools come from the sites settings.gradle.kts names, not from repositories
+    // Kotlin's plugin adds to the project.
+    plugins.withType<WasmNodeJsPlugin> { the<WasmNodeJsEnvSpec>().downloadBaseUrl.set(provider { null }) }
+    plugins.withType<WasmYarnPlugin> { the<WasmYarnRootEnvSpec>().downloadBaseUrl.set(provider { null }) }
+    plugins.withType<BinaryenPlugin> { the<BinaryenEnvSpec>().downloadBaseUrl.set(provider { null }) }
 
     configurations.configureEach {
         resolutionStrategy.cacheChangingModulesFor(0, "seconds")

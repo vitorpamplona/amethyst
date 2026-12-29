@@ -23,7 +23,9 @@ package com.vitorpamplona.amethyst.commons.service.upload.blossom.bud10
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServersEvent
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
@@ -40,13 +42,14 @@ class BlossomUriResolverTest {
 
     private fun TestScope.resolver(
         answers: Map<String, BlobAnswer>,
-        asked: MutableList<String> = mutableListOf(),
+        asked: MutableStateFlow<Int> = MutableStateFlow(0),
     ) = BlossomUriResolver(
         loggedInUsers = { emptyList() },
         blossomServers = { emptyList() },
         scope = backgroundScope,
         head = { url, _ ->
-            asked += url
+            // Servers are asked at the same time.
+            asked.update { it + 1 }
             answers[url] ?: BlobAnswer.Missing(lasting = true)
         },
     )
@@ -93,13 +96,13 @@ class BlossomUriResolverTest {
     @Test
     fun aFoundServerIsRemembered() =
         runTest {
-            val asked = mutableListOf<String>()
+            val asked = MutableStateFlow(0)
             val resolver = resolver(mapOf(good to BlobAnswer.Found("image/jpeg", 10)), asked)
             assertNull(resolver.cachedFindServer(uri))
             resolver.findServers(uri)
-            val before = asked.size
+            val before = asked.value
             resolver.findServers(uri)
-            assertEquals(before, asked.size)
+            assertEquals(before, asked.value)
             assertEquals(good, resolver.cachedFindServer(uri)?.serverUrl)
         }
 

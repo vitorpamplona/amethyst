@@ -82,16 +82,20 @@ runs:
       shell: bash
       run: tools/interop-ci/run-suite.sh resolve "${{ inputs.suite }}" "${{ inputs.channel }}" | tee -a "$GITHUB_OUTPUT"
 
-    - name: Cache the counterpart build
+    # Restored here and saved right after the build: actions/cache saves only when the whole job
+    # succeeds, so one failing scenario would rebuild the counterpart every night.
+    - name: Restore the counterpart build
+      id: counterpart
       if: inputs.cache != ''
-      uses: actions/cache@v6
+      uses: actions/cache/restore@v6
       with:
         path: ${{ inputs.cache }}
         key: ${{ steps.resolve.outputs.cache_key }}
 
-    - name: Cache cargo downloads
+    - name: Restore cargo downloads
+      id: cargo
       if: contains(inputs.toolchains, 'rust')
-      uses: actions/cache@v6
+      uses: actions/cache/restore@v6
       with:
         path: |
           ~/.cargo/registry/index
@@ -103,6 +107,24 @@ runs:
     - name: Fetch and build the counterpart (${{ steps.resolve.outputs.version }})
       shell: bash
       run: tools/interop-ci/run-suite.sh prepare "${{ inputs.suite }}" "${{ inputs.channel }}"
+
+    - name: Save the counterpart build
+      if: inputs.cache != '' && steps.counterpart.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ inputs.cache }}
+        key: ${{ steps.resolve.outputs.cache_key }}
+
+    # Not after a counterpart hit: nothing was built, so there may be no downloads to keep.
+    - name: Save cargo downloads
+      if: contains(inputs.toolchains, 'rust') && steps.cargo.outputs.cache-hit != 'true' && steps.counterpart.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+        key: interop-cargo-${{ inputs.suite }}-${{ steps.resolve.outputs.ref }}
 
     - name: Run the suite, fully local
       shell: bash

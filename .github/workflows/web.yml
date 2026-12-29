@@ -30,13 +30,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Drop a checkout below, and its -P…Dir here, once that library has a release with its web build
+  # Drop a checkout below, and its -P…Dir here, once that release's web files can be downloaded
   # (BUILDING.md, "The web target").
   WEB: >-
     -Pamethyst.web=true
-    -PcordnKmpDir=.web-libraries/cordn-kmp
-    -PquicKmpDir=.web-libraries/quic-kmp
-    -PrichtextDir=.web-libraries/compose-richtext
     -PkikoKmpDir=.web-libraries/kiko-kmp
     -PdjotKmpDir=.web-libraries/djot-kmp
     -Pkotlin.compiler.execution.strategy=in-process
@@ -49,27 +46,6 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
-
-      - name: Checkout cordn-kmp
-        uses: actions/checkout@v7
-        with:
-          repository: vitorpamplona/cordn-kmp
-          ref: b4351868f4751f6e233781da84d5b932303305f1
-          path: .web-libraries/cordn-kmp
-
-      - name: Checkout quic-kmp
-        uses: actions/checkout@v7
-        with:
-          repository: vitorpamplona/quic-kmp
-          ref: 397d155cdaa024d7a7d359aa525817f6b1e9a4fe
-          path: .web-libraries/quic-kmp
-
-      - name: Checkout compose-richtext
-        uses: actions/checkout@v7
-        with:
-          repository: vitorpamplona/compose-richtext
-          ref: 0ce105056a4e0a647422f67b251b9b8469e25411
-          path: .web-libraries/compose-richtext
 
       - name: Checkout kiko-kmp
         uses: actions/checkout@v7

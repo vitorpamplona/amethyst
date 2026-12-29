@@ -101,18 +101,15 @@ cd amethyst
 
 The same app also runs in a browser (Kotlin/Wasm, `wasmJs`), from `webApp`
 ([`webApp/README.md`](webApp/README.md)), with `-Pamethyst.web=true`. It is off by default because
-cordn-kmp, quic-kmp and our compose-richtext fork have no release with a `wasmJs` build yet, so
-nothing that needs one resolves without checkouts of them beside this repo:
+kiko-kmp 0.2.6 and djot-kmp 0.1.0 were released for the web with some of their web files missing from
+the release's Blossom server, so until those are uploaded it needs checkouts of both beside this repo:
 
 ```bash
-WEB="-Pamethyst.web=true -PcordnKmpDir=../cordn-kmp -PquicKmpDir=../quic-kmp \
-    -PrichtextDir=../compose-richtext"
+WEB="-Pamethyst.web=true -PkikoKmpDir=../kiko-kmp -PdjotKmpDir=../djot-kmp"
 ./gradlew $WEB :webApp:wasmJsBrowserDevelopmentRun
 ```
 
-kiko-kmp 0.2.6 and djot-kmp 0.1.0 were released for the web, but some of their web files are missing
-from the release's Blossom server: until they are uploaded, add `-PkikoKmpDir=../kiko-kmp
--PdjotKmpDir=../djot-kmp` too. Compiling is as heavy as the other targets; linking needs a Gradle
+Compiling is as heavy as the other targets; linking needs a Gradle
 daemon with about 12 GB of heap (`-Dorg.gradle.jvmargs=-Xmx12g`).
 
 ---
