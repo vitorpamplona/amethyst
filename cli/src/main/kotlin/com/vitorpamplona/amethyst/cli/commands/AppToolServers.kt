@@ -38,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
 import com.vitorpamplona.amethyst.commons.notices.ResolvedNotice
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.AccountUiQueryState
+import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
 import com.vitorpamplona.amethyst.commons.service.http.SingleRoleBasedHttpClientBuilder
 import com.vitorpamplona.amethyst.commons.service.lnurl.OkHttpLnurlTransport
 import com.vitorpamplona.amethyst.commons.service.pow.PoWJobFailure
@@ -67,21 +68,24 @@ import kotlinx.coroutines.flow.flowOf
 /**
  * The Amethyst assistant's tool servers on amy's [Context]: its real [Account] behind the same
  * [BaseAccountViewModel] the apps hand those servers (Android's App Functions bridge builds one the
- * same way), with the account's always-on subscriptions running as in the apps. Only the servers that need no screen: navigation, the screen, settings screens, the
- * Observer's printer and the user's own server are left out.
+ * same way), with the account's always-on subscriptions running as in the apps. Only the servers
+ * that need no screen: navigation, the screen, settings screens, the Observer's printer and the
+ * user's own server are left out.
  */
 internal object AppToolServers {
     suspend fun of(ctx: Context): List<HostToolServer> {
         val account = ctx.account()
+        // One builder for the view model and the uploader, as the apps share theirs.
+        val httpClients = SingleRoleBasedHttpClientBuilder(ctx.okhttp)
         val viewModel =
             BaseAccountViewModel(
                 account = account,
                 settings = UiSettingsState(UiSettingsFlow(), MutableStateFlow(false), ctx.graph.scope),
                 torSettings = TorSettingsFlow(torType = MutableStateFlow(TorType.OFF)),
                 dataSources = ctx.graph.sources,
-                httpClientBuilder = SingleRoleBasedHttpClientBuilder(ctx.okhttp),
+                httpClientBuilder = httpClients,
                 nip05ClientBuilder = { ctx.nip05Client },
-                host = AmyAccountViewModelHost(ctx),
+                host = AmyAccountViewModelHost(ctx, httpClients),
                 // The tools' answers say what happened; a notice beside them goes to stderr, out of the protocol.
                 notices = { notice -> System.err.println("amy mcp: $notice") },
                 noticeResolver = { notice -> ResolvedNotice(notice::class.simpleName ?: "Notice", notice.toString()) },
@@ -109,6 +113,7 @@ internal object AppToolServers {
 /** What the account's view model asks of its platform, from amy: no Tor, notifications or scheduled posts. */
 private class AmyAccountViewModelHost(
     private val ctx: Context,
+    private val httpClients: IRoleBasedHttpClientBuilder,
 ) : AccountViewModelHost {
     override val memoryPressure: Flow<Unit> = emptyFlow()
     override val localBlossomCacheAvailable: Flow<Boolean> = flowOf(false)
@@ -120,11 +125,12 @@ private class AmyAccountViewModelHost(
     override val torRelayEvaluation: StateFlow<TorRelayEvaluation> = MutableStateFlow(TorRelayEvaluation(TorRelaySettings()))
     override val relayAuthState: StateFlow<PersistentMap<NormalizedRelayUrl, RelayAuthSnapshot>> get() = ctx.graph.authCoordinator.receiver.authStateFlow
 
-    // The desktop's pipeline, without Skia (WebP and AVIF go up unmeasured) or a NIP-96 client: Blossom only.
+    // The desktop's pipeline without Skia (ffprobe measures WebP and AVIF; without ffmpeg they go up
+    // with no size) and without a NIP-96 client: Blossom only.
     override val mediaUploader: MediaUploader by lazy {
         JvmMediaUploader(
             clientFor = { _ -> ctx.blossom },
-            httpClients = SingleRoleBasedHttpClientBuilder(ctx.okhttp),
+            httpClients = httpClients,
             notices = { notice -> System.err.println("amy mcp: $notice") },
         )
     }

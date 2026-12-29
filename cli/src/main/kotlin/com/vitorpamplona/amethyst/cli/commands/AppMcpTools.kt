@@ -84,7 +84,7 @@ internal class AppMcpTools(
     }
 
     /** The tier that first lists [tool] of the server [server]. */
-    fun tierOf(
+    private fun tierOf(
         server: String,
         tool: String,
     ): AppToolTier {

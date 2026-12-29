@@ -86,14 +86,11 @@ object McpCommand {
                 val nostr = NostrMcpTools(ctx, publish)
                 val tools = if (app) AppMcpTools(nostr, AppToolServers.of(ctx), tier) else nostr
                 val mode =
-                    if (publish) {
-                        "publishing as ${ctx.identity.npub}"
-                    } else if (private) {
-                        "reading as ${ctx.identity.npub}, private reads included"
-                    } else if (app) {
-                        "reading as ${ctx.identity.npub}"
-                    } else {
-                        "read-only"
+                    when {
+                        publish -> "publishing as ${ctx.identity.npub}"
+                        private -> "reading as ${ctx.identity.npub}, private reads included"
+                        app -> "reading as ${ctx.identity.npub}"
+                        else -> "read-only"
                     }
                 System.err.println("amy mcp: serving ${tools.tools.size} tools on stdin and stdout, $mode")
                 McpStdioServer(tools, System.`in`, protocol).run()

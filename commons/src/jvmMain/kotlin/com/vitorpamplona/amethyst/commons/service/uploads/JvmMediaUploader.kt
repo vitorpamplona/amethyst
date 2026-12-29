@@ -351,7 +351,7 @@ class JvmMediaUploader(
         return try {
             ImageCompressionPreview(imageStats(source), imageStats(result.file), StringMediaUri(result.file.absolutePath))
         } catch (e: Throwable) {
-            result.file.delete()
+            result.file.deleteOrWarn(TAG, "image preview")
             throw e
         }
     }
