@@ -13011,6 +13011,18 @@
     <string name="assistant_card_vote_zap_poll">Voter « %1$s » au sondage zap de %2$s en lui envoyant un zap de %3$s depuis votre portefeuille. Les zaps sont publics.</string>
     <string name="assistant_card_what_changed">Ce qui a changé : %1$s</string>
     <string name="assistant_card_workstream_add_repository">Ajouter %1$s à ce chantier, avec un accès en écriture à une nouvelle branche agent/</string>
+    <string name="assistant_card_translation_changed">%1$s : %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s, qui s'affichait en anglais : %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s : identique à %2$s, donc la copie de cette région est retirée</string>
+    <string name="assistant_card_translation_native">Vous avez dit que %1$s est votre langue maternelle</string>
+    <string name="assistant_card_translation_not_native">Vous avez dit que %1$s n'est pas votre langue maternelle</string>
+    <string name="assistant_card_translation_native_unknown">Vous n'avez pas dit si c'est votre langue maternelle</string>
+    <string name="assistant_card_translation_unsure">Termes à vérifier : %1$s</string>
+    <string name="assistant_card_coding_session_start">Ouvrir une session de code sur %1$s</string>
+    <string name="assistant_card_coding_session_agent">Exécutée par %1$s sur cet ordinateur</string>
+    <string name="assistant_card_coding_session_brief">Sa consigne attend dans le chat, c'est vous qui l'envoyez : %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">Un dépôt que l'application ne connaît pas : %1$s</string>
+    <string name="assistant_card_coding_session_push">Elle ne peut pousser que vers ses propres nouvelles branches agent/</string>
     <string name="assistant_card_your_ai_key">votre clé d'IA</string>
     <string name="assistant_card_your_cashu_mint">votre mint Cashu</string>
     <string name="assistant_card_your_comment">Votre commentaire : %1$s</string>
@@ -13065,6 +13077,11 @@
     <plurals name="assistant_card_upload_sized">
         <item quantity="one">Téléverser %2$s (%1$d Ko) sur %3$s. Toute personne ayant le lien peut le voir.</item>
         <item quantity="other">Téléverser %2$s (%1$d Ko) sur %3$s. Toute personne ayant le lien peut le voir.</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="one">Envoyer à Amethyst une pull request publique, signée par vous, qui corrige %1$d texte en %2$s</item>
+        <item quantity="many">Envoyer à Amethyst une pull request publique, signée par vous, qui corrige %1$d textes en %2$s</item>
+        <item quantity="other">Envoyer à Amethyst une pull request publique, signée par vous, qui corrige %1$d textes en %2$s</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="one">%1$d mot · mise à jour %2$s</item>

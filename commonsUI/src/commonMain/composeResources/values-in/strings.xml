@@ -12453,6 +12453,18 @@
     <string name="assistant_card_vote_zap_poll">Pilih “%1$s” di polling zap %2$s dengan mengirim zap %3$s kepadanya dari dompet Anda. Zap bersifat publik.</string>
     <string name="assistant_card_what_changed">Yang berubah: %1$s</string>
     <string name="assistant_card_workstream_add_repository">Tambahkan %1$s ke alur kerja ini, dengan akses dorong ke branch agent/ baru di sana</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s, yang tampil dalam bahasa Inggris: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: sama dengan %2$s, jadi salinan wilayah ini dihapus</string>
+    <string name="assistant_card_translation_native">Anda bilang Anda penutur asli %1$s</string>
+    <string name="assistant_card_translation_not_native">Anda bilang Anda bukan penutur asli %1$s</string>
+    <string name="assistant_card_translation_native_unknown">Anda tidak menyebutkan apakah Anda penutur asli</string>
+    <string name="assistant_card_translation_unsure">Istilah untuk diperiksa ulang: %1$s</string>
+    <string name="assistant_card_coding_session_start">Buka sesi coding di %1$s</string>
+    <string name="assistant_card_coding_session_agent">Dijalankan oleh %1$s di komputer ini</string>
+    <string name="assistant_card_coding_session_brief">Arahannya menunggu di obrolan untuk Anda kirim sendiri: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">Repositori yang belum dikenal aplikasi ini: %1$s</string>
+    <string name="assistant_card_coding_session_push">Hanya boleh push ke branch agent/ baru miliknya sendiri</string>
     <string name="assistant_card_your_ai_key">kunci AI Anda</string>
     <string name="assistant_card_your_cashu_mint">mint Cashu Anda</string>
     <string name="assistant_card_your_comment">Komentar Anda: %1$s</string>
@@ -12496,6 +12508,9 @@
     </plurals>
     <plurals name="assistant_card_upload_sized">
         <item quantity="other">Unggah %2$s (%1$d KB) ke %3$s. Siapa pun yang memiliki tautan dapat melihatnya.</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="other">Kirim pull request publik ke Amethyst, ditandatangani oleh Anda, yang memperbaiki %1$d teks dalam %2$s</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="other">%1$d kata · diperbarui %2$s</item>

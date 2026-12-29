@@ -13000,6 +13000,18 @@
     <string name="assistant_card_vote_zap_poll">Szavazat leadása erre: „%1$s”, %2$s zapszavazásán, %3$s küldésével zapként a szerzőnek az Ön pénztárcájából. A zapek nyilvánosak.</string>
     <string name="assistant_card_what_changed">Ami változott: %1$s</string>
     <string name="assistant_card_workstream_add_repository">%1$s hozzáadása ehhez a munkaszálhoz, feltolási hozzáféréssel egy ottani új agent/ ághoz</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s, amely angolul jelent meg: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: ugyanaz, mint %2$s, ezért a régiós másolat törlődik</string>
+    <string name="assistant_card_translation_native">Azt mondtad, hogy a(z) %1$s az anyanyelved</string>
+    <string name="assistant_card_translation_not_native">Azt mondtad, hogy a(z) %1$s nem az anyanyelved</string>
+    <string name="assistant_card_translation_native_unknown">Nem mondtad meg, hogy anyanyelvi beszélő vagy-e</string>
+    <string name="assistant_card_translation_unsure">Ellenőrizendő kifejezések: %1$s</string>
+    <string name="assistant_card_coding_session_start">Programozási munkamenet megnyitása itt: %1$s</string>
+    <string name="assistant_card_coding_session_agent">Futtatja: %1$s ezen a számítógépen</string>
+    <string name="assistant_card_coding_session_brief">A feladatleírása a csevegésben vár, te küldöd el: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">Az alkalmazás által nem ismert tároló: %1$s</string>
+    <string name="assistant_card_coding_session_push">Csak a saját új agent/ ágaiba pusholhat</string>
     <string name="assistant_card_your_ai_key">az Ön MI-kulcsa</string>
     <string name="assistant_card_your_cashu_mint">az Ön Cashu-pénzverdéje</string>
     <string name="assistant_card_your_comment">Az Ön hozzászólása: %1$s</string>
@@ -13054,6 +13066,10 @@
     <plurals name="assistant_card_upload_sized">
         <item quantity="one">%2$s (%1$d KB) feltöltése ide: %3$s. A hivatkozás birtokában bárki láthatja.</item>
         <item quantity="other">%2$s (%1$d KB) feltöltése ide: %3$s. A hivatkozás birtokában bárki láthatja.</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="one">Nyilvános, általad aláírt beolvasztási kérés küldése az Amethystnek, amely %1$d szöveget javít ezen a nyelven: %2$s</item>
+        <item quantity="other">Nyilvános, általad aláírt beolvasztási kérés küldése az Amethystnek, amely %1$d szöveget javít ezen a nyelven: %2$s</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="one">%1$d szó · frissítve: %2$s</item>

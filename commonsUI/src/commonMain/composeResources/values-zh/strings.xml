@@ -12524,6 +12524,18 @@
     <string name="assistant_card_vote_zap_poll">从您的钱包向 %2$s 打闪 %3$s，在其打闪投票中投给“%1$s”。打闪是公开的。</string>
     <string name="assistant_card_what_changed">更改内容：%1$s</string>
     <string name="assistant_card_workstream_add_repository">将 %1$s 添加到此工作流，并允许推送到该仓库中新建的 agent/ 分支</string>
+    <string name="assistant_card_translation_changed">%1$s：%2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s（原先显示英文）：%2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s：与 %2$s 相同，因此删除此地区的副本</string>
+    <string name="assistant_card_translation_native">你说过你的母语是 %1$s</string>
+    <string name="assistant_card_translation_not_native">你说过你的母语不是 %1$s</string>
+    <string name="assistant_card_translation_native_unknown">你没有说明这是否是你的母语</string>
+    <string name="assistant_card_translation_unsure">需要再确认的术语：%1$s</string>
+    <string name="assistant_card_coding_session_start">在 %1$s 上打开一个编程会话</string>
+    <string name="assistant_card_coding_session_agent">由 %1$s 在这台电脑上运行</string>
+    <string name="assistant_card_coding_session_brief">它的任务说明在聊天中等待，由你自己发送：%1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">此应用不认识的仓库：%1$s</string>
+    <string name="assistant_card_coding_session_push">它只能推送到自己新建的 agent/ 分支</string>
     <string name="assistant_card_your_ai_key">您的 AI 密钥</string>
     <string name="assistant_card_your_cashu_mint">您的 Cashu 铸币厂</string>
     <string name="assistant_card_your_comment">您的评论：%1$s</string>
@@ -12567,6 +12579,9 @@
     </plurals>
     <plurals name="assistant_card_upload_sized">
         <item quantity="other">将 %2$s（%1$d KB）上传到 %3$s。任何拥有链接的人都能看到。</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="other">向 Amethyst 发送一个由你签名的公开拉取请求，修正 %2$s 中的 %1$d 条文本</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="other">%1$d 个单词 · 更新于 %2$s</item>

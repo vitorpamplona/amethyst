@@ -12964,6 +12964,18 @@
     <string name="assistant_card_vote_zap_poll">%2$s ning zap so'rovnomasida “%1$s” uchun ovoz berish: hamyoningizdan unga %3$s zap yuboriladi. Zaplar ommaviy.</string>
     <string name="assistant_card_what_changed">Nima o'zgardi: %1$s</string>
     <string name="assistant_card_workstream_add_repository">%1$s ni bu ish oqimiga qo'shish, undagi yangi agent/ tarmog'iga push qilish huquqi bilan</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s, inglizcha ko'rinardi: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: %2$s bilan bir xil, shuning uchun bu hudud nusxasi olib tashlanadi</string>
+    <string name="assistant_card_translation_native">Siz %1$s ona tilingiz ekanini aytdingiz</string>
+    <string name="assistant_card_translation_not_native">Siz %1$s ona tilingiz emasligini aytdingiz</string>
+    <string name="assistant_card_translation_native_unknown">Bu ona tilingizmi yoki yo'qmi, aytmadingiz</string>
+    <string name="assistant_card_translation_unsure">Qayta tekshiriladigan atamalar: %1$s</string>
+    <string name="assistant_card_coding_session_start">%1$s da dasturlash seansini ochish</string>
+    <string name="assistant_card_coding_session_agent">Bu kompyuterda %1$s ishga tushiradi</string>
+    <string name="assistant_card_coding_session_brief">Uning topshirig'i chatda kutmoqda, uni o'zingiz yuborasiz: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">Ilova bilmaydigan repozitoriy: %1$s</string>
+    <string name="assistant_card_coding_session_push">Faqat o'zining yangi agent/ tarmoqlariga push qila oladi</string>
     <string name="assistant_card_your_ai_key">AI kalitingiz</string>
     <string name="assistant_card_your_cashu_mint">Cashu mintingiz</string>
     <string name="assistant_card_your_comment">Izohingiz: %1$s</string>
@@ -13018,6 +13030,10 @@
     <plurals name="assistant_card_upload_sized">
         <item quantity="one">%2$s (%1$d KB) ni %3$s ga yuklash. Havolaga ega har kim uni ko'ra oladi.</item>
         <item quantity="other">%2$s (%1$d KB) ni %3$s ga yuklash. Havolaga ega har kim uni ko'ra oladi.</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="one">Amethyst'ga siz imzolagan, %2$s tilidagi %1$d matnni tuzatadigan ochiq pull request yuborish</item>
+        <item quantity="other">Amethyst'ga siz imzolagan, %2$s tilidagi %1$d matnni tuzatadigan ochiq pull request yuborish</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="one">%1$d ta so'z · yangilangan: %2$s</item>

@@ -13000,6 +13000,18 @@
     <string name="assistant_card_vote_zap_poll">“%1$s” stemmen in de zap-poll van %2$s door %3$s aan die persoon te zappen vanuit je wallet. Zaps zijn openbaar.</string>
     <string name="assistant_card_what_changed">Wat er is gewijzigd: %1$s</string>
     <string name="assistant_card_workstream_add_repository">%1$s toevoegen aan deze workstream, met pushtoegang tot een nieuwe agent/-branch daar</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s, dat in het Engels werd getoond: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: hetzelfde als %2$s, dus de kopie van deze regio wordt verwijderd</string>
+    <string name="assistant_card_translation_native">Je zei dat %1$s je moedertaal is</string>
+    <string name="assistant_card_translation_not_native">Je zei dat %1$s niet je moedertaal is</string>
+    <string name="assistant_card_translation_native_unknown">Je hebt niet gezegd of het je moedertaal is</string>
+    <string name="assistant_card_translation_unsure">Termen om na te kijken: %1$s</string>
+    <string name="assistant_card_coding_session_start">Een programmeersessie openen voor %1$s</string>
+    <string name="assistant_card_coding_session_agent">Uitgevoerd door %1$s op deze computer</string>
+    <string name="assistant_card_coding_session_brief">De opdracht wacht in de chat, je verstuurt hem zelf: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">Een repository die deze app niet kent: %1$s</string>
+    <string name="assistant_card_coding_session_push">Mag alleen pushen naar eigen nieuwe agent/-branches</string>
     <string name="assistant_card_your_ai_key">je AI-sleutel</string>
     <string name="assistant_card_your_cashu_mint">je Cashu-mint</string>
     <string name="assistant_card_your_comment">Je opmerking: %1$s</string>
@@ -13054,6 +13066,10 @@
     <plurals name="assistant_card_upload_sized">
         <item quantity="one">%2$s (%1$d KB) uploaden naar %3$s. Iedereen met de link kan het zien.</item>
         <item quantity="other">%2$s (%1$d KB) uploaden naar %3$s. Iedereen met de link kan het zien.</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="one">Stuur Amethyst een openbare pull request, door jou ondertekend, die %1$d tekst in het %2$s verbetert</item>
+        <item quantity="other">Stuur Amethyst een openbare pull request, door jou ondertekend, die %1$d teksten in het %2$s verbetert</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="one">%1$d woord · bijgewerkt %2$s</item>

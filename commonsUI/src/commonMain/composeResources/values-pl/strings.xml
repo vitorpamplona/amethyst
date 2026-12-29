@@ -14026,6 +14026,18 @@
     <string name="assistant_card_vote_zap_poll">Zagłosuj na „%1$s” w ankiecie z zapami (autor: %2$s), wysyłając autorowi zapa (%3$s) ze swojego portfela. Zapy są publiczne.</string>
     <string name="assistant_card_what_changed">Co się zmieniło: %1$s</string>
     <string name="assistant_card_workstream_add_repository">Dodaj %1$s do tego strumienia pracy, z prawem wypychania do nowej gałęzi agent/ w tym repozytorium</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s, wyświetlany po angielsku: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: tak samo jak w %2$s, więc kopia regionalna zostaje usunięta</string>
+    <string name="assistant_card_translation_native">Podałeś, że %1$s to twój język ojczysty</string>
+    <string name="assistant_card_translation_not_native">Podałeś, że %1$s nie jest twoim językiem ojczystym</string>
+    <string name="assistant_card_translation_native_unknown">Nie podałeś, czy to twój język ojczysty</string>
+    <string name="assistant_card_translation_unsure">Terminy do sprawdzenia: %1$s</string>
+    <string name="assistant_card_coding_session_start">Otwórz sesję programowania w %1$s</string>
+    <string name="assistant_card_coding_session_agent">Uruchamia ją %1$s na tym komputerze</string>
+    <string name="assistant_card_coding_session_brief">Jej polecenie czeka w czacie, wyślesz je sam: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">Repozytorium, którego aplikacja nie zna: %1$s</string>
+    <string name="assistant_card_coding_session_push">Może pushować tylko do własnych nowych gałęzi agent/</string>
     <string name="assistant_card_your_ai_key">Twój klucz AI</string>
     <string name="assistant_card_your_cashu_mint">Twój mint Cashu</string>
     <string name="assistant_card_your_comment">Twój komentarz: %1$s</string>
@@ -14102,6 +14114,12 @@
         <item quantity="few">Prześlij %2$s (%1$d KB) do %3$s. Zobaczy to każdy, kto ma link.</item>
         <item quantity="many">Prześlij %2$s (%1$d KB) do %3$s. Zobaczy to każdy, kto ma link.</item>
         <item quantity="other">Prześlij %2$s (%1$d KB) do %3$s. Zobaczy to każdy, kto ma link.</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="one">Wyślij do Amethyst publiczny pull request podpisany przez ciebie, poprawiający %1$d tekst w %2$s</item>
+        <item quantity="few">Wyślij do Amethyst publiczny pull request podpisany przez ciebie, poprawiający %1$d teksty w %2$s</item>
+        <item quantity="many">Wyślij do Amethyst publiczny pull request podpisany przez ciebie, poprawiający %1$d tekstów w %2$s</item>
+        <item quantity="other">Wyślij do Amethyst publiczny pull request podpisany przez ciebie, poprawiający %1$d tekstu w %2$s</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="one">%1$d słowo · zaktualizowano %2$s</item>

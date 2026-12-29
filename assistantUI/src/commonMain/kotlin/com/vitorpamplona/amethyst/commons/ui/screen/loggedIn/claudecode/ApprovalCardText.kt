@@ -77,6 +77,11 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_cashu_redeem_
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_catch_up
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_clear_status
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_closes_in_hours
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_coding_session_agent
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_coding_session_brief
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_coding_session_push
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_coding_session_start
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_coding_session_unknown_repo
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_comment
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_comment_on
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_cover_image
@@ -381,6 +386,14 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_the_place
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_the_web_page
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_title
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_topics
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_translation_added
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_translation_changed
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_translation_native
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_translation_native_unknown
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_translation_not_native
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_translation_propose
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_translation_removed_regional
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_translation_unsure
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_unbookmark
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_under_a_cent
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_unfollow
@@ -598,6 +611,11 @@ fun CardKey.resource(): StringResource =
         CardKey.CASHU_RECEIVE_LIGHTNING -> Res.string.assistant_card_cashu_receive_lightning
         CardKey.CASHU_REDEEM_TOKEN -> Res.string.assistant_card_cashu_redeem_token
         CardKey.CLEAR_STATUS -> Res.string.assistant_card_clear_status
+        CardKey.CODING_SESSION_AGENT -> Res.string.assistant_card_coding_session_agent
+        CardKey.CODING_SESSION_BRIEF -> Res.string.assistant_card_coding_session_brief
+        CardKey.CODING_SESSION_PUSH -> Res.string.assistant_card_coding_session_push
+        CardKey.CODING_SESSION_START -> Res.string.assistant_card_coding_session_start
+        CardKey.CODING_SESSION_UNKNOWN_REPO -> Res.string.assistant_card_coding_session_unknown_repo
         CardKey.COMMENT -> Res.string.assistant_card_comment
         CardKey.COMMENT_ON -> Res.string.assistant_card_comment_on
         CardKey.COVER_IMAGE -> Res.string.assistant_card_cover_image
@@ -868,6 +886,13 @@ fun CardKey.resource(): StringResource =
         CardKey.THE_WEB_PAGE -> Res.string.assistant_card_the_web_page
         CardKey.TITLE -> Res.string.assistant_card_title
         CardKey.TOPICS -> Res.string.assistant_card_topics
+        CardKey.TRANSLATION_ADDED -> Res.string.assistant_card_translation_added
+        CardKey.TRANSLATION_CHANGED -> Res.string.assistant_card_translation_changed
+        CardKey.TRANSLATION_NATIVE -> Res.string.assistant_card_translation_native
+        CardKey.TRANSLATION_NATIVE_UNKNOWN -> Res.string.assistant_card_translation_native_unknown
+        CardKey.TRANSLATION_NOT_NATIVE -> Res.string.assistant_card_translation_not_native
+        CardKey.TRANSLATION_REMOVED_REGIONAL -> Res.string.assistant_card_translation_removed_regional
+        CardKey.TRANSLATION_UNSURE -> Res.string.assistant_card_translation_unsure
         CardKey.UNBOOKMARK -> Res.string.assistant_card_unbookmark
         CardKey.UNDER_A_CENT -> Res.string.assistant_card_under_a_cent
         CardKey.UNFOLLOW -> Res.string.assistant_card_unfollow
@@ -919,4 +944,5 @@ fun CardCountKey.resource(): PluralStringResource =
         CardCountKey.TEST_WRITE -> Res.plurals.assistant_card_test_write
         CardCountKey.TEST_WRITE_EPHEMERAL -> Res.plurals.assistant_card_test_write_ephemeral
         CardCountKey.UPLOAD_SIZED -> Res.plurals.assistant_card_upload_sized
+        CardCountKey.TRANSLATION_PROPOSE -> Res.plurals.assistant_card_translation_propose
     }

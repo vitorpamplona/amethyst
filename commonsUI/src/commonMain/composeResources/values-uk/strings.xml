@@ -13986,6 +13986,18 @@
     <string name="assistant_card_vote_zap_poll">Проголосувати за «%1$s» у zap-опитуванні, надіславши автору zap на %3$s з вашого гаманця. Автор: %2$s. Zap публічні.</string>
     <string name="assistant_card_what_changed">Що змінено: %1$s</string>
     <string name="assistant_card_workstream_add_repository">Додати %1$s до цього робочого потоку з правом push до нової гілки agent/ у ньому</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s, що показувався англійською: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: так само, як у %2$s, тож регіональну копію буде вилучено</string>
+    <string name="assistant_card_translation_native">Ви сказали, що %1$s — ваша рідна мова</string>
+    <string name="assistant_card_translation_not_native">Ви сказали, що %1$s — не ваша рідна мова</string>
+    <string name="assistant_card_translation_native_unknown">Ви не сказали, чи це ваша рідна мова</string>
+    <string name="assistant_card_translation_unsure">Терміни для перевірки: %1$s</string>
+    <string name="assistant_card_coding_session_start">Відкрити сеанс програмування в %1$s</string>
+    <string name="assistant_card_coding_session_agent">Запускає %1$s на цьому комп'ютері</string>
+    <string name="assistant_card_coding_session_brief">Її завдання чекає в чаті, надішлете його ви самі: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">Репозиторій, якого застосунок не знає: %1$s</string>
+    <string name="assistant_card_coding_session_push">Може надсилати лише у власні нові гілки agent/</string>
     <string name="assistant_card_your_ai_key">ваш ключ ШІ</string>
     <string name="assistant_card_your_cashu_mint">ваш mint Cashu</string>
     <string name="assistant_card_your_comment">Ваш коментар: %1$s</string>
@@ -14062,6 +14074,12 @@
         <item quantity="few">Вивантажити %2$s (%1$d КБ) на %3$s. Це побачить кожен, хто має посилання.</item>
         <item quantity="many">Вивантажити %2$s (%1$d КБ) на %3$s. Це побачить кожен, хто має посилання.</item>
         <item quantity="other">Вивантажити %2$s (%1$d КБ) на %3$s. Це побачить кожен, хто має посилання.</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="one">Надіслати Amethyst публічний pull request з вашим підписом, що виправляє %1$d рядок мовою %2$s</item>
+        <item quantity="few">Надіслати Amethyst публічний pull request з вашим підписом, що виправляє %1$d рядки мовою %2$s</item>
+        <item quantity="many">Надіслати Amethyst публічний pull request з вашим підписом, що виправляє %1$d рядків мовою %2$s</item>
+        <item quantity="other">Надіслати Amethyst публічний pull request з вашим підписом, що виправляє %1$d рядка мовою %2$s</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="one">%1$d слово · оновлено %2$s</item>

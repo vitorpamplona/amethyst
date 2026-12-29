@@ -12487,6 +12487,18 @@
     <string name="assistant_card_vote_zap_poll">あなたのウォレットから %3$s を zap して、%2$s の zap 投票で「%1$s」に票を入れます。zap は公開されます。</string>
     <string name="assistant_card_what_changed">変更点: %1$s</string>
     <string name="assistant_card_workstream_add_repository">%1$s をこのワークストリームに追加し、そのリポジトリの新しい agent/ ブランチへのプッシュ権限を付与</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s（英語で表示されていた）: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: %2$s と同じため、この地域のコピーを削除</string>
+    <string name="assistant_card_translation_native">%1$s のネイティブスピーカーだと答えました</string>
+    <string name="assistant_card_translation_not_native">%1$s のネイティブスピーカーではないと答えました</string>
+    <string name="assistant_card_translation_native_unknown">ネイティブスピーカーかどうかは答えていません</string>
+    <string name="assistant_card_translation_unsure">確認してほしい用語: %1$s</string>
+    <string name="assistant_card_coding_session_start">%1$s でコーディングセッションを開く</string>
+    <string name="assistant_card_coding_session_agent">このコンピューターで %1$s が実行</string>
+    <string name="assistant_card_coding_session_brief">指示はチャットで待機し、送信はあなたが行います: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">このアプリが知らないリポジトリ: %1$s</string>
+    <string name="assistant_card_coding_session_push">プッシュできるのは自身の新しい agent/ ブランチだけです</string>
     <string name="assistant_card_your_ai_key">あなたの AI キー</string>
     <string name="assistant_card_your_cashu_mint">あなたの Cashu ミント</string>
     <string name="assistant_card_your_comment">あなたのコメント: %1$s</string>
@@ -12530,6 +12542,9 @@
     </plurals>
     <plurals name="assistant_card_upload_sized">
         <item quantity="other">%2$s（%1$d KB）を %3$s にアップロードします。リンクを持つ人は誰でも見られます。</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="other">あなたの署名付きの公開プルリクエストを Amethyst に送り、%2$s の文字列を %1$d 件修正</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="other">%1$d 語 · 更新: %2$s</item>

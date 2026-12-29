@@ -11496,6 +11496,18 @@
     <string name="assistant_card_vote_zap_poll">Rösta på ”%1$s” i zap-omröstningen från %2$s genom att zappa %3$s till omröstningens skapare från din plånbok. Zaps är offentliga.</string>
     <string name="assistant_card_what_changed">Vad som ändrades: %1$s</string>
     <string name="assistant_card_workstream_add_repository">Lägg till %1$s i det här arbetsspåret, med push-åtkomst till en ny agent/-gren där</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s, som visades på engelska: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: samma som i %2$s, så regionens kopia tas bort</string>
+    <string name="assistant_card_translation_native">Du sa att %1$s är ditt modersmål</string>
+    <string name="assistant_card_translation_not_native">Du sa att %1$s inte är ditt modersmål</string>
+    <string name="assistant_card_translation_native_unknown">Du sa inte om det är ditt modersmål</string>
+    <string name="assistant_card_translation_unsure">Termer att dubbelkolla: %1$s</string>
+    <string name="assistant_card_coding_session_start">Öppna en kodsession för %1$s</string>
+    <string name="assistant_card_coding_session_agent">Körs av %1$s på den här datorn</string>
+    <string name="assistant_card_coding_session_brief">Uppdraget väntar i chatten, du skickar det själv: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">Ett repository som appen inte känner till: %1$s</string>
+    <string name="assistant_card_coding_session_push">Får bara pusha till egna nya agent/-grenar</string>
     <string name="assistant_card_your_ai_key">din AI-nyckel</string>
     <string name="assistant_card_your_cashu_mint">din Cashu-mint</string>
     <string name="assistant_card_your_comment">Din kommentar: %1$s</string>
@@ -11554,6 +11566,10 @@
     <plurals name="assistant_card_upload_sized">
         <item quantity="one">Ladda upp %2$s (%1$d KB) till %3$s. Alla som har länken kan se den.</item>
         <item quantity="other">Ladda upp %2$s (%1$d KB) till %3$s. Alla som har länken kan se den.</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="one">Skicka Amethyst en offentlig pull request, signerad av dig, som rättar %1$d text på %2$s</item>
+        <item quantity="other">Skicka Amethyst en offentlig pull request, signerad av dig, som rättar %1$d texter på %2$s</item>
     </plurals>
     <string name="nsite_event_omnibox_open">Öppna nSite-manifesthändelse</string>
     <string name="nsite_event_invalid_title">Ogiltig nSite-identifierare</string>

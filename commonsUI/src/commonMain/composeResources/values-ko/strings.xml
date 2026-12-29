@@ -12453,6 +12453,18 @@
     <string name="assistant_card_vote_zap_poll">%2$s의 zap 투표에서 “%1$s”에 투표하기 위해 내 지갑에서 %3$s을(를) zap으로 보냅니다. Zap은 공개됩니다.</string>
     <string name="assistant_card_what_changed">변경 내용: %1$s</string>
     <string name="assistant_card_workstream_add_repository">이 작업 흐름에 %1$s을(를) 추가하고, 그곳의 새 agent/ 브랜치에 푸시할 권한을 부여합니다</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s(영어로 표시되던 항목): %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: %2$s와 같으므로 이 지역의 사본을 삭제</string>
+    <string name="assistant_card_translation_native">%1$s 원어민이라고 답했습니다</string>
+    <string name="assistant_card_translation_not_native">%1$s 원어민이 아니라고 답했습니다</string>
+    <string name="assistant_card_translation_native_unknown">원어민인지 여부를 답하지 않았습니다</string>
+    <string name="assistant_card_translation_unsure">다시 확인할 용어: %1$s</string>
+    <string name="assistant_card_coding_session_start">%1$s에서 코딩 세션 열기</string>
+    <string name="assistant_card_coding_session_agent">이 컴퓨터에서 %1$s(이)가 실행</string>
+    <string name="assistant_card_coding_session_brief">지시 사항은 채팅에서 기다리며, 보내는 것은 직접 합니다: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">이 앱이 모르는 저장소: %1$s</string>
+    <string name="assistant_card_coding_session_push">자신의 새 agent/ 브랜치에만 푸시할 수 있습니다</string>
     <string name="assistant_card_your_ai_key">내 AI 키</string>
     <string name="assistant_card_your_cashu_mint">내 Cashu mint</string>
     <string name="assistant_card_your_comment">내 댓글: %1$s</string>
@@ -12496,6 +12508,9 @@
     </plurals>
     <plurals name="assistant_card_upload_sized">
         <item quantity="other">%3$s에 %2$s(%1$d KB)을(를) 업로드합니다. 링크가 있는 사람은 누구나 볼 수 있습니다.</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="other">서명된 공개 풀 리퀘스트를 Amethyst에 보내 %2$s 문자열 %1$d개 수정</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="other">단어 %1$d개 · %2$s 업데이트됨</item>
