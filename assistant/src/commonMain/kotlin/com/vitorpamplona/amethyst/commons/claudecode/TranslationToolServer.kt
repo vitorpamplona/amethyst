@@ -234,15 +234,25 @@ class TranslationToolServer(
 
     private suspend fun propose(arguments: JsonObject): HostToolResult {
         if (!canSign()) return readOnlyRefusal("Nothing was proposed.")
-        val draft = draftOf(arguments) ?: return HostToolResult("No draft ${arguments.string("draft_id").orEmpty()}: make one with $DRAFT first.", isError = true)
+        val id = arguments.string("draft_id")?.trim().orEmpty()
+        // Claimed before sending, so two calls with one draft can't both open a pull request.
+        val draft = lock.withLock { drafts.remove(id) } ?: return HostToolResult("No draft $id: make one with $DRAFT first, or it is being sent already.", isError = true)
         val notes = TranslationNotes(arguments.bool("native_speaker"), draft.unsure, draftedBy = "the Amethyst assistant")
-        return when (val result = draft.repository.propose(draft.plan, notes)) {
+        val result =
+            try {
+                draft.repository.propose(draft.plan, notes)
+            } catch (e: Throwable) {
+                lock.withLock { drafts[id] = draft }
+                throw e
+            }
+        // A pull request no relay took can be sent again with the same draft.
+        if (result !is GitProposalResult.Published || result.reachedNoRelay) lock.withLock { drafts[id] = draft }
+        return when (result) {
             is GitProposalResult.Failed -> {
                 HostToolResult("The pull request didn't go out: ${result.reason}", isError = true)
             }
 
             is GitProposalResult.Published -> {
-                lock.withLock { drafts.remove(draft.id) }
                 val link = NEvent.create(result.event.id, result.event.pubKey, result.event.kind, AmethystRepository.RELAYS.firstOrNull())
                 if (result.reachedNoRelay) {
                     HostToolResult("The commit is on the git servers, but no relay took the pull request (${result.refusals()}): nobody can see it yet.", isError = true)

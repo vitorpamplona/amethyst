@@ -28,7 +28,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAll
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -90,8 +90,13 @@ object AmethystRepository {
         relays: Set<NormalizedRelayUrl>,
         filter: Filter,
     ) {
-        // fetchAll neither verifies nor stores: a relay could forge a newer state.
-        val events = withTimeoutOrNull(TIMEOUT_MS) { client.fetchAll(filters = relays.associateWith { listOf(filter) }, idleTimeoutMs = IDLE_MS) }.orEmpty()
-        events.filter { filter.match(it) && it.verify() }.forEach { account.cache.justConsume(it, null, wasVerified = true) }
+        // Each event is verified (a relay could forge a newer state) and stored as it arrives, so
+        // what came before the deadline stays even when a slow relay keeps the fetch open past it.
+        withTimeoutOrNull(TIMEOUT_MS) {
+            client.fetchAllWithHooks(filters = relays.associateWith { listOf(filter) }, idleTimeoutMs = IDLE_MS) { _, event ->
+                if (filter.match(event) && event.verify()) account.cache.justConsume(event, null, wasVerified = true)
+                false
+            }
+        }
     }
 }

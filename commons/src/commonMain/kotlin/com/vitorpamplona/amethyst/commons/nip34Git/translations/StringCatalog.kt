@@ -80,7 +80,7 @@ data class StringLocale(
         /**
          * [text] as a locale: `pt`, `pt-BR`, `pt_BR`, `pt-rBR`, `values-pt-rBR`, `zh-Hant-TW`… The
          * language is lowercased and given its folder code (`id` → `in`); a script subtag is
-         * dropped. Null when it isn't one.
+         * dropped, except that `zh-Hant` with no region reads as `zh-TW`. Null when it isn't one.
          */
         fun parse(text: String): StringLocale? {
             val parts =
@@ -94,11 +94,13 @@ data class StringLocale(
             val language = parts[0].lowercase()
             if (language.length !in 2..3 || !language.all { it in 'a'..'z' }) return null
             var region: String? = null
+            var script: String? = null
             for (part in parts.drop(1)) {
                 val candidate = if (part.length == 3 && (part[0] == 'r' || part[0] == 'R') && part.drop(1).all { it.isLetter() }) part.drop(1) else part
                 when {
-                    // A script (Hant, Latn) says nothing a folder here encodes.
-                    candidate.length == 4 && candidate.all { it.isLetter() } -> {}
+                    candidate.length == 4 && candidate.all { it.isLetter() } -> {
+                        script = candidate.lowercase()
+                    }
 
                     candidate.length == 2 && candidate.all { it.isLetter() } -> {
                         if (region != null) return null
@@ -110,6 +112,9 @@ data class StringLocale(
                     }
                 }
             }
+            // Folders here encode no script, but Chinese splits by one: values-zh is Simplified, and
+            // Traditional lives in values-zh-rTW (and -rHK). A bare zh-Hant must not land in Simplified.
+            if (language == "zh" && script == "hant" && region == null) region = "TW"
             return StringLocale(OLD_CODES[language] ?: language, region)
         }
     }

@@ -149,5 +149,9 @@ class TranslationToolServerTest {
         val (plan, notes) = repo.proposed.single()
         assertEquals("log_in", plan.changes.single().key)
         assertEquals(false, notes.nativeSpeaker)
+        // It didn't go out, so the same draft can be sent again.
+        assertNotNull(server.card(TranslationToolServer.PROPOSE, args("""{"draft_id":"t1"}""")))
+        server.run(TranslationToolServer.PROPOSE, """{"draft_id":"t1"}""")
+        assertEquals(2, repo.proposed.size)
     }
 }

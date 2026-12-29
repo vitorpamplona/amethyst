@@ -83,6 +83,10 @@ class StringEscapingTest {
         assertEquals(StringLocale("pt", "BR"), StringLocale.parse("pt_BR"))
         assertEquals(StringLocale("pt", "BR"), StringLocale.parse("values-pt-rBR"))
         assertEquals(StringLocale("zh", "TW"), StringLocale.parse("zh-Hant-TW"))
+        // Traditional Chinese with no region is values-zh-rTW, never Simplified values-zh.
+        assertEquals(StringLocale("zh", "TW"), StringLocale.parse("zh-Hant"))
+        assertEquals(StringLocale("zh", "HK"), StringLocale.parse("zh-Hant-HK"))
+        assertEquals(StringLocale("zh"), StringLocale.parse("zh-Hans"))
         assertEquals(StringLocale("in"), StringLocale.parse("id"))
         assertEquals("values-zh-rTW", StringLocale.parse("zh-TW")!!.folder)
         assertNull(StringLocale.parse("portuguese"))

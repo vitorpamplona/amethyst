@@ -161,6 +161,9 @@ class LocaleStrings private constructor(
     }
 
     companion object {
+        // `string-array` before `string`: the longer tag first, or `<string-array` reads as a `<string`.
+        private val TYPES_LONGEST_FIRST = LocaleEntryType.entries.sortedByDescending { it.tag.length }
+
         const val DEFAULT_INDENT = "    "
 
         fun stringElement(
@@ -190,6 +193,27 @@ class LocaleStrings private constructor(
 
         /** Reads [text]; throws [IllegalArgumentException] when it isn't a resources file it can edit safely. */
         fun parse(text: String): LocaleStrings = LocaleStrings(text, Scanner(text).entries())
+    }
+
+    /**
+     * Where [marker] next occurs in [text] at or after a position, remembered: asked again from
+     * anywhere up to that occurrence, it doesn't search again, so asking for every element of a
+     * file costs one pass over it in all.
+     */
+    private class NextOf(
+        val text: String,
+        val marker: String,
+    ) {
+        private var from = Int.MAX_VALUE
+        private var at = -1
+
+        fun next(i: Int): Int {
+            if (i < from || (at in 0 until i)) {
+                from = i
+                at = text.indexOf(marker, i)
+            }
+            return at
+        }
     }
 
     /** Walks the file's elements, skipping comments and CDATA, the way an XML reader would. */
@@ -239,8 +263,12 @@ class LocaleStrings private constructor(
             return at + close.length
         }
 
+        /** The next CDATA and comment from a position, each found once: searched per element, they made a parse quadratic. */
+        private val cdatas = NextOf(text, "<![CDATA[")
+        private val comments = NextOf(text, "<!--")
+
         private fun typeAt(lt: Int): LocaleEntryType? =
-            LocaleEntryType.entries.sortedByDescending { it.tag.length }.firstOrNull { type ->
+            TYPES_LONGEST_FIRST.firstOrNull { type ->
                 text.startsWith("<" + type.tag, lt) && text.getOrNull(lt + 1 + type.tag.length).let { it == ' ' || it == '>' || it == '\t' || it == '\n' || it == '/' || it == '\r' }
             }
 
@@ -304,8 +332,8 @@ class LocaleStrings private constructor(
             while (true) {
                 val close = text.indexOf(closeTag, i)
                 require(close >= 0) { "no $closeTag after $from" }
-                val cdata = text.indexOf("<![CDATA[", i).takeIf { it in 0 until close }
-                val comment = text.indexOf("<!--", i).takeIf { it in 0 until close }
+                val cdata = cdatas.next(i).takeIf { it in 0 until close }
+                val comment = comments.next(i).takeIf { it in 0 until close }
                 val skip = listOfNotNull(cdata, comment).minOrNull() ?: return close
                 i = if (skip == cdata) endOf("]]>", skip + 9) else endOf("-->", skip + 4)
             }

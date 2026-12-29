@@ -97,15 +97,19 @@ class TranslationProposer(
         branch: String? = null,
     ): TranslationSource {
         val name = branch ?: target.defaultBranch ?: DEFAULT_BRANCH
-        val signed = target.signedState?.commitFor(name)
+        // Only the tip the maintainers signed: a git server's own head could be stale or forged,
+        // and the user would sign a commit carrying its files.
+        val signed =
+            target.signedState?.commitFor(name)
+                ?: throw TranslationUnavailable("the maintainers' signed state for $name (kind 30618) didn't arrive")
         val clones = (target.targets.grasp.map { it.cloneUrl } + target.targets.others).distinct()
         if (clones.isEmpty()) throw TranslationUnavailable("the repository names no git server to read from")
         var last: Exception? = null
         for (url in clones) {
             try {
-                val snapshot = git.open(url, signed ?: name)
+                val snapshot = git.open(url, signed)
                 // A server that serves another tip than the signed one is behind or forged: try the next.
-                if (signed != null && snapshot.headCommit != signed) {
+                if (snapshot.headCommit != signed) {
                     last = TranslationUnavailable("$url serves ${snapshot.headCommit.take(8)} for $name, not the signed ${signed.take(8)}")
                     continue
                 }

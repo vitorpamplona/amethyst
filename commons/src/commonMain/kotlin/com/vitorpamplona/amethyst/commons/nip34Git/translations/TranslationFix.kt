@@ -81,26 +81,13 @@ object TranslationFix {
     const val MAX_EDITS = 60
 
     suspend fun plan(
-        locale: StringLocale,
+        asked: StringLocale,
         edits: List<TranslationEdit>,
         read: suspend (StringCatalog, String) -> String?,
     ): TranslationPlan {
         val problems = ArrayList<String>()
         val unchanged = ArrayList<String>()
         val changes = ArrayList<TranslationChange>()
-        if (locale.region == null && locale.language == "en") {
-            return TranslationPlan(locale, emptyList(), listOf("English (values/) is the source, not a translation: change it in a code change that updates every locale."), emptyList(), emptyMap())
-        }
-        if (edits.isEmpty()) return TranslationPlan(locale, emptyList(), listOf("No strings to change."), emptyList(), emptyMap())
-        if (edits.size > MAX_EDITS) {
-            return TranslationPlan(locale, emptyList(), listOf("${edits.size} strings is more than one fix ($MAX_EDITS at most); send them in smaller fixes."), emptyList(), emptyMap())
-        }
-        edits
-            .groupBy { it.key }
-            .filterValues { it.size > 1 }
-            .keys
-            .forEach { problems.add("$it is given more than once.") }
-
         val parsed = HashMap<Pair<StringCatalog, String>, LocaleStrings?>()
 
         suspend fun file(
@@ -122,6 +109,21 @@ object TranslationFix {
             parsed[key] = strings
             return strings
         }
+
+        // pt-BR, de-DE: with no folder of its own the app shows that region the base language, so the fix goes there.
+        val locale = if (asked.region != null && read(StringCatalog.COMPOSE, asked.folder) == null) StringLocale(asked.language) else asked
+        if (locale.region == null && locale.language == "en") {
+            return TranslationPlan(locale, emptyList(), listOf("English (values/) is the source, not a translation: change it in a code change that updates every locale."), emptyList(), emptyMap())
+        }
+        if (edits.isEmpty()) return TranslationPlan(locale, emptyList(), listOf("No strings to change."), emptyList(), emptyMap())
+        if (edits.size > MAX_EDITS) {
+            return TranslationPlan(locale, emptyList(), listOf("${edits.size} strings is more than one fix ($MAX_EDITS at most); send them in smaller fixes."), emptyList(), emptyMap())
+        }
+        edits
+            .groupBy { it.key }
+            .filterValues { it.size > 1 }
+            .keys
+            .forEach { problems.add("$it is given more than once.") }
 
         val fileEdits = LinkedHashMap<Pair<StringCatalog, String>, MutableList<LocaleFileEdit>>()
         val composeLocale = file(StringCatalog.COMPOSE, locale.folder)

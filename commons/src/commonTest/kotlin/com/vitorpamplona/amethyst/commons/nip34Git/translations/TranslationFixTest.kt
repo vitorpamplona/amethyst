@@ -180,6 +180,18 @@ class TranslationFixTest {
         }
 
     @Test
+    fun aRegionWithNoFolderOfItsOwnFixesTheLanguageItReads() =
+        runTest {
+            // The app shows pt-BR values-pt: the fix goes there, not to a values-pt-rBR that doesn't exist.
+            val plan = plan("pt-BR", text("last", "Concluído"))
+            assertTrue(plan.canPropose, plan.problems.toString())
+            assertEquals("values-pt", plan.locale.folder)
+            assertEquals(portuguese.replace(">Feito<", ">Concluído<"), plan.files[composePath("values-pt")])
+            // en-US reads English, which is never written.
+            assertFalse(plan("en-US", text("login", "Sign in")).canPropose)
+        }
+
+    @Test
     fun untranslatableAndUnknownKeysAreRefused() =
         runTest {
             assertFalse(plan("pt", text("brand", "Ametista")).canPropose)
