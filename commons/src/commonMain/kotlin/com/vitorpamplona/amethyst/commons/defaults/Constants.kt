@@ -44,7 +44,7 @@ object Constants {
     val ditto = RelayUrlNormalizer.normalize("wss://relay.ditto.pub")
     val brainstorm = RelayUrlNormalizer.normalize("wss://search.brainstorm.world")
 
-    val nostrcom = RelayUrlNormalizer.normalize("wss://relay.nostr.com")
+    val nostrcheck = RelayUrlNormalizer.normalize("wss://relay.nostrcheck.me")
 
     val news = RelayUrlNormalizer.normalize("wss://news.utxo.one")
 
