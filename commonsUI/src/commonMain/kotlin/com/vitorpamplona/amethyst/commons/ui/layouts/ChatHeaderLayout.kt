@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.layouts
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.ui.components.NewItemsBubble
@@ -61,6 +63,8 @@ fun chatRowTitleWeight(hasNewMessages: Boolean): FontWeight = if (hasNewMessages
  * Bold (titles inherit it from [LocalTextStyle] — don't hardcode a weight in [firstRow]), lifts the
  * preview from gray to full-contrast (preview text inherits [LocalContentColor] — don't hardcode a
  * color in [secondRow]), and draws the unread dot at the end of the preview line.
+ *
+ * [selected] tints the row: the chat it opens is the one showing in the pane beside the list.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -71,10 +75,12 @@ fun ChatHeaderLayout(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     hasNewMessages: Boolean = false,
+    selected: Boolean = false,
 ) {
     Row(
         modifier =
             Modifier
+                .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .then(ChatRowPadding),
         verticalAlignment = Alignment.CenterVertically,

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -48,6 +49,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.TwoPaneNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.UserDrawerSearchTopBar
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.listDetail.ChatDetailPane
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.listDetail.LocalOpenChat
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.listDetail.PaneScopedChat
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.listDetail.isChatDetailRoute
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.listDetail.listDetailSplit
@@ -68,7 +70,6 @@ fun MessagesTwoPane(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    /** The index of the currently selected word, or `null` if none is selected */
     val scope = rememberCoroutineScope()
     // Every chat the list can open lands in the right pane, not just NIP-17 rooms and NIP-28
     // channels: the list also weaves in NIP-29/Buzz groups, Concord channels, Marmot and cordn
@@ -116,12 +117,15 @@ fun MessagesTwoPane(
 
                     // The inline-vs-grouped NIP-29 preference lives in Settings › Messages; joined
                     // groups (or per-relay rows in grouped mode) are woven into the list itself.
-                    ChatroomList(
-                        knownFeedContentState,
-                        newFeedContentState,
-                        accountViewModel,
-                        twoPaneNav,
-                    )
+                    // The list marks the row of the chat open in the pane beside it.
+                    CompositionLocalProvider(LocalOpenChat provides twoPaneNav.innerNav.value) {
+                        ChatroomList(
+                            knownFeedContentState,
+                            newFeedContentState,
+                            accountViewModel,
+                            twoPaneNav,
+                        )
+                    }
 
                     Box(Modifier.padding(Size20dp), contentAlignment = Alignment.Center) {
                         ChannelFabColumn(nav)
