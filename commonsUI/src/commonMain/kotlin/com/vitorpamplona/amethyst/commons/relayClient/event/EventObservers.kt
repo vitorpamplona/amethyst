@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.chats.isMinichatReply
 import com.vitorpamplona.amethyst.commons.model.textNoteModifications
+import com.vitorpamplona.amethyst.commons.relayClient.eventFinderOf
 import com.vitorpamplona.amethyst.commons.relayClient.user.LocalUserFinderAccount
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderAccount
 import com.vitorpamplona.amethyst.commons.util.throttleLatest
@@ -230,7 +231,7 @@ fun observeNoteReplies(
 fun observeNoteReplyCount(
     note: Note,
     accountViewModel: BaseAccountViewModel,
-    dataSource: EventFinderFilterAssembler = accountViewModel.dataSources().eventFinder,
+    dataSource: EventFinderFilterAssembler = eventFinderOf(accountViewModel),
 ): State<Int?> {
     // Subscribe in the relay for changes in this note.
     EventFinderFilterAssemblerSubscriptionUnlessScoped(note, accountViewModel.account, dataSource)

@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.connectedApps.consent
 
+import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasText
@@ -30,8 +31,11 @@ import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerOp
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
+import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
+import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusClosedEvent
@@ -48,7 +52,8 @@ import kotlin.test.assertTrue
 
 /**
  * The signer's consent prompt draws in a window (desktop) or sheet (Android) of its own, outside
- * AmethystApp's composition, so it must provide the finders its note preview reads itself.
+ * AmethystApp's composition, so it must provide the finders its note preview reads itself: ones
+ * that read the cache and send nothing, since the asking app wrote the event.
  */
 class SignerConsentPreviewUiTest {
     @get:Rule
@@ -56,60 +61,116 @@ class SignerConsentPreviewUiTest {
 
     private val alice = "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c"
 
+    /** LocalCache holds notes weakly: kept here so the issue outlives a collection. */
     private lateinit var issueNote: Note
 
-    // A git status names its target issue by title, which it fetches through LocalEventFinder:
-    // the crash was "LocalUserFinderAccount not provided".
-    @Test
-    fun gitStatusPreviewRendersWithoutAppFinders() {
-        // The issue is loaded, so the preview names it in one line, the path that reads the finders.
+    /** A loaded issue, under a new id so no other test's note in the shared cache can stand in for it. */
+    private fun loadedIssue(): Note {
         val issue =
             EventFactory.create<Event>(
-                "d".repeat(64),
+                KeyPair().pubKey.toHexKey(),
                 alice,
                 1_790_800_000,
                 GitIssueEvent.KIND,
-                arrayOf(arrayOf("a", "30617:$alice:amethyst"), arrayOf("subject", "Crash in preview")),
+                arrayOf(arrayOf("a", "30617:$alice:amethyst"), arrayOf("subject", ISSUE_TITLE)),
                 "It crashes",
                 "0".repeat(128),
             )
-        // LocalCache holds notes weakly: kept here so it outlives a collection.
         issueNote = LocalCache.getOrCreateNote(issue.id)
         issueNote.loadEvent(issue, LocalCache.getOrCreateUser(alice), emptyList())
-        val issueId = issue.id
-        val template =
-            EventTemplate<Event>(
+        return issueNote
+    }
+
+    /** A request to sign a status closing [issue], for [account]. */
+    private fun closeRequest(
+        issue: Note,
+        account: String,
+    ) = SignerConsentInfo(
+        appletTitle = "Some app",
+        coordinate = "test",
+        op = NostrSignerOp.SignKind(GitStatusClosedEvent.KIND),
+        operationSummary = "Sign a status",
+        contentPreview = "Closing as fixed",
+        accountPubKey = account,
+        previewTemplate =
+            EventTemplate(
                 1_790_900_000,
                 GitStatusClosedEvent.KIND,
-                arrayOf(arrayOf("e", issueId, "", "root"), arrayOf("p", alice)),
+                arrayOf(arrayOf("e", issue.idHex, "", "root"), arrayOf("p", alice)),
                 "Closing as fixed",
-            )
-        val info =
-            SignerConsentInfo(
-                appletTitle = "Some app",
-                coordinate = "test",
-                op = NostrSignerOp.SignKind(GitStatusClosedEvent.KIND),
-                operationSummary = "Sign a status",
-                contentPreview = "Closing as fixed",
-                accountPubKey = alice,
-                previewTemplate = template,
-            )
+            ),
+    )
+
+    /** Shows the card for the request [info] builds for the account; returns that account's view model. */
+    private fun show(info: (AccountViewModel) -> SignerConsentInfo): AccountViewModel {
+        lateinit var shownWith: AccountViewModel
         compose.setContent {
+            val accountViewModel = mockAccountViewModel()
+            shownWith = accountViewModel
             AmethystPreviewTheme(dark = false) {
-                SignerConsentCard(info, mockAccountViewModel(), onGrant = {})
+                SignerConsentCard(remember(accountViewModel) { info(accountViewModel) }, accountViewModel, onGrant = {})
             }
         }
         compose.waitForIdle()
+        return shownWith
+    }
+
+    private fun shown(text: String) = compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+
+    /** Every text on screen, for a failure message. */
+    private fun texts() =
+        compose.onAllNodes(hasText("", substring = true)).fetchSemanticsNodes().flatMap {
+            it.config
+                .getOrNull(SemanticsProperties.Text)
+                .orEmpty()
+                .map { t -> t.text }
+        }
+
+    // A git status names its target issue by title, read through LocalEventFinder: the prompt
+    // draws outside AmethystApp, and this crashed with "LocalUserFinderAccount not provided".
+    @Test
+    fun gitStatusPreviewRendersWithoutAppFinders() {
+        val issue = loadedIssue()
+        show { closeRequest(issue, it.account.pubKey) }
+        assertTrue(shown(ISSUE_TITLE), "the status preview did not name its issue: ${texts()}")
+    }
+
+    // The asking app wrote the event: drawing it must not make the account fetch what it names.
+    @Test
+    fun previewSendsNothingThroughTheAccountsFinders() {
+        val issue = loadedIssue()
+        val accountViewModel = show { closeRequest(issue, it.account.pubKey) }
+        assertTrue(shown(ISSUE_TITLE), "the status preview did not draw: ${texts()}")
         assertTrue(
-            compose.onAllNodesWithText("Crash in preview", substring = true).fetchSemanticsNodes().isNotEmpty(),
-            "the status preview did not name its issue: " +
-                compose.onAllNodes(hasText("", substring = true)).fetchSemanticsNodes().flatMap {
-                    it.config
-                        .getOrNull(SemanticsProperties.Text)
-                        .orEmpty()
-                        .map { t -> t.text }
-                },
+            accountViewModel
+                .dataSources()
+                .eventFinder
+                .allKeys()
+                .isEmpty(),
+            "the preview subscribed the account's event finder: " +
+                accountViewModel
+                    .dataSources()
+                    .eventFinder
+                    .allKeys()
+                    .map { it.note.idHex.take(8) + ":" + it.note.event?.kind } + " issue=" + issue.idHex.take(8),
         )
+        assertTrue(
+            accountViewModel
+                .dataSources()
+                .userFinder
+                .allKeys()
+                .isEmpty(),
+            "the preview subscribed the account's user finder",
+        )
+    }
+
+    // With several accounts logged in, a request to another one must not be drawn as this one.
+    @Test
+    fun requestToAnotherAccountShowsNoNotePreview() {
+        val issue = loadedIssue()
+        show { closeRequest(issue, alice) }
+        assertTrue(!shown(ISSUE_TITLE), "another account's request was drawn with this one: ${texts()}")
+        assertTrue(shown("Closing as fixed"), "the text preview is missing: ${texts()}")
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -121,5 +182,7 @@ class SignerConsentPreviewUiTest {
         @JvmStatic
         @AfterClass
         fun resetMainDispatcher() = Dispatchers.resetMain()
+
+        private const val ISSUE_TITLE = "Crash in preview"
     }
 }

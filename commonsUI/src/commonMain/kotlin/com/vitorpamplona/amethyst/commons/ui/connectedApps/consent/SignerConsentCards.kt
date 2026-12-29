@@ -335,7 +335,9 @@ private fun SignerConsentPreview(
         remember(info, accountViewModel) {
             val template = info.previewTemplate
             val author = info.accountPubKey ?: accountViewModel?.account?.signer?.pubKey
-            if (template != null && author != null && accountViewModel != null) {
+            // Drawn with this view model's account (its hidden users, its cache reads), so only for
+            // a request to that account: with several logged in, another's must not borrow it.
+            if (template != null && author != null && accountViewModel != null && author == accountViewModel.account.pubKey) {
                 runCatching {
                     val unsigned = RumorAssembler.assembleRumor<Event>(author, template)
                     accountViewModel.createTempDraftNote(unsigned, LocalCache.getOrCreateUser(author))
@@ -426,7 +428,9 @@ private fun UnsignedNotePreview(
     // link taps) that would act on an event that does not exist yet. Drags still scroll the dialog.
     // The prompt draws in a window or sheet of its own, outside AmethystApp, so the finders the
     // note renderers read (a git status's target title, a mention's name) must come from here.
-    ProvideAccountFinders(accountViewModel) {
+    // Cache-only: the event was written by the asking app, which must not get to choose what the
+    // account looks up on its relays before the user answers.
+    ProvideAccountFinders(accountViewModel, fetch = false) {
         CompositionLocalProvider(LocalReadOnlyPreview provides true) {
             Column(Modifier.blockInteractions()) {
                 NoteBody(
