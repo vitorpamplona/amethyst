@@ -77,15 +77,18 @@ class CartSaveKillTest {
     fun aGameThatSavesEveryFrameKeepsAWholeSave() {
         val game = play("everyframe")
         assertEquals("loaded 0", game.waitFor { it.startsWith("loaded") })
-        game.waitFor { it == "frame 30" }
+        // Two saves, so the kill lands on a game that is overwriting one. Waiting for a frame instead
+        // killed it before its first write was done on a slow machine (the Windows CI "reloaded 0").
+        game.nextSave()
+        val saved = game.nextSave()
         game.kill()
 
         val next = play("everyframe")
         val loaded = next.waitFor { it.startsWith("loaded") }.removePrefix("loaded ").toInt()
         next.kill()
-        // Some frame's save, whole: a kill in the middle of a write leaves the previous one. The game
-        // keeps playing while the kill lands, so that frame can be a few past 30 (three past it on a CI runner).
-        assertTrue("reloaded $loaded", loaded >= 1)
+        // That save or a later one, whole: the game keeps playing while the kill lands, and a kill in the
+        // middle of a write leaves the previous one.
+        assertTrue("reloaded $loaded after saving $saved", loaded >= saved)
     }
 
     /** One run of [CartSaveKillChild] in its own process. */
@@ -109,6 +112,12 @@ class CartSaveKillTest {
                 val line = lines.readLine() ?: error("the game exited before printing what was expected")
                 if (match(line)) return line
             }
+        }
+
+        /** The value of the next save to reach the disk. */
+        fun nextSave(): Int {
+            val line = waitFor { it.startsWith("saved") || it.startsWith("save failed") }
+            return line.removePrefix("saved ").toIntOrNull() ?: error(line)
         }
 
         fun kill() {
