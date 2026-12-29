@@ -21,6 +21,8 @@
 package com.vitorpamplona.amethyst.commons.search
 
 import androidx.compose.runtime.Immutable
+import com.vitorpamplona.quartz.catallax.arbiter.CatallaxArbiterEvent
+import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
 import com.vitorpamplona.quartz.experimental.fitness.workout.WorkoutRecordEvent
 import com.vitorpamplona.quartz.experimental.music.playlist.MusicPlaylistEvent
 import com.vitorpamplona.quartz.experimental.music.track.MusicTrackEvent
@@ -123,6 +125,9 @@ object KindRegistry {
             "collection" to listOf(ProductCollectionEvent.KIND),
             "productreview" to listOf(ProductReviewEvent.KIND),
             "geocache" to listOf(GeocacheListingEvent.KIND),
+            // Catallax: a bounty is a task proposal; an arbiter, the service that judges and pays it.
+            "bounty" to listOf(CatallaxTaskEvent.KIND),
+            "arbiter" to listOf(CatallaxArbiterEvent.KIND),
             "highlight" to listOf(HighlightEvent.KIND),
             "poll" to listOf(PollEvent.KIND),
             // The kinds the app's own feeds are windows onto, so a screen that seeds its search

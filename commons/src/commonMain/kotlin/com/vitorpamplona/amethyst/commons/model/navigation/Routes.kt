@@ -290,6 +290,42 @@ sealed class Route {
         )
     }
 
+    /** The bounty composer opened on a Catallax task (kind 33401) the user posted. */
+    @Serializable data class EditCatallaxTask(
+        val kind: Int,
+        val pubKeyHex: HexKey,
+        val dTag: String,
+    ) : Route() {
+        constructor(address: Address) : this(address.kind, address.pubKeyHex, address.dTag)
+    }
+
+    /** The arbiter-service composer opened on the user's own announcement (kind 33400). */
+    @Serializable data class EditCatallaxArbiter(
+        val kind: Int,
+        val pubKeyHex: HexKey,
+        val dTag: String,
+    ) : Route() {
+        constructor(address: Address) : this(address.kind, address.pubKeyHex, address.dTag)
+    }
+
+    /** A worker's bid on the Catallax task at this address. */
+    @Serializable data class CatallaxBid(
+        val kind: Int,
+        val pubKeyHex: HexKey,
+        val dTag: String,
+    ) : Route() {
+        constructor(address: Address) : this(address.kind, address.pubKeyHex, address.dTag)
+    }
+
+    /** The arbiter's conclusion of the Catallax task at this address. */
+    @Serializable data class CatallaxConclude(
+        val kind: Int,
+        val pubKeyHex: HexKey,
+        val dTag: String,
+    ) : Route() {
+        constructor(address: Address) : this(address.kind, address.pubKeyHex, address.dTag)
+    }
+
     /** A kind 37517 curation list — an ordered itinerary of caches. */
     @Serializable data class GeocacheHunt(
         val kind: Int,

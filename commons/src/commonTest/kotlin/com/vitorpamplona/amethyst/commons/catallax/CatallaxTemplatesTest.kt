@@ -1,0 +1,211 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.catallax
+
+import com.vitorpamplona.amethyst.commons.catallax.actions.CatallaxTemplates
+import com.vitorpamplona.amethyst.commons.catallax.create.CatallaxArbiterComposerViewModel
+import com.vitorpamplona.amethyst.commons.catallax.create.parseSats
+import com.vitorpamplona.amethyst.commons.catallax.create.parseTopics
+import com.vitorpamplona.amethyst.commons.catallax.state.CatallaxTaskState
+import com.vitorpamplona.amethyst.commons.model.AddressableNote
+import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.quartz.catallax.arbiter.CatallaxArbiterEvent
+import com.vitorpamplona.quartz.catallax.arbiter.tags.CatallaxFeeType
+import com.vitorpamplona.quartz.catallax.conclusion.CatallaxTaskConclusionEvent
+import com.vitorpamplona.quartz.catallax.conclusion.tags.CatallaxResolution
+import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
+import com.vitorpamplona.quartz.catallax.task.tags.CatallaxTaskStatus
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
+import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
+import com.vitorpamplona.quartz.nip22Comments.CommentEvent
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class CatallaxTemplatesTest {
+    private val patron = NostrSignerSync(KeyPair())
+    private val arbiter = NostrSignerSync(KeyPair())
+    private val worker = NostrSignerSync(KeyPair())
+    private val stranger = NostrSignerSync(KeyPair())
+
+    private fun details(withArbiter: Boolean = true) =
+        CatallaxTemplates.TaskDetails(
+            title = "Design a landing page!",
+            description = "For the project",
+            requirements = "Figma file",
+            amountInSats = 50_000,
+            deadline = 1_900_000_000,
+            arbiter = if (withArbiter) arbiter.pubKey else null,
+            arbiterService = if (withArbiter) ATag(CatallaxArbiterEvent.KIND, arbiter.pubKey, "svc", null) else null,
+            topics = listOf("#design", "web"),
+            url = "https://example.com",
+        )
+
+    private fun newTask(withArbiter: Boolean = true): CatallaxTaskEvent = patron.sign(CatallaxTemplates.newTask(patron.pubKey, details(withArbiter), now = 1000))
+
+    @Test
+    fun newTaskWithAnArbiterRoutesZapsToTheEscrow() {
+        val task = newTask()
+        assertEquals("Design a landing page!", task.title())
+        assertEquals(50_000L, task.amountInSats())
+        assertEquals(CatallaxTaskStatus.PROPOSED, task.status())
+        assertEquals(arbiter.pubKey, task.arbiter()?.pubKey)
+        assertTrue(task.zapsFundEscrow())
+        assertTrue(task.dTag().startsWith("design-a-landing-page-"), task.dTag())
+        assertTrue("design" in task.topics() && "web" in task.topics(), task.topics().toString())
+        assertEquals("https://example.com/", task.url())
+    }
+
+    @Test
+    fun aTaskWithoutAnArbiterIsPaidByItsAuthor() {
+        val task = newTask(withArbiter = false)
+        assertNull(task.arbiter()?.pubKey?.takeIf { it != patron.pubKey })
+    }
+
+    @Test
+    fun editKeepsTheAddressAndMovesForwardInTime() {
+        val task = newTask()
+        val edited: CatallaxTaskEvent = patron.sign(CatallaxTemplates.editTask(task, details().copy(title = "New title", amountInSats = 60_000), now = 500))
+        assertEquals(task.dTag(), edited.dTag())
+        assertEquals("New title", edited.title())
+        assertEquals(60_000L, edited.amountInSats())
+        assertTrue(edited.createdAt > task.createdAt)
+        assertTrue(edited.zapsFundEscrow())
+    }
+
+    @Test
+    fun assigningAndUnassigningAWorker() {
+        val task = newTask()
+        val assigned: CatallaxTaskEvent = patron.sign(CatallaxTemplates.moveTask(task, CatallaxTaskStatus.IN_PROGRESS, worker = worker.pubKey, now = 2000))
+        assertEquals(worker.pubKey, assigned.worker()?.pubKey)
+        assertEquals(CatallaxTaskStatus.IN_PROGRESS, assigned.status())
+        assertEquals(arbiter.pubKey, assigned.arbiter()?.pubKey)
+
+        val unassigned: CatallaxTaskEvent = patron.sign(CatallaxTemplates.moveTask(assigned, CatallaxTaskStatus.FUNDED, worker = null, now = 3000))
+        assertNull(unassigned.worker())
+    }
+
+    @Test
+    fun recordingFundingCitesTheReceipts() {
+        val task = newTask()
+        val receipt = "a".repeat(64)
+        val funded: CatallaxTaskEvent = patron.sign(CatallaxTemplates.moveTask(task, CatallaxTaskStatus.FUNDED, fundingReceipts = listOf(receipt), now = 2000))
+        assertEquals(listOf(receipt), funded.fundingReceiptIds())
+        assertEquals(CatallaxTaskStatus.FUNDED, funded.status())
+    }
+
+    @Test
+    fun arbiterServiceWritesTheFeeAndKeepsItsAddressOnEdit() {
+        val details =
+            CatallaxTemplates.ArbiterDetails(
+                name = "Fair Judge",
+                about = "Ten years judging",
+                policyText = "I read everything",
+                policyUrl = null,
+                feeType = CatallaxFeeType.PERCENTAGE,
+                feeAmount = "0.05",
+                minAmountInSats = 1000,
+                maxAmountInSats = null,
+                topics = emptyList(),
+                url = null,
+            )
+        val service: CatallaxArbiterEvent = arbiter.sign(CatallaxTemplates.arbiterService(arbiter.pubKey, details, now = 1000))
+        assertEquals("Fair Judge", service.name())
+        assertEquals(0.05, service.feeFraction())
+        assertEquals(1000L, service.minAmountInSats())
+
+        val edited: CatallaxArbiterEvent = arbiter.sign(CatallaxTemplates.arbiterService(arbiter.pubKey, details.copy(name = "Fairer Judge"), service, now = 10))
+        assertEquals(service.dTag(), edited.dTag())
+        assertTrue(edited.createdAt > service.createdAt)
+    }
+
+    @Test
+    fun aPercentageFieldIsWrittenAsTheDraftsFraction() {
+        val model = CatallaxArbiterComposerViewModel()
+        model.feeType.value = CatallaxFeeType.PERCENTAGE
+        model.fee.value = "5"
+        assertEquals("0.05", model.feeAmount())
+        model.fee.value = "2,5%"
+        assertEquals("0.025", model.feeAmount())
+        model.fee.value = "150"
+        assertNull(model.feeAmount())
+        model.feeType.value = CatallaxFeeType.FLAT
+        model.fee.value = "100"
+        assertEquals("100", model.feeAmount())
+    }
+
+    @Test
+    fun formFieldParsing() {
+        assertEquals(21000L, parseSats("21,000"))
+        assertNull(parseSats("0"))
+        assertEquals(listOf("nostr", "design"), parseTopics("#nostr, design"))
+    }
+
+    private fun taskNote(task: CatallaxTaskEvent) = AddressableNote(task.address()).apply { event = task }
+
+    private fun replyNote(
+        event: Event,
+        to: Note,
+    ) = Note(event.id).also {
+        it.event = event
+        it.replyTo = listOf(to)
+        to.addReply(it)
+    }
+
+    @Test
+    fun theArbitersConclusionConcludesTheTask() {
+        val task = newTask()
+        val note = taskNote(task)
+        assertEquals(CatallaxTaskStatus.PROPOSED, CatallaxTaskState.of(note)?.status)
+
+        // Anyone can publish a 3402 naming the task: a stranger's does not count.
+        val fake: CatallaxTaskConclusionEvent = stranger.sign(CatallaxTemplates.conclusion(task, stranger.pubKey, CatallaxResolution.CANCELLED, null, now = 2000))
+        replyNote(fake, note)
+        assertNull(CatallaxTaskState.of(note)?.conclusion)
+
+        val real: CatallaxTaskConclusionEvent = arbiter.sign(CatallaxTemplates.conclusion(task, arbiter.pubKey, CatallaxResolution.SUCCESSFUL, "Great work", now = 3000))
+        assertTrue(task.id in real.referencedEventIds())
+        replyNote(real, note)
+        val state = assertNotNull(CatallaxTaskState.of(note))
+        assertEquals(CatallaxTaskStatus.CONCLUDED, state.status)
+        assertEquals(CatallaxResolution.SUCCESSFUL, state.conclusion?.resolution())
+        assertTrue(!state.isOpen)
+    }
+
+    @Test
+    fun theNewestBidOfEachBidderCounts() {
+        val task = newTask()
+        val note = taskNote(task)
+        val first: CommentEvent = worker.sign(CatallaxTemplates.bid(task, null, "I can do it", 40_000, null, now = 2000))
+        val second: CommentEvent = worker.sign(CatallaxTemplates.bid(task, null, "Cheaper", 35_000, 1_800_000_000, now = 3000))
+        val other: CommentEvent = stranger.sign(CatallaxTemplates.bid(task, null, "Me too", 50_000, null, now = 2500))
+        listOf(first, second, other).forEach { replyNote(it, note) }
+
+        val bids = assertNotNull(CatallaxTaskState.of(note)).bids
+        assertEquals(2, bids.size)
+        assertEquals(35_000L, bids.first { it.bidder == worker.pubKey }.bid.amountInSats())
+        assertEquals("Cheaper", bids.first { it.bidder == worker.pubKey }.message)
+    }
+}

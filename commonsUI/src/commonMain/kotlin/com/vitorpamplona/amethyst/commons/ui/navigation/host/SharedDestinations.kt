@@ -76,6 +76,10 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.Calendars
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.create.NewCalendarCollectionScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.create.NewCalendarEventScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.detail.CalendarEventDetailScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.catallax.CatallaxBidScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.catallax.CatallaxConcludeScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.catallax.NewCatallaxArbiterScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.catallax.NewCatallaxTaskScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.CordnCreateGroupScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.CordnCreateMembersScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.CordnGroupChatScreen
@@ -424,6 +428,14 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composerArgs<Route.EditGeocacheHunt>(ComposerSize.FORM) {
         NewGeocacheHuntScreen(nav, accountViewModel, editKind = it.kind, editPubKeyHex = it.pubKeyHex, editDTag = it.dTag)
     }
+    composerArgs<Route.EditCatallaxTask>(ComposerSize.FORM) {
+        NewCatallaxTaskScreen(nav, accountViewModel, editKind = it.kind, editPubKeyHex = it.pubKeyHex, editDTag = it.dTag)
+    }
+    composerArgs<Route.EditCatallaxArbiter>(ComposerSize.FORM) {
+        NewCatallaxArbiterScreen(nav, accountViewModel, editKind = it.kind, editPubKeyHex = it.pubKeyHex, editDTag = it.dTag)
+    }
+    composerArgs<Route.CatallaxBid>(ComposerSize.FORM) { CatallaxBidScreen(nav, accountViewModel, it.kind, it.pubKeyHex, it.dTag) }
+    composerArgs<Route.CatallaxConclude>(ComposerSize.FORM) { CatallaxConcludeScreen(nav, accountViewModel, it.kind, it.pubKeyHex, it.dTag) }
     composableFromEndArgs<Route.Shorts> { ShortsScreen(accountViewModel, nav, it.attachments, it.message) }
     composableFromEnd<Route.PublicChats> { PublicChatsScreen(accountViewModel, nav) }
     composableFromEnd<Route.RelayGroups> { RelayGroupDiscoveryScreen(accountViewModel, nav) }

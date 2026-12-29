@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.catallax.state.CatallaxTaskState
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -52,6 +53,8 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.navigation.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
+import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteReplies
+import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteZaps
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.bounty_label
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_arbiter
@@ -65,6 +68,7 @@ import com.vitorpamplona.amethyst.commons.resources.catallax_task_status_open
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_status_proposed
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_status_submitted
 import com.vitorpamplona.amethyst.commons.resources.kind_card_sats
+import com.vitorpamplona.amethyst.commons.ui.components.ClickableUrl
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
@@ -119,6 +123,14 @@ fun RenderCatallaxTask(
     val goalId = remember(event) { event.zapGoalId() }
     val rate = remember(event) { event.rateInSats()?.takeIf { it > 0 } }
     val targets = remember(event) { event.targets() }
+    val url = remember(event) { event.url() }
+
+    // Bids, the conclusion and the zaps that fund the escrow arrive as replies and zaps of the task.
+    val replies by observeNoteReplies(baseNote, accountViewModel)
+    val zaps by observeNoteZaps(baseNote, accountViewModel)
+    val state = remember(event, replies, zaps) { CatallaxTaskState.of(baseNote) }
+    val effectiveStatus = state?.status ?: status
+    val resolution = state?.conclusion?.resolution()
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp)) {
         FlowRow(
@@ -126,7 +138,11 @@ fun RenderCatallaxTask(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             CatallaxChip(stringRes(Res.string.bounty_label), MaterialSymbols.Work)
-            status?.let { CatallaxChip(stringRes(it.label()), MaterialSymbols.Flag) }
+            if (resolution != null) {
+                CatallaxChip(stringRes(resolution.label()), resolution.icon())
+            } else {
+                effectiveStatus?.let { CatallaxChip(stringRes(it.label()), MaterialSymbols.Flag) }
+            }
         }
 
         Spacer(Modifier.height(8.dp))
@@ -199,6 +215,18 @@ fun RenderCatallaxTask(
             )
         }
 
+        if (state != null) {
+            CatallaxTaskProgress(event, state, makeItShort, accountViewModel, nav)
+        }
+
+        if (url != null && !makeItShort) {
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Icon(symbol = MaterialSymbols.Link, contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(16.dp))
+                ClickableUrl(url = url, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+
         if (goalId != null && !makeItShort) {
             LoadNote(ETag(goalId)) { goalNote ->
                 if (goalNote != null) {
@@ -215,6 +243,10 @@ fun RenderCatallaxTask(
         // What a curation campaign asks workers to add to: a Decentralized List or a Brainstorm tag.
         if (!makeItShort && quotesLeft > 0) {
             targets.forEach { CatallaxQuote(it.address, quotesLeft, backgroundColor, accountViewModel, nav) }
+        }
+
+        if (!makeItShort && state != null) {
+            CatallaxTaskActionRow(event, state, accountViewModel, nav)
         }
     }
 }

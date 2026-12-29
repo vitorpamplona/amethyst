@@ -45,11 +45,17 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.catallax_action_edit
 import com.vitorpamplona.amethyst.commons.resources.catallax_arbiter_fee
 import com.vitorpamplona.amethyst.commons.resources.catallax_arbiter_policy
+import com.vitorpamplona.amethyst.commons.resources.catallax_arbiter_range
+import com.vitorpamplona.amethyst.commons.resources.catallax_arbiter_range_max
+import com.vitorpamplona.amethyst.commons.resources.catallax_arbiter_range_min
 import com.vitorpamplona.amethyst.commons.resources.catallax_campaign_closed
 import com.vitorpamplona.amethyst.commons.resources.catallax_conclusion_label
+import com.vitorpamplona.amethyst.commons.resources.catallax_conclusion_patron
 import com.vitorpamplona.amethyst.commons.resources.catallax_conclusion_worker
 import com.vitorpamplona.amethyst.commons.resources.catallax_resolution_abandoned
 import com.vitorpamplona.amethyst.commons.resources.catallax_resolution_cancelled
@@ -57,6 +63,7 @@ import com.vitorpamplona.amethyst.commons.resources.catallax_resolution_rejected
 import com.vitorpamplona.amethyst.commons.resources.catallax_resolution_successful
 import com.vitorpamplona.amethyst.commons.resources.catallax_task_arbiter
 import com.vitorpamplona.amethyst.commons.resources.kind_card_sats
+import com.vitorpamplona.amethyst.commons.ui.components.ClickableUrl
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.elements.DisplayUncitedHashtags
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -145,9 +152,39 @@ fun RenderCatallaxArbiter(
             Text(text = policy, style = MaterialTheme.typography.bodyMedium)
         }
 
+        val min = remember(event) { event.minAmountInSats() }
+        val max = remember(event) { event.maxAmountInSats() }
+        val range =
+            when {
+                min != null && max != null -> stringRes(Res.string.catallax_arbiter_range, showAmount(BigDecimal(min)), showAmount(BigDecimal(max)))
+                min != null -> stringRes(Res.string.catallax_arbiter_range_min, showAmount(BigDecimal(min)))
+                max != null -> stringRes(Res.string.catallax_arbiter_range_max, showAmount(BigDecimal(max)))
+                else -> null
+            }
+        range?.let {
+            Spacer(Modifier.height(4.dp))
+            Text(text = it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText)
+        }
+
+        if (!makeItShort) {
+            val links = remember(event) { listOfNotNull(event.policyUrl(), event.url()).distinct() }
+            links.forEach { link ->
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(symbol = MaterialSymbols.Link, contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(16.dp))
+                    ClickableUrl(url = link, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+
         if (!makeItShort && event.topics().isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
             DisplayUncitedHashtags(event = event, accountViewModel = accountViewModel, nav = nav)
+        }
+
+        if (!makeItShort && accountViewModel.isLoggedUser(event.pubKey)) {
+            Spacer(Modifier.height(10.dp))
+            CatallaxActionButton(Res.string.catallax_action_edit, MaterialSymbols.Edit) { nav.nav(Route.EditCatallaxArbiter(event.address())) }
         }
     }
 }
@@ -173,6 +210,7 @@ fun RenderCatallaxConclusion(
     val paid = remember(event) { event.paidInSats()?.takeIf { it > 0 } }
     // The worker is worth naming only when it is someone other than the arbiter who signed it.
     val worker = remember(event) { event.worker()?.pubKey?.takeIf { it != event.pubKey } }
+    val patron = remember(event) { event.patron()?.pubKey?.takeIf { it != event.pubKey } }
     val campaignFinal = remember(event) { event.isCampaignFinal() }
     val task = remember(event) { event.task() }
     val contribution = remember(event) { event.contribution() }
@@ -211,6 +249,11 @@ fun RenderCatallaxConclusion(
             CatallaxPersonRow(stringRes(Res.string.catallax_conclusion_worker), MaterialSymbols.Person, it, accountViewModel, nav)
         }
 
+        patron?.let {
+            Spacer(Modifier.height(4.dp))
+            CatallaxPersonRow(stringRes(Res.string.catallax_conclusion_patron), MaterialSymbols.AccountBalanceWallet, it, accountViewModel, nav)
+        }
+
         if (quotesLeft > 0) {
             task?.let { CatallaxQuote(Address(it.kind, it.pubKeyHex, it.dTag), quotesLeft, backgroundColor, accountViewModel, nav) }
             if (!makeItShort) {
@@ -221,12 +264,12 @@ fun RenderCatallaxConclusion(
 }
 
 /** A fee fraction as a percentage: `0.05` reads `5%`, `0.025` reads `2.5%`. */
-private fun formatPercent(fraction: Double): String {
+internal fun formatPercent(fraction: Double): String {
     val tenths = (fraction * 1000).roundToLong()
     return if (tenths % 10 == 0L) "${tenths / 10}%" else "${tenths / 10}.${tenths % 10}%"
 }
 
-private fun CatallaxResolution.label(): StringResource =
+internal fun CatallaxResolution.label(): StringResource =
     when (this) {
         CatallaxResolution.SUCCESSFUL -> Res.string.catallax_resolution_successful
         CatallaxResolution.REJECTED -> Res.string.catallax_resolution_rejected
@@ -234,7 +277,7 @@ private fun CatallaxResolution.label(): StringResource =
         CatallaxResolution.ABANDONED -> Res.string.catallax_resolution_abandoned
     }
 
-private fun CatallaxResolution.icon(): MaterialSymbol =
+internal fun CatallaxResolution.icon(): MaterialSymbol =
     when (this) {
         CatallaxResolution.SUCCESSFUL -> MaterialSymbols.CheckCircle
         CatallaxResolution.REJECTED -> MaterialSymbols.Block
