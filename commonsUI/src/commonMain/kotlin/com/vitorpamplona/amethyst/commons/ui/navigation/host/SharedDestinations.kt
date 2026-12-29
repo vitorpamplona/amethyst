@@ -430,6 +430,8 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composerArgs<Route.EditGeocacheHunt>(ComposerSize.FORM) {
         NewGeocacheHuntScreen(nav, accountViewModel, editKind = it.kind, editPubKeyHex = it.pubKeyHex, editDTag = it.dTag)
     }
+    composerArgs<Route.NewCatallaxTask>(ComposerSize.FORM) { NewCatallaxTaskScreen(nav, accountViewModel) }
+    composer<Route.NewCatallaxArbiter>(ComposerSize.FORM) { NewCatallaxArbiterScreen(nav, accountViewModel) }
     composerArgs<Route.EditCatallaxTask>(ComposerSize.FORM) {
         NewCatallaxTaskScreen(nav, accountViewModel, editKind = it.kind, editPubKeyHex = it.pubKeyHex, editDTag = it.dTag)
     }

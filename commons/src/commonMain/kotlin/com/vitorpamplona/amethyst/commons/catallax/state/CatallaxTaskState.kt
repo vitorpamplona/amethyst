@@ -72,7 +72,8 @@ data class CatallaxTaskState(
             taskNote.replies.forEach { reply ->
                 when (val event = reply.event) {
                     is CatallaxTaskConclusionEvent -> {
-                        if (event.pubKey in judges && (conclusion == null || event.createdAt > conclusion!!.createdAt)) {
+                        val newest = conclusion
+                        if (event.pubKey in judges && (newest == null || event.createdAt > newest.createdAt)) {
                             conclusion = event
                         }
                     }
