@@ -56,6 +56,7 @@ class LocalGitRepositoryTest {
         run(dir, "config", "user.name", "Test")
         run(dir, "config", "user.email", "test@example.com")
         run(dir, "config", "commit.gpgsign", "false")
+        run(dir, "config", "tag.gpgsign", "false")
         // On by default in Git for Windows, which then changes the files these tests compare.
         run(dir, "config", "core.autocrlf", "false")
         return repository
