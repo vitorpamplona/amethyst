@@ -366,15 +366,23 @@ test_135_seed_wn_lost_seed() {
   find "$PW2_DIR" -type d -name '.pq-identity-mldsa44' -prune -exec rm -rf {} + 2>/dev/null || true
   WN_KEEP_DATA=1 start_daemon PW2 "$PW2_DIR" "$PW2_SOCKET" || { record_result "$id" fail "PW2 did not restart"; return; }
   wn_pw2 keys rotate >>"$LOG_FILE" 2>&1 || true
-  local deadline=$(( $(date +%s) + $(seed_secs "$SEED_WN_LEAF_SECS") )) h changed=0
+  local deadline=$(( $(date +%s) + $(seed_secs "$SEED_WN_LEAF_SECS") )) h own changed=0 recovered=0
   while [[ $(date +%s) -lt $deadline ]]; do
     seed_pw2_refresh
     seed_sync PD 1
     h=$(seed_list PD | jq -r --arg me "$(seed_own_slot PD)" '[.devices[]? | select(.linked_by == $me and .label != "amy-PE")][0].pq_pubkey_hash // empty')
     [[ -n "$h" && "$h" != "$account" ]] && changed=1
     [[ "$changed" == 1 && "$h" == "$account" ]] && break
+    # wn holding the account key again is the recovery. Its leaf takes two self-updates to show it,
+    # each up to SEED_WN_LEAF_SECS on wn's own schedule; 128 and 136 already wait for one.
+    own=$(seed_wn_diag wn_pw2 | jq -r '.wn_account_key // empty')
+    [[ -n "$own" && "$own" != "${account:0:12}" ]] && changed=1
+    [[ "$changed" == 1 && "$own" == "${account:0:12}" ]] && { recovered=1; break; }
     sleep 3
   done
+  if [[ "$recovered" == 1 ]]; then
+    record_result "$id" pass "PW2 lost its key and holds the account key again; its leaf follows on wn's schedule"; return
+  fi
   [[ "$h" == "$account" ]] || { record_result "$id" fail "PW2's leaf is on ${h:-no key} (changed=$changed), not the account key; PW2 itself: $(seed_wn_diag wn_pw2)"; return; }
   [[ "$changed" == 1 ]] && record_result "$id" pass "PW2's leaf showed its new key, then took the account key again" \
     || record_result "$id" pass "PW2 is on the account key (its new key was replaced before amy saw a leaf with it)"

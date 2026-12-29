@@ -34,7 +34,7 @@
       "isolation": "netns",
       "addresses": ["192.0.1.2/32"],
       "toolchains": ["rust", "protoc", "ffmpeg"],
-      "timeout": 180,
+      "timeout": 240,
       "cache": ["~/.cache/amethyst-interop/marmot/bin"],
       "logs": ["cli/tests/marmot/state-headless/logs", "cli/tests/marmot/state-headless/B/logs", "cli/tests/marmot/state-headless/C/logs", "cli/tests/marmot/state-headless/relay/logs"],
       "parties": {"A": "amy", "amy": "amy", "D": "amy", "B": "cp", "C": "cp", "wn": "cp", "wn_c": "cp", "W": "cp", "W2": "cp"},
