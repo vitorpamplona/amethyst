@@ -100,7 +100,9 @@ class PublishToolServer(
                     "and pre-push checks), pushes your branch with the user's git and opens the pull request with their gh, then gives " +
                     "you its link. Commit everything first. Call it when the user asks you to open, create, send or ship a pull request, " +
                     "once per repository; with a pull request already open, it pushes your new commits to it instead. It can take as " +
-                    "long as the checks do. If a check blocks it, fix what it says, commit, and call it again; tell the user the link once it is open. Finishing a task is not a request: when unsure, ask.",
+                    "long as the checks do. If a check blocks it, fix what it says, commit, and call it again; tell the user the link once it is open. Finishing a task is not a request to open a new " +
+                    "one (when unsure, ask), but with one already open, call it unasked once the whole task is done: after every build, test, " +
+                    "subagent and background command you started has finished, as the last step before you hand the turn back, not after each edit.",
                 schema,
             ),
             HostTool(
@@ -183,7 +185,10 @@ class PublishToolServer(
                             append("Opened the $kind ${outcome.url} from ${repo.branch} into ${repo.baseBranch} for ${repo.name} ($ahead commits)")
                         }
                         outcome.fork?.let { append(", from the user's fork $it, since they can't push to the repository") }
-                        append(". Give the user the link.")
+                        append(
+                            ". Give the user the link. When a later task on ${repo.branch} is done, every process you started finished, " +
+                                "commit and call $OPEN again, unasked: it pushes to this pull request.",
+                        )
                         if (outcome.notes.isNotEmpty()) {
                             append("\n\nThe repository's checks passed and said:\n")
                             outcome.notes.forEach { append("- ").append(it).append('\n') }
@@ -230,10 +235,15 @@ class PublishToolServer(
         /**
          * Added to the workstream's brief when the agent has the tools. Only on the user's word: an
          * agent told to publish "when the work is ready" asked for a pull request after every task.
+         * A pull request already open is the exception: the user expects it to carry the work once a
+         * task is done, and having to ask for every push was the complaint. Once per task, after every
+         * process the agent started has ended, so a push never lands mid-build or with tests still out.
          */
         const val BRIEF =
             "When the user asks you to open a pull request (or to publish, ship or send the work), commit it and call $OPEN: " +
                 "it runs the repository's checks, pushes and opens it, and gives you the link. If they want to review it before it " +
-                "goes out, call $REQUEST instead. Don't call either otherwise."
+                "goes out, call $REQUEST instead. Don't open one otherwise. Once a branch's pull request is open, though, push your work to it " +
+                "without waiting to be asked, once per task: when everything is done and every build, test, subagent and background " +
+                "command you started has finished, commit, call $OPEN (it pushes to the open one) as your last step, and tell the user."
     }
 }
