@@ -175,6 +175,8 @@ class RelayCheckClassifierTest {
         assertEquals(WriteOutcome.RESTRICTED, of(PublishResult(false, "not in web of trust"), null))
         assertEquals(WriteOutcome.RESTRICTED, of(PublishResult(false, "error: you must be followed by a member"), null))
         assertEquals(WriteOutcome.RESTRICTED, of(PublishResult(false, "WoT score too low"), null))
+        // geode's personal inbox (quartz OwnerInboxPolicy), so the Checkup rates the user's own server as TRUSTED_ONLY
+        assertEquals(WriteOutcome.RESTRICTED, of(PublishResult(false, "restricted: not in the owner's web of trust"), false))
         assertEquals(WriteOutcome.PAYMENT_REQUIRED, of(PublishResult(false, "restricted: payment required to post here"), null))
         assertEquals(WriteOutcome.REJECTED, of(PublishResult(false, "invalid: two tags with the same name"), null))
     }

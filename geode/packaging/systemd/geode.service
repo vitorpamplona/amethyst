@@ -25,6 +25,8 @@ User=geode
 Group=geode
 # Point --config at your edited copy. Drop the flag to run on built-in
 # defaults (0.0.0.0:7447, in-memory store — events vanish on restart).
+# Bounds glibc's per-thread malloc arenas; see geode/Dockerfile.
+Environment=MALLOC_ARENA_MAX=2
 ExecStart=/opt/geode/bin/geode --config /etc/geode/geode.toml
 Restart=on-failure
 RestartSec=5

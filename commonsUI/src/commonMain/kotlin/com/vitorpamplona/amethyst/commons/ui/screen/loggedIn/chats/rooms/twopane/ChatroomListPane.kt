@@ -56,6 +56,7 @@ fun ChatroomList(
             tabs,
             { accountViewModel.markAllChatNotesAsRead(knownFeedContentState.visibleNotes()) },
             { accountViewModel.markAllChatNotesAsRead(newFeedContentState.visibleNotes()) },
+            accountViewModel,
         )
 
         MessagesPager(

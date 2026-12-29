@@ -31,8 +31,13 @@ import com.vitorpamplona.geode.mirror.MirrorDirection
 import com.vitorpamplona.geode.mirror.MirrorUpstream
 import com.vitorpamplona.geode.mirror.MirrorWorker
 import com.vitorpamplona.geode.mirror.SyncCoverageFile
+import com.vitorpamplona.geode.personal.PersonalServer
+import com.vitorpamplona.geode.personal.httpBase
 import com.vitorpamplona.geode.server.ClientAddresses
+import com.vitorpamplona.geode.server.publicOnly
+import com.vitorpamplona.geode.transfer.RelayTransfer
 import com.vitorpamplona.quartz.nip01Core.core.OptimizedJsonMapper
+import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
@@ -42,6 +47,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.server.policies.IRelayPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.RejectFutureEventsPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.VerifyAuthOnlyPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.VerifyPolicy
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.store.IEventStore
 import com.vitorpamplona.quartz.nip01Core.store.NdjsonImportExport
 import com.vitorpamplona.quartz.nip01Core.store.sqlite.EventStore
@@ -52,6 +58,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
 import java.io.File
 import kotlin.time.Duration.Companion.seconds
 
@@ -298,12 +305,18 @@ private fun serve(args: Array<String>) {
         cliInfoFile?.let { RelayInfo.fromFile(it) }
             ?: config.resolveInfo(fullTextSearch)
 
+    if (config.personal.enabled) {
+        servePersonal(config, host, port, path, advertisedUrl, verifySigs, parallelVerify, fullTextSearch, info)
+        return
+    }
+
     val store =
         StoreFactory.open(
             config = config,
             relay = advertisedUrl,
             fullTextSearch = fullTextSearch,
             dbOverride = a.opt("--db"),
+            extraPragmas = config.database.extraPragmas(),
         )
     runBlocking { StoreMaintenance.open(store) }
 
@@ -330,12 +343,7 @@ private fun serve(args: Array<String>) {
                     disallowedKinds = config.authorization.kind_blacklist,
                 ),
         )
-    val negentropySettings =
-        NegentropySettings(
-            frameSizeLimit = config.negentropy.frame_size_limit,
-            maxSyncEvents = config.negentropy.max_sync_events,
-            maxSessionsPerConnection = config.negentropy.max_sessions_per_connection,
-        )
+    val negentropySettings = config.negentropySettings()
     // The relay's own key (NIP-11 `self`): explicit config, else generated
     // next to the admin state file when NIP-43 membership needs one.
     val relayKey =
@@ -344,6 +352,15 @@ private fun serve(args: Array<String>) {
             needed = config.membership.enabled,
             stateFile = config.admin.state_file,
         )
+    // An admin's `importfrom`: copies another relay into this one, signed in as this relay's key.
+    val transfer =
+        RelayTransfer(
+            NostrSignerInternal(relayKey ?: KeyPair()),
+            OkHttpClient.Builder().publicOnly().build(),
+            CoroutineScope(Dispatchers.IO + SupervisorJob()),
+        )
+    // The import below checks this relay's ban list, which the engine it is built into holds.
+    lateinit var engine: RelayEngine
     val relay =
         RelayEngine(
             advertisedUrl,
@@ -353,11 +370,22 @@ private fun serve(args: Array<String>) {
             parallelVerify = parallelVerify,
             negentropySettings = negentropySettings,
             adminPubkeys = config.admin.pubkeys.toSet(),
+            nip86Extras =
+                mapOf(
+                    RelayTransfer.METHOD_START to { params ->
+                        val source = requireNotNull(RelayTransfer.relayParam(RelayTransfer.stringAt(params, 0))) { "invalid: expected [\"wss://<relay>\"]" }
+                        require(source != advertisedUrl) { "invalid: that is this relay" }
+                        check(transfer.start(listOf(RelayTransfer.Relay("relay", source, store) { engine.notBanned(it) }), files = null)) { "error: a copy is already running" }
+                        transfer.status()
+                    },
+                    RelayTransfer.METHOD_STATUS to { _ -> transfer.status() },
+                ),
             relayKey = relayKey,
             membership = config.membership.enabled,
             membershipRequestWindowSeconds = config.membership.request_window_seconds,
             limits = config.limits.toRelayLimits(),
         )
+    engine = relay
     val server =
         KtorRelay(
             relay,
@@ -511,6 +539,68 @@ private fun serve(args: Array<String>) {
     Thread.currentThread().join()
 }
 
+private fun StaticConfig.negentropySettings() =
+    NegentropySettings(
+        frameSizeLimit = negentropy.frame_size_limit,
+        maxSyncEvents = negentropy.max_sync_events,
+        maxSessionsPerConnection = negentropy.max_sessions_per_connection,
+    )
+
+/**
+ * `[personal]`: the owner's inbox at [path], their DM and private relays beside it, on one port
+ * ([PersonalServer]). Rate limits, AUTH flags and `[[mirror]]` don't apply: the web of trust is the
+ * only filter, and `validate` refuses mirrors.
+ */
+private fun servePersonal(
+    config: StaticConfig,
+    host: String,
+    port: Int,
+    path: String,
+    advertisedUrl: NormalizedRelayUrl,
+    verifySigs: Boolean,
+    parallelVerify: Boolean,
+    fullTextSearch: Boolean,
+    info: RelayInfo,
+) {
+    val personal = PersonalServer(config, advertisedUrl, verifySigs, parallelVerify, fullTextSearch, info.document, config.negentropySettings())
+    personal.logs.install()
+    personal.start()
+    val ask = config.personal.domain_ask_port?.let { personal.domain.AskServer(host, it).start() }
+    val server =
+        KtorRelay(
+            personal.inbox,
+            host = host,
+            port = port,
+            path = path,
+            connectionGroupSize = config.network.connection_group_size,
+            workerGroupSize = config.network.worker_group_size,
+            callGroupSize = config.network.call_group_size,
+            httpCommands = config.http.toSettings(),
+            clientAddresses = ClientAddresses(config.http.trusted_proxies.toSet(), config.http.client_address_header),
+            mounts = personal.mounts,
+            extensions = personal.extensions,
+        ).start()
+
+    Runtime.getRuntime().addShutdownHook(
+        Thread {
+            // The clean-stop mark and the cursors first: server.stop() can outlast Docker's grace.
+            val _ = runCatching { personal.stopping() }
+            val _ = runCatching { server.stop() }
+            val _ = runCatching { ask?.close() }
+            val _ = runCatching { personal.close() }
+        },
+    )
+
+    println("geode personal server for ${personal.owner}")
+    println("  inbox    ${personal.inboxUrl.url}")
+    println("  DMs      ${personal.dmUrl.url}")
+    println("  private  ${personal.privateUrl.url}")
+    if (personal.blossom != null) println("  files    ${personal.inboxUrl.httpBase()}/ (Blossom)")
+    personal.domain.current?.let { println("  domain   $it") }
+    if (config.personal.trust_provider == null) println("  no [personal].trust_provider: only the owner's follows may write to the inbox")
+    Thread.currentThread().join()
+}
+
 /**
  * Builds the policy stack for one connection from the config.
  *
@@ -629,3 +719,6 @@ private fun parseArgs(args: Array<String>): Args {
     }
     return Args(opts, flags, positionals)
 }
+
+/** The `[database]` tuning ([StaticConfig.DatabaseSection.pragmas]) plus a page cache of [cacheSizeKib] per connection. */
+internal fun StaticConfig.DatabaseSection.extraPragmas(cacheSizeKib: Int? = cache_size_kib): List<String> = pragmas() + listOfNotNull(cacheSizeKib?.let { "PRAGMA cache_size = -$it;" })

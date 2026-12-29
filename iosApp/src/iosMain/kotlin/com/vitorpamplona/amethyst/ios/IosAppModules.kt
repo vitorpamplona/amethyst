@@ -41,6 +41,7 @@ import com.vitorpamplona.amethyst.commons.cordn.SecretEncryptionCordnBlobCipher
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppsRegistry
 import com.vitorpamplona.amethyst.commons.graph.AppGraph
 import com.vitorpamplona.amethyst.commons.graph.PlatformFactories
+import com.vitorpamplona.amethyst.commons.hosting.HostingSecrets
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStoragePrompts
 import com.vitorpamplona.amethyst.commons.keystorage.SecureAccountPqSeedStore
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorage
@@ -808,6 +809,9 @@ internal class IosAppModules(
 
     /** Private keys in the Keychain, on this device only. */
     private val keyStorage = SecureKeyStorage.create()
+
+    /** Hosting tokens and server records, beside the keys. */
+    val hostingSecrets by lazy { HostingSecrets(SecureKeyStorageVault(keyStorage)) }
 
     private fun cashuCountersFor(npub: String) = DataStoreCashuCounterStore(appStores.getDataStore("cashu_$npub"))
 

@@ -163,7 +163,7 @@ open class Note(
 
     /** Records the envelope that delivered this rumor. */
     fun recordRumorHost(envelope: Event) {
-        rumorHost = HostStub(envelope.id, envelope.pubKey, envelope.kind, envelope.createdAt)
+        rumorHost = HostStub.of(envelope)
     }
 
     // Every note that links this one (each reaction, reply, zap...) is one of its gatherers, so a

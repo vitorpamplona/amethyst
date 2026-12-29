@@ -38,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.PostingToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.ReadingToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.RelaySessions
 import com.vitorpamplona.amethyst.commons.claudecode.RelayToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.ServerToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.SettingsToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.SocialToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.SourceToolServer
@@ -47,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.notices.ui.ResUserNoticeResolver
 import com.vitorpamplona.amethyst.commons.settings.registry.AmethystSettings
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.ToastManager
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
+import com.vitorpamplona.amethyst.ui.platform.AndroidAppServices
 import com.vitorpamplona.amethyst.ui.screen.loggedIn.AndroidAccountViewModelHost
 import com.vitorpamplona.quartz.nip55AndroidSigner.client.NostrSignerExternal
 import com.vitorpamplona.quartz.utils.Log
@@ -84,7 +86,9 @@ class AssistantToolResult(
  * registers it with the call and nest bridges, which belong to the screen's own.
  *
  * The assistant asks the user on a card before a tool that signs, pays or sends; an App Function
- * has no card, so it runs straight away, as the hand-written ones do. An external NIP-55 signer
+ * has no card, so it runs straight away, as the hand-written ones do. The exception is the tools
+ * that change or bill the user's own server ([ServerToolServer.ALWAYS_ASK]): they have no App
+ * Function and are refused here, so they only run after a yes on the assistant's card. An external NIP-55 signer
  * (Amber) can't show its approval from a background dispatch, so those tools refuse with it.
  */
 object AssistantToolBridge {
@@ -128,6 +132,11 @@ object AssistantToolBridge {
             )
         }
         val server = serversFor(account)[tool] ?: return AssistantToolResult("Amethyst has no tool named $tool.", isError = true)
+        // The server's resize, storage, restart, domain and delete tools wait for the user's yes on a
+        // card in the assistant; an App Function has none, so Gemini sends the user there.
+        if (server is ServerToolServer && server.alwaysAsks(tool)) {
+            return AssistantToolResult("This changes or bills the user's own server, so it needs their approval: open Amethyst's assistant, or Settings > Your own server, to do it.", isError = true)
+        }
         idle?.cancel()
         idle =
             idleScope.launch {
@@ -211,6 +220,7 @@ object AssistantToolBridge {
                 ReadingToolServer(accountViewModel),
                 RelayToolServer(accountViewModel, sessions),
                 BlossomToolServer(accountViewModel, Amethyst.instance::blossomClient),
+                ServerToolServer(accountViewModel, AndroidAppServices),
                 SourceToolServer(accountViewModel),
             )
         return Bound(account, store, sessions, servers.flatMap { server -> server.tools.map { it.name to server } }.toMap())
