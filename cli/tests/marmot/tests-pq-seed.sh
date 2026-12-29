@@ -345,6 +345,7 @@ test_134_seed_amy_lost_seed() {
   amy_p PD marmot pq-key refresh >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "pq-key refresh failed"; return; }
   new=$(seed_own_hash PD)
   [[ -n "$new" && "$new" != "$account" ]] || { record_result "$id" fail "PD did not mint a new key (${new:0:12}..)"; return; }
+  SEED_LOST_KEYS+=" ${new:0:12}"
   # PW sees PD's leaf on another key and sends the seed again (its repeat restarts at once).
   # wn sends from its maintenance pass, once it has read PD's refreshed leaf: run it while waiting.
   seed_wait 240 seed_pd_on_founder_poking_pw || {
@@ -366,20 +367,21 @@ test_135_seed_wn_lost_seed() {
   find "$PW2_DIR" -type d -name '.pq-identity-mldsa44' -prune -exec rm -rf {} + 2>/dev/null || true
   WN_KEEP_DATA=1 start_daemon PW2 "$PW2_DIR" "$PW2_SOCKET" || { record_result "$id" fail "PW2 did not restart"; return; }
   wn_pw2 keys rotate >>"$LOG_FILE" 2>&1 || true
-  local deadline=$(( $(date +%s) + $(seed_secs "$SEED_WN_LEAF_SECS") )) h own changed=0 recovered=0
+  local deadline=$(( $(date +%s) + $(seed_secs "$SEED_WN_LEAF_SECS") )) h own lost="" changed=0 recovered=0
   while [[ $(date +%s) -lt $deadline ]]; do
     seed_pw2_refresh
     seed_sync PD 1
     h=$(seed_list PD | jq -r --arg me "$(seed_own_slot PD)" '[.devices[]? | select(.linked_by == $me and .label != "amy-PE")][0].pq_pubkey_hash // empty')
-    [[ -n "$h" && "$h" != "$account" ]] && changed=1
+    [[ -n "$h" && "$h" != "$account" ]] && { changed=1; lost="${h:0:12}"; }
     [[ "$changed" == 1 && "$h" == "$account" ]] && break
     # wn holding the account key again is the recovery. Its leaf takes two self-updates to show it,
     # each up to SEED_WN_LEAF_SECS on wn's own schedule; 128 and 136 already wait for one.
     own=$(seed_wn_diag wn_pw2 | jq -r '.wn_account_key // empty')
-    [[ -n "$own" && "$own" != "${account:0:12}" ]] && changed=1
+    [[ -n "$own" && "$own" != "${account:0:12}" ]] && { changed=1; lost="$own"; }
     [[ "$changed" == 1 && "$own" == "${account:0:12}" ]] && { recovered=1; break; }
     sleep 3
   done
+  [[ -n "$lost" ]] && SEED_LOST_KEYS+=" $lost"
   if [[ "$recovered" == 1 ]]; then
     record_result "$id" pass "PW2 lost its key and holds the account key again; its leaf follows on wn's schedule"; return
   fi
@@ -411,22 +413,25 @@ test_136_seed_founder_lost_seed() {
   [[ -n "$new" && "$new" != "$old" ]] || { record_result "$id" fail "PW's leaf still carries ${old:0:12}..; PW itself: $(seed_wn_diag wn_pw)"; return; }
   seed_pd_on_founder || { record_result "$id" fail "PD did not take PW's new key ${new:0:12}.."; return; }
   seed_pw2_on_account || { record_result "$id" fail "PW2 did not take the new key from PD; PW2 itself: $(seed_wn_diag wn_pw2)"; return; }
-  # A, in a chat with P (130), sees the change once P's leaves there are refreshed.
+  # A, in a chat with P (130), sees the change once P's leaves there are refreshed. A read nothing
+  # since 130, so it also reports the keys PD and PW2 had for a while in 134 and 135: those, no other.
   local gid; gid=$(load_state GROUP_130 2>/dev/null)
   if [[ -n "$gid" ]]; then
     local alerts deadline2=$(( $(date +%s) + $(seed_secs 120) ))
     while [[ $(date +%s) -lt $deadline2 ]]; do
       seed_sync PD 1
       alerts=$(amy_json marmot pq-key alerts 2>/dev/null | jq -c --arg p "$P_HEX" '[.alerts[]? | select(.pubkey == $p)]')
-      [[ "$(printf '%s' "$alerts" | jq length)" -ge 1 ]] && break
+      printf '%s' "$alerts" | jq -e --arg new "$new" 'any(.[]; .observed_hash == $new)' >/dev/null && break
       sleep 3
     done
     printf 'test 136 A alerts for P: %s\n' "$alerts" >>"$LOG_FILE"
-    [[ "$(printf '%s' "$alerts" | jq '[.[].observed_hash] | unique | length')" == 1 ]] || { record_result "$id" fail "A's alerts for P: $alerts (want one key change)"; return; }
-    amy_json marmot pq-key confirm "$P_HEX" "$(printf '%s' "$alerts" | jq -r '.[0].observed_hash')" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "A's pq-key confirm failed"; return; }
-    [[ "$(amy_json marmot pq-key alerts 2>/dev/null | jq --arg p "$P_HEX" '[.alerts[]? | select(.pubkey == $p)] | length')" == 0 ]] || { record_result "$id" fail "the alert stayed after pq-key confirm"; return; }
+    printf '%s' "$alerts" | jq -e --arg new "$new" --arg lost "${SEED_LOST_KEYS:-}" \
+      '($lost | split(" ")) as $known | any(.[]; .observed_hash == $new) and all(.[]; .observed_hash == $new or (.observed_hash[0:12] | IN($known[])))' >/dev/null \
+      || { record_result "$id" fail "A's alerts for P: $alerts (want ${new:0:12}.., and at most the lost keys:${SEED_LOST_KEYS:- none})"; return; }
+    amy_json marmot pq-key confirm "$P_HEX" "$new" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "A's pq-key confirm failed"; return; }
+    [[ "$(amy_json marmot pq-key alerts 2>/dev/null | jq --arg p "$P_HEX" --arg new "$new" '[.alerts[]? | select(.pubkey == $p and .observed_hash == $new)] | length')" == 0 ]] || { record_result "$id" fail "the alert stayed after pq-key confirm"; return; }
   fi
-  record_result "$id" pass "PW ${old:0:12}.. -> ${new:0:12}..; PD and PW2 followed${gid:+; A saw one key change and confirmed it}"
+  record_result "$id" pass "PW ${old:0:12}.. -> ${new:0:12}..; PD and PW2 followed${gid:+; A saw the key change and confirmed it}"
 }
 
 test_137_seed_link_refusals() {
