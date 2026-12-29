@@ -67,6 +67,12 @@ class KtorNappletHttp(
     private val clientFor: (viaTor: Boolean) -> HttpClient,
     /** Whether every address [host] resolves to is public ([NappletPublicAddress]); false when it doesn't resolve. */
     private val resolvesPublic: suspend (host: String) -> Boolean,
+    /**
+     * For a browser, whose `fetch` shows no script where a response redirects: it follows the redirects of
+     * a request that may go anywhere (a file checked by its hash), and one that must stay on public
+     * hosts ([NappletHttpRequest.publicOnly]) is refused at its first redirect.
+     */
+    private val hidesRedirects: Boolean = false,
 ) : NappletHttp {
     override suspend fun get(request: NappletHttpRequest): NappletHttpResponse = call(request) { read(it, request.maxBytes) }
 
@@ -81,7 +87,8 @@ class KtorNappletHttp(
         request: NappletHttpRequest,
         reader: suspend (HttpResponse) -> NappletHttpResponse,
     ): NappletHttpResponse {
-        val client = noRedirects(clientFor(request.viaTor))
+        val base = clientFor(request.viaTor)
+        val client = if (hidesRedirects && request.followRedirects && !request.publicOnly) base else noRedirects(base)
         return try {
             withTimeoutOrNull(request.timeoutMs) { follow(client, request, reader) }
                 ?: throw NappletHttpTimeoutException("${request.url} timed out")

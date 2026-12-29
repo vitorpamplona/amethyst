@@ -546,11 +546,13 @@ class RelayCheckupHolderTest {
             assertEquals(RelayVerdict.GOOD, full.verdict(both))
 
             // The outbox relay dies, but only the indexers are checked again: its verdict stays.
-            // One of them is down too; the other answers, so the run is still going when its state is read.
+            // One of them is down too. The run can end before this thread reads its state, so the state it
+            // starts with is caught as it is set, by a collector that runs on the thread that sets it.
             rig.modes[outbox] = RelayMode.DEAD
             rig.modes[indexer] = RelayMode.DEAD
+            val firstRunning = async(Dispatchers.Unconfined) { checkup.await { it.phase == CheckupPhase.RUNNING } }
             checkup.start(setOf(RelayRole.INDEXER))
-            val running = checkup.state.value
+            val running = firstRunning.await()
             assertEquals(CheckupPhase.RUNNING, running.phase)
             assertTrue(running.isPartialRun)
             assertEquals(RelayVerdict.GOOD, running.verdict(outbox), "a list the run does not check keeps its verdicts while it runs")

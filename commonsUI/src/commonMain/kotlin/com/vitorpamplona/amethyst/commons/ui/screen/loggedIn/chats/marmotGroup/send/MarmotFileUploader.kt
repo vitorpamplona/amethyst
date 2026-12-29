@@ -60,6 +60,8 @@ class MarmotFileUploader(
         exporterSecret: ByteArray,
         onError: (title: String, message: String) -> Unit,
         uploader: MediaUploader,
+        /** Asked before a file whose metadata can't be removed goes out with it. */
+        onStrippingFailed: suspend () -> Boolean,
         /**
          * Produce `encrypted-media-v2` references instead of MIP-04 ones.
          * Decided by the group's policy component, not by the uploader.
@@ -118,6 +120,7 @@ class MarmotFileUploader(
                     account = account,
                     uploader = uploader,
                     stripMetadata = item.options.stripMetadata,
+                    onStrippingFailed = onStrippingFailed,
                 )
             }
 

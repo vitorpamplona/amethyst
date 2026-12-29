@@ -29,6 +29,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * IndexedDB, under a database name an app has no reason to touch, and `setUpdateListener` replays
  * it from the serial the app asks for, then delivers new ones. The app's origin is its own (one
  * per post, per account), so the log is too, and it survives the app being closed or killed.
+ * A host whose frame has no IndexedDB (the browser version's) keeps the log itself, behind `__webxdcStore`.
  * Sharing updates over Nostr (NIP-DC kind 4932) replaces only the transport under this API.
  */
 object WebxdcRuntime {
@@ -78,7 +79,8 @@ object WebxdcRuntime {
             r.onerror = done;
           } catch (e) { done(); }
         }
-        try {
+        var kept = window.__webxdcStore;
+        if (kept) { updates = kept.load().sort(bySerial); ready(); } else try {
           var req = indexedDB.open('__amethyst_webxdc__', 1);
           req.onupgradeneeded = function () { req.result.createObjectStore('updates', { keyPath: 'serial' }); };
           req.onsuccess = function () {
@@ -92,7 +94,7 @@ object WebxdcRuntime {
         } catch (e) { ready(); }
         // The serial is taken inside the write: two documents of one app never take the same one.
         function append(u) {
-          if (!db) { u.serial = last() + 1; updates.push(u); tell([u]); return; }
+          if (!db) { u.serial = last() + 1; updates.push(u); if (kept) try { kept.save(u); } catch (e) { console.warn('webxdc: update not saved', e); } tell([u]); return; }
           try {
             var tx = db.transaction('updates', 'readwrite'), store = tx.objectStore('updates');
             var top = store.openCursor(null, 'prev');

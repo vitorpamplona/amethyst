@@ -20,215 +20,90 @@
  */
 package com.vitorpamplona.amethyst.commons.service.upload.blossom.bud10
 
-import androidx.collection.LruCache
-import com.vitorpamplona.amethyst.commons.richtext.mimeTypeMap
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.core.isValid
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServersEvent
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomUri
-import com.vitorpamplona.quartz.utils.TimeUtils
-import com.vitorpamplona.quartz.utils.firstNotNullOrNullAsync
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.flow.transformLatest
-import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicInteger
+import okhttp3.Request
+import okhttp3.coroutines.executeAsync
 
+/** [BlossomUriResolver] over the app's OkHttp clients, with the local Blossom cache tried first when it is on. */
 class BlossomServerResolver(
-    val loggedInUsers: () -> List<HexKey>,
-    val blossomServers: (Set<Address>) -> List<Flow<BlossomServersEvent>>,
+    loggedInUsers: () -> List<HexKey>,
+    blossomServers: (Set<Address>) -> List<Flow<BlossomServersEvent>>,
     val httpClientBuilder: IRoleBasedHttpClientBuilder,
     val useLocalBlossomCache: () -> Boolean = { false },
     val localCacheProbe: LocalBlossomCacheProbe? = null,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-) {
-    val blossomHitCache: ServerHeadCache = ServerHeadCache()
-    val uriToUrlCache = LruCache<String, BlossomUriServer>(200)
-
-    // Unresolvable URIs, with when they failed. Without this every retry — each ExoPlayer
-    // load attempt blocks a loader thread on it — paid the full resolution timeout again.
-    private val missCache = LruCache<String, Long>(200)
-
-    // One resolution per URI at a time: the feed preview, Coil and the player asking for the
-    // same `blossom:` URI together share it instead of each firing its own HEADs and relay
-    // subscriptions. Runs in [scope] so a caller that goes away doesn't cancel it for the rest.
-    private val inFlight = ConcurrentHashMap<String, Deferred<BlossomUriServer?>>()
-
-    class BlossomUriServer(
-        val uri: BlossomUri,
-        val serverUrl: String,
-    )
-
-    fun cachedFindServer(uriStr: String): BlossomUriServer? = uriToUrlCache[uriStr]
-
-    // Bumped by [clearCaches]. A resolution that started before a clear (e.g. it picked the
-    // local cache just before the cache went down) must not write its stale answer back.
-    private val generation = AtomicInteger(0)
-
-    /** Forgets every resolution, e.g. when the local cache comes up or goes down. */
-    fun clearCaches() {
-        generation.incrementAndGet()
-        uriToUrlCache.evictAll()
-        missCache.evictAll()
-        blossomHitCache.cache.evictAll()
-    }
-
-    /**
-     * The server that holds the blob [uriStr] names, or null when none answers in time.
-     *
-     * [clientMimeType] picks the HTTP client the probes go through (and so its Tor rule) when the
-     * URI's extension says nothing, e.g. an image type for a lookup the image loader makes: a blob
-     * named without an extension would otherwise be probed with the preview client.
-     */
-    suspend fun findServers(
-        uriStr: String,
-        clientMimeType: String? = null,
-    ): BlossomUriServer? {
-        uriToUrlCache[uriStr]?.let { return it }
-        missCache[uriStr]?.let { failedAt ->
-            if (TimeUtils.nowMillis() - failedAt < MISS_TTL_MS) return null
-        }
-
-        val resolution =
-            inFlight.computeIfAbsent(uriStr) {
-                // Confined to Dispatchers.IO: this is reached from Compose
-                // `produceState`/`LaunchedEffect` (RichTextViewer, MarmotGroupIconDisplay),
-                // which run on the main dispatcher. The pre-suspension work here —
-                // BlossomUri parsing, LruCache lookups, the local-cache probe's client
-                // build, and the server-list flow setup — must stay off the UI thread.
-                scope.async(Dispatchers.IO) {
-                    val startedAt = generation.get()
-                    try {
-                        val result = withTimeoutOrNull(RESOLVE_TIMEOUT_MS) { findServersInner(uriStr, clientMimeType) }
-                        // Cleared while resolving: answer the waiting callers, remember nothing.
-                        if (startedAt == generation.get()) {
-                            if (result != null) {
-                                uriToUrlCache.put(uriStr, result)
-                            } else {
-                                missCache.put(uriStr, TimeUtils.nowMillis())
-                            }
-                        }
-                        result
-                    } finally {
-                        inFlight.remove(uriStr)
-                    }
-                }
-            }
-
-        return resolution.await()
-    }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    suspend fun findServersInner(
-        uriStr: String,
-        clientMimeType: String? = null,
-    ): BlossomUriServer? {
-        val uri = BlossomUri.parse(uriStr) ?: return null
-
-        val expectedMimeType = mimeTypeMap[uri.extension]
-        val probeMimeType = expectedMimeType ?: clientMimeType
-
-        // Same rule as the HTTP-level bridge, which Tor-routed clients don't carry: media the
-        // user sends through Tor must not be handed to the local cache, which would fetch it
-        // from the origin outside Tor.
-        if (useLocalBlossomCache() && !isTorRouted(uri, probeMimeType) && localCacheProbe?.isAvailable() == true) {
-            return BlossomUriServer(uri, uri.toLocalCacheUrl(LocalBlossomCacheProbe.LOCAL_CACHE_BASE))
-        }
-        val filename = uri.filename()
-
-        if (uri.servers.isNotEmpty()) {
-            // Bounded well under RESOLVE_TIMEOUT_MS so a hint server that drops packets
-            // leaves time for the author's own server list below.
-            val workingUrl = firstWorkingUrl(uri.servers, filename, expectedMimeType, uri.size, probeMimeType, XS_TIMEOUT_MS)
-            if (workingUrl != null) {
-                return BlossomUriServer(uri, workingUrl)
-            }
-        }
-
-        val blossomServerConfigNeeded = mutableSetOf<Address>()
-
-        uri.authors.forEach {
-            if (it.isValid()) {
-                blossomServerConfigNeeded.add(BlossomServersEvent.createAddress(it))
-            }
-        }
-
-        loggedInUsers().forEach {
-            blossomServerConfigNeeded.add(BlossomServersEvent.createAddress(it))
-        }
-
-        val flows =
-            blossomServers(blossomServerConfigNeeded)
-                .map { blossomServerFlow ->
-                    blossomServerFlow.transformLatest {
-                        val servers = it.servers()
-                        if (servers.isNotEmpty()) {
-                            firstWorkingUrl(servers, filename, expectedMimeType, uri.size, probeMimeType)?.let { serverUrl ->
-                                emit(serverUrl)
-                            }
-                        }
-                    }
-                }.toTypedArray()
-
-        if (flows.isNotEmpty()) {
-            val serverResult = merge(*flows).first()
-            return BlossomUriServer(uri, serverResult)
-        }
-
-        return null
-    }
-
-    private suspend fun firstWorkingUrl(
-        servers: List<String>,
-        filename: String,
-        expectedMimeType: String?,
-        expectedSize: Long?,
-        // Picks the client (and its Tor rule) only; the HEAD's type is checked against expectedMimeType.
+    scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+) : BlossomUriResolver(
+        loggedInUsers = loggedInUsers,
+        blossomServers = blossomServers,
+        scope = scope,
+        head = { url, clientMimeType -> httpClientBuilder.blossomClientFor(url, clientMimeType).headBlob(url) },
+    ) {
+    // Same rule as the HTTP-level bridge, which Tor-routed clients don't carry: media the
+    // user sends through Tor must not be handed to the local cache, which would fetch it
+    // from the origin outside Tor.
+    override suspend fun nearbyUrl(
+        uri: BlossomUri,
         clientMimeType: String?,
-        timeoutMs: Long = RESOLVE_TIMEOUT_MS,
     ): String? =
-        firstNotNullOrNullAsync(servers, timeoutMs) {
-            blossomHitCache.urlIfServerHasFile(it, filename, expectedMimeType, expectedSize) { url ->
-                client(url, clientMimeType)
-            }
+        if (useLocalBlossomCache() && !isTorRouted(uri, clientMimeType) && localCacheProbe?.isAvailable() == true) {
+            uri.toLocalCacheUrl(LocalBlossomCacheProbe.LOCAL_CACHE_BASE)
+        } else {
+            null
         }
 
     /** Whether this blob's media type would be fetched through Tor from a regular (clearnet) server. */
     private fun isTorRouted(
         uri: BlossomUri,
         mimeType: String?,
-    ): Boolean = client(uri.toServerUrl() ?: "https://blossom.invalid/${uri.filename()}", mimeType).proxy != null
+    ): Boolean {
+        val url = uri.toServerUrl() ?: "https://blossom.invalid/${uri.filename()}"
+        return httpClientBuilder.blossomClientFor(url, mimeType).proxy != null
+    }
+}
 
-    fun client(
-        url: String,
-        mimeType: String?,
-    ): OkHttpClient =
-        when {
-            mimeType == null -> httpClientBuilder.okHttpClientForPreview(url)
-            mimeType.startsWith("audio/") || mimeType.startsWith("video/") -> httpClientBuilder.okHttpClientForVideo(url)
-            mimeType.startsWith("image/") -> httpClientBuilder.okHttpClientForImage(url)
-            else -> httpClientBuilder.okHttpClientForPreview(url)
+private fun IRoleBasedHttpClientBuilder.blossomClientFor(
+    url: String,
+    mimeType: String?,
+): OkHttpClient =
+    when {
+        mimeType == null -> okHttpClientForPreview(url)
+        mimeType.startsWith("audio/") || mimeType.startsWith("video/") -> okHttpClientForVideo(url)
+        mimeType.startsWith("image/") -> okHttpClientForImage(url)
+        else -> okHttpClientForPreview(url)
+    }
+
+private suspend fun OkHttpClient.headBlob(url: String): BlobAnswer {
+    try {
+        val request =
+            Request
+                .Builder()
+                .url(url)
+                .head()
+                .build()
+
+        return newCall(request).executeAsync().use { response ->
+            // Only 404 and 410 are the server's own "not here": a 5xx, 429 or auth challenge may pass.
+            if (!response.isSuccessful) return@use BlobAnswer.Missing(lasting = response.code == 404 || response.code == 410)
+
+            val size = response.header("Content-Length")?.toLongOrNull()
+            val mimeType = response.header("Content-Type")?.toMediaTypeOrNull()?.let { "${it.type}/${it.subtype}" }
+            if (size != null && mimeType != null) BlobAnswer.Found(mimeType, size) else BlobAnswer.Missing(lasting = true)
         }
-
-    fun canResolve(scheme: String) = scheme.equals(SCHEME, ignoreCase = true)
-
-    companion object {
-        const val SCHEME = "blossom"
-
-        private const val RESOLVE_TIMEOUT_MS = 10_000L
-        private const val XS_TIMEOUT_MS = 4_000L
-        private const val MISS_TTL_MS = 30_000L
+    } catch (e: Exception) {
+        if (e is CancellationException) throw e
+        // Offline, DNS failure, timeout: says nothing about the server having the file.
+        return BlobAnswer.Missing(lasting = false)
     }
 }

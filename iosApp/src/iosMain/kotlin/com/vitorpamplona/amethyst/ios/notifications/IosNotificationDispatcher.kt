@@ -21,10 +21,13 @@
 package com.vitorpamplona.amethyst.ios.notifications
 
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationClick
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDismissal
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDispatcher
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationSpec
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationSubject
 import com.vitorpamplona.amethyst.commons.moderation.notifications.PermissionState
 import com.vitorpamplona.amethyst.commons.moderation.notifications.SendResult
+import com.vitorpamplona.amethyst.ios.IosNotificationSubjects
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -91,7 +94,7 @@ internal class IosNotificationDispatcher : NotificationDispatcher {
         content.setSound(UNNotificationSound.defaultSound())
         // One stack per account in Notification Center.
         spec.account?.let { content.setThreadIdentifier(it) }
-        content.setUserInfo(IosNotificationClicks.userInfoOf(NotificationClick.of(spec)))
+        content.setUserInfo(IosNotificationClicks.userInfoOf(NotificationClick.of(spec)) + (IosNotificationSubjects.KEY to NotificationSubject.of(spec).encode()))
 
         // The same event for the same account replaces its notification instead of adding one.
         val id = spec.threadId?.let { "$ID_PREFIX${spec.account}:$it" } ?: NSUUID().UUIDString
@@ -102,6 +105,8 @@ internal class IosNotificationDispatcher : NotificationDispatcher {
             }
         return if (error == null) SendResult.Delivered else SendResult.Failed(IllegalStateException(error.localizedDescription))
     }
+
+    override fun dismiss(what: NotificationDismissal) = IosNotificationSubjects.dismiss(what)
 
     override fun release() {}
 

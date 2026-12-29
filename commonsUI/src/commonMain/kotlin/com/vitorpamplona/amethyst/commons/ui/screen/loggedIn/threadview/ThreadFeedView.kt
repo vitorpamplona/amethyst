@@ -209,6 +209,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.imageModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.ui.theme.selectedNote
 import com.vitorpamplona.amethyst.commons.ui.thread.drawReplyLevel
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.showAmount
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
@@ -249,8 +250,6 @@ import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.parseBigDecimalOrNull
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -1469,11 +1468,7 @@ private fun RenderWikiHeaderForThreadPreview() {
             mutableStateOf(GenericLoadable.Empty<EditState>())
         }
 
-    runBlocking {
-        withContext(Dispatchers.IO) {
-            LocalCache.justConsume(event, null, false)
-        }
-    }
+    LocalCache.justConsume(event, null, false)
 
     val nav = EmptyNav()
 

@@ -118,7 +118,7 @@ interface PlatformFactories {
     // ---------------------------------------------------------------- the cache's shell
 
     /** Where NIP-95 blobs spill from memory. Read on the first NIP-95 event. */
-    fun nip95Directory(): Path
+    fun nip95Directory(): Path?
 
     /** The resource-usage ledger's counter; [UsageCounter.None] where nothing reads it. */
     val usageCounter: UsageCounter
@@ -217,6 +217,9 @@ interface PlatformFactories {
 
     /** False on a metered network: background Web of Trust downloads wait. */
     fun canDownloadLargeFiles(): Boolean
+
+    /** True where the platform can't tell whether the network is metered: the user is then asked first. */
+    fun asksBeforeLargeDownloads(): Boolean = false
 
     /** Anything else the front end does with each account it builds. */
     fun onAccountCreated(account: Account)

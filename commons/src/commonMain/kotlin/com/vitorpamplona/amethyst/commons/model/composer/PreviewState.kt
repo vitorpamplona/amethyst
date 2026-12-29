@@ -22,9 +22,9 @@ package com.vitorpamplona.amethyst.commons.model.composer
 
 import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.richtext.CachedUrlParser
+import com.vitorpamplona.amethyst.commons.util.IO
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged

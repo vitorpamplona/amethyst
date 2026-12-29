@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // `:commons` is the HEADLESS half of the shared layer: domain models, state
@@ -21,6 +22,9 @@ plugins {
     alias(libs.plugins.jetbrainsComposeCompiler)
     alias(libs.plugins.serialization)
 }
+
+// Off by default: see BUILDING.md, "The web target".
+val webTarget = providers.gradleProperty("amethyst.web").map(String::toBoolean).getOrElse(false)
 
 kotlin {
     compilerOptions {
@@ -71,6 +75,12 @@ kotlin {
     // which commonMain files still reach for platform-only APIs.
     iosArm64()
     iosSimulatorArm64()
+
+    // The browser, only with -Pamethyst.web=true (BUILDING.md, "The web target").
+    if (webTarget) {
+        @OptIn(ExperimentalWasmDsl::class)
+        wasmJs { browser() }
+    }
 
     sourceSets {
         commonMain {
@@ -127,13 +137,11 @@ kotlin {
                 // because voice recordings cross module boundaries as okio Paths.
                 api(libs.okio)
 
-                // DataStore (KMP, Apache-2.0) — the preference storage layer.
-                // Publishes android/jvm/ios/linux/macos variants plus common
-                // metadata, so the stores under model/preferences/ are shared
-                // rather than duplicated per front end. Uses the okio-based
-                // `createWithPath` factory in common; the `java.io.File`
-                // overloads are jvmAndroid-only.
-                implementation(libs.androidx.datastore.preferences)
+                // DataStore (KMP, Apache-2.0) — the preference storage layer, on every
+                // target, so the stores under model/preferences/ are shared rather than
+                // duplicated per front end. `-core` because datastore-preferences, which
+                // nonWebMain adds, has no web build. PreferencesFiles opens the stores.
+                implementation(libs.androidx.datastore.preferences.core)
 
                 // Immutable collections
                 api(libs.kotlinx.collections.immutable)
@@ -151,10 +159,19 @@ kotlin {
             }
         }
 
+        // Every target with a file system: all but the browser.
+        val nonWebMain =
+            create("nonWebMain") {
+                dependsOn(commonMain.get())
+                dependencies {
+                    implementation(libs.androidx.datastore.preferences)
+                }
+            }
+
         // Shared JVM code for both Android and Desktop
         val jvmAndroid =
             create("jvmAndroid") {
-                dependsOn(commonMain.get())
+                dependsOn(nonWebMain)
                 dependencies {
                     // QuicLogBridge routes quic-kmp's QuicLog into Quartz's Log.
                     implementation(libs.quic)
@@ -246,6 +263,7 @@ kotlin {
         val iosMain =
             create("iosMain") {
                 dependsOn(nonJvmMain)
+                dependsOn(nonWebMain)
                 dependencies {
                     // NSURLSession under Ktor (Apache-2.0, checked in the 3.6.1 POM on 2026-11-25).
                     implementation(libs.ktor.client.darwin)
@@ -256,6 +274,15 @@ kotlin {
             }
         getByName("iosArm64Main").dependsOn(iosMain)
         getByName("iosSimulatorArm64Main").dependsOn(iosMain)
+
+        if (webTarget) {
+            // Ktor's fetch() and WebSocket engine (`Js`) comes inside ktor-client-core's web build.
+            getByName("wasmJsMain").dependsOn(nonJvmMain)
+        }
+
+        // Tests of what needs a file system (nonWebMain).
+        val nonWebTest = create("nonWebTest") { dependsOn(commonTest.get()) }
+        listOf("jvmTest", "androidHostTest", "iosArm64Test", "iosSimulatorArm64Test").forEach { getByName(it).dependsOn(nonWebTest) }
 
         // Tests of the nonJvmMain transports, on Ktor's mock engine (Apache-2.0, checked in the
         // 3.6.1 POM on 2026-11-25). They run in the iOS simulator.

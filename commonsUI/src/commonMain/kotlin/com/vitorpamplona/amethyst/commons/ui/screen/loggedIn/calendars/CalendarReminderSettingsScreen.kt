@@ -52,6 +52,7 @@ import com.vitorpamplona.amethyst.commons.resources.settings_section_reminders
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.platform.CalendarReminderDelivery
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsBlockTile
@@ -106,6 +107,7 @@ fun CalendarReminderSettingsScreen(nav: INav) {
                         services.setCalendarRemindersScheduled(it)
                     },
                 )
+                if (enabled) CalendarReminderDelivery()
                 SettingsDivider()
                 SettingsBlockTile(
                     icon = MaterialSymbols.Schedule,

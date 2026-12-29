@@ -40,5 +40,5 @@ actual fun rememberSharedMediaResolver(): SharedMediaResolver = StringSharedMedi
 @Composable
 actual fun OnIncomingShare(
     onText: (String) -> Unit,
-    onMedia: (SelectedMedia) -> Unit,
+    onMedia: (ImmutableList<SelectedMedia>) -> Unit,
 ) = Unit

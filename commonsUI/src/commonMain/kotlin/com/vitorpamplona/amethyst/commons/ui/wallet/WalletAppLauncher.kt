@@ -22,11 +22,35 @@ package com.vitorpamplona.amethyst.commons.ui.wallet
 
 import androidx.compose.runtime.Composable
 
+/** What is known of a payment after a wallet app got it. */
+sealed interface WalletAppResult {
+    /** The app opened with the payment and confirms on its own: nothing here learns the rest. */
+    data object HandedOver : WalletAppResult
+
+    /** The wallet paid it. Only a browser's wallet extension says so. */
+    data class Paid(
+        val preimage: String,
+    ) : WalletAppResult
+
+    /** Nothing was paid. */
+    data class Failed(
+        val message: String,
+    ) : WalletAppResult
+
+    /** The wallet has the payment and did not confirm it: paying again could pay twice. */
+    data class NotConfirmed(
+        val message: String,
+    ) : WalletAppResult
+
+    /** The payment was shown for the user to pay from another wallet, and closed. */
+    data object Elsewhere : WalletAppResult
+}
+
 /** Hands a payment to a wallet app installed on the device. */
 fun interface WalletAppLauncher {
     /**
      * Opens the payment [uri] (`lightning:` or `bitcoin:`) in the wallet app. [onPaid] runs once
-     * the wallet took it, which is not a payment confirmation; [onError] gets [noWalletFound] when
+     * the wallet took it, which is not a payment confirmation (on the web it is one); [onError] gets [noWalletFound] when
      * no wallet can open it. Desktop never calls [onError]: with no wallet app it shows the payment
      * to pay from another wallet instead ([PayElsewhereDialog]).
      */
@@ -36,6 +60,13 @@ fun interface WalletAppLauncher {
         onPaid: () -> Unit,
         onError: (String) -> Unit,
     )
+
+    /** As [openPaymentUri], for a screen that tells the results apart. The web may report [WalletAppResult.Paid] after [WalletAppResult.NotConfirmed]. */
+    fun pay(
+        uri: String,
+        noWalletFound: String,
+        onResult: (WalletAppResult) -> Unit,
+    ) = openPaymentUri(uri, noWalletFound, { onResult(WalletAppResult.HandedOver) }, { onResult(WalletAppResult.Failed(it)) })
 }
 
 /** Opens a BOLT-11 [invoice] in the wallet app; see [WalletAppLauncher.openPaymentUri]. */

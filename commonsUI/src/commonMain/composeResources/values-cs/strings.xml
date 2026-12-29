@@ -1607,8 +1607,8 @@
     <!-- Elapsed call time. %1$d is minutes and %2$d seconds in the short form; in the long
          form %1$d is hours, %2$d minutes and %3$d seconds. Separator and field order are the
          translator's to change. -->
-    <string name="call_duration_minutes_seconds">%1$02d:%2$02d</string>
-    <string name="call_duration_hours_minutes_seconds">%1$d:%2$02d:%3$02d</string>
+    <string name="call_duration_minutes_seconds">%1$s:%2$s</string>
+    <string name="call_duration_hours_minutes_seconds">%1$d:%2$s:%3$s</string>
     <string name="call_dismiss">Zavřít</string>
     <string name="call_switch_camera">Přepnout kameru</string>
     <string name="call_voice">Hlasový hovor</string>
@@ -4671,6 +4671,7 @@
     <string name="key_storage_unreachable_description">Pokud se systém zeptá, povolte přístup a zkuste to znovu.</string>
     <string name="key_storage_create_password_title">Nastavte heslo pro svůj klíč</string>
     <string name="key_storage_create_password_description">Systémová klíčenka nenalezena. Toto heslo budete zadávat při každém spuštění.</string>
+    <string name="key_storage_create_password_description_browser">Toto heslo budete zadávat při každém spuštění. Nelze ho obnovit, proto si uschovejte kopii svého klíče.</string>
     <string name="key_storage_password">Heslo</string>
     <string name="key_storage_confirm_password">Potvrďte heslo</string>
     <string name="key_storage_keep_key">Uložit klíč</string>
@@ -11016,6 +11017,8 @@
     <string name="nest_mute">Ztlumit</string>
     <string name="nest_unmute">Zrušit ztlumení</string>
     <string name="qr_scanner_camera_blocked_ios">Přístup k fotoaparátu je pro Amethyst vypnutý. Znovu ho můžete zapnout v Nastavení, v části Amethyst.</string>
+    <string name="qr_scanner_camera_blocked_web">Prohlížeč nedovoluje Amethystu používat kameru. Povolte ji pro tento web v nastavení prohlížeče, nebo naskenujte obrázek kódu.</string>
+    <string name="qr_scanner_camera_unavailable_web">Kamera není k dispozici. Otevřete obrázek kódu, nebo kód zkopírujte (jako obrázek nebo text) a vložte ho sem.</string>
     <string name="concord_invite_links_create">Vytvořit odkaz pro pozvání</string>
     <string name="concord_private_channel_unnamed">Soukromý kanál</string>
     <string name="napplet_failed_route_device">Tor neběží, takže se %1$s nepodařilo otevřít. Z tohoto zařízení nic neodešlo.</string>
@@ -14066,7 +14069,49 @@
     <string name="new_tor_circuits_not_ready">Tor se stále připojuje. Zkuste to brzy znovu.</string>
     <string name="new_tor_circuits_cooldown">Zkuste to znovu za několik sekund.</string>
     <string name="new_tor_circuits_failed">Nové okruhy se nepodařilo získat.</string>
+    <string name="login_with_browser_extension">Přihlásit se rozšířením prohlížeče</string>
+    <string name="login_browser_extension_failed">Rozšíření prohlížeče nesdílelo váš účet: %1$s</string>
+    <string name="browser_extension_other_account">Nesprávný účet v rozšíření</string>
+    <string name="browser_extension_other_account_description">Přepněte rozšíření prohlížeče zpět na tento účet a zkuste to znovu.</string>
+    <string name="browser_extension_no_private_zaps">Rozšíření prohlížeče neumí soukromé zapy. Zvolte jiný typ zapu.</string>
+    <string name="web_start_other_tab">Amethyst je již otevřen na jiné kartě. Chcete-li používat tuto, zavřete ji.</string>
+    <string name="web_start_no_storage">Tento prohlížeč nedovoluje Amethystu ukládat data. Opusťte anonymní prohlížení nebo otevřete tento web přes https.</string>
+    <string name="web_start_storage_failed">Amethyst nemohl přečíst, co si v tomto prohlížeči uložil.</string>
+    <string name="web_storage_failing">Tento prohlížeč teď nemůže ukládat data Amethystu. Po zavření této karty se změny ztratí.</string>
+    <string name="web_notifications">Oznámení prohlížeče</string>
+    <string name="web_notifications_description">Zobrazovat zmínky, odpovědi, reakce, zapy a zprávy, když je Amethyst otevřený na jiné kartě.</string>
+    <string name="web_notifications_blocked">Prohlížeč oznámení z Amethystu zablokoval. Povolte je pro tento web v jeho nastavení.</string>
     <string name="assistant_watching_relays">Asistent sleduje %1$s</string>
+    <string name="web_calendar_reminders_need_tab">Připomenutí se zobrazují, jen když je Amethyst otevřený v kartě prohlížeče. Zmeškané připomenutí se zobrazí po opětovném otevření, pokud událost ještě nezačala.</string>
+    <string name="web_calendar_reminders_need_notifications">Připomenutí je potřebují zapnutá.</string>
+    <string name="web_calendar_reminders_unsupported">Tento prohlížeč neumí zobrazovat oznámení, takže se tu žádné připomenutí neobjeví. Na iPhonu nebo iPadu nejprve přidejte Amethyst na plochu.</string>
+    <string name="nip46_signer_foreground_hint">Amethyst odpovídá na požadavky na podepsání, jen když je otevřený.</string>
+    <string name="browser_wallet">Peněženka v prohlížeči</string>
+    <string name="browser_wallet_confirm">Potvrďte platbu v rozšíření peněženky ve svém prohlížeči. Možná vás nejdřív požádá o odemknutí.</string>
+    <string name="browser_wallet_declined">Platbu jste v peněžence prohlížeče odmítli.</string>
+    <string name="browser_wallet_unconfirmed">Platba není potvrzena. Než zaplatíte znovu, zkontrolujte svou peněženku.</string>
+    <string name="browser_wallet_unconfirmed_reason">Peněženka v prohlížeči platbu nepotvrdila. Než zaplatíte znovu, zkontrolujte ji. Její zpráva: %1$s</string>
+    <string name="agent_keys_web_local">Váš AI program musí tuto stránku povolit. Spusťte Ollama s OLLAMA_ORIGINS=%1$s, nebo zapněte CORS v nastavení serveru LM Studio.</string>
+    <string name="agent_keys_web_unanswered">V prohlížeči poskytovatel nemusí na chybný klíč odpovědět, nebo webové stránky vůbec nepouští.</string>
+    <string name="media_server_status_not_for_pages">Ne pro webové aplikace</string>
+    <string name="media_failed_not_for_pages">%1$s nedovoluje webovým aplikacím zobrazit své soubory</string>
+    <string name="media_failed_not_for_pages_detail">Stále se dá otevřít na nové kartě</string>
+    <string name="routstr_err_not_for_pages">Tento uzel nedovoluje použití z webových aplikací. V mobilní a počítačové aplikaci funguje.</string>
+    <string name="error_video_refused_to_web_apps">Server tohoto videa nedovoluje webovým aplikacím ho číst. Zkuste ho otevřít na samostatné kartě.</string>
+    <string name="notification_private_group">Soukromá skupina</string>
+    <string name="notification_added_to_private_group">Byli jste přidáni do soukromé skupiny</string>
+    <string name="share_received_as_dm">Odeslat jako DM</string>
+    <string name="share_received_as_video">Nové video</string>
+    <string name="share_received_title">Sdíleno s Amethystem</string>
+    <string name="share_received_files_lost">Prohlížeč neměl místo pro sdílené soubory, takže se ztratily. Uvolněte místo a sdílejte je znovu.</string>
+    <string name="web_start_sent_to_other_tab">Amethyst je již otevřen na jiné kartě a to, co jste mu poslali, tam čeká.</string>
+    <string name="marmot_pq_status_not_kept">Váš soukromý klíč není na tomto zařízení uložen, proto se zde neukládá ani postkvantový klíč. Vaše skupiny Marmot používají pouze klíč Nostr. Chcete-li ho mít, přihlaste se zde znovu a klíč uložte.</string>
+    <string name="marmot_pq_status_not_set_up">Tento účet zde zatím nemá postkvantový klíč. Můžete ho vytvořit. Je uložen pod heslem, které zadáváte při každé návštěvě.</string>
+    <string name="marmot_pq_status_locked">Vaše klíče jsou uzamčené, takže se neodesílají žádné pozvánky ani aktualizace skupin. Zkuste to znovu a zadejte heslo.</string>
+    <string name="marmot_pq_create">Vytvořit klíč</string>
+    <string name="web_call_blocked">Prohlížeč tomuto webu nedovoluje používat mikrofon nebo kameru. Povolte je pro tento web v jeho nastavení a zkuste to znovu.</string>
+    <string name="wot_ask_download_title">Stáhnout váš Web of Trust?</string>
+    <string name="wot_ask_download_body">Má desítky MB a tento prohlížeč nepozná, zda používáte mobilní data.</string>
     <string name="edit_profile">Upravit profil</string>
     <string name="show_my_posts_in_home">Zobrazovat moje příspěvky na domovské obrazovce</string>
     <string name="hide_my_posts_in_home">Skrýt moje příspěvky na domovské obrazovce</string>

@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.commons.napplet.gateways
 
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLComponents
-import kotlin.io.encoding.Base64
 
 internal actual fun safeHttpsResourceUrl(url: String): String? {
     val components = NSURLComponents.componentsWithString(url) ?: return null
@@ -42,5 +41,3 @@ internal actual fun resolveResourceRedirect(
     val baseUrl = NSURL.URLWithString(base) ?: return null
     return NSURL.URLWithString(location, relativeToURL = baseUrl)?.absoluteURL?.absoluteString
 }
-
-internal actual fun decodeDataBase64(data: String): ByteArray = Base64.withPadding(Base64.PaddingOption.PRESENT_OPTIONAL).decode(data)

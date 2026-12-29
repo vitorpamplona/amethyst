@@ -22,6 +22,10 @@ package com.vitorpamplona.amethyst.commons.notifications
 
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheEventStream
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.chats.isMinichatReply
+import com.vitorpamplona.amethyst.commons.model.privateChatLastReadRoute
+import com.vitorpamplona.amethyst.commons.model.relayGroupChannelLastReadRoute
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotifKind
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDispatcher
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationKinds
@@ -34,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilt
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.app_notification_new_message
 import com.vitorpamplona.amethyst.commons.resources.calendar_reminder_default_title
+import com.vitorpamplona.amethyst.commons.resources.call_incoming
 import com.vitorpamplona.amethyst.commons.resources.claude_code_notify_finished
 import com.vitorpamplona.amethyst.commons.resources.desktop_notification_dm
 import com.vitorpamplona.amethyst.commons.resources.desktop_notification_follow
@@ -45,12 +50,15 @@ import com.vitorpamplona.amethyst.commons.resources.desktop_notification_someone
 import com.vitorpamplona.amethyst.commons.resources.desktop_notification_zap
 import com.vitorpamplona.amethyst.commons.resources.desktop_notification_zap_amount
 import com.vitorpamplona.amethyst.commons.resources.front_page_ready_title
+import com.vitorpamplona.amethyst.commons.resources.nip46_signer_notif_sign_title
 import com.vitorpamplona.amethyst.commons.resources.notification_for_account
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
+import com.vitorpamplona.quartz.buzz.stream.StreamMessageV2Event
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
 import com.vitorpamplona.quartz.nip17Dm.files.ChatMessageEncryptedFileHeaderEvent
 import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
 import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
@@ -62,6 +70,7 @@ import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
+import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.toLongValue
@@ -83,7 +92,7 @@ private const val COMPOSE_TIMEOUT_MS = 5_000L
  * `tagsAnEventForUser` semantic gate + a lightweight suppression pipeline
  * (master toggle, per-kind toggle, DND, window focus, cold-boot,
  * per-event 30-second dedupe) + [isAcceptable], which holds the
- * Notifications tab's top-nav filter. The desktop and iOS both run it, one per account.
+ * Notifications tab's top-nav filter. The desktop, iOS and the web run it, one per account.
  *
  * Runs one collector until [scope] is cancelled.
  */
@@ -113,6 +122,8 @@ class SystemNotificationAutoDispatcher(
     private val scope: CoroutineScope,
     /** The account's name when more than one account is notified (see NotificationAccountLabel), else null. */
     private val accountLabel: () -> String? = { null },
+    /** An event this old, in seconds, is no longer news. More where the platform holds events up before this sees them. */
+    private val newsForSec: Long = 30,
     /** What a click opens. */
     private val targetOf: (Note) -> NotificationTarget = { NotificationTarget.Note(it.idHex) },
     /**
@@ -184,7 +195,7 @@ class SystemNotificationAutoDispatcher(
             logSkip(eid, kind.name) { "pre-session (created=${event.createdAt} < start=$sessionStartSec)" }
             return
         }
-        if ((now - event.createdAt) > 30) {
+        if ((now - event.createdAt) > newsForSec) {
             logSkip(eid, kind.name) { "stale (${now - event.createdAt}s old)" }
             return
         }
@@ -230,6 +241,8 @@ class SystemNotificationAutoDispatcher(
         scope.launch {
             try {
                 val spec = buildSpec(note, event, kind)
+                // Composing takes a moment, in which the user may have come back and read it.
+                if (isWindowFocused.value) return@launch
                 val result = dispatcher.send(spec)
                 Log.d(TAG) { "FIRED kind=$kind id=${eid.take(8)} result=$result" }
             } catch (e: CancellationException) {
@@ -359,6 +372,21 @@ class SystemNotificationAutoDispatcher(
                 NotifKind.FRONT_PAGE -> {
                     loadStringRes(Res.string.front_page_ready_title)
                 }
+
+                // Posted by GroupMessageNotifier, never classified from an event here.
+                NotifKind.GROUP_MESSAGE -> {
+                    loadStringRes(Res.string.app_notification_new_message)
+                }
+
+                // Posted by the web app, never classified from an event.
+                NotifKind.SIGNER -> {
+                    loadStringRes(Res.string.nip46_signer_notif_sign_title)
+                }
+
+                // Posted by the web app's call layer, never classified from an event here.
+                NotifKind.CALL -> {
+                    loadStringRes(Res.string.call_incoming)
+                }
             }
 
         // Never leak DM ciphertext into the body — decryption pipeline
@@ -382,6 +410,23 @@ class SystemNotificationAutoDispatcher(
             threadId = event.id,
             target = targetOf(note),
             account = myPubKeyHex,
+            createdAt = event.createdAt,
+            conversation = conversationOf(note, event),
         )
     }
+
+    /** The last-read route of the chat [event] was said in, as the chat screens mark it. */
+    private fun conversationOf(
+        note: Note,
+        event: Event,
+    ): String? =
+        when (event) {
+            is ChatEvent, is StreamMessageV2Event -> relayGroupConversationOf(note)
+            is ChannelMessageEvent -> event.channelId()?.let { "Channel/$it" }
+            is ChatroomKeyable -> privateChatLastReadRoute(event.chatroomKey(myPubKeyHex))
+            else -> null
+        }
+
+    /** The group's own route, except for a thread reply: the chat hides those, so reading it doesn't read them. */
+    private fun relayGroupConversationOf(note: Note): String? = if (isMinichatReply(note.event)) null else LocalCache.getRelayGroupChannelForContent(note)?.let { relayGroupChannelLastReadRoute(it.groupId) }
 }

@@ -71,6 +71,8 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_out_of_sync_body
 import com.vitorpamplona.amethyst.commons.resources.marmot_out_of_sync_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.marmot_out_of_sync_confirm_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_out_of_sync_reset
+import com.vitorpamplona.amethyst.commons.service.upload.SuspendableConfirmation
+import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
@@ -103,12 +105,12 @@ import com.vitorpamplona.amethyst.commons.ui.theme.EditFieldModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.EditFieldTrailingIconModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightChat
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.marmot.protocolCore.LocalOutboundGate
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -400,6 +402,9 @@ private fun MarmotGroupFileUploadDialog(
     val shortNotice = rememberShortNotice()
     val longNotice = rememberLongNotice()
     val scope = rememberCoroutineScope()
+    val strippingFailure = remember { SuspendableConfirmation() }
+
+    StrippingFailureDialog(strippingFailure)
 
     ChatFileUploadDialog(
         state = state,
@@ -429,6 +434,7 @@ private fun MarmotGroupFileUploadDialog(
                         }
                     },
                     uploader = accountViewModel.mediaUploader,
+                    onStrippingFailed = strippingFailure::awaitConfirmation,
                     onceUploaded = { uploads ->
                         MarmotFileSender(nostrGroupId, key.epoch, accountViewModel).send(uploads)
                         onUpload()

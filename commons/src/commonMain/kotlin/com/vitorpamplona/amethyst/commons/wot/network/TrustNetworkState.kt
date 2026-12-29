@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.wot.network
 
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ServiceProviderTag
 import com.vitorpamplona.quartz.nip85TrustedAssertions.users.UserAssertionEvent
@@ -39,7 +40,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -61,6 +61,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.Volatile
 
 /**
  * One account's Web of Trust network: the NIP-85 rank provider's cards, as a
@@ -94,6 +95,11 @@ class TrustNetworkState(
     private val scope: CoroutineScope,
     /** False while on a metered network: background cold downloads (tens of MB) then wait. */
     private val canDownloadLarge: () -> Boolean = { true },
+    /**
+     * True where nothing tells whether the network is metered (a web page in Safari or Firefox):
+     * a download the user did not ask for then waits for them. The small updates don't.
+     */
+    private val asksBeforeDownload: () -> Boolean = { false },
     /**
      * Whether a provider change starts the due sync by itself. The apps want that; a one-shot
      * caller (the CLI) turns it off and calls [syncNow].
@@ -143,6 +149,10 @@ class TrustNetworkState(
     private var running: Deferred<TrustNetworkRun>? = null
     private var runningFor: ServiceProviderTag? = null
     private var forceDownloadUntil = 0L
+
+    /** The provider whose download the user asked for: see [mustAsk]. Written on [control], read by the running sync. */
+    @Volatile
+    private var approvedProvider: ServiceProviderTag? = null
 
     // Failed runs in a row, and the retry they scheduled (see [afterRun]). Only touched on [control].
     private var failuresInARow = 0
@@ -410,6 +420,9 @@ class TrustNetworkState(
             null
         }
 
+    /** Whether a download of [provider]'s network needs the user's yes, which holds until the app restarts. */
+    private fun mustAsk(provider: ServiceProviderTag) = asksBeforeDownload() && approvedProvider != provider
+
     /** On [control]: decides and launches a sync. Null when none started. */
     private fun start(
         requested: TrustNetworkSyncStatus.Kind?,
@@ -432,15 +445,17 @@ class TrustNetworkState(
         // The hourly catch-up waits for an unmetered network, like a download; the network
         // change that brings Wi-Fi back triggers it. Asked for (force), it runs anyway.
         if (kind == TrustNetworkSyncStatus.Kind.UPDATE && !allowMetered && !canDownloadLarge()) return null
+        if (allowMetered) approvedProvider = provider
+        val mayDownload = allowMetered || (canDownloadLarge() && !mustAsk(provider))
         if (kind == TrustNetworkSyncStatus.Kind.DOWNLOAD) {
-            if (!allowMetered && !canDownloadLarge()) {
-                _status.update { it.copy(waitingForUnmetered = true) }
+            if (!mayDownload) {
+                _status.update { it.copy(waitingForUnmetered = true, waitingForAnswer = mustAsk(provider)) }
                 return null
             }
             forceDownloadUntil = 0
         }
 
-        val run = scope.async(ioDispatcher) { runSync(store, source, provider, current.takeUnless { kind == TrustNetworkSyncStatus.Kind.DOWNLOAD }, kind, allowMetered) }
+        val run = scope.async(ioDispatcher) { runSync(store, source, provider, current.takeUnless { kind == TrustNetworkSyncStatus.Kind.DOWNLOAD }, kind, mayDownload, allowMetered) }
         running = run
         runningFor = provider
         run.invokeOnCompletion {
@@ -507,9 +522,9 @@ class TrustNetworkState(
         provider: ServiceProviderTag,
         current: TrustNetwork?,
         requested: TrustNetworkSyncStatus.Kind,
+        mayDownload: Boolean,
         allowMetered: Boolean,
     ): TrustNetworkRun {
-        val mayDownload = allowMetered || canDownloadLarge()
         _status.value = TrustNetworkSyncStatus(running = requested)
 
         val run =
@@ -528,7 +543,7 @@ class TrustNetworkState(
         _status.value =
             when (val outcome = run.outcome) {
                 is TrustNetworkOutcome.Applied, is TrustNetworkOutcome.Unchanged, TrustNetworkOutcome.ProviderChanged -> TrustNetworkSyncStatus()
-                TrustNetworkOutcome.WaitingForUnmetered -> TrustNetworkSyncStatus(waitingForUnmetered = true)
+                TrustNetworkOutcome.WaitingForUnmetered -> TrustNetworkSyncStatus(waitingForUnmetered = true, waitingForAnswer = mustAsk(provider))
                 TrustNetworkOutcome.NoScoresYet -> TrustNetworkSyncStatus(problem = TrustNetworkProblem.NoScoresYet)
                 is TrustNetworkOutcome.Incomplete -> TrustNetworkSyncStatus(problem = TrustNetworkProblem.Failed(outcome.detail ?: "incomplete"))
                 is TrustNetworkOutcome.Failed -> TrustNetworkSyncStatus(problem = TrustNetworkProblem.Failed(outcome.message))

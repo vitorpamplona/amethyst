@@ -21,7 +21,10 @@
 package com.vitorpamplona.amethyst.commons.nipACWebRtcCalls
 
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+
+private val ALWAYS: StateFlow<Boolean> = MutableStateFlow(true)
 
 /**
  * What the shared call screen reads and drives on a platform's media session: Android's
@@ -37,6 +40,12 @@ interface CallControls {
     val isScreenSharing: StateFlow<Boolean>
     val isFrontCamera: StateFlow<Boolean>
     val audioRoute: StateFlow<AudioRoute>
+
+    /** False hides the camera switch: a computer with one webcam has nothing to switch to. */
+    val canSwitchCamera: StateFlow<Boolean> get() = ALWAYS
+
+    /** False hides the sound output button: a browser may have one output, or not let a page choose. */
+    val canCycleAudioRoute: StateFlow<Boolean> get() = ALWAYS
 
     /** The peers a remote video track arrived from. */
     val remoteVideoPeers: StateFlow<Set<HexKey>>

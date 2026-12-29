@@ -22,10 +22,13 @@ package com.vitorpamplona.amethyst.commons.keystorage
 
 import com.github.javakeyring.BackendNotSupportedException
 import com.github.javakeyring.PasswordAccessException
+import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqIdentity
+import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqSeedUnavailableException
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -184,6 +187,30 @@ class SecureKeyStorageStatusTest {
             assertEquals(key, storage.getPrivateKey("npub1a"))
             assertEquals(KeyStorageStatus.PasswordFile(hasPassword = true, unlocked = true), storage.status.value)
             assertTrue(folder.root.resolve("keys.ncryptsec").exists())
+            job.cancel()
+        }
+
+    /** A skipped password used to read as "no seed": a new one was made, failed to save, and its rollback deleted the kept one. */
+    @Test
+    fun aSkippedPasswordLeavesThePostQuantumSeedAlone() =
+        runBlocking<Unit> {
+            val owner = "ab".repeat(32)
+            val setup = ScriptedPrompts(NewPasswordAnswer.Password("correct horse battery"))
+            val setupJob = setup.start(this)
+            val first = storage { throw BackendNotSupportedException("No available keyring backend found") }
+            first.prompts = setup.prompts
+            val publicKey = AccountPqIdentity(SecureAccountPqSeedStore.over(first), owner).keyPair().publicKey
+            setupJob.cancel()
+
+            val script = ScriptedPrompts(null, "correct horse battery")
+            val job = script.start(this)
+            val second = storage { throw BackendNotSupportedException("No available keyring backend found") }
+            second.prompts = script.prompts
+            val identity = AccountPqIdentity(SecureAccountPqSeedStore.over(second), owner)
+            assertFailsWith<AccountPqSeedUnavailableException> { identity.keyPair() }
+
+            second.unlockPasswordFile()
+            assertContentEquals(publicKey, identity.keyPair().publicKey)
             job.cancel()
         }
 

@@ -25,16 +25,15 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import com.vitorpamplona.amethyst.commons.account.AccountCacheState
+import com.vitorpamplona.amethyst.commons.account.anyBunkerRunning
 import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerServerState
 import com.vitorpamplona.amethyst.desktop.platform.PlatformInfo
 import com.vitorpamplona.quartz.utils.Log
 import dev.nucleusframework.composenativetray.menu.api.TrayMenuBuilder
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.util.concurrent.TimeUnit
@@ -68,17 +67,10 @@ object BackgroundCloseRules {
 }
 
 /** True while any loaded account has its NIP-46 signer on, whichever account is on screen. */
-@OptIn(ExperimentalCoroutinesApi::class)
 fun AccountCacheState.anySignerRunning(localSigner: LocalSignerServerState? = null): Flow<Boolean> {
-    val bunkers =
-        accounts
-            .flatMapLatest { loaded ->
-                val flags = loaded.values.map { it.settings.nip46SignerEnabled }
-                if (flags.isEmpty()) flowOf(false) else combine(flags) { enabled -> enabled.any { it } }
-            }
     // The NIP-5F signer answers programs on this computer as long as the app runs.
     val local = localSigner?.status?.map { it is LocalSignerServerState.Status.Serving } ?: flowOf(false)
-    return combine(bunkers, local) { a, b -> a || b }.distinctUntilChanged()
+    return combine(anyBunkerRunning(), local) { a, b -> a || b }.distinctUntilChanged()
 }
 
 /**

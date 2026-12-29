@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * - Android: a main-process activity is started (`ForegroundTracker`, the process lifecycle).
  * - Desktop: the main window is shown and not minimized.
  * - iOS: the application is active or about to be (`IosAppLifecycle`).
+ * - Web: the tab is visible.
  *
  * Shared code that should do something only while the person can see the app (cordn's online
  * and typing signals, Staircase's "foreground rule") reads [isForeground] and nothing

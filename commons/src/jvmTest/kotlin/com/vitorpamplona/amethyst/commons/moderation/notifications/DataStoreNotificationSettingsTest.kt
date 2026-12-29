@@ -28,47 +28,93 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
-import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
-/** The switches survive a restart: one launch sets them, the next reads them back. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DataStoreNotificationSettingsTest {
     @get:Rule val folder = TemporaryFolder()
 
-    private suspend fun TestScope.launchApp(use: (DataStoreNotificationSettings) -> Unit) {
+    /** One launch over the shared file: [early] runs before the file has been read, [later] after. */
+    private fun TestScope.session(
+        early: DataStoreNotificationSettings.() -> Unit = {},
+        later: DataStoreNotificationSettings.() -> Unit = {},
+    ): DataStoreNotificationSettings {
         val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
-        val store = PreferenceDataStoreFactory.create(scope = scope) { folder.root.resolve("shared_settings.preferences_pb") }
-        use(DataStoreNotificationSettings(DataStoreNotificationSettings.load(store), store, scope, KindToggles(dm = true)))
+        val store = PreferenceDataStoreFactory.create(scope = scope) { folder.root.resolve("settings.preferences_pb") }
+        val settings = DataStoreNotificationSettings(store, scope, KindToggles(dm = true))
+        settings.early()
+        advanceUntilIdle()
+        settings.later()
         advanceUntilIdle()
         scope.cancel()
         advanceUntilIdle()
+        return settings
     }
 
     @Test
-    fun notificationsStartOffAndKeepWhatTheUserChose() =
-        runTest(StandardTestDispatcher()) {
-            launchApp {
-                assertFalse(it.enabled.value)
-                assertFalse(it.previewInToast.value)
-                assertFalse("never touched is not a refusal", it.wasExplicitlyDisabled())
-                assertTrue(it.kinds.value.dm)
-                it.setEnabled(true)
-                it.setPreviewInToast(true)
-            }
-            launchApp {
-                assertTrue(it.enabled.value)
-                assertTrue(it.previewInToast.value)
-                it.setEnabled(false)
-            }
-            launchApp {
-                assertFalse(it.enabled.value)
-                assertTrue(it.wasExplicitlyDisabled())
-                assertEquals(DndState(), it.dnd.value)
-            }
+    fun startsOffWithTheGivenKinds() =
+        runTest {
+            val settings = session()
+            assertFalse(settings.enabled.value)
+            assertFalse(settings.wasExplicitlyDisabled())
+            assertEquals(KindToggles(dm = true), settings.kinds.value)
+        }
+
+    @Test
+    fun everythingComesBackInTheNextLaunch() =
+        runTest {
+            session(later = {
+                setEnabled(true)
+                setPreviewInToast(true)
+                setKindToggle(NotifKind.DM, false)
+                setManualDndUntil(500)
+            })
+            val settings = session()
+            assertTrue(settings.enabled.value)
+            assertTrue(settings.previewInToast.value)
+            assertEquals(KindToggles(dm = false), settings.kinds.value)
+            assertEquals(500, settings.dnd.value.manualUntilEpochSec)
+
+            session(later = {
+                setEnabled(false)
+                setManualDndUntil(null)
+            })
+            val off = session()
+            assertTrue(off.wasExplicitlyDisabled())
+            assertEquals(DndState(), off.dnd.value)
+        }
+
+    @Test
+    fun aChangeMadeBeforeTheFileIsReadWins() =
+        runTest {
+            session(later = {
+                setEnabled(true)
+                setPreviewInToast(true)
+            })
+            val settings = session(early = { setEnabled(false) })
+            assertFalse(settings.enabled.value)
+            assertTrue(settings.previewInToast.value)
+            assertFalse(session().enabled.value)
+        }
+
+    @Test
+    fun whatWasReadBeforehandAppliesAtOnce() =
+        runTest {
+            session(later = {
+                setEnabled(true)
+                setPreviewInToast(true)
+            })
+            val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
+            val store = PreferenceDataStoreFactory.create(scope = scope) { folder.root.resolve("settings.preferences_pb") }
+            val settings = DataStoreNotificationSettings(store, scope, KindToggles(dm = true), DataStoreNotificationSettings.read(store))
+            assertTrue(settings.enabled.value)
+            assertTrue(settings.previewInToast.value)
+            assertEquals(KindToggles(dm = true), settings.kinds.value)
+            scope.cancel()
         }
 }

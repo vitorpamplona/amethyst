@@ -27,7 +27,8 @@ import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 
 /**
  * The account's post-quantum (ML-DSA-44) seed in the platform's secure storage ([SecureKeyStorage]:
- * Android Keystore, the desktop keyring or vault, the iOS Keychain), next to the account key, under
+ * Android Keystore, the desktop keyring or vault, the iOS Keychain; a browser wraps this in
+ * [PasswordPqSeedStore]), next to the account key, under
  * the alias `marmot-pq:<owner pubkey hex>` (`account-identity-proof-v3.md`, "Key management").
  *
  * Fail closed, as [AccountPqSeedStore] asks: [load] reads with [SecureKeyStorage.getPrivateKeyOrThrow],
@@ -87,7 +88,11 @@ class SecureAccountPqSeedStore(
                         secretHex: String,
                     ) = storage.savePrivateKey(alias, secretHex)
 
-                    override suspend fun loadOrThrow(alias: String) = storage.getPrivateKeyOrThrow(alias)
+                    // A desktop key file whose password was skipped answers null too. As "no seed" that
+                    // would have a new one made, and the kept one deleted when it can't be saved.
+                    override suspend fun loadOrThrow(alias: String) =
+                        storage.getPrivateKeyOrThrow(alias)
+                            ?: if (storage.hasPrivateKey(alias)) throw KeyFileLockedException("The post-quantum seed is kept, but could not be read") else null
 
                     override suspend fun delete(alias: String) = storage.deletePrivateKey(alias)
                 },

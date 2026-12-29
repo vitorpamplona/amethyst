@@ -159,8 +159,8 @@ interface AppServices {
         get() = CalendarReminderSettingsStore(appStores.getDataStore(CALENDAR_REMINDER_SETTINGS_STORE))
 
     /**
-     * Starts or stops the background job that fires calendar reminders. Platforms without one
-     * ignore it.
+     * Starts or stops the background job that fires calendar reminders. Platforms without one,
+     * which follow [calendarReminderSettings] while they run, ignore it.
      */
     fun setCalendarRemindersScheduled(enabled: Boolean) {}
 
@@ -181,6 +181,9 @@ interface AppServices {
 
     /** Whether [searchPlaces] can find places by name here (a geocoder); the picker hides its search when not. */
     val hasPlaceSearch: Boolean get() = false
+
+    /** Who made the data behind the place names, where its licence asks to be told (a list the app ships); null for the system's geocoder. */
+    val placeDataCredit: String? get() = null
 
     /** Places matching [query] (a city, an address, a landmark), best first; empty when none or no geocoder. */
     suspend fun searchPlaces(query: String): List<PlaceHit> = emptyList()

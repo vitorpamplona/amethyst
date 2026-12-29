@@ -47,7 +47,9 @@
     install('sessionStorage');
   })();
 
-  var seq = 0, pending = {}, subs = {}, outboxSubs = {}, actions = {}, identityHandlers = [], themeHandlers = [], fsHandlers = [], uploadHandlers = [];
+  // Not from 0: the shell stays while the app moves to its next page, and an answer to the page before
+  // must match nothing there.
+  var seq = Math.floor(Math.random() * 1e9), pending = {}, subs = {}, outboxSubs = {}, actions = {}, identityHandlers = [], themeHandlers = [], fsHandlers = [], uploadHandlers = [];
   // Transport. A napplet/nSite runs inside the trusted shell's iframe and talks to the shell via
   // postMessage (the shell relays to the native bridge). A top-level page opened in the in-app browser
   // has no shell parent, so it talks to the origin-scoped native bridge object (__nappletBridge,

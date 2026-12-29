@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.cyberspace
 
 import androidx.compose.runtime.Immutable
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.cyberspace.CyberspaceBagContents
 import com.vitorpamplona.quartz.cyberspace.CyberspaceBagEvent
 import com.vitorpamplona.quartz.cyberspace.CyberspaceHint
@@ -28,7 +29,6 @@ import com.vitorpamplona.quartz.cyberspace.RegionKeyMaterial
 import com.vitorpamplona.quartz.cyberspace.RegionSweep
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow

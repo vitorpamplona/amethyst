@@ -90,6 +90,7 @@ import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.painterRes
+import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.CardSurfaces
 import com.vitorpamplona.amethyst.commons.ui.theme.isLight
@@ -262,7 +263,8 @@ private fun FormColumn(
         form()
         Spacer(Modifier.height(4.dp))
         footer()
-        TorSettingsChip(torSettingsFlow, onTorError)
+        val platform = LocalAppPlatform.current
+        if (platform.supportsTor || platform.supportsExternalTor) TorSettingsChip(torSettingsFlow, onTorError)
     }
 }
 

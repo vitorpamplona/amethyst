@@ -92,6 +92,8 @@ import com.vitorpamplona.amethyst.commons.resources.concord_typing_one
 import com.vitorpamplona.amethyst.commons.resources.concord_typing_two
 import com.vitorpamplona.amethyst.commons.resources.concord_voice_channel_unsupported
 import com.vitorpamplona.amethyst.commons.resources.nest_chat_send_failed_title
+import com.vitorpamplona.amethyst.commons.service.upload.SuspendableConfirmation
+import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
 import com.vitorpamplona.amethyst.commons.ui.components.EditFieldLeadingIcons
@@ -141,6 +143,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.EditFieldTrailingIconModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightChat
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.unicodeEmoji.ui.EmojiPickerButton
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelId
@@ -154,7 +157,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -830,6 +832,9 @@ private fun ConcordFileUploadDialog(
 ) {
     val longNotice = rememberLongNotice()
     val scope = rememberCoroutineScope()
+    val strippingFailure = remember { SuspendableConfirmation() }
+
+    StrippingFailureDialog(strippingFailure)
     val notSent = stringRes(Res.string.nest_chat_send_failed_title)
 
     ChatFileUploadDialog(
@@ -850,6 +855,7 @@ private fun ConcordFileUploadDialog(
                         scope.launch(Dispatchers.Main) { longNotice.show("$title: $message") }
                     },
                     uploader = accountViewModel.mediaUploader,
+                    onStrippingFailed = strippingFailure::awaitConfirmation,
                     onceUploaded = { uploads ->
                         accountViewModel.reportSignerErrors {
                             val imetas = uploads.mapNotNull { it.toConcordImeta() }

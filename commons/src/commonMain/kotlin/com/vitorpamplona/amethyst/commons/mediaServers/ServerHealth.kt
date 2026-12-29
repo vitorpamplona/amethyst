@@ -39,6 +39,12 @@ enum class ServerHealth {
     /** Responded, but slower than about a second. */
     Slow,
 
+    /**
+     * Answers, but doesn't let web pages use it (no CORS headers): fine in the apps, not in a
+     * browser. Only the web app reports it.
+     */
+    NotForPages,
+
     /** Could not be reached (DNS, refused, timeout, TLS). */
     Offline,
 }

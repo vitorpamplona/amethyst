@@ -58,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.qrcode.ScanBounds
 import com.vitorpamplona.amethyst.commons.qrcode.ScanFrame
 import com.vitorpamplona.amethyst.commons.qrcode.ScanPoint
+import com.vitorpamplona.amethyst.commons.qrcode.ScanResult
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.close
 import com.vitorpamplona.amethyst.commons.resources.qr_scanner_dark_hint
@@ -73,6 +74,9 @@ import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import kotlin.math.max
 import kotlin.math.roundToInt
+
+/** A code smaller than this is still this easy to tap. */
+private const val MIN_TAP_RADIUS_PX = 120f
 
 /**
  * Maps the decoder's image space onto the preview.
@@ -134,6 +138,30 @@ fun ScanBounds.longestSideInView(mapping: ScanViewMapping): Float {
     val c = mapping.map(bottomRight)
     val d = mapping.map(bottomLeft)
     return maxOf((a - b).getDistance(), (b - c).getDistance(), (c - d).getDistance(), (d - a).getDistance())
+}
+
+/** The visible code nearest the tap, when more than one is in view. */
+fun pickCandidateAt(
+    tap: Offset,
+    state: QrScannerState,
+    viewSize: IntSize,
+): ScanResult? {
+    if (state.candidates.size <= 1) return null
+    val mapping = ScanViewMapping.of(state.frame, viewSize) ?: return null
+
+    // Parts of a multi-part code are outlined so the user can see them being read, but each is a
+    // fragment of something else: tapping one must not submit it.
+    return state.candidates
+        .filterNot { it.isPartOfSequence }
+        .mapNotNull { candidate ->
+            val bounds = candidate.bounds ?: return@mapNotNull null
+            val center = bounds.centerInView(mapping)
+            // In view pixels, to match `distance`. bounds.longestSide is image-space.
+            val radius = maxOf(bounds.longestSideInView(mapping), MIN_TAP_RADIUS_PX)
+            val distance = (center - tap).getDistance()
+            if (distance <= radius) candidate to distance else null
+        }.minByOrNull { it.second }
+        ?.first
 }
 
 /** Four corner brackets marking where to aim. Purely decorative — we decode the whole frame. */

@@ -477,6 +477,8 @@ class NappletSessionCore(
             /** NAP-FS's picker and file bytes; null, or a launch that didn't declare FS, gets no FS session. */
             filePort: NappletFilePort?,
             attendedWhenShown: Boolean = false,
+            /** Hands a batch of payloads to the shell, for a browser that can't run a script in it (the web's sandboxed frame). */
+            toPage: ((List<String>) -> Unit)? = null,
             onClosed: () -> Unit = {},
             clock: () -> Long = NappletPageBridge.monotonicMillis(),
         ): NappletSessionCore =
@@ -494,6 +496,7 @@ class NappletSessionCore(
                     NappletSessionRouting(owner, launch, accountPubKey, account, broker, services, fsSession, scope, send = deliver)
                 },
                 attendedWhenShown = attendedWhenShown,
+                toPage = toPage,
                 onClosed = onClosed,
                 clock = clock,
             )

@@ -50,6 +50,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.keystorage.PqSeedState
 import com.vitorpamplona.amethyst.commons.marmot.pq.MarmotPqIdentityViewModel
 import com.vitorpamplona.amethyst.commons.marmot.pq.PqFingerprint
 import com.vitorpamplona.amethyst.commons.marmot.pq.PqKeyShareState
@@ -67,6 +68,7 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_pq_alerts_none
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_confirm
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_confirm_title
+import com.vitorpamplona.amethyst.commons.resources.marmot_pq_create
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_dismiss
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_explainer
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_failed
@@ -79,8 +81,11 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_pq_section_alerts
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_section_mine
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_active
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_loading
+import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_locked
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_new
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_none
+import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_not_kept
+import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_not_set_up
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_own_classical
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_own_founder
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_own_linker_gone
@@ -119,6 +124,11 @@ data class MarmotPqIdentityScreenModel(
     val keyShare: PqKeyShareState = PqKeyShareState.NoDeviceGroup,
     /** The post-quantum suite setting, or null where the screen offers none. */
     val suite: PqSuiteModel? = null,
+    /** Why there is no [status]: whether this device keeps a seed for the account. */
+    val seedState: PqSeedState? = null,
+    /** The seed is here, under a password that was not typed. */
+    val seedLocked: Boolean = false,
+    val creating: Boolean = false,
 )
 
 /** The per-account post-quantum suite setting as the screen draws it ([MarmotPostQuantumSuite]). */
@@ -143,7 +153,10 @@ fun MarmotPqIdentityScreen(
             key = "MarmotPqIdentity" + accountViewModel.account.signer.pubKey,
             factory = MarmotPqIdentityViewModel.Factory(accountViewModel.account),
         )
-    val status = viewModel.status?.collectAsStateWithLifecycle()?.value
+    val status by viewModel.status.collectAsStateWithLifecycle()
+    val seedState by viewModel.seedState.collectAsStateWithLifecycle()
+    val seedLocked by viewModel.seedLocked.collectAsStateWithLifecycle()
+    val creating by viewModel.creating.collectAsStateWithLifecycle()
     val alerts by viewModel.alerts.collectAsStateWithLifecycle()
     val pins by viewModel.pins.collectAsStateWithLifecycle()
     val held by viewModel.heldInvites.collectAsStateWithLifecycle()
@@ -165,8 +178,12 @@ fun MarmotPqIdentityScreen(
                     held.size,
                     keyShare,
                     if (viewModel.suiteSwitchAvailable) PqSuiteModel(suiteOn, suiteBusy, suiteRefusal) else null,
+                    seedState,
+                    seedLocked,
+                    creating,
                 ),
-            onRetry = viewModel::load,
+            onRetry = viewModel::retry,
+            onCreate = viewModel::create,
             onSuite = viewModel::setPostQuantumSuite,
             onConfirm = viewModel::confirm,
             onDismiss = viewModel::dismiss,
@@ -191,6 +208,7 @@ fun MarmotPqIdentityContent(
     onDismiss: (PeerPqKeyPins.Alert) -> Unit,
     modifier: Modifier = Modifier,
     onSuite: (Boolean) -> Unit = {},
+    onCreate: () -> Unit = {},
 ) {
     var confirming by remember { mutableStateOf<PeerPqKeyPins.Alert?>(null) }
 
@@ -233,7 +251,7 @@ fun MarmotPqIdentityContent(
         }
 
         SettingsSection(Res.string.marmot_pq_section_mine) {
-            OwnKey(model.status, model.keyShare, onRetry)
+            OwnKey(model, onRetry, onCreate)
         }
 
         if (model.heldInvites > 0) {
@@ -288,14 +306,16 @@ fun MarmotPqIdentityContent(
 
 @Composable
 private fun OwnKey(
-    status: AccountPqIdentity.Status?,
-    keyShare: PqKeyShareState,
+    model: MarmotPqIdentityScreenModel,
     onRetry: () -> Unit,
+    onCreate: () -> Unit,
 ) {
+    val status = model.status
+    val keyShare = model.keyShare
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (status) {
             null -> {
-                StatusLine(MaterialSymbols.Info, stringRes(Res.string.marmot_pq_status_none), MaterialTheme.colorScheme.onSurfaceVariant)
+                NoKey(model.seedState, model.creating, onCreate)
             }
 
             is AccountPqIdentity.Status.Unknown -> {
@@ -303,7 +323,7 @@ private fun OwnKey(
             }
 
             is AccountPqIdentity.Status.Unavailable -> {
-                StatusLine(MaterialSymbols.Error, stringRes(Res.string.marmot_pq_status_unavailable), MaterialTheme.colorScheme.error)
+                StatusLine(MaterialSymbols.Error, stringRes(if (model.seedLocked) Res.string.marmot_pq_status_locked else Res.string.marmot_pq_status_unavailable), MaterialTheme.colorScheme.error)
                 Text(
                     text = stringRes(Res.string.marmot_pq_status_unavailable_keypackages),
                     style = MaterialTheme.typography.bodySmall,
@@ -337,6 +357,28 @@ private fun OwnKey(
                 }
             }
         }
+    }
+}
+
+/** This device has no key for the account: why, what follows, and how to get one. */
+@Composable
+private fun NoKey(
+    seedState: PqSeedState?,
+    creating: Boolean,
+    onCreate: () -> Unit,
+) {
+    val text =
+        when (seedState) {
+            null -> Res.string.marmot_pq_status_none
+
+            PqSeedState.ACCOUNT_KEY_NOT_KEPT -> Res.string.marmot_pq_status_not_kept
+
+            // Kept: the account's own key was saved after the account opened, so the seed can be too.
+            PqSeedState.NOT_SET_UP, PqSeedState.KEPT -> Res.string.marmot_pq_status_not_set_up
+        }
+    StatusLine(MaterialSymbols.Info, stringRes(text), MaterialTheme.colorScheme.onSurfaceVariant)
+    if (seedState == PqSeedState.NOT_SET_UP || seedState == PqSeedState.KEPT) {
+        TextButton(onClick = onCreate, enabled = !creating) { Text(stringRes(Res.string.marmot_pq_create)) }
     }
 }
 

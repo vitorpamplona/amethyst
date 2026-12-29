@@ -29,6 +29,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.vitorpamplona.amethyst.commons.model.preferences.removeIfPresent
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -114,7 +115,7 @@ class DataStorePrivacyLockSettings(
 
     override fun setPasswordHashed(saltAndHash: String?) {
         mutablePassword.value = saltAndHash
-        write { prefs -> mutablePassword.value.let { if (it != null) prefs[PASSWORD] = it else prefs.remove(PASSWORD) } }
+        write { prefs -> mutablePassword.value.let { if (it != null) prefs[PASSWORD] = it else prefs.removeIfPresent(PASSWORD) } }
     }
 
     override fun setFailedUnlockAttempts(count: Int) {
@@ -124,7 +125,7 @@ class DataStorePrivacyLockSettings(
 
     override fun setLockedUntilEpochMs(millis: Long?) {
         mutableLockedUntil.value = millis
-        write { prefs -> mutableLockedUntil.value.let { if (it != null) prefs[LOCKED_UNTIL] = it else prefs.remove(LOCKED_UNTIL) } }
+        write { prefs -> mutableLockedUntil.value.let { if (it != null) prefs[LOCKED_UNTIL] = it else prefs.removeIfPresent(LOCKED_UNTIL) } }
     }
 
     // Each write stores the value current when it runs, not when it was asked for: two quick

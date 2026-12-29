@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.notifications.NotificationClickRules
 import com.vitorpamplona.amethyst.commons.privacylock.PrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.ui.app.AppRoot
 import com.vitorpamplona.amethyst.commons.ui.app.RedialRelaysOnReturn
+import com.vitorpamplona.amethyst.commons.ui.connectedApps.consent.Nip46ConsentDialogs
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockPanelSpec
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.UnavailableScreen
@@ -94,7 +95,8 @@ internal class IosAppRoot(
 
     /**
      * The call screen over the app while a call is up, following the logged-in account's calls, and
-     * the audio room the user is in (full screen, or minimized over the app).
+     * the audio room the user is in (full screen, or minimized over the app). What the NIP-46 bunker asks
+     * comes over them.
      */
     @Composable
     override fun NavigationEffects(
@@ -104,6 +106,7 @@ internal class IosAppRoot(
     ) {
         IosCallLayer(modules.calls, accountViewModel)
         IosNestRoomLayer(modules.nestRooms, accountViewModel, nav)
+        Nip46ConsentDialogs(modules.nip46Consent, accountViewModel)
         // Web links opened anywhere in the app (a note, a profile, a setting) open in the in-app browser.
         IosWebLinks.Opener(nav) { modules.nappletHost.browser }
         // A tapped notification (a reminder, a mention, a message) opens what it is about in the account

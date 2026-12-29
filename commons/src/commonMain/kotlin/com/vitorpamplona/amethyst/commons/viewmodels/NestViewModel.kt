@@ -812,6 +812,12 @@ class NestViewModel(
         teardownBroadcast(BroadcastUiState.Idle)
     }
 
+    /** The microphone went away after the broadcast began: ends it and says why. */
+    fun failBroadcast(reason: String) {
+        if (closed || _uiState.value.broadcast is BroadcastUiState.Idle) return
+        teardownBroadcast(BroadcastUiState.Failed(reason))
+    }
+
     /** Tear down without finalizing the VM (e.g. user pressed Disconnect). */
     fun disconnect() {
         if (closed) return
