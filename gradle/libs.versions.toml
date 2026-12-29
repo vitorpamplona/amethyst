@@ -107,6 +107,8 @@ quicKmp = "1.4.0"
 navigation3 = "1.2.0"
 # What navigation3-ui 1.2.0 resolves to; commonsUI skikoMain uses it directly for PlatformBackHandler.
 jetbrainsNavigationevent = "1.1.0"
+# Android only: a minimum version, see amethyst/build.gradle.kts.
+androidxNavigationevent = "1.2.0"
 lifecycleNavigation3 = "2.11.0"
 okhttp = "5.5.1"
 jsoup = "1.24.1"
@@ -195,6 +197,7 @@ androidx-compose-foundation = { group = "androidx.compose.foundation", name = "f
 androidx-collection = { group = "androidx.collection", name = "collection", version.ref = "androidxCollection" }
 androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "androidxExifinterface" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-navigationevent = { group = "androidx.navigationevent", name = "navigationevent", version.ref = "androidxNavigationevent" }
 androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "androidxProfileinstaller" }
 androidx-datastore-preferences-core = { module = "androidx.datastore:datastore-preferences-core", version.ref = "datastore" }
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
