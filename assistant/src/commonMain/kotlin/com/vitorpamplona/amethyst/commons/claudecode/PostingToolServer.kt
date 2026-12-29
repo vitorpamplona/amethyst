@@ -1416,6 +1416,7 @@ class PostingToolServer(
                 tools = TOOLS,
                 readOnly = READ_ONLY_TOOLS,
                 alwaysAsk = ALWAYS_ASK,
+                privateReads = setOf(LIST_DRAFTS),
                 brief =
                     "amethyst-posting publishes what the app's composers make: notes with options and files (also anonymous, or private to some people), " +
                         "quotes, edits, polls and zap polls and votes on them, group threads, articles, picture posts, comments, highlights, drafts, " +

@@ -18,7 +18,7 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.desktop.app
+package com.vitorpamplona.amethyst.commons.service.uploads
 
 import com.vitorpamplona.amethyst.commons.notices.UploadNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNotice
@@ -27,13 +27,6 @@ import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuild
 import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
 import com.vitorpamplona.amethyst.commons.service.upload.video.VideoCompressionResult
 import com.vitorpamplona.amethyst.commons.service.upload.video.VideoCompressor
-import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
-import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
-import com.vitorpamplona.amethyst.commons.service.uploads.StringMediaUri
-import com.vitorpamplona.amethyst.commons.service.uploads.UploadError
-import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
-import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
-import com.vitorpamplona.amethyst.commons.service.uploads.VideoCompressionSupport
 import com.vitorpamplona.amethyst.commons.service.uploads.video.VideoInfo
 import com.vitorpamplona.amethyst.commons.service.uploads.video.VideoResolution
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,7 +49,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class DesktopMediaUploaderVideoTest {
+class JvmMediaUploaderVideoTest {
     private lateinit var tempDir: File
     private lateinit var src: File
 
@@ -141,7 +134,7 @@ class DesktopMediaUploaderVideoTest {
         stripResult: () -> File? = { null },
         sink: RecordingSink = RecordingSink(),
         compressDelayMs: Long = 0,
-    ) = DesktopMediaUploader(
+    ) = JvmMediaUploader(
         clientFor = { error("no blossom client in this test") },
         httpClients = StubHttpClients,
         notices = sink,

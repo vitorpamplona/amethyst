@@ -18,17 +18,10 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.desktop.app
+package com.vitorpamplona.amethyst.commons.service.uploads
 
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.video.FfmpegVideoCompressor
-import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
-import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
-import com.vitorpamplona.amethyst.commons.service.uploads.StringMediaUri
-import com.vitorpamplona.amethyst.commons.service.uploads.UploadError
-import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
-import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
-import com.vitorpamplona.amethyst.commons.service.uploads.refineMediaType
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
@@ -43,10 +36,10 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /** Sound files on the desktop, with the real ffmpeg: a voice memo saved as .mp4 is audio, and its tags go. */
-class DesktopAudioUploadTest {
+class JvmAudioUploadTest {
     private val dir = Files.createTempDirectory("audio-upload").toFile()
     private val compressor = FfmpegVideoCompressor()
-    private val uploader = DesktopMediaUploader(clientFor = { mockk<BlossomClient>() }, httpClients = mockk(relaxed = true), videoCompressor = compressor)
+    private val uploader = JvmMediaUploader(clientFor = { mockk<BlossomClient>() }, httpClients = mockk(relaxed = true), videoCompressor = compressor)
 
     @AfterTest
     fun cleanup() {
