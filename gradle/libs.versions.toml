@@ -63,7 +63,7 @@ languageId = "17.0.6"
 lifecycleRuntimeKtx = "2.11.1"
 lightcompressor-enhanced = "2.5.0"
 jlatexmath = "1.5"
-markdown = "6de4879eef"
+markdown = "0ce105056a"
 highlights = "1.2.0"
 okio = "3.19.0"
 # JetBrains material3 must track Compose Multiplatform's foundation: CMP 1.12.0 changed
@@ -101,7 +101,7 @@ djotKmp = "0.1.0"
 jetbrainsMarkdown = "0.7.18"
 mlsKmp = "1.7.0"
 # Pure-Kotlin QUIC v1 + HTTP/3 + WebTransport, split out of this repo into vitorpamplona/quic-kmp.
-quicKmp = "1.3.1"
+quicKmp = "1.4.0"
 # Navigation 3, the Compose Multiplatform build (Apache-2.0): Android, desktop and iOS. The
 # ViewModel decorator scopes each back-stack entry's ViewModels; match it to the lifecycle version.
 navigation3 = "1.2.0"

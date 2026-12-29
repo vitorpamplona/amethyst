@@ -81,6 +81,28 @@ dependencyResolutionManagement {
         google { content { jitpackOnly.forEach { excludeGroup(it) } } }
         mavenCentral { content { jitpackOnly.forEach { excludeGroup(it) } } }
         maven { url = uri("https://jitpack.io") }
+        // What the browser build runs: Node, Yarn and Binaryen's optimiser. Kotlin's plugin would add
+        // these sites to each project itself, which FAIL_ON_PROJECT_REPOS refuses, so the root build
+        // script tells it not to. Each serves its own tool only.
+        if (providers.gradleProperty("amethyst.web").map(String::toBoolean).getOrElse(false)) {
+            fun tool(
+                site: String,
+                pattern: String,
+                group: String,
+                module: String,
+            ) = exclusiveContent {
+                forRepository {
+                    ivy(site) {
+                        patternLayout { artifact(pattern) }
+                        metadataSources { artifact() }
+                    }
+                }
+                filter { includeModule(group, module) }
+            }
+            tool("https://nodejs.org/dist", "v[revision]/[artifact](-v[revision]-[classifier]).[ext]", "org.nodejs", "node")
+            tool("https://github.com/yarnpkg/yarn/releases/download", "v[revision]/[artifact](-v[revision]).[ext]", "com.yarnpkg", "yarn")
+            tool("https://github.com/WebAssembly/binaryen/releases/download", "version_[revision]/[module]-version_[revision]-[classifier].[ext]", "com.github.webassembly", "binaryen")
+        }
     }
     // JitPack rewrites the file names in the Gradle module metadata it serves and drops their
     // classifiers, so the iOS targets' metadata variant names `<module>-<version>.jar`, which does

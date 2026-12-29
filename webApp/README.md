@@ -20,8 +20,8 @@ be served over HTTPS or from `localhost`, since the encryption key needs Web Cry
 
 ## Build
 
-The module exists only with `-Pamethyst.web=true`, and needs checkouts of some libraries until they
-are released for the web: see [`BUILDING.md`](../BUILDING.md#the-web-target) for the flags (`$WEB`
+The module exists only with `-Pamethyst.web=true`, and needs checkouts of two libraries until all
+their web files are uploaded: see [`BUILDING.md`](../BUILDING.md#the-web-target) for the flags (`$WEB`
 below).
 
 ```bash
