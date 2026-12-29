@@ -499,7 +499,7 @@ class QuietFollowsViewModel : ViewModel() {
         val groups =
             QuietBucket.entries.mapNotNull { bucket ->
                 val members = people[bucket] ?: return@mapNotNull null
-                QuietGroup(bucket, members.sortedWith(compareBy<QuietPerson> { it.lastEventAt ?: 0 }.thenBy { it.user.pubkeyHex }))
+                QuietGroup(bucket, members.sortedWith(compareBy<QuietPerson> { it.lastEventAt ?: 0L }.thenBy { it.user.pubkeyHex }))
             }
 
         return QuietFollowsUiState(
