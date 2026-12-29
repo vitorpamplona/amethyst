@@ -14,6 +14,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="apple-mobile-web-app-title" content="Amethyst">
     <link rel="stylesheet" href="amethyst.css">
+    <link rel="preload" href="amethyst.js" as="script">
 </head>
 <body>
 <!-- Shown until the app draws its first frame; WebMain.kt removes it, or fills #boot-status when it can't start. -->
@@ -22,6 +23,6 @@
     <p id="boot-status"></p>
 </div>
 <noscript>Amethyst needs JavaScript and WebAssembly.</noscript>
-<script src="amethyst.js"></script>
+<script src="start.js"></script>
 </body>
 </html>
