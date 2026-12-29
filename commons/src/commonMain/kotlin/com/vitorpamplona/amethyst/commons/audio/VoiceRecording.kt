@@ -22,11 +22,13 @@ package com.vitorpamplona.amethyst.commons.audio
 
 import kotlinx.coroutines.CoroutineScope
 import okio.Path
+import kotlin.math.abs
 
 /**
  * The platform's microphone recorder behind the shared voice-message UI: one recording at a
  * time, reusable for the next one. Android records with `MediaRecorder`, iOS with
- * `AVAudioRecorder`; both write AAC and sample the peak level for the waveform.
+ * `AVAudioRecorder`, both as AAC; a browser with its own `MediaRecorder`, as AAC or Opus. All
+ * sample the peak level for the waveform.
  */
 interface VoiceRecorder {
     /**
@@ -35,11 +37,23 @@ interface VoiceRecorder {
      */
     fun start(scope: CoroutineScope): Boolean
 
+    /** As [start]. [onFailed] tells of a microphone that turns out not to open after this returned true (a browser). */
+    fun start(
+        scope: CoroutineScope,
+        onFailed: () -> Unit,
+    ): Boolean = start(scope)
+
     /**
      * Stops and returns the recording, or null when nothing was recording, it failed, or it was
      * under a second. Safe to call when not recording.
      */
     fun stop(): RecordingResult?
+
+    /**
+     * As [stop], for the user's stop: waits for the recording where the platform hands it over
+     * later (a browser). There [stop] can only throw it away.
+     */
+    suspend fun finish(): RecordingResult? = stop()
 }
 
 /** A finished voice-message recording: the audio file, its type, and its waveform. */
@@ -53,15 +67,30 @@ class RecordingResult(
 /**
  * A recording re-voiced for privacy.
  *
- * @property file The output audio file (AAC in MP4 container)
+ * @property file The output audio file: AAC in an MP4 container, or Opus from a browser without an AAC encoder
  * @property waveform Amplitude data for waveform visualization (one value per second)
  * @property duration Audio duration in seconds
+ * @property mimeType The type of [file] where it can differ from the recording's (a browser); null when it is the same
  */
 data class AnonymizedResult(
     val file: Path,
     val waveform: List<Float>,
     val duration: Int,
+    val mimeType: String? = null,
 )
+
+/** The loudest sample of every second of [pcm], on `MediaRecorder`'s scale: the waveform of re-voiced audio. */
+fun waveformOfPcm(
+    pcm: FloatArray,
+    sampleRate: Int,
+): List<Float> =
+    (pcm.indices step sampleRate).map { from ->
+        var peak = 0f
+        for (i in from until minOf(from + sampleRate, pcm.size)) peak = maxOf(peak, abs(pcm[i]))
+        peak * PCM_SCALE
+    }
+
+private const val PCM_SCALE = 32768f
 
 /** The most amplitudes a recording reports: they travel inside events and `imeta` tags. */
 const val MAX_VOICE_WAVEFORM_POINTS = 100

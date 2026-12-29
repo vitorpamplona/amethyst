@@ -34,9 +34,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -60,6 +62,7 @@ import com.vitorpamplona.amethyst.commons.ui.connectedApps.consent.SignerConnect
 import com.vitorpamplona.amethyst.commons.ui.connectedApps.consent.SignerConsentCard
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import kotlinx.coroutines.delay
 
 /*
  * The panes an app screen shows around its browser, the same on every host that draws a napplet as a
@@ -113,7 +116,7 @@ fun NappletMessagePane(
 /**
  * The oldest question the [apps] wait on, of any kind, in a dialog over the screen: the in-window
  * counterpart of the desktop's consent windows. Several signatures waiting at once for the same
- * account are shown together, as on Android. Dismissing the dialog answers "not now".
+ * account are shown together, as on Android. Dismissing the dialog answers "not now" to all it shows.
  */
 @Composable
 fun NappletConsentDialogs(
@@ -125,6 +128,13 @@ fun NappletConsentDialogs(
      * another account is shown without one.
      */
     accountViewModel: AccountViewModel?,
+    /**
+     * How long a question may stay on screen unanswered before it is declined, counted from when it
+     * is shown; null leaves that to whoever asked.
+     */
+    answerWithinMs: Long? = null,
+    /** Whether a click beside the dialog closes it, which declines the question. */
+    dismissOnClickOutside: Boolean = true,
 ) {
     val capabilities by queues.capabilities.pending
         .collectAsState()
@@ -141,9 +151,21 @@ fun NappletConsentDialogs(
         }
 
     key(question) {
+        val shownWith by rememberUpdatedState(batch)
+        val decline = {
+            question.dismiss()
+            shownWith.forEach { it.dismiss() }
+        }
+        if (answerWithinMs != null) {
+            // Counted from here, when it shows: a question waiting behind another was not seen.
+            LaunchedEffect(Unit) {
+                delay(answerWithinMs)
+                decline()
+            }
+        }
         Dialog(
-            onDismissRequest = { question.dismiss() },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
+            onDismissRequest = decline,
+            properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = dismissOnClickOutside),
         ) {
             Surface(
                 modifier =
@@ -155,30 +177,34 @@ fun NappletConsentDialogs(
                 shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surface,
             ) {
-                ConsentInputGuard {
-                    when (val info = question.info) {
-                        is NappletConsentInfo -> {
-                            NappletConsentCard(info, onDecision = { queues.capabilities.answer(question.token, it) })
-                        }
+                // A signature that joins (or leaves) the one on screen swaps the card under the pointer:
+                // the guard waits again, so a click meant for the first can't answer both.
+                key(batch.size > 1) {
+                    ConsentInputGuard {
+                        when (val info = question.info) {
+                            is NappletConsentInfo -> {
+                                NappletConsentCard(info, onDecision = { queues.capabilities.answer(question.token, it) })
+                            }
 
-                        is SignerConnectInfo -> {
-                            SignerConnectCard(
-                                info = info,
-                                onConnect = { queues.connects.answer(question.token, AppConnectResult.Connected(it)) },
-                                onBlock = { queues.connects.answer(question.token, AppConnectResult.Blocked) },
-                                onCancel = { queues.connects.answer(question.token, AppConnectResult.Cancelled) },
-                            )
-                        }
-
-                        is SignerConsentInfo -> {
-                            if (batch.size <= 1) {
-                                SignerConsentCard(info, preview, onGrant = { queues.signerOps.answer(question.token, it) })
-                            } else {
-                                BatchedConsentCard(
-                                    pending = batch,
-                                    accountViewModel = preview,
-                                    onResolve = { tokens, grant -> tokens.forEach { queues.signerOps.answer(it, grant) } },
+                            is SignerConnectInfo -> {
+                                SignerConnectCard(
+                                    info = info,
+                                    onConnect = { queues.connects.answer(question.token, AppConnectResult.Connected(it)) },
+                                    onBlock = { queues.connects.answer(question.token, AppConnectResult.Blocked) },
+                                    onCancel = { queues.connects.answer(question.token, AppConnectResult.Cancelled) },
                                 )
+                            }
+
+                            is SignerConsentInfo -> {
+                                if (batch.size <= 1) {
+                                    SignerConsentCard(info, preview, onGrant = { queues.signerOps.answer(question.token, it) })
+                                } else {
+                                    BatchedConsentCard(
+                                        pending = batch,
+                                        accountViewModel = preview,
+                                        onResolve = { tokens, grant -> tokens.forEach { queues.signerOps.answer(it, grant) } },
+                                    )
+                                }
                             }
                         }
                     }

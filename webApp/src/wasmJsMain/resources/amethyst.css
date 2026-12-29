@@ -1,0 +1,32 @@
+html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #ffffff;
+    color: #1c1b1f;
+    font-family: system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+    html, body {
+        background: #000000;
+        color: #e6e1e5;
+    }
+}
+
+#boot {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+}
+
+#boot p {
+    max-width: 480px;
+    white-space: pre-wrap;
+}

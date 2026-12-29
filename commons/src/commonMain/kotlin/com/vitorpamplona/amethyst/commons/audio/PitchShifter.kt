@@ -60,22 +60,40 @@ class PitchShifter(
     fun shift(
         input: FloatArray,
         frequencyRatio: Double,
+    ): FloatArray = shift(input, frequencyRatio, afterFrame = {})
+
+    /**
+     * As [shift], for a thread that also draws the screen: [pause] is called after every window (a
+     * millisecond of work or less) and may suspend to let other work run.
+     */
+    suspend fun shiftPausing(
+        input: FloatArray,
+        frequencyRatio: Double,
+        pause: suspend () -> Unit,
+    ): FloatArray = shift(input, frequencyRatio, afterFrame = { pause() })
+
+    // Inline, so that one body serves both the blocking and the suspending caller.
+    private inline fun shift(
+        input: FloatArray,
+        frequencyRatio: Double,
+        afterFrame: () -> Unit,
     ): FloatArray {
         if (input.isEmpty()) return FloatArray(0)
         if (frequencyRatio == 1.0) return input.copyOf()
 
         // Stretch in time by the ratio (pitch unchanged, length scaled), then
         // resample back to the original length (pitch scaled by the ratio).
-        val stretched = timeStretch(input, frequencyRatio)
+        val stretched = timeStretch(input, frequencyRatio, afterFrame)
         return resampleLinear(stretched, input.size)
     }
 
     /**
      * WSOLA time-stretch. Output length is approximately `input.size * stretch`.
      */
-    private fun timeStretch(
+    private inline fun timeStretch(
         input: FloatArray,
         stretch: Double,
+        afterFrame: () -> Unit,
     ): FloatArray {
         if (input.size < frameSize + seekWindow) {
             // Too short for the overlap machinery; resampling alone still yields
@@ -114,6 +132,7 @@ class PitchShifter(
             // whose head best correlates with that natural continuation.
             val center = nominal.roundToInt()
             analysisStart = bestMatchOffset(input, naturalStart, center)
+            afterFrame()
         }
 
         // Normalize where windows overlapped to keep unity gain at the edges.

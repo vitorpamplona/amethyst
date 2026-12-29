@@ -1610,8 +1610,8 @@
     <!-- Elapsed call time. %1$d is minutes and %2$d seconds in the short form; in the long
          form %1$d is hours, %2$d minutes and %3$d seconds. Separator and field order are the
          translator's to change. -->
-    <string name="call_duration_minutes_seconds">%1$02d:%2$02d</string>
-    <string name="call_duration_hours_minutes_seconds">%1$d:%2$02d:%3$02d</string>
+    <string name="call_duration_minutes_seconds">%1$s:%2$s</string>
+    <string name="call_duration_hours_minutes_seconds">%1$d:%2$s:%3$s</string>
     <string name="call_dismiss">Prekini</string>
     <string name="call_switch_camera">Zamenjaj kamero</string>
     <string name="call_voice">Govorni klic</string>
@@ -4704,6 +4704,7 @@
     <string name="key_storage_unreachable_description">Dovoli dostop, če te sistem vpraša, nato poskusi znova.</string>
     <string name="key_storage_create_password_title">Nastavi geslo za svoj ključ</string>
     <string name="key_storage_create_password_description">Sistemske shrambe ključev ni bilo mogoče najti. To geslo boš vnesel/a ob vsakem zagonu.</string>
+    <string name="key_storage_create_password_description_browser">To geslo boš vnesel/a ob vsakem zagonu. Ni ga mogoče ponastaviti, zato shranite kopijo svojega ključa.</string>
     <string name="key_storage_password">Geslo</string>
     <string name="key_storage_confirm_password">Potrdi geslo</string>
     <string name="key_storage_keep_key">Shrani ključ</string>
@@ -12858,7 +12859,51 @@
     <string name="new_tor_circuits_not_ready">Tor se še povezuje. Poskusite znova kmalu.</string>
     <string name="new_tor_circuits_cooldown">Poskusite znova čez nekaj sekund.</string>
     <string name="new_tor_circuits_failed">Novih vezij ni bilo mogoče pridobiti.</string>
+    <string name="login_with_browser_extension">Prijava z razširitvijo brskalnika</string>
+    <string name="login_browser_extension_failed">Razširitev brskalnika ni delila tvojega računa: %1$s</string>
+    <string name="browser_extension_other_account">Napačen račun v razširitvi</string>
+    <string name="browser_extension_other_account_description">Razširitev brskalnika preklopi nazaj na ta račun in poskusi znova.</string>
+    <string name="browser_extension_no_private_zaps">Razširitev brskalnika ne more ustvariti zasebnih zapov. Izberi drugo vrsto zapa.</string>
+    <string name="web_start_other_tab">Amethyst je že odprt v drugem zavihku. Zapri tisti zavihek, če želiš uporabljati tega.</string>
+    <string name="web_start_no_storage">Ta brskalnik Amethystu ne dovoli shranjevanja podatkov. Zapusti zasebno brskanje ali odpri to spletno mesto prek https.</string>
+    <string name="web_start_storage_failed">Amethyst ni mogel prebrati podatkov, ki jih je shranil v tem brskalniku.</string>
+    <string name="web_storage_failing">Ta brskalnik trenutno ne more shraniti podatkov Amethysta. Spremembe bodo izgubljene, ko zapreš ta zavihek.</string>
+    <string name="qr_scanner_camera_blocked_web">Brskalnik Amethystu ne dovoli uporabe kamere. Dovoli jo za to spletno mesto v nastavitvah brskalnika ali skeniraj sliko kode.</string>
+    <string name="qr_scanner_camera_unavailable_web">Kamera ni na voljo. Odpri sliko kode ali kodo kopiraj (kot sliko ali besedilo) in jo prilepi sem.</string>
+    <string name="web_notifications">Obvestila brskalnika</string>
+    <string name="web_notifications_description">Prikaži omembe, odgovore, odzive, zape in sporočila, ko je Amethyst odprt v drugem zavihku.</string>
+    <string name="web_notifications_blocked">Brskalnik je blokiral obvestila iz Amethysta. Dovoli jih v njegovih nastavitvah za to spletno mesto.</string>
     <string name="assistant_watching_relays">Pomočnik spremlja %1$s</string>
+    <string name="web_calendar_reminders_need_tab">Opomniki se prikažejo le, ko je Amethyst odprt v zavihku brskalnika. Zamujeni se prikaže, ko ga znova odpreš, če se dogodek še ni začel.</string>
+    <string name="web_calendar_reminders_need_notifications">Za opomnike morajo biti vklopljena.</string>
+    <string name="web_calendar_reminders_unsupported">Ta brskalnik ne more prikazati obvestil, zato se tu ne bo prikazal noben opomnik. Na iPhonu ali iPadu najprej dodaj Amethyst na začetni zaslon.</string>
+    <string name="nip46_signer_foreground_hint">Amethyst odgovarja na zahteve za podpisovanje samo, ko je odprt.</string>
+    <string name="browser_wallet">Denarnica v brskalniku</string>
+    <string name="browser_wallet_confirm">Potrdite plačilo v razširitvi denarnice v brskalniku. Morda jo boste morali najprej odkleniti.</string>
+    <string name="browser_wallet_declined">Plačilo ste v denarnici brskalnika zavrnili.</string>
+    <string name="browser_wallet_unconfirmed">Plačilo ni potrjeno. Preden znova plačate, preverite svojo denarnico.</string>
+    <string name="browser_wallet_unconfirmed_reason">Denarnica v brskalniku ni potrdila plačila. Preden znova plačate, jo preverite. Njeno sporočilo: %1$s</string>
+    <string name="agent_keys_web_local">Vaš program UI mora dovoliti to stran. Zaženite Ollama z OLLAMA_ORIGINS=%1$s ali vklopite CORS v nastavitvah strežnika LM Studio.</string>
+    <string name="agent_keys_web_unanswered">V brskalniku ponudnik morda ne odgovori na napačen ključ ali ne dovoli uporabe spletnim stranem.</string>
+    <string name="media_server_status_not_for_pages">Ne za spletne aplikacije</string>
+    <string name="media_failed_not_for_pages">%1$s spletnim aplikacijam ne dovoli prikaza svojih datotek</string>
+    <string name="media_failed_not_for_pages_detail">Še vedno jo lahko odprete v novem zavihku</string>
+    <string name="routstr_err_not_for_pages">To vozlišče ne dovoli uporabe iz spletnih aplikacij. Aplikaciji za telefon in namizje ga lahko uporabljata.</string>
+    <string name="error_video_refused_to_web_apps">Strežnik tega videa spletnim aplikacijam ne dovoli branja. Poskusi ga odpreti v svojem zavihku.</string>
+    <string name="notification_private_group">Zasebna skupina</string>
+    <string name="notification_added_to_private_group">Dodani ste bili v zasebno skupino</string>
+    <string name="share_received_as_dm">Pošlji kot ZS</string>
+    <string name="share_received_as_video">Nov video</string>
+    <string name="share_received_title">Deljeno z Amethystom</string>
+    <string name="share_received_files_lost">Brskalnik ni imel prostora za deljene datoteke, zato so izgubljene. Sprosti nekaj prostora in jih deli znova.</string>
+    <string name="web_start_sent_to_other_tab">Amethyst je že odprt v drugem zavihku in tisto, kar si mu poslal, čaka tam.</string>
+    <string name="marmot_pq_status_not_kept">Vaš zasebni ključ ni shranjen na tej napravi, zato tudi postkvantni ključ ni shranjen tukaj. Vaše skupine Marmot uporabljajo samo ključ Nostr. Če ga želite imeti, se tukaj znova prijavite in shranite svoj ključ.</string>
+    <string name="marmot_pq_status_not_set_up">Ta račun tukaj še nima postkvantnega ključa. Lahko ga ustvarite. Shranjen je pod geslom, ki ga vnesete ob vsakem obisku.</string>
+    <string name="marmot_pq_status_locked">Vaši ključi so zaklenjeni, zato se vabila in posodobitve skupin ne pošiljajo. Poskusite znova in vnesite geslo.</string>
+    <string name="marmot_pq_create">Ustvari ključ</string>
+    <string name="web_call_blocked">Brskalnik temu spletnemu mestu ne dovoli uporabe mikrofona ali kamere. Dovoli ju v njegovih nastavitvah za to spletno mesto in poskusi znova.</string>
+    <string name="wot_ask_download_title">Želite prenesti svoj splet zaupanja?</string>
+    <string name="wot_ask_download_body">Obsega več deset MB, ta brskalnik pa ne more ugotoviti, ali uporabljate mobilne podatke.</string>
     <string name="qr_scanner_camera_blocked_ios">Dostop do kamere je za Amethyst izklopljen. Znova ga lahko vklopiš v Nastavitvah, v razdelku Amethyst.</string>
     <string name="chat_preview_hidden">Sporočilo je skrito</string>
     <string name="edit_profile">Uredi profil</string>

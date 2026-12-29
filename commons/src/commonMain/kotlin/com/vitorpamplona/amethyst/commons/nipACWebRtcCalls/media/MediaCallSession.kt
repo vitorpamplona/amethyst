@@ -77,7 +77,7 @@ private const val POLL_INTERVAL_MS = 1500L
  *
  * It is the orchestration of Android's `CallSession` (amethyst `ui/call/session/CallSession.kt`)
  * without the Android pieces (foreground service, notification, proximity sensor, screen share,
- * connectivity callback). iOS runs on it today; Android still runs its own copy of the same steps,
+ * connectivity callback). iOS and the web app run on it today; Android still runs its own copy of the same steps,
  * whose move onto this class is the next step of the extraction.
  *
  * Everything runs on [scope], which must be single-threaded (the main dispatcher in the apps): the
@@ -429,7 +429,7 @@ class MediaCallSession<V : Any>(
         audioRouter.cycleAudioRoute()
     }
 
-    /** No screen sharing here: iOS needs a broadcast extension for it. */
+    /** No screen sharing here: iOS needs a broadcast extension for it, and the web app does it in its own controls. */
     override fun stopScreenShare() {}
 
     override fun hangup() {

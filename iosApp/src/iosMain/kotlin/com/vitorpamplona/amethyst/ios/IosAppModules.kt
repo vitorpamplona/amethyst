@@ -58,7 +58,6 @@ import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotHistoryBlobs
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.marmotHistoryBlobsOf
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.TorAwareKtorOtsResolverBuilder
-import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
 import com.vitorpamplona.amethyst.commons.model.payments.InAppWallets
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
 import com.vitorpamplona.amethyst.commons.model.preferences.DrawerSectionCollapsePreferences
@@ -69,6 +68,7 @@ import com.vitorpamplona.amethyst.commons.model.preferences.TorSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.UiSettingsStore
 import com.vitorpamplona.amethyst.commons.moderation.notifications.DataStoreNotificationSettings
 import com.vitorpamplona.amethyst.commons.moderation.notifications.KindToggles
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDismissal
 import com.vitorpamplona.amethyst.commons.napplet.permissions.DataStoreNappletPermissionStore
 import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionLedger
 import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
@@ -105,10 +105,13 @@ import com.vitorpamplona.amethyst.commons.service.http.SocketException
 import com.vitorpamplona.amethyst.commons.service.http.SocketTimeoutException
 import com.vitorpamplona.amethyst.commons.service.http.UnknownHostException
 import com.vitorpamplona.amethyst.commons.service.http.darwinHttpClient
+import com.vitorpamplona.amethyst.commons.service.pow.PoWJobStore
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
+import com.vitorpamplona.amethyst.commons.service.pow.PowJobRestorer
 import com.vitorpamplona.amethyst.commons.service.pow.platformMinerWorkers
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomMirrorQueue
+import com.vitorpamplona.amethyst.commons.service.uploads.StillImageMediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.nip96.HttpPortNip96
 import com.vitorpamplona.amethyst.commons.state.UiSettingsState
 import com.vitorpamplona.amethyst.commons.tor.TorManager
@@ -120,6 +123,8 @@ import com.vitorpamplona.amethyst.commons.tor.socksReplyMessage
 import com.vitorpamplona.amethyst.commons.tor.supportedOn
 import com.vitorpamplona.amethyst.commons.tor.torRelayDemand
 import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageFetcher
+import com.vitorpamplona.amethyst.commons.ui.components.animated.DecryptingAnimatedImageFetcher
+import com.vitorpamplona.amethyst.commons.ui.connectedApps.consent.QueuedNip46Consent
 import com.vitorpamplona.amethyst.commons.util.isDebug
 import com.vitorpamplona.amethyst.commons.viewmodels.NestNetworkChangeBus
 import com.vitorpamplona.amethyst.commons.wot.network.checkPeriodically
@@ -184,6 +189,7 @@ import platform.Foundation.NSOSStatusErrorDomain
 import platform.Foundation.NSPOSIXErrorDomain
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSURL
 import platform.Foundation.NSURLErrorBadServerResponse
 import platform.Foundation.NSURLErrorCannotConnectToHost
 import platform.Foundation.NSURLErrorCannotFindHost
@@ -449,10 +455,11 @@ internal class IosAppModules(
 
     /** Blossom uploads over the upload role; re-encoded pictures wait in the temp folder until they go up. */
     val mediaUploader by lazy {
-        IosMediaUploader(
+        StillImageMediaUploader(
             blossom = blossom,
             nip96 = HttpPortNip96(KtorHttpPort(roleBasedHttpClientBuilder::ktorClientForUploads)),
             tempDir = (NSTemporaryDirectory().toPath() / "uploads"),
+            transcoder = IosImageTranscoder,
         )
     }
 
@@ -514,7 +521,7 @@ internal class IosAppModules(
             cacheDir = (NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).first() as String).toPath() / "images",
         )
         // GIFs and animated WebPs play through the shared Skia player, which fetches them itself.
-        AnimatedImageFetcher.installed = IosAnimatedImageFetcher(keyCache, ::downloadImageBytes)
+        AnimatedImageFetcher.installed = DecryptingAnimatedImageFetcher(keyCache, ::downloadImageBytes) { NSURL.URLWithString(it)?.path }
     }
 
     val cache: LocalCache = LocalCache
@@ -600,8 +607,8 @@ internal class IosAppModules(
             // Marmot group messages raise no notification on iOS yet (IosSocialNotifications covers DMs and relay groups).
             override fun marmotNotifier(): MarmotGroupNotifier = MarmotGroupNotifier.None
 
-            // Serving other apps as a NIP-46 bunker comes with B8.
-            override val nip46Consent = Nip46ConsentPrompter.Unanswered
+            // Asks while the app is on screen: iOS suspends it, and its relays, in the background.
+            override val nip46Consent get() = this@IosAppModules.nip46Consent
 
             override fun geohashIdentityStore(pubKey: HexKey) = sessionStore.geohashIdentityStore(pubKey)
 
@@ -734,6 +741,9 @@ internal class IosAppModules(
 
     val signerPermissionStore by lazy { DataStoreNostrSignerPermissionStore(appStores) }
 
+    /** What the NIP-46 bunker asks the user; [IosAppRoot] shows it. */
+    val nip46Consent by lazy { QueuedNip46Consent(clientStore = { nip46ClientStore }) }
+
     val nip46ClientStore by lazy { DataStoreNip46ClientStore(appStores.getDataStore(DataStoreNip46ClientStore.FILE_NAME)) }
 
     val favoriteApps by lazy { FavoriteAppsRegistry(appStores.getDataStore(FavoriteAppsRegistry.FILE_NAME), applicationIOScope).also { it.init() } }
@@ -771,9 +781,14 @@ internal class IosAppModules(
     // IosAppRoot withdraws the scheduled-posts screen. Nothing publishes from it.
     val scheduledPostStore = ScheduledPostStore(filesPath / "scheduled_posts.json")
 
+    // Posts still mining when iOS ends the app go on at the next launch.
+    private val powJobStore by lazy { PoWJobStore(filesPath / PoWJobStore.FILE_NAME, applicationIOScope) }
+
     val powPublishQueue by lazy {
-        PoWPublishQueue(scope = applicationIOScope, maxConcurrent = 1, minerThreads = platformMinerWorkers())
+        PoWPublishQueue(scope = applicationIOScope, maxConcurrent = 1, minerThreads = platformMinerWorkers(), persistence = powJobStore)
     }
+
+    private val powJobRestorer by lazy { PowJobRestorer(powPublishQueue, powJobStore, scheduledPostStore) }
 
     val blossomMirrorQueue by lazy {
         BlossomMirrorQueue(scope = applicationIOScope, clientFor = { blossom })
@@ -823,6 +838,10 @@ internal class IosAppModules(
 
     // Built here, once every piece the graph's platform object reads for it is set.
     val accountsCache: AccountCacheState = graph.accountsCache
+
+    init {
+        applicationIOScope.launch { powJobRestorer.restoreAsAccountsLoad(accountsCache.accounts) }
+    }
 
     val sessionManager: AccountSessionManager = graph.sessionManager
 
@@ -881,6 +900,9 @@ internal class IosAppModules(
         override fun cashuCountersFor(npub: String) = this@IosAppModules.cashuCountersFor(npub)
 
         override suspend fun onAccountRemoved(pubkey: HexKey) {
+            powPublishQueue.cancelForOwner(pubkey)
+            powJobStore.removeForAccount(pubkey)
+            IosNotificationSubjects.dismiss(NotificationDismissal.OfAccount(pubkey))
             FileCopyCheckpoints.ofAccount(filesPath, pubkey).clear()
             if (nappletHostLazy.isInitialized()) {
                 nappletHost.removeAccount(pubkey)
@@ -902,11 +924,11 @@ internal class IosAppModules(
         IosSocialNotifications(
             settings =
                 DataStoreNotificationSettings(
-                    initial = runBlocking { DataStoreNotificationSettings.load(sharedSettingsStore) },
+                    initial = runBlocking { DataStoreNotificationSettings.read(sharedSettingsStore) },
                     store = sharedSettingsStore,
                     scope = applicationIOScope,
                     // No screen picks the kinds here, and a private message says only that it came.
-                    defaultKinds = KindToggles(dm = true),
+                    kindDefaults = KindToggles(dm = true),
                 ),
             accounts = accountsCache.accounts,
             onScreen = sessionManager.accountContent.map { (it as? AccountState.LoggedIn)?.account?.pubKey },

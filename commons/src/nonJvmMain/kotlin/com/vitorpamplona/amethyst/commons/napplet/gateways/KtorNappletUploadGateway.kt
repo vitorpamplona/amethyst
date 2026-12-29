@@ -22,7 +22,7 @@ package com.vitorpamplona.amethyst.commons.napplet.gateways
 
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.napplet.NappletUploadGateway
-import com.vitorpamplona.amethyst.commons.service.http.KtorHttpPort
+import com.vitorpamplona.amethyst.commons.service.http.uploadHttpPort
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import io.ktor.client.HttpClient
 
@@ -35,4 +35,4 @@ class KtorNappletUploadGateway(
     account: Account,
     client: (url: String) -> HttpClient,
     maxBytes: Long = NappletUploadGateway.DEFAULT_MAX_BYTES,
-) : NappletUploadGateway by AccountNappletBlossomGateway(account, { BlossomClient(KtorHttpPort(client)).asNappletRail() }, maxBytes)
+) : NappletUploadGateway by AccountNappletBlossomGateway(account, { BlossomClient(uploadHttpPort(client)).asNappletRail() }, maxBytes)

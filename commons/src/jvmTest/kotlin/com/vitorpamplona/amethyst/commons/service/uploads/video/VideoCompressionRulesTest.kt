@@ -77,4 +77,17 @@ class VideoCompressionRulesTest {
         assertEquals(5_200_000, rule.getBitrateBps(59.94f, useH265 = false))
         assertEquals(4_000_000, rule.getBitrateBps(50f, useH265 = false))
     }
+
+    @Test
+    fun limitedToTheShortSideInEvenNumbersAndNeverUpscaled() {
+        fun limited(
+            width: Int,
+            height: Int,
+            shortSide: Int,
+        ) = VideoResolution(width, height).limitedTo(shortSide).let { it.width to it.height }
+        assertEquals(1280 to 720, limited(1920, 1080, 720))
+        assertEquals(720 to 1280, limited(1080, 1920, 720))
+        assertEquals(640 to 480, limited(640, 480, 720))
+        assertEquals(854 to 480, limited(1920, 1080, 480))
+    }
 }

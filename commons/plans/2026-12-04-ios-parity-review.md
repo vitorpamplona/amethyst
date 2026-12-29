@@ -110,7 +110,7 @@ Status: **done** · **partial** · **missing** · **hidden** (behind a flag on p
 | Android | iOS | Evidence | To close |
 |---|---|---|---|
 | NIP-55 external signer login | impossible | `externalSignerFactory` null | NIP-46 login works (`IOS/IosAppPlatform.kt:116-131`) |
-| Amethyst as NIP-46 bunker (connected apps, consent) | **missing** | `IOS/IosAppModules.kt:582-583` `Nip46ConsentPrompter.Unanswered` ("B8") | The consent UI is shared. Serve while in the foreground, then local notifications for consent while alive. Push wake needs server work |
+| Amethyst as NIP-46 bunker (connected apps, consent) | partial (while in the foreground) | `Nip46ConsentDialogs` in `IOS/IosAppRoot.kt` | Local notifications for consent while alive. Push wake needs server work |
 | Signer-app picker for `nostrconnect:` | partial (opens a scheme, no list) | `nostrConnectApps` empty | List known iOS signer apps by `canOpenURL` |
 | Incoming login keys via intent | no-op | `IncomingLoginKeys` | Comes with URL schemes |
 | Namecoin `.bit` NIP-05 | **missing** | `IOS/IosAppServices.kt:94-105` (stub, "A2") | ElectrumX over Network.framework TLS, or Ktor raw sockets |

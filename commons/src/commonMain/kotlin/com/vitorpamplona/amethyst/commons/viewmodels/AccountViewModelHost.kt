@@ -100,6 +100,9 @@ interface AccountViewModelHost {
      */
     val drawingBackgroundsDir: Path? get() = null
 
+    /** The most those pictures may take together, per account: a limit where they are held in memory. */
+    val drawingBackgroundsMaxBytes: Long get() = Long.MAX_VALUE
+
     /** Where this account's Relay Sync keeps how far it got; null keeps it only while the app runs. */
     fun relaySyncCheckpoints(pubKey: HexKey): CopyCheckpoints? = null
 
@@ -162,6 +165,17 @@ interface AccountViewModelHost {
     fun dismissNotificationsReadUpTo(
         npub: String,
         createdAt: Long,
+    ) = Unit
+
+    /**
+     * Removes the system notifications of the messages the account [npub] now has read: those of the
+     * chat whose last-read route is [route], made at or before [readUpTo] (seconds). Android leaves
+     * them to [dismissNotificationFor], as each message shows.
+     */
+    fun dismissConversationReadUpTo(
+        npub: String,
+        route: String,
+        readUpTo: Long,
     ) = Unit
 
     /** Hands a BOLT11 [invoice] to an installed wallet app. False when none could take it. */

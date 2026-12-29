@@ -26,8 +26,8 @@ import coil3.SingletonImageLoader
 import com.vitorpamplona.amethyst.commons.richtext.isAnimatedGifUrl
 import com.vitorpamplona.amethyst.commons.service.image.ImageSignatures
 import com.vitorpamplona.amethyst.commons.service.image.PlatformAnimationDecoders
+import com.vitorpamplona.amethyst.commons.util.IO
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 
 // Enough for the WebP header up to its VP8X flags (byte 20), the GIF signature, and a JPEG XL

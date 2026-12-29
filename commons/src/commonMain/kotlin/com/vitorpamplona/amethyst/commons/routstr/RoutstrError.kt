@@ -82,6 +82,11 @@ data class RoutstrError(
 ) {
     /** The sats to top up for a 402, rounded up: a fraction of a sat still has to be paid. */
     val shortfallSats: Long? get() = shortfallMsats?.let { (it + 999) / 1000 } ?: requiredMsats?.let { req -> availableMsats?.let { (req - it + 999) / 1000 } }
+
+    companion object {
+        /** The [code] of an [RoutstrFailure.UNREACHABLE] node that is up, but doesn't let web pages read its answers (no CORS headers). */
+        const val NOT_FOR_PAGES = "not_for_pages"
+    }
 }
 
 class RoutstrException(

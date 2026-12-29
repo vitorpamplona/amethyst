@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageReach
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageRelays
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageUpkeep
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPostQuantumSuite
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqIdentity
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotWelcomeRelays
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.importedHistoryReadUpTo
 import com.vitorpamplona.amethyst.commons.model.marmot.isReadMarmotMessage
@@ -44,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.model.rooms.reactionsOfAuthorLike
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
 import com.vitorpamplona.amethyst.commons.relays.dialableRelays
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.marmot.WelcomeDelivery
@@ -85,7 +87,6 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -1160,6 +1161,15 @@ class AccountMarmotActions(
         if (manager != null) MarmotPostQuantumSuite.apply(manager, on)
         return null
     }
+
+    /**
+     * Creates this account's post-quantum key on a device that waits to be asked for it
+     * (`PqSeedState.NOT_SET_UP`), under the password the user types. The KeyPackages follow on the
+     * next pass, [ensureMarmotKeyPackagePublished], as in [setMarmotPostQuantumSuite]. Throws when the
+     * key could not be kept, or the user chose not to (`MarmotPqIdentity.isUsersChoice`): nothing
+     * changed then.
+     */
+    suspend fun createMarmotPqIdentity() = MarmotPqIdentity.create(account, checkNotNull(account.marmotManager) { "this account has no Marmot" })
 
     /**
      * Keep this device's leaf in every group advertising every app component

@@ -29,7 +29,7 @@ import kotlinx.collections.immutable.ImmutableList
 /**
  * Accepts the media the platform hands to a field as content, all of one paste or drop in one call.
  * Android: anything pasted, dropped or sent by the keyboard (GIFs, stickers). Desktop: files and
- * images dropped on the field. iOS: nothing yet. Desktop and iOS take a paste through
+ * images dropped on the field. Web: files pasted into it or dropped on it. iOS: nothing yet. Desktop and iOS take a paste through
  * [mediaPasteProviders], which the same field must provide too.
  */
 expect fun Modifier.imageContentReceiver(onMedia: (ImmutableList<SelectedMedia>) -> Unit): Modifier
@@ -40,7 +40,7 @@ expect fun Modifier.imageContentReceiver(onMedia: (ImmutableList<SelectedMedia>)
  *
  * Compose implements `Modifier.contentReceiver` on Android only (CMP-1263; elsewhere it throws), but
  * every paste of a text field goes through its LocalClipboard, so desktop and iOS swap that one. Empty
- * on Android, and when [onMedia] is null; keep that constant for a field. [editable] is whether the
+ * on Android and on the web, whose page gets the paste itself, and when [onMedia] is null; keep that constant for a field. [editable] is whether the
  * field takes a paste now.
  */
 @Composable

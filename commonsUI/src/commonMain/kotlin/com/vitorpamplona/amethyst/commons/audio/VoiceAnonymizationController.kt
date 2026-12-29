@@ -53,6 +53,15 @@ class VoiceAnonymizationController(
             distortedFiles[selectedPreset]?.file
         }
 
+    /**
+     * What to upload: [original] only while no disguise is chosen. Null when one is chosen and its file is
+     * gone, so that a disguise that failed never sends the user's own voice.
+     */
+    fun fileToSend(original: Path): Path? = activeFile(original)
+
+    /** The type of [fileToSend], where [original] is the recording's. */
+    fun mimeTypeToSend(original: String): String = distortedFiles[selectedPreset]?.mimeType ?: original
+
     fun activeWaveform(originalWaveform: List<Float>?): List<Float>? =
         if (selectedPreset == VoicePreset.NONE) {
             originalWaveform

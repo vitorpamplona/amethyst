@@ -162,3 +162,9 @@ fun PrivacyLockSettings.resetFailedUnlocks() {
 
 /** Whether unlocking is refused right now after too many failures. */
 fun PrivacyLockSettings.isLockedOut(nowMs: Long): Boolean = (lockedUntilEpochMs.value ?: 0L) > nowMs
+
+/**
+ * Whether what is said in private stays out of a notification, which can be read without unlocking
+ * the app: with the messages or the whole-app lock on, it says only that a message came.
+ */
+fun PrivacyLockSettings.hidesPrivateMessages(): Boolean = lockMessages.value || lockApp.value

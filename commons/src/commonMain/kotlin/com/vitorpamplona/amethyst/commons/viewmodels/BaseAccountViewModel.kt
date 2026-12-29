@@ -123,6 +123,7 @@ import com.vitorpamplona.amethyst.commons.service.zaps.V4VPlanner
 import com.vitorpamplona.amethyst.commons.state.UiSettingsState
 import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
 import com.vitorpamplona.amethyst.commons.util.DebouncedPublisher
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.cache.GenericBaseCache
 import com.vitorpamplona.amethyst.commons.util.cache.GenericBaseCacheAsync
@@ -219,7 +220,6 @@ import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -2822,6 +2822,19 @@ open class BaseAccountViewModel(
                 host.dismissNotificationsReadUpTo(npub, upTo)
                 delay(TRAY_RESWEEP_MS)
                 host.dismissNotificationsReadUpTo(npub, upTo)
+            }
+        }
+    }
+
+    init {
+        // Reading a chat takes down the notifications of its messages, also the ones scrolled past
+        // or read on a linked device.
+        viewModelScope.launch(Dispatchers.IO) {
+            val npub = NotificationRoutes.accountNpub(account)
+            account.settings.lastReadMoves.collect { move ->
+                if (move.route != NOTIFICATION_LAST_READ_KEY) {
+                    host.dismissConversationReadUpTo(npub, move.route, minOf(move.readUpTo, TimeUtils.now()))
+                }
             }
         }
     }

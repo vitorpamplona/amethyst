@@ -28,6 +28,7 @@ import android.media.MediaMuxer
 import com.vitorpamplona.amethyst.commons.audio.AnonymizedResult
 import com.vitorpamplona.amethyst.commons.audio.PitchShifter
 import com.vitorpamplona.amethyst.commons.audio.VoicePreset
+import com.vitorpamplona.amethyst.commons.audio.waveformOfPcm
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -38,15 +39,12 @@ import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import kotlin.math.abs
 
 /**
  * Processes audio files to alter voice characteristics for privacy.
  *
  * Uses the in-house [PitchShifter] (WSOLA time-stretch + resampling) to shift pitch
- * while preserving duration. Preset pitch factors work inversely: factor < 1 raises
- * pitch, factor > 1 lowers pitch — so the shifter receives the reciprocal as its
- * output-to-input frequency ratio.
+ * while preserving duration, by the ratio [VoicePreset.frequencyRatio] gives.
  */
 class VoiceAnonymizer {
     companion object {
@@ -88,10 +86,10 @@ class VoiceAnonymizer {
                         onProgress(progress * 0.3f)
                     }
 
-                val processedPcm = applyPitchShift(pcmData, preset)
+                val processedPcm = PitchShifter().shift(pcmData, preset.frequencyRatio())
                 onProgress(0.7f)
 
-                val waveform = extractWaveform(processedPcm, sampleRate)
+                val waveform = waveformOfPcm(processedPcm, sampleRate)
 
                 encodePcmToAac(processedPcm, sampleRate, outputFile) { progress ->
                     onProgress(0.7f + progress * 0.3f)
@@ -285,53 +283,6 @@ class VoiceAnonymizer {
             // Decoder was never started
         }
         release()
-    }
-
-    private fun applyPitchShift(
-        pcmData: FloatArray,
-        preset: VoicePreset,
-    ): FloatArray {
-        val baseFactor = preset.pitchFactor
-        val factor =
-            when (preset) {
-                VoicePreset.DEEP, VoicePreset.HIGH -> {
-                    // Add ±10% random variation
-                    val randomShift = 0.9 + (Math.random() * 0.2)
-                    baseFactor * randomShift
-                }
-
-                else -> {
-                    baseFactor
-                }
-            }
-
-        // Presets express factor inversely (factor > 1 lowers pitch), so the
-        // output-to-input frequency ratio is the reciprocal.
-        val frequencyRatio = 1.0 / factor
-        return PitchShifter().shift(pcmData, frequencyRatio)
-    }
-
-    private fun extractWaveform(
-        pcmData: FloatArray,
-        sampleRate: Int,
-    ): List<Float> {
-        val waveform = mutableListOf<Float>()
-        var offset = 0
-
-        while (offset < pcmData.size) {
-            val end = minOf(offset + sampleRate, pcmData.size)
-            var maxAmplitude = 0f
-            for (i in offset until end) {
-                val amplitude = abs(pcmData[i])
-                if (amplitude > maxAmplitude) {
-                    maxAmplitude = amplitude
-                }
-            }
-            waveform.add(maxAmplitude * 32768f)
-            offset += sampleRate
-        }
-
-        return waveform
     }
 
     private class EncoderInputFeeder(

@@ -77,10 +77,13 @@ import com.vitorpamplona.amethyst.commons.model.preferences.OtsSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.PaneWidthPreferences
 import com.vitorpamplona.amethyst.commons.model.preferences.TorSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.UiSettingsStore
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationDismissal
 import com.vitorpamplona.amethyst.commons.napplet.blobs.NappletBlobHttp
 import com.vitorpamplona.amethyst.commons.napplet.permissions.DataStoreNappletPermissionStore
 import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionLedger
+import com.vitorpamplona.amethyst.commons.notifications.CalendarReminders
 import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
+import com.vitorpamplona.amethyst.commons.privacylock.hidesPrivateMessages
 import com.vitorpamplona.amethyst.commons.relayClient.RelayDialParking
 import com.vitorpamplona.amethyst.commons.relayClient.RelayProxyClientConnector
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
@@ -128,11 +131,10 @@ import com.vitorpamplona.amethyst.commons.tor.okHttpClientForRelay
 import com.vitorpamplona.amethyst.commons.tor.redialTorRelays
 import com.vitorpamplona.amethyst.commons.tor.supportedOn
 import com.vitorpamplona.amethyst.commons.tor.torRelayDemand
+import com.vitorpamplona.amethyst.commons.ui.connectedApps.consent.QueuedNip46Consent
 import com.vitorpamplona.amethyst.commons.util.restrictToOwner
 import com.vitorpamplona.amethyst.commons.wot.network.checkPeriodically
-import com.vitorpamplona.amethyst.desktop.napplet.DesktopNip46Consent
 import com.vitorpamplona.amethyst.desktop.network.runSleepResumeMonitor
-import com.vitorpamplona.amethyst.desktop.service.calendar.DesktopCalendarReminders
 import com.vitorpamplona.amethyst.desktop.service.frontpage.DesktopFrontPageNotifier
 import com.vitorpamplona.amethyst.desktop.service.frontpage.DesktopFrontPageScheduler
 import com.vitorpamplona.amethyst.desktop.service.frontpage.desktopInstallName
@@ -190,6 +192,7 @@ import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okio.Path
@@ -456,8 +459,7 @@ class DesktopAppModules(
 
             override val encryptionKeyCache get() = keyCache
 
-            // Marmot messages raise their notifications through DesktopAccountsNotified, not here.
-            override fun marmotNotifier(): MarmotGroupNotifier = MarmotGroupNotifier.None
+            override fun marmotNotifier(): MarmotGroupNotifier = notifications.groups
 
             override val nip46Consent get() = this@DesktopAppModules.nip46Consent
 
@@ -620,7 +622,7 @@ class DesktopAppModules(
     val nip46ClientStore by lazy { DataStoreNip46ClientStore(appStores.getDataStore(DataStoreNip46ClientStore.FILE_NAME)) }
 
     /** Asks the user before an app connects to an account's bunker, or before an operation it set to ask. */
-    val nip46Consent = DesktopNip46Consent(clientStore = { nip46ClientStore })
+    val nip46Consent = QueuedNip46Consent(clientStore = { nip46ClientStore })
 
     // Hydrated as it is made, as Android's Application does: until init() the registry neither reads
     // the stored favorites nor writes any, so every pin was lost when the app closed.
@@ -646,7 +648,7 @@ class DesktopAppModules(
     /** The OS timer that relaunches the app headless to publish while it is closed. */
     val osScheduler by lazy { OsScheduler(OsScheduler.resolveAppLaunchCommand() ?: emptyList()) }
 
-    val powJobStore by lazy { PoWJobStore(File(filesDir, PoWJobStore.FILE_NAME), applicationIOScope) }
+    val powJobStore by lazy { PoWJobStore(filesPath / PoWJobStore.FILE_NAME, applicationIOScope) }
 
     /**
      * Where mining jobs are checkpointed and resumed from: only in the primary copy (see
@@ -673,7 +675,7 @@ class DesktopAppModules(
     val blossomMirrorQueue by lazy { BlossomMirrorQueue(scope = applicationIOScope, clientFor = ::blossomClient) }
 
     /** OS notifications: the native notifier, its settings, and what is worth a notification. */
-    val notifications by lazy { DesktopNotifications(applicationIOScope) { privacyLockSettings.lockMessages.value || privacyLockSettings.lockApp.value } }
+    val notifications: DesktopNotifications by lazy { DesktopNotifications(applicationIOScope, privacyLockSettings::hidesPrivateMessages) { sources.userFinder } }
 
     /** Each account's front page: prints that outlive the screen, a week of editions, the morning schedule. */
     val frontPagePrinters by lazy {
@@ -702,7 +704,7 @@ class DesktopAppModules(
     }
 
     /** "Starting soon" notifications for the appointments the user is attending. */
-    val calendarReminders by lazy { DesktopCalendarReminders(appStores, notifications, { accountsCache.accounts.value.keys }, applicationIOScope) }
+    val calendarReminders by lazy { CalendarReminders(appStores, notifications.settings, { withContext(Dispatchers.IO) { notifications.dispatcher } }, { accountsCache.accounts.value.keys }, applicationIOScope) }
 
     /** What key storage asks the user (the key-file password, a key this device does not keep). */
     private val keyPrompts = KeyStoragePrompts()
@@ -886,6 +888,7 @@ class DesktopAppModules(
         override suspend fun onAccountRemoved(pubkey: HexKey) {
             scheduledPostStore.removeForAccount(pubkey)
             powPublishQueue.cancelForOwner(pubkey)
+            notifications.dismiss(NotificationDismissal.OfAccount(pubkey))
             powJobStore.removeForAccount(pubkey)
             frontPageScheduler.forget(pubkey)
             frontPagePrinters.forget(pubkey)
@@ -971,11 +974,7 @@ class DesktopAppModules(
         // Resumes PoW mining jobs checkpointed before the last exit, for every loaded account.
         // Idempotent (the queue dedupes by job id), so re-emissions are safe.
         powJobRestorer?.let { restorer ->
-            applicationIOScope.launch {
-                accountsCache.accounts.collect { loaded ->
-                    loaded.values.forEach { restorer.restore(it) }
-                }
-            }
+            applicationIOScope.launch { restorer.restoreAsAccountsLoad(accountsCache.accounts) }
         }
 
         // Dials the logged-in account's relays as soon as it loads, while the window is still

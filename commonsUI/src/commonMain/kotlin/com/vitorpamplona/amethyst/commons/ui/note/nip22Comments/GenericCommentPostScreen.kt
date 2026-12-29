@@ -172,7 +172,7 @@ fun GenericCommentPostScreen(
     // Microsoft's swift key sends Gifs as new actions
     OnIncomingShare(
         onText = postViewModel::addToMessage,
-        onMedia = { postViewModel.selectImage(persistentListOf(it)) },
+        onMedia = postViewModel::selectImage,
     )
 
     // NIP-9B: when replying into a NIP-72 community, mount the community feed

@@ -91,3 +91,7 @@ class CalendarReminderSettingsStore(
         store.edit { it[leadMinutes] = value }
     }
 }
+
+fun AppPreferenceStores.calendarReminderSettings() = CalendarReminderSettingsStore(getDataStore(CALENDAR_REMINDER_SETTINGS_STORE))
+
+fun AppPreferenceStores.calendarReminderLog() = CalendarReminderLogStore(getDataStore(CALENDAR_REMINDER_LOG_STORE))

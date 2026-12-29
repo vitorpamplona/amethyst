@@ -42,10 +42,10 @@ import com.vitorpamplona.quartz.utils.cache.ICacheOperations
  *    run constantly — into a full scan of every entry.
  *
  * The JVM/Android `actual` is a `ConcurrentSkipListMap` of weak references,
- * which gives both for free. iOS has neither a sorted concurrent map nor a
- * weak-valued one in its standard library, so its actual is a
+ * which gives both for free. iOS and the web have neither a sorted concurrent map
+ * nor a weak-valued one in their standard library, so their actual is a
  * [SortedConcurrentMap] (our own skip list) of weak references — see
- * `LargeSoftCache.ios.kt`.
+ * `LargeSoftCache.nonJvm.kt`.
  */
 expect class LargeSoftCache<K : Any, V : Any>() : ICacheOperations<K, V> {
     fun keys(): Set<K>

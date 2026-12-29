@@ -110,6 +110,7 @@ import com.vitorpamplona.amethyst.commons.ui.text.removeSignature
 import com.vitorpamplona.amethyst.commons.ui.text.replaceCurrentWord
 import com.vitorpamplona.amethyst.commons.ui.text.setTextAndPlaceCursorAtBeginning
 import com.vitorpamplona.amethyst.commons.ui.uploads.uploadDrawingIntoText
+import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.ownNotice
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -174,7 +175,6 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -1885,10 +1885,12 @@ open class ShortNotePostViewModel :
         onError: (title: String, message: String) -> Unit,
     ) {
         val recording = voiceRecording ?: return
-        val fileToUpload = activeFile ?: recording.file
+        val fileToUpload = voiceAnonymization.fileToSend(recording.file)
+        val mimeType = voiceAnonymization.mimeTypeToSend(recording.mimeType)
         val waveform = activeWaveform ?: recording.amplitudes
         val uploadErrorTitle = loadStringRes(Res.string.upload_error_title)
         val uploadVoiceFailed = loadStringRes(Res.string.upload_error_voice_message_failed)
+        if (fileToUpload == null) return onError(uploadErrorTitle, uploadVoiceFailed)
 
         isUploadingVoice = true
 
@@ -1900,7 +1902,7 @@ open class ShortNotePostViewModel :
             val result =
                 orchestrator.upload(
                     uri = uri,
-                    mimeType = recording.mimeType,
+                    mimeType = mimeType,
                     alt = null,
                     contentWarningReason = null,
                     compressionQuality = CompressorQuality.UNCOMPRESSED,
@@ -1918,7 +1920,7 @@ open class ShortNotePostViewModel :
                             voiceMetadata =
                                 AudioMeta(
                                     url = orchestratorResult.url,
-                                    mimeType = recording.mimeType,
+                                    mimeType = mimeType,
                                     hash = orchestratorResult.fileHeader.hash,
                                     duration = recording.duration,
                                     waveform = waveform,

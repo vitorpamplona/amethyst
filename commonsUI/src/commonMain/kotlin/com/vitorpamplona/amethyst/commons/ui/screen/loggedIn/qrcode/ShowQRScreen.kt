@@ -76,32 +76,29 @@ import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.metadata.UserMetadata
-import kotlinx.coroutines.runBlocking
 
 @Preview
 @Composable
 fun ShowQRScreenPreview() {
     val accountViewModel = mockAccountViewModel()
-    runBlocking {
-        accountViewModel.userProfile().metadata().newMetadata(
-            UserMetadata().apply {
-                name = "My Name"
-                picture = "Picture"
-                nip05 = null
-                banner = "https://banner.com/test"
-                website = "https://mywebsite.com/test"
-                about = "This is the about me"
-            },
-            MetadataEvent(
-                id = "",
-                pubKey = "",
-                createdAt = 0,
-                tags = emptyArray(),
-                content = "",
-                sig = "",
-            ),
-        )
-    }
+    accountViewModel.userProfile().metadata().newMetadata(
+        UserMetadata().apply {
+            name = "My Name"
+            picture = "Picture"
+            nip05 = null
+            banner = "https://banner.com/test"
+            website = "https://mywebsite.com/test"
+            about = "This is the about me"
+        },
+        MetadataEvent(
+            id = "",
+            pubKey = "",
+            createdAt = 0,
+            tags = emptyArray(),
+            content = "",
+            sig = "",
+        ),
+    )
 
     ShowQRScreen(
         pubkey = accountViewModel.userProfile().pubkeyHex,
