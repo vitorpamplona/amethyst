@@ -20,10 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.components
 
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -67,3 +69,6 @@ fun Modifier.blockInteractions(): Modifier =
                 } while (event.changes.fastAny { it.pressed })
             }
         }
+
+/** Keeps keyboard focus out of everything inside, Tab included. */
+fun Modifier.refuseFocus(): Modifier = focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()

@@ -573,6 +573,10 @@ suspend fun routeEditDraftTo(
             Route.NewProduct(draft = note.idHex)
         }
 
+        is GitIssueEvent -> {
+            draft.repositoryAddress()?.let { Route.GitRepositoryNewIssue(it, draft = note.idHex) }
+        }
+
         is PublicMessageEvent -> {
             Route.NewPublicMessage(
                 users = draft.groupKeySet() - account.userProfile().pubkeyHex,
