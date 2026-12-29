@@ -108,6 +108,17 @@ class FileUploaderTest {
             .orEmpty()
             .toSet()
 
+    /** Another test process's files in the same folder go away in a moment; one left behind here stays. */
+    private fun assertNoneLeft(
+        before: Set<File>,
+        message: String,
+    ) {
+        val left = tempFiles() - before
+        val end = System.nanoTime() + 10_000_000_000
+        while (left.any { it.exists() } && System.nanoTime() < end) Thread.sleep(20)
+        assertEquals(emptyList(), left.filter { it.exists() }, message)
+    }
+
     @Test
     fun aReencodedJpegGoesUpAndItsMetadataDescribesTheSentBytes() =
         runTest {
@@ -122,7 +133,7 @@ class FileUploaderTest {
             assertEquals(sha256(sent).toHexKey(), result.metadata.sha256)
             assertEquals(BlossomServerUrl.blob(server.base, result.metadata.sha256), result.blossom.url)
             assertEquals(server.base, result.server)
-            assertEquals(emptySet(), tempFiles() - before, "the re-encoded temp is deleted afterwards")
+            assertNoneLeft(before, "the re-encoded temp is deleted afterwards")
         }
 
     @Test
@@ -156,7 +167,7 @@ class FileUploaderTest {
             assertTrue(result.blossom.url!!.startsWith("https://up.test/"), "landed on the fallback: ${result.blossom.url}")
             assertEquals(up.base, result.server)
             assertEquals("up.test", assertIs<UploadNotice.UploadedToAnotherServer>(result.notices.single()).usedServer)
-            assertEquals(emptySet(), tempFiles() - before, "the re-encoded temp is deleted after a fallback too")
+            assertNoneLeft(before, "the re-encoded temp is deleted after a fallback too")
         }
 
     @Test
@@ -183,7 +194,7 @@ class FileUploaderTest {
             assertTrue(error.params.single().contains("refused by a"), error.params.toString())
             val before = tempFiles()
             assertFailsWith<UploadFailedException> { uploader(a).upload(makeJpeg(800, 600), null, a.base, signer, quality = CompressionQuality.MEDIUM) }
-            assertEquals(emptySet(), tempFiles() - before, "the re-encoded temp is deleted when the upload fails")
+            assertNoneLeft(before, "the re-encoded temp is deleted when the upload fails")
         }
 
     @Test
