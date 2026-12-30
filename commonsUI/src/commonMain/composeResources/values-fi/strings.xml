@@ -13192,7 +13192,6 @@
     <string name="composer_option_pow">Työtodiste</string>
     <string name="zap_split_you">Sinä</string>
     <string name="zap_split_keep_share">Pidä osuus itselläsi</string>
-    <string name="zap_split_keep_share_subtitle">Pois: jokainen zap menee luetelluille henkilöille</string>
     <string name="zap_split_add_mentioned">Lisää kaikki tekstissä mainitut</string>
     <string name="zap_split_summary_empty">Lisää, kenelle zapit menevät</string>
     <string name="zap_split_summary_you">Sinä %1$s</string>

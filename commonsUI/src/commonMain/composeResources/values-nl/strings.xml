@@ -13192,7 +13192,6 @@
     <string name="composer_option_pow">Proof of work</string>
     <string name="zap_split_you">Jij</string>
     <string name="zap_split_keep_share">Een deel voor jezelf houden</string>
-    <string name="zap_split_keep_share_subtitle">Uit: elke zap gaat naar de vermelde personen</string>
     <string name="zap_split_add_mentioned">Iedereen toevoegen die in de tekst genoemd wordt</string>
     <string name="zap_split_summary_empty">Kies naar wie de zaps gaan</string>
     <string name="zap_split_summary_you">Jij %1$s</string>

@@ -12662,7 +12662,6 @@
     <string name="composer_option_pow">Proof of work</string>
     <string name="zap_split_you">Anda</string>
     <string name="zap_split_keep_share">Simpan bagian untuk diri sendiri</string>
-    <string name="zap_split_keep_share_subtitle">Mati: setiap zap masuk ke orang yang tercantum</string>
     <string name="zap_split_add_mentioned">Tambahkan semua yang disebut dalam teks</string>
     <string name="zap_split_summary_empty">Tambahkan penerima zap</string>
     <string name="zap_split_summary_you">Anda %1$s</string>

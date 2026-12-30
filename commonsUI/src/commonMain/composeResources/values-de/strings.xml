@@ -13231,7 +13231,6 @@
     <string name="composer_option_pow">Arbeitsnachweis</string>
     <string name="zap_split_you">Du</string>
     <string name="zap_split_keep_share">Einen Anteil für dich behalten</string>
-    <string name="zap_split_keep_share_subtitle">Aus: Jeder Zap geht an die aufgeführten Personen</string>
     <string name="zap_split_add_mentioned">Alle im Text Erwähnten hinzufügen</string>
     <string name="zap_split_summary_empty">Füge hinzu, wer die Zaps erhält</string>
     <string name="zap_split_summary_you">Du %1$s</string>

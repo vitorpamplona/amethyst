@@ -14252,7 +14252,6 @@
     <string name="composer_option_pow">Доказ роботи</string>
     <string name="zap_split_you">Ви</string>
     <string name="zap_split_keep_share">Залишити частку собі</string>
-    <string name="zap_split_keep_share_subtitle">Вимк.: кожен зап іде вказаним людям</string>
     <string name="zap_split_add_mentioned">Додати всіх згаданих у тексті</string>
     <string name="zap_split_summary_empty">Додайте, кому підуть запи</string>
     <string name="zap_split_summary_you">Ви %1$s</string>

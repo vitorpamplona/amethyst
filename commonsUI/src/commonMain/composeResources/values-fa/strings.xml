@@ -13192,7 +13192,6 @@
     <string name="composer_option_pow">اثبات کار</string>
     <string name="zap_split_you">شما</string>
     <string name="zap_split_keep_share">سهمی برای خودتان نگه دارید</string>
-    <string name="zap_split_keep_share_subtitle">خاموش: هر زپ به افراد فهرست شده می رسد</string>
     <string name="zap_split_add_mentioned">افزودن همه افراد نام برده در متن</string>
     <string name="zap_split_summary_empty">مشخص کنید زپ ها به چه کسی برسد</string>
     <string name="zap_split_summary_you">شما %1$s</string>
