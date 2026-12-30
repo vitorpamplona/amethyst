@@ -452,9 +452,11 @@ test_137_seed_link_refusals() {
   amy_p RD init --nsec "$r_nsec" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "amy init RD failed"; return; }
   amy_p RD relay add "$RELAY_URL" >>"$LOG_FILE" 2>&1
   amy_p RD marmot devices enable >>"$LOG_FILE" 2>&1
+  # Wait for amy by pid: in bash 5.3 a bare `wait` inside $( ) takes the daemons of the script for
+  # its own jobs, and prints "pid N is not a child of this shell" without end.
   local err1
   err1=$(AMY_TEST_AUTO_CONFIRM=1 amy_p RD marmot devices link --existing --label RW --confirm yes --timeout 90 2>&1 >/dev/null &
-    sleep 4; wn_rw devices link start >>"$LOG_FILE" 2>&1; wait)
+    amy_link=$!; sleep 4; wn_rw devices link start >>"$LOG_FILE" 2>&1; wait "$amy_link")
   local wn_new; wn_new=$(wn_rw --json devices link status 2>>"$LOG_FILE" | jq -c '.result.new_device // .new_device')
   printf 'test 137a amy: %s; wn new device: %s\n' "$err1" "$wn_new" >>"$LOG_FILE"
   wn_rw devices link cancel >>"$LOG_FILE" 2>&1 || true
@@ -477,7 +479,7 @@ test_137_seed_link_refusals() {
   # RD runs only when called, so RC is the one device that answers.
   local err2
   err2=$(AMY_MARMOT_CIPHERSUITES=0x0001 AMY_TEST_AUTO_CONFIRM=1 amy_p RC marmot devices link --existing --label SW --confirm yes --timeout 90 2>&1 >/dev/null &
-    sleep 4; wn_sw devices link start >>"$LOG_FILE" 2>&1; wait)
+    amy_link=$!; sleep 4; wn_sw devices link start >>"$LOG_FILE" 2>&1; wait "$amy_link")
   local deadline=$(( $(date +%s) + 60 )) state=""
   while [[ $(date +%s) -lt $deadline ]]; do
     state=$(wn_sw --json devices link status 2>>"$LOG_FILE" | jq -r '(.result.new_device // .new_device) | (.reason // .state) // empty')

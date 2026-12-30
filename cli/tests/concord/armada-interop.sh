@@ -298,7 +298,8 @@ result() {
 }
 # check ID "evidence on pass" "evidence on fail" — reads the test's exit status.
 check() { if [[ $1 -eq 0 ]]; then result "$2" pass "$3"; else result "$2" fail "$4"; fi; }
-err_of() { grep -v '^Picked up' "$LAST_ERR" | tail -1 | head -c 300; }
+# amy's error: its last JSON line, since a notice (AMY_LOCAL_ONLY: refusing …) may land after it.
+err_of() { { grep '^{' "$LAST_ERR" || grep -v '^Picked up' "$LAST_ERR"; } | tail -1 | head -c 300; }
 # Poll an amy read until a jq predicate holds (amy reads are one-shot).
 amy_until() {
   local who="$1" pred="$2" tries="$3"; shift 3
