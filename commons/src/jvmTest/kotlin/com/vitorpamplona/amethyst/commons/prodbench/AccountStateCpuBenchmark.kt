@@ -31,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMu
 import com.vitorpamplona.amethyst.commons.model.nip85TrustedAssertions.UserAssertionDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip85TrustedAssertions.UserAssertionsState
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.OutboxRelayLoader
+import com.vitorpamplona.amethyst.commons.model.topNavFeeds.UsingRelayUnwrapper
 import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthPersistence
 import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthRecord
 import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthSnapshot
@@ -72,10 +73,12 @@ import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * What three account-state pipelines cost on the CPU, where a cold start or a busy feed hits them:
+ * What these account-state pipelines cost on the CPU, where a cold start or a busy feed hits them:
  *
  * - the outbox map ([OutboxRelayLoader.toAuthorsPerRelayFlow]) of 1,000 follows while their 1,000
  *   relay lists arrive one by one, in [OUTBOX_COPIES] copies as the account keeps them;
+ * - who uses each relay ([UsingRelayUnwrapper.toUsersPerRelayFlow]) of 3,000 follows while their
+ *   3,000 relay lists arrive;
  * - the hidden users ([HiddenUsersState.flow]) with a 5,000-person mute list while spam detection
  *   flags people one at a time and in one pass;
  * - [RelayHealthStore.recordIncoming] from 100 relays sending every second for ten minutes;
@@ -154,6 +157,58 @@ class AccountStateCpuBenchmark {
             println(
                 "BENCH outbox round=$round follows=$n copies=$OUTBOX_COPIES recomputations=${calls.get() - baseline} " +
                     "feedMs=${(fed - t0) / 1_000_000} settledMs=${(t1 - t0) / 1_000_000} processCpuMs=${cpu1 - cpu0}",
+            )
+        }
+        scope.cancel()
+    }
+
+    @Test
+    fun usersPerRelayWhileRelayListsArrive() {
+        if (!enabled) return
+        repeat(3) { round -> usersPerRelayRound(round) }
+    }
+
+    private fun usersPerRelayRound(round: Int) {
+        val n = 3_000
+        val relays = (0 until 60).map(::relay)
+        val authors = (0 until n).map { randomHex() }
+        val authorSet = authors.toSet()
+        val calls = AtomicInteger()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val latest = AtomicReference<Map<NormalizedRelayUrl, Set<HexKey>>>(emptyMap())
+        scope.launch {
+            UsingRelayUnwrapper()
+                .toUsersPerRelayFlow(authorSet, LocalCache) {
+                    calls.incrementAndGet()
+                    it
+                }.collect { latest.set(it) }
+        }
+
+        runBlocking {
+            delay(500)
+            val baseline = calls.get()
+            val cpu0 = processCpuMs()
+            val t0 = System.nanoTime()
+            authors.forEachIndexed { i, author ->
+                val tags = (0 until 3).map { arrayOf("r", relays[(i * 7 + it * 13) % relays.size].url) }.toTypedArray()
+                LocalCache.justConsumeMyOwnEvent(AdvertisedRelayListEvent(randomHex(), author, 1_700_000_000L + i, tags, "", randomHex() + randomHex()))
+                if (i % 4 == 0) delay(1)
+            }
+            val fed = System.nanoTime()
+            withTimeout(2.minutes) {
+                while (latest
+                        .get()
+                        .values
+                        .flatten()
+                        .toHashSet()
+                        .size != n
+                ) {
+                    delay(5)
+                }
+            }
+            println(
+                "BENCH usersPerRelay round=$round follows=$n maps=${calls.get() - baseline} feedMs=${(fed - t0) / 1_000_000} " +
+                    "settledMs=${(System.nanoTime() - t0) / 1_000_000} processCpuMs=${processCpuMs() - cpu0}",
             )
         }
         scope.cancel()
