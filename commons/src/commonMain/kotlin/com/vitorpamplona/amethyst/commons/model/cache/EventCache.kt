@@ -1040,6 +1040,8 @@ open class EventCache :
     }
 
     override fun getOrCreateUser(pubkey: HexKey): User {
+        // A cached key was valid when it was added.
+        users.get(pubkey)?.let { return it }
         require(isValidHex(key = pubkey)) { "$pubkey is not a valid hex" }
         // Pass `this` as the UserContext — User now resolves each pinned
         // addressable note (kind:10002 / 10050 / 10019) lazily on first
@@ -1220,6 +1222,8 @@ open class EventCache :
     }
 
     override fun getOrCreateNote(hex: String): Note {
+        // A cached key was valid when it was added.
+        notes.get(hex)?.let { return it }
         require(isValidHex(hex)) { "$hex is not a valid hex" }
 
         return notes.getOrCreate(hex) {
