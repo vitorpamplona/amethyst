@@ -53,6 +53,8 @@ class VideoIndexPrefetchTest {
     // An MP4 with its index after the media, as phones record them: ftyp, mdat, moov.
     private val tailFile by lazy { box("ftyp", 24) + box("mdat", 200 * 1024) + container("moov", trak("soun", "mp4a") + trak("vide", "av01")) }
 
+    private val h264File by lazy { box("ftyp", 24) + box("mdat", 200 * 1024) + container("moov", trak("vide", "avc1") + trak("soun", "mp4a")) }
+
     private lateinit var upstream: HttpServer
     private lateinit var base: String
     private val ranges = Collections.synchronizedList(mutableListOf<String?>())
@@ -69,7 +71,12 @@ class VideoIndexPrefetchTest {
         upstream =
             HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {
                 createContext("/") { exchange ->
-                    val file = if (exchange.requestURI.path == "/tail.mp4") tailFile else file
+                    val file =
+                        when (exchange.requestURI.path) {
+                            "/tail.mp4" -> tailFile
+                            "/h264.mp4" -> h264File
+                            else -> file
+                        }
                     val range = exchange.requestHeaders.getFirst("Range")
                     ranges += range
                     exchange.responseHeaders.add("Content-Type", "video/mp4")
@@ -149,6 +156,18 @@ class VideoIndexPrefetchTest {
         // The probe, then the index alone: none of the media between them.
         assertEquals(listOf("bytes=0-65535", "bytes=${24 + 200 * 1024}-${tailFile.size - 1}"), ranges.toList())
     }
+
+    @Test
+    fun onlyAnH264VideoIsKnownNotToPlayInChromium() =
+        runBlocking {
+            ChromiumVideoRoute.checkCodec("$base/h264.mp4")
+            ChromiumVideoRoute.checkCodec("$base/tail.mp4")
+            ChromiumVideoRoute.checkCodec("$base/unnamed.mp4")
+
+            assertTrue(ChromiumVideoRoute.isUndecodable("$base/h264.mp4"))
+            assertFalse(ChromiumVideoRoute.isUndecodable("$base/tail.mp4"))
+            assertFalse(ChromiumVideoRoute.isUndecodable("$base/unnamed.mp4"))
+        }
 
     @Test
     fun namesTheCodecOfTheVideoTrackNotTheSoundTrack() {

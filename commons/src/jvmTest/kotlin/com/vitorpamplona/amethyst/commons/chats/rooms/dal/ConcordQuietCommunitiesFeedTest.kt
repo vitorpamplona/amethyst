@@ -45,6 +45,7 @@ import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
 import com.vitorpamplona.quartz.utils.EventFactory
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -192,5 +193,31 @@ class ConcordQuietCommunitiesFeedTest {
 
         val updated = knownFilter.updateListWith(emptyList(), setOf(note))
         assertTrue(updated.isEmpty())
+    }
+
+    @Test
+    fun aBundleWithoutConcordNeverReadsTheCommunities() {
+        val account = buildAccount(listOf(fakeSession(communityB, listOf(generalChannel))))
+        val post = Note("55".repeat(32)).apply { event = EventFactory.create("55".repeat(32), authorHex, 1_700_000_500L, 1, arrayOf(), "a post", "22".repeat(64)) }
+
+        assertTrue(ChatroomListKnownFeedFilter(account).updateListWith(emptyList(), setOf(post)).isEmpty())
+        verify(exactly = 0) { account.concordSessions }
+    }
+
+    @Test
+    fun liveMessageInAnOpenedCommunityGetsTheRowOfARebuild() {
+        val communityD = "77".repeat(32)
+        val account = buildAccount(listOf(fakeSession(communityD, listOf(generalChannel))))
+        lastReadByRoute[concordChannelLastReadRoute(communityD, generalChannel)] = 1_700_000_000L
+        val channel = LocalCache.getOrCreateConcordChannel(ConcordChannelId(communityD, generalChannel))
+        val note = Note("66".repeat(32)).apply { event = EventFactory.create("66".repeat(32), authorHex, 1_700_000_500L, 9, arrayOf(), "fresh", "22".repeat(64)) }
+        channel.addNote(note)
+
+        val filter = ChatroomListKnownFeedFilter(account)
+        val updated = filter.updateListWith(emptyList(), setOf(note)).single() as ConcordServerRoomNote
+        val rebuilt = filter.feed().single() as ConcordServerRoomNote
+        assertEquals(communityD, updated.communityId)
+        assertEquals(rebuilt.communityId, updated.communityId)
+        assertEquals(rebuilt.createdAt(), updated.createdAt())
     }
 }

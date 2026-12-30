@@ -24,21 +24,38 @@ import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.relays.dialableRelays
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.isDialableFromOthers
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.utils.mapOfSet
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transform
 
 class UsingRelayUnwrapper {
-    fun usersPerRelay(relayListNotes: Array<NoteState>): Map<NormalizedRelayUrl, Set<HexKey>> =
+    fun usersPerRelay(relayListNotes: Array<NoteState>): Map<NormalizedRelayUrl, Set<HexKey>> = usersPerRelay(relayListNotes, null)
+
+    /**
+     * [memo], when given, remembers each position's relays by event identity, so a rebuild after one
+     * list arrived parses only that list and not every other one again.
+     */
+    private fun usersPerRelay(
+        relayListNotes: Array<NoteState>,
+        memo: ListedRelaysMemo?,
+    ): Map<NormalizedRelayUrl, Set<HexKey>> =
         mapOfSet {
-            relayListNotes.forEach { outboxNote ->
-                val note = outboxNote.note
+            relayListNotes.forEachIndexed { index, noteState ->
+                val note = noteState.note
 
                 val authorHex =
                     if (note is AddressableNote) {
@@ -48,22 +65,8 @@ class UsingRelayUnwrapper {
                     }
 
                 if (authorHex != null) {
-                    val relays =
-                        when (val noteEvent = outboxNote.note.event) {
-                            // Other users' lists: only the relays we may dial for them.
-                            is AdvertisedRelayListEvent -> noteEvent.relaysNorm().filter { it.isDialableFromOthers() }
-
-                            is DmRelayListEvent -> noteEvent.dialableRelays()
-
-                            else -> emptySet()
-                        }
-
-                    relays.forEach {
-                        add(it, authorHex)
-                    }
-                    relays.forEach {
-                        add(it, authorHex)
-                    }
+                    val relays = if (memo != null) memo.listed(index, note.event) else listedRelays(note.event)
+                    relays.forEach { add(it, authorHex) }
                 }
             }
         }
@@ -94,6 +97,11 @@ class UsingRelayUnwrapper {
         return transformation(usersPerRelay(nip65RelayNotes + nip17RelayNotes))
     }
 
+    /**
+     * Who uses each relay, updated as the relay lists of [users] arrive. While they arrive in a burst,
+     * as at a cold start, the map is rebuilt at most once per [OutboxRelayLoader.THROTTLE_MS] instead
+     * of once per list, and an equal map is not emitted again.
+     */
     fun <T> toUsersPerRelayFlow(
         users: Set<HexKey>,
         cache: ICacheProvider,
@@ -109,12 +117,52 @@ class UsingRelayUnwrapper {
                     note.flow().metadata.stateFlow
                 }
 
-        return if (relayNoteFlows.isEmpty()) {
-            MutableStateFlow(transformation(emptyMap()))
-        } else {
-            combine(relayNoteFlows) { relayListNotes ->
-                transformation(usersPerRelay(relayListNotes))
+        if (relayNoteFlows.isEmpty()) return MutableStateFlow(transformation(emptyMap()))
+
+        return flow {
+            val memo = ListedRelaysMemo(relayNoteFlows.size)
+
+            emitAll(
+                combine(relayNoteFlows) { it }
+                    .conflate()
+                    .transform { relayListNotes ->
+                        emit(usersPerRelay(relayListNotes, memo))
+                        // The lists that arrive meanwhile are conflated into the next rebuild.
+                        delay(OutboxRelayLoader.THROTTLE_MS)
+                    },
+            )
+        }.distinctUntilChanged().map { transformation(it) }
+    }
+
+    /**
+     * The relays of the list at each position, by event identity. Only one coroutine at a time uses
+     * it: the transform of [toUsersPerRelayFlow].
+     */
+    private class ListedRelaysMemo(
+        size: Int,
+    ) {
+        private val events = arrayOfNulls<Event>(size)
+        private val relays = Array<Collection<NormalizedRelayUrl>>(size) { emptyList() }
+
+        fun listed(
+            index: Int,
+            event: Event?,
+        ): Collection<NormalizedRelayUrl> {
+            if (events[index] !== event) {
+                relays[index] = listedRelays(event)
+                events[index] = event
             }
+            return relays[index]
         }
+    }
+
+    companion object {
+        /** Other users' lists: only the relays we may dial for them. */
+        private fun listedRelays(event: Event?): Collection<NormalizedRelayUrl> =
+            when (event) {
+                is AdvertisedRelayListEvent -> event.relaysNorm().filter { it.isDialableFromOthers() }
+                is DmRelayListEvent -> event.dialableRelays()
+                else -> emptyList()
+            }
     }
 }

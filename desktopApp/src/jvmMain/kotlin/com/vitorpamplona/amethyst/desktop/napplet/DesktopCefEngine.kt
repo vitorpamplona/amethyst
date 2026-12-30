@@ -205,8 +205,14 @@ class DesktopCefEngine(
                 "--load-extension=${installGuard().absolutePath}",
             )
             val context = ContextSetup()
+            val pump = CefMessagePump.ofJcef()
             builder.setAppHandler(
                 object : MavenCefAppHandlerAdapter() {
+                    // From any of Chromium's threads.
+                    override fun onScheduleMessagePumpWork(delayMs: Long) {
+                        if (pump != null) pump.schedule(delayMs) else super.onScheduleMessagePumpWork(delayMs)
+                    }
+
                     // CEF's UI thread, the only one that may set a preference.
                     override fun onContextInitialized() = context.apply()
 

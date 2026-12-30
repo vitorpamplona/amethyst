@@ -20,7 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.chats.rooms.dal
 
-import com.vitorpamplona.amethyst.commons.chats.publicChannels.concord.isConcordTimelineMessage
+import com.vitorpamplona.amethyst.commons.chats.publicChannels.concord.newestTimelineNote
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.isRelayGroupTimelineMessage
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.newestTimelineNote
 import com.vitorpamplona.amethyst.commons.feeds.AdditiveFeedFilter
@@ -159,8 +159,7 @@ class ChatroomListKnownFeedFilter(
                         LocalCache
                             .getOrCreatePublicChatChannel(channelId)
                             .notes
-                            .filter { _, it -> account.isAcceptable(it) && it.event != null }
-                            .newestByDefaultFeedOrder()
+                            .newestByDefaultFeedOrder { it.event != null && account.isAcceptable(it) }
                     }
             }
 
@@ -174,8 +173,7 @@ class ChatroomListKnownFeedFilter(
                         LocalCache
                             .getOrCreateEphemeralChannel(it)
                             .notes
-                            .filter { _, it -> account.isAcceptable(it) && it.event != null }
-                            .newestByDefaultFeedOrder()
+                            .newestByDefaultFeedOrder { it.event != null && account.isAcceptable(it) }
                     }
             }
 
@@ -189,8 +187,7 @@ class ChatroomListKnownFeedFilter(
                 account.geohashList.flow.value.map { geohash ->
                     val channel = LocalCache.getOrCreateGeohashChannel(geohash)
                     channel.notes
-                        .filter { _, it -> account.isAcceptable(it) && it.event != null }
-                        .newestByDefaultFeedOrder() ?: channel.placeholderNote()
+                        .newestByDefaultFeedOrder { it.event != null && account.isAcceptable(it) } ?: channel.placeholderNote()
                 }
             }
 
@@ -295,7 +292,7 @@ class ChatroomListKnownFeedFilter(
                                     val state = session.state.value ?: return@flatMap listOf<Note>(ConcordServerRoomNote(session.entry.id, null))
                                     state.channels.keys.map { channelIdHex ->
                                         val channel = LocalCache.getOrCreateConcordChannel(ConcordChannelId(session.entry.id, channelIdHex))
-                                        channel.newestConcordNote(account) ?: channel.placeholderNote()
+                                        channel.newestTimelineNote(account) ?: channel.placeholderNote()
                                     }
                                 }
                             }
@@ -310,7 +307,7 @@ class ChatroomListKnownFeedFilter(
                                             ?.channels
                                             ?.keys
                                             .orEmpty()
-                                            .mapNotNull { LocalCache.getOrCreateConcordChannel(ConcordChannelId(session.entry.id, it)).newestConcordNote(account) }
+                                            .mapNotNull { LocalCache.getOrCreateConcordChannel(ConcordChannelId(session.entry.id, it)).newestTimelineNote(account) }
                                             .maxByOrNull { it.createdAt() ?: 0L }
                                     ConcordServerRoomNote(session.entry.id, newest)
                                 }
@@ -543,17 +540,20 @@ class ChatroomListKnownFeedFilter(
         val hiddenCommunities = account.concordInboxStates.hidden.value
         // A message landing in a never-opened community must not graft a Known row in through the
         // additive path: the community stays a New Request until the user opens it (see
-        // [isConcordCommunityOpened]), so this filter enforces the same gate feed() does.
-        val quietCommunities =
-            account.concordSessions
-                .sessions()
-                .filterNot { account.isConcordCommunityOpened(it) }
-                .mapTo(HashSet()) { it.entry.id }
+        // [isConcordCommunityOpened]), so this filter enforces the same gate feed() does. Lazy: it
+        // walks every joined channel, and most bundles carry no Concord message.
+        val quietCommunities by
+            lazy(LazyThreadSafetyMode.NONE) {
+                account.concordSessions
+                    .sessions()
+                    .filterNot { account.isConcordCommunityOpened(it) }
+                    .mapTo(HashSet()) { it.entry.id }
+            }
         // Newest new message per channel (INLINE) or per community (GROUPED).
         val grouped = account.settings.concordViewMode.value == ConcordViewMode.GROUPED
         val newestPerKey = mutableMapOf<String, Note>()
         newItems.forEach { newNote ->
-            val channel = newNote.inGatherers?.firstNotNullOfOrNull { it as? ConcordChannel } ?: return@forEach
+            val channel = newNote.roomGatherers().firstNotNullOfOrNull { it as? ConcordChannel } ?: return@forEach
             if (newNote.event == null || !account.isAcceptable(newNote)) return@forEach
             val communityId = channel.channelId.communityId
             if (communityId in hiddenCommunities || communityId in quietCommunities) return@forEach
@@ -618,18 +618,6 @@ class ChatroomListKnownFeedFilter(
             }
         return newRelevantEphemeralChats
     }
-
-    /**
-     * The newest decrypted *timeline* message loaded in this Concord channel, or null if none yet.
-     * Uses [isConcordTimelineMessage] so a trailing kind-1111 thread reply (or a hidden author)
-     * isn't shown as the Messages-row "last message" — the same predicate the channel feed and the
-     * unread badge use, so the row summary can't disagree with what opening the channel renders.
-     */
-    private fun ConcordChannel.newestConcordNote(account: Account): Note? =
-        notes
-            .filter { _, it -> isConcordTimelineMessage(it, account) }
-            .sortedByDefaultFeedOrder()
-            .firstOrNull()
 
     /**
      * The row a relay-group note belongs to in the feed, so [updateListWith] can find and replace it:

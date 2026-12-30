@@ -41,12 +41,12 @@ import androidx.core.net.toUri
 import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.LocalPreferences
 import com.vitorpamplona.amethyst.R
+import com.vitorpamplona.amethyst.commons.util.throttleLatest
 import com.vitorpamplona.amethyst.ui.MainActivity
 import com.vitorpamplona.amethyst.ui.pluralStringRes
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -54,7 +54,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 
 /**
@@ -357,7 +356,6 @@ class NotificationRelayService : Service() {
      * drafts, and relay list changes. Since the service keeps the client connected,
      * those subscriptions remain active on the relays.
      */
-    @OptIn(FlowPreview::class)
     private fun startRelayConnection() {
         relayServiceCollectorJob?.cancel()
         relayServiceCollectorJob =
@@ -377,15 +375,16 @@ class NotificationRelayService : Service() {
                     // itself whenever it lets a relay go, and every transport reports its
                     // session end exactly once (see WebSocket), so what it emits is the count.
                     //
-                    // sample() caps how often we touch the notification. During feed
+                    // throttleLatest() caps how often we touch the notification. During feed
                     // load/teardown connectedRelaysFlow churns dozens of times per second;
                     // posting on every delta blows past Android's notification rate limit
                     // (~10/s), which silently drops updates and leaves the visible count
                     // stuck on a stale intermediate value. One refresh per second stays
-                    // well under the limit and always lands the settled count.
+                    // well under the limit and always lands the settled count. Not sample(): its
+                    // timer wakes the process every second for as long as the service runs.
                     Amethyst.instance.client
                         .connectedRelaysFlow()
-                        .sample(NOTIFICATION_REFRESH_MS)
+                        .throttleLatest(NOTIFICATION_REFRESH_MS)
                         .collectLatest { relays ->
                             val count = relays.size
                             if (count != connectedRelayCount) {
