@@ -2921,7 +2921,7 @@
     <string name="exercise_diet">Diet</string>
     <string name="exercise_emom">EMOM</string>
     <string name="exercise_yoga">Yoga</string>
-    <string name="filter_spam_from_strangers_title">Filter spam</string>
+    <string name="filter_spam_from_strangers_title">Saring spam</string>
     <string name="follow_list_global">Global</string>
     <string name="follow_pack_edit_list_metadata">Edit Follow Pack</string>
     <string name="follow_packs">Follow Packs</string>
@@ -2963,7 +2963,7 @@
     <string name="onchain_send_fee_tier_label_rate_eta">%1$s · %2$s sat/vB · %3$s</string>
     <string name="shorts">Shorts</string>
     <string name="spam">Spam</string>
-    <string name="tor_default">Default</string>
+    <string name="tor_default">Bawaan</string>
     <string name="tor_external">Orbot</string>
     <string name="tor_internal">Internal</string>
     <string name="uptime">%1$d% uptime</string>
@@ -5467,8 +5467,8 @@
     <string name="bolt12_pay_with_wallet">Bayar dengan dompet terhubung</string>
     <string name="geo_post_posting_to">Memposting ke</string>
     <string name="geo_post_change_place">Ubah</string>
-    <string name="call_duration_minutes_seconds">%1$02d:%2$02d</string>
-    <string name="call_duration_hours_minutes_seconds">%1$d:%2$02d:%3$02d</string>
+    <string name="call_duration_minutes_seconds">%1$s:%2$s</string>
+    <string name="call_duration_hours_minutes_seconds">%1$d:%2$s:%3$s</string>
     <string name="call_failed_start">Tidak dapat memulai panggilan. Periksa kamera dan mikrofon, lalu coba lagi.</string>
     <string name="call_failed_accept">Tidak dapat menjawab panggilan. Periksa kamera dan mikrofon, lalu coba lagi.</string>
     <string name="call_failed_connection">Koneksi gagal. Periksa jaringan Anda.</string>
