@@ -36,6 +36,7 @@ import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.showAmountInteger
 import com.vitorpamplona.amethyst.commons.util.showAmountIntegerWithZero
 import com.vitorpamplona.amethyst.commons.util.showCount
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip10Notes.BaseThreadedEvent
 import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
@@ -49,6 +50,8 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.plus
 import com.vitorpamplona.quartz.utils.toDoubleValue
+import kotlinx.collections.immutable.PersistentSet
+import kotlinx.collections.immutable.persistentHashSetOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -108,7 +111,8 @@ class NotificationSummaryState(
     private var _chartData = MutableStateFlow<NotificationChart?>(null)
     val chartData = _chartData.asStateFlow()
 
-    private var takenIntoAccount = setOf<HexKey>()
+    // Persistent: it holds every notification counted, and a bundle adds a few to it.
+    private var takenIntoAccount: PersistentSet<HexKey> = persistentHashSetOf()
 
     val todaysReplyCount = replies.map { showCount(it[today()]) }.distinctUntilChanged()
     val todaysBoostCount = boosts.map { showCount(it[today()]) }.distinctUntilChanged()
@@ -144,271 +148,163 @@ class NotificationSummaryState(
 
     fun today(): String = LocalClock.today().ymd()
 
-    suspend fun initializeSuspend() {
-        val days = LocalClock.epochDayCounter()
-        val hourlyCutoff = TimeUtils.now() - HOURLY_RETENTION_SECONDS
+    /** Which count a notification goes to. */
+    private enum class Stat { REACTION, BOOST, ZAP, REPLY }
 
-        val currentUser = user.pubkeyHex
+    /** The count [event] adds one to for [me], or null when it isn't a notification for them. */
+    private fun statOf(
+        event: Event,
+        me: HexKey,
+    ): Stat? =
+        when {
+            event.kind !in NOTIFICATION_KINDS -> null
 
-        val reactions = mutableMapOf<String, Int>()
-        val boosts = mutableMapOf<String, Int>()
-        val zaps = mutableMapOf<String, BigDecimal>()
-        val replies = mutableMapOf<String, Int>()
-        val hourlyReactions = mutableMapOf<Long, Int>()
-        val hourlyBoosts = mutableMapOf<Long, Int>()
-        val hourlyZaps = mutableMapOf<Long, BigDecimal>()
-        val hourlyReplies = mutableMapOf<Long, Int>()
-        val takenIntoAccount = mutableSetOf<HexKey>()
+            event is ReactionEvent -> if (event.pubKey != me && me in event.originalAuthor()) Stat.REACTION else null
 
-        // From the account's notification candidates, which hold every note that can reach it,
-        // once their first walk is done; else a walk over the cache.
-        val visit = { it: Note ->
-            val noteEvent = it.event
-            if (noteEvent != null && noteEvent.kind in NOTIFICATION_KINDS && !takenIntoAccount.contains(noteEvent.id)) {
-                val createdAt = noteEvent.createdAt
-                val trackHourly = createdAt >= hourlyCutoff
-                val epochHour = createdAt / TimeUtils.ONE_HOUR
-                when {
-                    noteEvent is ReactionEvent -> {
-                        if (noteEvent.originalAuthor().contains(currentUser) && noteEvent.pubKey != currentUser) {
-                            val netDate = formatDate(createdAt, days)
-                            reactions[netDate] = (reactions[netDate] ?: 0) + 1
-                            if (trackHourly) hourlyReactions[epochHour] = (hourlyReactions[epochHour] ?: 0) + 1
-                            takenIntoAccount.add(noteEvent.id)
-                        }
-                    }
+            event is RepostEvent -> if (event.pubKey != me && me in event.originalAuthorKeys()) Stat.BOOST else null
 
-                    noteEvent is RepostEvent -> {
-                        if (noteEvent.originalAuthorKeys().contains(currentUser) && noteEvent.pubKey != currentUser) {
-                            val netDate = formatDate(createdAt, days)
-                            boosts[netDate] = (boosts[netDate] ?: 0) + 1
-                            if (trackHourly) hourlyBoosts[epochHour] = (hourlyBoosts[epochHour] ?: 0) + 1
-                            takenIntoAccount.add(noteEvent.id)
-                        }
-                    }
+            event is GenericRepostEvent -> if (event.pubKey != me && me in event.originalAuthorKeys()) Stat.BOOST else null
 
-                    noteEvent is GenericRepostEvent -> {
-                        if (noteEvent.originalAuthorKeys().contains(currentUser) && noteEvent.pubKey != currentUser) {
-                            val netDate = formatDate(createdAt, days)
-                            boosts[netDate] = (boosts[netDate] ?: 0) + 1
-                            if (trackHourly) hourlyBoosts[epochHour] = (hourlyBoosts[epochHour] ?: 0) + 1
-                            takenIntoAccount.add(noteEvent.id)
-                        }
-                    }
+            // The user might be sending their own receipts, so the receipt's author isn't checked.
+            event is ZapReceiptEvent -> if (me in event.zappedAuthor()) Stat.ZAP else null
 
-                    noteEvent is ZapReceiptEvent -> {
-                        // the user might be sending his own receipts noteEvent.pubKey != currentUser
-                        if (noteEvent.zappedAuthor().contains(currentUser)) {
-                            val netDate = formatDate(createdAt, days)
-                            val delta = noteEvent.amount ?: BigDecimal(0)
-                            zaps[netDate] = (zaps[netDate] ?: BigDecimal(0)) + delta
-                            if (trackHourly) hourlyZaps[epochHour] = (hourlyZaps[epochHour] ?: BigDecimal(0)) + delta
-                            takenIntoAccount.add(noteEvent.id)
-                        }
-                    }
+            event is OnchainZapEvent -> if (event.recipient() == me && event.claimedAmountInSats() != null) Stat.ZAP else null
 
-                    noteEvent is OnchainZapEvent -> {
-                        if (noteEvent.recipient() == currentUser) {
-                            val amount = noteEvent.claimedAmountInSats()
-                            if (amount != null) {
-                                val netDate = formatDate(createdAt, days)
-                                val delta = BigDecimal(amount)
-                                zaps[netDate] = (zaps[netDate] ?: BigDecimal(0)) + delta
-                                if (trackHourly) hourlyZaps[epochHour] = (hourlyZaps[epochHour] ?: BigDecimal(0)) + delta
-                                takenIntoAccount.add(noteEvent.id)
-                            }
-                        }
-                    }
+            event is Bolt12ZapEvent -> if (event.recipient() == me && event.amount() != null) Stat.ZAP else null
 
-                    noteEvent is Bolt12ZapEvent -> {
-                        if (noteEvent.recipient() == currentUser) {
-                            val amount = noteEvent.amount()
-                            if (amount != null) {
-                                val netDate = formatDate(createdAt, days)
-                                val delta = BigDecimal(amount / 1000)
-                                zaps[netDate] = (zaps[netDate] ?: BigDecimal(0)) + delta
-                                if (trackHourly) hourlyZaps[epochHour] = (hourlyZaps[epochHour] ?: BigDecimal(0)) + delta
-                                takenIntoAccount.add(noteEvent.id)
-                            }
-                        }
-                    }
+            event is BaseThreadedEvent && event.pubKey != me && me in event.mentionKeys() -> if (isQuoteOf(event, me)) Stat.BOOST else Stat.REPLY
 
-                    noteEvent is BaseThreadedEvent &&
-                        currentUser in noteEvent.mentionKeys() &&
-                        noteEvent.pubKey != currentUser -> {
-                        val isCitation = isQuoteOf(noteEvent, currentUser)
-
-                        val netDate = formatDate(createdAt, days)
-                        if (isCitation) {
-                            boosts[netDate] = (boosts[netDate] ?: 0) + 1
-                            if (trackHourly) hourlyBoosts[epochHour] = (hourlyBoosts[epochHour] ?: 0) + 1
-                        } else {
-                            replies[netDate] = (replies[netDate] ?: 0) + 1
-                            if (trackHourly) hourlyReplies[epochHour] = (hourlyReplies[epochHour] ?: 0) + 1
-                        }
-                        takenIntoAccount.add(noteEvent.id)
-                    }
-                }
-            }
+            else -> null
         }
-        val candidates = notificationCandidates?.snapshot()
-        if (candidates != null) candidates.forEach(visit) else LocalCache.notes.forEach { _, note -> visit(note) }
 
-        this.takenIntoAccount = takenIntoAccount
-        this.hourlyReactions.emit(hourlyReactions)
-        this.hourlyReplies.emit(hourlyReplies)
-        this.hourlyZaps.emit(hourlyZaps)
-        this.hourlyBoosts.emit(hourlyBoosts)
-        this.reactions.emit(reactions)
-        this.replies.emit(replies)
-        this.zaps.emit(zaps)
-        this.boosts.emit(boosts)
+    private fun zapAmountOf(event: Event): BigDecimal =
+        when (event) {
+            is ZapReceiptEvent -> event.amount ?: BigDecimal(0)
+            is OnchainZapEvent -> BigDecimal(event.claimedAmountInSats() ?: 0L)
+            is Bolt12ZapEvent -> BigDecimal((event.amount() ?: 0L) / 1000)
+            else -> BigDecimal(0)
+        }
 
-        refreshChartModel()
-    }
+    /** The counts of one pass: a first count starts empty, a bundle from copies of what is shown. */
+    private inner class Tally(
+        val reactions: MutableMap<String, Int> = mutableMapOf(),
+        val boosts: MutableMap<String, Int> = mutableMapOf(),
+        val zaps: MutableMap<String, BigDecimal> = mutableMapOf(),
+        val replies: MutableMap<String, Int> = mutableMapOf(),
+        val hourlyReactions: MutableMap<Long, Int> = mutableMapOf(),
+        val hourlyBoosts: MutableMap<Long, Int> = mutableMapOf(),
+        val hourlyZaps: MutableMap<Long, BigDecimal> = mutableMapOf(),
+        val hourlyReplies: MutableMap<Long, Int> = mutableMapOf(),
+        taken: PersistentSet<HexKey> = persistentHashSetOf(),
+        val hourlyCutoff: Long,
+    ) {
+        private val days = LocalClock.epochDayCounter()
+        private val taken = taken.builder()
 
-    suspend fun addToStatsSuspend(newBlockNotes: Set<Set<Note>>) {
-        val days = LocalClock.epochDayCounter()
-        val hourlyCutoff = TimeUtils.now() - HOURLY_RETENTION_SECONDS
-        val minRetainedHour = hourlyCutoff / TimeUtils.ONE_HOUR
+        fun add(
+            event: Event,
+            stat: Stat,
+        ) {
+            // The same event can be in two notes of one pass, a version and its address.
+            if (!taken.add(event.id)) return
+            val netDate = formatDate(event.createdAt, days)
+            // Only the retained hours: a first count walks years of notifications.
+            val epochHour = if (event.createdAt >= hourlyCutoff) event.createdAt / TimeUtils.ONE_HOUR else null
+            when (stat) {
+                Stat.REACTION -> {
+                    addOne(reactions, hourlyReactions, netDate, epochHour)
+                }
 
-        val currentUser = user.pubkeyHex
+                Stat.BOOST -> {
+                    addOne(boosts, hourlyBoosts, netDate, epochHour)
+                }
 
-        val reactions = this.reactions.value.toMutableMap()
-        val boosts = this.boosts.value.toMutableMap()
-        val zaps = this.zaps.value.toMutableMap()
-        val replies = this.replies.value.toMutableMap()
-        val hourlyReactions =
-            this.hourlyReactions.value
-                .filterKeys { it >= minRetainedHour }
-                .toMutableMap()
-        val hourlyBoosts =
-            this.hourlyBoosts.value
-                .filterKeys { it >= minRetainedHour }
-                .toMutableMap()
-        val hourlyZaps =
-            this.hourlyZaps.value
-                .filterKeys { it >= minRetainedHour }
-                .toMutableMap()
-        val hourlyReplies =
-            this.hourlyReplies.value
-                .filterKeys { it >= minRetainedHour }
-                .toMutableMap()
-        val takenIntoAccount = this.takenIntoAccount.toMutableSet()
-        var hasNewElements = false
+                Stat.REPLY -> {
+                    addOne(replies, hourlyReplies, netDate, epochHour)
+                }
 
-        newBlockNotes.forEach { newNotes ->
-            newNotes.forEach {
-                val noteEvent = it.event
-                if (noteEvent != null && noteEvent.kind in NOTIFICATION_KINDS && !takenIntoAccount.contains(noteEvent.id)) {
-                    val createdAt = noteEvent.createdAt
-                    val trackHourly = createdAt >= hourlyCutoff
-                    val epochHour = createdAt / TimeUtils.ONE_HOUR
-                    when {
-                        noteEvent is ReactionEvent -> {
-                            if (noteEvent.originalAuthor().contains(currentUser) && noteEvent.pubKey != currentUser) {
-                                val netDate = formatDate(createdAt, days)
-                                reactions[netDate] = (reactions[netDate] ?: 0) + 1
-                                if (trackHourly) hourlyReactions[epochHour] = (hourlyReactions[epochHour] ?: 0) + 1
-                                takenIntoAccount.add(noteEvent.id)
-                                hasNewElements = true
-                            }
-                        }
-
-                        noteEvent is RepostEvent -> {
-                            if (noteEvent.originalAuthorKeys().contains(currentUser) && noteEvent.pubKey != currentUser) {
-                                val netDate = formatDate(createdAt, days)
-                                boosts[netDate] = (boosts[netDate] ?: 0) + 1
-                                if (trackHourly) hourlyBoosts[epochHour] = (hourlyBoosts[epochHour] ?: 0) + 1
-                                takenIntoAccount.add(noteEvent.id)
-                                hasNewElements = true
-                            }
-                        }
-
-                        noteEvent is GenericRepostEvent -> {
-                            if (noteEvent.originalAuthorKeys().contains(currentUser) && noteEvent.pubKey != currentUser) {
-                                val netDate = formatDate(createdAt, days)
-                                boosts[netDate] = (boosts[netDate] ?: 0) + 1
-                                if (trackHourly) hourlyBoosts[epochHour] = (hourlyBoosts[epochHour] ?: 0) + 1
-                                takenIntoAccount.add(noteEvent.id)
-                                hasNewElements = true
-                            }
-                        }
-
-                        noteEvent is ZapReceiptEvent -> {
-                            if (noteEvent.zappedAuthor().contains(currentUser)) {
-                                //  && noteEvent.pubKey != currentUser User might be sending his own receipts
-                                val netDate = formatDate(createdAt, days)
-                                val delta = noteEvent.amount ?: BigDecimal(0)
-                                zaps[netDate] = (zaps[netDate] ?: BigDecimal(0)) + delta
-                                if (trackHourly) hourlyZaps[epochHour] = (hourlyZaps[epochHour] ?: BigDecimal(0)) + delta
-                                takenIntoAccount.add(noteEvent.id)
-                                hasNewElements = true
-                            }
-                        }
-
-                        noteEvent is OnchainZapEvent -> {
-                            if (noteEvent.recipient() == currentUser) {
-                                val amount = noteEvent.claimedAmountInSats()
-                                if (amount != null) {
-                                    val netDate = formatDate(createdAt, days)
-                                    val delta = BigDecimal(amount)
-                                    zaps[netDate] = (zaps[netDate] ?: BigDecimal(0)) + delta
-                                    if (trackHourly) hourlyZaps[epochHour] = (hourlyZaps[epochHour] ?: BigDecimal(0)) + delta
-                                    takenIntoAccount.add(noteEvent.id)
-                                    hasNewElements = true
-                                }
-                            }
-                        }
-
-                        noteEvent is Bolt12ZapEvent -> {
-                            if (noteEvent.recipient() == currentUser) {
-                                val amount = noteEvent.amount()
-                                if (amount != null) {
-                                    val netDate = formatDate(createdAt, days)
-                                    val delta = BigDecimal(amount / 1000)
-                                    zaps[netDate] = (zaps[netDate] ?: BigDecimal(0)) + delta
-                                    if (trackHourly) hourlyZaps[epochHour] = (hourlyZaps[epochHour] ?: BigDecimal(0)) + delta
-                                    takenIntoAccount.add(noteEvent.id)
-                                    hasNewElements = true
-                                }
-                            }
-                        }
-
-                        noteEvent is BaseThreadedEvent &&
-                            currentUser in noteEvent.mentionKeys() &&
-                            noteEvent.pubKey != currentUser -> {
-                            val isCitation = isQuoteOf(noteEvent, currentUser)
-
-                            val netDate = formatDate(createdAt, days)
-                            if (isCitation) {
-                                boosts[netDate] = (boosts[netDate] ?: 0) + 1
-                                if (trackHourly) hourlyBoosts[epochHour] = (hourlyBoosts[epochHour] ?: 0) + 1
-                            } else {
-                                replies[netDate] = (replies[netDate] ?: 0) + 1
-                                if (trackHourly) hourlyReplies[epochHour] = (hourlyReplies[epochHour] ?: 0) + 1
-                            }
-                            takenIntoAccount.add(noteEvent.id)
-                            hasNewElements = true
-                        }
-                    }
+                Stat.ZAP -> {
+                    val delta = zapAmountOf(event)
+                    zaps[netDate] = (zaps[netDate] ?: BigDecimal(0)) + delta
+                    if (epochHour != null) hourlyZaps[epochHour] = (hourlyZaps[epochHour] ?: BigDecimal(0)) + delta
                 }
             }
         }
 
-        if (hasNewElements) {
-            this.takenIntoAccount = takenIntoAccount
-            this.hourlyReactions.emit(hourlyReactions)
-            this.hourlyReplies.emit(hourlyReplies)
-            this.hourlyZaps.emit(hourlyZaps)
-            this.hourlyBoosts.emit(hourlyBoosts)
-            this.reactions.emit(reactions)
-            this.replies.emit(replies)
-            this.zaps.emit(zaps)
-            this.boosts.emit(boosts)
+        private fun addOne(
+            daily: MutableMap<String, Int>,
+            hourly: MutableMap<Long, Int>,
+            netDate: String,
+            epochHour: Long?,
+        ) {
+            daily[netDate] = (daily[netDate] ?: 0) + 1
+            if (epochHour != null) hourly[epochHour] = (hourly[epochHour] ?: 0) + 1
+        }
+
+        suspend fun publish() {
+            val state = this@NotificationSummaryState
+            state.takenIntoAccount = taken.build()
+            state.hourlyReactions.emit(hourlyReactions)
+            state.hourlyReplies.emit(hourlyReplies)
+            state.hourlyZaps.emit(hourlyZaps)
+            state.hourlyBoosts.emit(hourlyBoosts)
+            state.reactions.emit(reactions)
+            state.replies.emit(replies)
+            state.zaps.emit(zaps)
+            state.boosts.emit(boosts)
 
             refreshChartModel()
         }
+    }
+
+    suspend fun initializeSuspend() {
+        val me = user.pubkeyHex
+        val tally = Tally(hourlyCutoff = TimeUtils.now() - HOURLY_RETENTION_SECONDS)
+
+        // From the account's notification candidates, which hold every note that can reach it,
+        // once their first walk is done; else a walk over the cache.
+        val visit = { note: Note ->
+            val event = note.event
+            if (event != null) statOf(event, me)?.let { tally.add(event, it) }
+        }
+        val candidates = notificationCandidates?.snapshot()
+        if (candidates != null) candidates.forEach { visit(it) } else LocalCache.notes.forEach { _, note -> visit(note) }
+
+        tally.publish()
+    }
+
+    suspend fun addToStatsSuspend(newBlockNotes: Set<Set<Note>>) {
+        val me = user.pubkeyHex
+        val counted = takenIntoAccount
+
+        // Most bundles hold nothing for this user: find that out before copying the counts.
+        val fresh = ArrayList<Pair<Event, Stat>>()
+        newBlockNotes.forEach { newNotes ->
+            newNotes.forEach { note ->
+                val event = note.event
+                if (event != null && event.id !in counted) statOf(event, me)?.let { fresh.add(event to it) }
+            }
+        }
+        if (fresh.isEmpty()) return
+
+        val hourlyCutoff = TimeUtils.now() - HOURLY_RETENTION_SECONDS
+        val minRetainedHour = hourlyCutoff / TimeUtils.ONE_HOUR
+        val tally =
+            Tally(
+                reactions = reactions.value.toMutableMap(),
+                boosts = boosts.value.toMutableMap(),
+                zaps = zaps.value.toMutableMap(),
+                replies = replies.value.toMutableMap(),
+                hourlyReactions = hourlyReactions.value.filterKeys { it >= minRetainedHour }.toMutableMap(),
+                hourlyBoosts = hourlyBoosts.value.filterKeys { it >= minRetainedHour }.toMutableMap(),
+                hourlyZaps = hourlyZaps.value.filterKeys { it >= minRetainedHour }.toMutableMap(),
+                hourlyReplies = hourlyReplies.value.filterKeys { it >= minRetainedHour }.toMutableMap(),
+                // Read again: a first count may have published since.
+                taken = takenIntoAccount,
+                hourlyCutoff = hourlyCutoff,
+            )
+        fresh.forEach { (event, stat) -> tally.add(event, stat) }
+        tally.publish()
     }
 
     private suspend fun refreshChartModel() {
