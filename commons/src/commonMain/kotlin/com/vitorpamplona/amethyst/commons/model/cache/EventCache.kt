@@ -621,8 +621,9 @@ open class EventCache :
 
     val antiSpam = AntiSpamFilter { appHost }
 
-    val users = LargeSoftCache<HexKey, User>()
-    val notes = LargeSoftCache<HexKey, Note>()
+    // Read by key several times per arriving event, and otherwise walked whole.
+    val users = LargeSoftCache<HexKey, User>(sorted = false)
+    val notes = LargeSoftCache<HexKey, Note>(sorted = false)
     val addressables = LargeSoftCache<Address, AddressableNote>()
 
     val chatroomList = LargeCache<HexKey, ChatroomList>()
