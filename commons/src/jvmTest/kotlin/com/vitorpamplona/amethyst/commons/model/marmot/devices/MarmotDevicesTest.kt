@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.marmot.EncryptedDeviceGroupBlobs
 import com.vitorpamplona.amethyst.commons.marmot.devices.DeviceGroupAttention
 import com.vitorpamplona.amethyst.commons.marmot.devices.DeviceLinkRole
 import com.vitorpamplona.amethyst.commons.marmot.devices.MarmotDeviceLinkViewModel
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotInvitationBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageUpkeep
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSetting
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettings
@@ -36,10 +37,13 @@ import com.vitorpamplona.marmot.OutboundGroupEvent
 import com.vitorpamplona.marmot.WelcomeDelivery
 import com.vitorpamplona.marmot.appComponents.GroupProfileV1
 import com.vitorpamplona.marmot.client.InMemoryMlsGroupStateStore
+import com.vitorpamplona.marmot.client.MarmotInvitation
+import com.vitorpamplona.marmot.client.MarmotInvitationState
 import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.client.MarmotPublisher
 import com.vitorpamplona.marmot.client.ingest
 import com.vitorpamplona.marmot.features.accountSync.SmallStateItem
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupMembership
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrust
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupWork
 import com.vitorpamplona.marmot.features.deviceGroup.MarmotDeviceGroupManager
@@ -919,6 +923,43 @@ class MarmotDevicesTest {
         }
 
     @Test
+    fun anInvitationAcceptedOnOneDeviceStopsAskingOnTheOtherAndIsKeptEncrypted() =
+        runBlocking<Unit> {
+            val (existing, fresh) = linked()
+            existing.manager.invitationStore = MarmotInvitationBlobStore(existing.stores.blobs)
+            // Another account invites this one: one Welcome per device, both join and both ask.
+            val outsider = MarmotManager(NostrSignerInternal(KeyPair()), InMemoryMlsGroupStateStore(), null, null, MarmotPublisher { _, _ -> true })
+            val chat = "c9".repeat(32)
+            outsider.createCurrentProfileGroup(chat, listOf("wss://relay.invalid"), null)
+            val invites =
+                listOf(existing, fresh).map { d ->
+                    val kp = d.manager.generateKeyPackageEvent(relays = emptyList())
+                    MarmotManager.MemberInvite(d.signer.pubKey, Base64.decode(kp.content), kp.id)
+                }
+            val (_, welcomes) = outsider.addMemberInvites(chat, invites, emptyList())
+            existing.receive(welcomes[0].giftWrapEvent)
+            fresh.receive(welcomes[1].giftWrapEvent)
+            assertTrue(existing.manager.invitation(chat)!!.isPending)
+            assertEquals(outsider.signer.pubKey, fresh.manager.invitation(chat)!!.inviter)
+
+            // Accepted on one device: the account's acceptance reaches the other, which stops asking.
+            existing.devices.acceptInvitation(chat)
+            pump()
+            assertEquals(MarmotInvitation.State.ACCEPTED, existing.manager.invitation(chat)!!.state)
+            val there = fresh.manager.invitation(chat)!!
+            assertEquals(MarmotInvitation.State.ACCEPTED, there.state)
+            assertTrue("the other device says where it was accepted", there.acceptedOnOtherDevice)
+
+            // Who invited the account is not written in the clear, and reads back after a restart.
+            val onDisk = File(existing.dir, "${EncryptedDeviceGroupBlobs.DIR}/${MarmotInvitationBlobStore.NAME}.bin").readBytes()
+            assertFalse(onDisk.toHexString().contains(outsider.signer.pubKey))
+            val reopened = MarmotInvitationBlobStore(EncryptedDeviceGroupBlobs(existing.dir.toOkioPath(), SecretEncryption(File(existing.dir, "secret.key")))).load()
+            val record = MarmotInvitationState.decode(reopened!!).invitations[chat]!!
+            assertEquals(outsider.signer.pubKey, record.inviter)
+            assertEquals(MarmotInvitation.State.ACCEPTED, record.state)
+        }
+
+    @Test
     fun deviceGroupRecordsAreEncryptedAtRest() =
         runBlocking<Unit> {
             val dir = folder.newFolder()
@@ -933,6 +974,21 @@ class MarmotDevicesTest {
 
             val reopened = DeviceGroupBlobStores(EncryptedDeviceGroupBlobs(dir.toOkioPath(), SecretEncryption(File(dir, "secret.key")))).trust.load()
             assertEquals(trust.encode().toList(), reopened?.encode()?.toList())
+        }
+
+    @Test
+    fun theChatMembershipRecordIsEncryptedAtRestAndReloads() =
+        runBlocking<Unit> {
+            val dir = folder.newFolder()
+            val blobs = EncryptedDeviceGroupBlobs(dir.toOkioPath(), SecretEncryption(File(dir, "secret.key")))
+            val record = DeviceGroupMembership(links = listOf(DeviceGroupMembership.Link("ab".repeat(32), "ce".repeat(32), 1_800_000_000)))
+            DeviceGroupBlobStores(blobs).membership.save(record)
+            val onDisk = File(dir, "${EncryptedDeviceGroupBlobs.DIR}/${DeviceGroupBlobStores.MEMBERSHIP}.bin").readBytes()
+            assertFalse("the link is not written in the clear", onDisk.toHexString().contains("ce".repeat(32)))
+            val reopened = DeviceGroupBlobStores(EncryptedDeviceGroupBlobs(dir.toOkioPath(), SecretEncryption(File(dir, "secret.key")))).membership.load()
+            assertEquals(record, reopened)
+            // The config a MarmotManager takes uses it.
+            assertEquals(record, DeviceGroupBlobStores(blobs).config(emptyList()).membershipStore.load())
         }
 
     @Test

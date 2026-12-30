@@ -1544,6 +1544,40 @@ class AccountMarmotActions(
     }
 
     /**
+     * The user accepts the pending invitation to [nostrGroupId] (the chat was joined when its Welcome
+     * arrived; this only stops it asking). With device groups on, the account's acceptance goes to
+     * its other devices, whose copies of the same invitation stop asking too. Without them, or on a
+     * read-only login, only this device's record changes; a held decision goes out with the next
+     * broadcast. Throws when the acceptance could not be recorded.
+     */
+    suspend fun acceptMarmotInvitation(nostrGroupId: HexKey) {
+        val manager = account.marmotManager ?: return
+        val devices = account.marmotDevices
+        if (devices != null && account.isWriteable() && !devices.isDeviceGroup(nostrGroupId)) {
+            devices.acceptInvitation(nostrGroupId)
+        } else {
+            // No device group to tell: anything this returns waits for the next broadcast.
+            manager.acceptInvitation(nostrGroupId)
+        }
+    }
+
+    /**
+     * The user declines the invitation to [nostrGroupId]. Declining is leaving
+     * ([leaveMarmotGroup]): the account's decline is recorded first, so its other devices that
+     * joined through the same invitation leave the chat as well.
+     */
+    suspend fun declineMarmotInvitation(
+        nostrGroupId: HexKey,
+        groupRelays: Set<NormalizedRelayUrl> = marmotGroupRelays(nostrGroupId),
+        publish: suspend (Event, Set<NormalizedRelayUrl>) -> Unit = { event, relays -> account.client.publish(event, relays) },
+    ) = leaveMarmotGroup(nostrGroupId, groupRelays, publish)
+
+    /** The user saw that [nostrGroupId] was accepted on another of the account's devices. */
+    suspend fun acknowledgeMarmotInvitation(nostrGroupId: HexKey) {
+        account.marmotManager?.acknowledgeInvitation(nostrGroupId)
+    }
+
+    /**
      * Leave a Marmot MLS group: step down if an admin (naming an heir when no
      * other admin is a member, see [MarmotManager.leave]), publish the
      * SelfRemove proposal and drop the chatroom.
@@ -1551,6 +1585,8 @@ class AccountMarmotActions(
     suspend fun leaveMarmotGroup(
         nostrGroupId: HexKey,
         groupRelays: Set<NormalizedRelayUrl>,
+        /** How the SelfRemove goes out: the account's client; `amy` waits for the relays' answers. */
+        publish: suspend (Event, Set<NormalizedRelayUrl>) -> Unit = { event, relays -> account.client.publish(event, relays) },
     ) {
         val manager = account.marmotManager ?: return
         if (!account.isWriteable()) return
@@ -1566,7 +1602,7 @@ class AccountMarmotActions(
         account.marmotGroupList.removeGroup(nostrGroupId)
         account.marmotChatSettings.forget(nostrGroupId)
         customEmoji.forget(nostrGroupId)
-        departure.selfRemove?.let { account.client.publish(it.signedEvent, groupRelays) }
+        departure.selfRemove?.let { publish(it.signedEvent, groupRelays) }
     }
 
     /**
