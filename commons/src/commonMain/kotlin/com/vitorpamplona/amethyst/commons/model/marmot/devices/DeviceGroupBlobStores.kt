@@ -22,6 +22,8 @@ package com.vitorpamplona.amethyst.commons.model.marmot.devices
 
 import com.vitorpamplona.marmot.features.accountSync.AccountSyncState
 import com.vitorpamplona.marmot.features.accountSync.AccountSyncStore
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupEpochClaims
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupEpochClaimsStore
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupLifecycle
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupLifecycleStore
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupOutbox
@@ -111,6 +113,18 @@ class DeviceGroupBlobStores(
         }
 
     /**
+     * The sender claims of the device group's recent epochs (marmot-kmp's versioned
+     * `DeviceGroupEpochClaims`), so a sibling's event of an older epoch still reads its sender
+     * after a restart.
+     */
+    val epochClaims: DeviceGroupEpochClaimsStore =
+        object : DeviceGroupEpochClaimsStore {
+            override suspend fun load(): DeviceGroupEpochClaims? = blobs.load(EPOCH_CLAIMS)?.let { DeviceGroupEpochClaims.decode(it) }
+
+            override suspend fun save(claims: DeviceGroupEpochClaims?) = if (claims == null) blobs.delete(EPOCH_CLAIMS) else blobs.save(EPOCH_CLAIMS, claims.encode())
+        }
+
+    /**
      * The config a `MarmotManager` takes. A device group this device creates lives on
      * [relayProvider]'s relays as they are then (the account's lists load after the account is
      * built), or on [relays] when it names none. [client] and [platform] go in this device's own
@@ -131,6 +145,7 @@ class DeviceGroupBlobStores(
         platform = platform,
         workStore = work,
         outboxStore = outbox,
+        epochClaimsStore = epochClaims,
     )
 
     companion object {
@@ -140,5 +155,6 @@ class DeviceGroupBlobStores(
         const val WORK = DeviceGroupWorkBlobStore.RECORD
         const val OUTBOX = "device_group_outbox"
         const val LIFECYCLE = "device_group_lifecycle"
+        const val EPOCH_CLAIMS = "device_group_epoch_claims"
     }
 }

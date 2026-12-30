@@ -31,6 +31,8 @@ import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.client.subscriptions.Subscription
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -107,6 +109,23 @@ class MarmotGroupEventsEoseManager(
             "MarmotGroupEventsEoseManager.updateFilter: emitting ${result.size} RelayBasedFilter(s)"
         }
         return result
+    }
+
+    /**
+     * A relay answered to the end: when the filters it answered hold the hidden device group's,
+     * this device has fetched that group from it, half of "caught up" for the inactivity clocks.
+     */
+    override fun newEose(
+        key: AccountQueryState,
+        relay: NormalizedRelayUrl,
+        time: Long,
+        filters: List<Filter>?,
+    ) {
+        super.newEose(key, relay, time, filters)
+        val devices = key.account.marmotDevices ?: return
+        if (filters?.any { f -> f.tags?.values?.any { values -> values.any { devices.isDeviceGroup(it) } } == true } == true) {
+            devices.onDeviceGroupFetched(relay)
+        }
     }
 
     override val watchedChatFeeds = setOf(ChatFeedType.MARMOT)
