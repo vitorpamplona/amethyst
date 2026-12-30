@@ -86,6 +86,7 @@ import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.KeyPackageRelayListState
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotInvitationBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqIdentity
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotReceiveFlusher
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotTreeBlobLedgerStore
@@ -1486,6 +1487,11 @@ class Account(
                 manager.ratchetTreeBlobs = marmotBlobs as? RatchetTreeBlobs
                 // The trees it uploads are kept available and then deleted with their own keys.
                 marmotLocalBlobs?.let { manager.ratchetTreeBlobLedger = RatchetTreeBlobLedger(MarmotTreeBlobLedgerStore(it)) }
+                // Who invited this account to which chat, and whether its user answered: every account,
+                // with or without device groups, as White Noise asks (`account-sync.md` "Invitation decisions").
+                manager.invitationStore = marmotLocalBlobs?.let { MarmotInvitationBlobStore(it) }
+                // A blocked or muted inviter's chat keeps asking here even when another device accepted it.
+                manager.invitationHeldPending = { inviter -> isHiddenByAccount(inviter) }
                 // The account's post-quantum identity (`account-identity-proof-v3.md`), on for every
                 // account that can sign and whose seed this device keeps.
                 MarmotPqIdentity.start(this, manager)

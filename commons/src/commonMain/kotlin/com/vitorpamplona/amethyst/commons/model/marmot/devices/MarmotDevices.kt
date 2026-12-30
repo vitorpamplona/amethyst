@@ -1124,6 +1124,16 @@ class MarmotDevices(
             runStep("record leave") { publishAll(groups.recordLeave(nostrGroupId, clock())) }
         }
 
+    /**
+     * The user accepted the invitation to [nostrGroupId]: marmot-kmp records the account's
+     * acceptance for that invitation's generation, and the update goes to the other devices, which
+     * stop asking (`account-sync.md` "Invitation decisions").
+     */
+    suspend fun acceptInvitation(nostrGroupId: HexKey) =
+        locked {
+            publishAll(manager.acceptInvitation(nostrGroupId, clock()))
+        }
+
     /** The user read up to [eventId] (of [epoch], sent at [createdAt]) in [nostrGroupId]. */
     suspend fun markRead(
         nostrGroupId: HexKey,
