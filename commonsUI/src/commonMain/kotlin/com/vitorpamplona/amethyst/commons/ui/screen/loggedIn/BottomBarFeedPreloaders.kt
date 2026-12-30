@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.model.navigation.NavBarItem
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.datasource.AllNipsSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.articles.datasource.ArticlesFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.badges.datasource.BadgesFilterAssemblerSubscription
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.bounties.datasource.BountiesFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.datasource.CalendarsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.datasource.ConcordChannelSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.rooms.datasource.ChatroomListFilterAssemblerSubscription
@@ -131,6 +132,10 @@ private fun PreloadFor(
         NavBarItem.GEOCACHE_HUNTS,
         -> {
             GeocachesFilterAssemblerSubscription(accountViewModel)
+        }
+
+        NavBarItem.BOUNTIES -> {
+            BountiesFilterAssemblerSubscription(accountViewModel)
         }
 
         NavBarItem.GIT_REPOSITORIES -> {
@@ -350,6 +355,10 @@ private fun AccountFeedContentStates.feedsShownBy(
 
         NavBarItem.GEOCACHES, NavBarItem.GEOCACHE_HUNTS -> {
             listOf(geocachesFeed, geocacheFindsFeed, geocacheMineFeed, geocacheHuntsFeed)
+        }
+
+        NavBarItem.BOUNTIES -> {
+            listOf(bountiesOpenFeed, bountiesMineFeed, bountiesArbitersFeed)
         }
 
         NavBarItem.GIT_REPOSITORIES -> {

@@ -20,6 +20,7 @@ notes/state-notes-headless/
 emoji/state-emoji-headless/
 muteset/state-muteset-headless/
 chess/state-chess-headless/
+catallax/state-catallax-interop/
 chess/state-chess-ui/
 git/state-git-grasp/
 agents/state-agents-headless/

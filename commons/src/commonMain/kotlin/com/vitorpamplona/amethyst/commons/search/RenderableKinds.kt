@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.search
 
+import com.vitorpamplona.quartz.catallax.arbiter.CatallaxArbiterEvent
+import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
 import com.vitorpamplona.quartz.drss.eventList.DrssEventListEvent
 import com.vitorpamplona.quartz.drss.feedList.DrssFeedListEvent
 import com.vitorpamplona.quartz.drss.listFolder.DrssListFolderEvent
@@ -266,6 +268,9 @@ object RenderableKinds {
             NamedSiteEvent.KIND,
             RootNappletEvent.KIND,
             NamedNappletEvent.KIND,
+            // Catallax bounties and the arbiters who judge them
+            CatallaxArbiterEvent.KIND,
+            CatallaxTaskEvent.KIND,
             // geocaches
             GeocacheListingEvent.KIND,
             GeocacheFoundLogEvent.KIND,

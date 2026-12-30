@@ -124,13 +124,18 @@ class ZapPaymentHandler(
         onPayViaIntent: (ImmutableList<Payable>) -> Unit,
         zapType: ZapReceiptEvent.ZapType,
         allowNutzap: Boolean = true,
+        payTo: User? = null,
     ) = withContext(Dispatchers.IO) {
         val noteEvent = note.event
 
         // Who the zap pays, the same way amy's `zap event` resolves it (ZapPlanner.recipients):
-        // split tags, live-activity hosts, an app's own lud16, else the author.
+        // split tags, live-activity hosts, an app's own lud16, else the author. [payTo] overrides
+        // them: a zap on the note that pays someone else, as a Catallax arbiter pays the worker
+        // on the task, so the receipt names the task.
         val unverifiedZapsToSend =
-            if (noteEvent != null) {
+            if (payTo != null) {
+                listOf(UnverifiedZapSplitSetup(payTo.lnAddress(), user = payTo, bolt12Offer = payTo.bolt12Offers().firstOrNull()))
+            } else if (noteEvent != null) {
                 ZapPlanner.recipients(noteEvent, account.zaps.zapContext).map { recipient ->
                     UnverifiedZapSplitSetup(
                         lnAddress = recipient.lnAddress,

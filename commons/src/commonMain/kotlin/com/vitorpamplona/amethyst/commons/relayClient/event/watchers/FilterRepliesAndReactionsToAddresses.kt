@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.relayClient.event.watchers
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
+import com.vitorpamplona.quartz.catallax.conclusion.CatallaxTaskConclusionEvent
 import com.vitorpamplona.quartz.experimental.attestations.attestation.AttestationEvent
 import com.vitorpamplona.quartz.experimental.pressstr.issue.MagazineIssueEvent
 import com.vitorpamplona.quartz.experimental.pressstr.magazine.MagazineEvent
@@ -63,6 +64,9 @@ val RepliesAndReactionsToAddressesKinds1 =
         // engagement on the listing and never for its finds, so a cache with logs sitting on a
         // relay we are already connected to still reads "No one has logged this cache yet".
         GeocacheFoundLogEvent.KIND,
+        // A Catallax conclusion names the task it settles with an `a`, so opening a task asks
+        // for its ruling along with its bids.
+        CatallaxTaskConclusionEvent.KIND,
     )
 
 val PostsAndChatMessagesToAddresses =

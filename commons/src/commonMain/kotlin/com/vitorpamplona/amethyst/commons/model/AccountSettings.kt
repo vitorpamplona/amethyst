@@ -210,6 +210,7 @@ class AccountSettings(
     val defaultCalendarsFollowList: MutableStateFlow<TopFilter> = MutableStateFlow(TopFilter.Global),
     val defaultProductsFollowList: MutableStateFlow<TopFilter> = MutableStateFlow(TopFilter.AroundMe),
     val defaultGeocachesFollowList: MutableStateFlow<TopFilter> = MutableStateFlow(TopFilter.AroundMe),
+    val defaultBountiesFollowList: MutableStateFlow<TopFilter> = MutableStateFlow(TopFilter.Global),
     val defaultShortsFollowList: MutableStateFlow<TopFilter> = MutableStateFlow(TopFilter.Global),
     val defaultPublicChatsFollowList: MutableStateFlow<TopFilter> = MutableStateFlow(TopFilter.Global),
     val defaultLiveStreamsFollowList: MutableStateFlow<TopFilter> = MutableStateFlow(TopFilter.Global),
@@ -992,6 +993,7 @@ class AccountSettings(
             defaultCalendarsFollowList to TopFilter.Global,
             defaultProductsFollowList to TopFilter.AroundMe,
             defaultGeocachesFollowList to TopFilter.AroundMe,
+            defaultBountiesFollowList to TopFilter.Global,
             defaultShortsFollowList to TopFilter.Global,
             defaultPublicChatsFollowList to TopFilter.Global,
             defaultLiveStreamsFollowList to TopFilter.Global,
@@ -1065,6 +1067,7 @@ class AccountSettings(
             FollowListSlot.CALENDARS -> defaultCalendarsFollowList
             FollowListSlot.PRODUCTS -> defaultProductsFollowList
             FollowListSlot.GEOCACHES -> defaultGeocachesFollowList
+            FollowListSlot.BOUNTIES -> defaultBountiesFollowList
             FollowListSlot.SHORTS -> defaultShortsFollowList
             FollowListSlot.PUBLIC_CHATS -> defaultPublicChatsFollowList
             FollowListSlot.LIVE_STREAMS -> defaultLiveStreamsFollowList
@@ -1331,6 +1334,13 @@ class AccountSettings(
     fun changeDefaultGeocachesFollowList(name: TopFilter) {
         if (defaultGeocachesFollowList.value != name) {
             defaultGeocachesFollowList.tryEmit(name)
+            saveAndSyncLater()
+        }
+    }
+
+    fun changeDefaultBountiesFollowList(name: TopFilter) {
+        if (defaultBountiesFollowList.value != name) {
+            defaultBountiesFollowList.tryEmit(name)
             saveAndSyncLater()
         }
     }

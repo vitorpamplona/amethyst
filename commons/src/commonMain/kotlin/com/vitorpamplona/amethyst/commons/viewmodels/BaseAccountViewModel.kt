@@ -1338,6 +1338,8 @@ open class BaseAccountViewModel(
         // False when the user picked Lightning on purpose: the nutzap route of the payment
         // order then does not take the zap.
         allowNutzap: Boolean = true,
+        // Pays this user instead of the note's recipients (see ZapPaymentHandler.zap).
+        payTo: User? = null,
     ) = launchSigner {
         // Private and anonymous zaps don't show their comment to the account's signer.
         account.signer.refuseSecretKey(message)
@@ -1345,7 +1347,7 @@ open class BaseAccountViewModel(
         // does, "zapping" it means paying that split — lnaddress recipients go out as real zaps (with
         // receipts, which drive this same button's icon/counter), node recipients go out as keysend.
         // This makes the standard zap button the single payment action for V4V content.
-        val v4v = V4VPlanner.payableValueOf(note.event)
+        val v4v = if (payTo == null) V4VPlanner.payableValueOf(note.event) else null
         // V4V splits go out as PUBLIC zaps on the note: never for a private one.
         if (v4v != null && !note.isPrivateRumor()) {
             executeV4V(
@@ -1380,6 +1382,7 @@ open class BaseAccountViewModel(
             onPayViaIntent = onPayViaIntent,
             zapType = effectiveType,
             allowNutzap = allowNutzap,
+            payTo = payTo,
         )
     }
 

@@ -147,6 +147,9 @@ object ScrollStateKeys {
     const val GEOCACHES_HUNTS = "GeocacheHuntsFeed"
     const val GEOCACHES_FINDS = "GeocacheFindsFeed"
     const val GEOCACHES_MINE = "GeocacheMineFeed"
+    const val BOUNTIES_OPEN = "BountiesOpenFeed"
+    const val BOUNTIES_MINE = "BountiesMineFeed"
+    const val BOUNTIES_ARBITERS = "BountiesArbitersFeed"
     const val SHORTS_SCREEN = "ShortsFeed"
     const val PUBLIC_CHATS_SCREEN = "PublicChatsFeed"
     const val FOLLOW_PACKS_SCREEN = "FollowPacksFeed"
@@ -169,6 +172,7 @@ object PagerStateKeys {
     const val DISCOVER_SCREEN = "PagerDiscover"
     const val POLLS_SCREEN = "PagerPolls"
     const val GEOCACHES_SCREEN = "PagerGeocaches"
+    const val BOUNTIES_SCREEN = "PagerBounties"
     const val NOTIFICATION_SCREEN = "PagerNotification"
 }
 

@@ -81,6 +81,7 @@ enum class NavBarItem {
     CHESS,
     GEOCACHES,
     GEOCACHE_HUNTS,
+    BOUNTIES,
     BADGES,
     PRODUCTS,
     EMOJI_SETS,

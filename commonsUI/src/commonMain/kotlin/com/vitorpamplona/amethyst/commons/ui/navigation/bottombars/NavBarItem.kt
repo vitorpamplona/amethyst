@@ -77,6 +77,7 @@ import com.vitorpamplona.amethyst.commons.resources.polls
 import com.vitorpamplona.amethyst.commons.resources.profile
 import com.vitorpamplona.amethyst.commons.resources.public_chats
 import com.vitorpamplona.amethyst.commons.resources.relay_groups_title
+import com.vitorpamplona.amethyst.commons.resources.route_bounties
 import com.vitorpamplona.amethyst.commons.resources.route_calendar_collections
 import com.vitorpamplona.amethyst.commons.resources.route_calendars
 import com.vitorpamplona.amethyst.commons.resources.route_chess
@@ -544,6 +545,13 @@ val NavBarCatalog: Map<NavBarItem, NavBarItemDef> =
                 icon = MaterialSymbols.Hiking,
                 resolveRoute = { Route.Geocaches(GeocacheTab.HUNTS) },
             ),
+        NavBarItem.BOUNTIES to
+            NavBarItemDef(
+                id = NavBarItem.BOUNTIES,
+                label = { Res.string.route_bounties },
+                icon = MaterialSymbols.Work,
+                resolveRoute = { Route.Bounties() },
+            ),
         NavBarItem.CHESS to
             NavBarItemDef(
                 id = NavBarItem.CHESS,
@@ -665,6 +673,7 @@ val BottomBarCategories: List<NavBarCategory> by lazy {
                 NavBarItem.PRODUCTS,
                 NavBarItem.GEOCACHES,
                 NavBarItem.GEOCACHE_HUNTS,
+                NavBarItem.BOUNTIES,
                 NavBarItem.WORKOUTS,
                 NavBarItem.GIT_REPOSITORIES,
                 NavBarItem.NIPS,
