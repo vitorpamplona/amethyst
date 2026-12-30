@@ -72,3 +72,9 @@ actual fun edgeToEdgeDialogProperties(
 
 // Android's DialogProperties have no scrim or transition switch. Android keeps its own viewer for now.
 actual fun mediaViewerDialogProperties(): DialogProperties = edgeToEdgeDialogProperties()
+
+actual fun cardDialogProperties(dismissOnClickOutside: Boolean): DialogProperties =
+    DialogProperties(
+        usePlatformDefaultWidth = false,
+        dismissOnClickOutside = dismissOnClickOutside,
+    )

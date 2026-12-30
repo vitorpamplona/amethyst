@@ -34,4 +34,13 @@ actual fun edgeToEdgeDialogProperties(
         usePlatformDefaultWidth = false,
         dismissOnBackPress = dismissOnBackPress,
         dismissOnClickOutside = dismissOnClickOutside,
+        // Over the whole window, title bar included, with its insets left to the content.
+        usePlatformInsets = false,
+    )
+
+actual fun cardDialogProperties(dismissOnClickOutside: Boolean): DialogProperties =
+    DialogProperties(
+        usePlatformDefaultWidth = false,
+        dismissOnClickOutside = dismissOnClickOutside,
+        usePlatformInsets = false,
     )

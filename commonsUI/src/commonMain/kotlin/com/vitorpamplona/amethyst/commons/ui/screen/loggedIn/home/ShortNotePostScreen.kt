@@ -144,6 +144,8 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.rememb
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
 import com.vitorpamplona.amethyst.commons.ui.note.platform.MAX_VOICE_RECORD_SECONDS
 import com.vitorpamplona.amethyst.commons.ui.note.types.ReplyRenderType
+import com.vitorpamplona.amethyst.commons.ui.platform.AppPlatform
+import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.ObserveInboxRelayListAndDisplayIfNotFound
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.ShortNotePostViewModel
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -501,8 +503,7 @@ private fun NewPostScreenBody(
 
                 DisplayPreviews(postViewModel.urlPreviews, postViewModel.iMetaAttachments, accountViewModel, nav)
 
-                val alwaysOnEnabled by accountViewModel.account.settings.alwaysOnNotificationService
-                    .collectAsStateWithLifecycle()
+                val alwaysOnEnabled = rememberScheduledPostsAlwaysOn(accountViewModel)
                 val savedAccounts by accountViewModel.host.savedAccounts
                     .collectAsStateWithLifecycle(emptySet())
                 val hasMultipleAccounts = savedAccounts.size > 1
@@ -640,8 +641,7 @@ private fun NewPostScreenBody(
             onDismiss = postViewModel::dismissAiResult,
         )
 
-        val alwaysOnEnabled by accountViewModel.account.settings.alwaysOnNotificationService
-            .collectAsStateWithLifecycle()
+        val alwaysOnEnabled = rememberScheduledPostsAlwaysOn(accountViewModel)
         var showAlwaysOnPrompt by remember { mutableStateOf(false) }
 
         BottomRowActions(
@@ -683,6 +683,17 @@ private fun NewPostScreenBody(
             )
         }
     }
+}
+
+/**
+ * True when scheduled posts here fire on time: the always-on service runs, or this platform
+ * needs none ([AppPlatform.scheduledPostsNeedAlwaysOn]).
+ */
+@Composable
+private fun rememberScheduledPostsAlwaysOn(accountViewModel: AccountViewModel): Boolean {
+    val alwaysOn by accountViewModel.account.settings.alwaysOnNotificationService
+        .collectAsStateWithLifecycle()
+    return alwaysOn || !LocalAppPlatform.current.scheduledPostsNeedAlwaysOn
 }
 
 @Composable

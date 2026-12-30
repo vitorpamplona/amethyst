@@ -22,27 +22,35 @@ package com.vitorpamplona.amethyst.commons.ui.actions.uploads
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.upload_file
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
-/** No document picker wired yet: reports a cancel. */
+/** Audio and PDF files, as Android's and iOS's pickers offer. An empty result is a cancel. */
 @Composable
 actual fun FileSelect(onFilesSelected: (ImmutableList<SelectedMedia>) -> Unit) {
-    LaunchedEffect(Unit) { onFilesSelected(persistentListOf()) }
+    val callback by rememberUpdatedState(onFilesSelected)
+    LaunchedEffect(Unit) {
+        val files = pickFiles(loadStringRes(Res.string.upload_file), multiple = true, extensionsFor(listOf("audio/*", "application/pdf")))
+        callback(files.map { it.toSelectedMedia() }.toImmutableList())
+    }
 }
 
-/** No document picker wired yet: reports a cancel. */
 @Composable
 actual fun DocumentSelectSingle(
     mimeTypes: List<String>,
     onPicked: (SelectedMedia?) -> Unit,
 ) {
-    LaunchedEffect(Unit) { onPicked(null) }
+    val callback by rememberUpdatedState(onPicked)
+    LaunchedEffect(Unit) {
+        val file = pickFiles(loadStringRes(Res.string.upload_file), multiple = false, extensionsFor(mimeTypes)).firstOrNull()
+        callback(file?.toSelectedMedia())
+    }
 }
 
 /**
@@ -53,6 +61,8 @@ private fun extensionsFor(mimeTypes: List<String>): Set<String> =
     mimeTypes.flatMapTo(HashSet()) { mime ->
         when (mime) {
             "image/*" -> IMAGE_EXTENSIONS
+            "audio/*" -> AUDIO_EXTENSIONS
+            "video/*" -> VIDEO_EXTENSIONS
             "application/zip", "application/x-zip-compressed", "application/x-zip" -> setOf("zip")
             "application/octet-stream" -> emptySet()
             else -> setOf(mime.substringAfter('/').substringBefore('+'))

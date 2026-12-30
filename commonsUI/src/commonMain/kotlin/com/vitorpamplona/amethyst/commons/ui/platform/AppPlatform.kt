@@ -259,6 +259,13 @@ interface AppPlatform {
     @Composable
     fun NotificationDeliverySettings(accountViewModel: AccountViewModel) {}
 
+    /**
+     * Whether a scheduled post fires on time only while the always-on notification service runs
+     * (Android, where the OS stops the app otherwise). Where it is false, the composer neither
+     * asks to turn it on nor warns: the desktop registers an OS timer, iOS schedules nothing.
+     */
+    val scheduledPostsNeedAlwaysOn: Boolean get() = false
+
     /** The per-category notification settings the system owns (Android's channels). */
     @Composable
     fun NotificationCategorySettings() {}

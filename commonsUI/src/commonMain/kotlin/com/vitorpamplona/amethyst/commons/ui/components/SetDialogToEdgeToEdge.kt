@@ -32,12 +32,23 @@ expect fun SetDialogToEdgeToEdge()
 
 /**
  * Properties for a full-window dialog drawn edge to edge (pair with [SetDialogToEdgeToEdge]). On
- * Android the dialog window also stops fitting the system bars.
+ * Android the dialog window also stops fitting the system bars; on Desktop it covers macOS's
+ * transparent title bar and hands its inset to the content, whose top bars keep clear of the
+ * traffic lights as they keep clear of Android's status bar.
  */
 expect fun edgeToEdgeDialogProperties(
     dismissOnBackPress: Boolean = true,
     dismissOnClickOutside: Boolean = true,
 ): DialogProperties
+
+/**
+ * Properties for a dialog that sizes and places its own card in the window (the composer's). On
+ * Desktop it keeps the window's insets, macOS's title bar among them, for its content and for the
+ * full-window dialogs it opens: a dialog fitted to the insets hands its content none, and a
+ * drawing opened from the composer then put its Cancel under the traffic lights. The card keeps
+ * clear of the title bar itself, by [com.vitorpamplona.amethyst.commons.ui.layouts.LocalTitleBarOverlay].
+ */
+expect fun cardDialogProperties(dismissOnClickOutside: Boolean = true): DialogProperties
 
 /**
  * Properties for a full-screen media viewer that draws its own backdrop and its own open/close

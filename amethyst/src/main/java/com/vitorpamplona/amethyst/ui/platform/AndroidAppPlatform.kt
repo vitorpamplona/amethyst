@@ -190,6 +190,8 @@ object AndroidAppPlatform : AppPlatform {
     @Composable
     override fun NotificationDeliverySettings(accountViewModel: AccountViewModel) = AndroidNotificationDeliverySettings(accountViewModel)
 
+    override val scheduledPostsNeedAlwaysOn: Boolean get() = true
+
     @Composable
     override fun NotificationCategorySettings() = AndroidNotificationCategorySettings()
 

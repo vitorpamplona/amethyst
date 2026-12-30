@@ -35,3 +35,9 @@ actual fun edgeToEdgeDialogProperties(
         dismissOnBackPress = dismissOnBackPress,
         dismissOnClickOutside = dismissOnClickOutside,
     )
+
+actual fun cardDialogProperties(dismissOnClickOutside: Boolean): DialogProperties =
+    DialogProperties(
+        usePlatformDefaultWidth = false,
+        dismissOnClickOutside = dismissOnClickOutside,
+    )
