@@ -29,12 +29,12 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
 import kotlin.reflect.KClass
 
@@ -49,14 +49,13 @@ class UserProfileReportFeedViewModel(
             { it.idHex },
         )
 
-    @OptIn(kotlinx.coroutines.FlowPreview::class)
     val followersFlow: StateFlow<List<Note>> =
         user
             .reports()
             .reportsNamingUser
             .map {
                 it.values.flatten().sortedWith(sortingModel)
-            }.sample(500)
+            }.sampleOnChange(500)
             .flowOn(Dispatchers.IO)
             .stateIn(
                 viewModelScope,

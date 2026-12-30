@@ -28,6 +28,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.amethyst.commons.wot.sortedByFollowsThenTrust
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -37,7 +38,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
 import kotlin.reflect.KClass
 
@@ -55,11 +55,10 @@ class UserProfileFollowersUserFeedViewModel(
     fun Set<HexKey>.toNonHiddenUsers(): List<User> = filterNot { account.isHidden(it) }.map { account.cache.getOrCreateUser(it) }
 
     // Authors only: keeping the follow lists themselves filled the heap (#5032).
-    @OptIn(kotlinx.coroutines.FlowPreview::class)
     val followersFlow: StateFlow<List<User>> =
         account.cache
             .observeAuthors(followerFilter)
-            .sample(500)
+            .sampleOnChange(500)
             .map { followerKeys ->
                 followerKeys.toNonHiddenUsers().sortedByFollowsThenTrust(account, then = compareBy { it.pubkeyHex })
             }.flowOn(Dispatchers.IO)

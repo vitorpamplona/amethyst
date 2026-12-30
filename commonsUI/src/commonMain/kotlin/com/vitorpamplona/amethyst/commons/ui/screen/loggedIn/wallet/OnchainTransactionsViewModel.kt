@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.resources.onchain_transactions_load_mo
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.TransactionFilter
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.BitcoinAddressTx
@@ -37,7 +38,6 @@ import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OnchainBackend
 import com.vitorpamplona.quartz.nipBCOnchainZaps.taproot.TaprootAddress
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,7 +46,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -136,19 +135,18 @@ class OnchainTransactionsViewModel : ViewModel() {
 
         // Stand up the reactive zap cache. The two filters cover both
         // directions; LocalCache's filter index narrows the fanout, so we
-        // only get woken for kind-8333 events that mention us. .sample(500)
+        // only get woken for kind-8333 events that mention us. .sampleOnChange(500)
         // coalesces bursts so a relay flooding 50 historical zaps at once
         // produces at most one UI update.
         viewModelScope.launch(Dispatchers.IO) {
             val incoming = Filter(kinds = listOf(OnchainZapEvent.KIND), tags = mapOf("p" to listOf(pubKey)))
             val outgoing = Filter(kinds = listOf(OnchainZapEvent.KIND), authors = listOf(pubKey))
-            @OptIn(FlowPreview::class)
             combine(
                 LocalCache.observeEvents<OnchainZapEvent>(incoming),
                 LocalCache.observeEvents<OnchainZapEvent>(outgoing),
             ) { incomingZaps, outgoingZaps ->
                 OnchainTxView.byTxid(incomingZaps.asSequence() + outgoingZaps.asSequence())
-            }.sample(SAMPLE_MILLIS).collect { zapsByTxid.value = it }
+            }.sampleOnChange(SAMPLE_MILLIS).collect { zapsByTxid.value = it }
         }
     }
 

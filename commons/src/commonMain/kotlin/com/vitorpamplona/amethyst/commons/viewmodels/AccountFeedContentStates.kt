@@ -89,6 +89,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHo
 import com.vitorpamplona.amethyst.commons.shorts.dal.ShortsFeedFilter
 import com.vitorpamplona.amethyst.commons.softwareapps.dal.SoftwareAppsFeedFilter
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.amethyst.commons.video.dal.VideoFeedFilter
 import com.vitorpamplona.amethyst.commons.webBookmarks.dal.WebBookmarkFeedFilter
 import com.vitorpamplona.amethyst.commons.workouts.dal.WorkoutFeedFilter
@@ -119,7 +120,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
@@ -450,7 +450,7 @@ class AccountFeedContentStates(
             scope.launch(Dispatchers.IO) {
                 @OptIn(FlowPreview::class)
                 runtime.groups.revision
-                    .sample(500)
+                    .sampleOnChange(500)
                     .collect {
                         dmKnown.invalidateData()
                     }
@@ -539,14 +539,14 @@ class AccountFeedContentStates(
         // message for it happens to arrive afterwards. Cold boot therefore shows a *subset* of a
         // community's channels, or omits a quiet community entirely, until some unrelated
         // invalidation fires. Rebuild on every structural change instead. `revision` bumps only on
-        // fold/membership/rekey (never a plain message), and sample() coalesces the burst of folds
+        // fold/membership/rekey (never a plain message), and sampleOnChange() coalesces the burst of folds
         // that lands as each control plane catches up — the same pairing Account.kt uses to drive
         // refreshConcordChannelIndex off this flow.
         scope.launch(Dispatchers.IO) {
             @OptIn(FlowPreview::class)
             account.concordSessions.revision
                 .drop(1)
-                .sample(500)
+                .sampleOnChange(500)
                 .collect {
                     dmKnown.invalidateData()
                     dmNew.invalidateData()
@@ -556,12 +556,12 @@ class AccountFeedContentStates(
         // Opening a Concord channel advances its last-read marker, which is what moves a
         // never-opened community from New Requests to Known (the quiet gate). The write produces no
         // cache event; this pulse is the signal. markAsRead fires once per message shown while the
-        // channel renders, so sample() coalesces the burst into one rebuild.
+        // channel renders, so sampleOnChange() coalesces the burst into one rebuild.
         scope.launch(Dispatchers.IO) {
             @OptIn(FlowPreview::class)
             account.settings.concordLastReadUpdates
                 .drop(1)
-                .sample(1000)
+                .sampleOnChange(1000)
                 .collect {
                     dmKnown.invalidateData()
                     dmNew.invalidateData()

@@ -271,6 +271,7 @@ import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
 import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.logTime
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.amethyst.commons.viewmodels.FeedsKeptCurrent.Companion.onlyHidesMoreThan
 import com.vitorpamplona.amethyst.commons.viewmodels.ReplyMode
 import com.vitorpamplona.amethyst.commons.webBookmarks.actions.WebBookmarkTemplates
@@ -461,7 +462,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onSubscription
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -5511,18 +5511,18 @@ class Account(
         // app — not just the hub screen — so the Messages tab renders each channel's community
         // chip, and per-community bans apply, as soon as a Control Plane folds. The revision now
         // bumps only on *structural* change (a fold / membership / rekey, never a plain message),
-        // so this fires rarely; sample() stays as a cheap coalescer for a burst of folds.
+        // so this fires rarely; sampleOnChange() stays as a cheap coalescer for a burst of folds.
         // The channel index is what every open Concord screen reads (canPost, the dissolved/banned/cut
         // notices), so it refreshes on its own collector. Sharing the loop below made it wait behind
         // the network-bound drains: a dissolution landing live left the composer up until a restart.
         scope.launch {
             @OptIn(kotlinx.coroutines.FlowPreview::class)
-            concordSessions.revision.sample(500).collect { refreshConcordChannelIndex() }
+            concordSessions.revision.sampleOnChange(500).collect { refreshConcordChannelIndex() }
         }
 
         scope.launch {
             @OptIn(kotlinx.coroutines.FlowPreview::class)
-            concordSessions.revision.sample(500).collect {
+            concordSessions.revision.sampleOnChange(500).collect {
                 // A revision also bumps when a base-rotation rekey lands; adopt ours if present.
                 runCatchingCancellable { concord.drainConcordRekeys() }.onFailure { Log.w("Concord", "rekey drain failed", it) }
                 // A promotion to staff delivers the Control Plane write key inside the Grant
@@ -5554,7 +5554,7 @@ class Account(
                 cache.live.newEventBundles
                     .filter { notes -> notes.any { it.event is DeletionRequestEvent || it.event is ConcordChatEditEvent } }
                     .map { },
-            ).sample(1000).collect {
+            ).sampleOnChange(1000).collect {
                 runCatching { concord.scheduleConcordPinDuties(scope) }.onFailure { Log.w("Concord", "pin duty scheduling failed", it) }
             }
         }

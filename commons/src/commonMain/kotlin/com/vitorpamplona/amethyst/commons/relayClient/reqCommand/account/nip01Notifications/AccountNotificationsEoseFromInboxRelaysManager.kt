@@ -28,16 +28,15 @@ import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.SingleSubEose
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.AccountQueryState
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.groupByRelay
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 
 /**
@@ -171,7 +170,6 @@ class AccountNotificationsEoseFromInboxRelaysManager(
      */
     private val userJobMap = mutableMapOf<User, Job>()
 
-    @OptIn(FlowPreview::class)
     override fun updateSubscriptions(keys: Set<AccountQueryState>) {
         // A user can have a screen's key and a background key at once: the screen's carries the feed.
         val wanted =
@@ -187,7 +185,7 @@ class AccountNotificationsEoseFromInboxRelaysManager(
             if (user !in userJobMap) {
                 userJobMap[user] =
                     key.account.scope.launch(Dispatchers.IO) {
-                        key.account.notificationRelays.flow.sample(1000).collectLatest {
+                        key.account.notificationRelays.flow.sampleOnChange(1000).collectLatest {
                             invalidateFilters()
                         }
                     }
