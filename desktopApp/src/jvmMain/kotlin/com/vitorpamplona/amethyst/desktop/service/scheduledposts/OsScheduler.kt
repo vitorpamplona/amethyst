@@ -20,6 +20,9 @@
  */
 package com.vitorpamplona.amethyst.desktop.service.scheduledposts
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.vitorpamplona.quartz.utils.Log
 import java.io.File
 import java.nio.file.Files
@@ -51,23 +54,39 @@ class OsScheduler(
 ) {
     private val os: HostOs = detectOs()
 
-    /** True when there is no packaged binary to point the OS job at (dev mode). */
-    private val isNoOp: Boolean = appLaunchCommand.isEmpty()
+    /**
+     * Inside a Flatpak the launcher is a sandbox path (`/app/lib/...`) and neither systemd nor
+     * crontab on the host can be reached, so a job written from there would never run.
+     */
+    private val inFlatpak: Boolean = !System.getenv("FLATPAK_ID").isNullOrBlank() || File("/.flatpak-info").exists()
+
+    /** True when there is no packaged binary the OS could start (dev mode, or a Flatpak). */
+    private val isNoOp: Boolean = appLaunchCommand.isEmpty() || inFlatpak
 
     /**
-     * Whether [ensureRegistered] can put a job in the OS at all: a packaged app binary on a known
-     * OS. Without one (Flatpak, `gradle run`) scheduled posts publish only while the app is open.
+     * Whether the last [ensureRegistered] left the OS without the job (a refused launch command,
+     * a failed launchctl, schtasks, systemctl or crontab). Snapshot state: the composer's
+     * scheduling warning follows it.
      */
-    val canPublishWhileClosed: Boolean get() = !isNoOp && os != HostOs.UNKNOWN
+    var registrationFailed by mutableStateOf(false)
+        private set
+
+    /**
+     * Whether scheduled posts can publish with the app closed: a packaged app binary on a known
+     * OS, and no failed registration. Otherwise (Flatpak, `gradle run`) they publish only while
+     * the app is open.
+     */
+    val canPublishWhileClosed: Boolean get() = !isNoOp && os != HostOs.UNKNOWN && !registrationFailed
 
     fun ensureRegistered() {
         if (isNoOp) {
-            Log.w(TAG) { "scheduled-post OS job not registered: no packaged app binary in dev mode" }
+            Log.w(TAG) { "scheduled-post OS job not registered: no packaged app binary the OS can start (dev mode or Flatpak)" }
             return
         }
         val bad = appLaunchCommand.firstOrNull { hasControlChars(it) }
         if (bad != null) {
             Log.e(TAG) { "Refusing to register: launch command contains control characters" }
+            registrationFailed = true
             return
         }
         try {
@@ -80,6 +99,8 @@ class OsScheduler(
         } catch (e: Exception) {
             Log.e(TAG, "Failed to register scheduled-post OS job", e)
         }
+        // Each backend only logs its failures, so ask the OS whether the job is there now.
+        registrationFailed = !isRegistered()
     }
 
     fun unregister() {
