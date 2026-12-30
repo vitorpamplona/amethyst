@@ -24,10 +24,10 @@ import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
-import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.isDialableFromOthers
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -35,6 +35,7 @@ import com.vitorpamplona.quartz.utils.mapOfSet
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
@@ -51,6 +52,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -67,7 +69,8 @@ class OutboxRelayLoader(
 
     /**
      * [memo], when given, remembers each position's relay list by event identity, so a rebuild
-     * after one list arrived parses only that list and not the other N - 1 again.
+     * after one list arrived parses only that list and not the other N - 1 again, and the hints of
+     * the authors without one for a moment ([HINTS_MS]).
      */
     private fun authorsPerRelay(
         outboxRelayNotes: Array<NoteState>,
@@ -75,6 +78,11 @@ class OutboxRelayLoader(
         memo: DeclaredRelaysMemo?,
     ): Map<NormalizedRelayUrl, Set<HexKey>> =
         mapOfSet {
+            // A few hundred relays carry thousands of authors: each is judged once, not per author.
+            val dialable = HashMap<NormalizedRelayUrl, Boolean>()
+            val useful = HashMap<NormalizedRelayUrl, Boolean>()
+            memo?.expireHints()
+
             outboxRelayNotes.forEachIndexed { index, outboxNote ->
                 val note = outboxNote.note
 
@@ -90,8 +98,8 @@ class OutboxRelayLoader(
                     val declared =
                         when {
                             event == null -> null
-                            memo != null -> memo.declared(index, event)
-                            else -> event.dialableWriteRelays()
+                            memo != null -> memo.declared(index, event, dialable)
+                            else -> event.dialableWriteRelays(dialable)
                         }
 
                     val relays =
@@ -99,12 +107,12 @@ class OutboxRelayLoader(
                             declared ?: emptyList()
                         } else {
                             declared
-                                ?: cache.relayHints.hintsForKey(authorHex).ifEmpty { null }
+                                ?: (memo?.hints(index, authorHex, cache) ?: cache.relayHints.hintsForKey(authorHex)).ifEmpty { null }
                                 ?: fallbackRelays
                         }
 
                     relays.forEach {
-                        if (!isExcluded(it)) add(it, authorHex)
+                        if (useful.getOrPut(it) { !isExcluded(it) }) add(it, authorHex)
                     }
                 }
             }
@@ -148,6 +156,7 @@ class OutboxRelayLoader(
     }
 
     /** The unshared computation behind [toAuthorsPerRelayFlow]. */
+    @OptIn(ExperimentalCoroutinesApi::class)
     internal fun authorsPerRelayUpdates(
         authors: Set<HexKey>,
         cache: ICacheProvider,
@@ -166,16 +175,36 @@ class OutboxRelayLoader(
                 combine(noteMetadataFlows) { it }
                     .conflate()
                     .transform { outboxRelays ->
-                        emit(authorsPerRelay(outboxRelays, cache, memo))
+                        val map = authorsPerRelay(outboxRelays, cache, memo)
+                        emit(Rebuild(outboxRelays, map, memo.hasReusedHints))
                         // The lists that arrive meanwhile are conflated into the next rebuild.
                         delay(THROTTLE_MS)
+                    }.transformLatest { rebuild ->
+                        emit(rebuild.map)
+                        // The last rebuild of a burst may have used hints a moment old: once the
+                        // lists stop, build again with the hints of now. Without the memo, which
+                        // belongs to the transform above.
+                        if (rebuild.reusedHints) {
+                            delay(HINTS_MS)
+                            emit(authorsPerRelay(rebuild.outboxRelays, cache))
+                        }
                     },
             )
         }.distinctUntilChanged()
 
+    /** A map, the relay lists it was built from and whether some of its hints were a moment old. */
+    private class Rebuild(
+        val outboxRelays: Array<NoteState>,
+        val map: Map<NormalizedRelayUrl, Set<HexKey>>,
+        val reusedHints: Boolean,
+    )
+
     /**
-     * The dialable write relays of the relay list at each position, by event identity. Only one
-     * coroutine at a time uses it: the transform of [authorsPerRelayUpdates].
+     * The dialable write relays of the relay list at each position, by event identity, and the hints
+     * of the positions without one. Finding an author's hints tests every relay ever seen, so the
+     * follows with no list cost more than all the others together, on every rebuild of a burst that
+     * changed none of them: their hints are kept for [HINTS_MS]. Only one coroutine at a time uses
+     * it: the transform of [authorsPerRelayUpdates].
      */
     private class DeclaredRelaysMemo(
         size: Int,
@@ -186,18 +215,57 @@ class OutboxRelayLoader(
         fun declared(
             index: Int,
             event: AdvertisedRelayListEvent,
+            dialable: HashMap<NormalizedRelayUrl, Boolean>,
         ): List<NormalizedRelayUrl>? {
             if (events[index] === event) return relays[index]
-            val result = event.dialableWriteRelays()
+            val result = event.dialableWriteRelays(dialable)
             events[index] = event
             relays[index] = result
             return result
+        }
+
+        private val hints = arrayOfNulls<List<NormalizedRelayUrl>>(size)
+        private var hintsSince = 0L
+
+        /** Whether the last rebuild used hints found by an earlier one. */
+        var hasReusedHints = false
+            private set
+
+        /** Called once per rebuild, before any [hints]. */
+        fun expireHints() {
+            hasReusedHints = false
+            val now = TimeUtils.nowMillis()
+            // Also when the clock went back.
+            if (now - hintsSince !in 0 until HINTS_MS) {
+                hints.fill(null)
+                hintsSince = now
+            }
+        }
+
+        fun hints(
+            index: Int,
+            author: HexKey,
+            cache: ICacheProvider,
+        ): List<NormalizedRelayUrl> {
+            hints[index]?.let {
+                hasReusedHints = true
+                return it
+            }
+            return cache.relayHints.hintsForKey(author).also { hints[index] = it }
         }
     }
 
     companion object {
         /** At most one rebuild of a map per this long while relay lists keep arriving. */
         const val THROTTLE_MS = 250L
+
+        /** How long a burst of rebuilds may reuse the relay hints it found for an author with no relay list. */
+        const val HINTS_MS = 1_000L
+
+        private fun AdvertisedRelayListEvent.dialableWriteRelays(dialable: HashMap<NormalizedRelayUrl, Boolean>): List<NormalizedRelayUrl>? =
+            allWriteRelaysNorm()
+                ?.filter { relay -> dialable.getOrPut(relay) { relay.isDialableFromOthers() } }
+                ?.ifEmpty { null }
 
         private fun isExcluded(relay: NormalizedRelayUrl): Boolean {
             val url = relay.url
