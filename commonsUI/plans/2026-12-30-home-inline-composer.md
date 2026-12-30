@@ -15,7 +15,7 @@ same, with the composer kit the full screen uses.
 
 ## Step 1: Home (built)
 
-- `InlineNoteComposer` (`screen/loggedIn/home/`) is the first item of Home's LazyColumn
+- `rememberInlineNoteComposer` (`screen/loggedIn/home/`) is the first item of Home's LazyColumn
   (`FeedLoaded`'s `header`), and sits above the nudges when the feed is empty
   (`WithHomeCards`), so it scrolls away with the feed.
 - It renders `NewPostScreenBody(inline = true)`: same `ShortNotePostViewModel`, mentions, emoji,
@@ -25,7 +25,7 @@ same, with the composer kit the full screen uses.
 - Post (or Ctrl/⌘+Enter) sends with `sendPostSync` and clears it for the next note. Expand
   (`OpenInFull`) moves what's written to the full composer: the signed draft when there is one,
   else the text as `Route.NewShortNote(message = …)` (a read-only account can't sign a draft).
-- It writes what Home's FAB would (`HomeInlineComposer`, beside `HomeScreenFloatingButton`): a
+- It writes what Home's FAB would (`rememberHomeInlineComposer`, beside `HomeScreenFloatingButton`): a
   comment to the place for Around Me and a geohash feed, to the topic for a hashtag feed, a note
   for every other feed.
 - `LocalInlineFeedComposer` (`note/creators/kit/InlineComposer.kt`) is provided by
@@ -41,21 +41,43 @@ drawer each feed now opens with it instead, built the same way as Home's:
 
 | Feed | Inline composer | Writes | Expand opens |
 |---|---|---|---|
-| Hashtag | `InlineHashtagComposer` | a comment to `#t` (`HashtagId`) | `Route.HashtagPost` |
-| Geohash | `InlineGeohashComposer` | a comment to the cell (`GeohashId`) | `Route.GeoPost` |
-| URL | `InlineUrlComposer` (under the link's preview) | a comment to the URL (`UrlId`) | `Route.UrlPost` |
-| Community (Feed tab only) | `InlineCommunityComposer` | a reply to the definition, checked against its rules | `Route.GenericCommentPost` |
-| Relay feed | `InlineNoteComposer` keyed per relay | a note, as its FAB | `Route.NewShortNote` |
+| Hashtag | `rememberInlineHashtagComposer` | a comment to `#t` (`HashtagId`) | `Route.HashtagPost` |
+| Geohash | `rememberInlineGeohashComposer` | a comment to the cell (`GeohashId`) | `Route.GeoPost` |
+| URL | `rememberInlineUrlComposer` (under the link's preview) | a comment to the URL (`UrlId`) | `Route.UrlPost` |
+| Community (Feed tab only) | `rememberInlineCommunityComposer` | a reply to the definition, checked against its rules | `Route.GenericCommentPost` |
+| Relay feed | `rememberInlineNoteComposer` keyed per relay | a note, as its FAB | `Route.NewShortNote` |
 
-- `InlineCommentComposer` (`note/nip22Comments/`) hosts `GenericCommentPostBody(inline = true)`,
-  which drops what the feed around it already says (the place or post it comments on), its own
-  scrolling and the field's autofocus. `scopeTo` aims a fresh composer at the feed, and again
-  after a post or an Expand clears it.
+- `rememberInlineCommentComposer` (`note/nip22Comments/`) hosts
+  `GenericCommentPostBody(inline = true)`, which drops what the feed around it already says (the
+  place or post it comments on), its own scrolling and the field's autofocus. `scopeTo` aims the
+  composer at the feed when its `scopeKey` is new (Home's topic or place changes keep the text),
+  and again after a post, a failed post or an Expand clears it.
 - `InlineComposerFrame` and `InlineComposerActions` (the kit) are shared by both composers:
   Ctrl/⌘+Enter, read-only while posting, options behind their button, Expand and Post.
 - `RefresheableFeedView` / `RenderFeedState` take a `header`: the list's first item once loaded,
   and above the empty, error and loading states before (`WithFeedHeader`), so the composer is
   there before the feed has anything.
+
+### How the composers are held
+
+The feed item that draws a composer comes and goes: it scrolls out of the LazyColumn, moves
+between `RenderFeedState`'s states (loading, empty, loaded) and between Home's pager pages. On iOS
+`rememberViewModel` gives each call its own store and clears it when the call leaves composition.
+So:
+
+- The screen calls `remember…Composer` **outside** its feed. The view model, its one-time set-up,
+  the emoji list and the stripping dialog live there, and the returned composable, the only part
+  inside the feed item, just draws.
+- Posting, expanding and set-up state is an `InlineComposerSession` owned by the view model, never
+  `remember`ed in the item: a post on its way keeps its spinner and its lock when the item comes
+  back, and the signature is applied once, so one the user deleted stays deleted.
+- Home draws the composer on the page the pager settled on only: every page shares the view
+  model, and two text fields must not edit one text.
+- Expand is off while files or a voice note are attached (a draft carries no local files), and
+  Post and Expand lock each other out while either runs.
+- A comment that can't be built (no scope) is not reported as sent:
+  `CommentPostViewModel.sendPostSync` returns false and the text stays.
+- The writing assistant starts when the composer takes the focus, not when the feed opens.
 
 ![Hashtag feed with its composer, after two comments](screenshots/hashtag-inline-composer.png)
 ![Community feed with its composer](screenshots/community-inline-composer.png)

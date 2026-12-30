@@ -23,10 +23,8 @@ package com.vitorpamplona.amethyst.commons.ui.note.nip22Comments
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalFocusManager
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
@@ -38,100 +36,133 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.InlineComposerFra
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /**
- * A comment composer (NIP-22) as the first item of the feed it posts to: a hashtag, a place, a
- * link or a community. The same body as the full comment composer ([GenericCommentPostBody]), as
- * tall as what is written, with Post at the end of the tools; a sent comment clears it for the
- * next. Expand moves what is written to the full composer, through its draft when one was saved.
+ * A comment composer (NIP-22) for the top of the feed it posts to: a hashtag, a place, a link or
+ * a community. The same body as the full comment composer ([GenericCommentPostBody]), as tall as
+ * what is written, with Post at the end of the tools; a sent comment clears it for the next.
+ * Expand moves what is written to the full composer, through its draft when one was saved.
  *
- * [scopeTo] points a fresh composer at what the feed is about (`newPostFor`, or `reply` for a
- * community); it runs again after each post, which clears the composer. [fullComposer] is the
- * route of the full composer for the same place, given the text or the draft to open.
- * [key] keeps each feed's composer apart.
+ * [scopeTo] points the composer at what the feed is about (`newPostFor`, or `reply` for a
+ * community). It runs when [scopeKey] is new to this composer, keeping what is written, and again
+ * whenever a post or an Expand has cleared it. [fullComposer] is the route of the full composer
+ * for the same place, given the text or the draft to open. [key] keeps each feed's composer apart.
+ *
+ * Called by the screen, outside its feed: the view model and its dialogs stay put while the item
+ * the returned composable draws in scrolls away, changes state or page.
  */
 @Composable
-fun InlineCommentComposer(
+fun rememberInlineCommentComposer(
     key: String,
+    scopeKey: Any,
     accountViewModel: AccountViewModel,
     nav: INav,
     scopeTo: (CommentPostViewModel) -> Unit,
     fullComposer: (message: String?, draft: HexKey?) -> Route,
-) {
+): @Composable () -> Unit {
     val postViewModel: CommentPostViewModel = rememberViewModel(key = key) { CommentPostViewModel() }
     remember(postViewModel, accountViewModel) { postViewModel.init(accountViewModel) }
 
     val scope by rememberUpdatedState(scopeTo)
-    // Once per composer: the item leaves the feed's composition as it scrolls away, and
-    // pointing it again (a community's reply) would reset the audience picked since.
-    LaunchedEffect(postViewModel) {
-        if (postViewModel.externalIdentity == null && postViewModel.replyingTo == null) scope(postViewModel)
-        postViewModel.applySignature()
+    val full by rememberUpdatedState(fullComposer)
+
+    // Pointing it again for the same feed would reset the audience picked since (a community's
+    // reply), and signing it twice would bring back a signature the user took out.
+    LaunchedEffect(postViewModel, scopeKey) {
+        val first = postViewModel.inline.setUpFor == null
+        if (postViewModel.inline.setUpFor != scopeKey) {
+            scope(postViewModel)
+            postViewModel.inline.setUpFor = scopeKey
+        }
+        if (first) postViewModel.applySignature()
     }
 
     WatchAndLoadMyEmojiList(accountViewModel)
     StrippingFailureDialog(postViewModel.strippingFailureConfirmation)
 
-    // Held here, not in the view model: one press of Post is one comment, and a second press
-    // while the first is on its way would send the same text twice.
-    var isPosting by remember(postViewModel) { mutableStateOf(false) }
+    return remember(postViewModel, accountViewModel, nav) {
+        {
+            InlineCommentComposer(
+                postViewModel = postViewModel,
+                accountViewModel = accountViewModel,
+                nav = nav,
+                rescope = { scope(postViewModel) },
+                fullComposer = { message, draft -> full(message, draft) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun InlineCommentComposer(
+    postViewModel: CommentPostViewModel,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+    rescope: () -> Unit,
+    fullComposer: (message: String?, draft: HexKey?) -> Route,
+) {
+    val session = postViewModel.inline
+    // A draft carries no local file, so what is attached can't move to the full composer.
+    val hasLocalFiles = postViewModel.media.inOrder().isNotEmpty()
 
     val focusManager = LocalFocusManager.current
     val onPost: () -> Unit = {
-        if (!isPosting && postViewModel.canPost()) {
-            isPosting = true
-            focusManager.clearFocus()
-            // The account's scope, so leaving the feed doesn't cancel a comment on its way. The end
-            // clears isPosting from whichever thread finishes it: it is snapshot state.
-            accountViewModel
-                .launchSigner {
-                    // Sent, the composer was cleared (scope included): point it back at the feed.
-                    if (postViewModel.sendPostSync()) {
-                        onUiThread {
-                            scope(postViewModel)
-                            postViewModel.applySignature()
+        if (!session.isBusy && postViewModel.canPost()) {
+            val press = session.tryStartPosting()
+            if (press != null) {
+                focusManager.clearFocus()
+                // The account's scope, so leaving the feed doesn't cancel a comment on its way.
+                accountViewModel
+                    .launchSigner {
+                        try {
+                            // Sent, the composer was cleared, scope included: point it back at the feed.
+                            if (postViewModel.sendPostSync()) {
+                                onUiThread {
+                                    rescope()
+                                    postViewModel.applySignature()
+                                }
+                            }
+                        } finally {
+                            // Cleared and then failed: still pointed at the feed for the next try.
+                            withContext(NonCancellable) {
+                                onUiThread {
+                                    if (postViewModel.externalIdentity == null && postViewModel.replyingTo == null) rescope()
+                                }
+                            }
                         }
-                    }
-                }.invokeOnCompletion { isPosting = false }
-        }
-    }
-    val onExpand: () -> Unit = {
-        if (!isPosting) {
-            accountViewModel.launchSigner {
-                // Saved first, so the full composer opens the draft with everything in it.
-                postViewModel.sendDraftSync()
-                // Only a draft that was signed and stored opens there (a read-only account signs none).
-                val draft = postViewModel.draftNote?.takeIf { it.event != null }?.idHex
-                onUiThread {
-                    val text = postViewModel.message.text.toString()
-                    val hasFiles = postViewModel.media.inOrder().isNotEmpty()
-                    when {
-                        draft != null && (text.isNotBlank() || hasFiles) -> {
-                            // A fresh draft here: the full composer now owns that one.
-                            postViewModel.cancel()
-                            scope(postViewModel)
-                            postViewModel.applySignature()
-                            nav.nav(fullComposer(null, draft))
-                        }
-
-                        // Without a draft only the text can move: files stay here rather than be dropped.
-                        hasFiles -> {
-                            nav.nav(fullComposer(text, null))
-                        }
-
-                        else -> {
-                            postViewModel.cancel()
-                            scope(postViewModel)
-                            postViewModel.applySignature()
-                            nav.nav(fullComposer(text.ifBlank { null }, null))
-                        }
-                    }
-                }
+                    }.invokeOnCompletion { session.postingFinished(press) }
             }
         }
     }
+    val onExpand: () -> Unit = {
+        if (!hasLocalFiles && session.tryStartExpanding()) {
+            accountViewModel
+                .launchSigner {
+                    // Saved first, so the full composer opens the draft with everything in it.
+                    postViewModel.sendDraftSync()
+                    // Only a draft that was signed and stored opens there (a read-only account signs none).
+                    val draft = postViewModel.draftNote?.takeIf { it.event != null }?.idHex
+                    onUiThread {
+                        val text = postViewModel.message.text.toString()
+                        // A fresh draft here: the full composer now owns that one, or the text.
+                        postViewModel.cancel()
+                        rescope()
+                        postViewModel.applySignature()
+                        val route =
+                            if (draft != null && text.isNotBlank()) {
+                                fullComposer(null, draft)
+                            } else {
+                                fullComposer(text.ifBlank { null }, null)
+                            }
+                        nav.nav(route)
+                    }
+                }.invokeOnCompletion { session.expandingFinished() }
+        }
+    }
 
-    InlineComposerFrame(isPosting = isPosting, canPost = postViewModel::canPost, onPost = onPost) {
+    InlineComposerFrame(isBusy = session.isBusy, canPost = postViewModel::canPost, onPost = onPost) {
         GenericCommentPostBody(
             postViewModel = postViewModel,
             accountViewModel = accountViewModel,
@@ -139,8 +170,10 @@ fun InlineCommentComposer(
             inline = true,
             trailing = {
                 InlineComposerActions(
-                    isPosting = isPosting,
+                    isPosting = session.isPosting,
+                    isBusy = session.isBusy,
                     canPost = postViewModel.canPost(),
+                    canExpand = !hasLocalFiles,
                     onExpand = onExpand,
                     onPost = onPost,
                 )

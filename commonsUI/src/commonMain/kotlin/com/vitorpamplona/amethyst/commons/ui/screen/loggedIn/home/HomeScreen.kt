@@ -246,6 +246,8 @@ private fun HomePages(
     nav: INav,
 ) {
     val inlineComposer = LocalInlineFeedComposer.current
+    // Made here, outside the pager and its feeds, so it outlives the feed items that draw it.
+    val composer = if (inlineComposer) rememberHomeInlineComposer(accountViewModel, nav) else null
     DisappearingScaffold(
         isInvertedLayout = false,
         topBar = {
@@ -284,7 +286,7 @@ private fun HomePages(
                 }
             }
         },
-        // Beside the docked drawer the feed opens with its composer (HomeInlineComposer) instead.
+        // Beside the docked drawer the feed opens with its composer (rememberHomeInlineComposer) instead.
         floatingButton =
             if (inlineComposer) {
                 null
@@ -304,13 +306,6 @@ private fun HomePages(
         // scaffold padding from LocalDisappearingScaffoldPadding via
         // rememberFeedContentPadding, so feed items still scroll behind the bars.
         Box(modifier = Modifier.fillMaxSize()) {
-            // Beside the docked drawer the feed opens with the composer, as one more of its items.
-            val composer: (@Composable () -> Unit)? =
-                if (inlineComposer) {
-                    { HomeInlineComposer(accountViewModel, nav) }
-                } else {
-                    null
-                }
             HorizontalPager(
                 state = pagerState,
                 userScrollEnabled = true,
@@ -321,7 +316,10 @@ private fun HomePages(
                     routeForLastRead = tabs[page].routeForLastRead,
                     scrollStateKey = tabs[page].scrollStateKey,
                     liveSection = tabs[page].liveSection,
-                    header = composer,
+                    // Beside the docked drawer the feed opens with the composer, as one more of its
+                    // items. One page draws it, the one the pager settled on: every page draws the
+                    // same view model, and two text fields would edit one text.
+                    header = composer?.let { draw -> { if (page == pagerState.settledPage) draw() } },
                     accountViewModel = accountViewModel,
                     nav = nav,
                 )

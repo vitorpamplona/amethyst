@@ -115,6 +115,8 @@ fun HashtagScreen(
     HashtagFilterAssemblerSubscription(tag, accountViewModel, feeds = listOf(feedViewModel.feedState), labels = feedViewModel.labels)
 
     val inlineComposer = LocalInlineFeedComposer.current
+    // Made here, outside the feed, so it outlives the feed item that draws it.
+    val composer = if (inlineComposer) rememberInlineHashtagComposer(tag.hashtag, accountViewModel, nav) else null
     DisappearingScaffold(
         isInvertedLayout = false,
         topBar = {
@@ -141,12 +143,6 @@ fun HashtagScreen(
             },
         accountViewModel = accountViewModel,
     ) {
-        val composer: (@Composable () -> Unit)? =
-            if (inlineComposer) {
-                { InlineHashtagComposer(tag.hashtag, accountViewModel, nav) }
-            } else {
-                null
-            }
         RefresheableFeedView(
             feedViewModel,
             null,

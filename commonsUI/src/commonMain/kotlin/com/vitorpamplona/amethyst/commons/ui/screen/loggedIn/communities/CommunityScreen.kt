@@ -141,6 +141,8 @@ fun CommunityScreen(
     val expanded = remember { mutableStateOf(false) }
 
     val inlineComposer = LocalInlineFeedComposer.current
+    // Made here, outside the feed, so it outlives the feed item that draws it.
+    val composer = if (inlineComposer) rememberInlineCommunityComposer(note, accountViewModel, nav) else null
     DisappearingScaffold(
         isInvertedLayout = false,
         isActive = { !expanded.value },
@@ -228,12 +230,7 @@ fun CommunityScreen(
                             accountViewModel = accountViewModel,
                             nav = nav,
                             // The feed's, not the mod queue's: what is written here goes to the feed.
-                            header =
-                                if (inlineComposer) {
-                                    { InlineCommunityComposer(note, accountViewModel, nav) }
-                                } else {
-                                    null
-                                },
+                            header = composer,
                         )
                     }
 

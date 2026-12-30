@@ -96,6 +96,8 @@ fun GeoHashScreen(
     GeoHashFilterAssemblerSubscription(tag, accountViewModel, feeds = listOf(feedViewModel.feedState))
 
     val inlineComposer = LocalInlineFeedComposer.current
+    // Made here, outside the feed, so it outlives the feed item that draws it.
+    val composer = if (inlineComposer) rememberInlineGeohashComposer(tag.geohash, accountViewModel, nav) else null
     DisappearingScaffold(
         isInvertedLayout = false,
         topBar = {
@@ -130,12 +132,7 @@ fun GeoHashScreen(
                 null,
                 accountViewModel = accountViewModel,
                 nav = nav,
-                header =
-                    if (inlineComposer) {
-                        { InlineGeohashComposer(tag.geohash, accountViewModel, nav) }
-                    } else {
-                        null
-                    },
+                header = composer,
             )
         }
     }

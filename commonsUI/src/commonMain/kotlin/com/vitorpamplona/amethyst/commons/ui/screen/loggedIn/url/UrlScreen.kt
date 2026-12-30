@@ -92,6 +92,8 @@ fun UrlScreen(
     UrlFilterAssemblerSubscription(url, accountViewModel, feeds = listOf(feedViewModel.feedState))
 
     val inlineComposer = LocalInlineFeedComposer.current
+    // Made here, outside the feed, so it outlives the feed item that draws it.
+    val composer = if (inlineComposer) rememberInlineUrlComposer(url, accountViewModel, nav) else null
     DisappearingScaffold(
         isInvertedLayout = false,
         topBar = {
@@ -116,12 +118,6 @@ fun UrlScreen(
         accountViewModel = accountViewModel,
     ) {
         CompositionLocalProvider(LocalCurrentExternalScope provides url) {
-            val composer: (@Composable () -> Unit)? =
-                if (inlineComposer) {
-                    { InlineUrlComposer(url, accountViewModel, nav) }
-                } else {
-                    null
-                }
             RefresheableFeedView(
                 feedViewModel,
                 null,

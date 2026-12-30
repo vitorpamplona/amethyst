@@ -188,9 +188,9 @@ fun WithFeedHeader(
     val padding = rememberFeedContentPadding(FeedPadding)
     val layoutDirection = LocalLayoutDirection.current
     Column(Modifier.fillMaxSize()) {
+        // Unweighted, so it takes its height and the state gets the rest; it scrolls when taller.
         Column(
             Modifier
-                .weight(1f, fill = false)
                 .keyboardVerticalScroll(rememberScrollState())
                 .padding(
                     start = padding.calculateStartPadding(layoutDirection),

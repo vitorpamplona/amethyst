@@ -60,7 +60,7 @@ fun FeedLoaded(
         state = listState,
     ) {
         if (header != null) {
-            item {
+            item(key = "feedHeader", contentType = "feedHeader") {
                 header()
             }
         }

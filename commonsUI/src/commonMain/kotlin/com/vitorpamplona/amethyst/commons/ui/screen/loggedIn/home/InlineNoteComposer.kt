@@ -40,79 +40,101 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.emojiSuggestions.Watc
 import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.InlineComposerActions
 import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.InlineComposerFrame
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.geohash.InlineGeohashComposer
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.hashtag.InlineHashtagComposer
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.geohash.rememberInlineGeohashComposer
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.hashtag.rememberInlineHashtagComposer
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+
+// Home keeps one comment composer for every topic and place it is pointed at, as its feed changes.
+private const val HOME_COMMENT_COMPOSER = "homeInlineCommentComposer"
 
 /**
  * Home's inline composer writes what its floating button would ([HomeScreenFloatingButton]): a
  * comment to the place for Around Me and a geohash feed, a comment to the topic for a hashtag
- * feed, a note for every other feed. Around Me without a location has none, as it has no button.
+ * feed, a note for every other feed. Null for Around Me without a location, as it has no button.
+ * A new place or topic keeps what is written and points it there.
  */
 @Composable
-fun HomeInlineComposer(
+fun rememberHomeInlineComposer(
     accountViewModel: AccountViewModel,
     nav: INav,
-) {
+): (@Composable () -> Unit)? {
     val list by accountViewModel.account.settings.defaultHomeFollowList
         .collectAsStateWithLifecycle()
 
-    when (val filter = list) {
+    return when (val filter = list) {
         TopFilter.AroundMe -> {
             val location by LocalAppServices.current.deviceLocation.geohashStateFlow
                 .collectAsStateWithLifecycle()
             (location as? LocationResult.Success)?.let {
-                InlineGeohashComposer(it.geoHash.toString(), accountViewModel, nav)
+                rememberInlineGeohashComposer(it.geoHash.toString(), accountViewModel, nav, key = HOME_COMMENT_COMPOSER)
             }
         }
 
         is TopFilter.Geohash -> {
-            InlineGeohashComposer(filter.tag, accountViewModel, nav)
+            rememberInlineGeohashComposer(filter.tag, accountViewModel, nav, key = HOME_COMMENT_COMPOSER)
         }
 
         is TopFilter.Hashtag -> {
-            InlineHashtagComposer(filter.tag, accountViewModel, nav)
+            rememberInlineHashtagComposer(filter.tag, accountViewModel, nav, key = HOME_COMMENT_COMPOSER)
         }
 
         else -> {
-            InlineNoteComposer(accountViewModel, nav)
+            rememberInlineNoteComposer(accountViewModel, nav)
         }
     }
 }
 
 /**
- * The note composer as the first item of a feed, where a wide window has the room for it: the
- * full composer's body ([NewPostScreenBody]: text, media, polls, option cards, suggestions and
- * tools), as tall as what is written, with Post at the end of the tools. A sent post clears it for
- * the next one. Expand moves what is written, files and options included, to the full composer
- * through its draft. What is typed is saved as a draft as it is typed, as there.
+ * The note composer for the top of a feed, where a wide window has the room for it: the full
+ * composer's body ([NewPostScreenBody]: text, media, polls, option cards, suggestions and tools),
+ * as tall as what is written, with Post at the end of the tools. A sent post clears it for the
+ * next one. Expand moves what is written, options included, to the full composer through its
+ * draft. What is typed is saved as a draft as it is typed, as there.
  *
- * [key] keeps each feed's composer apart, and apart from a full composer sharing the store.
+ * Called by the screen, outside its feed: the view model and its dialogs stay put while the item
+ * the returned composable draws in scrolls away, changes state or page. [key] keeps each feed's
+ * composer apart, and apart from a full composer sharing the store.
  */
 @Composable
-fun InlineNoteComposer(
+fun rememberInlineNoteComposer(
     accountViewModel: AccountViewModel,
     nav: INav,
     key: String = "homeInlineComposer",
-) {
+): @Composable () -> Unit {
     val postViewModel: ShortNotePostViewModel = rememberViewModel(key = key) { ShortNotePostViewModel() }
     remember(postViewModel, accountViewModel) { postViewModel.init(accountViewModel) }
-    LaunchedEffect(postViewModel) { postViewModel.applySignature() }
-
-    val proposeAiImprovements by accountViewModel.settings.uiSettingsFlow.automaticallyProposeAiImprovements
-        .collectAsStateWithLifecycle()
-    LaunchedEffect(proposeAiImprovements) {
-        if (proposeAiImprovements == BooleanType.ALWAYS) postViewModel.initWritingAssistant()
+    // Once per composer: a signature the user took out stays out when the feed comes back.
+    LaunchedEffect(postViewModel) {
+        if (postViewModel.inline.setUpFor == null) {
+            postViewModel.applySignature()
+            postViewModel.inline.setUpFor = Unit
+        }
     }
 
     WatchAndLoadMyEmojiList(accountViewModel)
     StrippingFailureDialog(postViewModel.strippingFailureConfirmation)
 
+    return remember(postViewModel, accountViewModel, nav) {
+        { InlineNoteComposer(postViewModel, accountViewModel, nav) }
+    }
+}
+
+@Composable
+private fun InlineNoteComposer(
+    postViewModel: ShortNotePostViewModel,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    val session = postViewModel.inline
+    val isBusy = postViewModel.isPosting || session.isExpanding
+    // A draft carries no local file, so what is attached can't move to the full composer.
+    val hasLocalFiles = postViewModel.media.inOrder().isNotEmpty() || postViewModel.voiceRecording != null
+
     val focusManager = LocalFocusManager.current
     val onPost: () -> Unit = {
         // Checked again here: a poll's closing time can pass while Post still shows enabled.
-        if (postViewModel.canPost() && postViewModel.tryStartPosting()) {
+        if (!session.isExpanding && postViewModel.canPost() && postViewModel.tryStartPosting()) {
             val generation = postViewModel.postingGeneration
             focusManager.clearFocus()
             // The account's scope, so leaving the feed doesn't cancel a post on its way.
@@ -124,40 +146,40 @@ fun InlineNoteComposer(
         }
     }
     val onExpand: () -> Unit = {
-        if (!postViewModel.isPosting) {
-            accountViewModel.launchSigner {
-                // Saved first, so the full composer opens the draft with everything in it.
-                postViewModel.sendDraftSync()
-                // Only a draft that was signed and stored opens there (a read-only account signs none).
-                val draft = postViewModel.draftNote?.takeIf { it.event != null }?.idHex
-                onUiThread {
-                    val text = postViewModel.message.text.toString()
-                    val hasFiles = postViewModel.media.inOrder().isNotEmpty()
-                    when {
-                        draft != null && (text.isNotBlank() || hasFiles) -> {
-                            // A fresh draft here: the full composer now owns that one.
-                            postViewModel.cancel()
-                            postViewModel.applySignature()
-                            nav.nav(Route.NewShortNote(draft = draft))
-                        }
-
-                        // Without a draft only the text can move: files stay here rather than be dropped.
-                        hasFiles -> {
-                            nav.nav(Route.NewShortNote(message = text))
-                        }
-
-                        else -> {
-                            postViewModel.cancel()
-                            postViewModel.applySignature()
-                            nav.nav(Route.NewShortNote(message = text.ifBlank { null }))
-                        }
+        if (!postViewModel.isPosting && !hasLocalFiles && session.tryStartExpanding()) {
+            accountViewModel
+                .launchSigner {
+                    // Saved first, so the full composer opens the draft with everything in it.
+                    postViewModel.sendDraftSync()
+                    // Only a draft that was signed and stored opens there (a read-only account signs none).
+                    val draft = postViewModel.draftNote?.takeIf { it.event != null }?.idHex
+                    onUiThread {
+                        val text = postViewModel.message.text.toString()
+                        // A fresh draft here: the full composer now owns that one, or the text.
+                        postViewModel.cancel()
+                        postViewModel.applySignature()
+                        val route =
+                            if (draft != null && text.isNotBlank()) {
+                                Route.NewShortNote(draft = draft)
+                            } else {
+                                Route.NewShortNote(message = text.ifBlank { null })
+                            }
+                        nav.nav(route)
                     }
-                }
-            }
+                }.invokeOnCompletion { session.expandingFinished() }
         }
     }
 
-    InlineComposerFrame(isPosting = postViewModel.isPosting, canPost = postViewModel::canPost, onPost = onPost) {
+    InlineComposerFrame(
+        isBusy = isBusy,
+        canPost = postViewModel::canPost,
+        onPost = onPost,
+        // The writing assistant starts with the writing, not with the feed.
+        onFocused = {
+            val ai = accountViewModel.settings.uiSettingsFlow.automaticallyProposeAiImprovements.value
+            if (ai == BooleanType.ALWAYS) postViewModel.initWritingAssistant()
+        },
+    ) {
         NewPostScreenBody(
             postViewModel = postViewModel,
             accountViewModel = accountViewModel,
@@ -166,7 +188,9 @@ fun InlineNoteComposer(
             trailing = {
                 InlineComposerActions(
                     isPosting = postViewModel.isPosting,
+                    isBusy = isBusy,
                     canPost = postViewModel.canPost(),
+                    canExpand = !hasLocalFiles,
                     onExpand = onExpand,
                     onPost = onPost,
                     postLabel = if (postViewModel.wantsPrivateNote) Res.string.audience_send_privately else Res.string.post,

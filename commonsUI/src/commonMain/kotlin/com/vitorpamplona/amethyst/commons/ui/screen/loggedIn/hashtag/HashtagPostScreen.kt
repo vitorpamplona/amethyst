@@ -30,7 +30,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.CommentPostViewModel
 import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.GenericCommentPostScreen
-import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.InlineCommentComposer
+import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.rememberInlineCommentComposer
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip73ExternalIds.topics.HashtagId
@@ -80,18 +80,22 @@ fun HashtagPostScreen(
     GenericCommentPostScreen(postViewModel, accountViewModel, nav)
 }
 
-/** The hashtag feed's inline composer: a comment to the topic (NIP-22, `#t`), as its button posts. */
+/**
+ * The hashtag feed's inline composer: a comment to the topic (NIP-22, `#t`), as its button posts.
+ * [key] names the composer; Home passes its own, as its topic changes with its feed.
+ */
 @Composable
-fun InlineHashtagComposer(
+fun rememberInlineHashtagComposer(
     hashtag: String,
     accountViewModel: AccountViewModel,
     nav: INav,
-) {
-    InlineCommentComposer(
-        key = "inlineHashtagComposer:$hashtag",
+    key: String = "inlineHashtagComposer:$hashtag",
+): @Composable () -> Unit =
+    rememberInlineCommentComposer(
+        key = key,
+        scopeKey = hashtag,
         accountViewModel = accountViewModel,
         nav = nav,
         scopeTo = { it.newPostFor(HashtagId(hashtag)) },
         fullComposer = { message, draft -> Route.HashtagPost(hashtag, message = message, draft = draft) },
     )
-}

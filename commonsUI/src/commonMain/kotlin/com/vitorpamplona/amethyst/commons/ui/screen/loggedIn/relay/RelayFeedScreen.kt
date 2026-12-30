@@ -42,7 +42,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.LocalInlineFeedComposer
 import com.vitorpamplona.amethyst.commons.ui.screen.RefresheableFeedView
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.InlineNoteComposer
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.rememberInlineNoteComposer
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relay.datasource.RelayFeedFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -95,6 +95,8 @@ fun RelayFeedScreen(
     RelayFeedFilterAssemblerSubscription(tag, accountViewModel, feeds = listOf(feedViewModel.feedState))
 
     val inlineComposer = LocalInlineFeedComposer.current
+    // Made here, outside the feed, so it outlives the feed item that draws it.
+    val composer = if (inlineComposer) rememberInlineNoteComposer(accountViewModel, nav, key = "inlineRelayComposer:${normalizedUrl.url}") else null
     DisappearingScaffold(
         isInvertedLayout = false,
         topBar = {
@@ -125,12 +127,7 @@ fun RelayFeedScreen(
             accountViewModel = accountViewModel,
             nav = nav,
             // A note, as the relay feed's button writes.
-            header =
-                if (inlineComposer) {
-                    { InlineNoteComposer(accountViewModel, nav, key = "inlineRelayComposer:${normalizedUrl.url}") }
-                } else {
-                    null
-                },
+            header = composer,
         )
     }
 }
