@@ -39,6 +39,7 @@ import com.vitorpamplona.amethyst.commons.service.image.BlurHashFetcher
 import com.vitorpamplona.amethyst.commons.service.image.EncryptedBlobFetcher
 import com.vitorpamplona.amethyst.commons.service.image.ImageIoDecoder
 import com.vitorpamplona.amethyst.commons.service.image.LocalOnlyImageInterceptor
+import com.vitorpamplona.amethyst.commons.service.image.OneDecodeAtATimeInterceptor
 import com.vitorpamplona.amethyst.commons.service.image.SkiaDownsamplingDecoder
 import com.vitorpamplona.amethyst.commons.service.image.SkiaGifDecoder
 import com.vitorpamplona.amethyst.commons.service.image.ThumbHashFetcher
@@ -64,15 +65,18 @@ internal object IosImageLoaderSetup {
         download: suspend (String) -> ByteArray?,
     ) {
         val context = PlatformContext.INSTANCE
+        val memory =
+            lazy {
+                MemoryCache
+                    .Builder()
+                    .maxSizeBytes(memoryCacheBytes(NSProcessInfo.processInfo.physicalMemory.toLong()))
+                    .build()
+            }
         val loader =
             ImageLoader
                 .Builder(context)
-                .memoryCache {
-                    MemoryCache
-                        .Builder()
-                        .maxSizeBytes(memoryCacheBytes(NSProcessInfo.processInfo.physicalMemory.toLong()))
-                        .build()
-                }.diskCache {
+                .memoryCache { memory.value }
+                .diskCache {
                     DiskCache
                         .Builder()
                         .directory(cacheDir)
@@ -82,6 +86,7 @@ internal object IosImageLoaderSetup {
                 .components {
                     // A local-only run asks no public host for an image at all.
                     add(LocalOnlyImageInterceptor)
+                    add(OneDecodeAtATimeInterceptor { memory.value })
                     // JPEG XL and AVIF, by signature, before the decoders that would hand the bytes to Skia.
                     add(ImageIoDecoder.Factory())
                     add(SkiaGifDecoder.Factory())
