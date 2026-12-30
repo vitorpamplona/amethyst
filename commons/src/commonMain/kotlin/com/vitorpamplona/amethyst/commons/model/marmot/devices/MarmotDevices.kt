@@ -190,10 +190,6 @@ class MarmotDevices(
     /** Wrap ids already handled this process: relays redeliver every poll. */
     private val seenWraps = HashSet<HexKey>()
 
-    /** New devices this device sent its chat inventory to. */
-    private val inventorySent = HashSet<HexKey>()
-    private var lastRetag = 0L
-
     /**
      * When the next sign-in check is due. MDK #4459: the first one waits 5 to 45 s after [start], and
      * each one after comes [SIGN_IN_CHECK_EVERY_SECS] plus up to [SIGN_IN_CHECK_JITTER_SECS] later,
@@ -648,7 +644,10 @@ class MarmotDevices(
         val refusal =
             when {
                 suite == null -> MarmotDeviceGroupManager.LinkRefusal.CANNOT_LINK
-                else -> groups.linkRefusal(suite, decoded)
+
+                // Before answering, as MDK: a full roster, a rejected or listed slot, a KeyPackage the
+                // device group cannot take.
+                else -> groups.linkRefusal(suite, decoded, slot)
             }
         if (refusal != null) {
             Log.w(TAG) { "link request ${request.sessionId.take(8)} names a ${keyPackage.mlsCiphersuite()} KeyPackage this device cannot link: $refusal" }
@@ -812,6 +811,8 @@ class MarmotDevices(
                     publishAll(fill.claims)
                     fill.adds.forEach { publishSiblingAdd(it, now) }
                 }
+                // Private KeyPackages a sibling owes this device: at most hourly per (sibling, suite).
+                runStep("key package requests") { publishAll(groups.keyPackageRequestsDue(now)) }
                 // After the Adds above: each sibling they brought into a chat gets its history.
                 runStep("history") { publishAll(groups.historyDeliveries(now)) }
                 runStep("kept history") {
@@ -826,10 +827,10 @@ class MarmotDevices(
                 runStep("moved sibling") { groups.stageMovedCleanup()?.let { groups.applyStaged(it) } }
                 runStep("sibling welcome repairs") { publishAll(groups.siblingWelcomeRepairs(now)) }
                 runStep("broadcast") { publishAll(groups.broadcastDue(now)) }
-                if (now - lastRetag > RETAG_EVERY_SECS) {
-                    lastRetag = now
-                    runStep("retag") { publishAll(groups.retagOwnLeaves()) }
-                }
+                // Each chat's retag comes 0 to 15 minutes after it is first seen, one a pass (MDK).
+                runStep("retag") { publishAll(groups.retagOwnLeaves(now)) }
+                // As admin, turn 0x800d on where it can go on, after 0 to 15 minutes, one a pass (MDK).
+                runStep("account devices") { groups.accountDevicesActivationsDue(now) }
             }
             if (!t.unlinked && now >= signInCheckDueAt) {
                 signInCheckDueAt = now + SIGN_IN_CHECK_EVERY_SECS + jitter(0, SIGN_IN_CHECK_JITTER_SECS)
@@ -881,15 +882,16 @@ class MarmotDevices(
         }
     }
 
-    /** For every device this one approved whose link is made: add it to the chats, and report what to expect once. */
+    /** For every device this one approved whose link is made: add it to the chats, and report what it can expect. */
     private suspend fun addNewDeviceToChatsAndReport(now: Long) {
         val t = groups.trust()
         for (approval in t.approvals) {
             if (approval.outcome != DeviceGroupTrust.Outcome.MADE) continue
             // One Add per pass, MDK #4459's cooldown between them ([nextTickDelayMs] comes back for the next).
             groups.pacedAddNewDeviceToChats(approval.slot, now).forEach { publishSiblingAdd(it, now) }
-            if (inventorySent.add(approval.slot)) publishAll(groups.chatInventory(approval.slot, now, now))
         }
+        // The chat inventory each new device can expect, again when it changes or after a backoff.
+        publishAll(groups.inventoriesDue(now))
     }
 
     /** Fetches this account's KeyPackages outside the lock, then classifies them. */
@@ -1114,8 +1116,8 @@ class MarmotDevices(
     ) {
         add.result.welcomes.forEach { welcome -> sends.add { transport.publishWelcome(welcome) } }
         publishAll(add.deviceGroupEvents)
-        val suite = MlsCiphersuite.fromId(add.ciphersuite) ?: MlsCiphersuite.DEFAULT
-        publishAll(add.missing.map { slot -> groups.requestKeyPackages(slot, REQUESTED_KEY_PACKAGES, now, suite) })
+        // A sibling left out for want of a KeyPackage is asked, no more than hourly per suite.
+        if (add.missing.isNotEmpty()) publishAll(groups.keyPackageRequestsDue(now))
     }
 
     /** Before the user's Leave of [nostrGroupId]: the decline that takes siblings out of it too. */
@@ -1354,12 +1356,6 @@ class MarmotDevices(
 
     companion object {
         private const val TAG = "MarmotDevices"
-
-        /** How many private KeyPackages to ask a sibling for when a chat had none of its. */
-        const val REQUESTED_KEY_PACKAGES = 10
-
-        /** `retagOwnLeaves` spreads its UpdatePaths out; once every six hours is plenty. */
-        const val RETAG_EVERY_SECS = 6 * 60 * 60L
 
         const val SIGN_IN_CHECK_EVERY_SECS = 15 * 60L
 
