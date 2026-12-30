@@ -34,6 +34,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCon
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
+import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.withoutClientTag
 
 /** [MarmotDevicesTransport] over an [Account]'s relay client and relay lists. */
 class AccountMarmotDevicesTransport(
@@ -83,7 +84,8 @@ class AccountMarmotDevicesTransport(
 
     override suspend fun publishOwnEvent(event: Event): Boolean = account.client.publishAndConfirm(event, account.outboxRelays.flow.value + keyPackageRelays())
 
-    override val backupPointers: BackupPointerTransport = NostrBackupPointerTransport(account.client, account.signer, { account.outboxRelays.flow.value })
+    // `transports/nostr.md` "Backup pointer": exactly one tag, `d`, so the app's client tag stays off it.
+    override val backupPointers: BackupPointerTransport = NostrBackupPointerTransport(account.client, account.signer.withoutClientTag(), { account.outboxRelays.flow.value })
 
     companion object {
         const val FETCH_IDLE_MS = 8_000L
