@@ -305,6 +305,7 @@
     <string name="bookmarks_explainer">Yer imleriniz</string>
     <string name="old_bookmarks_title">Eski Yer İmleri</string>
     <string name="old_bookmarks_explainer">Eski yer imleriniz</string>
+    <string name="old_bookmarks_delete_confirm">Eski yer imi listeniz silinsin mi? NIP-09'a uyan röleler onu kaldıracak. Yeni listenize taşıdığınız yer imleri orada kalır.</string>
     <string name="migrate_bookmarks_button">Tümünü Yeni Yer İmlerine Taşı</string>
     <string name="schedule_post">Zamanla</string>
     <string name="schedule_post_helper">Gönderiler, zamanlanmış saatten yaklaşık 15 dakika içinde yayımlanır.</string>

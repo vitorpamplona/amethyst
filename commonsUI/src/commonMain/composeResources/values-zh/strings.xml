@@ -391,6 +391,7 @@
     <string name="bookmarks_explainer">许多客户端支持默认书签</string>
     <string name="old_bookmarks_title">旧书签</string>
     <string name="old_bookmarks_explainer">您的旧书签</string>
+    <string name="old_bookmarks_delete_confirm">删除旧的书签列表？遵守 NIP-09 的中继会将其删除。已移到新列表的书签会保留在那里。</string>
     <string name="migrate_bookmarks_button">移动全部到新书签</string>
     <string name="schedule_post">计划</string>
     <string name="schedule_post_helper">帖子发布时间计划时间的 ~15 分钟内。</string>

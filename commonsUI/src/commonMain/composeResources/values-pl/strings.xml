@@ -749,6 +749,7 @@
     <string name="bookmarks_explainer">Twoje domyślne zakładki obsługiwane przez większość klientów</string>
     <string name="old_bookmarks_title">Stare zakładki</string>
     <string name="old_bookmarks_explainer">Twoje stare zakładki</string>
+    <string name="old_bookmarks_delete_confirm">Usunąć starą listę zakładek? Przekaźniki przestrzegające NIP-09 ją odrzucą. Zakładki już przeniesione na nową listę tam zostaną.</string>
     <string name="migrate_bookmarks_button">Przenieś wszystko do nowych zakładek</string>
     <string name="schedule_post">Harmonogram</string>
     <string name="schedule_post_helper">Publikacja postów w ciągu ~15 minut od zaplanowanej godziny.</string>

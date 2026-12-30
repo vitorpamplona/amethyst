@@ -304,6 +304,7 @@
     <string name="bookmarks_explainer">Οι σελιδοδείκτες σας</string>
     <string name="old_bookmarks_title">Παλαιοί Σελιδοδείκτες</string>
     <string name="old_bookmarks_explainer">Οι παλαιοί σελιδοδείκτες σας</string>
+    <string name="old_bookmarks_delete_confirm">Διαγραφή της παλιάς λίστας σελιδοδεικτών σας; Τα relay που τηρούν το NIP-09 θα την αφαιρέσουν. Οι σελιδοδείκτες που μεταφέρατε ήδη στη νέα λίστα παραμένουν εκεί.</string>
     <string name="migrate_bookmarks_button">Μεταφορά Όλων στους Νέους Σελιδοδείκτες</string>
     <string name="schedule_post">Προγραμματισμός</string>
     <string name="schedule_post_helper">Οι αναρτήσεις δημοσιεύονται εντός ~15 λεπτών από την προγραμματισμένη ώρα.</string>

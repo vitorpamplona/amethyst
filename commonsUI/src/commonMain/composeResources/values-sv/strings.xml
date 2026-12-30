@@ -727,6 +727,7 @@
     <string name="bookmarks_explainer">Dina standardbokmärken som många klienter stödjer</string>
     <string name="old_bookmarks_title">Gamla bokmärken</string>
     <string name="old_bookmarks_explainer">Dina gamla bokmärken</string>
+    <string name="old_bookmarks_delete_confirm">Radera din gamla bokmärkeslista? Reläer som följer NIP-09 slänger den. Bokmärken du redan flyttat till din nya lista stannar där.</string>
     <string name="migrate_bookmarks_button">Flytta allt till nya bokmärken</string>
     <string name="schedule_post">Schemalägg</string>
     <string name="schedule_post_helper">Inlägg publiceras inom ~15 minuter från den schemalagda tiden.</string>

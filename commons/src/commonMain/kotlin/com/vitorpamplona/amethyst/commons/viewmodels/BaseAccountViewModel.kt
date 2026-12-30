@@ -1756,6 +1756,18 @@ open class BaseAccountViewModel(
         launchSigner { account.removeDeletedOldBookmarks(deletedEventIds, deletedAddresses) }
     }
 
+    fun removeOldBookmark(
+        note: Note,
+        isPrivate: Boolean,
+    ) {
+        launchSigner { account.removeOldBookmark(note, isPrivate) }
+    }
+
+    /** [onDeleted] runs only once the deletion is signed and sent; a refusal shows the signer's notice. */
+    fun deleteOldBookmarkList(onDeleted: () -> Unit) {
+        launchSigner { if (account.deleteOldBookmarkList()) onDeleted() }
+    }
+
     /**
      * Rebroadcasts [note] with the progress banner, even when tracked broadcasts are off: the
      * user asked for it, and nothing else on screen shows the tap did anything.

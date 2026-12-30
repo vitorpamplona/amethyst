@@ -304,6 +304,7 @@
     <string name="bookmarks_explainer">あなたのブックマーク</string>
     <string name="old_bookmarks_title">旧ブックマーク</string>
     <string name="old_bookmarks_explainer">あなたの旧ブックマーク</string>
+    <string name="old_bookmarks_delete_confirm">古いブックマークリストを削除しますか？NIP-09 に従うリレーはこれを破棄します。新しいリストに移動済みのブックマークはそのまま残ります。</string>
     <string name="migrate_bookmarks_button">すべて新しいブックマークへ移動</string>
     <string name="schedule_post">予約</string>
     <string name="schedule_post_helper">投稿は予約時刻から約15分以内に公開されます。</string>

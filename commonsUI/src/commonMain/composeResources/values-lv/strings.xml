@@ -312,6 +312,7 @@
     <string name="bookmarks_explainer">Jūsu grāmatzīmes</string>
     <string name="old_bookmarks_title">Vecās grāmatzīmes</string>
     <string name="old_bookmarks_explainer">Jūsu vecās grāmatzīmes</string>
+    <string name="old_bookmarks_delete_confirm">Dzēst veco grāmatzīmju sarakstu? Releji, kas ievēro NIP-09, to izmetīs. Grāmatzīmes, ko jau pārvietojāt uz jauno sarakstu, paliks tur.</string>
     <string name="migrate_bookmarks_button">Pārvietot visu uz jaunajām grāmatzīmēm</string>
     <string name="schedule_post">Ieplānot</string>
     <string name="schedule_post_helper">Ziņas publicējas aptuveni ~15 minūšu laikā no ieplānotā laika.</string>

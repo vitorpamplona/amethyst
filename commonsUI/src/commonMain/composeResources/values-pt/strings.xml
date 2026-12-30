@@ -727,6 +727,7 @@
     <string name="bookmarks_explainer">Seus marcadores padrão que muitos clientes suportam</string>
     <string name="old_bookmarks_title">Favoritos Antigos</string>
     <string name="old_bookmarks_explainer">Seus favoritos antigos</string>
+    <string name="old_bookmarks_delete_confirm">Excluir sua lista de favoritos antiga? Relays que respeitam o NIP-09 vão descartá-la. Os favoritos que você já moveu para a nova lista continuam lá.</string>
     <string name="migrate_bookmarks_button">Mover Tudo para Novos Favoritos</string>
     <string name="schedule_post">Agendar</string>
     <string name="schedule_post_helper">Posts são publicados em até ~15 minutos após o horário agendado.</string>

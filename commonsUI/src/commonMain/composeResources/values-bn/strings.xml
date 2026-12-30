@@ -304,6 +304,7 @@
     <string name="bookmarks_explainer">আপনার বুকমার্কগুলি</string>
     <string name="old_bookmarks_title">পুরানো বুকমার্ক</string>
     <string name="old_bookmarks_explainer">আপনার পুরানো বুকমার্কগুলি</string>
+    <string name="old_bookmarks_delete_confirm">আপনার পুরনো বুকমার্ক তালিকা মুছবেন? যে রিলেগুলো NIP-09 মেনে চলে সেগুলো এটি সরিয়ে দেবে। নতুন তালিকায় সরানো বুকমার্কগুলো সেখানেই থাকবে।</string>
     <string name="migrate_bookmarks_button">সব নতুন বুকমার্কে সরান</string>
     <string name="schedule_post">নির্ধারণ করুন</string>
     <string name="schedule_post_helper">পোস্টগুলি নির্ধারিত সময়ের ~১৫ মিনিটের মধ্যে প্রকাশিত হয়।</string>

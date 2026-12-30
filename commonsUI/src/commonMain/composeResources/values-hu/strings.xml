@@ -730,6 +730,7 @@
     <string name="bookmarks_explainer">Saját könyvjelzők</string>
     <string name="old_bookmarks_title">Régi könyvjelzők</string>
     <string name="old_bookmarks_explainer">Saját régi könyvjelzők</string>
+    <string name="old_bookmarks_delete_confirm">Törlöd a régi könyvjelzőlistádat? A NIP-09-et betartó relayek eldobják. Az új listádba már áthelyezett könyvjelzők ott maradnak.</string>
     <string name="migrate_bookmarks_button">Összes átköltöztetése az új könyvjelzőkbe</string>
     <string name="schedule_post">Ütemezés</string>
     <string name="schedule_post_helper">A bejegyzések a tervezett időponttól számított körülbelül 15 percen belül jelennek meg.</string>

@@ -302,6 +302,7 @@
     <string name="bookmarks_explainer">บุ๊กมาร์กของคุณ</string>
     <string name="old_bookmarks_title">บุ๊กมาร์กเก่า</string>
     <string name="old_bookmarks_explainer">บุ๊กมาร์กเก่าของคุณ</string>
+    <string name="old_bookmarks_delete_confirm">ลบรายการบุ๊กมาร์กเก่าของคุณหรือไม่ รีเลย์ที่ปฏิบัติตาม NIP-09 จะลบรายการนี้ทิ้ง บุ๊กมาร์กที่คุณย้ายไปยังรายการใหม่แล้วจะยังอยู่ที่นั่น</string>
     <string name="migrate_bookmarks_button">ย้ายทั้งหมดไปยังบุ๊กมาร์กใหม่</string>
     <string name="schedule_post">กำหนดเวลา</string>
     <string name="schedule_post_helper">โพสต์จะเผยแพร่ภายใน ~15 นาทีของเวลาที่กำหนด</string>

@@ -25,14 +25,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,33 +47,48 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.bookmarkgroups.old.dal.OldBookmarkPrivateFeedViewModel
 import com.vitorpamplona.amethyst.commons.bookmarkgroups.old.dal.OldBookmarkPublicFeedViewModel
+import com.vitorpamplona.amethyst.commons.feeds.FeedState
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderQueryState
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.bookmark_list_broadcast_btn_label
+import com.vitorpamplona.amethyst.commons.resources.bookmark_list_delete_btn_label
+import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.migrate_bookmarks_button
 import com.vitorpamplona.amethyst.commons.resources.migrate_bookmarks_success
+import com.vitorpamplona.amethyst.commons.resources.old_bookmarks_delete_confirm
 import com.vitorpamplona.amethyst.commons.resources.old_bookmarks_title
 import com.vitorpamplona.amethyst.commons.resources.private_bookmarks
 import com.vitorpamplona.amethyst.commons.resources.public_bookmarks
 import com.vitorpamplona.amethyst.commons.ui.components.DeletedItemsBanner
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuRow
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
+import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.FabBottomBarPadded
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
 import com.vitorpamplona.amethyst.commons.ui.screen.RefresheableFeedView
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.bookmarkgroups.display.BookmarkGroupItemOptions
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
+import com.vitorpamplona.amethyst.commons.ui.theme.FeedPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.TabRowHeight
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.launch
@@ -135,6 +157,20 @@ private fun RenderOldBookmarkScreen(
         }
 
     var bannerDismissed by remember { mutableStateOf(false) }
+    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    // bookmarkState is a new object each time the list is read again, a deletion included.
+    val hasList = remember(bookmarkState) { accountViewModel.account.oldBookmarkState.getBookmarkList() != null }
+    val canDelete = hasList && accountViewModel.account.isWriteable()
+
+    if (confirmingDelete) {
+        DeleteOldBookmarksDialog(
+            onConfirm = {
+                confirmingDelete = false
+                accountViewModel.deleteOldBookmarkList(onDeleted = nav::popBack)
+            },
+            onDismiss = { confirmingDelete = false },
+        )
+    }
     LaunchedEffect(deletedCount) {
         if (deletedCount == 0) bannerDismissed = false
     }
@@ -143,7 +179,38 @@ private fun RenderOldBookmarkScreen(
         isInvertedLayout = false,
         topBar = {
             Column {
-                TopBarWithBackButton(stringRes(id = Res.string.old_bookmarks_title), nav)
+                TopBarWithBackButton(
+                    stringRes(id = Res.string.old_bookmarks_title),
+                    nav,
+                    // Nothing to broadcast or delete without a list; a read-only login can't sign a deletion.
+                    menu =
+                        if (!hasList) {
+                            null
+                        } else {
+                            { dismiss ->
+                                RoundedMenuSection {
+                                    RoundedMenuRow(
+                                        text = stringRes(Res.string.bookmark_list_broadcast_btn_label),
+                                        leading = MaterialSymbols.CellTower,
+                                        onClick = {
+                                            dismiss()
+                                            accountViewModel.broadcast(accountViewModel.account.oldBookmarkState.bookmarkList)
+                                        },
+                                    )
+                                    if (canDelete) {
+                                        RoundedMenuRow(
+                                            text = stringRes(Res.string.bookmark_list_delete_btn_label),
+                                            leading = MaterialSymbols.Delete,
+                                            onClick = {
+                                                dismiss()
+                                                confirmingDelete = true
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        },
+                )
                 SecondaryTabRow(
                     containerColor = MaterialTheme.colorScheme.background,
                     contentColor = MaterialTheme.colorScheme.onBackground,
@@ -196,6 +263,9 @@ private fun RenderOldBookmarkScreen(
                             null,
                             accountViewModel = accountViewModel,
                             nav = nav,
+                            onLoaded = { loaded, listState ->
+                                OldBookmarkFeedLoaded(loaded, listState, isPrivate = true, accountViewModel, nav)
+                            },
                         )
                     }
 
@@ -205,6 +275,9 @@ private fun RenderOldBookmarkScreen(
                             null,
                             accountViewModel = accountViewModel,
                             nav = nav,
+                            onLoaded = { loaded, listState ->
+                                OldBookmarkFeedLoaded(loaded, listState, isPrivate = false, accountViewModel, nav)
+                            },
                         )
                     }
                 }
@@ -229,6 +302,71 @@ private fun RenderOldBookmarkScreen(
             }
         }
     }
+}
+
+/**
+ * The old list's notes with the bookmark-list item menu: remove from this list, but no move
+ * between its parts and no add, since nothing new should land in the old kind.
+ */
+@Composable
+private fun OldBookmarkFeedLoaded(
+    loaded: FeedState.Loaded,
+    listState: LazyListState,
+    isPrivate: Boolean,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    val items by loaded.feed.collectAsStateWithLifecycle()
+    val itemAnimations = rememberFeedItemAnimations(listState)
+
+    LazyColumn(
+        modifier = Modifier.keyboardScrollable(listState),
+        contentPadding = rememberFeedContentPadding(FeedPadding),
+        state = listState,
+    ) {
+        itemsIndexed(items.list, key = { _, item -> item.idHex }, contentType = { _, item -> item.event?.kind ?: -1 }) { _, item ->
+            NoteCompose(
+                baseNote = item,
+                modifier = Modifier.fillMaxWidth().animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut),
+                isHiddenFeed = items.showHidden,
+                quotesLeft = 3,
+                accountViewModel = accountViewModel,
+                nav = nav,
+                moreOptions = {
+                    BookmarkGroupItemOptions(
+                        baseNote = item,
+                        isBookmarkItemPrivate = isPrivate,
+                        onMoveBookmarkToPublic = null,
+                        onMoveBookmarkToPrivate = null,
+                        onDeleteBookmarkItem = { accountViewModel.removeOldBookmark(item, isPrivate) },
+                        accountViewModel = accountViewModel,
+                        nav = nav,
+                    )
+                },
+            )
+            HorizontalDivider(thickness = DividerThickness)
+        }
+    }
+}
+
+@Composable
+private fun DeleteOldBookmarksDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringRes(Res.string.bookmark_list_delete_btn_label)) },
+        text = { Text(stringRes(Res.string.old_bookmarks_delete_confirm)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringRes(Res.string.bookmark_list_delete_btn_label), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) }
+        },
+    )
 }
 
 @Composable

@@ -749,6 +749,7 @@
     <string name="bookmarks_explainer">Vaše výchozí záložky, které mnoho klientů podporuje</string>
     <string name="old_bookmarks_title">Staré záložky</string>
     <string name="old_bookmarks_explainer">Vaše staré záložky</string>
+    <string name="old_bookmarks_delete_confirm">Smazat váš starý seznam záložek? Relé, která respektují NIP-09, ho odstraní. Záložky, které jste už přesunuli do nového seznamu, tam zůstanou.</string>
     <string name="migrate_bookmarks_button">Přesunout vše do nových záložek</string>
     <string name="schedule_post">Naplánovat</string>
     <string name="schedule_post_helper">Příspěvky se publikují přibližně do 15 minut od naplánovaného času.</string>

@@ -730,6 +730,7 @@
     <string name="bookmarks_explainer">Jouw bladwijzers</string>
     <string name="old_bookmarks_title">Oude bladwijzers</string>
     <string name="old_bookmarks_explainer">Jouw oude bladwijzers</string>
+    <string name="old_bookmarks_delete_confirm">Je oude bladwijzerlijst verwijderen? Relays die NIP-09 volgen, laten hem vallen. Bladwijzers die je al naar je nieuwe lijst hebt verplaatst, blijven daar.</string>
     <string name="migrate_bookmarks_button">Alles migreren naar nieuwe bladwijzers</string>
     <string name="schedule_post">Inplannen</string>
     <string name="schedule_post_helper">Posts worden binnen ongeveer 15 minuten na de geplande tijd gepubliceerd.</string>

@@ -302,6 +302,7 @@
     <string name="bookmarks_explainer">您的書籤</string>
     <string name="old_bookmarks_title">舊書籤</string>
     <string name="old_bookmarks_explainer">您的舊書籤</string>
+    <string name="old_bookmarks_delete_confirm">刪除舊的書籤清單？遵守 NIP-09 的中繼站會將其刪除。已移到新清單的書籤會保留在那裡。</string>
     <string name="migrate_bookmarks_button">全部移至新書籤</string>
     <string name="schedule_post">排程</string>
     <string name="schedule_post_helper">貼文將在排程時間的 ~15 分鐘內發布。</string>

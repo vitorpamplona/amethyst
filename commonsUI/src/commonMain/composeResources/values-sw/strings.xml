@@ -301,6 +301,7 @@
     <string name="bookmarks_explainer">Alamisho zako</string>
     <string name="old_bookmarks_title">Alamisho za Zamani</string>
     <string name="old_bookmarks_explainer">Alamisho zako za zamani</string>
+    <string name="old_bookmarks_delete_confirm">Futa orodha yako ya zamani ya alamisho? Relay zinazofuata NIP-09 zitaiondoa. Alamisho ulizohamisha kwenye orodha mpya zitabaki huko.</string>
     <string name="migrate_bookmarks_button">Hamisha Zote kwenye Alamisho Mpya</string>
     <string name="schedule_post">Panga</string>
     <string name="schedule_post_helper">Machapisho yanachapishwa ndani ya dakika ~15 za wakati uliopangwa.</string>

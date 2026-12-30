@@ -35,6 +35,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -88,6 +89,9 @@ fun ListOfBookmarkGroupsFeedView(
     listState: LazyListState = rememberLazyListState(),
 ) {
     val bookmarkGroupFeedState by groupListFeedSource.collectAsStateWithLifecycle()
+    // Re-read on every version of the list, a deletion included (OldBookmarkListState).
+    val oldBookmarkNote by oldBookmarks.getBookmarkListFlow().collectAsStateWithLifecycle()
+    val hasOldBookmarkList = remember(oldBookmarkNote) { oldBookmarks.getBookmarkList() != null }
 
     LazyColumn(
         modifier = Modifier.keyboardScrollable(listState),
@@ -99,9 +103,14 @@ fun ListOfBookmarkGroupsFeedView(
             HorizontalDivider(thickness = DividerThickness)
         }
 
-        item {
-            OldBookmarkList(oldBookmarks, openOldBookmarks)
-            HorizontalDivider(thickness = DividerThickness)
+        // The retired kind 30001 only shrinks: once deleted, or never made, there is nothing to
+        // open. An emptied list still shows, so it can be deleted, and so does a private-only one
+        // the signer hasn't decrypted yet.
+        if (hasOldBookmarkList) {
+            item {
+                OldBookmarkList(oldBookmarks, openOldBookmarks)
+                HorizontalDivider(thickness = DividerThickness)
+            }
         }
 
         item {

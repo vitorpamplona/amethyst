@@ -306,6 +306,7 @@
     <string name="bookmarks_explainer">Sizning xatchо'plaringiz</string>
     <string name="old_bookmarks_title">Eski xatchо'plar</string>
     <string name="old_bookmarks_explainer">Sizning eski xatchо'plaringiz</string>
+    <string name="old_bookmarks_delete_confirm">Eski xatcho'plar ro'yxatingiz o'chirilsinmi? NIP-09 ga amal qiladigan relaylar uni olib tashlaydi. Yangi ro'yxatga ko'chirgan xatcho'plaringiz o'sha yerda qoladi.</string>
     <string name="migrate_bookmarks_button">Barchasini yangi xatchо'plarga ko'chirish</string>
     <string name="schedule_post">Rejalashtirish</string>
     <string name="schedule_post_helper">Postlar rejalashtirilgan vaqtdan ~15 daqiqa ichida nashr etiladi.</string>

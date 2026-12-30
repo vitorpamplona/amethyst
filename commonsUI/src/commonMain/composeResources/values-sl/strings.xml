@@ -752,6 +752,7 @@
     <string name="bookmarks_explainer">Vaš privzeti zaznamki, ki jih podpira veliko Nostr odjemalcev</string>
     <string name="old_bookmarks_title">Stari zaznamki</string>
     <string name="old_bookmarks_explainer">Vaši stari zaznamki</string>
+    <string name="old_bookmarks_delete_confirm">Izbrišem vaš stari seznam zaznamkov? Releji, ki upoštevajo NIP-09, ga bodo zavrgli. Zaznamki, ki ste jih že premaknili na novi seznam, ostanejo tam.</string>
     <string name="migrate_bookmarks_button">Premakni vse med nove zaznamke</string>
     <string name="schedule_post">Časovno načrtovanje</string>
     <string name="schedule_post_helper">Objave bodo objavljene v približno 15 minutah od načrtovanega časa.</string>

@@ -299,6 +299,7 @@
     <string name="bookmarks_explainer">Markah Anda</string>
     <string name="old_bookmarks_title">Markah Lama</string>
     <string name="old_bookmarks_explainer">Markah lama Anda</string>
+    <string name="old_bookmarks_delete_confirm">Hapus daftar markah lama Anda? Relay yang mematuhi NIP-09 akan membuangnya. Markah yang sudah Anda pindahkan ke daftar baru tetap ada di sana.</string>
     <string name="migrate_bookmarks_button">Pindahkan Semua ke Markah Baru</string>
     <string name="schedule_post">Jadwalkan</string>
     <string name="schedule_post_helper">Postingan diterbitkan dalam ~15 menit dari waktu yang dijadwalkan.</string>

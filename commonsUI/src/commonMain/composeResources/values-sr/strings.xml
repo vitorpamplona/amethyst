@@ -304,6 +304,7 @@
     <string name="bookmarks_explainer">Vaši obeleživači</string>
     <string name="old_bookmarks_title">Stari obeleživači</string>
     <string name="old_bookmarks_explainer">Vaši stari obeleživači</string>
+    <string name="old_bookmarks_delete_confirm">Obrisati vašu staru listu obeleživača? Releji koji poštuju NIP-09 će je odbaciti. Obeleživači koje ste već premestili na novu listu ostaju tamo.</string>
     <string name="migrate_bookmarks_button">Premesti sve u nove obeleživače</string>
     <string name="schedule_post">Zakaži</string>
     <string name="schedule_post_helper">Objave se objavljuju u roku od ~15 minuta od zakazanog vremena.</string>

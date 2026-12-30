@@ -299,6 +299,7 @@
     <string name="bookmarks_explainer">내 북마크</string>
     <string name="old_bookmarks_title">이전 북마크</string>
     <string name="old_bookmarks_explainer">이전 북마크</string>
+    <string name="old_bookmarks_delete_confirm">이전 북마크 목록을 삭제할까요? NIP-09를 따르는 릴레이는 이를 삭제합니다. 새 목록으로 이미 옮긴 북마크는 그대로 남습니다.</string>
     <string name="migrate_bookmarks_button">새 북마크로 모두 이동</string>
     <string name="schedule_post">예약</string>
     <string name="schedule_post_helper">게시물은 예약 시간으로부터 약 15분 이내에 게시됩니다.</string>

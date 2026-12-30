@@ -307,6 +307,7 @@
     <string name="bookmarks_explainer">نشانک‌های شما</string>
     <string name="old_bookmarks_title">نشانک‌های قدیمی</string>
     <string name="old_bookmarks_explainer">نشانک‌های قدیمی شما</string>
+    <string name="old_bookmarks_delete_confirm">فهرست نشانک‌های قدیمی‌تان حذف شود؟ رله‌هایی که NIP-09 را رعایت می‌کنند آن را کنار می‌گذارند. نشانک‌هایی که به فهرست جدید منتقل کرده‌اید همان‌جا می‌مانند.</string>
     <string name="migrate_bookmarks_button">انتقال همه به نشانک‌های جدید</string>
     <string name="schedule_post">زمان‌بندی</string>
     <string name="schedule_post_helper">پست‌ها در حدود ۱۵ دقیقه از زمان زمان‌بندی‌شده منتشر می‌شوند.</string>

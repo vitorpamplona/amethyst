@@ -4508,6 +4508,33 @@ class Account(
         editList(oldBookmarkState) { oldBookmarkState.removeDeletedBookmarks(deletedEventIds, deletedAddresses) }
     }
 
+    /** Takes [note] out of the old (kind 30001) bookmark list's private or public part. */
+    suspend fun removeOldBookmark(
+        note: Note,
+        isPrivate: Boolean,
+    ) {
+        if (!isWriteable()) return
+        editList(oldBookmarkState) { oldBookmarkState.removeBookmark(note, isPrivate) }
+    }
+
+    /**
+     * Publishes a NIP-09 deletion of the whole old (kind 30001) bookmark list. False when there is
+     * none to delete. Under the list's edit lock, so a removal or a Move All still signing lands
+     * first: the deletion then names the version it made and is stamped after it, instead of
+     * leaving a newer version alive or a migration reading a list already gone.
+     */
+    suspend fun deleteOldBookmarkList(): Boolean {
+        if (!isWriteable()) return false
+        var deleted = false
+        // The lock takes an edit that yields a new version; a deletion yields none, so it runs
+        // inside the build, which returns null.
+        editList(oldBookmarkState) {
+            if (oldBookmarkState.getBookmarkList() != null) deleted = delete(oldBookmarkState.bookmarkList)
+            null
+        }
+        return deleted
+    }
+
     /**
      * Creates a bookmark event without sending it.
      * Returns the event and target relays for tracked broadcasting.
@@ -4550,7 +4577,13 @@ class Account(
 
     suspend fun migrateOldBookmarksToNew() {
         if (!isWriteable()) return
-        editList(bookmarkState) { migratedBookmarkList() }
+        // The old list's lock first, then the new one's: a delete of the old list waits for the
+        // copy to finish instead of removing it from under the build. No path takes them the
+        // other way around.
+        editList(oldBookmarkState) {
+            editList(bookmarkState) { migratedBookmarkList() }
+            null
+        }
     }
 
     /** The bookmark list with the old list's items added, or null when there is nothing to move. */

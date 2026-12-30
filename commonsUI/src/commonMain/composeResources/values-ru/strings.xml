@@ -307,6 +307,7 @@
     <string name="bookmarks_explainer">Ваши закладки</string>
     <string name="old_bookmarks_title">Старые закладки</string>
     <string name="old_bookmarks_explainer">Ваши старые закладки</string>
+    <string name="old_bookmarks_delete_confirm">Удалить старый список закладок? Релеи, соблюдающие NIP-09, удалят его. Закладки, уже перенесённые в новый список, останутся там.</string>
     <string name="migrate_bookmarks_button">Перенести все в новые закладки</string>
     <string name="schedule_post">Запланировать</string>
     <string name="schedule_post_helper">Посты публикуются в течение ~15 минут от запланированного времени.</string>
