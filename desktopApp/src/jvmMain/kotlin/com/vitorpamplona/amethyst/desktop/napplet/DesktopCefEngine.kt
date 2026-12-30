@@ -335,6 +335,19 @@ class DesktopCefEngine(
         return webContexts.computeIfAbsent(jarOf(account, overTor)) { CefRequestContext.createContext(null) }
     }
 
+    @Volatile
+    private var localPages: CefRequestContext? = null
+
+    /**
+     * Where the pages a coding agent wrote ([CefLocalPageSession]) keep what they store: one jar of
+     * their own, apart from every account's, in memory like theirs, for as long as the app runs.
+     */
+    fun localPageContext(): CefRequestContext {
+        check(state.value is State.Ready) { "Chromium is not running" }
+        localPages?.let { return it }
+        return synchronized(webContexts) { localPages ?: CefRequestContext.createContext(null).also { localPages = it } }
+    }
+
     private fun jarOf(
         account: String,
         overTor: Boolean,

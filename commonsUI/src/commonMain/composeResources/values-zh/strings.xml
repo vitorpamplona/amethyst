@@ -11965,6 +11965,9 @@
     <string name="claude_code_artifact_updated_line_version">已更新 %1$s · 版本 %2$d</string>
     <string name="claude_code_artifact_opened_line">为您指引到 %1$s</string>
     <string name="claude_code_open_in_browser">在浏览器中打开</string>
+    <string name="claude_code_page_preview">预览</string>
+    <string name="claude_code_page_preview_empty">智能体写的页面会显示在这里。</string>
+    <string name="claude_code_page_preview_gone">%1$s 已不在那里。</string>
     <string name="claude_code_published_section">在 claude.ai 上</string>
     <string name="claude_code_session_panel">会话</string>
     <string name="claude_code_artifact_list_published">已发布</string>

@@ -12268,6 +12268,9 @@
     <string name="claude_code_artifact_updated_line_version">Atjaunināts %1$s · versija %2$d</string>
     <string name="claude_code_artifact_opened_line">Norādīja uz %1$s</string>
     <string name="claude_code_open_in_browser">Atvērt pārlūkā</string>
+    <string name="claude_code_page_preview">Priekšskatījums</string>
+    <string name="claude_code_page_preview_empty">Šeit tiek rādītas lapas, ko raksta aģents.</string>
+    <string name="claude_code_page_preview_gone">%1$s vairs nav tur.</string>
     <string name="claude_code_published_section">Vietnē claude.ai</string>
     <string name="claude_code_session_panel">Sesija</string>
     <string name="claude_code_artifact_list_published">Publicēts</string>

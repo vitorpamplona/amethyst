@@ -11791,6 +11791,9 @@
     <string name="claude_code_artifact_updated_line_version">%1$s imesasishwa · toleo %2$d</string>
     <string name="claude_code_artifact_opened_line">Imekuelekeza kwenye %1$s</string>
     <string name="claude_code_open_in_browser">Fungua kwenye kivinjari</string>
+    <string name="claude_code_page_preview">Hakiki</string>
+    <string name="claude_code_page_preview_empty">Kurasa ambazo wakala anaandika zinaonekana hapa.</string>
+    <string name="claude_code_page_preview_gone">%1$s haipo tena.</string>
     <string name="claude_code_published_section">Kwenye claude.ai</string>
     <string name="claude_code_session_panel">Kipindi</string>
     <string name="claude_code_artifact_list_published">Imechapishwa</string>

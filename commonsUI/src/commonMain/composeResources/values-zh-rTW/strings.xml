@@ -11311,6 +11311,9 @@
     <string name="claude_code_artifact_updated_line_version">已更新 %1$s · 版本 %2$d</string>
     <string name="claude_code_artifact_opened_line">為您指出了 %1$s</string>
     <string name="claude_code_open_in_browser">在瀏覽器中開啟</string>
+    <string name="claude_code_page_preview">預覽</string>
+    <string name="claude_code_page_preview_empty">代理寫的頁面會顯示在這裡。</string>
+    <string name="claude_code_page_preview_gone">%1$s 已經不在那裡了。</string>
     <string name="claude_code_published_section">在 claude.ai 上</string>
     <string name="claude_code_session_panel">工作階段</string>
     <string name="claude_code_artifact_list_published">已發布</string>

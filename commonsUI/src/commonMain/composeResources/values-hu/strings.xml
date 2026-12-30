@@ -12435,6 +12435,9 @@
     <string name="claude_code_artifact_updated_line_version">Frissítve: %1$s · %2$d. verzió</string>
     <string name="claude_code_artifact_opened_line">Önnek ajánlott hivatkozás: %1$s</string>
     <string name="claude_code_open_in_browser">Megnyitás böngészőben</string>
+    <string name="claude_code_page_preview">Előnézet</string>
+    <string name="claude_code_page_preview_empty">Az ügynök által írt oldalak itt jelennek meg.</string>
+    <string name="claude_code_page_preview_gone">%1$s már nincs ott.</string>
     <string name="claude_code_published_section">A claude.ai oldalon</string>
     <string name="claude_code_session_panel">Munkamenet</string>
     <string name="claude_code_artifact_list_published">Közzétéve</string>

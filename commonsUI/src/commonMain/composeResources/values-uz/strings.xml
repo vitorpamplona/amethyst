@@ -11791,6 +11791,9 @@
     <string name="claude_code_artifact_updated_line_version">%1$s yangilandi · versiya %2$d</string>
     <string name="claude_code_artifact_opened_line">Sizga %1$s ni ko'rsatdi</string>
     <string name="claude_code_open_in_browser">Brauzerda ochish</string>
+    <string name="claude_code_page_preview">Oldindan koʻrish</string>
+    <string name="claude_code_page_preview_empty">Agent yozgan sahifalar shu yerda koʻrinadi.</string>
+    <string name="claude_code_page_preview_gone">%1$s endi u yerda yoʻq.</string>
     <string name="claude_code_published_section">claude.ai'da</string>
     <string name="claude_code_session_panel">Seans</string>
     <string name="claude_code_artifact_list_published">Nashr etilgan</string>

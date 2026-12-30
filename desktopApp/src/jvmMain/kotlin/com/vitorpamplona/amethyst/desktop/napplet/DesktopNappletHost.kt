@@ -299,6 +299,16 @@ class DesktopNappletHost(
             session.start()
         }
 
+    /**
+     * A page a coding agent wrote, for the preview panel beside its chat: [file], allowed what is
+     * under [root]. Its web requests go through Tor as the Tor settings' "Applets and Websites" says.
+     * The caller closes it.
+     */
+    fun openLocalPage(
+        file: File,
+        root: File,
+    ): CefLocalPageSession = CefLocalPageSession(file, root, runtime, useTor = torEnabled() && appletsAndWebsitesViaTor()).also { it.start() }
+
     // Popups the budget let through whose screens haven't opened yet, by route id, with their opener.
     private val pendingPopups = HashMap<String, CefBrowserSession>()
 

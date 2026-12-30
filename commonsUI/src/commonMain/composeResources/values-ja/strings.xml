@@ -11928,6 +11928,9 @@
     <string name="claude_code_artifact_updated_line_version">%1$s を更新しました · バージョン %2$d</string>
     <string name="claude_code_artifact_opened_line">%1$s を案内しました</string>
     <string name="claude_code_open_in_browser">ブラウザで開く</string>
+    <string name="claude_code_page_preview">プレビュー</string>
+    <string name="claude_code_page_preview_empty">エージェントが書いたページがここに表示されます。</string>
+    <string name="claude_code_page_preview_gone">%1$s はもうありません。</string>
     <string name="claude_code_published_section">claude.ai 上</string>
     <string name="claude_code_session_panel">セッション</string>
     <string name="claude_code_artifact_list_published">公開済み</string>

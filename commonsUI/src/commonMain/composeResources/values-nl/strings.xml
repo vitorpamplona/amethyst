@@ -12435,6 +12435,9 @@
     <string name="claude_code_artifact_updated_line_version">%1$s bijgewerkt · versie %2$d</string>
     <string name="claude_code_artifact_opened_line">Verwees je naar %1$s</string>
     <string name="claude_code_open_in_browser">Openen in browser</string>
+    <string name="claude_code_page_preview">Voorbeeld</string>
+    <string name="claude_code_page_preview_empty">Pagina’s die de agent schrijft, verschijnen hier.</string>
+    <string name="claude_code_page_preview_gone">%1$s is er niet meer.</string>
     <string name="claude_code_published_section">Op claude.ai</string>
     <string name="claude_code_session_panel">Sessie</string>
     <string name="claude_code_artifact_list_published">Gepubliceerd</string>

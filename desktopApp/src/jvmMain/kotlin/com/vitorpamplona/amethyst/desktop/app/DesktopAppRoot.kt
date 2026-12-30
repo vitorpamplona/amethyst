@@ -74,11 +74,14 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
 import com.vitorpamplona.amethyst.commons.ui.navigation.windows.ScreenWindowSpec
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.AssistantDockPanel
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.PagePreview
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.PagePreviewDockPanel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.buildSettingsCatalog
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.translations.ScreenGrabber
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.desktop.napplet.DesktopNappletHost
+import com.vitorpamplona.amethyst.desktop.napplet.LocalPagePreview
 import com.vitorpamplona.amethyst.desktop.napplet.NostrAppScreen
 import com.vitorpamplona.amethyst.desktop.napplet.WebPageScreen
 import com.vitorpamplona.amethyst.desktop.platform.AppWindow
@@ -116,6 +119,13 @@ class DesktopAppRoot(
     override val appUpdates: StateFlow<AppUpdateController?> get() = modules.appUpdates
 
     private val host by lazy { DesktopAccountViewModelHost(modules) }
+
+    init {
+        // Pages a coding agent writes show beside its chat, in the Chromium web pages use.
+        nappletHost?.let { napplets ->
+            PagePreview.view = { page, reloads, modifier -> LocalPagePreview(page, reloads, modifier, napplets) }
+        }
+    }
 
     /** Hands the logged-in shell's navigator to the menu bar, which lives outside the shared app. */
     val navigator = DesktopNavigator(DesktopWindowManager { File(modules.filesDir, "screen-windows.properties") })
@@ -238,7 +248,8 @@ class DesktopAppRoot(
     /** The assistant beside the screen, as an IDE's tool window. */
     override fun dockPanels(accountViewModel: AccountViewModel): List<DockPanelSpec> =
         // The device panel only where there are devices to drive: an Android SDK, or Xcode's simulators.
-        listOfNotNull(AssistantDockPanel, DevicesDockPanel.takeIf { hasDevices })
+        // The page preview only where Chromium is offered to draw the pages.
+        listOfNotNull(AssistantDockPanel, DevicesDockPanel.takeIf { hasDevices }, PagePreviewDockPanel.takeIf { nappletHost != null })
 
     override val supportsPanelWindows: Boolean = true
 

@@ -11018,6 +11018,9 @@
     <string name="claude_code_artifact_updated_line_version">Updated %1$s · version %2$d</string>
     <string name="claude_code_artifact_opened_line">Pointed you to %1$s</string>
     <string name="claude_code_open_in_browser">Open in browser</string>
+    <string name="claude_code_page_preview">Preview</string>
+    <string name="claude_code_page_preview_empty">Pages the agent writes show here.</string>
+    <string name="claude_code_page_preview_gone">%1$s is no longer there.</string>
     <string name="claude_code_published_section">On claude.ai</string>
     <string name="claude_code_session_panel">Session</string>
     <string name="claude_code_artifact_list_published">Published</string>

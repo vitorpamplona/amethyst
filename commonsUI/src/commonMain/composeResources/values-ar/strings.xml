@@ -13711,6 +13711,9 @@
     <string name="claude_code_artifact_updated_line_version">حدّث %1$s · الإصدار %2$d</string>
     <string name="claude_code_artifact_opened_line">وجّهك إلى %1$s</string>
     <string name="claude_code_open_in_browser">فتح في المتصفح</string>
+    <string name="claude_code_page_preview">معاينة</string>
+    <string name="claude_code_page_preview_empty">تظهر هنا الصفحات التي يكتبها الوكيل.</string>
+    <string name="claude_code_page_preview_gone">لم يعد %1$s موجودًا.</string>
     <string name="claude_code_published_section">على claude.ai</string>
     <string name="claude_code_session_panel">الجلسة</string>
     <string name="claude_code_artifact_list_published">نُشر</string>

@@ -11791,6 +11791,9 @@
     <string name="claude_code_artifact_updated_line_version">%1$s হালনাগাদ হয়েছে · সংস্করণ %2$d</string>
     <string name="claude_code_artifact_opened_line">আপনাকে %1$s দেখিয়েছে</string>
     <string name="claude_code_open_in_browser">ব্রাউজারে খুলুন</string>
+    <string name="claude_code_page_preview">প্রিভিউ</string>
+    <string name="claude_code_page_preview_empty">এজেন্ট যে পেজগুলো লেখে সেগুলো এখানে দেখা যায়।</string>
+    <string name="claude_code_page_preview_gone">%1$s আর সেখানে নেই।</string>
     <string name="claude_code_published_section">claude.ai-তে</string>
     <string name="claude_code_session_panel">সেশন</string>
     <string name="claude_code_artifact_list_published">প্রকাশিত</string>

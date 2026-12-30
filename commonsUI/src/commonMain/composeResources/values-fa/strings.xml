@@ -11791,6 +11791,9 @@
     <string name="claude_code_artifact_updated_line_version">%1$s به\u200Cروز شد · نسخهٔ %2$d</string>
     <string name="claude_code_artifact_opened_line">شما را به %1$s راهنمایی کرد</string>
     <string name="claude_code_open_in_browser">باز کردن در مرورگر</string>
+    <string name="claude_code_page_preview">پیش‌نمایش</string>
+    <string name="claude_code_page_preview_empty">صفحه‌هایی که عامل می‌نویسد اینجا نمایش داده می‌شوند.</string>
+    <string name="claude_code_page_preview_gone">%1$s دیگر آنجا نیست.</string>
     <string name="claude_code_published_section">در claude.ai</string>
     <string name="claude_code_session_panel">نشست</string>
     <string name="claude_code_artifact_list_published">منتشرشده</string>

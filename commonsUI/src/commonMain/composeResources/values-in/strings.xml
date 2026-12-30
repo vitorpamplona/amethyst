@@ -11311,6 +11311,9 @@
     <string name="claude_code_artifact_updated_line_version">%1$s diperbarui · versi %2$d</string>
     <string name="claude_code_artifact_opened_line">Mengarahkan Anda ke %1$s</string>
     <string name="claude_code_open_in_browser">Buka di browser</string>
+    <string name="claude_code_page_preview">Pratinjau</string>
+    <string name="claude_code_page_preview_empty">Halaman yang ditulis agen tampil di sini.</string>
+    <string name="claude_code_page_preview_gone">%1$s sudah tidak ada.</string>
     <string name="claude_code_published_section">Di claude.ai</string>
     <string name="claude_code_session_panel">Sesi</string>
     <string name="claude_code_artifact_list_published">Diterbitkan</string>

@@ -13449,6 +13449,9 @@
     <string name="claude_code_artifact_updated_line_version">Posodobljeno: %1$s · različica %2$d</string>
     <string name="claude_code_artifact_opened_line">Povezava do: %1$s</string>
     <string name="claude_code_open_in_browser">Odpri v brskalniku</string>
+    <string name="claude_code_page_preview">Predogled</string>
+    <string name="claude_code_page_preview_empty">Tukaj se prikažejo strani, ki jih napiše agent.</string>
+    <string name="claude_code_page_preview_gone">%1$s ni več tam.</string>
     <string name="claude_code_published_section">Na claude.ai</string>
     <string name="claude_code_session_panel">Seja</string>
     <string name="claude_code_artifact_list_published">Objavljeno</string>

@@ -11311,6 +11311,9 @@
     <string name="claude_code_artifact_updated_line_version">%1$s 업데이트됨 · 버전 %2$d</string>
     <string name="claude_code_artifact_opened_line">%1$s 안내함</string>
     <string name="claude_code_open_in_browser">브라우저에서 열기</string>
+    <string name="claude_code_page_preview">미리보기</string>
+    <string name="claude_code_page_preview_empty">에이전트가 작성한 페이지가 여기에 표시됩니다.</string>
+    <string name="claude_code_page_preview_gone">%1$s 파일이 더 이상 없습니다.</string>
     <string name="claude_code_published_section">claude.ai</string>
     <string name="claude_code_session_panel">세션</string>
     <string name="claude_code_artifact_list_published">게시됨</string>

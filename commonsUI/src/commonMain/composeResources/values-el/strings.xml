@@ -11791,6 +11791,9 @@
     <string name="claude_code_artifact_updated_line_version">Ενημερώθηκε: %1$s · έκδοση %2$d</string>
     <string name="claude_code_artifact_opened_line">Σας παρέπεμψε σε: %1$s</string>
     <string name="claude_code_open_in_browser">Άνοιγμα στον περιηγητή</string>
+    <string name="claude_code_page_preview">Προεπισκόπηση</string>
+    <string name="claude_code_page_preview_empty">Οι σελίδες που γράφει ο πράκτορας εμφανίζονται εδώ.</string>
+    <string name="claude_code_page_preview_gone">Το %1$s δεν υπάρχει πια.</string>
     <string name="claude_code_published_section">Στο claude.ai</string>
     <string name="claude_code_session_panel">Συνεδρία</string>
     <string name="claude_code_artifact_list_published">Δημοσιεύτηκε</string>

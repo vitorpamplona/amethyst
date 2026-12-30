@@ -11441,6 +11441,9 @@
     <string name="claude_code_artifact_updated_line_version">Aktualizováno: %1$s · verze %2$d</string>
     <string name="claude_code_artifact_opened_line">Odkázal vás na %1$s</string>
     <string name="claude_code_open_in_browser">Otevřít v prohlížeči</string>
+    <string name="claude_code_page_preview">Náhled</string>
+    <string name="claude_code_page_preview_empty">Zde se zobrazují stránky, které agent napíše.</string>
+    <string name="claude_code_page_preview_gone">%1$s už tam není.</string>
     <string name="claude_code_published_section">Na claude.ai</string>
     <string name="claude_code_session_panel">Relace</string>
     <string name="claude_code_artifact_list_published">Zveřejněno</string>

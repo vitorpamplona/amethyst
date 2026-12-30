@@ -11712,6 +11712,9 @@
     <string name="claude_code_artifact_updated_line_version">Đã cập nhật %1$s · phiên bản %2$d</string>
     <string name="claude_code_artifact_opened_line">Đã chỉ bạn đến %1$s</string>
     <string name="claude_code_open_in_browser">Mở trong trình duyệt</string>
+    <string name="claude_code_page_preview">Xem trước</string>
+    <string name="claude_code_page_preview_empty">Các trang mà tác tử viết sẽ hiện ở đây.</string>
+    <string name="claude_code_page_preview_gone">%1$s không còn ở đó nữa.</string>
     <string name="claude_code_published_section">Trên claude.ai</string>
     <string name="claude_code_session_panel">Phiên</string>
     <string name="claude_code_artifact_list_published">Đã đăng</string>
