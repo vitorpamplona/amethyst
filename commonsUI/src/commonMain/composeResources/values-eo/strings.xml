@@ -306,6 +306,7 @@
     <string name="bookmarks_explainer">Viaj legosignoj</string>
     <string name="old_bookmarks_title">Malnovaj Legosignoj</string>
     <string name="old_bookmarks_explainer">Viaj malnovaj legosignoj</string>
+    <string name="old_bookmarks_delete_confirm">Ĉu forigi vian malnovan legosignoliston? Relajsoj, kiuj respektas NIP-09, forĵetos ĝin. Legosignoj, kiujn vi jam movis al via nova listo, restas tie.</string>
     <string name="migrate_bookmarks_button">Movi Ĉiujn al Novaj Legosignoj</string>
     <string name="schedule_post">Plani</string>
     <string name="schedule_post_helper">Afiŝoj publikiĝas ene de ~15 minutoj de la planita tempo.</string>

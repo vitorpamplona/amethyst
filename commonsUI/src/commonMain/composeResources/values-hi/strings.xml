@@ -730,6 +730,7 @@
     <string name="bookmarks_explainer">आपका मूलविकल्प स्मर्त्तव्य सूची जिसका अवलम्बन अनेक ग्राहक करते हैं</string>
     <string name="old_bookmarks_title">पुराने स्मर्त्तव्यचिह्न</string>
     <string name="old_bookmarks_explainer">आपके पुराने स्मर्त्तव्यचिह्न</string>
+    <string name="old_bookmarks_delete_confirm">अपनी पुरानी बुकमार्क सूची हटाएँ? NIP-09 का पालन करने वाले रिले इसे हटा देंगे। जो बुकमार्क आप नई सूची में ले जा चुके हैं, वे वहीं रहेंगे।</string>
     <string name="migrate_bookmarks_button">सभी को नए स्मर्त्तव्यचिह्न में ले जाएँ</string>
     <string name="schedule_post">कार्यसमय</string>
     <string name="schedule_post_helper">निर्धारित कार्यसमय से लगभग १५ मिनटों के भीतर पत्र प्रकाशन होगा।</string>

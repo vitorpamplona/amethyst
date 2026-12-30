@@ -727,6 +727,7 @@
     <string name="bookmarks_explainer">Deine Standard-Lesezeichen, die viele Clients unterstützen</string>
     <string name="old_bookmarks_title">Alte Lesezeichen</string>
     <string name="old_bookmarks_explainer">Deine alten Lesezeichen</string>
+    <string name="old_bookmarks_delete_confirm">Deine alte Lesezeichenliste löschen? Relays, die NIP-09 beachten, entfernen sie. Lesezeichen, die du schon in deine neue Liste verschoben hast, bleiben dort.</string>
     <string name="migrate_bookmarks_button">Alle in neue Lesezeichen verschieben</string>
     <string name="schedule_post">Planen</string>
     <string name="schedule_post_helper">Beiträge werden innerhalb von ~15 Minuten nach der geplanten Zeit veröffentlicht.</string>

@@ -88,6 +88,8 @@ fun ListOfBookmarkGroupsFeedView(
     listState: LazyListState = rememberLazyListState(),
 ) {
     val bookmarkGroupFeedState by groupListFeedSource.collectAsStateWithLifecycle()
+    val oldBookmarkState by oldBookmarks.bookmarks.collectAsStateWithLifecycle()
+    val oldBookmarkCount = oldBookmarkState.public.size + oldBookmarkState.private.size
 
     LazyColumn(
         modifier = Modifier.keyboardScrollable(listState),
@@ -99,9 +101,13 @@ fun ListOfBookmarkGroupsFeedView(
             HorizontalDivider(thickness = DividerThickness)
         }
 
-        item {
-            OldBookmarkList(oldBookmarks, openOldBookmarks)
-            HorizontalDivider(thickness = DividerThickness)
+        // The retired kind 30001 only shrinks: once it holds nothing (emptied, migrated and
+        // deleted, or never used) there is nothing left to open.
+        if (oldBookmarkCount > 0) {
+            item {
+                OldBookmarkList(oldBookmarks, openOldBookmarks)
+                HorizontalDivider(thickness = DividerThickness)
+            }
         }
 
         item {

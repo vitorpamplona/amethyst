@@ -299,6 +299,7 @@
     <string name="bookmarks_explainer">Vos favoris par défaut que de nombreux clients prennent en charge</string>
     <string name="old_bookmarks_title">Anciens signets</string>
     <string name="old_bookmarks_explainer">Vos anciens signets</string>
+    <string name="old_bookmarks_delete_confirm">Supprimer votre ancienne liste de favoris ? Les relais qui respectent NIP-09 la retireront. Les favoris déjà déplacés vers votre nouvelle liste y restent.</string>
     <string name="migrate_bookmarks_button">Tout déplacer vers les nouveaux signets</string>
     <string name="schedule_post">Planifier</string>
     <string name="schedule_post_helper">Les publications sont publiées dans les ~15 minutes suivant l'heure planifiée.</string>

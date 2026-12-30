@@ -769,6 +769,7 @@
     <string name="bookmarks_explainer">Your bookmarks</string>
     <string name="old_bookmarks_title">Old Bookmarks</string>
     <string name="old_bookmarks_explainer">Your old bookmarks</string>
+    <string name="old_bookmarks_delete_confirm">Delete your old bookmark list? Relays that honor NIP-09 will drop it. Bookmarks you already moved to your new list stay there.</string>
     <string name="migrate_bookmarks_button">Move All to New Bookmarks</string>
     <string name="schedule_post">Schedule</string>
     <string name="schedule_post_helper">Posts publish within ~15 minutes of the scheduled time.</string>

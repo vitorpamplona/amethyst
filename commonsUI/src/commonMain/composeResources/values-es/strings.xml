@@ -305,6 +305,7 @@
     <string name="bookmarks_explainer">Tus marcadores</string>
     <string name="old_bookmarks_title">Marcadores antiguos</string>
     <string name="old_bookmarks_explainer">Tus marcadores antiguos</string>
+    <string name="old_bookmarks_delete_confirm">¿Eliminar tu lista de marcadores antigua? Los relays que respetan NIP-09 la descartarán. Los marcadores que ya moviste a tu nueva lista se quedan allí.</string>
     <string name="migrate_bookmarks_button">Mover todo a marcadores nuevos</string>
     <string name="schedule_post">Programar</string>
     <string name="schedule_post_helper">Las publicaciones se realizan en ~15 minutos a partir de la hora programada.</string>

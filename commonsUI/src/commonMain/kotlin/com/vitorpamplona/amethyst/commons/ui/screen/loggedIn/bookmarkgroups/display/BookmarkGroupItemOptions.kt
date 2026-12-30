@@ -83,8 +83,9 @@ import kotlinx.coroutines.launch
 fun BookmarkGroupItemOptions(
     baseNote: Note,
     isBookmarkItemPrivate: Boolean,
-    onMoveBookmarkToPublic: () -> Unit,
-    onMoveBookmarkToPrivate: () -> Unit,
+    // Null hides the row that moves the item between the list's private and public parts.
+    onMoveBookmarkToPublic: (() -> Unit)?,
+    onMoveBookmarkToPrivate: (() -> Unit)?,
     onDeleteBookmarkItem: () -> Unit,
     editState: State<GenericLoadable<EditState>>? = null,
     accountViewModel: AccountViewModel,
@@ -119,8 +120,9 @@ fun BookmarkGroupItemOptionsMenu(
     note: Note,
     isBookmarkItemPrivate: Boolean,
     onDismiss: () -> Unit,
-    onMoveBookmarkToPublic: () -> Unit,
-    onMoveBookmarkToPrivate: () -> Unit,
+    // Null hides the row that moves the item between the list's private and public parts.
+    onMoveBookmarkToPublic: (() -> Unit)?,
+    onMoveBookmarkToPrivate: (() -> Unit)?,
     onDeleteBookmarkItem: () -> Unit,
     editState: State<GenericLoadable<EditState>>? = null,
     accountViewModel: AccountViewModel,
@@ -186,11 +188,14 @@ fun BookmarkGroupItemOptionsMenu(
 
         // Bookmark Management section
         M3ActionSection {
-            M3ActionRow(
-                icon = if (isBookmarkItemPrivate) MaterialSymbols.LockOpen else MaterialSymbols.Lock,
-                text = stringRes(if (isBookmarkItemPrivate) Res.string.move_bookmark_to_public_label else Res.string.move_bookmark_to_private_label),
-            ) {
-                if (isBookmarkItemPrivate) onMoveBookmarkToPublic() else onMoveBookmarkToPrivate()
+            val onMove = if (isBookmarkItemPrivate) onMoveBookmarkToPublic else onMoveBookmarkToPrivate
+            if (onMove != null) {
+                M3ActionRow(
+                    icon = if (isBookmarkItemPrivate) MaterialSymbols.LockOpen else MaterialSymbols.Lock,
+                    text = stringRes(if (isBookmarkItemPrivate) Res.string.move_bookmark_to_public_label else Res.string.move_bookmark_to_private_label),
+                ) {
+                    onMove()
+                }
             }
             M3ActionRow(
                 icon = MaterialSymbols.BookmarkRemove,

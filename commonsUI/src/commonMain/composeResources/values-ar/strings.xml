@@ -315,6 +315,7 @@
     <string name="bookmarks_explainer">إشاراتك المرجعية</string>
     <string name="old_bookmarks_title">الإشارات المرجعية القديمة</string>
     <string name="old_bookmarks_explainer">إشاراتك المرجعية القديمة</string>
+    <string name="old_bookmarks_delete_confirm">حذف قائمة الإشارات المرجعية القديمة؟ ستحذفها المرحلات التي تلتزم بـ NIP-09. تبقى الإشارات المرجعية التي نقلتها إلى قائمتك الجديدة هناك.</string>
     <string name="migrate_bookmarks_button">نقل الكل إلى الإشارات المرجعية الجديدة</string>
     <string name="schedule_post">جدولة</string>
     <string name="schedule_post_helper">تُنشر المنشورات في غضون ~15 دقيقة من الوقت المجدول.</string>

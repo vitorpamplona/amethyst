@@ -1756,6 +1756,17 @@ open class BaseAccountViewModel(
         launchSigner { account.removeDeletedOldBookmarks(deletedEventIds, deletedAddresses) }
     }
 
+    fun removeOldBookmark(
+        note: Note,
+        isPrivate: Boolean,
+    ) {
+        launchSigner { account.removeOldBookmark(note, isPrivate) }
+    }
+
+    fun deleteOldBookmarkList() {
+        launchSigner { account.deleteOldBookmarkList() }
+    }
+
     /**
      * Rebroadcasts [note] with the progress banner, even when tracked broadcasts are off: the
      * user asked for it, and nothing else on screen shows the tap did anything.

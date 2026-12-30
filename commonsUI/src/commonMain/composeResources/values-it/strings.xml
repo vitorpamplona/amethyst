@@ -299,6 +299,7 @@
     <string name="bookmarks_explainer">I tuoi segnalibri</string>
     <string name="old_bookmarks_title">Segnalibri precedenti</string>
     <string name="old_bookmarks_explainer">I tuoi segnalibri precedenti</string>
+    <string name="old_bookmarks_delete_confirm">Eliminare il tuo vecchio elenco di segnalibri? I relay che rispettano NIP-09 lo scarteranno. I segnalibri già spostati nel nuovo elenco restano lì.</string>
     <string name="migrate_bookmarks_button">Sposta tutto nei nuovi segnalibri</string>
     <string name="schedule_post">Programma</string>
     <string name="schedule_post_helper">I post vengono pubblicati entro ~15 minuti dall'orario programmato.</string>

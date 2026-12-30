@@ -4508,6 +4508,21 @@ class Account(
         editList(oldBookmarkState) { oldBookmarkState.removeDeletedBookmarks(deletedEventIds, deletedAddresses) }
     }
 
+    /** Takes [note] out of the old (kind 30001) bookmark list's private or public part. */
+    suspend fun removeOldBookmark(
+        note: Note,
+        isPrivate: Boolean,
+    ) {
+        if (!isWriteable()) return
+        editList(oldBookmarkState) { oldBookmarkState.removeBookmark(note, isPrivate) }
+    }
+
+    /** Publishes a NIP-09 deletion of the whole old (kind 30001) bookmark list. False when there is none to delete. */
+    suspend fun deleteOldBookmarkList(): Boolean {
+        if (!isWriteable() || oldBookmarkState.getBookmarkList() == null) return false
+        return delete(oldBookmarkState.bookmarkList).also { if (it) oldBookmarkState.refresh() }
+    }
+
     /**
      * Creates a bookmark event without sending it.
      * Returns the event and target relays for tracked broadcasting.

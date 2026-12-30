@@ -300,6 +300,7 @@
     <string name="bookmarks_explainer">Dấu trang của bạn</string>
     <string name="old_bookmarks_title">Dấu trang cũ</string>
     <string name="old_bookmarks_explainer">Dấu trang cũ của bạn</string>
+    <string name="old_bookmarks_delete_confirm">Xóa danh sách dấu trang cũ của bạn? Các relay tuân theo NIP-09 sẽ loại bỏ nó. Những dấu trang bạn đã chuyển sang danh sách mới vẫn ở đó.</string>
     <string name="migrate_bookmarks_button">Chuyển tất cả sang dấu trang mới</string>
     <string name="schedule_post">Lên lịch</string>
     <string name="schedule_post_helper">Bài đăng sẽ được xuất bản trong vòng ~15 phút sau thời gian đã lên lịch.</string>

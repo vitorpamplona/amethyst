@@ -301,6 +301,7 @@
     <string name="bookmarks_explainer">Kirjanmerkkisi</string>
     <string name="old_bookmarks_title">Vanhat kirjanmerkit</string>
     <string name="old_bookmarks_explainer">Vanhat kirjanmerkkisi</string>
+    <string name="old_bookmarks_delete_confirm">Poistetaanko vanha kirjanmerkkiluettelosi? NIP-09:ää noudattavat välittimet poistavat sen. Uuteen luetteloon jo siirtämäsi kirjanmerkit pysyvät siellä.</string>
     <string name="migrate_bookmarks_button">Siirrä kaikki uusiin kirjanmerkkeihin</string>
     <string name="schedule_post">Ajasta</string>
     <string name="schedule_post_helper">Julkaisut lähetetään noin 15 minuutin kuluessa ajastetusta ajasta.</string>

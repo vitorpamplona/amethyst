@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.nip51Lists
 
 import androidx.compose.runtime.Stable
+import com.vitorpamplona.amethyst.commons.lists.actions.ListTemplates
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.NoteState
@@ -62,17 +63,20 @@ class OldBookmarkListState(
 
     fun getBookmarkListFlow(): StateFlow<NoteState> = bookmarkList.flow().metadata.stateFlow
 
-    fun getBookmarkList(): OldBookmarkListEvent? = bookmarkList.event as? OldBookmarkListEvent
+    fun getBookmarkList(): OldBookmarkListEvent? = liveList(bookmarkList)
 
-    fun publicBookmarks(note: Note): List<BookmarkIdTag> {
-        val noteEvent = note.event as? OldBookmarkListEvent
-        return noteEvent?.publicBookmarks() ?: emptyList()
-    }
+    /**
+     * [note]'s list, unless a NIP-09 deletion took it: the cache drops a deleted address from its
+     * index but leaves the event on the note this state holds.
+     */
+    private fun liveList(note: Note): OldBookmarkListEvent? = (note.event as? OldBookmarkListEvent)?.takeUnless { cache.hasBeenDeleted(it) }
 
-    suspend fun privateBookmarks(note: Note): List<BookmarkIdTag> {
-        val noteEvent = note.event as? OldBookmarkListEvent
-        return noteEvent?.privateBookmarks(signer) ?: emptyList()
-    }
+    fun publicBookmarks(note: Note): List<BookmarkIdTag> = liveList(note)?.publicBookmarks() ?: emptyList()
+
+    suspend fun privateBookmarks(note: Note): List<BookmarkIdTag> = liveList(note)?.privateBookmarks(signer) ?: emptyList()
+
+    /** Reads the list again: a deletion changes what [liveList] returns without touching the note. */
+    fun refresh() = bookmarkList.flow().metadata.invalidateData()
 
     @OptIn(FlowPreview::class)
     val publicBookmarks: StateFlow<List<BookmarkIdTag>> =
@@ -212,6 +216,19 @@ class OldBookmarkListState(
         } else {
             publicBookmarkEventIdSet.value.contains(note.idHex)
         }
+
+    /**
+     * The old list without [note] in its private or public part, or null when there is no old
+     * list. Nothing is ever added to this kind: it only shrinks until the user deletes it.
+     */
+    suspend fun removeBookmark(
+        note: Note,
+        isPrivate: Boolean,
+    ): OldBookmarkListEvent? {
+        val currentList = getBookmarkList() ?: return null
+        val idTag = ListTemplates.bookmarkIdTag((note as? AddressableNote)?.address, note.idHex, note.relayHintUrl())
+        return OldBookmarkListEvent.remove(currentList, idTag, isPrivate, signer)
+    }
 
     suspend fun removeDeletedBookmarks(
         deletedEventIds: Set<String>,
