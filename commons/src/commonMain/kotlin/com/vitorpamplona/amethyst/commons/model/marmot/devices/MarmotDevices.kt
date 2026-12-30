@@ -24,9 +24,16 @@ import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPostQuantumSuite
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSetting
 import com.vitorpamplona.marmot.OutboundGroupEvent
+import com.vitorpamplona.marmot.appComponents.DeviceRosterV1
 import com.vitorpamplona.marmot.appComponents.GroupProfileV1
 import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.features.accountSync.AccountSyncState
+import com.vitorpamplona.marmot.features.accountSync.BackupRestoreOutcome
+import com.vitorpamplona.marmot.features.accountSync.BackupWriteOutcome
+import com.vitorpamplona.marmot.features.accountSync.DeviceGroupBackupHost
+import com.vitorpamplona.marmot.features.accountSync.MarmotBackups
+import com.vitorpamplona.marmot.features.accountSync.RecoveryKeyVersion
+import com.vitorpamplona.marmot.features.accountSync.RecoveryKeys
 import com.vitorpamplona.marmot.features.accountSync.SmallStateItem
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrust
 import com.vitorpamplona.marmot.features.deviceGroup.MarmotDeviceGroupManager
@@ -124,8 +131,25 @@ class MarmotDevices(
      * holds from the first ingest whether or not a screen is open.
      */
     historyBlobs: MarmotHistoryBlobs? = null,
+    /**
+     * Where the backup ledger lives (`MarmotBackupLedgerStore`, encrypted at rest). Backups
+     * (`account-sync.md` "Backups") need it, [historyBlobs] and the transport's
+     * [MarmotDevicesTransport.backupPointers]; without any of them [backups] is null.
+     */
+    backupLedger: DeviceGroupBlobs? = null,
 ) {
     val groups: MarmotDeviceGroupManager = checkNotNull(manager.deviceGroups) { "MarmotManager was built without device groups" }
+
+    /** The account's backups, or null when this front end cannot write or read them. */
+    val backups: MarmotBackups? =
+        if (historyBlobs != null && backupLedger != null) {
+            transport.backupPointers?.let { pointers -> MarmotBackups(DeviceGroupBackupHost(groups), MarmotHistoryBackupBlobs(historyBlobs), pointers, MarmotBackupLedgerStore(backupLedger)) }
+        } else {
+            null
+        }
+
+    /** When this device last tried a backup pass from [tick]; passes run at most hourly. */
+    private var lastBackupPass = 0L
 
     /**
      * Guards the state below. Never held across a relay round trip it can avoid: what a step wants
@@ -815,6 +839,8 @@ class MarmotDevices(
                 lastSignInCheck = now
                 queueSignInCheck()
             }
+            // Outside the lock, after the sends: a backup pass uploads and fetches.
+            if (backups != null) sends.add { backupPass(now) }
             runStep("outbox") { publishOutbox() }
             refreshState()
         }
@@ -1048,6 +1074,109 @@ class MarmotDevices(
             applied.event != null
         }
 
+    // ---- backups (`account-sync.md` "Backups") ---------------------------------------------------
+
+    /**
+     * Step 3 and 4 of turning backups on or replacing the words: after [setup]'s words were shown
+     * and [typed] matched the positions it asked for, writes the public half the words derive as
+     * the account's recovery key (a roster update setting only the account entry, by
+     * compare-and-set; this device as writer when none is named), or keeps it on this device when
+     * no device group is trusted. The words are the caller's to forget.
+     */
+    suspend fun enableBackups(
+        setup: RecoveryWordsSetup,
+        typed: List<String>,
+    ): BackupEnableResult {
+        val backups = checkNotNull(backups) { "backups are not available on this front end" }
+        if (!setup.confirms(typed)) return BackupEnableResult.MISMATCH
+        val pair = RecoveryKeys.derive(setup.words) ?: return BackupEnableResult.MISMATCH
+        val key = pair.publicKey
+        pair.wipe()
+        val result =
+            locked {
+                val t = groups.trust()
+                if (!t.trustsDeviceGroup || t.unlinked) {
+                    backups.keepRecoveryKey(key)
+                    return@locked BackupEnableResult.ENABLED
+                }
+                val current = groups.accountEntry() ?: return@locked BackupEnableResult.CHANGED
+                val staged = groups.stageAccountEntry(current, backups.entryEnabling(current, key)) ?: return@locked BackupEnableResult.CHANGED
+                if (groups.applyStaged(staged).event != null) BackupEnableResult.ENABLED else BackupEnableResult.NOT_CONFIRMED
+            }
+        locked { refreshState() }
+        return result
+    }
+
+    /** Turns backups off for the account (an account entry with neither key nor writer); false when no relay confirmed it. */
+    suspend fun disableBackups(): Boolean {
+        val backups = backups ?: return false
+        val done =
+            locked {
+                val t = groups.trust()
+                if (!t.trustsDeviceGroup || t.unlinked) {
+                    backups.keepRecoveryKey(null)
+                    return@locked true
+                }
+                val current = groups.accountEntry() ?: return@locked false
+                val staged = groups.stageAccountEntry(current, backups.entryDisabling()) ?: return@locked current.recoveryPublicKey == null
+                groups.applyStaged(staged).event != null
+            }
+        locked { refreshState() }
+        return done
+    }
+
+    /** Writes a backup now when this device is the writer, due or not. Runs outside the lock: it uploads and fetches. */
+    suspend fun backupNow(): BackupWriteOutcome {
+        val backups = backups ?: return BackupWriteOutcome.Off
+        val outcome = backups.writeIfDue(clock(), force = true)
+        locked { refreshState() }
+        return outcome
+    }
+
+    /**
+     * Restores the history of the chats this device belongs to from the backups [words] open
+     * (`Restoring history from backups`). Nothing is marked read or unread; the words are held for
+     * this call only.
+     */
+    suspend fun restoreFromBackup(
+        words: String,
+        progress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    ): BackupRestoreOutcome {
+        val backups = backups ?: return BackupRestoreOutcome.PointerUnavailable
+        val outcome = backups.restore(RecoveryKeys.wordsOf(words), clock(), progress)
+        locked { queueImportedHistory() }
+        return outcome
+    }
+
+    /** The backup pass [tick] runs at most hourly: a due backup when this device writes, else the takeover check. */
+    private suspend fun backupPass(now: Long) {
+        val backups = backups ?: return
+        if (now - lastBackupPass < BACKUP_PASS_EVERY_SECS) return
+        lastBackupPass = now
+        runCatchingCancellable { backups.forgetKeptKeyIfTrusted() }
+        val outcome = runCatchingCancellable { backups.writeIfDue(now) }.getOrNull()
+        if (outcome is BackupWriteOutcome.NotWriter) {
+            val takeover = runCatchingCancellable { backups.takeoverEntry(now) }.getOrNull() ?: return
+            locked {
+                groups.stageAccountEntry(takeover.first, takeover.second)?.let { groups.applyStaged(it) }
+            }
+        }
+        locked { refreshState() }
+    }
+
+    private suspend fun backupsSnapshot(roster: DeviceRosterV1?): MarmotBackupsSnapshot? {
+        val backups = backups ?: return null
+        val s = runCatchingCancellable { backups.state() }.getOrNull() ?: return MarmotBackupsSnapshot()
+        return MarmotBackupsSnapshot(
+            enabled = s.enabled,
+            isWriter = s.isWriter,
+            writerLabel = s.writer?.takeIf { !s.isWriter }?.let { slot -> roster?.device(slot)?.label },
+            keptLocally = s.keptLocally,
+            lastBackupAt = s.lastBackupAt,
+            legacyKey = s.recoveryKey?.version == RecoveryKeyVersion.V1,
+        )
+    }
+
     /** "This wasn't me" for a sign-in in [slot]: records the rejection in the roster. */
     suspend fun rejectSignIn(slot: HexKey) =
         locked {
@@ -1268,6 +1397,7 @@ class MarmotDevices(
                 moving = t.move != null,
                 owedHistories = groups.owedHistoryCount(),
                 keptDeliveries = groups.keptHistoryCount(),
+                backups = backupsSnapshot(roster),
                 workUnreadable = groups.isWorkLoadFailed,
                 pqKeyShare =
                     seed?.let {
@@ -1295,6 +1425,9 @@ class MarmotDevices(
         const val RETAG_EVERY_SECS = 6 * 60 * 60L
 
         const val SIGN_IN_CHECK_EVERY_SECS = 15 * 60L
+
+        /** How often [tick] looks at backups: the writer's pass fetches the pointer, so not every tick. */
+        const val BACKUP_PASS_EVERY_SECS = 60 * 60L
 
         /** How long a linked or ended request stays in [MarmotDevicesSnapshot.prompts]. */
         const val FINISHED_PROMPT_KEPT_SECS = 60 * 60L

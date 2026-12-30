@@ -333,4 +333,6 @@ data class MarmotDevicesSnapshot(
     val workUnreadable: Boolean = false,
     /** The post-quantum account key's transfer; null when this device is in no device group. */
     val pqKeyShare: AccountPqKeyShare? = null,
+    /** The account's backups; null when this front end carries none. */
+    val backups: MarmotBackupsSnapshot? = null,
 )

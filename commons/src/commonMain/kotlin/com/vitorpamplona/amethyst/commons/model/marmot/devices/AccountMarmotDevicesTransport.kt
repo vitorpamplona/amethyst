@@ -23,6 +23,8 @@ package com.vitorpamplona.amethyst.commons.model.marmot.devices
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.marmot.OutboundGroupEvent
 import com.vitorpamplona.marmot.WelcomeDelivery
+import com.vitorpamplona.marmot.features.accountSync.BackupPointerTransport
+import com.vitorpamplona.marmot.features.accountSync.NostrBackupPointerTransport
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -80,6 +82,8 @@ class AccountMarmotDevicesTransport(
     }
 
     override suspend fun publishOwnEvent(event: Event): Boolean = account.client.publishAndConfirm(event, account.outboxRelays.flow.value + keyPackageRelays())
+
+    override val backupPointers: BackupPointerTransport = NostrBackupPointerTransport(account.client, account.signer, { account.outboxRelays.flow.value })
 
     companion object {
         const val FETCH_IDLE_MS = 8_000L

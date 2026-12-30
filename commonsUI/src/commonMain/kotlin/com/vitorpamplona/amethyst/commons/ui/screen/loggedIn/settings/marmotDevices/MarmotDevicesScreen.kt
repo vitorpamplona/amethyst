@@ -55,6 +55,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.marmot.devices.BackupNotice
 import com.vitorpamplona.amethyst.commons.marmot.devices.DeviceActionFailure
 import com.vitorpamplona.amethyst.commons.marmot.devices.MarmotDevicesViewModel
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.LinkedDevice
@@ -159,6 +160,9 @@ fun MarmotDevicesScreen(
     val switchOn by viewModel.switchOn.collectAsStateWithLifecycle()
     val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()
     val failure by viewModel.failure.collectAsStateWithLifecycle()
+    val backupSetup by viewModel.backupSetup.collectAsStateWithLifecycle()
+    val backupNotice by viewModel.backupNotice.collectAsStateWithLifecycle()
+    val backupBusy by viewModel.backupBusy.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = { TopBarWithBackButton(stringRes(Res.string.marmot_devices_title), nav) },
@@ -175,7 +179,28 @@ fun MarmotDevicesScreen(
             onRename = { device, label -> viewModel.renameDevice(device.slot, label) },
             onClearUnreadableWork = viewModel::clearUnreadableWork,
             modifier = Modifier.padding(padding),
+            backupBusy = backupBusy,
+            backupActions =
+                MarmotBackupsActions(
+                    onTurnOn = viewModel::startBackupSetup,
+                    onBackupNow = viewModel::backupNow,
+                    onTurnOff = viewModel::disableBackups,
+                    onRestore = viewModel::restoreFromBackup,
+                ),
         )
+    }
+
+    backupSetup?.let { setup ->
+        RecoveryWordsDialog(
+            setup = setup,
+            mismatch = backupNotice == BackupNotice.MISMATCH,
+            onConfirm = viewModel::confirmBackupSetup,
+            onDismiss = viewModel::cancelBackupSetup,
+        )
+    }
+
+    backupNotice?.takeIf { it != BackupNotice.MISMATCH }?.let {
+        BackupNoticeDialog(it, onDismiss = viewModel::clearBackupNotice)
     }
 
     failure?.let {
@@ -210,6 +235,8 @@ fun MarmotDevicesContent(
     onAcceptSignIn: (SignIn) -> Unit = {},
     onRename: (LinkedDevice, String) -> Unit = { _, _ -> },
     onClearUnreadableWork: () -> Unit = {},
+    backupBusy: Boolean = false,
+    backupActions: MarmotBackupsActions = MarmotBackupsActions(),
 ) {
     var removing by remember { mutableStateOf<LinkedDevice?>(null) }
     var renaming by remember { mutableStateOf<LinkedDevice?>(null) }
@@ -323,6 +350,8 @@ fun MarmotDevicesContent(
                 }
             }
         }
+
+        snapshot.backups?.let { MarmotBackupsSection(it, model.canSign, backupBusy, backupActions) }
 
         Explainer(stringRes(Res.string.marmot_devices_history_note))
     }

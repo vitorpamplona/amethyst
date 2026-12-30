@@ -26,13 +26,17 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.SecureFileIO
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.BackupEnableResult
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceLinkEndReason
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceLinkPrompt
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevicesSnapshot
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.NewDeviceLinkState
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.RecoveryWordsSetup
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.SasSymbol
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSetting
+import com.vitorpamplona.marmot.features.accountSync.BackupRestoreOutcome
+import com.vitorpamplona.marmot.features.accountSync.BackupWriteOutcome
 import com.vitorpamplona.marmot.features.accountSync.SmallStateItem
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -51,7 +55,7 @@ import java.io.File
  */
 object MarmotDevicesCommands {
     private const val USAGE =
-        "marmot devices <enable|disable|list|sync|link|move|remove|rename|chats|read|pin|mute|archive|sign-in|clear-work>\n" +
+        "marmot devices <enable|disable|list|sync|link|move|remove|rename|chats|read|pin|mute|archive|sign-in|clear-work|backup>\n" +
             "  enable | disable                          the device-group switch (off by default)\n" +
             "  list                                      this account's devices and any link in progress\n" +
             "  sync [--timeout SECS]                     one pass: pairing, group catch-up, device-group duties\n" +
@@ -66,7 +70,14 @@ object MarmotDevicesCommands {
             "  read GROUP                                share that this account read GROUP up to its newest message\n" +
             "  pin|mute|archive GROUP [on|off]           change one, on every linked device\n" +
             "  sign-in SLOT mine|not-me                  answer a sign-in: That was me, or This wasn't me\n" +
-            "  clear-work --yes                          start the device-group work over when `list` shows work_unreadable"
+            "  clear-work --yes                          start the device-group work over when `list` shows work_unreadable\n" +
+            "  backup status                             whether the account's chats are backed up, and by which device\n" +
+            "  backup enable [--words-file PATH] [--confirm stdin|skip]\n" +
+            "                                            new 24 recovery words (stderr, and PATH if given), then two of them\n" +
+            "                                            typed back on stdin, one per line; replaces the account's words\n" +
+            "  backup now                                write a backup now when this device is the writer\n" +
+            "  backup restore                            restore chat history: the recovery words on one stdin line\n" +
+            "  backup disable                            turn backups off for the account"
 
     suspend fun dispatch(
         dataDir: DataDir,
@@ -93,6 +104,7 @@ object MarmotDevicesCommands {
                     "archive" to { rest -> chatSetting(dataDir, MarmotChatSetting.ARCHIVE, rest) },
                     "sign-in" to { rest -> signIn(dataDir, rest) },
                     "clear-work" to { rest -> clearWork(dataDir, rest) },
+                    "backup" to { rest -> backup(dataDir, rest) },
                 ),
         )
 
@@ -138,6 +150,180 @@ object MarmotDevicesCommands {
         }
 
     private fun disabled() = Output.error("device_groups_off", "run `amy marmot devices enable` first")
+
+    // ── Backups (features/account-sync.md, "Backups") ───────────────────────────────────────────
+
+    private suspend fun backup(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val verb = args.positionalOrNull(0) ?: return Output.error("bad_args", "marmot devices backup <status|enable|now|restore|disable>")
+        val wordsFile = if (verb == "enable") args.flag("words-file")?.let(::File) else null
+        val confirm = if (verb == "enable") args.flag("confirm") ?: "stdin" else null
+        if (confirm != null && confirm !in setOf("stdin", "skip")) return Output.error("bad_args", "--confirm must be stdin or skip")
+        args.rejectUnknown()
+        return withDevices(dataDir) { ctx, devices ->
+            if (devices.backups == null && verb != "status") {
+                return@withDevices Output.error("backups_unavailable", "backups are not available on this account")
+            }
+            ctx.syncIncoming(4_000)
+            devices.start(announce = false)
+            when (verb) {
+                "status" -> {
+                    Output.emit(backupRender(devices.state.value))
+                    0
+                }
+
+                "enable" -> {
+                    backupEnable(devices, wordsFile, confirm == "skip")
+                }
+
+                "now" -> {
+                    backupNow(devices)
+                }
+
+                "restore" -> {
+                    // The words come from stdin only: argv shows in process lists and shell history.
+                    val words = readlnOrNull()?.trim().orEmpty()
+                    backupRestore(devices, words)
+                }
+
+                "disable" -> {
+                    if (!devices.disableBackups()) return@withDevices Output.error("not_confirmed", "no relay confirmed turning backups off")
+                    Output.emit(backupRender(devices.state.value))
+                    0
+                }
+
+                else -> {
+                    Output.error("bad_args", "unknown backup verb: $verb")
+                }
+            }
+        } ?: disabled()
+    }
+
+    private suspend fun backupEnable(
+        devices: MarmotDevices,
+        wordsFile: File?,
+        skipConfirm: Boolean,
+    ): Int {
+        val setup = RecoveryWordsSetup.fresh()
+        System.err.println("recovery words (write them down; anyone with them can read the backups):")
+        setup.words.chunked(6).forEachIndexed { row, chunk ->
+            System.err.println(chunk.mapIndexed { i, w -> "${row * 6 + i + 1}. $w" }.joinToString("  "))
+        }
+        wordsFile?.let { SecureFileIO.writeTextAtomic(it, setup.words.joinToString(" ") + "\n") }
+        val typed =
+            if (skipConfirm) {
+                setup.positions.map { setup.words[it] }
+            } else {
+                System.err.println("type word " + setup.positions.joinToString(" and word ") { (it + 1).toString() } + ", one per line:")
+                setup.positions.map { readlnOrNull().orEmpty() }
+            }
+        return when (devices.enableBackups(setup, typed)) {
+            BackupEnableResult.MISMATCH -> {
+                Output.error("mismatch", "the typed words do not match")
+            }
+
+            BackupEnableResult.CHANGED -> {
+                Output.error("changed", "another device changed the backup settings: run it again")
+            }
+
+            BackupEnableResult.NOT_CONFIRMED -> {
+                Output.error("not_confirmed", "no relay confirmed the new recovery key")
+            }
+
+            BackupEnableResult.ENABLED -> {
+                Output.emit(backupRender(devices.state.value) + mapOf("confirm_positions" to setup.positions.map { it + 1 }))
+                0
+            }
+        }
+    }
+
+    private suspend fun backupNow(devices: MarmotDevices): Int =
+        when (val o = devices.backupNow()) {
+            is BackupWriteOutcome.Written -> {
+                Output.emit(
+                    backupRender(devices.state.value) +
+                        mapOf("written" to o.id, "written_at" to o.writtenAt, "chats" to o.chats, "blobs" to o.blobs),
+                )
+                0
+            }
+
+            is BackupWriteOutcome.Unpublished -> {
+                Output.error("not_confirmed", "backup ${o.id} uploaded but no relay took the pointer")
+            }
+
+            BackupWriteOutcome.Off -> {
+                Output.error("backups_off", "backups are off: run `amy marmot devices backup enable`")
+            }
+
+            BackupWriteOutcome.NotWriter -> {
+                Output.error("not_writer", "another device writes this account's backups")
+            }
+
+            BackupWriteOutcome.PointerUnavailable -> {
+                Output.error("pointer_unavailable", "no write relay answered for the backup pointer")
+            }
+
+            BackupWriteOutcome.NotDue -> {
+                Output.error("not_due", "no backup is due")
+            }
+
+            BackupWriteOutcome.NothingToBackUp -> {
+                Output.error("nothing_to_back_up", "no chat history to back up")
+            }
+
+            BackupWriteOutcome.UploadFailed -> {
+                Output.error("upload_failed", "no Blossom server took the backup")
+            }
+        }
+
+    private suspend fun backupRestore(
+        devices: MarmotDevices,
+        words: String,
+    ): Int =
+        when (val o = devices.restoreFromBackup(words)) {
+            BackupRestoreOutcome.InvalidWords -> {
+                Output.error("invalid_words", "those are not valid recovery words")
+            }
+
+            BackupRestoreOutcome.PointerUnavailable -> {
+                Output.error("pointer_unavailable", "no write relay answered for the backup pointer")
+            }
+
+            BackupRestoreOutcome.NoBackup -> {
+                Output.error("no_backup", "no backup opens with those words")
+            }
+
+            is BackupRestoreOutcome.Restored -> {
+                Output.emit(
+                    mapOf(
+                        "backups" to o.backups,
+                        "backups_read" to o.backupsRead,
+                        "chats_restored" to o.chatsRestored,
+                        "chats_skipped" to o.chatsSkipped,
+                        "blobs_imported" to o.blobsImported,
+                        "blobs_failed" to o.blobsFailed,
+                        "complete" to o.complete,
+                    ),
+                )
+                if (o.complete) 0 else 1
+            }
+        }
+
+    private fun backupRender(s: MarmotDevicesSnapshot): Map<String, Any?> {
+        val b = s.backups
+        return mapOf(
+            "backups_available" to (b != null),
+            "backups_enabled" to b?.enabled,
+            "this_device_writes" to b?.isWriter,
+            "writer_label" to b?.writerLabel,
+            "kept_on_this_device" to b?.keptLocally,
+            "last_backup_at" to b?.lastBackupAt,
+            "legacy_key" to b?.legacyKey,
+        )
+    }
 
     private suspend fun list(
         dataDir: DataDir,
