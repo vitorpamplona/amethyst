@@ -339,6 +339,7 @@ fun main(args: Array<String>) {
             nappletHost = nappletHost,
             composerDialogSizes = DesktopComposerDialogSizes(composerDialogSizes),
             localSignerServer = modules.localSignerServer,
+            scheduledPostsPublishWhileClosed = { modules.osScheduler.canPublishWhileClosed },
         )
     val root = DesktopAppRoot(modules, nappletHost)
 

@@ -168,7 +168,7 @@
     <string name="send_sats">ارسال ساتوشی</string>
     <string name="secret_emoji_maker_explainer">یک شکلک به همراه پیام مخفی به یادداشت اضافه کنید</string>
     <string name="secret_note_to_receiver_placeholder">پیام پنهان من</string>
-    <string name="secret_visible_text">پیشوند نمایان</string>
+    <string name="secret_visible_text">ایموجی نمایان</string>
     <string name="secret_add_to_text">افزودن به یادداشت</string>
     <string name="article">مقاله</string>
     <string name="channel_name">نام کانال</string>
@@ -2737,6 +2737,8 @@
     <string name="schedule_post_button_remove">لغو زمان‌بندی</string>
     <string name="schedule_post_warning_multi">پست‌های زمان‌بندی‌شده ممکن است تا دفعه بعد که اپلیکیشن را باز کنید منتشر نشوند. پست‌های زمان‌بندی‌شده حساب‌های دیگر در حالی که این حساب فعال است اجرا نمی‌شوند. برای زمان‌بندی پس‌زمینه مطمئن، همیشه‌روشن را در تنظیمات → تنظیمات رابط کاربری فعال کنید.</string>
     <string name="schedule_post_warning_single">پست‌های زمان‌بندی‌شده ممکن است تا دفعه بعد که اپلیکیشن را باز کنید منتشر نشوند. برای زمان‌بندی پس‌زمینه مطمئن، همیشه‌روشن را در تنظیمات → تنظیمات رابط کاربری فعال کنید.</string>
+    <string name="schedule_post_warning_while_open">پست‌های زمان‌بندی‌شده فقط وقتی Amethyst باز است منتشر می‌شوند.</string>
+    <string name="schedule_post_warning_while_open_multi">پست‌های زمان‌بندی‌شده فقط وقتی Amethyst باز است منتشر می‌شوند، و فقط برای حساب در حال استفاده.</string>
     <string name="scheduled_posts">پست‌های زمان‌بندی‌شده</string>
     <string name="scheduled_posts_action_send_now">همین الان ارسال کن</string>
     <string name="scheduled_posts_at_time">%1$s · در %2$s</string>

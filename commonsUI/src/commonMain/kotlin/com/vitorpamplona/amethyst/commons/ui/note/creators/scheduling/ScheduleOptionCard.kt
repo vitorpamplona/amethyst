@@ -37,8 +37,7 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 fun ScheduleOptionCard(
     scheduledForSec: Long,
     onChanged: (Long) -> Unit,
-    alwaysOnEnabled: Boolean,
-    hasMultipleAccounts: Boolean,
+    warning: ScheduleWarning?,
     onRemove: () -> Unit,
 ) {
     val ahead = scheduledForSec - TimeUtils.now()
@@ -54,6 +53,6 @@ fun ScheduleOptionCard(
         info = stringRes(Res.string.schedule_post_helper),
         onRemove = onRemove,
     ) {
-        ScheduleAtPicker(scheduledForSec, onChanged, alwaysOnEnabled, hasMultipleAccounts)
+        ScheduleAtPicker(scheduledForSec, onChanged, warning)
     }
 }

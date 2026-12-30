@@ -36,9 +36,6 @@ import com.vitorpamplona.amethyst.commons.resources.schedule_post_picker_time_ti
 import com.vitorpamplona.amethyst.commons.resources.schedule_post_preset_in_one_hour
 import com.vitorpamplona.amethyst.commons.resources.schedule_post_preset_next_monday_morning
 import com.vitorpamplona.amethyst.commons.resources.schedule_post_preset_tomorrow_morning
-import com.vitorpamplona.amethyst.commons.resources.schedule_post_warning_multi
-import com.vitorpamplona.amethyst.commons.resources.schedule_post_warning_single
-import com.vitorpamplona.amethyst.commons.resources.schedule_post_warning_title
 import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
 import com.vitorpamplona.amethyst.commons.search.calendar.SearchDate
 import com.vitorpamplona.amethyst.commons.ui.note.creators.expiration.DateThenTimePickerDialogs
@@ -89,8 +86,7 @@ private fun matchingPreset(scheduledForSec: Long): SchedulePreset? = SchedulePre
 fun ScheduleAtPicker(
     scheduledForSec: Long,
     onChanged: (Long) -> Unit,
-    alwaysOnEnabled: Boolean = true,
-    hasMultipleAccounts: Boolean = false,
+    warning: ScheduleWarning? = null,
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ComposerTileSpacing)) {
         var preset by remember { mutableStateOf(matchingPreset(scheduledForSec)) }
@@ -117,11 +113,13 @@ fun ScheduleAtPicker(
             onClick = { showPicker = true },
         )
 
-        if (!alwaysOnEnabled) {
-            ComposerHelpText(stringRes(Res.string.schedule_post_warning_title), icon = MaterialSymbols.Warning)
-            ComposerHelpText(
-                stringRes(if (hasMultipleAccounts) Res.string.schedule_post_warning_multi else Res.string.schedule_post_warning_single),
-            )
+        if (warning != null) {
+            if (warning.title != null) {
+                ComposerHelpText(stringRes(warning.title), icon = MaterialSymbols.Warning)
+                ComposerHelpText(stringRes(warning.text))
+            } else {
+                ComposerHelpText(stringRes(warning.text), icon = MaterialSymbols.Warning)
+            }
         }
 
         if (showPicker) {

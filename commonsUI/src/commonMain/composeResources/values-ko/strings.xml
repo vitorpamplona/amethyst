@@ -161,7 +161,7 @@
     <string name="send_sats">Sats 보내기</string>
     <string name="secret_emoji_maker_explainer">게시물에 숨겨진 메시지가 담긴 이모지 추가</string>
     <string name="secret_note_to_receiver_placeholder">내 숨겨진 메시지</string>
-    <string name="secret_visible_text">표시 접두사</string>
+    <string name="secret_visible_text">표시할 이모지</string>
     <string name="secret_add_to_text">게시물에 추가</string>
     <string name="article">아티클</string>
     <string name="channel_name">채널 이름</string>
@@ -2659,6 +2659,8 @@
     <string name="schedule_post_button_remove">예약 취소</string>
     <string name="schedule_post_warning_multi">예약된 게시물은 앱을 다시 열 때까지 게시되지 않을 수 있습니다. 이 계정이 활성 상태인 동안에는 다른 계정의 예약된 게시물이 실행되지 않습니다. 안정적인 백그라운드 예약을 위해 설정 → UI 환경설정에서 상시 알림을 활성화하세요.</string>
     <string name="schedule_post_warning_single">예약된 게시물은 앱을 다시 열 때까지 게시되지 않을 수 있습니다. 안정적인 백그라운드 예약을 위해 설정 → UI 환경설정에서 상시 알림을 활성화하세요.</string>
+    <string name="schedule_post_warning_while_open">예약 게시물은 Amethyst가 열려 있을 때만 게시됩니다.</string>
+    <string name="schedule_post_warning_while_open_multi">예약 게시물은 Amethyst가 열려 있을 때만, 사용 중인 계정에 대해서만 게시됩니다.</string>
     <string name="scheduled_posts">예약된 게시물</string>
     <string name="scheduled_posts_action_send_now">지금 보내기</string>
     <string name="scheduled_posts_at_time">%1$s · %2$s 후</string>

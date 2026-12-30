@@ -440,7 +440,7 @@
     <string name="send_sats">Enviar Sats</string>
     <string name="secret_emoji_maker_explainer">Adicionar um emoji com mensagem oculta na postagem</string>
     <string name="secret_note_to_receiver_placeholder">Minha mensagem oculta</string>
-    <string name="secret_visible_text">Prefixo Visível</string>
+    <string name="secret_visible_text">Emoji Visível</string>
     <string name="secret_add_to_text">Adicionar à postagem</string>
     <string name="article">Artigo</string>
     <string name="channel_name">Nome do Canal</string>
@@ -5536,6 +5536,8 @@
     <string name="schedule_post_button_remove">Cancelar agendamento</string>
     <string name="schedule_post_warning_multi">Posts agendados podem não ser publicados até você reabrir o app. Posts agendados de outras contas não serão disparados enquanto esta conta estiver ativa. Ative notificações sempre ativas em Configurações → Preferências de UI para agendamento confiável em segundo plano.</string>
     <string name="schedule_post_warning_single">Posts agendados podem não ser publicados até você reabrir o app. Ative notificações sempre ativas em Configurações → Preferências de UI para agendamento confiável em segundo plano.</string>
+    <string name="schedule_post_warning_while_open">Publicações agendadas só são publicadas enquanto o Amethyst está aberto.</string>
+    <string name="schedule_post_warning_while_open_multi">Publicações agendadas só são publicadas enquanto o Amethyst está aberto, e apenas para a conta em uso.</string>
     <string name="scheduled_posts">Posts agendados</string>
     <string name="scheduled_posts_action_send_now">Enviar agora</string>
     <string name="scheduled_posts_at_time">%1$s · em %2$s</string>

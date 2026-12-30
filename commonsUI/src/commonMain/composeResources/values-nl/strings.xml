@@ -442,7 +442,7 @@
     <string name="send_sats">Sats versturen</string>
     <string name="secret_emoji_maker_explainer">Voeg een emoji toe met een verborgen bericht</string>
     <string name="secret_note_to_receiver_placeholder">Mijn verborgen bericht</string>
-    <string name="secret_visible_text">Zichtbaar voorvoegsel</string>
+    <string name="secret_visible_text">Zichtbare emoji</string>
     <string name="secret_add_to_text">Toevoegen aan post</string>
     <string name="article">Artikel</string>
     <string name="channel_name">Kanaalnaam</string>
@@ -5564,6 +5564,8 @@
     <string name="schedule_post_button_remove">Inplannen annuleren</string>
     <string name="schedule_post_warning_multi">Geplande posts worden mogelijk pas gepubliceerd als je de app opnieuw opent. Geplande posts van andere accounts worden niet uitgevoerd terwijl dit account actief is. Schakel altijd-aan in via Instellingen → Weergavevoorkeuren voor betrouwbare achtergrondplanning.</string>
     <string name="schedule_post_warning_single">Geplande posts worden mogelijk pas gepubliceerd als je de app opnieuw opent. Schakel altijd-aan in via Instellingen → Weergavevoorkeuren voor betrouwbare achtergrondplanning.</string>
+    <string name="schedule_post_warning_while_open">Geplande berichten worden alleen gepubliceerd zolang Amethyst open is.</string>
+    <string name="schedule_post_warning_while_open_multi">Geplande berichten worden alleen gepubliceerd zolang Amethyst open is, en alleen voor het account dat in gebruik is.</string>
     <string name="scheduled_posts">Geplande posts</string>
     <string name="scheduled_posts_action_send_now">Nu versturen</string>
     <string name="scheduled_posts_at_time">%1$s · over %2$s</string>

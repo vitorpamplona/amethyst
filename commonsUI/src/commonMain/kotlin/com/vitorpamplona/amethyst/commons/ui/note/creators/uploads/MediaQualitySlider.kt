@@ -25,14 +25,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -598,7 +602,7 @@ private fun CompressionZoomDialog(
                 modifier =
                     Modifier
                         .align(Alignment.TopStart)
-                        .statusBarsPadding()
+                        .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
                         .padding(12.dp)
                         .clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.4f)),
@@ -611,7 +615,7 @@ private fun CompressionZoomDialog(
                     modifier =
                         Modifier
                             .align(Alignment.TopEnd)
-                            .statusBarsPadding()
+                            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
                             .padding(24.dp)
                             .size(24.dp),
                     strokeWidth = 2.dp,

@@ -221,7 +221,7 @@
     <string name="send_sats">发送聪</string>
     <string name="secret_emoji_maker_explainer">在帖子中添加 Emoji 到隐藏消息的帖子中</string>
     <string name="secret_note_to_receiver_placeholder">我的隐藏消息</string>
-    <string name="secret_visible_text">可见前缀</string>
+    <string name="secret_visible_text">可见表情</string>
     <string name="secret_add_to_text">添加到帖子</string>
     <string name="article">文章</string>
     <string name="channel_name">频道名</string>
@@ -3608,6 +3608,8 @@
     <string name="schedule_post_button_remove">取消时间安排</string>
     <string name="schedule_post_warning_multi">在重新打开应用前可能不会发布定时帖。此账户活跃时，其他账户的定时帖不会发布。要获得稳定的后台定时功能，在“设置” →"用户界面首选项“ 中开启”始终显示“。</string>
     <string name="schedule_post_warning_single">下次重新打开应用前可能不会发布定时贴。要获得稳定的后台定时功能在“设置” → “用户界面偏好” 中启用“始终显示”。</string>
+    <string name="schedule_post_warning_while_open">定时帖子仅在 Amethyst 打开时发布。</string>
+    <string name="schedule_post_warning_while_open_multi">定时帖子仅在 Amethyst 打开时发布，且仅限当前使用的账户。</string>
     <string name="scheduled_posts">定时帖子</string>
     <string name="scheduled_posts_action_send_now">立即发送</string>
     <string name="scheduled_posts_at_time">%1$s ·在 %2$s</string>

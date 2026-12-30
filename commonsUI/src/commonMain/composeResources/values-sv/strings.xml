@@ -440,7 +440,7 @@
     <string name="send_sats">Skicka Sats</string>
     <string name="secret_emoji_maker_explainer">Lägg till en emoji med dolt meddelande</string>
     <string name="secret_note_to_receiver_placeholder">Mitt dolda inlägg</string>
-    <string name="secret_visible_text">Synligt Prefix</string>
+    <string name="secret_visible_text">Synlig Emoji</string>
     <string name="secret_add_to_text">Lägg till inlägg</string>
     <string name="article">Artikel</string>
     <string name="channel_name">Kanal Namn</string>
@@ -5535,6 +5535,8 @@
     <string name="schedule_post_button_remove">Avbryt schemaläggning</string>
     <string name="schedule_post_warning_multi">Schemalagda inlägg kanske inte publiceras förrän du öppnar appen igen. Andra kontons schemalagda inlägg utlöses inte medan detta konto är aktivt. Aktivera alltid-på i Inställningar → UI-inställningar för pålitlig schemaläggning i bakgrunden.</string>
     <string name="schedule_post_warning_single">Schemalagda inlägg kanske inte publiceras förrän du öppnar appen igen. Aktivera alltid-på i Inställningar → UI-inställningar för pålitlig schemaläggning i bakgrunden.</string>
+    <string name="schedule_post_warning_while_open">Schemalagda inlägg publiceras bara medan Amethyst är öppet.</string>
+    <string name="schedule_post_warning_while_open_multi">Schemalagda inlägg publiceras bara medan Amethyst är öppet, och bara för kontot som används.</string>
     <string name="scheduled_posts">Schemalagda inlägg</string>
     <string name="scheduled_posts_action_send_now">Skicka nu</string>
     <string name="scheduled_posts_at_time">%1$s · om %2$s</string>

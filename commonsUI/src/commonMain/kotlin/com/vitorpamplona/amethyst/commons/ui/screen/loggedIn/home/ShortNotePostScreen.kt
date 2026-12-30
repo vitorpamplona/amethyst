@@ -129,6 +129,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.polls.PollComposer
 import com.vitorpamplona.amethyst.commons.ui.note.creators.pow.PowOptionCard
 import com.vitorpamplona.amethyst.commons.ui.note.creators.previews.DisplayPreviews
 import com.vitorpamplona.amethyst.commons.ui.note.creators.scheduling.ScheduleOptionCard
+import com.vitorpamplona.amethyst.commons.ui.note.creators.scheduling.ScheduleWarning
 import com.vitorpamplona.amethyst.commons.ui.note.creators.scheduling.roundUpToNextQuarterHour
 import com.vitorpamplona.amethyst.commons.ui.note.creators.slashCommands.ShowSlashCommandSuggestions
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerMediaTools
@@ -144,6 +145,9 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.rememb
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
 import com.vitorpamplona.amethyst.commons.ui.note.platform.MAX_VOICE_RECORD_SECONDS
 import com.vitorpamplona.amethyst.commons.ui.note.types.ReplyRenderType
+import com.vitorpamplona.amethyst.commons.ui.platform.AppPlatform
+import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
+import com.vitorpamplona.amethyst.commons.ui.platform.ScheduledPostDelivery
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.ObserveInboxRelayListAndDisplayIfNotFound
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.ShortNotePostViewModel
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -501,12 +505,6 @@ private fun NewPostScreenBody(
 
                 DisplayPreviews(postViewModel.urlPreviews, postViewModel.iMetaAttachments, accountViewModel, nav)
 
-                val alwaysOnEnabled by accountViewModel.account.settings.alwaysOnNotificationService
-                    .collectAsStateWithLifecycle()
-                val savedAccounts by accountViewModel.host.savedAccounts
-                    .collectAsStateWithLifecycle(emptySet())
-                val hasMultipleAccounts = savedAccounts.size > 1
-
                 // Every option that is on, as a card under the text: set it up there, × turns it off.
                 ComposerPostOptionCards(
                     vm = postViewModel,
@@ -525,8 +523,9 @@ private fun NewPostScreenBody(
                             ScheduleOptionCard(
                                 scheduledForSec = current,
                                 onChanged = { postViewModel.scheduledForSec = it },
-                                alwaysOnEnabled = alwaysOnEnabled,
-                                hasMultipleAccounts = hasMultipleAccounts,
+                                // Read here, only while a post is scheduled: in the body, every
+                                // account-list or setting change recomposed the whole composer.
+                                warning = rememberScheduleWarning(accountViewModel),
                                 onRemove = { postViewModel.scheduledForSec = null },
                             )
                         }
@@ -640,8 +639,7 @@ private fun NewPostScreenBody(
             onDismiss = postViewModel::dismissAiResult,
         )
 
-        val alwaysOnEnabled by accountViewModel.account.settings.alwaysOnNotificationService
-            .collectAsStateWithLifecycle()
+        val askForAlwaysOn = rememberAskForAlwaysOn(accountViewModel)
         var showAlwaysOnPrompt by remember { mutableStateOf(false) }
 
         BottomRowActions(
@@ -649,7 +647,7 @@ private fun NewPostScreenBody(
             onScheduleClicked = {
                 if (postViewModel.scheduledForSec != null) {
                     postViewModel.scheduledForSec = null
-                } else if (!alwaysOnEnabled) {
+                } else if (askForAlwaysOn) {
                     showAlwaysOnPrompt = true
                 } else {
                     postViewModel.scheduledForSec =
@@ -683,6 +681,24 @@ private fun NewPostScreenBody(
             )
         }
     }
+}
+
+/** Whether scheduling should first offer the always-on service: only where it is what fires them, and off. */
+@Composable
+private fun rememberAskForAlwaysOn(accountViewModel: AccountViewModel): Boolean {
+    val alwaysOn by accountViewModel.account.settings.alwaysOnNotificationService
+        .collectAsStateWithLifecycle()
+    return !alwaysOn && LocalAppPlatform.current.scheduledPostDelivery == ScheduledPostDelivery.ALWAYS_ON_SERVICE
+}
+
+/** Why the scheduled post may not go out at its time here, if it may not ([AppPlatform.scheduledPostDelivery]). */
+@Composable
+private fun rememberScheduleWarning(accountViewModel: AccountViewModel): ScheduleWarning? {
+    val alwaysOn by accountViewModel.account.settings.alwaysOnNotificationService
+        .collectAsStateWithLifecycle()
+    val savedAccounts by accountViewModel.host.savedAccounts
+        .collectAsStateWithLifecycle(emptySet())
+    return ScheduleWarning.of(LocalAppPlatform.current.scheduledPostDelivery, alwaysOn, savedAccounts.size > 1)
 }
 
 @Composable

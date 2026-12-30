@@ -167,7 +167,7 @@
     <string name="send_sats">Sats yuborish</string>
     <string name="secret_emoji_maker_explainer">Postga yashirin xabari bo'lgan emoji qo'shing</string>
     <string name="secret_note_to_receiver_placeholder">Mening yashirin xabarim</string>
-    <string name="secret_visible_text">Ko'rinadigan prefiks</string>
+    <string name="secret_visible_text">Ko'rinadigan emoji</string>
     <string name="secret_add_to_text">Postga qo'shish</string>
     <string name="article">Maqola</string>
     <string name="channel_name">Kanal nomi</string>
@@ -2714,6 +2714,8 @@
     <string name="schedule_post_button_remove">Rejalashtirishni bekor qilish</string>
     <string name="schedule_post_warning_multi">Rejalashtirilgan postlar ilovani qayta ochguncha nashr etilmasligi mumkin. Bu hisob faol bo'lsa, boshqa hisoblarning rejalashtirilgan postlari ishlamasligi mumkin. Ishonchli fon rejalashtirilishi uchun Sozlamalar → Interfeys sozlamalari bo'limida doimiy rejimni yoqing.</string>
     <string name="schedule_post_warning_single">Rejalashtirilgan postlar ilovani qayta ochguningizcha nashr etilmasligi mumkin. Ishonchli fon rejalashtirilishi uchun Sozlamalar → Interfeys sozlamalari bo'limida doimiy rejimni yoqing.</string>
+    <string name="schedule_post_warning_while_open">Rejalashtirilgan postlar faqat Amethyst ochiq bo'lganda e'lon qilinadi.</string>
+    <string name="schedule_post_warning_while_open_multi">Rejalashtirilgan postlar faqat Amethyst ochiq bo'lganda va faqat foydalanilayotgan hisob uchun e'lon qilinadi.</string>
     <string name="scheduled_posts">Rejalashtirilgan postlar</string>
     <string name="scheduled_posts_action_send_now">Hozir yuborish</string>
     <string name="scheduled_posts_at_time">%1$s · %2$s ichida</string>

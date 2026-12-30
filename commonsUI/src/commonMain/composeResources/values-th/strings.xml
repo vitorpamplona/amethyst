@@ -164,7 +164,7 @@
     <string name="send_sats">ส่ง Sats</string>
     <string name="secret_emoji_maker_explainer">เพิ่ม emoji พร้อมข้อความที่ซ่อนอยู่ในโพสต์</string>
     <string name="secret_note_to_receiver_placeholder">ข้อความที่ซ่อนของฉัน</string>
-    <string name="secret_visible_text">คำนำหน้าที่มองเห็นได้</string>
+    <string name="secret_visible_text">อีโมจิที่มองเห็นได้</string>
     <string name="secret_add_to_text">เพิ่มในโพสต์</string>
     <string name="article">บทความ</string>
     <string name="channel_name">ชื่อ Channel</string>
@@ -2526,6 +2526,8 @@
     <string name="schedule_post_button_remove">ยกเลิกการกำหนดเวลา</string>
     <string name="schedule_post_warning_multi">โพสต์ที่กำหนดเวลาอาจไม่เผยแพร่จนกว่าคุณจะเปิดแอปอีกครั้ง โพสต์ที่กำหนดเวลาของบัญชีอื่นจะไม่ส่งขณะที่บัญชีนี้ใช้งานอยู่ เปิดใช้การทำงานตลอดเวลาในการตั้งค่า → การตั้งค่า UI เพื่อกำหนดเวลาในพื้นหลังอย่างน่าเชื่อถือ</string>
     <string name="schedule_post_warning_single">โพสต์ที่กำหนดเวลาอาจไม่เผยแพร่จนกว่าคุณจะเปิดแอปอีกครั้ง เปิดใช้การทำงานตลอดเวลาในการตั้งค่า → การตั้งค่า UI เพื่อกำหนดเวลาในพื้นหลังอย่างน่าเชื่อถือ</string>
+    <string name="schedule_post_warning_while_open">โพสต์ที่ตั้งเวลาไว้จะเผยแพร่เฉพาะเมื่อ Amethyst เปิดอยู่เท่านั้น</string>
+    <string name="schedule_post_warning_while_open_multi">โพสต์ที่ตั้งเวลาไว้จะเผยแพร่เฉพาะเมื่อ Amethyst เปิดอยู่ และเฉพาะบัญชีที่กำลังใช้งานเท่านั้น</string>
     <string name="scheduled_posts">โพสต์ที่กำหนดเวลา</string>
     <string name="scheduled_posts_action_send_now">ส่งทันที</string>
     <string name="scheduled_posts_at_time">%1$s · อีก %2$s</string>

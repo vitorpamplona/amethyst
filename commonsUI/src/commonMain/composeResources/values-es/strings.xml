@@ -166,7 +166,7 @@
     <string name="send_sats">Enviar sats</string>
     <string name="secret_emoji_maker_explainer">Agrega un emoji con mensaje oculto para publicar.</string>
     <string name="secret_note_to_receiver_placeholder">Mi mensaje oculto</string>
-    <string name="secret_visible_text">Prefijo visible</string>
+    <string name="secret_visible_text">Emoji visible</string>
     <string name="secret_add_to_text">Agregar a publicación</string>
     <string name="article">Artículo</string>
     <string name="channel_name">Nombre del canal</string>
@@ -2727,6 +2727,8 @@
     <string name="schedule_post_button_remove">Cancelar programación</string>
     <string name="schedule_post_warning_multi">Las publicaciones programadas pueden no realizarse hasta que vuelvas a abrir la aplicación. Las publicaciones programadas de otras cuentas no se activarán mientras esta cuenta esté activa. Habilita la activación en "Configuración → Preferencias de interfaz de usuario" para garantizar una programación en segundo plano fiable.</string>
     <string name="schedule_post_warning_single">Las publicaciones programadas pueden no realizarse hasta que vuelvas a abrir la aplicación. Habilita la activación en "Configuración → Preferencias de interfaz de usuario" para garantizar una programación en segundo plano fiable.</string>
+    <string name="schedule_post_warning_while_open">Las publicaciones programadas solo se publican mientras Amethyst está abierto.</string>
+    <string name="schedule_post_warning_while_open_multi">Las publicaciones programadas solo se publican mientras Amethyst está abierto, y solo para la cuenta en uso.</string>
     <string name="scheduled_posts">Publicaciones programadas</string>
     <string name="scheduled_posts_action_send_now">Enviar ahora</string>
     <string name="scheduled_posts_at_time">%1$s · en %2$s</string>

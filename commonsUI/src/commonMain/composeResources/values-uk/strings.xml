@@ -168,7 +168,7 @@
     <string name="send_sats">Надіслати</string>
     <string name="secret_emoji_maker_explainer">Додати емодзі з прихованим повідомленням до публікації</string>
     <string name="secret_note_to_receiver_placeholder">Моє приховане повідомлення</string>
-    <string name="secret_visible_text">Видимий префікс</string>
+    <string name="secret_visible_text">Видимий емодзі</string>
     <string name="secret_add_to_text">Додати до публікації</string>
     <string name="article">Стаття</string>
     <string name="channel_name">Назва каналу</string>
@@ -2804,6 +2804,8 @@
     <string name="schedule_post_button_remove">Скасувати планування</string>
     <string name="schedule_post_warning_multi">Заплановані дописи можуть не опублікуватися, доки ви знову не відкриєте застосунок. Заплановані дописи інших акаунтів не виконуватимуться, доки активний цей акаунт. Увімкніть постійний режим у Налаштування → Параметри інтерфейсу для надійного планування у фоні.</string>
     <string name="schedule_post_warning_single">Заплановані дописи можуть не опублікуватися, доки ви знову не відкриєте застосунок. Увімкніть постійний режим у Налаштування → Параметри інтерфейсу для надійного планування у фоні.</string>
+    <string name="schedule_post_warning_while_open">Заплановані дописи публікуються, лише поки Amethyst відкрито.</string>
+    <string name="schedule_post_warning_while_open_multi">Заплановані дописи публікуються, лише поки Amethyst відкрито, і лише для облікового запису, що використовується.</string>
     <string name="scheduled_posts">Заплановані публікації</string>
     <string name="scheduled_posts_action_send_now">Надіслати зараз</string>
     <string name="scheduled_posts_at_time">%1$s · через %2$s</string>

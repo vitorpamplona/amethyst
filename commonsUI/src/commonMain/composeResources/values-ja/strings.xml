@@ -166,7 +166,7 @@
     <string name="send_sats">satsを送る</string>
     <string name="secret_emoji_maker_explainer">隠しメッセージ付きの絵文字をポストに追加する</string>
     <string name="secret_note_to_receiver_placeholder">隠しメッセージ</string>
-    <string name="secret_visible_text">表示プレフィックス</string>
+    <string name="secret_visible_text">表示する絵文字</string>
     <string name="secret_add_to_text">ポストに追加</string>
     <string name="article">記事</string>
     <string name="channel_name">チャンネル名</string>
@@ -2671,6 +2671,8 @@
     <string name="schedule_post_button_remove">予約をキャンセル</string>
     <string name="schedule_post_warning_multi">予約投稿は次回アプリを開くまで公開されない場合があります。このアカウントがアクティブな間、他のアカウントの予約投稿は実行されません。確実なバックグラウンドスケジューリングのために、設定 → UI設定で常時通知を有効にしてください。</string>
     <string name="schedule_post_warning_single">予約投稿は次回アプリを開くまで公開されない場合があります。確実なバックグラウンドスケジューリングのために、設定 → UI設定で常時通知を有効にしてください。</string>
+    <string name="schedule_post_warning_while_open">予約投稿は Amethyst を開いている間だけ公開されます。</string>
+    <string name="schedule_post_warning_while_open_multi">予約投稿は Amethyst を開いている間だけ、使用中のアカウントの分のみ公開されます。</string>
     <string name="scheduled_posts">予約投稿</string>
     <string name="scheduled_posts_action_send_now">今すぐ送信</string>
     <string name="scheduled_posts_at_time">%1$s · %2$s後</string>

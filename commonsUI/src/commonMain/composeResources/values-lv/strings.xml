@@ -170,7 +170,7 @@
     <string name="send_sats">Sūtīt Sats</string>
     <string name="secret_emoji_maker_explainer">Pievienot emodži ar slēptu ziņojumu ierakstam</string>
     <string name="secret_note_to_receiver_placeholder">Mans slēptais ziņojums</string>
-    <string name="secret_visible_text">Redzamais prefikss</string>
+    <string name="secret_visible_text">Redzamā emocijzīme</string>
     <string name="secret_add_to_text">Pievienot ierakstam</string>
     <string name="article">Raksts</string>
     <string name="channel_name">Kanāla nosaukums</string>
@@ -2776,6 +2776,8 @@
     <string name="schedule_post_button_remove">Atcelt ieplānošanu</string>
     <string name="schedule_post_warning_multi">Ieplānotās ziņas var nepublicēties, kamēr neatvērsiet lietotni atkārtoti. Citu kontu ieplānotās ziņas netiks nosūtītas, kamēr šis konts ir aktīvs. Iespējojiet pastāvīgo režīmu Iestatījumos → Lietotāja interfeisa preferences uzticamai fona ieplānošanai.</string>
     <string name="schedule_post_warning_single">Ieplānotās ziņas var nepublicēties, kamēr neatvērsiet lietotni atkārtoti. Iespējojiet pastāvīgo režīmu Iestatījumos → Lietotāja interfeisa preferences uzticamai fona ieplānošanai.</string>
+    <string name="schedule_post_warning_while_open">Ieplānotās ziņas tiek publicētas tikai tad, kad Amethyst ir atvērts.</string>
+    <string name="schedule_post_warning_while_open_multi">Ieplānotās ziņas tiek publicētas tikai tad, kad Amethyst ir atvērts, un tikai izmantotajam kontam.</string>
     <string name="scheduled_posts">Ieplānotās ziņas</string>
     <string name="scheduled_posts_action_send_now">Nosūtīt tagad</string>
     <string name="scheduled_posts_at_time">%1$s · pēc %2$s</string>

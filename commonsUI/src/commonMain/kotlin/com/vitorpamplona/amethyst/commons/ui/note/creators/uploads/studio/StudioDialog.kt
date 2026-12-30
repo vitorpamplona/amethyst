@@ -22,7 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.vitorpamplona.amethyst.commons.ui.components.cardDialogProperties
 import com.vitorpamplona.amethyst.commons.ui.components.edgeToEdgeDialogProperties
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.ComposerCard
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.ComposerSize
@@ -44,7 +44,7 @@ internal fun StudioDialog(
     if (composersOpenAsDialogs()) {
         Dialog(
             onDismissRequest = { if (canDismiss) onDismissRequest() },
-            properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = canDismiss, dismissOnClickOutside = false),
+            properties = cardDialogProperties(dismissOnBackPress = canDismiss, dismissOnClickOutside = false),
         ) {
             ComposerCard(ComposerSize.MEDIA, popOut = null, content)
         }

@@ -165,7 +165,7 @@
     <string name="send_sats">Tuma Sats</string>
     <string name="secret_emoji_maker_explainer">Ongeza emoji yenye ujumbe wa siri kwenye chapisho</string>
     <string name="secret_note_to_receiver_placeholder">Ujumbe wangu wa siri</string>
-    <string name="secret_visible_text">Kiambatisho Kinachoonekana</string>
+    <string name="secret_visible_text">Emoji Inayoonekana</string>
     <string name="secret_add_to_text">Ongeza kwenye Chapisho</string>
     <string name="article">Makala</string>
     <string name="channel_name">Kituo Kipya</string>
@@ -2710,6 +2710,8 @@
     <string name="schedule_post_button_remove">Ghairi upangaji</string>
     <string name="schedule_post_warning_multi">Machapisho yaliyopangwa yanaweza kutochapishwa mpaka ufungue programu tena. Machapisho yaliyopangwa ya akaunti nyingine hayatawaka wakati akaunti hii iko hai. Washa kudumu katika Mipangilio → Mapendeleo ya UI kwa upangaji wa nyuma wa kuaminika.</string>
     <string name="schedule_post_warning_single">Machapisho yaliyopangwa yanaweza kutochapishwa mpaka ufungue programu tena. Washa kudumu katika Mipangilio → Mapendeleo ya UI kwa upangaji wa nyuma ya kuaminika.</string>
+    <string name="schedule_post_warning_while_open">Machapisho yaliyopangwa huchapishwa tu wakati Amethyst iko wazi.</string>
+    <string name="schedule_post_warning_while_open_multi">Machapisho yaliyopangwa huchapishwa tu wakati Amethyst iko wazi, na kwa akaunti inayotumika pekee.</string>
     <string name="scheduled_posts">Machapisho yaliyopangwa</string>
     <string name="scheduled_posts_action_send_now">Tuma sasa</string>
     <string name="scheduled_posts_at_time">%1$s · ndani ya %2$s</string>

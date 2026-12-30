@@ -63,10 +63,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.vitorpamplona.amethyst.commons.ui.components.SetDialogToEdgeToEdge
+import com.vitorpamplona.amethyst.commons.ui.components.cardDialogProperties
 import com.vitorpamplona.amethyst.commons.ui.components.edgeToEdgeDialogProperties
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
+import com.vitorpamplona.amethyst.commons.ui.layouts.LocalTitleBarOverlay
 import com.vitorpamplona.amethyst.commons.ui.layouts.cornerResizeCursor
 import com.vitorpamplona.amethyst.commons.ui.layouts.horizontalResizeCursor
 import com.vitorpamplona.amethyst.commons.ui.layouts.verticalResizeCursor
@@ -141,7 +142,7 @@ fun ComposerDialog(
         if (composersOpenAsDialogs()) {
             Dialog(
                 onDismissRequest = onDismissRequest,
-                properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
+                properties = cardDialogProperties(dismissOnClickOutside = false),
             ) {
                 ComposerCard(size, popOut, content)
             }
@@ -204,7 +205,11 @@ fun ComposerCard(
 
     // The handles sit in a ring just outside the card, inside its margin, so they never cover
     // anything the composer draws.
-    BoxWithConstraints(Modifier.fillMaxSize().padding(DialogMargin - HandleThickness), contentAlignment = Alignment.Center) {
+    // Below macOS's traffic lights: the dialog covers the window's title bar (cardDialogProperties).
+    BoxWithConstraints(
+        Modifier.fillMaxSize().padding(top = LocalTitleBarOverlay.current).padding(DialogMargin - HandleThickness),
+        contentAlignment = Alignment.Center,
+    ) {
         val room = DpSize(maxWidth - HandleThickness * 2, maxHeight - HandleThickness * 2)
         val default = DpSize(minOf(room.width, size.maxWidth), minOf(room.height * size.heightFraction, size.maxHeight))
         val shown = (picked ?: default).fitIn(room)

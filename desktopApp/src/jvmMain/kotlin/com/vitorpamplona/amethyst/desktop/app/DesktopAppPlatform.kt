@@ -54,6 +54,7 @@ import com.vitorpamplona.amethyst.commons.ui.platform.AppLauncher
 import com.vitorpamplona.amethyst.commons.ui.platform.AppPlatform
 import com.vitorpamplona.amethyst.commons.ui.platform.DisplayServerChoice
 import com.vitorpamplona.amethyst.commons.ui.platform.InlineNappletStatus
+import com.vitorpamplona.amethyst.commons.ui.platform.ScheduledPostDelivery
 import com.vitorpamplona.amethyst.commons.ui.platform.Toaster
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.rememberDecryptedConcordImageModel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.codingAgentScreenTitle
@@ -101,6 +102,8 @@ class DesktopAppPlatform(
     override val composerDialogSizes: ComposerDialogSizes = ComposerDialogSizes.InMemory,
     // NIP-5F: Amethyst as the signer of the other programs on this computer.
     override val localSignerServer: LocalSignerServerState? = null,
+    // Whether the OS can run the scheduled-post job with the app closed (OsScheduler); may read snapshot state.
+    private val scheduledPostsPublishWhileClosed: () -> Boolean = { true },
 ) : AppPlatform {
     override val appFlavor: String get() = "desktop"
 
@@ -319,6 +322,9 @@ class DesktopAppPlatform(
 
     @Composable
     override fun NotificationDeliverySettings(accountViewModel: AccountViewModel) = DesktopNotificationDeliverySettings(notifications)
+
+    override val scheduledPostDelivery: ScheduledPostDelivery
+        get() = if (scheduledPostsPublishWhileClosed()) ScheduledPostDelivery.BACKGROUND else ScheduledPostDelivery.WHILE_OPEN
 }
 
 /**

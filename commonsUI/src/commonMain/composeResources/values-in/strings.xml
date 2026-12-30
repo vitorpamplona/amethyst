@@ -162,7 +162,7 @@
     <string name="send_sats">Kirim sat</string>
     <string name="secret_emoji_maker_explainer">Tambahkan emoji dengan pesan tersembunyi ke postingan</string>
     <string name="secret_note_to_receiver_placeholder">Pesan tersembunyi saya</string>
-    <string name="secret_visible_text">Awalan yang Terlihat</string>
+    <string name="secret_visible_text">Emoji yang Terlihat</string>
     <string name="secret_add_to_text">Tambahkan ke Postingan</string>
     <string name="article">Artikel</string>
     <string name="channel_name">Nama kanal</string>
@@ -2622,6 +2622,8 @@
     <string name="schedule_post_button_remove">Batalkan penjadwalan</string>
     <string name="schedule_post_warning_multi">Postingan terjadwal mungkin tidak diterbitkan hingga Anda membuka aplikasi lagi. Postingan terjadwal akun lain tidak akan berjalan saat akun ini aktif. Aktifkan selalu aktif di Pengaturan → Preferensi UI untuk penjadwalan latar belakang yang andal.</string>
     <string name="schedule_post_warning_single">Postingan terjadwal mungkin tidak diterbitkan hingga Anda membuka aplikasi lagi. Aktifkan selalu aktif di Pengaturan → Preferensi UI untuk penjadwalan latar belakang yang andal.</string>
+    <string name="schedule_post_warning_while_open">Postingan terjadwal hanya diterbitkan saat Amethyst terbuka.</string>
+    <string name="schedule_post_warning_while_open_multi">Postingan terjadwal hanya diterbitkan saat Amethyst terbuka, dan hanya untuk akun yang sedang digunakan.</string>
     <string name="scheduled_posts">Postingan terjadwal</string>
     <string name="scheduled_posts_action_send_now">Kirim sekarang</string>
     <string name="scheduled_posts_at_time">%1$s · dalam %2$s</string>

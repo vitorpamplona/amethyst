@@ -162,7 +162,7 @@
     <string name="send_sats">Envoyer des Sats</string>
     <string name="secret_emoji_maker_explainer">Ajouter un émoji avec un message caché à la publication</string>
     <string name="secret_note_to_receiver_placeholder">Mon message caché</string>
-    <string name="secret_visible_text">Préfixe visible</string>
+    <string name="secret_visible_text">Emoji visible</string>
     <string name="secret_add_to_text">Ajouter au message</string>
     <string name="channel_name">Nom de canal</string>
     <string name="my_awesome_group">Mon groupe spectaculaire</string>
@@ -2907,6 +2907,8 @@
     <string name="schedule_post_button_remove">Annuler la planification</string>
     <string name="schedule_post_warning_multi">Les publications planifiées peuvent ne pas être publiées avant la prochaine ouverture de l'application. Les publications planifiées des autres comptes ne se déclencheront pas pendant que ce compte est actif. Activez le mode permanent dans Paramètres → Préférences d'interface pour une planification fiable en arrière-plan.</string>
     <string name="schedule_post_warning_single">Les publications planifiées peuvent ne pas être publiées avant la prochaine ouverture de l'application. Activez le mode permanent dans Paramètres → Préférences d'interface pour une planification fiable en arrière-plan.</string>
+    <string name="schedule_post_warning_while_open">Les publications programmées ne sont publiées que lorsque Amethyst est ouvert.</string>
+    <string name="schedule_post_warning_while_open_multi">Les publications programmées ne sont publiées que lorsque Amethyst est ouvert, et uniquement pour le compte utilisé.</string>
     <string name="scheduled_posts">Publications planifiées</string>
     <string name="scheduled_posts_action_send_now">Envoyer maintenant</string>
     <string name="scheduled_posts_at_time">%1$s · dans %2$s</string>
