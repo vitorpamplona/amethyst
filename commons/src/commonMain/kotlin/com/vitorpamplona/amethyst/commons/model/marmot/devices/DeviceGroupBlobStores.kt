@@ -22,6 +22,8 @@ package com.vitorpamplona.amethyst.commons.model.marmot.devices
 
 import com.vitorpamplona.marmot.features.accountSync.AccountSyncState
 import com.vitorpamplona.marmot.features.accountSync.AccountSyncStore
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupLifecycle
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupLifecycleStore
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupOutbox
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupOutboxStore
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrust
@@ -97,6 +99,18 @@ class DeviceGroupBlobStores(
         }
 
     /**
+     * The tag keys of devices the roster no longer lists and the removed devices' slots already
+     * deleted (marmot-kmp's versioned `DeviceGroupLifecycle`), so a restart still cleans up after
+     * them. [MarmotDevices] hands it to the device group.
+     */
+    val lifecycle: DeviceGroupLifecycleStore =
+        object : DeviceGroupLifecycleStore {
+            override suspend fun load(): DeviceGroupLifecycle? = blobs.load(LIFECYCLE)?.let { DeviceGroupLifecycle.decode(it) }
+
+            override suspend fun save(lifecycle: DeviceGroupLifecycle) = blobs.save(LIFECYCLE, lifecycle.encode())
+        }
+
+    /**
      * The config a `MarmotManager` takes. A device group this device creates lives on
      * [relayProvider]'s relays as they are then (the account's lists load after the account is
      * built), or on [relays] when it names none. [client] and [platform] go in this device's own
@@ -125,5 +139,6 @@ class DeviceGroupBlobStores(
         const val ACCOUNT_SYNC = "account_sync"
         const val WORK = DeviceGroupWorkBlobStore.RECORD
         const val OUTBOX = "device_group_outbox"
+        const val LIFECYCLE = "device_group_lifecycle"
     }
 }

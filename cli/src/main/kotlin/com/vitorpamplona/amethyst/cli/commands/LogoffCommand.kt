@@ -247,8 +247,11 @@ object LogoffCommand {
             val devices = it.marmotDevices ?: return@use null
             if (!devices.state.value.linked) return@use null
             try {
-                withTimeout(DEVICE_GROUP_SIGN_OUT_TIMEOUT_MS) { devices.signOutThroughSiblings() }
-                    .also { ok -> if (!ok) Output.warn("no relay confirmed the device-group sign-out") }
+                val report = withTimeout(DEVICE_GROUP_SIGN_OUT_TIMEOUT_MS) { devices.signOut() }
+                if (!report.leavingConfirmed) Output.warn("the account's other devices did not hear the sign-out; this device left its chats itself")
+                if (report.notLeft.isNotEmpty()) Output.warn("could not leave ${report.notLeft.size} chat(s)")
+                if (!report.slotsDeleted) Output.warn("no relay accepted the deletion of this device's KeyPackage slots")
+                report.leavingConfirmed
             } catch (e: TimeoutCancellationException) {
                 Output.warn("the device-group sign-out timed out")
                 false
@@ -256,7 +259,7 @@ object LogoffCommand {
         }
     }
 
-    private const val DEVICE_GROUP_SIGN_OUT_TIMEOUT_MS = 15_000L
+    private const val DEVICE_GROUP_SIGN_OUT_TIMEOUT_MS = 90_000L
 
     /**
      * NIP-46 `logout` to the account's remote signer. Whether the signer acknowledged it; false when

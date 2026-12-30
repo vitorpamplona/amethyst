@@ -957,6 +957,11 @@ class AccountMarmotActions(
             return
         }
 
+        if (manager.isUnlinkedDevice()) {
+            Log.d("MarmotDbg") { "publishMarmotKeyPackages: this device was unlinked; it publishes no KeyPackage" }
+            return
+        }
+
         val relays = keyPackagePublishRelays()
         val needsRotation = manager.needsKeyPackageRotation()
         Log.d("MarmotDbg") {
@@ -1287,6 +1292,8 @@ class AccountMarmotActions(
     suspend fun republishKeyPackageConfirmed(): Boolean {
         val manager = account.marmotManager ?: return false
         if (!account.isWriteable()) return false
+        // An unlinked device publishes no KeyPackage (`device-group.md` "On the removed device").
+        if (manager.isUnlinkedDevice()) return false
         val relays = keyPackagePublishRelays()
         if (relays.isEmpty()) return false
 
