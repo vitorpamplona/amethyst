@@ -903,15 +903,23 @@ class MarmotDevicesTest {
             assertTrue("the rewind queued the pin again", owed.isNotEmpty())
 
             existing.devices.tick()
-            assertEquals(
+            // The tick may owe more (a KeyPackage request no relay took stays queued too).
+            assertTrue(
                 "no relay accepted them: still queued",
-                owed,
                 existing.devices.groups
                     .peekOutbox()
-                    .map { it.signedEvent.id },
+                    .map { it.signedEvent.id }
+                    .containsAll(owed),
             )
             val stored = DeviceGroupBlobStores(EncryptedDeviceGroupBlobs(existing.dir.toOkioPath(), SecretEncryption(File(existing.dir, "secret.key")))).outbox.load()
-            assertEquals("and kept in the encrypted store for a restart", owed, stored?.events?.map { it.signedEvent.id })
+            assertTrue(
+                "and kept in the encrypted store for a restart",
+                stored
+                    ?.events
+                    .orEmpty()
+                    .map { it.signedEvent.id }
+                    .containsAll(owed),
+            )
             val onDisk = File(existing.dir, "${EncryptedDeviceGroupBlobs.DIR}/${DeviceGroupBlobStores.OUTBOX}.bin").readBytes()
             assertFalse("the signed events are not written in the clear", onDisk.toHexString().contains(owed.first()))
 
