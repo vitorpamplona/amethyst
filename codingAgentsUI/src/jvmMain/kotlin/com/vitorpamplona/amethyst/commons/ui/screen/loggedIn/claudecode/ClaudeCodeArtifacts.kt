@@ -507,15 +507,41 @@ internal fun MentionedPages(
     cwd: String,
     modifier: Modifier = Modifier,
 ) {
-    val pages by produceState(emptyList<File>(), text, cwd) {
+    // A streaming reply changes with every word: the disk is read again only when the names in it do.
+    val paths = remember(text) { PublishedArtifacts.pagePathsIn(text) }
+    if (paths.isEmpty()) return
+    // What was found last time starts it, so a reply scrolled back into view keeps its height.
+    val pages by produceState(MentionedPageCache[cwd, paths] ?: emptyList(), paths, cwd) {
         value =
             withContext(Dispatchers.IO) {
-                PublishedArtifacts.pagePathsIn(text).mapNotNull { PublishedArtifacts.localPage(it, File(cwd)) }.distinct()
+                paths.mapNotNull { PublishedArtifacts.localPage(it, File(cwd)) }.distinct().also { MentionedPageCache[cwd, paths] = it }
             }
     }
     if (pages.isEmpty()) return
     FlowRow(modifier, verticalArrangement = Arrangement.Center) {
         pages.forEach { OpenPageButton(it, cwd, named = true) }
+    }
+}
+
+/** The pages replies named, as last found on disk, for the replies scrolled back into view. */
+private object MentionedPageCache {
+    private const val SIZE = 64
+    private val found =
+        object : LinkedHashMap<Pair<String, List<String>>, List<File>>(SIZE, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<String, List<String>>, List<File>>) = size > SIZE
+        }
+
+    operator fun get(
+        cwd: String,
+        paths: List<String>,
+    ): List<File>? = synchronized(found) { found[cwd to paths] }
+
+    operator fun set(
+        cwd: String,
+        paths: List<String>,
+        pages: List<File>,
+    ) {
+        synchronized(found) { found[cwd to paths] = pages }
     }
 }
 

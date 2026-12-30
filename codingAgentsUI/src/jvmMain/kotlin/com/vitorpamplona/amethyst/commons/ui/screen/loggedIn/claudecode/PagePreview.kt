@@ -171,10 +171,10 @@ val PagePreviewDockPanel =
 private fun PagePreviewContent(scope: DockPanelScope) {
     val page = PagePreview.page
     val view = PagePreview.view
-    // The dock keeps it open across restarts, but nothing is asked for yet then: it folds rather
-    // than take room beside every screen with only a note in it.
-    LaunchedEffect(page == null, scope.placement) {
-        if (page == null && scope.placement == PanelPlacement.DOCKED) scope.dock.fold(scope.id)
+    // The dock keeps it open (or in its window) across restarts, but nothing is asked for yet then:
+    // it folds rather than take room beside every screen with only a note in it.
+    LaunchedEffect(page == null) {
+        if (page == null) scope.dock.fold(scope.id)
     }
     if (page == null || view == null) {
         PreviewMessage(stringRes(Res.string.claude_code_page_preview_empty))
@@ -186,13 +186,16 @@ private fun PagePreviewContent(scope: DockPanelScope) {
         var exists by remember { mutableStateOf(true) }
         // The agent rewrites the file as it works: each change on disk shows at once.
         LaunchedEffect(Unit) {
-            var last = withContext(Dispatchers.IO) { page.file.lastModified() }
+            // The size too: a file system that keeps whole seconds (or a tool that keeps the time)
+            // can leave a quick rewrite with the same time.
+            fun stamp() = page.file.lastModified() to page.file.length()
+            var last = withContext(Dispatchers.IO) { stamp() }
             while (true) {
                 delay(FILE_CHECK_MS)
-                val now = withContext(Dispatchers.IO) { page.file.lastModified() }
+                val now = withContext(Dispatchers.IO) { stamp() }
                 // 0 while the file is gone (a rewrite in two steps): kept until it is back.
-                exists = now != 0L
-                if (now != 0L && now != last) {
+                exists = now.first != 0L
+                if (exists && now != last) {
                     last = now
                     changes++
                 }
@@ -211,13 +214,6 @@ private fun PreviewMessage(text: String) {
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.grayText, textAlign = TextAlign.Center)
     }
-}
-
-/** Opens [page] in the preview panel where the app can show it, else in the browser. */
-@Composable
-internal fun rememberPageShower(cwd: String?): (File) -> Unit {
-    val open = rememberArtifactOpener()
-    return remember(open, cwd) { { page: File -> open.file(page, cwd) } }
 }
 
 /** How often the panel looks at the page's file for a change. */

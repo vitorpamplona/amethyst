@@ -98,9 +98,11 @@ class CefLocalPageSession(
             try {
                 // Not waited for: the file shows at once, and what it fetches from the web waits for Tor.
                 val _ = runtime.routes.claim(this@CefLocalPageSession, useTor, timeoutMs = 0)
+                // Closed while it claimed: close() may have released before the claim was filed.
+                if (closed) return@launch runtime.routes.release(this@CefLocalPageSession)
                 val app = runtime.engine.app()
                 synchronized(lifecycle) {
-                    if (closed) return@launch
+                    if (closed) return@launch runtime.routes.release(this@CefLocalPageSession)
                     val client = app.createClient()
                     this@CefLocalPageSession.client = client
                     installHandlers(client)

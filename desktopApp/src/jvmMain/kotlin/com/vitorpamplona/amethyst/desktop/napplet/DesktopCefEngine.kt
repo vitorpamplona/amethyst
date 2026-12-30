@@ -337,6 +337,7 @@ class DesktopCefEngine(
 
     @Volatile
     private var localPages: CefRequestContext? = null
+    private val localPagesLock = Any()
 
     /**
      * Where the pages a coding agent wrote ([CefLocalPageSession]) keep what they store: one jar of
@@ -345,7 +346,7 @@ class DesktopCefEngine(
     fun localPageContext(): CefRequestContext {
         check(state.value is State.Ready) { "Chromium is not running" }
         localPages?.let { return it }
-        return synchronized(webContexts) { localPages ?: CefRequestContext.createContext(null).also { localPages = it } }
+        return synchronized(localPagesLock) { localPages ?: CefRequestContext.createContext(null).also { localPages = it } }
     }
 
     private fun jarOf(
