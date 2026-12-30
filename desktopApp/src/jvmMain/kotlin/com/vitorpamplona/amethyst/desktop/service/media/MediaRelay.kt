@@ -22,9 +22,14 @@ package com.vitorpamplona.amethyst.desktop.service.media
 
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
+import com.vitorpamplona.amethyst.commons.video.hls.HlsPartTargetCheck
+import com.vitorpamplona.amethyst.commons.video.hls.HlsPlaylistRewriter
 import com.vitorpamplona.amethyst.commons.video.isHlsMedia
 import com.vitorpamplona.amethyst.desktop.platform.PlatformInfo
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -38,6 +43,7 @@ import java.util.Base64
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -73,6 +79,15 @@ object MediaRelay {
 
     // A playlist is read whole to rewrite it; a real one is a few KiB, so anything past this is not.
     private const val MAX_PLAYLIST_BYTES = 4L * 1024 * 1024
+
+    // Enough of a body to tell a playlist (`#EXTM3U`, maybe after a BOM) from anything else.
+    private const val PLAYLIST_SNIFF_BYTES = 16L
+
+    private const val MAX_DECLARED = 2_000
+
+    // The path segment that marks an address a rewritten playlist named (a segment, a variant, a
+    // key): never a file name, whose characters are letters, digits, '.', '-' and '_'.
+    private const val FROM_PLAYLIST = "~"
 
     // Request headers worth passing on: the engine's ranges and its idea of what it can play.
     private val forwardedRequestHeaders = listOf("Range", "If-Range", "Accept")
@@ -122,20 +137,10 @@ object MediaRelay {
         }
 
     /**
-     * Whether HLS that needn't go over Tor comes through here too, for [rewritePlaylist] to make it
-     * plain HLS. On macOS: AVFoundation refuses a low-latency playlist that breaks the spec where
-     * other players shrug (zap.stream's parts run 0.52 s against a PART-TARGET of 0.5, and it drops
-     * every variant, so the stream never starts). Elsewhere HLS stays direct: it is never cached, so
-     * the rewriting would only add risk.
-     */
-    @Volatile
-    internal var relaysPlaylists: Boolean = PlatformInfo.isMacOS
-
-    /**
-     * What the engine should open for [url]: through this relay when it goes over Tor, when it is a
-     * plain http(s) video whose bytes may land in [VideoDiskCache], or when it is HLS and
-     * [relaysPlaylists]; else [url] itself. Null when [url] should go over Tor but cannot (not
-     * http(s)): handing it to the engine would fetch it around Tor.
+     * What the engine should open for [url]: through this relay when it goes over Tor, or when it
+     * is a plain http(s) video whose bytes may land in [VideoDiskCache]; else [url] itself. HLS that
+     * needn't go over Tor stays direct, unless [plainHlsUrl] says otherwise. Null when [url] should
+     * go over Tor but cannot (not http(s)): handing it to the engine would fetch it around Tor.
      */
     fun streamingUrl(
         url: String,
@@ -144,8 +149,69 @@ object MediaRelay {
         when {
             MediaHttp.viaTor(url) -> relayUrlFor(url, session = session)
             VideoDiskCache.cacheable(url) -> relayUrlFor(url, session = session) ?: url
-            relaysPlaylists && isHlsMedia(url, null) -> relayUrlFor(url, session = session) ?: url
             else -> url
+        }
+
+    /**
+     * Whether HLS that plays direct is checked ([plainHlsUrl]) for the low-latency playlists
+     * AVFoundation refuses: on macOS, whose engine is AVFoundation. The other engines take them.
+     */
+    @Volatile
+    internal var checksPlaylists: Boolean = PlatformInfo.isMacOS
+
+    // URLs a note declares as HLS by mime, or as a live stream, which may not end in .m3u8 (a
+    // BUD-10 blob is `https://host/<sha256>`). Insertion order, so trimming drops the oldest.
+    private val declaredHls = LinkedHashSet<String>()
+
+    /** The note declares [url] as [mimeType] (its imeta `m`), and whether it is a live stream. */
+    fun declare(
+        url: String,
+        mimeType: String?,
+        isLive: Boolean,
+    ) {
+        if (!isLive && !isHlsMedia(url, mimeType)) return
+        synchronized(declaredHls) {
+            if (declaredHls.add(url) && declaredHls.size > MAX_DECLARED) declaredHls.remove(declaredHls.first())
+        }
+    }
+
+    private fun mayBeHls(url: String): Boolean = isHlsMedia(url, null) || synchronized(declaredHls) { url in declaredHls }
+
+    private val partTargetCheck = HlsPartTargetCheck(::fetchPlaylist)
+
+    /**
+     * A relay address for the HLS [url], when [streamingUrl] leaves it direct and AVFoundation would
+     * refuse it as it is ([HlsPartTargetCheck]): through here [rewritePlaylist] makes it plain HLS,
+     * which plays. Null when it plays fine direct, which every valid stream does, keeping its low
+     * latency. Reads the playlists the first time, a few hundred ms; after that the verdict is kept.
+     */
+    suspend fun plainHlsUrl(
+        url: String,
+        session: String? = null,
+    ): String? {
+        if (!checksPlaylists || streamingUrl(url, session) != url || !mayBeHls(url)) return null
+        if (!partTargetCheck.refusedByAvFoundation(url)) return null
+        Log.d(TAG) { "$url breaks its PART-TARGET, which AVFoundation refuses: playing it as plain HLS through the relay" }
+        return relayUrlFor(url, session = session)
+    }
+
+    // A playlist, read with the client the stream would use, or null when it is not one.
+    private suspend fun fetchPlaylist(url: String): HlsPartTargetCheck.Fetched? =
+        withContext(Dispatchers.IO) {
+            val call = MediaHttp.client(url).newCall(Request.Builder().url(url).build())
+            call.timeout().timeout(HlsPartTargetCheck.TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            runInterruptible {
+                call.execute().use { response ->
+                    if (!response.isSuccessful) return@use null
+                    val source = response.body.source()
+                    // A live MP4 never ends: its first bytes say it is no playlist, so no more is read.
+                    source.request(PLAYLIST_SNIFF_BYTES)
+                    val head = source.buffer.peek().readByteArray(minOf(source.buffer.size, PLAYLIST_SNIFF_BYTES))
+                    if (!HlsPlaylistRewriter.startsPlaylist(head)) return@use null
+                    if (source.request(MAX_PLAYLIST_BYTES + 1)) return@use null
+                    HlsPartTargetCheck.Fetched(source.buffer.readUtf8(), response.request.url.toString())
+                }
+            }
         }
 
     /** A new name for one engine's requests, which [revoke] cuts off. */
@@ -206,12 +272,26 @@ object MediaRelay {
         url: String,
         host: String = hosts[Math.floorMod(nextOrigin.getAndIncrement(), ORIGINS)],
         session: String? = null,
+        fromPlaylist: Boolean = false,
     ): String? {
         val parsed = url.toHttpUrlOrNull() ?: return null
         val encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(parsed.toString().toByteArray())
         val named = session?.let { "$SESSION_PREFIX$it/" } ?: ""
-        return "http://$host/$secret/$encoded/$named${fileNameOf(parsed)}"
+        val marked = if (fromPlaylist) "$FROM_PLAYLIST/" else ""
+        return "http://$host/$secret/$encoded/$named$marked${fileNameOf(parsed)}"
     }
+
+    /**
+     * Whether a relay [path] (what follows the secret) is one a rewritten playlist named. Those are
+     * never kept on disk: a live stream's segments are each asked for once, and kept they pushed the
+     * videos worth keeping out of [VideoDiskCache], 2 MB every 2 s of a 1080p stream.
+     */
+    internal fun fromPlaylist(path: String): Boolean =
+        path
+            .split('/')
+            .drop(1)
+            .dropLast(1)
+            .contains(FROM_PLAYLIST)
 
     /** The session a relay [path] (what follows the secret) streams as, or null. */
     internal fun sessionFor(path: String): String? =
@@ -262,7 +342,7 @@ object MediaRelay {
         }
 
         val range = exchange.requestHeaders.getFirst("Range")
-        val keep = method == "GET" && VideoDiskCache.cacheable(original)
+        val keep = method == "GET" && !fromPlaylist(path) && VideoDiskCache.cacheable(original)
         val role =
             if (session == null) {
                 "chromium"
@@ -299,7 +379,7 @@ object MediaRelay {
         try {
             execute(original, request, session).use { response ->
                 VideoTimeline.mark(original) { "relay ${range ?: "whole"}: host answered ${response.code} in ${System.currentTimeMillis() - started} ms" }
-                val playlist = response.isSuccessful && isPlaylist(response.request.url, response.header("Content-Type"))
+                val playlist = response.isSuccessful && HlsPlaylistRewriter.looksLikePlaylist(response.request.url.toString(), response.header("Content-Type"))
                 forwardedResponseHeaders.forEach { name ->
                     if (playlist && name in playlistDroppedHeaders) return@forEach
                     response.header(name)?.let { exchange.responseHeaders.add(name, it) }
@@ -576,27 +656,13 @@ object MediaRelay {
         return true
     }
 
-    private fun isPlaylist(
-        url: HttpUrl,
-        contentType: String?,
-    ): Boolean {
-        val type = contentType?.lowercase().orEmpty()
-        // The header can carry parameters (`; charset=utf-8`) the shared mime check does not strip.
-        return "mpegurl" in type || isHlsMedia(url.toString(), null)
-    }
-
-    private val uriAttribute = Regex("""URI="([^"]+)"""")
-
-    // Low-latency HLS's tags (RFC 8216bis 4.4.3.7, 4.4.3.8, 4.4.4.9, 4.4.5.3, 4.4.5.4). Without them
-    // the playlist is plain HLS over the same full segments. Kept, they break it: low latency needs
-    // HTTP/2 from the server (AVFoundation says so and stops), and this relay speaks HTTP/1.1.
-    private val lowLatencyTags =
-        listOf("#EXT-X-PART:", "#EXT-X-PART-INF:", "#EXT-X-PRELOAD-HINT:", "#EXT-X-RENDITION-REPORT:", "#EXT-X-SERVER-CONTROL:")
-
     /**
-     * [playlist] with every segment, variant, key and map URI pointing at this relay, and without
-     * its low-latency tags (see [lowLatencyTags]), or null when one of the URIs is not http(s), which
-     * the relay cannot carry and the engine must not fetch itself.
+     * [playlist] with every segment, variant, key and map URI pointing at this relay, marked as named
+     * by a playlist ([fromPlaylist]), and without its low-latency tags, or null when one of the URIs
+     * can't come through here (not http(s) or `data:`), which the engine must not fetch itself. The
+     * shared [HlsPlaylistRewriter], as on iOS: it keeps `data:` keys inline and leaves an attribute
+     * that merely ends in URI alone. Low latency goes because it needs HTTP/2 from the server
+     * (AVFoundation says so and stops), and this relay speaks HTTP/1.1.
      */
     internal fun rewritePlaylist(
         playlist: String,
@@ -606,33 +672,10 @@ object MediaRelay {
     ): String? {
         var refused = false
         val rewritten =
-            playlist.lines().filterNot { line -> lowLatencyTags.any { line.startsWith(it) } }.joinToString("\n") { line ->
-                when {
-                    line.isBlank() -> {
-                        line
-                    }
-
-                    line.startsWith("#") -> {
-                        uriAttribute.replace(line) { match ->
-                            val relayed = toRelay(match.groupValues[1], base, host, session)
-                            if (relayed == null) refused = true
-                            "URI=\"${relayed.orEmpty()}\""
-                        }
-                    }
-
-                    else -> {
-                        toRelay(line.trim(), base, host, session) ?: "".also { refused = true }
-                    }
-                }
+            HlsPlaylistRewriter.rewrite(playlist, base.toString(), plainHls = true) { absolute ->
+                // On the playlist's own origin: one stream's segments stay together, off the other videos' ports.
+                relayUrlFor(absolute, host, session, fromPlaylist = true) ?: "".also { refused = true }
             }
         return if (refused) null else rewritten
     }
-
-    // On the playlist's own origin: one stream's segments stay together, off the other videos' ports.
-    private fun toRelay(
-        uri: String,
-        base: HttpUrl,
-        host: String,
-        session: String?,
-    ): String? = base.resolve(uri)?.let { relayUrlFor(it.toString(), host, session) }
 }

@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.desktop.service.media
 import com.sun.net.httpserver.HttpServer
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.desktop.platform.PlatformInfo
+import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -38,6 +39,9 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class MediaRelayTest {
@@ -83,6 +87,18 @@ class MediaRelayTest {
                     exchange.responseBody.write(bytes)
                     exchange.close()
                 }
+                createContext("/ll/") { exchange ->
+                    val part = if (exchange.requestURI.path.endsWith("good.m3u8")) "0.5" else "0.52"
+                    val body =
+                        when {
+                            exchange.requestURI.path.endsWith("master.m3u8") -> "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nv.m3u8\n"
+                            else -> "#EXTM3U\n#EXT-X-PART-INF:PART-TARGET=0.5\n#EXT-X-TARGETDURATION:2\n#EXT-X-PART:DURATION=$part,URI=\"1.m4s\"\n#EXTINF:2,\n1.m4s\n"
+                        }.toByteArray()
+                    exchange.responseHeaders.add("Content-Type", "application/vnd.apple.mpegurl")
+                    exchange.sendResponseHeaders(200, body.size.toLong())
+                    exchange.responseBody.write(body)
+                    exchange.close()
+                }
                 createContext("/live/index.m3u8") { exchange ->
                     val playlist =
                         "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"keys/k1\"\n#EXTINF:4.0,\nseg1.ts\n#EXTINF:4.0,\n$base/elsewhere/seg2.ts\n"
@@ -101,7 +117,7 @@ class MediaRelayTest {
     @AfterTest
     fun stopUpstream() {
         upstream.stop(0)
-        MediaRelay.relaysPlaylists = PlatformInfo.isMacOS
+        MediaRelay.checksPlaylists = PlatformInfo.isMacOS
         MediaHttp.install({ client }, EncryptionKeyCache(), viaTor = { false })
     }
 
@@ -150,22 +166,38 @@ class MediaRelayTest {
 
     @Test
     fun aPlaylistNotOverTorIsLeftToTheEngine() {
-        // HLS is never cached, so off macOS only Tor is a reason to rewrite a live stream's playlists.
+        // HLS is never cached, so only Tor is a reason to rewrite a live stream's playlists here; a
+        // stream AVFoundation would refuse is plainHlsUrl's to send through.
         MediaHttp.install({ client }, EncryptionKeyCache(), viaTor = { false })
-        MediaRelay.relaysPlaylists = false
         val playlist = "$base/live/index.m3u8"
         assertEquals(playlist, MediaRelay.streamingUrl(playlist))
     }
 
     @Test
-    fun onMacOsAPlaylistNotOverTorStillGoesThroughTheRelay() {
-        // AVFoundation refuses low-latency playlists that break the spec; the relay makes them plain HLS.
-        MediaHttp.install({ client }, EncryptionKeyCache(), viaTor = { false })
-        MediaRelay.relaysPlaylists = true
-        val playlist = "$base/live/index.m3u8"
-        val relayed = MediaRelay.streamingUrl(playlist)!!
-        assertTrue(relayed.startsWith("http://127.0.0.1:") && !relayed.contains("127.0.0.1:${upstream.address.port}/"), relayed)
-        assertEquals(playlist, MediaRelay.originalFor(relayed.toHttpUrl().encodedPath.split('/', limit = 3)[2]))
+    fun onlyAStreamAvFoundationWouldRefuseGoesThroughTheRelayAsPlainHls() =
+        runBlocking {
+            // AVFoundation drops every variant whose parts overrun PART-TARGET; a valid stream plays
+            // direct, keeping its low latency.
+            MediaHttp.install({ client }, EncryptionKeyCache(), viaTor = { false })
+            MediaRelay.checksPlaylists = true
+            val bad = "$base/ll/master.m3u8"
+            val relayed = assertNotNull(MediaRelay.plainHlsUrl(bad))
+            assertTrue(relayed.startsWith("http://127.0.0.1:") && !relayed.contains("127.0.0.1:${upstream.address.port}/"), relayed)
+            assertEquals(bad, MediaRelay.originalFor(relayed.toHttpUrl().encodedPath.split('/', limit = 3)[2]))
+
+            assertNull(MediaRelay.plainHlsUrl("$base/ll/good.m3u8"), "a valid low-latency stream plays direct")
+            assertNull(MediaRelay.plainHlsUrl("$base/live/index.m3u8"), "a plain stream plays direct")
+            assertNull(MediaRelay.plainHlsUrl("$base/media/video.mp4"), "no playlist at all")
+
+            MediaRelay.checksPlaylists = false
+            assertNull(MediaRelay.plainHlsUrl("$base/ll/master.m3u8"), "off macOS every engine takes it")
+        }
+
+    @Test
+    fun aDataKeyStaysInlineInsteadOfRefusingThePlaylist() {
+        val playlist = "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"data:text/plain;base64,AAAA\"\n#EXTINF:2,\nseg.ts"
+        val rewritten = assertNotNull(MediaRelay.rewritePlaylist(playlist, "$base/live/index.m3u8".toHttpUrl(), "127.0.0.1:1"))
+        assertTrue("URI=\"data:text/plain;base64,AAAA\"" in rewritten, rewritten)
     }
 
     @Test
@@ -178,6 +210,17 @@ class MediaRelayTest {
         val uris = lines.filter { it.isNotBlank() && !it.startsWith("#") } + lines.mapNotNull { Regex("URI=\"([^\"]+)\"").find(it)?.groupValues?.get(1) }
         assertEquals(3, uris.size, body.decodeToString())
         assertTrue(uris.all { MediaRelay.sessionFor(it.toHttpUrl().encodedPath.split('/', limit = 3)[2]) == session }, uris.toString())
+        // Named by a playlist, so never kept on disk: a live stream's segments are each asked for once.
+        assertTrue(uris.all { MediaRelay.fromPlaylist(it.toHttpUrl().encodedPath.split('/', limit = 3)[2]) }, uris.toString())
+        assertFalse(
+            MediaRelay.fromPlaylist(
+                MediaRelay
+                    .relayUrlFor("$base/media/video.mp4", session = session)!!
+                    .toHttpUrl()
+                    .encodedPath
+                    .split('/', limit = 3)[2],
+            ),
+        )
 
         MediaRelay.revoke(session)
         assertEquals(410, get(uris.first { it.contains("seg1.ts") }).first)

@@ -34,6 +34,7 @@ import io.ktor.client.request.prepareRequest
 import io.ktor.client.request.url
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
+import io.ktor.client.statement.request
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
@@ -150,6 +151,30 @@ class LoopbackMediaRelay(
         val id = RandomInstance.bytes(8).toHexKey()
         val stream = if (viaTor) id else "$PLAIN_MARK$id"
         return Stream(addressOf(port, stream, original), stream)
+    }
+
+    private val partTargetCheck = HlsPartTargetCheck(::fetchPlainPlaylist)
+
+    /**
+     * Whether AVFoundation would refuse the HLS stream at [original] played direct, its parts running
+     * past their target ([HlsPartTargetCheck]): only such a stream needs [open] with `viaTor = false`.
+     * Every other one plays direct, keeping its low latency and AirPlay (a TV can't reach the phone's
+     * 127.0.0.1). Read over [plainClient]; false without one.
+     */
+    suspend fun refusedByAvFoundation(original: String): Boolean = plainClient != null && partTargetCheck.refusedByAvFoundation(original)
+
+    // A playlist read over the plain client, or null when it is not one: a body whose first bytes
+    // aren't `#EXTM3U` (a live MP4, which never ends) is read no further.
+    private suspend fun fetchPlainPlaylist(url: String): HlsPartTargetCheck.Fetched? {
+        val plain = plainClient ?: return null
+        return plain(url).prepareRequest { url(url) }.execute { response ->
+            if (response.status.value !in 200..299) return@execute null
+            val body = response.bodyAsChannel()
+            val head = body.readUpTo(SNIFF_BYTES)
+            if (!HlsPlaylistRewriter.startsPlaylist(head)) return@execute null
+            val bytes = readWhole(head, body) ?: return@execute null
+            HlsPartTargetCheck.Fetched(bytes.decodeToString(), response.request.url.toString())
+        }
     }
 
     // Tor streams are lowercase hex, so this never starts one.

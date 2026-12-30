@@ -164,6 +164,13 @@ class HlsTorRelayTest {
                 )
             }
 
+            cdn to "/ll/good.m3u8" -> {
+                FakeHlsServer.Answer(
+                    "#EXTM3U\n#EXT-X-PART-INF:PART-TARGET=0.6\n#EXT-X-TARGETDURATION:2\n#EXT-X-PART:DURATION=0.52,URI=\"p1.ts\"\n#EXTINF:2,\np1.ts\n",
+                    "application/vnd.apple.mpegurl",
+                )
+            }
+
             cdn to "/big.ts" -> {
                 FakeHlsServer.Answer(ByteArray(8 * 1024 * 1024), "video/mp2t")
             }
@@ -329,6 +336,14 @@ class HlsTorRelayTest {
                 assertEquals(200, player.get(tor.url).status.value)
                 assertEquals(1, socks.connects().size, "a stream opened as before goes over Tor")
                 assertEquals(2, plainSocks.connects().size, "and not over the plain client")
+
+                // Only a stream AVFoundation would refuse needs the relay: read over the plain client.
+                assertTrue(relay.refusedByAvFoundation("http://$cdn/ll/index.m3u8"), "its parts overrun PART-TARGET")
+                assertFalse(relay.refusedByAvFoundation("http://$cdn/ll/good.m3u8"), "a valid low-latency stream plays direct")
+                assertFalse(relay.refusedByAvFoundation("http://$cdn/big.ts"), "no playlist, read no further than its first bytes")
+                assertTrue(relay.refusedByAvFoundation("http://$cdn/ll/index.m3u8"), "the verdict is kept")
+                assertEquals(5, plainSocks.connects().size, "three reads, the last verdict kept, all over the plain client")
+                assertEquals(1, socks.connects().size, "none over Tor")
             } finally {
                 plainSocks.close()
             }
@@ -338,6 +353,7 @@ class HlsTorRelayTest {
     fun aRelayWithoutAPlainClientRefusesAPlainStream() =
         withServers { _, socks, scope ->
             assertNull(torRelay(MutableStateFlow(socks.port), scope).open("http://$cdn/ll/index.m3u8", viaTor = false))
+            assertFalse(torRelay(MutableStateFlow(socks.port), scope).refusedByAvFoundation("http://$cdn/ll/index.m3u8"), "nothing to read it with but Tor")
         }
 
     @Test

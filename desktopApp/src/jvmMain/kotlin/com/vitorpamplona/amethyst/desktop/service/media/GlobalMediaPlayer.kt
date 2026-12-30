@@ -705,8 +705,11 @@ object GlobalMediaPlayer {
             // the playing video prefetches (openSource, startWarmVideo). One already known to be
             // undecodable stays unopened: playVideo sends it to Chromium.
             if (shutDown || engine in retired || undecodableReason(url) != null) return@launch
+            // A low-latency stream AVFoundation would refuse plays as plain HLS through the relay.
+            val target = MediaRelay.plainHlsUrl(url, sessionOf(engine)) ?: streaming
+            if (shutDown || engine in retired) return@launch
             VideoTimeline.mark(url) { "paused open: openUri" }
-            runCatching { engine.openUri(streaming, InitialPlayerState.PAUSE) }
+            runCatching { engine.openUri(target, InitialPlayerState.PAUSE) }
                 .onSuccess {
                     // Paused on the frame where this video was the last time it played, so its card
                     // shows that frame and time, and plays on from there.
@@ -1606,14 +1609,17 @@ object GlobalMediaPlayer {
         if (decrypted != null) return MediaSource(decrypted.absolutePath, decrypted)
         // Anything else streams from the engine's own HTTP stack, unless MediaRelay takes it: over
         // Tor, so the app's Tor-routed client fetches it as on Android, a video it may keep on disk,
-        // or HLS on macOS, whose playlists it makes plain HLS for AVFoundation.
+        // or, on macOS, a low-latency HLS stream AVFoundation would refuse, which it makes plain HLS.
         val streaming = MediaRelay.streamingUrl(url, session)
         if (streaming == null) {
             // It should go over Tor, which the relay can only do for http(s).
             state.update { if (it.url == url) it.copy(isBuffering = false, errorReason = "This video can't be played over Tor") else it }
             return null
         }
-        return MediaSource(streaming)
+        // A low-latency stream AVFoundation would refuse plays as plain HLS through the relay.
+        val plain = MediaRelay.plainHlsUrl(url, session)
+        if (state.value.url != url) return null
+        return MediaSource(plain ?: streaming)
     }
 
     /** Every video engine is made here, so GStreamer's segfault trap is off before any starts it. */

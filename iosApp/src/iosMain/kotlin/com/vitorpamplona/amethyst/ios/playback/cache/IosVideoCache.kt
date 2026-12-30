@@ -163,13 +163,19 @@ internal object IosVideoCache {
     suspend fun torStreamFor(url: String): LoopbackMediaRelay.Stream? = lock.withLock { relay }?.open(url)
 
     /**
-     * A relay address that plays HLS [url] off Tor, in a stream of its own, or null when the relay
-     * is not installed or cannot listen. Only for the relay's playlist rewrite, which makes a
-     * low-latency stream plain HLS: AVFoundation refuses one that breaks the spec (zap.stream's
-     * parts run 0.52 s against a PART-TARGET of 0.5) and drops every variant, where other players
-     * shrug and play it.
+     * A relay address that plays HLS [url] off Tor as plain HLS, in a stream of its own, when
+     * AVFoundation would refuse it direct (LoopbackMediaRelay.refusedByAvFoundation: zap.stream's
+     * parts run 0.52 s against a PART-TARGET of 0.5, and it drops every variant, where other players
+     * shrug). Null when it plays fine direct, which every valid stream does, or the relay is not
+     * installed or cannot listen. Reads the playlists the first time, a few hundred ms; after that
+     * the verdict is kept.
      */
-    suspend fun plainStreamFor(url: String): LoopbackMediaRelay.Stream? = lock.withLock { relay }?.open(url, viaTor = false)
+    suspend fun plainStreamFor(url: String): LoopbackMediaRelay.Stream? {
+        val current = lock.withLock { relay } ?: return null
+        if (!current.refusedByAvFoundation(url)) return null
+        Log.d(TAG) { "$url breaks its PART-TARGET, which AVFoundation refuses: playing it as plain HLS through the relay" }
+        return current.open(url, viaTor = false)
+    }
 
     /**
      * After the app returns to the foreground: listens again if iOS reclaimed the relay's socket while

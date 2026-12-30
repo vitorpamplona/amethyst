@@ -308,11 +308,11 @@ internal class AvAmethystPlayer(
                 load(IosVideoCache.assetFor(nsUrl, cacheable))
             }
 
-            // HLS goes through the loopback relay off Tor, for its playlist rewrite: a low-latency
-            // stream comes out plain HLS, which AVFoundation plays where it refused the original
-            // (IosVideoCache.plainStreamFor). If the relay cannot listen, the URL as it is.
+            // A low-latency HLS stream AVFoundation would refuse goes through the loopback relay off
+            // Tor, whose playlist rewrite makes it plain HLS (IosVideoCache.plainStreamFor). Every
+            // other one, and any the relay cannot carry, plays from its URL.
             VideoRoute.PLAIN -> {
-                if (!isHlsMedia(url, null) || url.startsWith("file:", ignoreCase = true)) {
+                if (!isHlsMedia(url, IosVideoCache.declaredType(url)) || url.startsWith("file:", ignoreCase = true)) {
                     load(IosVideoCache.assetFor(nsUrl, cacheable))
                 } else {
                     unload()
