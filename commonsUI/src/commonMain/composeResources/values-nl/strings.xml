@@ -17,7 +17,7 @@
     <string name="action_refresh">Vernieuwen</string>
     <string name="action_try_again">Opnieuw proberen</string>
     <string name="feed_empty">Feed is leeg</string>
-    <string name="error_loading_feed">Error loading feed: %1$s</string>
+    <string name="error_loading_feed">Fout bij laden van feed: %1$s</string>
     <!-- Placeholder Screens -->
     <string name="screen_search_title">Zoeken</string>
     <string name="screen_search_description">Zoek naar gebruikers, notes en hashtags.</string>
@@ -374,8 +374,8 @@
     <string name="quote">Citaat</string>
     <string name="fork">Fork</string>
     <string name="new_amount_in_sats">Nieuw bedrag in sats</string>
-    <string name="following">Volgend</string>
-    <string name="followers">Volgers</string>
+    <string name="following"> volgend</string>
+    <string name="followers"> volgers</string>
     <string name="number_following">%1$s volgend</string>
     <string name="number_followers">%1$s volgers</string>
     <string name="log_out">Uitloggen</string>
@@ -496,14 +496,14 @@
     <string name="unblock">Deblokkeren</string>
     <string name="copy_user_id">Gebruikers-ID kopiëren</string>
     <string name="unblock_user">Gebruiker deblokkeren</string>
-    <string name="user_is_blocked_hidden">Deze gebruiker is geblokkeerd/gedempt. Hun berichten zijn verborgen.</string>
-    <string name="npub_hex_username">npub, hex of gebruikersnaam</string>
+    <string name="user_is_blocked_hidden">Deze gebruiker is geblokkeerd/gedempt. De posts zijn verborgen.</string>
+    <string name="npub_hex_username">npub, gebruikersnaam, tekst</string>
     <string name="clear">Wissen</string>
     <string name="app_logo">Applogo</string>
     <string name="nsec_npub_hex_private_key">nsec… of npub…</string>
     <string name="ncryptsec_password">wachtwoord om de sleutel te openen</string>
     <string name="show_password">Wachtwoord tonen</string>
-    <string name="i_accept_the">Ik accepteer de</string>
+    <string name="i_accept_the">Ik accepteer de </string>
     <string name="terms_of_use">gebruiksvoorwaarden</string>
     <string name="acceptance_of_terms_is_required">Accepteren van de voorwaarden is verplicht</string>
     <string name="login">Inloggen</string>
@@ -620,7 +620,7 @@
     <string name="dm_sender_reported_subtitle">Iemand die je volgt heeft dit account gemarkeerd</string>
     <string name="dm_sender_reported_icon">Gemeld</string>
     <string name="dm_sender_reported_more_count">+%1$d</string>
-    <string name="error_loading_replies">Fout bij laden reacties:</string>
+    <string name="error_loading_replies">Fout bij laden van antwoorden: </string>
     <string name="try_again">Opnieuw proberen</string>
     <string name="notification_feed_is_empty">Nog geen meldingen.</string>
     <string name="open_poll">Poll openen</string>
@@ -718,7 +718,7 @@
     <string name="report_dialog_blocking_a_user">Als je een gebruiker blokkeert, wordt zijn inhoud in jouw app verborgen. Jouw notes blijven zichtbaar voor iedereen, inclusief geblokkeerde gebruikers.</string>
     <string name="report_dialog_report_btn">Misbruik melden</string>
     <string name="report_dialog_reminder_public">Alle rapportages zijn openbaar.</string>
-    <string name="report_dialog_reminder_group">Je melding gaat met jouw naam naar iedereen in deze groep. Leden zien het bericht gemarkeerd en admins kunnen hem beoordelen.</string>
+    <string name="report_dialog_reminder_group">Je melding gaat met jouw naam naar iedereen in deze groep. Leden zien het bericht gemarkeerd en admins kunnen het beoordelen.</string>
     <string name="report_dialog_additional_reason_placeholder">Optioneel extra context…</string>
     <string name="report_dialog_additional_reason_label">Extra context</string>
     <string name="report_dialog_select_reason_label">Reden</string>
@@ -751,7 +751,7 @@
     <string name="new_community_description">Omschrijving</string>
     <string name="new_community_rules">Regels (optioneel)</string>
     <string name="new_community_pick_cover">Cover toevoegen</string>
-    <string name="new_community_pick_cover_hint">Tik om een foto te kiezen — deze wordt geüpload naar je mediaserver.</string>
+    <string name="new_community_pick_cover_hint">Kies een foto. Die wordt geüpload naar je mediaserver.</string>
     <string name="new_community_moderators_hint">Moderators kunnen posts goedkeuren. Jij bent altijd moderator.</string>
     <string name="new_community_add_moderator">Moderator toevoegen</string>
     <string name="new_community_add_moderator_placeholder">Naam, npub of NIP-05</string>
@@ -761,7 +761,7 @@
     <string name="new_community_relay_marker_author">Auteur</string>
     <string name="new_community_relay_marker_requests">Verzoeken</string>
     <string name="new_community_relay_marker_approvals">Goedkeuringen</string>
-    <string name="new_community_rules_hint">Publiceert een machine-leesbaar regelsdocument (NIP-9B) naast de community. Clients die dit ondersteunen blokkeren berichten die niet voldoen voordat ze worden verzonden.</string>
+    <string name="new_community_rules_hint">Publiceert een machineleesbaar document met regels (NIP-9B) naast de community. Clients die dit ondersteunen, blokkeren posts die niet voldoen voordat ze worden verstuurd.</string>
     <string name="new_community_rules_kind_custom_label">Aangepast kind</string>
     <string name="new_community_rules_kind_add">Kind toevoegen</string>
     <string name="new_community_rules_limits_title">Limieten voor kind %1$d</string>
@@ -818,7 +818,7 @@
     <string name="platform_web">Web</string>
     <string name="platform_android">Android</string>
     <string name="platform_ios">iOS</string>
-    <string name="workout">Training</string>
+    <string name="workout">Workout</string>
     <string name="workout_title">Titel</string>
     <string name="workout_duration">Duur</string>
     <string name="workout_distance">Afstand</string>
@@ -981,7 +981,7 @@
     <string name="browser_discover_napplets">Apps van mensen die je volgt</string>
     <string name="browser_recent_options">Opties</string>
     <string name="browser_recent_remove">Verwijderen uit geschiedenis</string>
-    <string name="favorite_apps_empty">Nog geen favoriete apps. Open een webclient of nsite en tik op de ster om deze hier vast te zetten.</string>
+    <string name="favorite_apps_empty">Hier staat nog niets. Open een webapp, nApplet of nSite en tik op de ster om die hier te bewaren.</string>
     <string name="favorite_app_unavailable">Deze app is nog niet geladen. Open hem via zijn kaart, of probeer het over een moment opnieuw.</string>
     <string name="napplet_manage_permissions">Machtigingen beheren</string>
     <string name="napplet_permissions_ask_each_time">Elke keer vragen</string>
@@ -1318,7 +1318,7 @@
     <string name="podcast_untitled">Naamloos</string>
     <string name="podcast_no_episodes_yet">Nog geen afleveringen. Tik op Nieuwe aflevering om je eerste te publiceren.</string>
     <string name="podcast_create_your_show">Maak je podcast aan</string>
-    <string name="podcast_tap_to_edit_show">Tik om showdetails te bewerken</string>
+    <string name="podcast_tap_to_edit_show">Selecteer om showdetails te bewerken</string>
     <string name="podcast_create_show_hint">Stel de titel, artwork en details van je show in</string>
     <string name="podcast_value_editor_hint">Voeg ontvangers toe om binnenkomende sats op gewicht te verdelen. Luisteraars boosten of streamen value naar deze bestemmingen.</string>
     <string name="podcast_value_add_address">Adres handmatig toevoegen</string>
@@ -1446,7 +1446,7 @@
     <string name="pledge_amount_in_sats">Bedrag in sats</string>
     <string name="poll_zap_value_min">Minimum zapbedrag</string>
     <string name="poll_zap_value_max">Maximum zapbedrag</string>
-    <string name="looking_for_event">Zoeken naar bericht %1$s</string>
+    <string name="looking_for_event">Zoeken naar event %1$s</string>
     <string name="looking_for_event_title">Laden</string>
     <string name="looking_for_private_event">Wachten tot je privéberichten zijn geladen…</string>
     <string name="send_zap">Zap versturen</string>
@@ -1663,7 +1663,7 @@
     </plurals>
     <plurals name="relay_filter_ids">
         <item quantity="one">%1$d ID</item>
-        <item quantity="other">%1$d IDs</item>
+        <item quantity="other">%1$d ID's</item>
     </plurals>
     <string name="relay_filter_since">sinds %1$s</string>
     <string name="relay_filter_until">tot %1$s</string>
@@ -1767,12 +1767,12 @@
     <string name="music_track_audio_picked">Audiobestand klaar om te uploaden</string>
     <string name="music_playlist_edit_action">Afspeellijst bewerken</string>
     <string name="music_playlist_title_label">Titel</string>
-    <string name="music_playlist_description_label">Beschrijving (optioneel)</string>
+    <string name="music_playlist_description_label">Omschrijving (optioneel)</string>
     <string name="music_playlist_notes_label">Notes (optioneel)</string>
     <string name="music_playlist_private_hint">Deze afspeellijst verbergen voor je openbare profiel.</string>
     <string name="music_playlist_collaborative_hint">Anderen nummers laten toevoegen aan deze afspeellijst.</string>
     <string name="music_playlist_delete">Deze afspeellijst verwijderen</string>
-    <string name="music_playlist_delete_confirm">Een NIP-09 verwijdering publiceren voor deze afspeellijst?</string>
+    <string name="music_playlist_delete_confirm">Een NIP-09-verwijdering publiceren voor deze afspeellijst?</string>
     <string name="music_playlist_no_tracks_hint">Nog geen nummers. Voeg nummers toe via het menu van een nummer met "Toevoegen aan afspeellijst".</string>
     <string name="music_playlist_move_track_up">Nummer omhoog verplaatsen</string>
     <string name="music_playlist_move_track_down">Nummer omlaag verplaatsen</string>
@@ -1909,7 +1909,7 @@
     <string name="copy_stack_to_clipboard">Stack kopiëren</string>
     <string name="copy_nprofile_to_clipboard">nprofile kopiëren naar klembord</string>
     <string name="copy_npub_to_clipboard">npub kopiëren naar klembord</string>
-    <string name="share_to_dm_title">Verzenden naar…</string>
+    <string name="share_to_dm_title">Versturen naar…</string>
     <string name="share_to_dm_start_new">Nieuw bericht</string>
     <string name="new_highlight_passage_placeholder">Wat viel je op?</string>
     <string name="new_highlight_source_label">Bron-URL</string>
@@ -1991,10 +1991,10 @@
     <string name="media_compression_video_target_example">1080p-video → %1$dp, %2$s Mbps</string>
     <string name="media_compression_preview_compressed">Gecomprimeerd</string>
     <string name="media_compression_preview_original">Origineel</string>
-    <string name="media_compression_preview_tap_original">Tik op de afbeelding om het origineel te zien</string>
-    <string name="media_compression_preview_tap_compressed">Het origineel wordt getoond. Tik om de gecomprimeerde afbeelding te zien</string>
+    <string name="media_compression_preview_tap_original">Selecteer de afbeelding om het origineel te zien</string>
+    <string name="media_compression_preview_tap_compressed">Het origineel wordt getoond. Selecteer het om de gecomprimeerde afbeelding te zien</string>
     <string name="media_compression_preview_uncompressed">Het originele bestand wordt zonder compressie geüpload</string>
-    <string name="media_compression_preview_tap_zoom">Tik op de afbeelding om in te zoomen en te vergelijken met het origineel</string>
+    <string name="media_compression_preview_tap_zoom">Selecteer de afbeelding om in te zoomen en te vergelijken met het origineel</string>
     <string name="media_compression_preview_zoom_hint">Knijp, scrol of dubbeltik om te zoomen</string>
     <string name="video_compression_failed_title">Videocompressie mislukt</string>
     <string name="video_compression_failed_message">In plaats daarvan wordt het originele bestand geüpload.</string>
@@ -2810,12 +2810,12 @@
     <string name="broadcasting">Uitzenden</string>
     <string name="broadcasting_name">Uitzenden %1$s</string>
     <plurals name="broadcasting_number_events">
-        <item quantity="one">%1$d bericht uitzenden…</item>
-        <item quantity="other">%1$d berichten uitzenden…</item>
+        <item quantity="one">%1$d event uitzenden…</item>
+        <item quantity="other">%1$d events uitzenden…</item>
     </plurals>
     <plurals name="sent_number_events">
-        <item quantity="one">%1$d bericht verzonden</item>
-        <item quantity="other">%1$d berichten verzonden</item>
+        <item quantity="one">%1$d event verstuurd</item>
+        <item quantity="other">%1$d events verstuurd</item>
     </plurals>
     <string name="bradcasting_result_partial">Sommige events mislukt</string>
     <string name="bradcasting_result_success">Alle events geslaagd</string>
@@ -2866,7 +2866,7 @@
     <string name="skip_for_now">Voorlopig overslaan</string>
     <string name="fetching_follow_list">Volglijst ophalen…</string>
     <string name="no_follows_found">Geen gevolgde accounts gevonden</string>
-    <string name="import_follows_tips">Voer het profiel in van een vriend of community-leider. Je kunt npub, NIP-05-adres of een Namecoin-naam gebruiken (bijv. alice@example.bit).</string>
+    <string name="import_follows_tips">Voer het profiel in van een vriend of communityleider. Je kunt een npub, een NIP-05-adres of een Namecoin-naam gebruiken, zoals alice@example.bit of id/alice voor identiteiten die via de blockchain zijn geverifieerd.</string>
     <string name="select_all">Alles selecteren</string>
     <string name="namecoin_test_connection">Verbinding testen</string>
     <string name="namecoin_testing">Servers testen…</string>
@@ -2894,8 +2894,8 @@
     <string name="event_sync_relays_progress">Relays: %1$d / %2$d</string>
     <string name="event_sync_done_title">Synchronisatie voltooid</string>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$s bericht geaccepteerd als nieuw door bestemmingsrelays.</item>
-        <item quantity="other">%1$s berichten geaccepteerd als nieuw door bestemmingsrelays.</item>
+        <item quantity="one">%1$s event als nieuw geaccepteerd door bestemmingsrelays.</item>
+        <item quantity="other">%1$s events als nieuw geaccepteerd door bestemmingsrelays.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Voltooid in %1$d seconde.</item>
@@ -2907,8 +2907,8 @@
     <string name="event_sync_inbox_relays">Inbox</string>
     <string name="event_sync_dm_relays">DM's</string>
     <plurals name="event_sync_activity_log">
-        <item quantity="one">Momenteel controleren (%1$d relay)</item>
-        <item quantity="other">Momenteel controleren (%1$d relays)</item>
+        <item quantity="one">Nu bezig (%1$d relay)</item>
+        <item quantity="other">Nu bezig (%1$d relays)</item>
     </plurals>
     <plurals name="event_sync_activity_log_finished">
         <item quantity="one">Voltooid (%1$d relay)</item>
@@ -3299,36 +3299,36 @@
     <string name="marmot_system_group_disbanded_passive">De groep is opgeheven</string>
     <string name="marmot_remove_photo">Foto verwijderen</string>
     <string name="marmot_keypackage_relays_not_set_title">KeyPackage-relays niet ingesteld</string>
-    <string name="marmot_keypackage_relays_not_set_message">Je hebt nog geen KeyPackage-relaylijst (MIP-00). Deze lijst geeft anderen aan waar je KeyPackage is gepubliceerd zodat ze je kunnen uitnodigen voor groepsgesprekken.\n\nJe huidige outbox-relays hiervoor gebruiken?</string>
+    <string name="marmot_keypackage_relays_not_set_message">Je hebt nog geen KeyPackage-relaylijst (MIP-00). Deze lijst vertelt anderen waar je KeyPackage is gepubliceerd, zodat ze je kunnen uitnodigen voor groepschats.\n\nJe huidige outbox-relays hiervoor gebruiken?</string>
     <string name="marmot_use_outbox_relays">Outbox-relays gebruiken</string>
-    <string name="marmot_skip_for_now">Nu overslaan</string>
+    <string name="marmot_skip_for_now">Voorlopig overslaan</string>
     <string name="marmot_group_info_title">Groepsinfo</string>
     <string name="marmot_edit_group_info">Groepsinfo bewerken</string>
     <string name="marmot_leave_group">Groep verlaten</string>
     <string name="marmot_this_group">deze groep</string>
     <string name="marmot_leave_group_confirm">Weet je zeker dat je "%1$s" wilt verlaten? Je ontvangt dan geen berichten meer van deze groep.</string>
-    <string name="marmot_keypackage_required">Ze moeten een KeyPackage (kind:30443) hebben gepubliceerd om te worden toegevoegd.</string>
+    <string name="marmot_keypackage_required">Iemand kan pas worden toegevoegd na het publiceren van een KeyPackage (kind:30443).</string>
     <string name="marmot_add_to_group">Aan groep toevoegen</string>
     <string name="marmot_add_member_action">Lid toevoegen</string>
-    <string name="marmot_add_member_placeholder">Naam, npub, of NIP-05</string>
+    <string name="marmot_add_member_placeholder">Naam, npub of NIP-05</string>
     <string name="marmot_member_suffix_you"> (jij)</string>
-    <string name="marmot_member_suffix_admin"> - beheerder</string>
+    <string name="marmot_member_suffix_admin"> - admin</string>
     <string name="marmot_remove_member">Lid verwijderen</string>
     <string name="marmot_remove_member_confirm">Weet je zeker dat je "%1$s" uit deze groep wilt verwijderen?</string>
     <string name="marmot_grant">Verlenen</string>
-    <string name="marmot_grant_admin_privileges">Beheerdersbevoegdheden verlenen</string>
-    <string name="marmot_grant_admin_title">Beheerdersbevoegdheden verlenen</string>
-    <string name="marmot_grant_admin_confirm">'%1$s' beheerder maken van deze groep? Beheerders kunnen leden toevoegen of verwijderen, groepsinfo wijzigen en beheerdersbevoegdheden verlenen aan andere leden.</string>
+    <string name="marmot_grant_admin_privileges">Adminrechten verlenen</string>
+    <string name="marmot_grant_admin_title">Adminrechten verlenen</string>
+    <string name="marmot_grant_admin_confirm">"%1$s" admin maken van deze groep? Admins kunnen leden toevoegen of verwijderen, groepsinfo wijzigen en adminrechten verlenen aan andere leden.</string>
     <string name="marmot_revoke">Intrekken</string>
-    <string name="marmot_revoke_admin_privileges">Beheerdersbevoegdheden intrekken</string>
-    <string name="marmot_revoke_admin_title">Beheerdersbevoegdheden intrekken</string>
-    <string name="marmot_revoke_admin_confirm">Beheerdersbevoegdheden van "%1$s" intrekken? Ze blijven lid van de groep.</string>
+    <string name="marmot_revoke_admin_privileges">Adminrechten intrekken</string>
+    <string name="marmot_revoke_admin_title">Adminrechten intrekken</string>
+    <string name="marmot_revoke_admin_confirm">Adminrechten van "%1$s" intrekken? Deze persoon blijft lid van de groep.</string>
     <string name="marmot_relays_header">Relays</string>
     <string name="marmot_relay_no_events">nog geen events</string>
     <string name="marmot_relay_last_event">laatste event%1$s</string>
     <string name="copy">Kopiëren</string>
     <string name="ots_reset_to_auto_select">Terugzetten naar automatisch selecteren</string>
-    <string name="ots_explorer_api_label">Explorer API-basis-URL</string>
+    <string name="ots_explorer_api_label">Basis-URL van explorer-API</string>
     <string name="dvm_pay_invoice_from_dvm">Invoice betalen van de DVM</string>
     <string name="dvm_pay_amount_to_dvm">%1$s sats betalen aan de DVM</string>
     <string name="geohash_chat_open">Locatiechat openen</string>
@@ -3434,7 +3434,7 @@
     <string name="buzz_persona_publish">Persona publiceren</string>
     <string name="profile_card_follows_you">Volgt jou</string>
     <string name="profile_card_bot">Bot</string>
-    <string name="about_legal">Over &amp; Juridisch</string>
+    <string name="about_legal">Over en juridisch</string>
     <string name="accent_color_blue">Blauw</string>
     <string name="accent_color_green">Groen</string>
     <string name="accent_color_orange">Oranje</string>
@@ -4116,11 +4116,11 @@
     <string name="favorite_app_recent">Recent</string>
     <string name="favorite_app_remove">Verwijderen uit favorieten</string>
     <string name="favorite_app_still_loading">Die app is nog niet geladen. Probeer het over een moment opnieuw.</string>
-    <string name="favorite_apps">Favoriete apps</string>
+    <string name="favorite_apps">Webapps</string>
     <string name="favorite_dvms_title">Favoriete feedalgoritmes</string>
-    <string name="favorite_notice_paid">Een betaling gedaan</string>
+    <string name="favorite_notice_paid">Betaling gedaan</string>
     <string name="favorite_notice_published">Gepubliceerd naar relays</string>
-    <string name="favorite_notice_uploaded">Een bestand geüpload</string>
+    <string name="favorite_notice_uploaded">Bestand geüpload</string>
     <string name="favorite_section">Favoriete relayfeeds</string>
     <string name="favorite_section_explainer">Relays die je regelmatig bezoekt om hun globale feed te bekijken</string>
     <string name="feed_group_communities">Communities</string>
@@ -4213,7 +4213,7 @@
     <string name="hash_verification_passed">De afbeelding is ongewijzigd sinds publicatie</string>
     <string name="hi_seller_is_this_still_available">Hallo %1$s, is dit nog beschikbaar?</string>
     <string name="hidden_words">Verborgen woorden</string>
-    <string name="hide_community_rules_violations_explainer">Verwijdert berichten uit community-feeds wanneer de community een NIP-9B regelsdocument publiceert en een event daartegen zou falen. Heeft geen effect wanneer een community geen gestructureerde regels heeft.</string>
+    <string name="hide_community_rules_violations_explainer">Verbergt posts uit communityfeeds als de community een document met regels (NIP-9B) publiceert en een event daar niet aan voldoet. Heeft geen effect als een community geen gestructureerde regels heeft.</string>
     <string name="hide_community_rules_violations_title">Posts verbergen die de communityregels schenden</string>
     <string name="hide_password">Wachtwoord verbergen</string>
     <string name="highlights">Highlights</string>
@@ -4586,8 +4586,8 @@
     <string name="manage_emoji_packs">Mijn emojipakketten</string>
     <string name="marmot_add_photo">Foto toevoegen</string>
     <string name="marmot_adding_user">%1$s toevoegen…</string>
-    <string name="marmot_admin_granted">Beheerdersbevoegdheden verleend</string>
-    <string name="marmot_admin_revoked">Beheerdersbevoegdheden ingetrokken</string>
+    <string name="marmot_admin_granted">Adminrechten verleend</string>
+    <string name="marmot_admin_revoked">Adminrechten ingetrokken</string>
     <string name="marmot_change_photo">Foto wijzigen</string>
     <string name="marmot_out_of_sync_body">Berichten van de andere leden kunnen op dit apparaat niet meer worden gelezen. Reset je kopie van de groep en vraag een admin om je te verwijderen en opnieuw toe te voegen.</string>
     <string name="marmot_out_of_sync_reset">Resetten</string>
@@ -4601,10 +4601,10 @@
     <string name="marmot_failed_to_disband">Kon de groep niet opheffen: %1$s</string>
     <string name="marmot_failed_to_enable_encrypted_media">Kon deze groep niet overzetten naar versleutelde bijlagen: %1$s</string>
     <string name="marmot_failed_to_change_retention">Kon verdwijnende berichten niet wijzigen: %1$s</string>
-    <string name="marmot_failed_to_grant_admin">Verlenen van beheerder mislukt: %1$s</string>
+    <string name="marmot_failed_to_grant_admin">Verlenen van adminrechten mislukt: %1$s</string>
     <string name="marmot_failed_to_leave_group">Verlaten van groep mislukt: %1$s</string>
     <string name="marmot_failed_to_remove_member">Verwijderen van lid mislukt: %1$s</string>
-    <string name="marmot_failed_to_revoke_admin">Intrekken van beheerder mislukt: %1$s</string>
+    <string name="marmot_failed_to_revoke_admin">Intrekken van adminrechten mislukt: %1$s</string>
     <string name="marmot_failed_to_update">Bijwerken mislukt: %1$s</string>
     <string name="marmot_group">Marmot-groep</string>
     <string name="marmot_group_composer_disbanding">Deze groep wordt beëindigd. Je kunt hem nog wel lezen.</string>
@@ -4650,10 +4650,10 @@
     <string name="move_bookmark_to_private_label">Verplaatsen naar privé</string>
     <string name="move_bookmark_to_public_label">Verplaatsen naar openbaar</string>
     <string name="music_playlist_cover_upload_cta">Omslag uploaden</string>
-    <string name="music_playlist_cover_upload_hint">Kies een vierkante afbeelding als artwork voor deze afspeellijst.</string>
+    <string name="music_playlist_cover_upload_hint">Kies een vierkante afbeelding als omslag voor deze afspeellijst.</string>
     <plurals name="music_playlist_more_tracks">
-        <item quantity="one">+%1$d meer nummer</item>
-        <item quantity="other">+%1$d meer nummers</item>
+        <item quantity="one">+%1$d nummer meer</item>
+        <item quantity="other">+%1$d nummers meer</item>
     </plurals>
     <plurals name="music_playlist_track_count">
         <item quantity="one">%1$d nummer</item>
@@ -4665,9 +4665,9 @@
     </plurals>
     <string name="music_playlist_uploading_banner">Omslag uploaden en publiceren. Dit gaat door, ook als je het scherm verlaat.</string>
     <string name="music_track_audio_upload_cta">Audio uploaden</string>
-    <string name="music_track_audio_upload_hint">Kies een MP3, WAV of FLAC. Het wordt bij Opslaan geüpload naar je mediaserver.</string>
+    <string name="music_track_audio_upload_hint">Kies een MP3, WAV of FLAC. Het bestand wordt samen met het nummer geüpload naar je mediaserver.</string>
     <string name="music_track_cover_upload_cta">Omslag uploaden</string>
-    <string name="music_track_cover_upload_hint">Kies een vierkante afbeelding als artwork voor dit nummer.</string>
+    <string name="music_track_cover_upload_hint">Kies een vierkante afbeelding als omslag voor dit nummer.</string>
     <string name="music_track_uploading_banner">Omslag + audio uploaden en publiceren. Dit gaat door, ook als je het scherm verlaat.</string>
     <string name="mute_button">Geluid aan. Tik voor dempen</string>
     <string name="mute_notifications">Meldingen dempen</string>
@@ -4699,7 +4699,7 @@
     <string name="napplet_cap_upload">Uploads</string>
     <string name="napplet_cap_upload_desc">Bestanden uploaden naar je mediaserver</string>
     <string name="napplet_cap_value">Betalingen</string>
-    <string name="napplet_cap_value_desc">Lightning-facturen betalen</string>
+    <string name="napplet_cap_value_desc">Lightning-invoices betalen</string>
     <string name="napplet_connected_apps_search_keywords">apps machtigingen signer napplet nsite webapp vertrouwen verbonden</string>
     <plurals name="napplet_consent_diff_follow_added">
         <item quantity="one">volgt %1$d nieuw account</item>
@@ -5039,7 +5039,7 @@
     <string name="notification_settings">Meldingen</string>
     <string name="notification_settings_section_categories">Categorieën</string>
     <string name="notification_settings_section_delivery">Bezorging</string>
-    <string name="notification_settings_section_display">In-app weergave</string>
+    <string name="notification_settings_section_display">Weergave in de app</string>
     <string name="notify_block_relay">Relay blokkeren</string>
     <string name="notify_mute_user">Meldingen aan. Tik om de melding voor deze gebruiker te dempen</string>
     <string name="notify_unmute_user">Gedempt. Tik om deze gebruiker weer te melden</string>
@@ -5274,12 +5274,12 @@
     <string name="pow_settings_title">Proof of Work</string>
     <string name="pow_time_left">≈ %1$s resterend</string>
     <string name="pow_time_left_soon">elk moment nu</string>
-    <string name="preview_card_image_for">Preview-afbeelding voor %1$s</string>
+    <string name="preview_card_image_for">Voorbeeldafbeelding voor %1$s</string>
     <string name="privacy_options">Privacyopties</string>
     <string name="privacy_policy">Privacybeleid</string>
-    <string name="private_conversation_notification">&lt;Kan privébericht niet ontsleutelen&gt;\n\nJe werd genoemd in een privégesprek tussen %1$s en %2$s.</string>
+    <string name="private_conversation_notification">&lt;Kan privébericht niet ontsleutelen&gt;\n\nJe werd genoemd in een versleuteld privégesprek tussen %1$s en %2$s.</string>
     <string name="private_inbox_section">DM-inbox relays</string>
-    <string name="private_inbox_section_explainer">Voeg 1 tot 3 relays toe als je privé-inbox. Anderen gebruiken deze om DM's naar je te sturen.</string>
+    <string name="private_inbox_section_explainer">Voeg 1 tot 3 relays toe als je privé-inbox. Anderen gebruiken deze om DM's naar je te sturen. DM-inboxrelays moeten berichten van iedereen accepteren, maar alleen jou toestaan ze te downloaden. Goede opties zijn:\n - inbox.nostr.wine (betaald)\n - you.nostr1.com (persoonlijke relays, betaald)</string>
     <string name="private_inbox_section_explainer_profile">Gebruiker ontvangt DM's via deze relays</string>
     <string name="private_message">Privébericht</string>
     <string name="private_note">Privé maken: gift-wrap de note alleen voor de genoemde gebruikers</string>
@@ -5448,7 +5448,7 @@
     <string name="remove">Verwijderen</string>
     <string name="remove_from_messages">Uit Berichten verwijderen</string>
     <string name="remove_from_public_bookmarks">Verwijderen uit openbare bladwijzers</string>
-    <string name="reply_here">hier reageren…</string>
+    <string name="reply_here">hier antwoorden… </string>
     <string name="reply_notify">Melden: </string>
     <string name="report_dialog_block_hide_user_btn"><![CDATA[Blokkeer &amp; verberg gebruiker]]></string>
     <string name="request_deletion">Verwijdering aanvragen</string>
@@ -5573,13 +5573,13 @@
     <string name="scheduled_posts_error_prefix">Fout: %1$s</string>
     <string name="scheduled_posts_event_id_copied">Note-ID gekopieerd</string>
     <plurals name="scheduled_posts_logout_toast">
-        <item quantity="one">Uitgelogd · %1$d gepland bericht verwijderd</item>
-        <item quantity="other">Uitgelogd · %1$d geplande berichten verwijderd</item>
+        <item quantity="one">Uitgelogd · %1$d geplande post verwijderd</item>
+        <item quantity="other">Uitgelogd · %1$d geplande posts verwijderd</item>
     </plurals>
     <string name="scheduled_posts_logout_toast_zero">Uitgelogd</string>
     <plurals name="scheduled_posts_logout_warning">
-        <item quantity="one">Je hebt %1$d gepland bericht dat nog niet is gepubliceerd. Uitloggen verwijdert dit permanent.</item>
-        <item quantity="other">Je hebt %1$d geplande berichten die nog niet zijn gepubliceerd. Uitloggen verwijdert ze permanent.</item>
+        <item quantity="one">Je hebt %1$d geplande post die nog niet is gepubliceerd. Uitloggen verwijdert die permanent.</item>
+        <item quantity="other">Je hebt %1$d geplande posts die nog niet zijn gepubliceerd. Uitloggen verwijdert ze permanent.</item>
     </plurals>
     <string name="scheduled_posts_notification_failed_title">Geplande post mislukt</string>
     <string name="scheduled_posts_notification_sent_title">Geplande post gepubliceerd</string>
@@ -5593,8 +5593,8 @@
     <string name="scheduled_posts_status_publishing">Versturen…</string>
     <string name="scheduled_posts_status_sent">Verstuurd</string>
     <plurals name="scheduled_posts_subtitle_due_suffix">
-        <item quantity="one"> · %1$d moet over 1u</item>
-        <item quantity="other"> · %1$d moeten over 1u</item>
+        <item quantity="one"> · %1$d binnen 1 uur</item>
+        <item quantity="other"> · %1$d binnen 1 uur</item>
     </plurals>
     <plurals name="scheduled_posts_subtitle_queued">
         <item quantity="one">%1$d in wachtrij</item>
@@ -5679,7 +5679,7 @@
     <string name="signer_not_found_exception_description">Is de signerapp verwijderd? Controleer of de signer geïnstalleerd is en dit account ondersteunt. Log opnieuw in.</string>
     <string name="skip_back">%1$d seconden terug</string>
     <string name="skip_forward">%1$d seconden vooruit</string>
-    <string name="software_apps">Apps</string>
+    <string name="software_apps">App Store</string>
     <string name="spam">Spam</string>
     <string name="spam_description">Aantal spamevents van deze relay</string>
     <string name="spamming_users">Spammers</string>
@@ -5694,8 +5694,8 @@
     <string name="theme_description">Donker, licht of systeemthema</string>
     <string name="this_message_will_disappear_in">Dit bericht verdwijnt over %1$s</string>
     <plurals name="thread_collapsed_reply_count">
-        <item quantity="one">+%1$d reactie</item>
-        <item quantity="other">+%1$d reacties</item>
+        <item quantity="one">+%1$d antwoord</item>
+        <item quantity="other">+%1$d antwoorden</item>
     </plurals>
     <string name="today">Vandaag</string>
     <string name="tor_custom">Aangepast</string>
@@ -5830,7 +5830,7 @@
         <item quantity="one">%1$d activiteit</item>
         <item quantity="other">%1$d activiteiten</item>
     </plurals>
-    <string name="workouts">Trainingen</string>
+    <string name="workouts">Workouts</string>
     <string name="write_a_message">Schrijf een bericht…</string>
     <string name="write_to_relay">Schrijven naar relay</string>
     <string name="write_to_relay_description">Aantal bytes verstuurd naar deze relay (filters + events)</string>
@@ -6573,7 +6573,7 @@
     <string name="cordn_create_outcome_waiting">Wachten op diegene</string>
     <string name="cordn_create_people_done">Klaar</string>
     <string name="cordn_create_people_empty">Nog niemand toegevoegd. Een groep kan leeg worden aangemaakt en uitnodigingen kunnen later worden verstuurd, maar door nu mensen te noemen zie je welke coördinator ze kan bereiken.</string>
-    <string name="cordn_create_people_none">Nog niemand — tik om mensen toe te voegen</string>
+    <string name="cordn_create_people_none">Nog niemand. Selecteer om mensen toe te voegen</string>
     <string name="cordn_create_people_note">Door nu mensen te noemen weten we welke coördinator ze kan bereiken. Iedereen krijgt een Welcome op die coördinator, die ze ophalen de volgende keer dat ze hun app openen.</string>
     <plurals name="cordn_create_reach_count">
         <item quantity="one">Bereikbaar via %1$d coördinator</item>
@@ -6623,7 +6623,7 @@
     <string name="cordn_info_coordinator_nprofile">Coördinatorlink</string>
     <string name="cordn_info_copy_nprofile">nprofile van de coördinator kopiëren</string>
     <string name="cordn_info_edit_details">Gegevens bewerken</string>
-    <string name="cordn_info_egalitarian">Deze groep heeft geen admins: iedereen erin kan toevoegen, verwijderen en de gegevens wijzigen, ook admins aanwijzen.</string>
+    <string name="cordn_info_egalitarian">Deze groep heeft geen admins: iedereen in de groep kan leden toevoegen en verwijderen en de gegevens wijzigen, en ook admins aanwijzen.</string>
     <string name="cordn_info_epoch">Epoch</string>
     <string name="cordn_info_gid">Groeps-id</string>
     <string name="cordn_info_has_key_package">Kan op deze coördinator worden toegevoegd</string>
@@ -10213,7 +10213,7 @@
         <item quantity="one">%1$d · %2$d privé</item>
         <item quantity="other">%1$d · %2$d privé</item>
     </plurals>
-    <string name="event_sync_events_sent">Berichten herverdeeld · Nieuw: %1$s · Verzonden: %2$s · Ontvangen: %3$s</string>
+    <string name="event_sync_events_sent">Events herverdeeld · Nieuw: %1$s · Verstuurd: %2$s · Ontvangen: %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">%1$d van %2$d antwoord geladen.</item>
         <item quantity="other">%1$d van %2$d antwoorden geladen.</item>
