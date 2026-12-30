@@ -23,11 +23,18 @@ const reader = randomBytes(32)
 const writer = randomBytes(32)
 // An emoji and Japanese: the page must draw them with the site's own fonts.
 const NOTE = 'Hello from the smoke test 🐎 こんにちは'
+// What a stranger can put behind a link in the app.
+const elsewhere = mkdtempSync(join(tmpdir(), 'amethyst-link-'))
+writeFileSync(join(elsewhere, 'index.html'), '<!doctype html><title>Elsewhere</title>')
+const elsewhereSite = await serve(elsewhere)
+const SCRIPT_LINK = "javascript://a/%0Adocument.title='Got in'"
+const hostile = randomBytes(32)
 const events = [
     sign(reader, 0, JSON.stringify({ name: 'Smoke Reader' })),
     sign(reader, 3, '', [['p', publicKey(writer)]]),
     sign(reader, 10002, '', [['r', 'wss://relay.example.com']]),
-    sign(writer, 0, JSON.stringify({ name: 'Smoke Writer' })),
+    sign(writer, 0, JSON.stringify({ name: 'Smoke Writer', website: elsewhereSite.url })),
+    sign(hostile, 0, JSON.stringify({ name: 'Smoke Hostile', website: SCRIPT_LINK })),
     sign(writer, 10002, '', [['r', 'wss://relay.example.com']]),
     sign(writer, 1, NOTE),
 ]
@@ -103,6 +110,25 @@ async function npubLogin() {
     for (const font of ['notocoloremoji/', 'notosans']) {
         if (![...visitor.requested].some(url => url.startsWith(`${site.url}fallback-fonts/${font}`))) throw new Error(`The site's own ${font} font was never asked for`)
     }
+
+    console.log('npub: a link opens in a tab that cannot reach this one')
+    const open = async secret => visitor.page.evaluate(address => { location.hash = address }, `#/${bech32('npub', Buffer.from(publicKey(secret), 'hex'))}`)
+    await open(writer)
+    const [tab] = await Promise.all([visitor.context.waitForEvent('page', { timeout: SHOWN }), visitor.press(new URL(elsewhereSite.url).host)])
+    await tab.waitForLoadState()
+    if (await tab.title() !== 'Elsewhere') throw new Error(`The link opened ${tab.url()}`)
+    if (await tab.evaluate(() => opener !== null)) throw new Error('A page opened from a link holds the app\'s tab')
+    await tab.close()
+
+    console.log('npub: a javascript: link opens nothing')
+    await open(hostile)
+    await visitor.press(SCRIPT_LINK)
+    await visitor.sees('No app installed to open this link')
+    // Clicked again and again it is still one notice, gone after its four seconds.
+    for (let click = 0; click < 3; click++) await visitor.press(SCRIPT_LINK)
+    await visitor.page.getByText('No app installed to open this link').waitFor({ state: 'detached', timeout: 7_000 })
+    if (visitor.context.pages().length !== 1) throw new Error('A javascript: link opened a tab')
+    await visitor.page.evaluate(() => { location.hash = '#/home' })
 
     console.log('npub: opens without a network, still logged in')
     await visitor.page.waitForTimeout(3_000)
@@ -191,4 +217,6 @@ try {
 } finally {
     await Promise.all(visitors.map(visitor => visitor.close()))
     site.close()
+    elsewhereSite.close()
+    rmSync(elsewhere, { recursive: true, force: true })
 }

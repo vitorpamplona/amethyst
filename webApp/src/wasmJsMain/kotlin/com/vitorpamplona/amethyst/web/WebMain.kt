@@ -46,6 +46,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.LocalIconFontsReadAhead
 import com.vitorpamplona.amethyst.commons.icons.symbols.preloadIconFonts
 import com.vitorpamplona.amethyst.commons.model.preferences.WebSecretKey
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.nest_no_app_to_open_link
 import com.vitorpamplona.amethyst.commons.resources.web_start_no_storage
 import com.vitorpamplona.amethyst.commons.resources.web_start_other_tab
 import com.vitorpamplona.amethyst.commons.resources.web_start_sent_to_other_tab
@@ -65,6 +66,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.collectDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.theme.AmethystMaterialTheme
 import com.vitorpamplona.amethyst.commons.ui.theme.collectAccentColor
 import com.vitorpamplona.amethyst.commons.ui.theme.isDarkTheme
+import com.vitorpamplona.amethyst.commons.util.BrowserLinkSchemes
 import com.vitorpamplona.amethyst.commons.util.BrowserStorageException
 import com.vitorpamplona.amethyst.commons.util.BrowserStorageUnavailableException
 import com.vitorpamplona.amethyst.commons.util.PersistentFiles
@@ -76,6 +78,7 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.LogLevel
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -124,7 +127,7 @@ private suspend fun start() {
     registerServiceWorker()
 }
 
-@OptIn(ExperimentalComposeUiApi::class, ExperimentalResourceApi::class)
+@OptIn(DelicateCoroutinesApi::class, ExperimentalComposeUiApi::class, ExperimentalResourceApi::class)
 private fun show(modules: WebAppModules) {
     val root = WebAppRoot(modules)
     val services = WebAppServices(modules)
@@ -133,6 +136,13 @@ private fun show(modules: WebAppModules) {
     val playback = WebPlaybackPlatform(modules.keyCache, modules::downloadVideoBytes) { modules.blossomResolver.findServers(it, "video/*")?.serverUrl }
     modules.sessionManager.loginWithDefaultAccountIfLoggedOff()
     keepSelectionInsideTextFields()
+    // One notice at a time: snackbars queue, and each further click would add its four seconds.
+    var notice: Job? = null
+    guardOpenedLinks(BrowserLinkSchemes::isOpenable) {
+        if (notice?.isActive != true) {
+            notice = GlobalScope.launch { platform.snackbarHostState.showSnackbar(loadStringRes(Res.string.nest_no_app_to_open_link)) }
+        }
+    }
     listenForPageFiles()
     ComposeViewport(configure = { fontFallbackUrl = FALLBACK_FONTS }) {
         val viewModels =

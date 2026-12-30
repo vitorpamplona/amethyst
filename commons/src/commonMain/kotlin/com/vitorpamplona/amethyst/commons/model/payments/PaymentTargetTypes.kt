@@ -38,6 +38,7 @@ package com.vitorpamplona.amethyst.commons.model.payments
  */
 object PaymentTargetTypes {
     private const val CASHME = "cashme"
+    private const val PAYTO = "payto"
     private const val DOLLAR = "\$"
 
     /** Lightning-family types Amethyst can pay in-app through the Send Payment screen. */
@@ -101,6 +102,9 @@ object PaymentTargetTypes {
             "bip352" to "bitcoin:?sp=",
         )
 
+    /** Every scheme of its own [uriFor] gives a target: the web pages' `https` is not among them. */
+    val URI_SCHEMES: Set<String> = SCHEMES.values.toSet() + PAYTO
+
     private val WEB_HOSTS =
         mapOf(
             "cashme" to "https://cash.app/",
@@ -159,7 +163,7 @@ object PaymentTargetTypes {
             return WEB_HOSTS.getValue(CASHME) + cashtag
         }
         WEB_HOSTS[type]?.let { return "$it$value" }
-        return "payto://$type/$value"
+        return "$PAYTO://$type/$value"
     }
 
     /**
