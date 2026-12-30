@@ -39,6 +39,8 @@ import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.EventBookmark
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -70,7 +72,13 @@ class OldBookmarkListStateTest {
 
         override fun getOrCreateAddressableNote(address: Address): AddressableNote = addressables.getOrPut(address) { AddressableNote(address) }
 
-        override fun getEventStream(): ICacheEventStream = error("unused")
+        val deletions = MutableSharedFlow<Set<Note>>(extraBufferCapacity = 8)
+
+        override fun getEventStream(): ICacheEventStream =
+            object : ICacheEventStream {
+                override val newEventBundles = MutableSharedFlow<Set<Note>>()
+                override val deletedEventBundles = deletions
+            }
 
         override fun hasBeenDeleted(event: Any): Boolean = event is Event && event.id in deleted
 
@@ -136,6 +144,28 @@ class OldBookmarkListStateTest {
             assertNull(state.getBookmarkList())
             assertEquals(emptyList(), state.publicBookmarks(state.bookmarkList))
             assertNull(state.removeBookmark(cache.checkGetOrCreateNote(keptId), isPrivate = false))
+        }
+
+    @Test
+    fun aDeletionFromAnywhereEmptiesTheBookmarks() =
+        runTest {
+            val list = OldBookmarkListEvent.create(publicBookmarks = listOf(EventBookmark(keptId)), signer = signer)
+            val cache = Cache()
+            val scope = CoroutineScope(Dispatchers.Unconfined)
+            val state = OldBookmarkListState(signer, cache, scope)
+            state.bookmarkList.loadEvent(list, cache.getOrCreateUser(signer.pubKey), emptyList())
+            state.bookmarkList
+                .flow()
+                .metadata
+                .invalidateData()
+            state.publicBookmarks.first { it.size == 1 }
+
+            // What the cache does when it consumes a kind 5 naming the list: the note keeps its event.
+            cache.deleted += list.id
+            cache.deletions.emit(setOf(state.bookmarkList))
+
+            state.publicBookmarks.first { it.isEmpty() }
+            scope.cancel()
         }
 
     @Test

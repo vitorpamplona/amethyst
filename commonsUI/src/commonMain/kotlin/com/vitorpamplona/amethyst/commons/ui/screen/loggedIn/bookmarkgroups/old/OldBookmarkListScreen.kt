@@ -158,13 +158,15 @@ private fun RenderOldBookmarkScreen(
 
     var bannerDismissed by remember { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    // bookmarkState is a new object each time the list is read again, a deletion included.
+    val hasList = remember(bookmarkState) { accountViewModel.account.oldBookmarkState.getBookmarkList() != null }
+    val canDelete = hasList && accountViewModel.account.isWriteable()
 
     if (confirmingDelete) {
         DeleteOldBookmarksDialog(
             onConfirm = {
                 confirmingDelete = false
-                accountViewModel.deleteOldBookmarkList()
-                nav.popBack()
+                accountViewModel.deleteOldBookmarkList(onDeleted = nav::popBack)
             },
             onDismiss = { confirmingDelete = false },
         )
@@ -180,26 +182,34 @@ private fun RenderOldBookmarkScreen(
                 TopBarWithBackButton(
                     stringRes(id = Res.string.old_bookmarks_title),
                     nav,
-                    menu = { dismiss ->
-                        RoundedMenuSection {
-                            RoundedMenuRow(
-                                text = stringRes(Res.string.bookmark_list_broadcast_btn_label),
-                                leading = MaterialSymbols.CellTower,
-                                onClick = {
-                                    dismiss()
-                                    accountViewModel.broadcast(accountViewModel.account.oldBookmarkState.bookmarkList)
-                                },
-                            )
-                            RoundedMenuRow(
-                                text = stringRes(Res.string.bookmark_list_delete_btn_label),
-                                leading = MaterialSymbols.Delete,
-                                onClick = {
-                                    dismiss()
-                                    confirmingDelete = true
-                                },
-                            )
-                        }
-                    },
+                    // Nothing to broadcast or delete without a list; a read-only login can't sign a deletion.
+                    menu =
+                        if (!hasList) {
+                            null
+                        } else {
+                            { dismiss ->
+                                RoundedMenuSection {
+                                    RoundedMenuRow(
+                                        text = stringRes(Res.string.bookmark_list_broadcast_btn_label),
+                                        leading = MaterialSymbols.CellTower,
+                                        onClick = {
+                                            dismiss()
+                                            accountViewModel.broadcast(accountViewModel.account.oldBookmarkState.bookmarkList)
+                                        },
+                                    )
+                                    if (canDelete) {
+                                        RoundedMenuRow(
+                                            text = stringRes(Res.string.bookmark_list_delete_btn_label),
+                                            leading = MaterialSymbols.Delete,
+                                            onClick = {
+                                                dismiss()
+                                                confirmingDelete = true
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        },
                 )
                 SecondaryTabRow(
                     containerColor = MaterialTheme.colorScheme.background,

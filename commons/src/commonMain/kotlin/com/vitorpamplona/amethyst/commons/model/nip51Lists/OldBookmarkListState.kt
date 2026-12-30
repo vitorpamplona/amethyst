@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 @Stable
 class OldBookmarkListState(
@@ -75,8 +76,15 @@ class OldBookmarkListState(
 
     suspend fun privateBookmarks(note: Note): List<BookmarkIdTag> = liveList(note)?.privateBookmarks(signer) ?: emptyList()
 
-    /** Reads the list again: a deletion changes what [liveList] returns without touching the note. */
-    fun refresh() = bookmarkList.flow().metadata.invalidateData()
+    init {
+        // A deletion, from here or another device, changes what [liveList] returns without
+        // changing the note, so nothing else would tell the flows below to read it again.
+        scope.launch {
+            cache.getEventStream().deletedEventBundles.collect { deleted ->
+                if (bookmarkList in deleted) bookmarkList.flow().metadata.invalidateData()
+            }
+        }
+    }
 
     @OptIn(FlowPreview::class)
     val publicBookmarks: StateFlow<List<BookmarkIdTag>> =

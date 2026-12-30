@@ -1763,8 +1763,9 @@ open class BaseAccountViewModel(
         launchSigner { account.removeOldBookmark(note, isPrivate) }
     }
 
-    fun deleteOldBookmarkList() {
-        launchSigner { account.deleteOldBookmarkList() }
+    /** [onDeleted] runs only once the deletion is signed and sent; a refusal shows the signer's notice. */
+    fun deleteOldBookmarkList(onDeleted: () -> Unit) {
+        launchSigner { if (account.deleteOldBookmarkList()) onDeleted() }
     }
 
     /**
