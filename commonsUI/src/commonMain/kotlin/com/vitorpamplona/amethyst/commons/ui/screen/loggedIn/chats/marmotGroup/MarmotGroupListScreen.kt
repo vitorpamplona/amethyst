@@ -66,6 +66,7 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_create_group
 import com.vitorpamplona.amethyst.commons.resources.marmot_empty_create_action
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_fallback_name
 import com.vitorpamplona.amethyst.commons.resources.marmot_groups_title
+import com.vitorpamplona.amethyst.commons.resources.marmot_invitation_accepted_elsewhere
 import com.vitorpamplona.amethyst.commons.resources.marmot_no_groups
 import com.vitorpamplona.amethyst.commons.resources.marmot_no_groups_desc
 import com.vitorpamplona.amethyst.commons.resources.marmot_no_invitations
@@ -116,8 +117,11 @@ fun MarmotGroupListScreen(
             )
         }
     val split by splitFlow.collectAsStateWithLifecycle(MarmotGroupSplit(emptyList(), emptyList()))
-    val knownGroups = split.known
-    val newRequestGroups = split.requests
+    // Invitations still waiting for an answer sit above the tabs, not in them.
+    val invitationsViewModel = rememberMarmotInvitationsViewModel(accountViewModel)
+    val invitations by invitationsViewModel.invitations.collectAsStateWithLifecycle()
+    val knownGroups = split.known.filter { invitations[it.first]?.isPending != true }
+    val newRequestGroups = split.requests.filter { invitations[it.first]?.isPending != true }
     val visibleGroups = if (selectedTab == 0) knownGroups else newRequestGroups
 
     Scaffold(
@@ -155,6 +159,10 @@ fun MarmotGroupListScreen(
             // tabs can be empty: invites landing on another install look
             // exactly like no invites at all.
             MarmotInviteDeviceBanner(accountViewModel)
+
+            MarmotPendingInvitationsSection(invitationsViewModel, accountViewModel) { groupId ->
+                nav.nav(Route.MarmotGroupChat(groupId))
+            }
 
             PrimaryTabRow(selectedTabIndex = selectedTab) {
                 Tab(
@@ -241,6 +249,7 @@ fun MarmotGroupListScreen(
                             groupId = groupId,
                             chatroom = chatroom,
                             accountViewModel = accountViewModel,
+                            acceptedOnOtherDevice = invitations[groupId]?.acceptedOnOtherDevice == true,
                             onClick = {
                                 nav.nav(Route.MarmotGroupChat(groupId))
                             },
@@ -262,6 +271,8 @@ fun MarmotGroupListItem(
     groupId: HexKey,
     chatroom: MarmotGroupChatroom,
     accountViewModel: AccountViewModel,
+    /** This account's other device accepted the invitation: said once, until the chat is opened. */
+    acceptedOnOtherDevice: Boolean = false,
     onClick: () -> Unit,
 ) {
     val displayName by chatroom.displayName.collectAsStateWithLifecycle()
@@ -276,7 +287,8 @@ fun MarmotGroupListItem(
     // to ~100 entries, so counting per recomposition is cheap.
     val unread = chatroom.messages.count { (it.createdAt() ?: Long.MIN_VALUE) > lastReadTime }
 
-    val previewText = marmotGroupPreviewText(newestMessage, accountViewModel)
+    val messagePreview = marmotGroupPreviewText(newestMessage, accountViewModel)
+    val previewText = if (acceptedOnOtherDevice) stringRes(Res.string.marmot_invitation_accepted_elsewhere) else messagePreview
 
     Row(
         modifier =
