@@ -12963,6 +12963,25 @@
     <string name="assistant_card_vote_zap_poll">رأی دادن به «%1$s» در نظرسنجی زپی %2$s با زپ %3$s به او از کیف پول شما. زپ\u200Cها عمومی\u200Cاند.</string>
     <string name="assistant_card_what_changed">تغییرات: %1$s</string>
     <string name="assistant_card_workstream_add_repository">افزودن %1$s به این جریان کاری، با دسترسی push به شاخهٔ agent/ جدیدی در آن</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s ← %3$s</string>
+    <string name="assistant_card_translation_added">%1$s، که به انگلیسی نمایش داده می‌شد: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: همانند %2$s، پس نسخهٔ این منطقه حذف می‌شود</string>
+    <string name="assistant_card_translation_native">گفتید که زبان مادری‌تان %1$s است</string>
+    <string name="assistant_card_translation_not_native">گفتید که زبان مادری‌تان %1$s نیست</string>
+    <string name="assistant_card_translation_picture">همراه با تصویر زیر از صفحه‌تان در اطراف متن: هر کسی می‌تواند آن را در درخواست ادغام ببیند</string>
+    <string name="assistant_card_translation_pictures">همراه با تصاویر زیر از صفحه‌تان در اطراف متن، پیش و پس از اصلاح: هر کسی می‌تواند آن‌ها را در درخواست ادغام ببیند</string>
+    <string name="assistant_card_translation_native_unknown">نگفتید که زبان مادری‌تان است یا نه</string>
+    <string name="assistant_card_translation_unsure">اصطلاحاتی برای بررسی دوباره: %1$s</string>
+    <string name="assistant_card_coding_session_start">باز کردن یک نشست برنامه‌نویسی روی %1$s</string>
+    <string name="assistant_card_coding_session_agent">اجرا با %1$s روی این رایانه</string>
+    <string name="assistant_card_coding_session_brief">دستورش در گفتگو منتظر است تا خودتان بفرستید: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">مخزنی که این برنامه ندیده است: %1$s</string>
+    <string name="assistant_card_coding_session_push">فقط می‌تواند به شاخه‌های agent/ تازهٔ خودش پوش کند</string>
+    <string name="translation_point_go">به متنی که می‌خواهید اصلاح کنید بروید، سپس از صفحه تصویر بگیرید</string>
+    <string name="translation_point_capture">گرفتن تصویر</string>
+    <string name="translation_point_tap">روی متنی که می‌خواهید اصلاح کنید بزنید</string>
+    <string name="translation_try_go">اصلاح شما اکنون در برنامه نمایش داده می‌شود. به متن بروید، سپس از صفحه تصویر بگیرید</string>
+    <string name="translation_try_tap">روی متنی که اصلاح کردید بزنید</string>
     <string name="assistant_card_your_ai_key">کلید هوش مصنوعی شما</string>
     <string name="assistant_card_your_cashu_mint">mint کیف پول Cashu شما</string>
     <string name="assistant_card_your_comment">نظر شما: %1$s</string>
@@ -13017,6 +13036,10 @@
     <plurals name="assistant_card_upload_sized">
         <item quantity="one">بارگذاری %2$s (%1$d کیلوبایت) در %3$s. هر کس پیوند را داشته باشد می\u200Cتواند ببیندش.</item>
         <item quantity="other">بارگذاری %2$s (%1$d کیلوبایت) در %3$s. هر کس پیوند را داشته باشد می\u200Cتواند ببیندش.</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="one">ارسال یک درخواست ادغام عمومی با امضای شما به Amethyst که %1$d متن را در %2$s اصلاح می‌کند</item>
+        <item quantity="other">ارسال یک درخواست ادغام عمومی با امضای شما به Amethyst که %1$d متن را در %2$s اصلاح می‌کند</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="one">%1$d کلمه · به\u200Cروزشده %2$s</item>

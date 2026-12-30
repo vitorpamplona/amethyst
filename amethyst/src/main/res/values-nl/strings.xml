@@ -118,12 +118,12 @@
     <!-- My Fitness: the signed-in user's own training summary. Android resource because
          NavBarItemDef labels are R.string ids. -->
     <!-- NIP-71 video credits: what a video says about the people and works it references. -->
-    <string name="always_on_notif_channel_description">Houdt verbindingen met je inbox-relays actief voor realtime meldingen</string>
+    <string name="always_on_notif_channel_description">Houdt verbindingen met je inboxrelays actief voor realtime meldingen</string>
     <plurals name="always_on_notif_connected_foreground">
         <item quantity="one">Verbonden met %1$d relay</item>
         <item quantity="other">Verbonden met %1$d relays</item>
     </plurals>
-    <string name="always_on_notif_connecting">Verbinden met inbox-relays…</string>
+    <string name="always_on_notif_connecting">Verbinden met relays…</string>
     <string name="always_on_notif_hide_details">Details verbergen</string>
     <string name="always_on_notif_show_details">Details tonen</string>
     <string name="always_on_notif_tile_subtitle_off">Uit</string>
@@ -135,9 +135,9 @@
     <string name="call_ongoing">Lopende oproep</string>
     <string name="call_ongoing_description">Lopende oproep</string>
     <string name="call_with">Bellen met %1$s</string>
-    <string name="pow_notification_channel_description">Toont berichten die hun NIP-13-proof-of-work nog aan het mijnen zijn, zodat ze kunnen afronden nadat je de app verlaat.</string>
+    <string name="pow_notification_channel_description">Toont posts die hun NIP-13-proof-of-work nog aan het mijnen zijn, zodat ze kunnen afronden nadat je de app verlaat.</string>
     <string name="pow_notification_channel_name">Proof-of-work-minen</string>
-    <string name="pow_notification_send_without_pow">Nu verzenden</string>
+    <string name="pow_notification_send_without_pow">Nu versturen</string>
     <string name="blossom_syncing">Je bestanden kopiëren tussen servers…</string>
     <string name="call_hangup">Ophangen</string>
     <plurals name="pow_mining_job">
@@ -173,8 +173,8 @@
     <string name="reaction">Reactie</string>
     <string name="boost">Boost</string>
     <string name="post">Plaatsen</string>
-    <string name="voice_post">Spraakbericht</string>
-    <string name="voice_reply">Spraakreactie</string>
+    <string name="voice_post">Spraakpost</string>
+    <string name="voice_reply">Spraakantwoord</string>
     <string name="pow_kind_report">Melding</string>
     <!-- Emoji packs -->
     <string name="health_connect_rationale_activity_label">Health Connect en Amethyst</string>
@@ -222,7 +222,7 @@
     <string name="napplet_cap_fs">Bestanden</string>
     <string name="napplet_cap_common">Sociale acties</string>
     <string name="napplet_cap_intent">Andere apps openen</string>
-    <string name="event_sync_title">Relay-synchronisatie</string>
+    <string name="event_sync_title">Relaysynchronisatie</string>
     <string name="event_sync_cancel">Annuleren</string>
     <string name="relay_move_channel_name">Relay verhuizen</string>
     <string name="relay_move_channel_description">Je kunt dit scherm verlaten. Het kopiëren gaat door.</string>

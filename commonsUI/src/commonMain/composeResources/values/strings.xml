@@ -12281,6 +12281,25 @@
     <string name="assistant_card_vote_zap_poll">Vote “%1$s” on %2$s's zap poll by zapping %3$s to them from your wallet. Zaps are public.</string>
     <string name="assistant_card_what_changed">What changed: %1$s</string>
     <string name="assistant_card_workstream_add_repository">Add %1$s to this workstream, with push access to a new agent/ branch there</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s, which showed English: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: the same as %2$s, so this region's copy is removed</string>
+    <string name="assistant_card_translation_native">You said you're a native speaker of %1$s</string>
+    <string name="assistant_card_translation_not_native">You said you're not a native speaker of %1$s</string>
+    <string name="assistant_card_translation_picture">With the picture below, of your screen around the label: anyone can see it in the pull request</string>
+    <string name="assistant_card_translation_pictures">With the pictures below, of your screen around the label before and after the fix: anyone can see them in the pull request</string>
+    <string name="assistant_card_translation_native_unknown">You didn't say whether you're a native speaker</string>
+    <string name="assistant_card_translation_unsure">Terms to double-check: %1$s</string>
+    <string name="assistant_card_coding_session_start">Open a coding session on %1$s</string>
+    <string name="assistant_card_coding_session_agent">Run by %1$s on this computer</string>
+    <string name="assistant_card_coding_session_brief">Its brief waits in the chat for you to send: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">Not a repository this app has seen: %1$s</string>
+    <string name="assistant_card_coding_session_push">It may push only to new agent/ branches of its own</string>
+    <string name="translation_point_go">Go to the label you want to fix, then capture the screen</string>
+    <string name="translation_point_capture">Capture</string>
+    <string name="translation_point_tap">Tap the label you want to fix</string>
+    <string name="translation_try_go">Your fix shows in the app now. Go to the label, then capture the screen</string>
+    <string name="translation_try_tap">Tap the label you fixed</string>
     <string name="assistant_card_your_ai_key">your AI key</string>
     <string name="assistant_card_your_cashu_mint">your Cashu mint</string>
     <string name="assistant_card_your_comment">Your comment: %1$s</string>
@@ -12369,6 +12388,10 @@
     <plurals name="assistant_card_upload_sized">
         <item quantity="one">Upload %2$s (%1$d KB) to %3$s. Anyone with the link can see it.</item>
         <item quantity="other">Upload %2$s (%1$d KB) to %3$s. Anyone with the link can see it.</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="one">Send Amethyst a public pull request, signed by you, fixing %1$d string in %2$s</item>
+        <item quantity="other">Send Amethyst a public pull request, signed by you, fixing %1$d strings in %2$s</item>
     </plurals>
     <string name="plan_usage_title">Plan usage</string>
     <string name="plan_usage_desc">How much of each agent's subscription is used. When a limit is reached, the agent stops until it resets.</string>

@@ -120,14 +120,15 @@ internal object IosVideoCache {
     /**
      * Starts caching, each URL's bytes over the client [httpClient] picks for it. Until then every
      * video plays from its plain URL. [requiresTor] says which URLs must go through Tor, and
-     * [torStreamClient] is what the relay fetches such a stream's files with.
+     * [torStreamClient] is what the relay fetches such a stream's files with. Plain HLS the relay
+     * carries ([plainStreamFor]) goes over [httpClient].
      */
     fun install(
         httpClient: (url: String) -> HttpClient,
         requiresTor: (url: String) -> Boolean,
         torStreamClient: (url: String) -> HttpClient,
     ) {
-        val newRelay = LoopbackMediaRelay(torStreamClient)
+        val newRelay = LoopbackMediaRelay(torStreamClient, plainClient = httpClient)
         val old =
             lock.withLock {
                 client = httpClient
@@ -160,6 +161,21 @@ internal object IosVideoCache {
      * is not installed or cannot listen. Opens the relay's socket the first time.
      */
     suspend fun torStreamFor(url: String): LoopbackMediaRelay.Stream? = lock.withLock { relay }?.open(url)
+
+    /**
+     * A relay address that plays HLS [url] off Tor as plain HLS, in a stream of its own, when
+     * AVFoundation would refuse it direct (LoopbackMediaRelay.refusedByAvFoundation: zap.stream's
+     * parts run 0.52 s against a PART-TARGET of 0.5, and it drops every variant, where other players
+     * shrug). Null when it plays fine direct, which every valid stream does, or the relay is not
+     * installed or cannot listen. Reads the playlists the first time, a few hundred ms; after that
+     * the verdict is kept.
+     */
+    suspend fun plainStreamFor(url: String): LoopbackMediaRelay.Stream? {
+        val current = lock.withLock { relay } ?: return null
+        if (!current.refusedByAvFoundation(url)) return null
+        Log.d(TAG) { "$url breaks its PART-TARGET, which AVFoundation refuses: playing it as plain HLS through the relay" }
+        return current.open(url, viaTor = false)
+    }
 
     /**
      * After the app returns to the foreground: listens again if iOS reclaimed the relay's socket while

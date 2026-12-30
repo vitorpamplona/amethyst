@@ -46,14 +46,25 @@ object HlsPlaylistRewriter {
 
     private const val BYTE_ORDER_MARK = "\uFEFF"
 
+    // Low-latency HLS's tags (RFC 8216bis 4.4.3.7, 4.4.3.8, 4.4.4.9, 4.4.5.3, 4.4.5.4). Without
+    // them a playlist is plain HLS over the same full segments.
+    private val lowLatencyTags =
+        listOf("#EXT-X-PART:", "#EXT-X-PART-INF:", "#EXT-X-PRELOAD-HINT:", "#EXT-X-RENDITION-REPORT:", "#EXT-X-SERVER-CONTROL:")
+
     /**
      * [playlist] with every URI replaced by `relay(absolute URI)`, or null when one of them cannot
      * go through the relay (a scheme other than http(s) or `data:`, such as FairPlay's `skd://`):
      * the player would have to fetch that one itself, so the whole playlist is refused instead.
+     *
+     * With [plainHls] the low-latency tags go too. A relay that speaks HTTP/1.1 wants that:
+     * AVFoundation plays low latency only from an HTTP/2 server, and refuses outright a low-latency
+     * playlist that breaks the spec (zap.stream's parts run 0.52 s against a PART-TARGET of 0.5),
+     * where as plain HLS the same stream plays.
      */
     fun rewrite(
         playlist: String,
         base: String,
+        plainHls: Boolean = false,
         relay: (absoluteUrl: String) -> String,
     ): String? {
         var refused = false
@@ -70,22 +81,26 @@ object HlsPlaylistRewriter {
         }
 
         val rewritten =
-            playlist.removePrefix(BYTE_ORDER_MARK).split('\n').joinToString("\n") { raw ->
-                val carriageReturn = raw.endsWith('\r')
-                val line = if (carriageReturn) raw.dropLast(1) else raw
-                val out =
-                    when {
-                        line.isBlank() -> line
+            playlist
+                .removePrefix(BYTE_ORDER_MARK)
+                .split('\n')
+                .filterNot { line -> plainHls && lowLatencyTags.any { line.startsWith(it) } }
+                .joinToString("\n") { raw ->
+                    val carriageReturn = raw.endsWith('\r')
+                    val line = if (carriageReturn) raw.dropLast(1) else raw
+                    val out =
+                        when {
+                            line.isBlank() -> line
 
-                        line.startsWith("#EXT") -> uriAttribute.replace(line) { match -> "${match.groupValues[1]}URI=\"${route(match.groupValues[2])}\"" }
+                            line.startsWith("#EXT") -> uriAttribute.replace(line) { match -> "${match.groupValues[1]}URI=\"${route(match.groupValues[2])}\"" }
 
-                        // A comment.
-                        line.startsWith("#") -> line
+                            // A comment.
+                            line.startsWith("#") -> line
 
-                        else -> route(line)
-                    }
-                if (carriageReturn) "$out\r" else out
-            }
+                            else -> route(line)
+                        }
+                    if (carriageReturn) "$out\r" else out
+                }
         return if (refused) null else rewritten
     }
 

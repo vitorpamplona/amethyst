@@ -67,9 +67,9 @@ val DefaultGlobalRelays: List<NormalizedRelayUrl> get() = LocalOnlyNetwork.reach
 
 /**
  * Three at most: a DM is sent to every relay here, and the Relay Checkup flags a fourth (`RelayRole.DM_INBOX`).
- * [Constants.nostrcom] serves gift wraps only after a login; it deletes events after 30 days.
+ * [Constants.nostrcheck] serves gift wraps only to their recipient after a login, and honors deletions.
  */
-private val defaultDMRelayListAll = listOf(Constants.nostrcom, Constants.bitcoiner, Constants.ditto)
+private val defaultDMRelayListAll = listOf(Constants.nostrcheck, Constants.bitcoiner, Constants.ditto)
 
 val DefaultDMRelayList: List<NormalizedRelayUrl> get() = LocalOnlyNetwork.reachable(defaultDMRelayListAll)
 

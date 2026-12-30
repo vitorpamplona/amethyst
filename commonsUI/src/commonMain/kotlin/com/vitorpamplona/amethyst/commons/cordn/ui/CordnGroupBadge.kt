@@ -38,7 +38,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cordn_badge_coordinator
 import com.vitorpamplona.amethyst.commons.resources.cordn_badge_coordinator_desc
-import org.jetbrains.compose.resources.stringResource
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /**
  * Marks a group as coordinator-delivered, wherever groups are listed together.
@@ -54,7 +54,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 fun CordnGroupBadge(modifier: Modifier = Modifier) {
-    val description = stringResource(Res.string.cordn_badge_coordinator_desc)
+    val description = stringRes(Res.string.cordn_badge_coordinator_desc)
 
     Surface(
         modifier = modifier.semantics { contentDescription = description },
@@ -73,7 +73,7 @@ fun CordnGroupBadge(modifier: Modifier = Modifier) {
                 modifier = Modifier.size(12.dp),
             )
             Text(
-                text = stringResource(Res.string.cordn_badge_coordinator),
+                text = stringRes(Res.string.cordn_badge_coordinator),
                 style = MaterialTheme.typography.labelSmall,
             )
         }

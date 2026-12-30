@@ -18,7 +18,7 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.desktop.app
+package com.vitorpamplona.amethyst.commons.service.uploads
 
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
@@ -27,16 +27,6 @@ import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
 import com.vitorpamplona.amethyst.commons.service.upload.video.FfmpegLocator
 import com.vitorpamplona.amethyst.commons.service.upload.video.FfmpegProbe
 import com.vitorpamplona.amethyst.commons.service.upload.video.FfmpegVideoCompressor
-import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
-import com.vitorpamplona.amethyst.commons.service.uploads.ImageCrop
-import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
-import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
-import com.vitorpamplona.amethyst.commons.service.uploads.MultiOrchestrator
-import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
-import com.vitorpamplona.amethyst.commons.service.uploads.StringMediaUri
-import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
-import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
-import com.vitorpamplona.amethyst.commons.service.uploads.VideoTrim
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
@@ -54,10 +44,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** GIFs in the media Studio on the desktop, checked with the real ffmpeg: left alone they go up as they are; cropped or trimmed, still as GIFs. */
-class DesktopGifEditTest {
+class JvmGifEditTest {
     private val dir = Files.createTempDirectory("gif-edit").toFile()
     private val compressor = FfmpegVideoCompressor()
-    private val uploader = DesktopMediaUploader(clientFor = { mockk<BlossomClient>() }, httpClients = mockk(relaxed = true), videoCompressor = compressor)
+    private val uploader = JvmMediaUploader(clientFor = { mockk<BlossomClient>() }, httpClients = mockk(relaxed = true), videoCompressor = compressor)
 
     @AfterTest
     fun cleanup() {

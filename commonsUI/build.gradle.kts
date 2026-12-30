@@ -398,4 +398,20 @@ tasks.named<Test>("jvmTest") {
     // runs those Cleaners: the peak drops to under 3 GB, at no measurable cost in run time. G1 is
     // named, not left to the JVM: on a machine it deems small it would pick SerialGC and ignore these.
     jvmArgs("-XX:+UseG1GC", "-XX:G1PeriodicGCInterval=1000", "-XX:G1PeriodicGCSystemLoadThreshold=0")
+
+    // The string preview catalog (StringPreviewCatalogGenerator) renders only when asked for:
+    // -PstringPreviewsOut=<folder>, and -PstringPreviewsOnly=<part of a preview id> for a few.
+    val previewsOut = providers.gradleProperty("stringPreviewsOut")
+    val previewsOnly = providers.gradleProperty("stringPreviewsOnly")
+    inputs.property("stringPreviewsOut", previewsOut.orElse(""))
+    inputs.property("stringPreviewsOnly", previewsOnly.orElse(""))
+    if (previewsOut.isPresent) outputs.upToDateWhen { false }
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            listOfNotNull(
+                previewsOut.orNull?.let { "-Damethyst.stringPreviews.out=" + rootProject.file(it).absolutePath },
+                previewsOnly.orNull?.let { "-Damethyst.stringPreviews.only=$it" },
+            )
+        },
+    )
 }

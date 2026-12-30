@@ -29,6 +29,26 @@ they did it.
 
 PRs that skip these steps will be closed.
 
+### Exception: translation-only PRs
+
+A PR that changes only translations (the `values-<language>/strings.xml`
+files under `commonsUI/src/commonMain/composeResources/` and
+`amethyst/src/main/res/`, and the iOS `InfoPlist.strings`) skips both steps
+above. When the person the agent works for asks for a translation fix, the
+agent may open the PR itself, with no device test and no wait for a diff
+review. Ideally that person is a native speaker of the language.
+
+The PR description names:
+
+- the locale and the strings it touched;
+- whether a native speaker asked for the change or read it;
+- the terms the agent was unsure of, so a native speaker can check them.
+
+The source checks still pass before the push: missing and orphaned
+translations, Compose escaping, placeholders and regional duplicates. Any
+other change in the diff, even one English string, puts the PR back under
+the rule above.
+
 Amethyst's own agent sessions (the desktop app's Claude Code and Codex
 screens) enforce part of this: they refuse merge commands, tags, deleting
 branches, pushes to the default branch or to a `nostr://` remote, and

@@ -181,7 +181,8 @@ Extensions don't show up as members, so grep there before writing a subscribe/co
   ports. A screen that still needs an Android-only helper may wait in `amethyst/`, its Android
   APIs behind a port or slot.
 - **`nestsClient/`**: MoQ audio rooms on quic-kmp. **`cli/`**: thin assembly over quartz and
-  `commons`, no new logic; may use `:geode` and `:agentCore` (its MCP server), never `:commonsUI` or an app module.
+  `commons`, no new logic; may use `:geode`, `:agentCore` (its MCP server) and `:assistant` (the
+  assistant's tool servers, for `amy mcp --app`), never `:commonsUI` or an app module.
 
 **Actions live in `commons`, so amy tests the app.** An event is built, signed or broadcast only
 in `commons` (or a library), by an action that takes a signer and an `EventCache` / `IAccount`
@@ -339,7 +340,10 @@ then repoint `R.string.x` → `Res.string.x`.
 - Never open a PR (GitHub or nostr proposal) on your own. Open one only when
   the human you work for has reviewed the diff, tested the app by hand on a
   device, and asks you to. Until then, hand them the branch and a test plan.
-  See `CONTRIBUTING-WITH-AI.md`.
+  See `CONTRIBUTING-WITH-AI.md`. **Exception:** a translation-only PR (locale
+  `strings.xml` / `InfoPlist.strings` files only) needs neither the review nor
+  the device test: when your human asks for the translation fix, you may open
+  it yourself ("Exception: translation-only PRs" there).
 - Keep signers/key storage, release workflows/signing, and NIP interpretation
   changes within the maintainer-approved scope that `CONTRIBUTING-WITH-AI.md`
   describes.

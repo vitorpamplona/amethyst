@@ -12963,6 +12963,25 @@
     <string name="assistant_card_vote_zap_poll">Voĉdoni por “%1$s” en la zapvoĉdono de %2$s per zapo de %3$s al tiu persono el via monujo. Zapoj estas publikaj.</string>
     <string name="assistant_card_what_changed">Kio ŝanĝiĝis: %1$s</string>
     <string name="assistant_card_workstream_add_repository">Aldoni al ĉi tiu laborfluo: %1$s, kun puŝrajto al nova branĉo agent/ tie</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s, kiu montriĝis angle: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: same kiel %2$s, do la regiona kopio foriĝas</string>
+    <string name="assistant_card_translation_native">Vi diris, ke vi estas denaska parolanto de %1$s</string>
+    <string name="assistant_card_translation_not_native">Vi diris, ke vi ne estas denaska parolanto de %1$s</string>
+    <string name="assistant_card_translation_picture">Kun la suba bildo de via ekrano ĉirkaŭ la teksto: ĉiu povas vidi ĝin en la tirpeto</string>
+    <string name="assistant_card_translation_pictures">Kun la subaj bildoj de via ekrano ĉirkaŭ la teksto antaŭ kaj post la korekto: ĉiu povas vidi ilin en la tirpeto</string>
+    <string name="assistant_card_translation_native_unknown">Vi ne diris, ĉu vi estas denaska parolanto</string>
+    <string name="assistant_card_translation_unsure">Terminoj por kontroli: %1$s</string>
+    <string name="assistant_card_coding_session_start">Malfermi programan seancon pri %1$s</string>
+    <string name="assistant_card_coding_session_agent">Rulata de %1$s en ĉi tiu komputilo</string>
+    <string name="assistant_card_coding_session_brief">Ĝia tasko atendas en la babilejo, por ke vi sendu ĝin: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">Ne deponejo, kiun la aplikaĵo konas: %1$s</string>
+    <string name="assistant_card_coding_session_push">Ĝi rajtas puŝi nur al siaj propraj novaj branĉoj agent/</string>
+    <string name="translation_point_go">Iru al la teksto, kiun vi volas korekti, kaj poste kaptu la ekranon</string>
+    <string name="translation_point_capture">Kapti</string>
+    <string name="translation_point_tap">Tuŝu la tekston, kiun vi volas korekti</string>
+    <string name="translation_try_go">Via korekto nun aperas en la aplikaĵo. Iru al la teksto, kaj poste kaptu la ekranon</string>
+    <string name="translation_try_tap">Tuŝu la tekston, kiun vi korektis</string>
     <string name="assistant_card_your_ai_key">via AI-ŝlosilo</string>
     <string name="assistant_card_your_cashu_mint">via Cashu-monfarejo</string>
     <string name="assistant_card_your_comment">Via komento: %1$s</string>
@@ -13017,6 +13036,10 @@
     <plurals name="assistant_card_upload_sized">
         <item quantity="one">Alŝuti al %3$s: %2$s (%1$d KB). Kiu ajn havas la ligilon, povas vidi ĝin.</item>
         <item quantity="other">Alŝuti al %3$s: %2$s (%1$d KB). Kiu ajn havas la ligilon, povas vidi ĝin.</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="one">Sendi al Amethyst publikan tirpeton subskribitan de vi, kiu korektas %1$d tekston en %2$s</item>
+        <item quantity="other">Sendi al Amethyst publikan tirpeton subskribitan de vi, kiu korektas %1$d tekstojn en %2$s</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="one">%1$d vorto · ĝisdatigita %2$s</item>

@@ -36,17 +36,15 @@ import kotlinx.coroutines.CancellationException
  * Replaces the relays of [role] with [relays], in order. For the NIP-65 roles the other direction
  * is kept as it is. Returns false when the list could not be saved (signer refused, offline, …).
  *
- * [relays] was made from what [relaysIn] showed: a private relay it didn't show, since the signer
- * had not decrypted it, stays in the list.
+ * [shown] is what [relays] was made from: a relay it didn't have, since the signer had not decrypted
+ * it or it arrived later, stays in the list instead of counting as removed. It defaults to what
+ * [relaysIn] shows as this is called, never as the signer answers: the list can change meanwhile.
  */
 suspend fun Account.saveRelays(
     role: RelayRole,
     relays: List<NormalizedRelayUrl>,
-): Boolean =
-    editRole(role) { listed ->
-        val shown = relaysIn(role).toSet()
-        relays + listed.filter { it !in shown && it !in relays }
-    }
+    shown: Set<NormalizedRelayUrl> = relaysIn(role).toSet(),
+): Boolean = editRole(role) { listed -> relays + listed.filter { it !in shown && it !in relays } }
 
 /**
  * Saves what [edit] makes of the relays listed in [role], unless it changes nothing. False when the

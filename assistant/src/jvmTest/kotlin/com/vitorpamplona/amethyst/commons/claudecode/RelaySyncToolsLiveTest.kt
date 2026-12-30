@@ -21,53 +21,20 @@
 package com.vitorpamplona.amethyst.commons.claudecode
 
 import com.vitorpamplona.amethyst.commons.model.Account
-import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
-import com.vitorpamplona.amethyst.commons.notices.ResolvedNotice
-import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.RelaySubscriptionsCoordinator
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
 import com.vitorpamplona.amethyst.commons.relays.eventsync.SyncDates
-import com.vitorpamplona.amethyst.commons.service.http.EmptyRoleBasedHttpClientBuilder
-import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
-import com.vitorpamplona.amethyst.commons.service.pow.PoWJobFailure
-import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
-import com.vitorpamplona.amethyst.commons.service.uploads.UnavailableMediaUploader
-import com.vitorpamplona.amethyst.commons.state.UiSettingsState
-import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
-import com.vitorpamplona.amethyst.commons.tor.TorRelayEvaluation
-import com.vitorpamplona.amethyst.commons.tor.TorRelaySettings
-import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
-import com.vitorpamplona.amethyst.commons.tor.TorType
-import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModelHost
-import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
-import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.RelayOfflineTracker
-import com.vitorpamplona.quartz.nip01Core.relay.client.auth.EmptyIAuthStatus
-import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthSnapshot
-import com.vitorpamplona.quartz.nip01Core.relay.client.stats.RelayStats
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebSocket
-import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebSocketListener
-import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebsocketBuilder
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
-import com.vitorpamplona.quartz.nip05DnsIdentifiers.EmptyNip05Client
-import kotlinx.collections.immutable.PersistentMap
-import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -99,45 +66,7 @@ class RelaySyncToolsLiveTest {
     private val account = testAccount(NostrSignerInternal(keyPair), EmptyNostrClient(), scope, setOf(mine))
     private val keptAlive = CopyOnWriteArrayList<EventSync>()
 
-    private val host =
-        object : AccountViewModelHost {
-            override val memoryPressure: Flow<Unit> = emptyFlow()
-            override val localBlossomCacheAvailable: Flow<Boolean> = flowOf(false)
-            override val powPublishFailures: Flow<PoWJobFailure> = emptyFlow()
-            override val relayStats = RelayStats(EmptyNostrClient())
-            override val torRelayEvaluation: StateFlow<TorRelayEvaluation> = MutableStateFlow(TorRelayEvaluation(TorRelaySettings()))
-            override val relayAuthState: StateFlow<PersistentMap<NormalizedRelayUrl, RelayAuthSnapshot>> = MutableStateFlow(persistentMapOf())
-            override val mediaUploader: MediaUploader = UnavailableMediaUploader
-            override val websocketBuilder =
-                object : WebsocketBuilder {
-                    override fun build(
-                        url: NormalizedRelayUrl,
-                        out: WebSocketListener,
-                    ) = object : WebSocket {
-                        override fun needsReconnect() = false
-
-                        // Later, as a real socket does: the client is still busy with the call.
-                        override fun connect() {
-                            scope.launch { out.onOpen(1, false) }
-                        }
-
-                        override fun disconnect() = Unit
-
-                        override fun send(msg: String) = true
-                    }
-                }
-            override val lnurlTransport = LnurlHttpTransport { throw IllegalStateException("Tests do not reach the network") }
-            override val moneyOpRelays = MoneyOpRelayRouting.None
-            override val savedAccounts: Flow<Set<HexKey>> = flowOf(emptySet())
-
-            override fun keepRelaySyncAlive(sync: EventSync) {
-                keptAlive += sync
-            }
-
-            override fun dismissNotificationFor(eventId: HexKey) = Unit
-
-            override fun openLightningWallet(invoice: String) = false
-        }
+    private val host = TestHost(scope, keptAlive)
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -148,18 +77,7 @@ class RelaySyncToolsLiveTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(account: Account = this.account) =
-        BaseAccountViewModel(
-            account = account,
-            settings = UiSettingsState(UiSettingsFlow(), MutableStateFlow(false), scope),
-            torSettings = TorSettingsFlow(torType = MutableStateFlow(TorType.OFF)),
-            httpClientBuilder = EmptyRoleBasedHttpClientBuilder(),
-            dataSources = RelaySubscriptionsCoordinator(LocalCache, EmptyNostrClient(), EmptyIAuthStatus, RelayOfflineTracker(EmptyNostrClient()), scope),
-            nip05ClientBuilder = { EmptyNip05Client() },
-            host = host,
-            notices = {},
-            noticeResolver = { ResolvedNotice("", "") },
-        )
+    private fun viewModel(account: Account = this.account) = testViewModel(account, scope, host)
 
     private suspend fun AccountToolServer.ask(
         tool: String,

@@ -15007,6 +15007,25 @@
     <string name="assistant_card_vote_zap_poll">التصويت بـ «%1$s» في استطلاع zap الخاص بـ %2$s بإرسال zap بقيمة %3$s من محفظتك. الـ zaps علنية.</string>
     <string name="assistant_card_what_changed">ما الذي تغيّر: %1$s</string>
     <string name="assistant_card_workstream_add_repository">إضافة %1$s إلى مسار العمل هذا، مع إذن الدفع إلى فرع agent/ جديد هناك</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s ← %3$s</string>
+    <string name="assistant_card_translation_added">%1$s، الذي كان يظهر بالإنجليزية: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: مطابق لـ %2$s، لذا تُحذف نسخة هذه المنطقة</string>
+    <string name="assistant_card_translation_native">قلتَ إنك متحدث أصلي للغة %1$s</string>
+    <string name="assistant_card_translation_not_native">قلتَ إنك لست متحدثًا أصليًا للغة %1$s</string>
+    <string name="assistant_card_translation_picture">مع الصورة أدناه لشاشتك حول النص: يمكن لأي شخص رؤيتها في طلب السحب</string>
+    <string name="assistant_card_translation_pictures">مع الصورتين أدناه لشاشتك حول النص قبل الإصلاح وبعده: يمكن لأي شخص رؤيتهما في طلب السحب</string>
+    <string name="assistant_card_translation_native_unknown">لم تذكر إن كنت متحدثًا أصليًا</string>
+    <string name="assistant_card_translation_unsure">مصطلحات للتحقق منها: %1$s</string>
+    <string name="assistant_card_coding_session_start">فتح جلسة برمجة على %1$s</string>
+    <string name="assistant_card_coding_session_agent">يشغّلها %1$s على هذا الحاسوب</string>
+    <string name="assistant_card_coding_session_brief">تعليماتها تنتظر في المحادثة لترسلها بنفسك: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">ليس مستودعًا رآه هذا التطبيق: %1$s</string>
+    <string name="assistant_card_coding_session_push">يمكنها الدفع فقط إلى فروع agent/ جديدة خاصة بها</string>
+    <string name="translation_point_go">انتقل إلى النص الذي تريد إصلاحه، ثم التقط الشاشة</string>
+    <string name="translation_point_capture">التقاط</string>
+    <string name="translation_point_tap">اضغط على النص الذي تريد إصلاحه</string>
+    <string name="translation_try_go">يظهر إصلاحك في التطبيق الآن. انتقل إلى النص، ثم التقط الشاشة</string>
+    <string name="translation_try_tap">اضغط على النص الذي أصلحته</string>
     <string name="assistant_card_your_ai_key">مفتاح الذكاء الاصطناعي لديك</string>
     <string name="assistant_card_your_cashu_mint">Cashu mint لديك</string>
     <string name="assistant_card_your_comment">تعليقك: %1$s</string>
@@ -15105,6 +15124,14 @@
         <item quantity="few">{رفع %2$s (%1$d كيلوبايت) إلى %3$s. يمكن لأي شخص لديه الرابط رؤيته.}</item>
         <item quantity="many">{رفع %2$s (%1$d كيلوبايت) إلى %3$s. يمكن لأي شخص لديه الرابط رؤيته.}</item>
         <item quantity="other">{رفع %2$s (%1$d كيلوبايت) إلى %3$s. يمكن لأي شخص لديه الرابط رؤيته.}</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="zero">إرسال طلب سحب عام إلى Amethyst، موقّع منك، يصلح %1$d نص في %2$s</item>
+        <item quantity="one">إرسال طلب سحب عام إلى Amethyst، موقّع منك، يصلح %1$d نص في %2$s</item>
+        <item quantity="two">إرسال طلب سحب عام إلى Amethyst، موقّع منك، يصلح %1$d نصين في %2$s</item>
+        <item quantity="few">إرسال طلب سحب عام إلى Amethyst، موقّع منك، يصلح %1$d نصوص في %2$s</item>
+        <item quantity="many">إرسال طلب سحب عام إلى Amethyst، موقّع منك، يصلح %1$d نصًا في %2$s</item>
+        <item quantity="other">إرسال طلب سحب عام إلى Amethyst، موقّع منك، يصلح %1$d نص في %2$s</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="zero">لا كلمات · حُدّثت %2$s</item>

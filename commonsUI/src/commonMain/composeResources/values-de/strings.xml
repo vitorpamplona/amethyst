@@ -11534,6 +11534,25 @@
     <string name="assistant_card_vote_zap_poll">Mit „%1$s“ in der Zap-Umfrage abstimmen, die %2$s erstellt hat, indem du %3$s aus deiner Wallet an diese Person zappst. Zaps sind öffentlich.</string>
     <string name="assistant_card_what_changed">Was sich geändert hat: %1$s</string>
     <string name="assistant_card_workstream_add_repository">%1$s zu diesem Workstream hinzufügen, mit Push-Zugriff auf einen neuen agent/-Branch dort</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s, bisher auf Englisch: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: gleich wie in %2$s, daher wird die regionale Kopie entfernt</string>
+    <string name="assistant_card_translation_native">Du hast gesagt, dass %1$s deine Muttersprache ist</string>
+    <string name="assistant_card_translation_not_native">Du hast gesagt, dass %1$s nicht deine Muttersprache ist</string>
+    <string name="assistant_card_translation_picture">Mit dem Bild unten, deinem Bildschirm rund um den Text: Jeder kann es im Pull-Request sehen</string>
+    <string name="assistant_card_translation_pictures">Mit den Bildern unten, deinem Bildschirm rund um den Text vor und nach der Korrektur: Jeder kann sie im Pull-Request sehen</string>
+    <string name="assistant_card_translation_native_unknown">Du hast nicht gesagt, ob es deine Muttersprache ist</string>
+    <string name="assistant_card_translation_unsure">Begriffe zum Gegenprüfen: %1$s</string>
+    <string name="assistant_card_coding_session_start">Eine Coding-Sitzung für %1$s öffnen</string>
+    <string name="assistant_card_coding_session_agent">Ausgeführt von %1$s auf diesem Computer</string>
+    <string name="assistant_card_coding_session_brief">Der Auftrag wartet im Chat, du sendest ihn selbst: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">Kein Repository, das diese App kennt: %1$s</string>
+    <string name="assistant_card_coding_session_push">Darf nur auf eigene neue agent/-Branches pushen</string>
+    <string name="translation_point_go">Geh zu dem Text, den du korrigieren willst, und nimm dann den Bildschirm auf</string>
+    <string name="translation_point_capture">Aufnehmen</string>
+    <string name="translation_point_tap">Tippe auf den Text, den du korrigieren willst</string>
+    <string name="translation_try_go">Deine Korrektur ist jetzt in der App zu sehen. Geh zu dem Text und nimm dann den Bildschirm auf</string>
+    <string name="translation_try_tap">Tippe auf den Text, den du korrigiert hast</string>
     <string name="assistant_card_your_ai_key">deinem KI-Schlüssel</string>
     <string name="assistant_card_your_cashu_mint">deine Cashu-Mint</string>
     <string name="assistant_card_your_comment">Dein Kommentar: %1$s</string>
@@ -11592,6 +11611,10 @@
     <plurals name="assistant_card_upload_sized">
         <item quantity="one">%2$s (%1$d KB) auf %3$s hochladen. Alle mit dem Link können die Datei sehen.</item>
         <item quantity="other">%2$s (%1$d KB) auf %3$s hochladen. Alle mit dem Link können die Datei sehen.</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="one">Amethyst einen öffentlichen, von dir signierten Pull-Request schicken, der %1$d Text in %2$s korrigiert</item>
+        <item quantity="other">Amethyst einen öffentlichen, von dir signierten Pull-Request schicken, der %1$d Texte in %2$s korrigiert</item>
     </plurals>
     <string name="nsite_event_omnibox_open">nSite-Manifest-Event öffnen</string>
     <string name="nsite_event_invalid_title">Ungültige nSite-Kennung</string>

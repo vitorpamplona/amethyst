@@ -256,6 +256,12 @@ class CordnRuntime(
                     it.loop.stop()
                 }
 
+                // The stored rooms are read before anything can move their groups on. A room
+                // first read after the loop's catch-up applied a change already has the new name
+                // and members, with nothing to compare them to, so the change got no row.
+                session.manager.gids.value
+                    .forEach { refreshIfStale(session, it) }
+
                 // The same sink for what a Commit reads on its way to its own
                 // echo (CordnGroupManager.deliveryListener), or the messages it
                 // passes are stored but not shown until the room reloads.
@@ -361,7 +367,9 @@ class CordnRuntime(
         // before the first message of the session arrives.
         session.manager.gids.value
             .forEach {
-                refresh(session, it)
+                // Never a room already read: one behind its group has the change's own delivery
+                // coming, which knows who made it, and `refresh` would say this account did.
+                refreshIfNeverRead(session, it)
                 // Read positions come back with the rooms, not when a room is
                 // opened: an inbox that shows every room as unread until it is
                 // visited is worse than one with no unread state at all.
@@ -411,7 +419,11 @@ class CordnRuntime(
             // with one commit; one group per pass, so the commits are spread out.
             for (gid in session.manager.gids.value) {
                 try {
-                    if (session.manager.ensureOwnLeafProof(gid)) break
+                    if (session.manager.ensureOwnLeafProof(gid)) {
+                        // Our commit changes nothing a row says: one that shows here is somebody else's.
+                        refresh(session, gid, committer = null)
+                        break
+                    }
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     Log.w(TAG, "could not add the identity proof to ${gid.take(8)}\u2026: ${e.message}", e)
@@ -1297,10 +1309,13 @@ class CordnRuntime(
         val room = groups.getOrCreate(coordinatorPubKey, gid)
         room.addAll(messages.map { it.delivered })
         releaseHeld(coordinatorPubKey, gid)
-        // A change goes where its epoch starts, not at the batch's start: a batch flushed by the
-        // Commit's own delivery holds only older messages, so the change lands after them.
+        // A change goes where its epoch starts, not at the batch's start. A batch flushed by the
+        // Commit's own delivery holds only older messages and leaves the change to that delivery,
+        // filed next, which knows who made it: read here, its rows named nobody.
         sessionOrNull(coordinatorPubKey)?.manager?.group(gid)?.let {
-            if (room.isStale(it)) keepSystemEvents(coordinatorPubKey, gid, room.refreshFrom(it, CordnDeliveryBatcher.changeCursorIn(messages, it.epoch)))
+            if (!room.isStale(it)) return@let
+            val changedAt = CordnDeliveryBatcher.changeCursorIn(messages, it.epoch)
+            if (changedAt != null || !room.hasRead) keepSystemEvents(coordinatorPubKey, gid, room.refreshFrom(it, changedAt))
         }
         // The newest are the last: a long history leaves only those in the buffer.
         messages.forEach { mutableArrivals.tryEmit(CordnArrival(coordinatorPubKey, gid, it.delivered)) }

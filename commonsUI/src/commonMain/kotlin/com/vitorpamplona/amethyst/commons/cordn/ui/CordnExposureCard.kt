@@ -59,13 +59,13 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_note_linked
 import com.vitorpamplona.amethyst.commons.resources.cordn_note_membership
 import com.vitorpamplona.amethyst.commons.resources.cordn_note_publication
 import com.vitorpamplona.amethyst.commons.resources.cordn_note_sizes
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.util.toShortDisplay
 import com.vitorpamplona.cordn.client.ExposureLevel
 import com.vitorpamplona.cordn.client.ExposureNote
 import com.vitorpamplona.cordn.client.GroupExposure
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.utils.Hex
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * What the coordinator behind a cordn group learns, as a panel.
@@ -111,25 +111,25 @@ fun CordnExposureCard(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = stringResource(Res.string.cordn_exposure_title),
+                    text = stringRes(Res.string.cordn_exposure_title),
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
 
             Text(
-                text = stringResource(Res.string.cordn_exposure_subtitle),
+                text = stringRes(Res.string.cordn_exposure_subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            ExposureRow(stringResource(Res.string.cordn_exposure_dimension_content), exposure.content)
-            ExposureRow(stringResource(Res.string.cordn_exposure_dimension_membership), exposure.membership)
-            ExposureRow(stringResource(Res.string.cordn_exposure_dimension_messaging), exposure.messaging)
+            ExposureRow(stringRes(Res.string.cordn_exposure_dimension_content), exposure.content)
+            ExposureRow(stringRes(Res.string.cordn_exposure_dimension_membership), exposure.membership)
+            ExposureRow(stringRes(Res.string.cordn_exposure_dimension_messaging), exposure.messaging)
 
             HorizontalDivider()
 
             Text(
-                text = stringResource(Res.string.cordn_exposure_details),
+                text = stringRes(Res.string.cordn_exposure_details),
                 style = MaterialTheme.typography.labelLarge,
             )
             exposure.notes().forEach { NoteRow(it) }
@@ -138,7 +138,7 @@ fun CordnExposureCard(
             // would spread out. Said unconditionally until a self-hosted coordinator changes
             // that, which is this app's comparison to make, not cordn's.
             Text(
-                text = stringResource(Res.string.cordn_exposure_differs),
+                text = stringRes(Res.string.cordn_exposure_differs),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -153,7 +153,7 @@ fun CordnExposureCard(
                 // it is a footnote under a disclosure rather than an identity
                 // surface. Every screen that embeds it names the coordinator
                 // properly nearby.
-                text = stringResource(Res.string.cordn_exposure_coordinator, remember(exposure.coordinator) { shortNpub(exposure.coordinator) }),
+                text = stringRes(Res.string.cordn_exposure_coordinator, remember(exposure.coordinator) { shortNpub(exposure.coordinator) }),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -266,7 +266,7 @@ private fun ExposureLevel.symbol(): MaterialSymbol =
 
 @Composable
 private fun ExposureLevel.label(): String =
-    stringResource(
+    stringRes(
         when (this) {
             ExposureLevel.NONE -> Res.string.cordn_exposure_level_none
             ExposureLevel.PSEUDONYMOUS -> Res.string.cordn_exposure_level_pseudonymous
@@ -276,7 +276,7 @@ private fun ExposureLevel.label(): String =
 
 @Composable
 private fun ExposureNote.label(): String =
-    stringResource(
+    stringRes(
         when (this) {
             ExposureNote.MEMBERSHIP_IS_IDENTIFIED -> Res.string.cordn_note_membership
             ExposureNote.GROUPS_LINKED_BY_SESSION -> Res.string.cordn_note_linked

@@ -37,12 +37,18 @@ import androidx.compose.ui.Modifier
 import com.vitorpamplona.amethyst.commons.claudecode.AccountToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeChat
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
+import com.vitorpamplona.amethyst.commons.claudecode.CodingSessionToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.OnlineAgentBackend
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.amethyst_assistant
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * The Amethyst assistant: an agent whose only tools are Amethyst's settings and the user's
@@ -62,7 +68,7 @@ fun ClaudeCodeSettingsAssistantScreen(
     val accountTools = remember(accountViewModel) { AccountToolServer(accountViewModel) }
     val access = remember(accountViewModel) { OnlineAgentBackend.Access.of(accountViewModel) }
     val screenTools = remember { desktopScreenTools() }
-    val extraTools = rememberAssistantExtraTools(accountViewModel, nav)
+    val extraTools = rememberAssistantExtraTools(accountViewModel, nav) + rememberCodingSessionTools(nav)
     val chat by produceState<ClaudeChat?>(null, tools, accountTools) { value = ClaudeCodeService.shared.settingsAssistant(tools, title, accountTools, access, screenTools, extraTools) }
     // Asked once per visit to this screen: coming back to it must not ask again.
     var asked by rememberSaveable(question) { mutableStateOf(false) }
@@ -91,6 +97,12 @@ fun BindAssistantTools(
     val accountTools = remember(accountViewModel) { AccountToolServer(accountViewModel) }
     val access = remember(accountViewModel) { OnlineAgentBackend.Access.of(accountViewModel) }
     val screenTools = remember { desktopScreenTools() }
-    val extraTools = rememberAssistantExtraTools(accountViewModel, nav)
+    val extraTools = rememberAssistantExtraTools(accountViewModel, nav) + rememberCodingSessionTools(nav)
     SideEffect { ClaudeCodeService.shared.bindAssistant(tools, accountTools, access, screenTools, extraTools) }
 }
+
+/** The assistant's coding-session tool, opening the session it starts through [nav]. */
+@Composable
+private fun rememberCodingSessionTools(nav: INav): CodingSessionToolServer = remember(nav) { ClaudeCodeService.shared.codingSessionTools { key -> codingNavScope.launch { nav.nav(Route.ClaudeCodeChat(key)) } } }
+
+private val codingNavScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)

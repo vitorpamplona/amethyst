@@ -2,7 +2,7 @@ name: Web
 
 # The browser app (webApp/README.md). A pull request only compiles it, which catches code the web
 # can't have (a JVM-only call in commonMain, an expect without its wasmJs actual). A push to main also
-# builds the site and uses it in a browser, and keeps it as the run's artifact, ready to be hosted.
+# builds the site, uses it in a browser, and publishes it at https://app.amethyst.social (GitHub Pages).
 on:
   pull_request:
     branches: [main]
@@ -14,6 +14,7 @@ on:
       - 'assistant/**'
       - 'assistantUI/**'
       - 'webApp/**'
+      - 'kotlin-js-store/**'
       - 'gradle/**'
       - '*.gradle.kts'
       - 'gradle.properties'
@@ -22,20 +23,20 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# This job makes the page that holds people's keys, so its actions are pinned by commit, as its npm
+# packages are by kotlin-js-store/wasm/yarn.lock. Dependabot moves the actions.
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # On main the run in progress goes on, and the newest push waits for it. Cancelled by each merge, a
+  # build this long would hardly ever get to publish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Drop a checkout below, and its -P…Dir here, once that release's web files can be downloaded
-  # (BUILDING.md, "The web target").
   WEB: >-
     -Pamethyst.web=true
-    -PkikoKmpDir=.web-libraries/kiko-kmp
-    -PdjotKmpDir=.web-libraries/djot-kmp
     -Pkotlin.compiler.execution.strategy=in-process
     --no-parallel
 
@@ -45,36 +46,24 @@ jobs:
     timeout-minutes: 120
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Checkout kiko-kmp
-        uses: actions/checkout@v7
-        with:
-          repository: vitorpamplona/kiko-kmp
-          ref: fce43a23bd8a62cb038399dbd3b4fa1322b58895
-          path: .web-libraries/kiko-kmp
-
-      - name: Checkout djot-kmp
-        uses: actions/checkout@v7
-        with:
-          repository: vitorpamplona/djot-kmp
-          ref: 26969a1d2252707cc5bff3e77a71835bfa5dd456
-          path: .web-libraries/djot-kmp
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Set up JDK 25
-        uses: actions/setup-java@v6.3.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
         with:
           distribution: 'temurin'
           java-version: 25
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6.5.0
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       # The Kotlin compiler runs inside Gradle's JVM (in-process), so one heap serves both.
+      # With the check of the npm lock, which compiling alone doesn't run: a pull request that changes an
+      # npm(...) line without it would otherwise only fail on main.
       - name: Compile the web app
-        run: ./gradlew $WEB -Dorg.gradle.jvmargs="-Xmx11g -XX:MaxMetaspaceSize=2g -Dfile.encoding=UTF-8" :webApp:compileKotlinWasmJs
+        run: ./gradlew $WEB -Dorg.gradle.jvmargs="-Xmx11g -XX:MaxMetaspaceSize=2g -Dfile.encoding=UTF-8" kotlinWasmStoreYarnLock :webApp:compileKotlinWasmJs
 
       # Linking needs about 11 GB and the optimiser after it as much again, so never at the same time.
       - name: Link the web app
@@ -114,23 +103,40 @@ jobs:
           npm run sandbox
 
       - name: Upload the screenshots
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always() && github.event_name != 'pull_request'
         with:
           name: Web screenshots
           path: webApp/smoke/screenshots
 
-      # The npm packages this build resolved. Committing the file pins them.
-      - name: Upload the npm lock file
-        uses: actions/upload-artifact@v7
-        if: github.event_name != 'pull_request'
-        with:
-          name: Web npm lock
-          path: kotlin-js-store
-
       - name: Upload the site
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: github.event_name != 'pull_request'
         with:
           name: Web site
           path: webApp/build/dist/wasmJs/productionExecutable
+
+      - name: Upload the site for GitHub Pages
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf  # v5.0.1
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: webApp/build/dist/wasmJs/productionExecutable
+          retention-days: 7
+
+  # Skipped until Pages is on for the repository (Settings, Pages, Source: GitHub Actions). The
+  # address is set there too: webApp/README.md, "Hosting".
+  publish:
+    needs: web
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.event.repository.has_pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish the site
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1

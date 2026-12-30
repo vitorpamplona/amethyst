@@ -15,8 +15,8 @@ codes are a public API that the interop harnesses depend on. The long-form contr
 1. **Thin assembly layer.** No protocol, filter assembly, state machines or encryption in `cli/`.
    Protocol goes to `quartz/`; business logic to `commons/`, extracted from `amethyst/` first in its
    own commit if needed (`references/extraction-recipe.md`). A `commands/*.kt` file over ~200 lines
-   is a smell. `cli` may depend on `:geode` (for `amy serve`), never on `:commonsUI`, `:amethyst` or
-   `:desktopApp`.
+   is a smell. `cli` may depend on `:geode` (for `amy serve`), `:agentCore` and `:assistant` (for
+   `amy mcp --app`, `commands/AppToolServers.kt`), never on `:commonsUI`, `:amethyst` or `:desktopApp`.
 2. **Output goes through `Output`** (`cli/src/main/kotlin/…/cli/Output.kt`).
    - `Output.emit(mapOf(...))`: the map **is** the `--json` shape (one line, one object, stable
      snake_case keys); the default text render comes from the same map and has no contract.
@@ -119,6 +119,8 @@ user agent gets HTTP 403) but serves Amethyst, and that once got a healthy relay
 - Signing or publishing uses a throwaway key against a local relay (`amy serve`) unless the human
   approves a real one.
 - If `amy` has no verb for the check, say so and add one (below) instead of switching tools.
+- An agent can load the same as MCP tools: `amy mcp` (nak's five reads), `amy mcp --app` (the
+  in-app assistant's tools on the account; `--allow-private`, `--allow-publish` widen it).
 
 ## Where things live
 

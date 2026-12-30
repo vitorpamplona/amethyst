@@ -35,7 +35,7 @@ import com.vitorpamplona.amethyst.commons.resources.screen_notifications_descrip
 import com.vitorpamplona.amethyst.commons.resources.screen_notifications_title
 import com.vitorpamplona.amethyst.commons.resources.screen_search_description
 import com.vitorpamplona.amethyst.commons.resources.screen_search_title
-import org.jetbrains.compose.resources.stringResource
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /**
  * Generic placeholder screen with title and description.
@@ -66,8 +66,8 @@ fun PlaceholderScreen(
 @Composable
 fun SearchPlaceholder(modifier: Modifier = Modifier) {
     PlaceholderScreen(
-        title = stringResource(Res.string.screen_search_title),
-        description = stringResource(Res.string.screen_search_description),
+        title = stringRes(Res.string.screen_search_title),
+        description = stringRes(Res.string.screen_search_description),
         modifier = modifier,
     )
 }
@@ -78,8 +78,8 @@ fun SearchPlaceholder(modifier: Modifier = Modifier) {
 @Composable
 fun MessagesPlaceholder(modifier: Modifier = Modifier) {
     PlaceholderScreen(
-        title = stringResource(Res.string.screen_messages_title),
-        description = stringResource(Res.string.screen_messages_description),
+        title = stringRes(Res.string.screen_messages_title),
+        description = stringRes(Res.string.screen_messages_description),
         modifier = modifier,
     )
 }
@@ -90,8 +90,8 @@ fun MessagesPlaceholder(modifier: Modifier = Modifier) {
 @Composable
 fun NotificationsPlaceholder(modifier: Modifier = Modifier) {
     PlaceholderScreen(
-        title = stringResource(Res.string.screen_notifications_title),
-        description = stringResource(Res.string.screen_notifications_description),
+        title = stringRes(Res.string.screen_notifications_title),
+        description = stringRes(Res.string.screen_notifications_description),
         modifier = modifier,
     )
 }

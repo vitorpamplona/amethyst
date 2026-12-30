@@ -20,9 +20,8 @@ be served over HTTPS or from `localhost`, since the encryption key needs Web Cry
 
 ## Build
 
-The module exists only with `-Pamethyst.web=true`, and needs checkouts of two libraries until all
-their web files are uploaded: see [`BUILDING.md`](../BUILDING.md#the-web-target) for the flags (`$WEB`
-below).
+The module exists only with `-Pamethyst.web=true` (`$WEB` below): see
+[`BUILDING.md`](../BUILDING.md#the-web-target).
 
 ```bash
 ./gradlew $WEB :webApp:compileKotlinWasmJs                  # compiles anywhere
@@ -48,6 +47,13 @@ browser's console.
 - **Secrets** are encrypted with a data key that a non-exportable Web Crypto key wraps
   (`WebSecretKey`). That protects a copied database, not from script running in the page, so the page
   must never load third-party script: `index.html`'s Content-Security-Policy refuses it.
+- **Links** are written by strangers. `guardOpenedLinks` (`Browser.kt`) stands in front of every
+  `window.open`, Compose's own included: it opens only the schemes of `BrowserLinkSchemes` (`commons`)
+  and gives the new tab no `opener`, or its page could swap this tab for a copy that asks for the key.
+  A link of a new scheme does nothing until it is added there.
+- **npm packages** run in the page beside the keys, so `kotlin-js-store/wasm/yarn.lock` pins them, the
+  indirect ones too, and the build stops when it no longer matches. After changing an `npm(…)` line,
+  run `./gradlew $WEB kotlinWasmUpgradeYarnLock`, read the diff and commit it.
 - **Private keys** are kept as on a desktop without a keyring: each a NIP-49 `ncryptsec` under a
   password the user chooses and types once per visit (`PasswordKeys` in `commons`, `WebKeyStorage`
   here). "Don't save", or the login's switch off, keeps none, and the app asks for the key itself.
@@ -162,17 +168,29 @@ server with CORS headers. `smoke/sandbox.mjs` tries to get out of the frames and
 
 ## Hosting
 
+The site is <https://app.amethyst.social>, on GitHub Pages: `web.yml` publishes every push to `main`
+that passes the browser tests. Pages is set up in the repository's settings (Source: GitHub Actions,
+custom domain `app.amethyst.social`, enforce HTTPS); the domain's DNS has a `CNAME` record from `app` to
+`vitorpamplona.github.io`. No `CNAME` file is needed.
+
 `webApp/build/dist/wasmJs/productionExecutable` is the whole site: static files, no server code. It
-can live at any path, and needs:
+can live at any path of any host that gives it:
 
 - **https.** Without it a browser gives the page no key storage, service worker or notifications.
 - **An origin of its own**, not one shared with other pages: any page of the same origin can read
-  what the app stored.
+  what the app stored. So it is not `amethyst.social/app`.
 - **Files of up to 60 MB** (the app's `.wasm`). Cloudflare Pages takes at most 25 MiB.
-- **The headers in `_headers`**, which Netlify reads by itself. The `.wasm`
-  files and `fallback-fonts/` are named after their contents or version, so they can be cached for
-  good; everything else must be checked at each visit (`Cache-Control: no-cache`), or a visitor gets
-  the old app after an update.
-- **Compression** (gzip or Brotli) of `.wasm`, `.js` and `.cvr` (the texts): 60 MB becomes 14 MB.
+- **Compression** (gzip or Brotli) of `.wasm`, `.js` and `.cvr` (the texts): 60 MB becomes 18 MB.
+
+Pages sends no headers of ours, and tells browsers to keep every file for ten minutes, so the site
+doesn't count on `_headers` (which Netlify reads by itself):
+
+- `service-worker.js` asks for each file's newest version, so an update never mixes with old files, and
+  takes the `.wasm` files and fonts, named after their contents or version, from the browser's cache at
+  any age, so the app opens without a network.
+- `start.js` doesn't start the app inside another site's frame, and `sandbox.html` does nothing when
+  opened by itself.
+
+`smoke/site.mjs` serves the site the same way.
 
 Keep the address once people use it: their logins and keys belong to that origin and don't move.

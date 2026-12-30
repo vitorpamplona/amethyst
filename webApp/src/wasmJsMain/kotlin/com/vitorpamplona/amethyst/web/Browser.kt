@@ -120,7 +120,38 @@ internal fun askForPersistentStorage(): Unit =
         }""",
     )
 
-internal fun openInNewTab(url: String): Unit = js("{ globalThis.open(url, '_blank', 'noopener,noreferrer'); }")
+/** Opens a tab of its own, by the rules of [guardOpenedLinks]. */
+internal fun openInNewTab(url: String): Unit = js("{ globalThis.open(url, '_blank'); }")
+
+/**
+ * Makes every `window.open` of this page safe for an address a stranger wrote. Compose opens links with
+ * a bare one, and gives each dialog and popup that handler again, so a `LocalUriHandler` of ours would
+ * not reach them all; this does.
+ *
+ * - Only links whose scheme [isOpenable] go to the browser: a `javascript:` one would run in this page,
+ *   beside the user's keys. The browser's parser says what the scheme is, since it also reads
+ *   `java\nscript:` as one. Others, and what is no whole address, only call [onRefused].
+ * - The new tab gets no `opener`: with one, its page could send this tab to a copy of Amethyst that
+ *   asks for the key, while the user is looking at the other.
+ *
+ * It answers null, as `noopener` always does.
+ */
+internal fun guardOpenedLinks(
+    isOpenable: (String) -> Boolean,
+    onRefused: () -> Unit,
+): Unit =
+    js(
+        """{
+            const open = globalThis.open
+            globalThis.open = address => {
+                let link = null
+                try { link = new URL(address) } catch (e) {}
+                if (link !== null && isOpenable(link.protocol)) open.call(globalThis, link.href, '_blank', 'noopener,noreferrer')
+                else onRefused()
+                return null
+            }
+        }""",
+    )
 
 /** Shows [message] on the start page, which stays up until [removeStartPage]. */
 internal fun showOnStartPage(message: String): Unit =

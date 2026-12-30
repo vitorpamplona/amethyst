@@ -54,8 +54,8 @@ under the same rules:
 - **No hallucinated APIs or imports.** Don't submit code that calls
   functions, classes, or libraries that don't exist in this repo or its
   declared dependencies. Build and run it before you push.
-- **No machine-translated locale files.** A translation PR needs a native
-  speaker who has read it.
+- **Machine translation is fine.** A translation fix should ideally come
+  from a native speaker of that language, who knows what reads right.
 - **Disclose substantial AI involvement** with a one-line note in the PR
   description. Courtesy, not a gate.
 
@@ -73,7 +73,8 @@ description must include proof that you actually ran the change:
 - **Build / Gradle / packaging changes:** paste the `./gradlew` command and
   the tail of its output.
 - **Translation-only PRs:** mention which locale and which strings you
-  touched; screenshots not required.
+  touched, and whether a native speaker of it asked for or read the change;
+  screenshots not required.
 
 Once you have an established track record, a short test plan is enough on
 subsequent PRs. Maintainers may still ask for screenshots on visual changes.
@@ -85,7 +86,8 @@ Windows" beats a silent guess.
 If you used an AI coding assistant for a substantial portion of the diff,
 also read [`CONTRIBUTING-WITH-AI.md`](CONTRIBUTING-WITH-AI.md). Its main
 rule: no PR may be opened until a human has reviewed the whole diff and
-tested the app by hand on a device. An agent must never open the PR itself.
+tested the app by hand on a device. An agent must never open the PR itself,
+except for a translation-only PR (see that file).
 
 ## Reporting bugs and requesting features
 
@@ -340,6 +342,11 @@ window.
   folder (`values-es-rES`) holds only what that region says differently;
   anything it lacks falls back to the base translation. The pre-push hook and
   CI reject a regional value that repeats the base one.
+- Machine and AI translations are welcome. Ideally the person asking for a
+  fix is a native speaker of the language; say in the PR if they are.
+- An AI agent may open a translation-only PR itself, when the person it works
+  for asks for the fix (see
+  [`CONTRIBUTING-WITH-AI.md`](CONTRIBUTING-WITH-AI.md#exception-translation-only-prs)).
 - The `/find-missing-translations` skill can help reviewers spot
   untranslated keys for a target locale.
 

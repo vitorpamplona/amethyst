@@ -12963,6 +12963,25 @@
     <string name="assistant_card_vote_zap_poll">Äänestä ”%1$s” zap-kyselyssä, jonka tekijä on %2$s, lähettämällä zap (%3$s) lompakostasi. Zapit ovat julkisia.</string>
     <string name="assistant_card_what_changed">Mikä muuttui: %1$s</string>
     <string name="assistant_card_workstream_add_repository">Lisää %1$s tähän työlinjaan ja anna työntöoikeus sen uuteen agent/-haaraan</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s, joka näkyi englanniksi: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: sama kuin %2$s, joten alueen oma kopio poistetaan</string>
+    <string name="assistant_card_translation_native">Kerroit puhuvasi äidinkielenäsi kieltä %1$s</string>
+    <string name="assistant_card_translation_not_native">Kerroit, ettei %1$s ole äidinkielesi</string>
+    <string name="assistant_card_translation_picture">Alla olevan kuvan kanssa näytöstäsi tekstin ympäriltä: kuka tahansa voi nähdä sen pull requestissa</string>
+    <string name="assistant_card_translation_pictures">Alla olevien kuvien kanssa näytöstäsi tekstin ympäriltä ennen korjausta ja sen jälkeen: kuka tahansa voi nähdä ne pull requestissa</string>
+    <string name="assistant_card_translation_native_unknown">Et kertonut, onko kieli äidinkielesi</string>
+    <string name="assistant_card_translation_unsure">Tarkistettavat termit: %1$s</string>
+    <string name="assistant_card_coding_session_start">Avaa ohjelmointi-istunto kohteessa %1$s</string>
+    <string name="assistant_card_coding_session_agent">Suorittaja: %1$s tällä tietokoneella</string>
+    <string name="assistant_card_coding_session_brief">Sen tehtävänanto odottaa keskustelussa, lähetät sen itse: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">Repositorio, jota sovellus ei tunne: %1$s</string>
+    <string name="assistant_card_coding_session_push">Se saa pushata vain omiin uusiin agent/-haaroihinsa</string>
+    <string name="translation_point_go">Siirry tekstiin, jonka haluat korjata, ja kaappaa sitten näyttö</string>
+    <string name="translation_point_capture">Kaappaa</string>
+    <string name="translation_point_tap">Napauta tekstiä, jonka haluat korjata</string>
+    <string name="translation_try_go">Korjauksesi näkyy nyt sovelluksessa. Siirry tekstiin ja kaappaa sitten näyttö</string>
+    <string name="translation_try_tap">Napauta korjaamaasi tekstiä</string>
     <string name="assistant_card_your_ai_key">tekoälyavaimesi</string>
     <string name="assistant_card_your_cashu_mint">Cashu-minttisi</string>
     <string name="assistant_card_your_comment">Kommenttisi: %1$s</string>
@@ -13017,6 +13036,10 @@
     <plurals name="assistant_card_upload_sized">
         <item quantity="one">Lähetä %2$s (%1$d kt) palvelimelle %3$s. Kuka tahansa, jolla on linkki, voi nähdä sen.</item>
         <item quantity="other">Lähetä %2$s (%1$d kt) palvelimelle %3$s. Kuka tahansa, jolla on linkki, voi nähdä sen.</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="one">Lähetä Amethystille julkinen, allekirjoittamasi pull request, joka korjaa %1$d tekstin kielessä %2$s</item>
+        <item quantity="other">Lähetä Amethystille julkinen, allekirjoittamasi pull request, joka korjaa %1$d tekstiä kielessä %2$s</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="one">%1$d sana · päivitetty %2$s</item>

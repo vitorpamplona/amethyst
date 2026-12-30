@@ -40,6 +40,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -169,9 +170,11 @@ class CordnRuntimeCatchUpTest {
         signer: NostrSigner,
         dir: File,
         cipher: CordnBlobCipher = LockableCipher(),
+        dispatcher: CoroutineDispatcher = Dispatchers.Default,
+        relays: CvmRelayPool = pool,
     ): CordnRuntime {
         val scope =
-            CoroutineScope(Dispatchers.Default + Job() + CoroutineExceptionHandler { _, t -> leaked += t })
+            CoroutineScope(dispatcher + Job() + CoroutineExceptionHandler { _, t -> leaked += t })
                 .also { scopes += it }
         return CordnRuntime(
             accountSigner = signer,
@@ -179,7 +182,7 @@ class CordnRuntimeCatchUpTest {
             filesDir = dir.toOkioPath(),
             scope = scope,
             cipher = cipher,
-            links = CordnLinks.over(signer) { pool },
+            links = CordnLinks.over(signer) { relays },
         )
     }
 
@@ -388,6 +391,11 @@ class CordnRuntimeCatchUpTest {
             awaitValue("the rename row") { renamesIn(room.systemEvents.value).takeIf { "Renamed while away" in it } }
             awaitValue("the catch-up's last message") { room.newest.value?.takeIf { it.envelope.content == "said after the rename" } }
 
+            // The older message was filed when the Commit moved the group, before the Commit's own delivery.
+            val renamed = room.systemEvents.value.single { it is CordnSystemEvent.Renamed }
+            assertEquals("the row names who renamed it", alice.pubKey, renamed.by)
+            assertTrue("the row sorts before the message after it", renamed.cursor < requireNotNull(room.newest.value).cursor)
+
             // Rows are written in one batch a second after they are recorded.
             delay(WRITE_SETTLE_MS)
             b2.stop()
@@ -399,8 +407,47 @@ class CordnRuntimeCatchUpTest {
             b3.restoreRoomState(config.pubKey, gid)
             val restored = requireNotNull(b3.groups.get(config.pubKey, gid)).systemEvents.value
             assertEquals(listOf("Renamed while away"), renamesIn(restored))
+            assertEquals(alice.pubKey, restored.single { it is CordnSystemEvent.Renamed }.by)
 
             b3.stop()
+            a.stop()
+        }
+
+    /**
+     * The catch-up can apply the rename before the restart gets to reading its stored rooms. A room
+     * first read after that has the new name and nothing to compare it with, so the row was lost.
+     * Here the coordinator answers inside each publish and the loop runs in place, so the whole
+     * catch-up is over by the time starting it returns.
+     */
+    @Test
+    fun `a rename read before the restart got to its stored rooms still gets its row`() =
+        runBlocking {
+            val a = runtime(alice, aliceDir)
+            val b = runtime(bob, bobDir)
+            val gid = groupWithBob(a, b)
+            b.stop()
+            a.updateGroupMetadata(config.pubKey, gid) { it.copy(name = "Renamed while away") }
+
+            val answersAtOnce =
+                object : CvmRelayPool by pool {
+                    override suspend fun publish(event: Event) {
+                        pool.publish(event)
+                        lock.withLock { runBlocking { server.pump() } }
+                    }
+                }
+            val b2 = runtime(bob, bobDir, dispatcher = Dispatchers.Unconfined, relays = answersAtOnce)
+            b2.restore()
+            val room = awaitValue("Bob's room after the restart") { b2.groups.get(config.pubKey, gid) }
+            awaitValue("the new name") { room.name.value.takeIf { it == "Renamed while away" } }
+
+            assertEquals(listOf("Renamed while away"), renamesIn(room.systemEvents.value))
+            assertEquals(
+                alice.pubKey,
+                room.systemEvents.value
+                    .single()
+                    .by,
+            )
+            b2.stop()
             a.stop()
         }
 

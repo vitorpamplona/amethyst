@@ -116,7 +116,7 @@ class PrivateRelayListEditTest {
                     Edit("addRelay $role", kind, listOf(first, second, fresh)) { check(addRelay(role, fresh)) },
                     Edit("replaceRelay $role", kind, listOf(fresh, second)) { check(replaceRelay(role, fresh, first)) },
                     Edit("removeRelay $role", kind, listOf(second)) { check(removeRelay(role, first)) },
-                    Edit("saveRelays $role", kind, listOf(fresh, first, second)) { check(saveRelays(role, listOf(fresh))) },
+                    Edit("saveRelays $role", kind, listOf(fresh, first, second)) { check(saveRelays(role, listOf(fresh), shown = emptySet())) },
                 )
             }
 
@@ -188,6 +188,23 @@ class PrivateRelayListEditTest {
                 signer.refuseDecrypt = false
             }
             assertFalse(harness.client.published.any { it.kind in privateRoles.values })
+        }
+
+    @Test
+    fun aListThatChangesWhileTheSignerAnswersKeepsWhatTheUserNeverSaw() =
+        runBlocking {
+            val kind = BroadcastRelayListEvent.KIND
+            val held = seedUnread(kind)
+            signer.refuseDecrypt = false
+            // While the save waits for the signer, a version with both relays in the open arrives.
+            val newer: Event = signer.sign(held.createdAt + 1, kind, arrayOf(RelayTag.assemble(first), RelayTag.assemble(second)), "")
+            signer.onDecrypt = {
+                signer.onDecrypt = {}
+                LocalCache.justConsumeMyOwnEvent(newer)
+                runBlocking { withTimeout(30_000) { while (account.relaysIn(RelayRole.BROADCAST).size < 2) delay(10) } }
+            }
+            assertTrue(account.saveRelays(RelayRole.BROADCAST, listOf(fresh)))
+            assertEquals(setOf(fresh, first, second), current(kind).let { it.tags.relays() + it.decrypt(signer).relays() }.toSet())
         }
 
     @Test

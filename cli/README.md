@@ -523,6 +523,32 @@ A call answers within 45 seconds (120 for `publish_note`), with what the relays 
 is shortened and says so in `cut`, and a longer list ends early and says so in `left_out`. Calls still
 running 10 seconds after stdin closes are stopped.
 
+#### The app's own tools: `--app`
+
+```bash
+claude mcp add amethyst -- amy mcp --app                    # reads
+claude mcp add amethyst -- amy mcp --app --allow-private    # and messages, drafts, decrypting
+claude mcp add amethyst -- amy mcp --app --allow-publish    # and everything that acts
+```
+
+`--app` adds the tools of Amethyst's in-app assistant (`assistant/`), the same classes the apps run,
+on the account's real `Account`: feeds, threads, profiles, notifications, lists, follows, zaps
+received, relay lists and relay tests, raw relay sessions (`fetch_events`, `relay_open`,
+`relay_send`, `relay_watch`, `relay_diagnostics`), Blossom, the wallet, conversations. They come in
+the assistant's own tiers: `--app` alone serves what it runs without asking; `--allow-private` adds
+what it asks before every time but only reads (`read_conversation`, `read_recent_messages`,
+`search_messages`, `read_private`, `list_drafts`, `decrypt_text`); `--allow-publish` adds every tool
+that posts, follows, reacts, sends, pays or changes the account (about 150 tools in all). A tool
+outside the tier is neither listed nor answered.
+
+It needs an account, and keeps the app's always-on account subscription (lists, DMs, notifications)
+running while the server does, so the tools that read "what the app has loaded" see what the app
+would. Not there: the assistant's tools that open a screen (navigation, screenshots, settings
+screens), the Observer and the user's own server, and scheduled posts, which have no store in amy
+yet. Files go up through the desktop's uploader (`JvmMediaUploader`), to Blossom servers only: a
+NIP-96 server refuses, and a WebP or AVIF picture is measured by ffprobe, or goes up without
+its size when ffmpeg isn't installed.
+
 Stdout carries only the protocol; warnings go to stderr. A
 passphrase can't be typed there: use `--passphrase-file` or `AMY_PASSPHRASE`.
 
@@ -640,6 +666,8 @@ Private repositories you are a member of are read with your account. `--ref` tak
 | `amy git pr [REPO] --commit TIP --clone URL[,URL] [--into B] [--subject S] [--branch-name N] [--merge-base C] [--label L,..] [DESC\|-] [--file PATH]` | A PR (kind:1618) of a commit those URLs already serve; nothing is pushed. |
 | `amy git pr-update PR --local [--repo PATH] [--branch B] \| --source URL [--branch NAME] \| --commit TIP --clone URL[,URL] [--merge-base C]` | Move a PR to a new tip (kind:1619). The first two push it to the GRASP servers first. |
 | `amy git edit [REPO] --path P (--file F \| --text T \| --delete) --message M [--branch B] [--subject S] [--description D]` | Commit one file's new content, or its removal, on the branch's signed tip, push it and open it as a pull request. |
+| `amy git translate LOCALE KEY=TEXT [KEY[one]=TEXT ..] [--native yes\|no] [--unsure T,..] [--branch B] [--dry-run] [--repo-addr REPO]` | A translation fix to Amethyst as a pull request (the official repository unless `--repo-addr`): TEXT as the app shows it, checked against English (placeholders, plural categories, escaping) and written into `values-LOCALE/strings.xml` of each catalog with the key, nothing else in the file changing. `--dry-run` prints the plan. The app's assistant runs the same code. |
+| `amy git translate-find TEXT [--locale L] [--limit N]` | Strings whose key, English or translation holds TEXT, with what LOCALE shows for each now. |
 | `amy git send [REPO] [BASE] [--repo PATH] [--title T] [--description D] [--revision-of ID]` | A checkout's commits after BASE as a patch series with a cover letter, like `ngit send`; `--revision-of` sends a new version of one. |
 | `amy git patch [REPO] [--file PATH] [--root\|--root-revision] [--commit C] [--parent-commit P] [--in-reply-to ID]` | Publish a kind:1617 patch. Body is `git format-patch` output from `--file` or stdin. |
 | `amy git apply PATCH_ID [--check\|--print] [--series] [--keep] [--mark-applied] [--repo PATH] [--force]` | Commit a kind:1617 patch to the checkout with `git am --3way`. A conflict is undone unless `--keep` leaves it for you to resolve; an am or rebase of your own that is in progress is never touched (`am_in_progress`). `--check` tries it on HEAD only, `--print` emits the patch, `--series` takes the patches after it too, `--mark-applied` publishes the applied status with the new commits. `--force` publishes that status even when readers would ignore it. |

@@ -984,6 +984,7 @@ class RelayToolServer(
                 tools = TOOLS,
                 readOnly = READ_ONLY_TOOLS,
                 alwaysAsk = ALWAYS_ASK,
+                privateReads = setOf(DECRYPT),
                 brief =
                     "You can talk Nostr to any relay directly (amethyst-relays). fetch_events and count_events take raw NIP-01 filters for anything " +
                         "the other tools don't cover; publish_event and sign_event handle any event kind, and encrypt_text and decrypt_text run " +

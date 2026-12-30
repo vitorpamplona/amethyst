@@ -96,6 +96,7 @@ import com.vitorpamplona.amethyst.commons.resources.backup_conflict_title
 import com.vitorpamplona.amethyst.commons.resources.backup_review_changed_by_other_app
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.timeAgoNoDot
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.backups.BackupConflictReviewScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.backups.BarSegment
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.backups.ConflictCounts
@@ -130,7 +131,6 @@ import com.vitorpamplona.quartz.nipA3PaymentTargets.PaymentTargetsDiff
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.offer.Bolt12OfferListDiff
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.pluralStringResource
 
 /**
  * Cards at the top of Home's feed, one per open [ReplaceableBackupConflict]: the user
@@ -276,7 +276,7 @@ private fun headlineOf(
             conflict.eventType == BackupEventType.BLOCKED_RELAYS -> Res.plurals.backup_card_and_blocked
             else -> Res.plurals.backup_card_and_added
         }
-    return pluralStringResource(tail, added, specific, added)
+    return pluralStringRes(tail, added, specific, added)
 }
 
 /**
@@ -321,7 +321,7 @@ private fun relayListHasHeadline(type: BackupEventType): Boolean =
 private fun plural(
     id: PluralStringResource,
     count: Int,
-): String = if (count > 0) pluralStringResource(id, count, count) else ""
+): String = if (count > 0) pluralStringRes(id, count, count) else ""
 
 @Composable
 private fun relayListHeadline(

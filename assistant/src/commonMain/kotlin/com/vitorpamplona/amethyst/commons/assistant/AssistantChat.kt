@@ -102,6 +102,8 @@ sealed interface AssistantItem {
         val undone: Boolean = false,
         /** When the agent called it, in seconds; 0 for a call read back from a saved chat. */
         val startedAt: Long = 0,
+        /** The pictures it gave back (a label's place on the screen, a page's preview), to show the user too. */
+        val pictures: List<ContentBlock.Image> = emptyList(),
     ) : AssistantItem {
         val done: Boolean get() = result != null
     }
@@ -542,7 +544,7 @@ class AssistantChat(
         if (results.isEmpty()) return items
         return items.map { item ->
             val result = (item as? AssistantItem.ToolCall)?.let { results[it.id] }
-            if (result != null) item.copy(result = result.text, isError = result.isError, notes = if (result.isError) emptyList() else notesOf(item.tool, result.text)) else item
+            if (result != null) item.copy(result = result.text, isError = result.isError, notes = if (result.isError) emptyList() else notesOf(item.tool, result.text), pictures = result.images) else item
         }
     }
 

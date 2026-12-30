@@ -41,6 +41,7 @@ object ArgNames {
             "all-kinds",
             "all-servers",
             "allow-fallback",
+            "allow-private",
             "allow-publish",
             "allow-stale",
             "allow-unverified",
@@ -48,6 +49,7 @@ object ArgNames {
             "anonymous",
             "any-key",
             "any-repo",
+            "app",
             "applied",
             "archived",
             "as-self",
@@ -293,6 +295,7 @@ object ArgNames {
     /** Names some verb reads as a list, so a repeat is not an error before that verb has read them. */
     val LISTS: Set<String> =
         setOf(
+            "unsure",
             "accept-from",
             "add-admin",
             "add-maintainer",

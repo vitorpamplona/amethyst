@@ -20,10 +20,14 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +35,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCard
@@ -42,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /** At most this many faces under a card; the rest are named in its words. */
 private const val MAX_FACES = 8
@@ -74,5 +81,32 @@ fun ApprovalCardBody(
             }
         }
         notes.forEach { note -> key(note.idHex) { NoteCompose(baseNote = note, makeItShort = true, quotesLeft = 0, accountViewModel = accountViewModel, nav = nav) } }
+        ApprovalCardPictures(card)
     }
 }
+
+/**
+ * The pictures [card] would publish: the user approves what they saw. Drawn pixel for pixel around
+ * their middle, where a label's picture has its label, so it shows at the size it has on screen;
+ * scaled down to the card's width, a label in its 720-pixel crop was too small to read.
+ */
+@Composable
+fun ApprovalCardPictures(card: ApprovalCard) {
+    val pictures = remember(card) { card.pictures.mapNotNull { bytes -> runCatching { bytes.decodeToImageBitmap() }.getOrNull() } }
+    pictures.forEach { picture ->
+        Image(
+            picture,
+            contentDescription = null,
+            contentScale = ContentScale.None,
+            alignment = Alignment.Center,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(PICTURE_HEIGHT)
+                    .clip(RoundedCornerShape(8.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp)),
+        )
+    }
+}
+
+private val PICTURE_HEIGHT = 140.dp

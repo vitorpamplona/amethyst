@@ -42,6 +42,8 @@ import com.vitorpamplona.amethyst.commons.model.preferences.NamecoinSettingsStor
 import com.vitorpamplona.amethyst.commons.model.preferences.OtsSettingsStore
 import com.vitorpamplona.amethyst.commons.model.preferences.PaneWidthPreferences
 import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionLedger
+import com.vitorpamplona.amethyst.commons.nip34Git.translations.StringPreviewSource
+import com.vitorpamplona.amethyst.commons.nip34Git.translations.StringPreviewSources
 import com.vitorpamplona.amethyst.commons.relayClient.auth.AuthCoordinator
 import com.vitorpamplona.amethyst.commons.relayManagement.Nip86Executor
 import com.vitorpamplona.amethyst.commons.relayManagement.Nip86Retriever
@@ -137,6 +139,8 @@ object AndroidAppServices : AppServices {
     override val nip86Executor: Nip86Executor by lazy { Nip86Retriever(Amethyst.instance::okHttpClientForRelay) }
 
     override val hostingHttp: HostingHttp by lazy { OkHttpHostingHttp(Amethyst.instance.roleBasedHttpClientBuilder::okHttpClientForNip05) }
+
+    override val stringPreviews: StringPreviewSource by lazy { StringPreviewSources.of(Amethyst.instance.roleBasedHttpClientBuilder::okHttpClientForImage) }
 
     override val hostingSecrets: HostingSecrets by lazy { HostingSecrets(SecureKeyStorageVault(SecureKeyStorage.create(Amethyst.instance.appContext))) }
 

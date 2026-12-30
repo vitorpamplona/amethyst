@@ -25,7 +25,7 @@ package com.vitorpamplona.amethyst.commons.claudecode
  * its author's to write, line breaks and all. Names and titles go on one line; a [CardKey.QUOTED]
  * text keeps its lines. Neither keeps the invisible characters that reorder or hide text.
  */
-fun ApprovalCard.tidied() = ApprovalCard(lines.map { it.tidied() })
+fun ApprovalCard.tidied() = ApprovalCard(lines.map { it.tidied() }, pictures)
 
 /** One piece of a card, tidied as [ApprovalCard.tidied] tidies a line. */
 fun CardText.tidied(): CardText = tidied(keepLines = false)

@@ -13471,6 +13471,25 @@
     <string name="assistant_card_vote_zap_poll">Balsot par “%1$s” zap aptaujā, ko izveidoja %2$s, nosūtot autoram zap no jūsu maka: %3$s. Zaps ir publiski.</string>
     <string name="assistant_card_what_changed">Kas mainījies: %1$s</string>
     <string name="assistant_card_workstream_add_repository">Pievienot %1$s šai darba plūsmai ar tiesībām nosūtīt izmaiņas jaunā agent/ zarā</string>
+    <string name="assistant_card_translation_changed">%1$s: %2$s → %3$s</string>
+    <string name="assistant_card_translation_added">%1$s, kas tika rādīts angliski: %2$s</string>
+    <string name="assistant_card_translation_removed_regional">%1$s: tāds pats kā %2$s, tāpēc šī reģiona kopija tiek noņemta</string>
+    <string name="assistant_card_translation_native">Jūs teicāt, ka %1$s ir jūsu dzimtā valoda</string>
+    <string name="assistant_card_translation_not_native">Jūs teicāt, ka %1$s nav jūsu dzimtā valoda</string>
+    <string name="assistant_card_translation_picture">Ar zemāk redzamo attēlu no jūsu ekrāna ap tekstu: to pull request var redzēt ikviens</string>
+    <string name="assistant_card_translation_pictures">Ar zemāk redzamajiem attēliem no jūsu ekrāna ap tekstu pirms un pēc labojuma: tos pull request var redzēt ikviens</string>
+    <string name="assistant_card_translation_native_unknown">Jūs neteicāt, vai šī ir jūsu dzimtā valoda</string>
+    <string name="assistant_card_translation_unsure">Termini, ko pārbaudīt: %1$s</string>
+    <string name="assistant_card_coding_session_start">Atvērt programmēšanas sesiju %1$s</string>
+    <string name="assistant_card_coding_session_agent">Darbina %1$s šajā datorā</string>
+    <string name="assistant_card_coding_session_brief">Tās uzdevums gaida tērzēšanā, jūs to nosūtīsiet paši: %1$s</string>
+    <string name="assistant_card_coding_session_unknown_repo">Repozitorijs, ko lietotne nezina: %1$s</string>
+    <string name="assistant_card_coding_session_push">Tā drīkst veikt push tikai uz saviem jauniem agent/ zariem</string>
+    <string name="translation_point_go">Dodieties uz tekstu, ko vēlaties labot, un tad uzņemiet ekrānu</string>
+    <string name="translation_point_capture">Uzņemt</string>
+    <string name="translation_point_tap">Pieskarieties tekstam, ko vēlaties labot</string>
+    <string name="translation_try_go">Jūsu labojums tagad redzams lietotnē. Dodieties uz tekstu un tad uzņemiet ekrānu</string>
+    <string name="translation_try_tap">Pieskarieties tekstam, ko izlabojāt</string>
     <string name="assistant_card_your_ai_key">jūsu MI atslēga</string>
     <string name="assistant_card_your_cashu_mint">jūsu Cashu kaltuve</string>
     <string name="assistant_card_your_comment">Jūsu komentārs: %1$s</string>
@@ -13536,6 +13555,11 @@
         <item quantity="zero">Augšupielādēt: %2$s (%1$d KB), serveris: %3$s. To var redzēt ikviens, kam ir saite.</item>
         <item quantity="one">Augšupielādēt: %2$s (%1$d KB), serveris: %3$s. To var redzēt ikviens, kam ir saite.</item>
         <item quantity="other">Augšupielādēt: %2$s (%1$d KB), serveris: %3$s. To var redzēt ikviens, kam ir saite.</item>
+    </plurals>
+    <plurals name="assistant_card_translation_propose">
+        <item quantity="zero">Nosūtīt Amethyst publisku, jūsu parakstītu sapludināšanas pieprasījumu, kas labo %1$d tekstus valodā %2$s</item>
+        <item quantity="one">Nosūtīt Amethyst publisku, jūsu parakstītu sapludināšanas pieprasījumu, kas labo %1$d tekstu valodā %2$s</item>
+        <item quantity="other">Nosūtīt Amethyst publisku, jūsu parakstītu sapludināšanas pieprasījumu, kas labo %1$d tekstus valodā %2$s</item>
     </plurals>
     <plurals name="hidden_words_lists_word_count_updated">
         <item quantity="zero">%1$d vārdu · atjaunināts %2$s</item>
