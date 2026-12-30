@@ -27,6 +27,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -308,11 +309,19 @@ internal fun NewPostScreenInner(
     }
 }
 
+/**
+ * The composer's content: the text with its avatar, the attached media, the option cards, the
+ * suggestion lists and the tools. [inline] draws it inside a feed instead of on its own screen
+ * ([InlineNoteComposer]): as tall as its content, with no scrolling of its own (the feed scrolls),
+ * and [trailing] (Expand, Post) at the end of the tools.
+ */
 @Composable
-private fun NewPostScreenBody(
+internal fun NewPostScreenBody(
     postViewModel: ShortNotePostViewModel,
     accountViewModel: AccountViewModel,
     nav: INav,
+    inline: Boolean = false,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val scrollState = rememberScrollState()
     val audienceLists = rememberAudienceLists(accountViewModel)
@@ -336,9 +345,9 @@ private fun NewPostScreenBody(
 
     Column(
         modifier =
-            Modifier.fillMaxSize(),
+            if (inline) Modifier.fillMaxWidth() else Modifier.fillMaxSize(),
     ) {
-        ObserveInboxRelayListAndDisplayIfNotFound(accountViewModel, nav)
+        if (!inline) ObserveInboxRelayListAndDisplayIfNotFound(accountViewModel, nav)
 
         // Hosted outside the scrolling content: the sheet is its own window, and
         // keeping it here means it survives wherever the composer scrolls to.
@@ -374,13 +383,13 @@ private fun NewPostScreenBody(
                     .padding(
                         start = Size10dp,
                         end = Size10dp,
-                    ).then(composerBody()),
+                    ).then(if (inline) Modifier else composerBody()),
         ) {
             Column(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .keyboardVerticalScroll(scrollState, reverseScrolling = true),
+                        .then(if (inline) Modifier else Modifier.keyboardVerticalScroll(scrollState, reverseScrolling = true)),
             ) {
                 postViewModel.originalNote?.let {
                     Row {
@@ -480,6 +489,8 @@ private fun NewPostScreenBody(
                         MessageField(
                             if (postViewModel.wantsPoll || postViewModel.wantsZapPoll) Res.string.group_poll_question else Res.string.what_s_on_your_mind,
                             postViewModel,
+                            // Inline, the feed opens without its keyboard: the field waits for a click.
+                            requestFocus = !inline,
                             onFocused = postViewModel::onMessageFocused,
                             onContentReceived = { postViewModel.selectImage(it) },
                             refocusKey = postViewModel.media.attachCount.takeIf { it > 0 },
@@ -644,6 +655,7 @@ private fun NewPostScreenBody(
 
         BottomRowActions(
             postViewModel = postViewModel,
+            trailing = trailing,
             onScheduleClicked = {
                 if (postViewModel.scheduledForSec != null) {
                     postViewModel.scheduledForSec = null
@@ -704,6 +716,7 @@ private fun rememberScheduleWarning(accountViewModel: AccountViewModel): Schedul
 @Composable
 private fun BottomRowActions(
     postViewModel: ShortNotePostViewModel,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
     onScheduleClicked: () -> Unit = {
         postViewModel.scheduledForSec =
             if (postViewModel.scheduledForSec != null) {
@@ -713,7 +726,23 @@ private fun BottomRowActions(
             }
     },
 ) {
-    ComposerToolbar { wrapped ->
+    if (trailing == null) {
+        ComposerTools(postViewModel, onScheduleClicked, Modifier)
+    } else {
+        Row(Modifier.fillMaxWidth().padding(end = Size10dp), verticalAlignment = CenterVertically) {
+            ComposerTools(postViewModel, onScheduleClicked, Modifier.weight(1f))
+            trailing()
+        }
+    }
+}
+
+@Composable
+private fun ComposerTools(
+    postViewModel: ShortNotePostViewModel,
+    onScheduleClicked: () -> Unit,
+    modifier: Modifier,
+) {
+    ComposerToolbar(modifier) { wrapped ->
         ComposerMediaTools(postViewModel)
 
         // The recorder fills its parent. The strip bounds it to 50dp tall and lets it take only

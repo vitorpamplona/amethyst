@@ -55,6 +55,8 @@ fun NewNoteButtonPreview() {
 
 @Composable
 fun NewNoteButton(nav: INav) {
+    // Beside the docked drawer, Home's inline composer (InlineNoteComposer) replaces this button.
+    if (LocalHomeInlineComposer.current) return
     FloatingActionButton(
         onClick = {
             nav.nav(Route.NewShortNote())

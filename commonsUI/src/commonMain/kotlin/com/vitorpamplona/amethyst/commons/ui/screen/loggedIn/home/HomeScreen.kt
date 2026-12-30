@@ -296,6 +296,13 @@ private fun HomePages(
         // scaffold padding from LocalDisappearingScaffoldPadding via
         // rememberFeedContentPadding, so feed items still scroll behind the bars.
         Box(modifier = Modifier.fillMaxSize()) {
+            // Beside the docked sidebar the feed opens with the composer, as one more of its items.
+            val composer: (@Composable () -> Unit)? =
+                if (LocalHomeInlineComposer.current) {
+                    { InlineNoteComposer(accountViewModel, nav) }
+                } else {
+                    null
+                }
             HorizontalPager(
                 state = pagerState,
                 userScrollEnabled = true,
@@ -306,6 +313,7 @@ private fun HomePages(
                     routeForLastRead = tabs[page].routeForLastRead,
                     scrollStateKey = tabs[page].scrollStateKey,
                     liveSection = tabs[page].liveSection,
+                    header = composer,
                     accountViewModel = accountViewModel,
                     nav = nav,
                 )
@@ -376,6 +384,8 @@ fun HomeFeeds(
     enablePullRefresh: Boolean = true,
     scrollStateKey: String? = null,
     liveSection: ChannelFeedContentState? = null,
+    /** Drawn above everything else in the feed, whatever state it is in: the inline composer. */
+    header: (@Composable () -> Unit)? = null,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
@@ -406,10 +416,10 @@ fun HomeFeeds(
                 prefetchAtNoteWidth = true,
                 nav = nav,
                 routeForLastRead = routeForLastRead,
-                onLoaded = { FeedLoaded(it, listState, routeForLastRead, liveSection, accountViewModel, nav) },
-                onEmpty = { WithHomeCards(accountViewModel, nav) { HomeFeedEmpty(onRefresh) } },
-                onError = { WithHomeCards(accountViewModel, nav) { FeedError(it, onRefresh) } },
-                onLoading = { WithHomeCards(accountViewModel, nav) { LoadingFeed() } },
+                onLoaded = { FeedLoaded(it, listState, routeForLastRead, liveSection, accountViewModel, nav, header) },
+                onEmpty = { WithHomeCards(accountViewModel, nav, header) { HomeFeedEmpty(onRefresh) } },
+                onError = { WithHomeCards(accountViewModel, nav, header) { FeedError(it, onRefresh) } },
+                onLoading = { WithHomeCards(accountViewModel, nav, header) { LoadingFeed() } },
             )
         }
     }
@@ -440,6 +450,7 @@ fun FeedLoaded(
     liveSection: ChannelFeedContentState? = null,
     accountViewModel: AccountViewModel,
     nav: INav,
+    header: (@Composable () -> Unit)? = null,
 ) {
     val items by loaded.feed.collectAsStateWithLifecycle()
     val backupConflicts by accountViewModel.account.settings.backupConflicts
@@ -465,6 +476,9 @@ fun FeedLoaded(
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = listState,
     ) {
+        if (header != null) {
+            item(key = "homeHeader", contentType = "homeHeader") { header() }
+        }
         // The cards are items only while they show, so the list's first item (and with it how
         // the scroll position anchors when new posts arrive) is unchanged the rest of the time.
         if (hasNudges) {
@@ -589,13 +603,14 @@ private fun HomeNudges(
 private fun WithHomeCards(
     accountViewModel: AccountViewModel,
     nav: INav,
+    header: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val backupConflicts by accountViewModel.account.settings.backupConflicts
         .collectAsStateWithLifecycle()
     val showBackupNudge = rememberShowBackupKeysNudge(accountViewModel)
     val webOfTrustNudge = rememberWebOfTrustNudge(accountViewModel)
-    if (backupConflicts.isEmpty() && !showBackupNudge && webOfTrustNudge == null) {
+    if (header == null && backupConflicts.isEmpty() && !showBackupNudge && webOfTrustNudge == null) {
         content()
         return
     }
@@ -612,6 +627,7 @@ private fun WithHomeCards(
                     end = padding.calculateEndPadding(layoutDirection),
                 ),
         ) {
+            header?.invoke()
             HomeNudges(showBackupNudge, webOfTrustNudge, accountViewModel, nav)
             if (backupConflicts.isNotEmpty()) {
                 BackupConflictCards(backupConflicts, nav, onAccept = accountViewModel::acceptExternalBackupVersion)
