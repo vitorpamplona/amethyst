@@ -4234,6 +4234,8 @@
     <string name="marmot_system_avatar_changed_passive">The group avatar changed</string>
     <string name="marmot_system_group_disbanded">%1$s disbanded the group</string>
     <string name="marmot_system_group_disbanded_passive">The group was disbanded</string>
+    <string name="marmot_system_group_reinitialized">%1$s moved the group to post-quantum protection</string>
+    <string name="marmot_system_group_reinitialized_passive">The group moved to post-quantum protection</string>
     <string name="marmot_system_description_changed">%1$s changed the group description</string>
     <string name="marmot_system_description_changed_passive">The group description changed</string>
     <string name="marmot_system_timer_set_passive">Disappearing messages set to %1$s</string>
@@ -5914,7 +5916,7 @@
     <string name="marmot_group_composer_disbanding">This group is being ended. You can still read it.</string>
     <string name="marmot_group_composer_leaving">You are leaving this group.</string>
     <string name="marmot_group_composer_removed">You are no longer a member of this group.</string>
-    <string name="marmot_group_composer_reinitialized">This group was restarted with new settings, which this app cannot follow yet. You can still read it, but not send to it.</string>
+    <string name="marmot_group_composer_reinitialized">This group is moving to post-quantum protection. You can still read it, and the conversation continues here once the move reaches this device.</string>
     <string name="marmot_group_disbanded_toast">Group disbanded</string>
     <string name="marmot_group_disbanding_toast">Ending the group. It finishes once the group agrees.</string>
     <string name="marmot_group_info_updated">Group info updated</string>

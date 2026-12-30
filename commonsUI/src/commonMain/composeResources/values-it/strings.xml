@@ -3235,7 +3235,7 @@
     <string name="marmot_link_end_classical_device_group">I tuoi dispositivi sono collegati senza protezione post-quantistica, quindi un dispositivo che la usa non può unirsi. Disattiva la protezione post-quantistica sul nuovo dispositivo, poi collega di nuovo.</string>
     <string name="marmot_link_end_other_device_needs_pq">L'altro tuo dispositivo non è riuscito a collegare questo. Se usa la protezione post-quantistica, collega solo dispositivi che la usano anch'essi: attivala qui, poi collega di nuovo.</string>
     <string name="marmot_link_pq_settings">Impostazioni post-quantistiche</string>
-    <string name="marmot_group_composer_reinitialized">Questo gruppo è stato riavviato con nuove impostazioni che questa app non può ancora seguire. Puoi ancora leggerlo, ma non inviarvi messaggi.</string>
+    <string name="marmot_group_composer_reinitialized">Questo gruppo sta passando alla protezione post-quantistica. Puoi ancora leggerlo, e la conversazione continua qui non appena il passaggio raggiunge questo dispositivo.</string>
     <string name="kc_proto_keypackage_post_quantum">Post-quantistico</string>
     <string name="marmot_invitee_lacks_pq_suite">Questa chat usa la protezione post-quantistica, che la sua app non supporta ancora. Chiedigli di aggiornarla.</string>
     <string name="relay_members_maintainer">Manutentore</string>
@@ -6584,6 +6584,8 @@
     <string name="marmot_system_avatar_changed_passive">L'avatar del gruppo è cambiato</string>
     <string name="marmot_system_group_disbanded">%1$s ha sciolto il gruppo</string>
     <string name="marmot_system_group_disbanded_passive">Il gruppo è stato sciolto</string>
+    <string name="marmot_system_group_reinitialized">%1$s ha spostato il gruppo alla protezione post-quantistica</string>
+    <string name="marmot_system_group_reinitialized_passive">Il gruppo è passato alla protezione post-quantistica</string>
     <string name="marmot_remove_photo">Rimuovi foto</string>
     <string name="marmot_member_suffix_admin"> - amministratore</string>
     <string name="geohash_chat_open">Apri la chat del luogo</string>

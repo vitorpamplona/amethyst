@@ -3283,7 +3283,7 @@
     <string name="marmot_link_end_classical_device_group">আপনার ডিভাইসগুলো পোস্ট-কোয়ান্টাম সুরক্ষা ছাড়া লিঙ্ক করা, তাই এটি ব্যবহার করা কোনো ডিভাইস তাদের সাথে যোগ দিতে পারে না। নতুন ডিভাইসে পোস্ট-কোয়ান্টাম সুরক্ষা বন্ধ করুন, তারপর আবার লিঙ্ক করুন।</string>
     <string name="marmot_link_end_other_device_needs_pq">আপনার অন্য ডিভাইস এটিকে লিঙ্ক করতে পারেনি। সেটি পোস্ট-কোয়ান্টাম সুরক্ষা ব্যবহার করলে কেবল সেই ডিভাইসগুলোকেই লিঙ্ক করে যেগুলোও এটি ব্যবহার করে: এখানে এটি চালু করুন, তারপর আবার লিঙ্ক করুন।</string>
     <string name="marmot_link_pq_settings">পোস্ট-কোয়ান্টাম সেটিংস</string>
-    <string name="marmot_group_composer_reinitialized">এই গ্রুপটি নতুন সেটিংসে আবার শুরু হয়েছে, যা এই অ্যাপ এখনও অনুসরণ করতে পারে না। আপনি এখনও এটি পড়তে পারবেন, কিন্তু এতে পাঠাতে পারবেন না।</string>
+    <string name="marmot_group_composer_reinitialized">এই গ্রুপটি পোস্ট-কোয়ান্টাম সুরক্ষায় যাচ্ছে। আপনি এখনও এটি পড়তে পারবেন, এবং এই পরিবর্তন এই ডিভাইসে পৌঁছালে কথোপকথন এখানেই চলতে থাকবে।</string>
     <string name="kc_proto_keypackage_post_quantum">পোস্ট-কোয়ান্টাম</string>
     <string name="marmot_invitee_lacks_pq_suite">এই চ্যাট পোস্ট-কোয়ান্টাম সুরক্ষা ব্যবহার করে, এবং তাদের অ্যাপ এখনও তা সমর্থন করে না। তাদের অ্যাপ আপডেট করতে বলুন।</string>
     <string name="relay_members_maintainer">রক্ষণাবেক্ষণকারী</string>
@@ -6598,6 +6598,8 @@
     <string name="marmot_system_avatar_changed_passive">গ্রুপের অবতার বদলেছে</string>
     <string name="marmot_system_group_disbanded">%1$s গ্রুপটি ভেঙে দিয়েছেন</string>
     <string name="marmot_system_group_disbanded_passive">গ্রুপটি ভেঙে দেওয়া হয়েছে</string>
+    <string name="marmot_system_group_reinitialized">%1$s গ্রুপটিকে পোস্ট-কোয়ান্টাম সুরক্ষায় নিয়ে গেছেন</string>
+    <string name="marmot_system_group_reinitialized_passive">গ্রুপটি পোস্ট-কোয়ান্টাম সুরক্ষায় চলে গেছে</string>
     <string name="marmot_remove_photo">ছবি সরান</string>
     <string name="geohash_chat_open">অবস্থানের চ্যাট খুলুন</string>
     <string name="buzz_job_board_title">ব্যাকলগ</string>

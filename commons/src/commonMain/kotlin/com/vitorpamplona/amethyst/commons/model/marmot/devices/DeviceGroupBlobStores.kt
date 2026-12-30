@@ -24,6 +24,8 @@ import com.vitorpamplona.marmot.features.accountSync.AccountSyncState
 import com.vitorpamplona.marmot.features.accountSync.AccountSyncStore
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupEpochClaims
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupEpochClaimsStore
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupLifecycle
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupLifecycleStore
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupMembership
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupMembershipStore
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupOutbox
@@ -101,6 +103,18 @@ class DeviceGroupBlobStores(
         }
 
     /**
+     * The tag keys of devices the roster no longer lists and the removed devices' slots already
+     * deleted (marmot-kmp's versioned `DeviceGroupLifecycle`), so a restart still cleans up after
+     * them. [MarmotDevices] hands it to the device group.
+     */
+    val lifecycle: DeviceGroupLifecycleStore =
+        object : DeviceGroupLifecycleStore {
+            override suspend fun load(): DeviceGroupLifecycle? = blobs.load(LIFECYCLE)?.let { DeviceGroupLifecycle.decode(it) }
+
+            override suspend fun save(lifecycle: DeviceGroupLifecycle) = blobs.save(LIFECYCLE, lifecycle.encode())
+        }
+
+    /**
      * The sender claims of the device group's recent epochs (marmot-kmp's versioned
      * `DeviceGroupEpochClaims`), so a sibling's event of an older epoch still reads its sender
      * after a restart.
@@ -155,6 +169,7 @@ class DeviceGroupBlobStores(
         const val ACCOUNT_SYNC = "account_sync"
         const val WORK = DeviceGroupWorkBlobStore.RECORD
         const val OUTBOX = "device_group_outbox"
+        const val LIFECYCLE = "device_group_lifecycle"
         const val EPOCH_CLAIMS = "device_group_epoch_claims"
         const val MEMBERSHIP = "device_group_membership"
     }

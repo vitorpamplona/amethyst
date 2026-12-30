@@ -3226,7 +3226,7 @@
     <string name="marmot_link_end_classical_device_group">Οι συσκευές σου είναι συνδεδεμένες χωρίς μετακβαντική προστασία, οπότε μια συσκευή που τη χρησιμοποιεί δεν μπορεί να μπει. Απενεργοποίησε τη μετακβαντική προστασία στη νέα συσκευή και σύνδεσε ξανά.</string>
     <string name="marmot_link_end_other_device_needs_pq">Η άλλη συσκευή σου δεν μπόρεσε να συνδέσει αυτήν. Αν χρησιμοποιεί μετακβαντική προστασία, συνδέει μόνο συσκευές που τη χρησιμοποιούν επίσης: ενεργοποίησέ την εδώ και σύνδεσε ξανά.</string>
     <string name="marmot_link_pq_settings">Ρυθμίσεις μετακβαντικής προστασίας</string>
-    <string name="marmot_group_composer_reinitialized">Αυτή η ομάδα ξεκίνησε ξανά με νέες ρυθμίσεις, τις οποίες αυτή η εφαρμογή δεν μπορεί ακόμη να ακολουθήσει. Μπορείς ακόμη να τη διαβάζεις, αλλά όχι να στέλνεις σε αυτήν.</string>
+    <string name="marmot_group_composer_reinitialized">Αυτή η ομάδα μεταφέρεται σε μετακβαντική προστασία. Μπορείς ακόμη να τη διαβάζεις, και η συνομιλία συνεχίζεται εδώ μόλις η μεταφορά φτάσει σε αυτή τη συσκευή.</string>
     <string name="kc_proto_keypackage_post_quantum">Μετακβαντικό</string>
     <string name="marmot_invitee_lacks_pq_suite">Αυτή η συνομιλία χρησιμοποιεί μετακβαντική προστασία, την οποία η εφαρμογή του δεν υποστηρίζει ακόμη. Ζήτησέ του να την ενημερώσει.</string>
     <string name="relay_members_maintainer">Συντηρητής</string>
@@ -6555,6 +6555,8 @@
     <string name="marmot_system_avatar_changed_passive">Η εικόνα της ομάδας άλλαξε</string>
     <string name="marmot_system_group_disbanded">Ο χρήστης %1$s διέλυσε την ομάδα</string>
     <string name="marmot_system_group_disbanded_passive">Η ομάδα διαλύθηκε</string>
+    <string name="marmot_system_group_reinitialized">Ο χρήστης %1$s μετέφερε την ομάδα σε μετακβαντική προστασία</string>
+    <string name="marmot_system_group_reinitialized_passive">Η ομάδα μεταφέρθηκε σε μετακβαντική προστασία</string>
     <string name="marmot_remove_photo">Αφαίρεση φωτογραφίας</string>
     <string name="marmot_relays_header">Relay</string>
     <string name="geohash_chat_open">Άνοιγμα συνομιλίας τοποθεσίας</string>

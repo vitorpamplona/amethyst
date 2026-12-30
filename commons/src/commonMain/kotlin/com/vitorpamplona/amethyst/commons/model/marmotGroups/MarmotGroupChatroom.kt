@@ -173,11 +173,20 @@ class MarmotGroupChatroom(
     var outboundGate = MutableStateFlow<LocalOutboundGate?>(null)
 
     /**
-     * A committed ReInit ended this group (`protocol-core/reinit.md`): marmot-kmp does not follow
-     * one into a successor group, so the chat is frozen. Its history stays readable; nothing new
-     * can be sent, and the composer says why.
+     * A committed ReInit ended this group (`protocol-core/reinit.md`): nothing new can be sent to
+     * it. Until its successor reaches this device ([successorGroupId]) the composer says the group
+     * is moving; then the conversation carries on in the successor.
      */
     var isReInitialized = MutableStateFlow(false)
+
+    /**
+     * The group a ReInit moved this one to, once this device holds it
+     * ([MarmotGroupList.linkSuccessor]): the chat list shows that one, and opening this one opens it.
+     */
+    val successorGroupId = MutableStateFlow<HexKey?>(null)
+
+    /** The group this one continues after a ReInit, whose messages its feed carries. */
+    val predecessorGroupId = MutableStateFlow<HexKey?>(null)
 
     var adminPubkeys = MutableStateFlow<List<HexKey>>(emptyList())
     var relays = MutableStateFlow<List<String>>(emptyList())

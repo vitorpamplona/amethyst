@@ -3570,7 +3570,7 @@
     <string name="marmot_link_end_classical_device_group">أجهزتك مربوطة دون حماية ما بعد الكم، لذا لا يمكن لجهاز يستخدمها الانضمام إليها. أوقف حماية ما بعد الكم على الجهاز الجديد، ثم اربط مجددًا.</string>
     <string name="marmot_link_end_other_device_needs_pq">تعذّر على جهازك الآخر ربط هذا الجهاز. إن كان يستخدم حماية ما بعد الكم فهو لا يربط إلا الأجهزة التي تستخدمها أيضًا: فعّلها هنا، ثم اربط مجددًا.</string>
     <string name="marmot_link_pq_settings">إعدادات ما بعد الكم</string>
-    <string name="marmot_group_composer_reinitialized">أُعيد تشغيل هذه المجموعة بإعدادات جديدة لا يستطيع هذا التطبيق متابعتها بعد. لا يزال بإمكانك قراءتها، لكن لا يمكنك الإرسال إليها.</string>
+    <string name="marmot_group_composer_reinitialized">تنتقل هذه المجموعة إلى حماية ما بعد الكم. لا يزال بإمكانك قراءتها، وتستمر المحادثة هنا عندما يصل الانتقال إلى هذا الجهاز.</string>
     <string name="kc_proto_keypackage_post_quantum">ما بعد الكم</string>
     <string name="marmot_invitee_lacks_pq_suite">تستخدم هذه المحادثة حماية ما بعد الكم، وتطبيقه لا يدعمها بعد. اطلب منه تحديثه.</string>
     <string name="relay_members_maintainer">مشرف صيانة</string>
@@ -7371,6 +7371,8 @@
     <string name="marmot_system_avatar_changed_passive">تغيّرت الصورة الرمزية للمجموعة</string>
     <string name="marmot_system_group_disbanded">حلّ %1$s المجموعة</string>
     <string name="marmot_system_group_disbanded_passive">حُلّت المجموعة</string>
+    <string name="marmot_system_group_reinitialized">نقل %1$s المجموعة إلى حماية ما بعد الكم</string>
+    <string name="marmot_system_group_reinitialized_passive">انتقلت المجموعة إلى حماية ما بعد الكم</string>
     <string name="marmot_remove_photo">إزالة الصورة</string>
     <string name="marmot_relays_header">المرحّلات</string>
     <string name="geohash_chat_open">فتح دردشة الموقع</string>

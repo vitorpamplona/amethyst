@@ -88,6 +88,7 @@ import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotInvitationBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqIdentity
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotReInitBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotReceiveFlusher
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotTreeBlobLedgerStore
 import com.vitorpamplona.amethyst.commons.model.marmot.PostQuantumSuiteSwitch
@@ -1487,6 +1488,9 @@ class Account(
                 manager.ratchetTreeBlobs = marmotBlobs as? RatchetTreeBlobs
                 // The trees it uploads are kept available and then deleted with their own keys.
                 marmotLocalBlobs?.let { manager.ratchetTreeBlobLedger = RatchetTreeBlobLedger(MarmotTreeBlobLedgerStore(it)) }
+                // Group upgrades (ReInit): this device's offers, the upgrades it runs and the lineage
+                // outlive a restart, encrypted at rest. Without blobs they live in memory.
+                marmotLocalBlobs?.let { manager.reInit.store = MarmotReInitBlobStore(it) }
                 // Who invited this account to which chat, and whether its user answered: every account,
                 // with or without device groups, as White Noise asks (`account-sync.md` "Invitation decisions").
                 manager.invitationStore = marmotLocalBlobs?.let { MarmotInvitationBlobStore(it) }
@@ -2302,6 +2306,21 @@ class Account(
         return true
     }
 
+    /** Joins [predecessor]'s room to the [successor] a ReInit moved it to ([MarmotGroupList.linkSuccessor]). */
+    private fun followMarmotSuccessor(
+        manager: MarmotManager,
+        predecessor: HexKey,
+        successor: HexKey,
+    ) {
+        if (marmotGroupList.successorOf(predecessor) == successor) return
+        manager.syncMetadataTo(successor, marmotGroupList.getOrCreateGroup(successor))
+        if (!marmotGroupList.linkSuccessor(predecessor, successor)) return
+        // What was read in the old group is read in the new one.
+        val read = loadLastRead(marmotGroupLastReadRoute(predecessor))
+        if (read > loadLastRead(marmotGroupLastReadRoute(successor))) markAsRead(marmotGroupLastReadRoute(successor), read)
+        Log.d("Account") { "Marmot chat ${predecessor.take(8)}… continues in ${successor.take(8)}…" }
+    }
+
     private fun <T : Event> withFinalSignerTags(template: EventTemplate<T>): EventTemplate<T> {
         val finalTags = signer.finalTags(template.tags)
         if (finalTags === template.tags) return template
@@ -2316,6 +2335,26 @@ class Account(
     private suspend fun restoreMarmot(marmotManager: MarmotManager) {
         marmotChatSettings.load()
         marmotManager.restoreAll()
+
+        // A chat a ReInit moved to a successor stays one conversation: whichever path adopted the
+        // successor (this device's upgrade, a Welcome, one that waited for its commit), its room
+        // takes the predecessor's place and messages.
+        runCatchingCancellable { marmotManager.reInit.restore() }.onFailure { Log.w("Account", "Marmot group upgrades failed to restore", it) }
+        scope.launch(Dispatchers.IO) {
+            marmotManager.reInit.lineageState.collect { lineage ->
+                lineage.forEach { (predecessor, successor) -> followMarmotSuccessor(marmotManager, predecessor, successor) }
+            }
+        }
+        // As an admin, this device upgrades its classical chats to the post-quantum suite when
+        // every member can follow (MDK's auto-upgrade tiers), and delivers the successor Welcomes.
+        if (marmotPublishesOnItsOwn) {
+            scope.launch(Dispatchers.IO) {
+                while (isActive) {
+                    delay(MARMOT_DEVICE_GROUP_TICK_MS)
+                    runCatchingCancellable { marmot.advanceGroupUpgrades() }.onFailure { Log.w("Account", "Marmot group upgrades failed to advance", it) }
+                }
+            }
+        }
 
         // Device groups (behind their switch): load trust, announce this device, run the timers.
         marmotDevices?.let { devices ->

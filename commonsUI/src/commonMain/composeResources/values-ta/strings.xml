@@ -3358,7 +3358,7 @@
     <string name="marmot_link_end_classical_device_group">உங்கள் சாதனங்கள் போஸ்ட்-குவாண்டம் பாதுகாப்பு இல்லாமல் இணைக்கப்பட்டுள்ளன, எனவே அதைப் பயன்படுத்தும் சாதனம் அவற்றுடன் சேர முடியாது. புதிய சாதனத்தில் போஸ்ட்-குவாண்டம் பாதுகாப்பை அணைத்து, மீண்டும் இணைக்கவும்.</string>
     <string name="marmot_link_end_other_device_needs_pq">உங்கள் மற்ற சாதனத்தால் இதை இணைக்க முடியவில்லை. அது போஸ்ட்-குவாண்டம் பாதுகாப்பைப் பயன்படுத்தினால், அதைப் பயன்படுத்தும் சாதனங்களை மட்டுமே இணைக்கும்: இங்கே அதை இயக்கி, மீண்டும் இணைக்கவும்.</string>
     <string name="marmot_link_pq_settings">போஸ்ட்-குவாண்டம் அமைப்புகள்</string>
-    <string name="marmot_group_composer_reinitialized">இந்தக் குழு புதிய அமைப்புகளுடன் மீண்டும் தொடங்கப்பட்டது, அவற்றை இந்தப் பயன்பாடு இன்னும் பின்தொடர இயலாது. நீங்கள் இதை இன்னும் படிக்கலாம், ஆனால் இதில் அனுப்ப இயலாது.</string>
+    <string name="marmot_group_composer_reinitialized">இந்தக் குழு போஸ்ட்-குவாண்டம் பாதுகாப்புக்கு மாறுகிறது. நீங்கள் இன்னும் இதைப் படிக்கலாம், இந்த மாற்றம் இந்தச் சாதனத்தை அடைந்ததும் உரையாடல் இங்கேயே தொடரும்.</string>
     <string name="kc_proto_keypackage_post_quantum">போஸ்ட்-குவாண்டம்</string>
     <string name="marmot_invitee_lacks_pq_suite">இந்த அரட்டை போஸ்ட்-குவாண்டம் பாதுகாப்பைப் பயன்படுத்துகிறது, அவர்களின் பயன்பாடு இன்னும் அதை ஆதரிக்கவில்லை. அதைப் புதுப்பிக்கும்படி அவர்களிடம் கேளுங்கள்.</string>
     <string name="relay_members_maintainer">பராமரிப்பாளர்</string>
@@ -6624,6 +6624,8 @@
     <string name="marmot_system_avatar_changed_passive">குழுப் படம் மாறியது</string>
     <string name="marmot_system_group_disbanded">%1$s குழுவைக் கலைத்தார்</string>
     <string name="marmot_system_group_disbanded_passive">குழு கலைக்கப்பட்டது</string>
+    <string name="marmot_system_group_reinitialized">%1$s குழுவை போஸ்ட்-குவாண்டம் பாதுகாப்புக்கு மாற்றினார்</string>
+    <string name="marmot_system_group_reinitialized_passive">குழு போஸ்ட்-குவாண்டம் பாதுகாப்புக்கு மாறியது</string>
     <string name="marmot_remove_photo">புகைப்படத்தை அகற்று</string>
     <string name="geohash_chat_open">இருப்பிட அரட்டையைத் திற</string>
     <string name="buzz_job_board_title">நிலுவைப் பணிகள்</string>
