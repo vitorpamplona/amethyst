@@ -27,6 +27,8 @@ import com.vitorpamplona.amethyst.commons.relayClient.home.nip72Communities.filt
 import com.vitorpamplona.amethyst.commons.relayClient.nip22Comments.filterHomePostsByScopes
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 fun filterHomePostsByAllFollows(
     followsSet: AllFollowsTopNavPerRelayFilterSet,
@@ -36,31 +38,60 @@ fun filterHomePostsByAllFollows(
 ): List<RelayBasedFilter> {
     if (followsSet.set.isEmpty()) return emptyList()
 
+    // Not split by relay, unlike the authors: built once for every relay asked from the same time.
+    val geohashes = SameOnEveryRelay { relay, tags, from -> filterHomePostsByGeohashes(relay, tags, from) }
+    val geohashScopes = SameOnEveryRelay { relay, scopes, from -> filterHomePostsByScopes(relay, scopes, from) }
+    val hashtags = SameOnEveryRelay { relay, tags, from -> filterHomePostsByHashtags(relay, tags, from) }
+    val hashtagScopes = SameOnEveryRelay { relay, scopes, from -> filterHomePostsByScopes(relay, scopes, from) }
+
     return followsSet.set.flatMap { (relay, filter) ->
         val since = since?.get(relay)?.time
+        val authors = filter.authors?.sorted()
 
         listOfNotNull(
-            filter.authors?.let {
+            authors?.let {
                 filterNewHomePostsByAuthors(relay, it, since ?: sinceBoundaryNew)
             },
-            filter.authors?.let {
+            authors?.let {
                 filterReplyHomePostsByAuthors(relay, it, since ?: sinceBoundaryReply)
             },
             filter.geotags?.let {
-                filterHomePostsByGeohashes(relay, it, since ?: sinceBoundaryNew)
+                geohashes.on(relay, it, since ?: sinceBoundaryNew)
             },
             filter.geotagScopes?.let {
-                filterHomePostsByScopes(relay, it, since ?: sinceBoundaryNew)
+                geohashScopes.on(relay, it, since ?: sinceBoundaryNew)
             },
             filter.hashtags?.let {
-                filterHomePostsByHashtags(relay, it, since ?: sinceBoundaryNew)
+                hashtags.on(relay, it, since ?: sinceBoundaryNew)
             },
             filter.hashtagScopes?.let {
-                filterHomePostsByScopes(relay, it, since ?: sinceBoundaryNew)
+                hashtagScopes.on(relay, it, since ?: sinceBoundaryNew)
             },
             filter.communities?.let {
                 filterHomePostsFromAllCommunities(relay, it, since ?: sinceBoundaryNew)
             },
         ).flatten()
+    }
+}
+
+/** The last filters [build] made, given to the next relay that asks for the same values from the same time. */
+private class SameOnEveryRelay(
+    private val build: (relay: NormalizedRelayUrl, values: Set<String>, since: Long?) -> List<RelayBasedFilter>,
+) {
+    private var values: Set<String>? = null
+    private var since: Long? = null
+    private var filters: List<Filter> = emptyList()
+
+    fun on(
+        relay: NormalizedRelayUrl,
+        values: Set<String>,
+        since: Long?,
+    ): List<RelayBasedFilter> {
+        if (this.values != values || this.since != since) {
+            filters = build(relay, values, since).map { it.filter }
+            this.values = values
+            this.since = since
+        }
+        return filters.map { RelayBasedFilter(relay, it) }
     }
 }

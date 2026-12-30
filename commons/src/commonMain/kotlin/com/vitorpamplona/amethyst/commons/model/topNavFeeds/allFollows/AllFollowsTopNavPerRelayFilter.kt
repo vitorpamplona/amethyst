@@ -34,10 +34,10 @@ class AllFollowsTopNavPerRelayFilter(
     val hashtags: Set<String>? = null,
     val geotags: Set<String>? = null,
     val communities: Set<String>? = null,
+    /** The scopes of [geotags] and [hashtags]. Every relay asks the same: a maker of many passes one set to all. */
+    val geotagScopes: Set<String>? = geotags?.mapTo(mutableSetOf()) { GeohashId.toScope(it) },
+    val hashtagScopes: Set<String>? = hashtags?.mapTo(mutableSetOf()) { HashtagId.toScope(it) },
 ) : IFeedTopNavPerRelayFilter {
-    val geotagScopes: Set<String>? = geotags?.mapTo(mutableSetOf()) { GeohashId.toScope(it) }
-    val hashtagScopes: Set<String>? = hashtags?.mapTo(mutableSetOf()) { HashtagId.toScope(it) }
-
     // By value, so an outbox map rebuilt to the same relays and authors doesn't restart the REQs.
     override fun equals(other: Any?): Boolean =
         this === other ||
