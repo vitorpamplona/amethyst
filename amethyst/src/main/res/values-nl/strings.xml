@@ -78,7 +78,7 @@
     <!-- Buzz calls its groups channels, and a Buzz relay is one workspace rather than a directory of groups. -->
     <!-- Reusable geohash location picker (shared, not group-specific) -->
     <!-- Same, where this viewer cannot start one: not a member, or a Buzz chat channel (forum posts belong to forum channels). -->
-    <string name="share_target_as_dm">Verzenden als DM</string>
+    <string name="share_target_as_dm">Versturen als DM</string>
     <string name="share_target_as_highlight">Nieuwe Highlight</string>
     <string name="share_target_as_picture">Nieuwe afbeelding</string>
     <string name="share_target_as_short_video">Nieuwe Short</string>
@@ -209,13 +209,13 @@
     <string name="play">Afspelen</string>
     <string name="pause">Pauzeren</string>
     <string name="front_page_print_channel_name">The Observer wordt gedrukt</string>
-    <string name="front_page_print_channel_description">Toont The Observer tijdens het drukken, zodat hij af kan komen nadat je de app verlaat.</string>
+    <string name="front_page_print_channel_description">Toont The Observer tijdens het drukken, zodat het drukken doorgaat nadat je de app verlaat.</string>
     <string name="front_page_print_cancel">Annuleren</string>
     <string name="front_page_print_title">The Observer drukken</string>
     <string name="front_page_print_step_probe">Je rangschikking controleren</string>
     <string name="front_page_print_step_pull">De redacties lezen · %1$d van %2$d</string>
     <string name="front_page_print_step_write">Schrijven</string>
-    <string name="front_page_print_step_fix">De pagina repareren</string>
+    <string name="front_page_print_step_fix">De pagina verbeteren</string>
     <string name="front_page_print_step_check">Citaten, afbeeldingen en links controleren</string>
     <string name="front_page_print_step_publish">Je Observer publiceren</string>
     <string name="napplet_cap_outbox">Outbox</string>
@@ -227,6 +227,6 @@
     <string name="relay_move_channel_name">Relay verhuizen</string>
     <string name="relay_move_channel_description">Je kunt dit scherm verlaten. Het kopiëren gaat door.</string>
     <string name="relay_move_notification_copying">Kopiëren naar %1$s</string>
-    <string name="relay_move_notification_checking">%1$s checken…</string>
+    <string name="relay_move_notification_checking">%1$s controleren…</string>
     <string name="relay_move_notification_pause">Pauzeren</string>
 </resources>
