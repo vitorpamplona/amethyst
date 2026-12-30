@@ -233,9 +233,10 @@ class WebAppModules private constructor(
         KtorWebSocket.Builder(
             httpClient = { httpClients.direct },
             scope = applicationIOScope,
-            // A relay that keeps failing is parked until its wait runs out.
-            canDial = relayDialParking::canDial,
         )
+
+    // For the app's pool and side clients only; crawls and the user's own checks dial [websocketBuilder].
+    private val parkingWebsocketBuilder = relayDialParking.wrap(websocketBuilder)
 
     val keyCache = EncryptionKeyCache()
 
@@ -326,11 +327,11 @@ class WebAppModules private constructor(
             override val appForeground get() = AppForeground.of(isForeground)
 
             override fun baseRelayClient(): INostrClient =
-                NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder())
+                NostrClient(parkingWebsocketBuilder, applicationIOScope, relayFrameDecoder())
                     .also { relayDialParking.attach(it) }
                     .also { it.expectsAuthChallenge = { relay -> nip11Cache.promisesAuthChallenge(relay) } }
 
-            override val sideClientBuilder: () -> INostrClient = { NostrClient(websocketBuilder) }
+            override val sideClientBuilder: () -> INostrClient = { NostrClient(parkingWebsocketBuilder) }
 
             // A browser has no Tor: every relay is direct.
             override val torRelayState: TorRelayState? = null
