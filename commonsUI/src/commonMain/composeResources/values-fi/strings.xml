@@ -6363,6 +6363,21 @@
     <string name="profile_tab_repos">Repot</string>
     <string name="profile_tab_lists">Listat</string>
     <string name="profile_tab_more">Lisää</string>
+    <string name="profile_stat_zapped">%1$s zapattu</string>
+    <string name="profile_followed_by_one">Seuraajana %1$s</string>
+    <string name="profile_followed_by_two">Seuraajina %1$s ja %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Seuraajina %1$s, %2$s ja %3$d muu seuraamasi</item>
+        <item quantity="other">Seuraajina %1$s, %2$s ja %3$d muuta seuraamaasi</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Seuraajina %1$s ja %2$d muu seuraamasi</item>
+        <item quantity="other">Seuraajina %1$s ja %2$d muuta seuraamaasi</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Seuraajana %1$d seuraamasi henkilö</item>
+        <item quantity="other">Seuraajina %1$d seuraamaasi henkilöä</item>
+    </plurals>
     <string name="draft">Luonnos</string>
     <string name="bounty_label">Palkkio</string>
     <string name="add_follow_set_to_favorites">Lisää seurantalista suosikkisyötteisiin</string>

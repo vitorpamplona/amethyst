@@ -12970,6 +12970,27 @@
     </plurals>
     <string name="profile_tab_lists">Seznami</string>
     <string name="profile_tab_more">Več</string>
+    <string name="profile_stat_zapped">%1$s zapov</string>
+    <string name="profile_followed_by_one">Sledi %1$s</string>
+    <string name="profile_followed_by_two">Sledita %1$s in %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Sledijo %1$s, %2$s in še %3$d oseba, ki ji sledite</item>
+        <item quantity="two">Sledijo %1$s, %2$s in še %3$d osebi, ki jima sledite</item>
+        <item quantity="few">Sledijo %1$s, %2$s in še %3$d osebe, ki jim sledite</item>
+        <item quantity="other">Sledijo %1$s, %2$s in še %3$d oseb, ki jim sledite</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Sledita %1$s in še %2$d oseba, ki ji sledite</item>
+        <item quantity="two">Sledijo %1$s in še %2$d osebi, ki jima sledite</item>
+        <item quantity="few">Sledijo %1$s in še %2$d osebe, ki jim sledite</item>
+        <item quantity="other">Sledijo %1$s in še %2$d oseb, ki jim sledite</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Sledi %1$d oseba, ki ji sledite</item>
+        <item quantity="two">Sledita %1$d osebi, ki jima sledite</item>
+        <item quantity="few">Sledijo %1$d osebe, ki jim sledite</item>
+        <item quantity="other">Sledi %1$d oseb, ki jim sledite</item>
+    </plurals>
     <string name="local_network_permission_title">Dovoliš dostop do lokalnega omrežja?</string>
     <string name="local_network_permission_message">%1$s je v tvojem lokalnem omrežju. Android blokira povezavo, dokler Amethystu ne dovoliš dostopa do naprav v tvojem omrežju.</string>
     <string name="local_network_permission_allow">Dovoli</string>

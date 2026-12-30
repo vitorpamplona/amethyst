@@ -12227,6 +12227,21 @@
     </plurals>
     <string name="profile_tab_lists">Listas</string>
     <string name="profile_tab_more">Más</string>
+    <string name="profile_stat_zapped">%1$s en zaps</string>
+    <string name="profile_followed_by_one">Lo sigue %1$s</string>
+    <string name="profile_followed_by_two">Lo siguen %1$s y %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Lo siguen %1$s, %2$s y %3$d persona más que sigues</item>
+        <item quantity="other">Lo siguen %1$s, %2$s y %3$d personas más que sigues</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Lo siguen %1$s y %2$d persona más que sigues</item>
+        <item quantity="other">Lo siguen %1$s y %2$d personas más que sigues</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Lo sigue %1$d persona que sigues</item>
+        <item quantity="other">Lo siguen %1$d personas que sigues</item>
+    </plurals>
     <string name="local_network_permission_title">¿Permitir el acceso a la red local?</string>
     <string name="local_network_permission_message">%1$s está en tu red local. Android bloquea la conexión hasta que permitas que Amethyst acceda a los dispositivos de tu red.</string>
     <string name="local_network_permission_allow">Permitir</string>

@@ -64,6 +64,8 @@ fun ProfileActions(
     if (isHidden) {
         ShowUserButton { accountViewModel.showUser(baseUser.pubkeyHex) }
     } else {
+        ProfileZapButton(baseUser, accountViewModel, nav)
+
         DisplayFollowUnfollowButton(baseUser, accountViewModel)
 
         ProfileListButton { nav.nav(Route.PeopleListManagement(baseUser.pubkeyHex)) }

@@ -6546,6 +6546,24 @@
     <string name="profile_tab_repos">Repozitorijumi</string>
     <string name="profile_tab_lists">Liste</string>
     <string name="profile_tab_more">Više</string>
+    <string name="profile_stat_zapped">%1$s zapovano</string>
+    <string name="profile_followed_by_one">Prati %1$s</string>
+    <string name="profile_followed_by_two">Prate %1$s i %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Prate %1$s, %2$s i još %3$d osoba koju pratite</item>
+        <item quantity="few">Prate %1$s, %2$s i još %3$d osobe koje pratite</item>
+        <item quantity="other">Prate %1$s, %2$s i još %3$d osoba koje pratite</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Prate %1$s i još %2$d osoba koju pratite</item>
+        <item quantity="few">Prate %1$s i još %2$d osobe koje pratite</item>
+        <item quantity="other">Prate %1$s i još %2$d osoba koje pratite</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Prati %1$d osoba koju pratite</item>
+        <item quantity="few">Prate %1$d osobe koje pratite</item>
+        <item quantity="other">Prati %1$d osoba koje pratite</item>
+    </plurals>
     <string name="draft">Nacrt</string>
     <string name="bounty_label">Nagrada</string>
     <string name="add_follow_set_to_favorites">Dodaj skup praćenja u omiljene feedove</string>

@@ -2660,6 +2660,21 @@
     <string name="profile_tab_repos">Repositórios</string>
     <string name="profile_tab_lists">Listas</string>
     <string name="profile_tab_more">Mais</string>
+    <string name="profile_stat_zapped">%1$s em zaps</string>
+    <string name="profile_followed_by_one">Seguido por %1$s</string>
+    <string name="profile_followed_by_two">Seguido por %1$s e %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Seguido por %1$s, %2$s e mais %3$d pessoa que você segue</item>
+        <item quantity="other">Seguido por %1$s, %2$s e mais %3$d pessoas que você segue</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Seguido por %1$s e mais %2$d pessoa que você segue</item>
+        <item quantity="other">Seguido por %1$s e mais %2$d pessoas que você segue</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Seguido por %1$d pessoa que você segue</item>
+        <item quantity="other">Seguido por %1$d pessoas que você segue</item>
+    </plurals>
     <string name="edit_article">Editar artigo</string>
     <string name="proposal_to_edit">Proposta para melhorar sua postagem</string>
     <string name="accept_the_suggestion">Aceitar a Sugestão</string>

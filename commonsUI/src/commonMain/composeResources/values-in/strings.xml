@@ -6233,6 +6233,18 @@
     <string name="profile_tab_repos">Repo</string>
     <string name="profile_tab_lists">Daftar</string>
     <string name="profile_tab_more">Lainnya</string>
+    <string name="profile_stat_zapped">%1$s di-zap</string>
+    <string name="profile_followed_by_one">Diikuti oleh %1$s</string>
+    <string name="profile_followed_by_two">Diikuti oleh %1$s dan %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="other">Diikuti oleh %1$s, %2$s, dan %3$d lainnya yang Anda ikuti</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="other">Diikuti oleh %1$s dan %2$d lainnya yang Anda ikuti</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="other">Diikuti oleh %1$d orang yang Anda ikuti</item>
+    </plurals>
     <string name="draft">Draf</string>
     <string name="bounty_label">Imbalan</string>
     <string name="add_follow_set_to_favorites">Tambahkan daftar ikuti ke feed favorit</string>

@@ -12000,6 +12000,21 @@
     </plurals>
     <string name="profile_tab_lists">Listák</string>
     <string name="profile_tab_more">Több</string>
+    <string name="profile_stat_zapped">%1$s zap</string>
+    <string name="profile_followed_by_one">Követi: %1$s</string>
+    <string name="profile_followed_by_two">Követi: %1$s és %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Követi: %1$s, %2$s és még %3$d általad követett</item>
+        <item quantity="other">Követi: %1$s, %2$s és még %3$d általad követett</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Követi: %1$s és még %2$d általad követett</item>
+        <item quantity="other">Követi: %1$s és még %2$d általad követett</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">%1$d általad követett személy követi</item>
+        <item quantity="other">%1$d általad követett személy követi</item>
+    </plurals>
     <string name="local_network_permission_title">Engedélyezi a helyi hálózat elérését?</string>
     <string name="local_network_permission_message">A(z) %1$s az Ön helyi hálózatán található. Az Android mindaddig blokkolja a kapcsolatot, amíg nem engedélyezi, hogy az Amethyst elérje a hálózatán lévő eszközöket.</string>
     <string name="local_network_permission_allow">Engedélyezés</string>

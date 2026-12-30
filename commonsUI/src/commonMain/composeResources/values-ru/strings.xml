@@ -12970,6 +12970,27 @@
     </plurals>
     <string name="profile_tab_lists">Списки</string>
     <string name="profile_tab_more">Ещё</string>
+    <string name="profile_stat_zapped">%1$s в запах</string>
+    <string name="profile_followed_by_one">Подписан(а) %1$s</string>
+    <string name="profile_followed_by_two">Подписаны %1$s и %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Подписаны %1$s, %2$s и ещё %3$d ваш контакт</item>
+        <item quantity="few">Подписаны %1$s, %2$s и ещё %3$d ваших контакта</item>
+        <item quantity="many">Подписаны %1$s, %2$s и ещё %3$d ваших контактов</item>
+        <item quantity="other">Подписаны %1$s, %2$s и ещё %3$d ваших контакта</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Подписаны %1$s и ещё %2$d ваш контакт</item>
+        <item quantity="few">Подписаны %1$s и ещё %2$d ваших контакта</item>
+        <item quantity="many">Подписаны %1$s и ещё %2$d ваших контактов</item>
+        <item quantity="other">Подписаны %1$s и ещё %2$d ваших контакта</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Подписан %1$d ваш контакт</item>
+        <item quantity="few">Подписаны %1$d ваших контакта</item>
+        <item quantity="many">Подписаны %1$d ваших контактов</item>
+        <item quantity="other">Подписаны %1$d ваших контакта</item>
+    </plurals>
     <string name="local_network_permission_title">Разрешить доступ к локальной сети?</string>
     <string name="local_network_permission_message">%1$s находится в вашей локальной сети. Android блокирует соединение, пока вы не разрешите Amethyst обращаться к устройствам в вашей сети.</string>
     <string name="local_network_permission_allow">Разрешить</string>

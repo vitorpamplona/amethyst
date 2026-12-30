@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -68,7 +67,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -76,7 +74,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -114,6 +111,7 @@ import com.vitorpamplona.amethyst.commons.resources.mutual
 import com.vitorpamplona.amethyst.commons.resources.notes
 import com.vitorpamplona.amethyst.commons.resources.number_followers
 import com.vitorpamplona.amethyst.commons.resources.number_following
+import com.vitorpamplona.amethyst.commons.resources.profile_stat_zapped
 import com.vitorpamplona.amethyst.commons.resources.profile_tab_apps
 import com.vitorpamplona.amethyst.commons.resources.profile_tab_lists
 import com.vitorpamplona.amethyst.commons.resources.profile_tab_more
@@ -151,8 +149,9 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.gallery.Tab
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.gitrepos.TabGitRepos
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.hashtags.FollowedTagsTabHeader
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.hashtags.TabFollowedTags
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header.DisplayLastSeen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header.ProfileFollowedBy
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header.ProfileHeader
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header.ProfileStat
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header.ProfileTopBar
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.lists.TabLists
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.mutual.TabMutualConversations
@@ -166,6 +165,7 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.Size18Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.Size8dp
+import com.vitorpamplona.amethyst.commons.util.showAmountInteger
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.UserExternalIdentitiesViewModel
 import kotlinx.coroutines.launch
@@ -763,8 +763,9 @@ internal class HeaderFirstScrollConnection(
 }
 
 /**
- * How this profile is connected: whom they follow, who follows them, and when they last posted.
- * Each count opens its tab. A count shows only once known, so the line never reads "--".
+ * "1216 Following · 16.2k Followers · 322k zapped", each opening its tab, and under it the
+ * followers the account follows ("Followed by …"): the line that tells a visitor how this person
+ * connects to them. A count shows only once known, so the strip never reads "--".
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -778,6 +779,8 @@ private fun ProfileStats(
     val followCount by feeds.follows.followCount.collectAsStateWithLifecycle()
     val assertedFollowers by observeUserAssertionsFollowerCount(baseUser, accountViewModel)
     val localFollowers by feeds.followers.followerCount.collectAsStateWithLifecycle()
+    val zapAmount by feeds.zaps.totalReceivedZaps.collectAsStateWithLifecycle()
+    val allFollowers by feeds.followers.followersFlow.collectAsStateWithLifecycle()
 
     val followers =
         when {
@@ -785,39 +788,35 @@ private fun ProfileStats(
             localFollowers > 0 -> localFollowers.toString()
             else -> null
         }
+    val known =
+        remember(allFollowers) {
+            allFollowers.filter { it != baseUser && !accountViewModel.isLoggedUser(it) && accountViewModel.account.isFollowing(it) }
+        }
 
     FlowRow(
         modifier = Modifier.padding(top = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         if (followCount > 0) {
-            StatText(stringRes(Res.string.number_following, followCount)) { openTab(ProfileTab.Follows) }
+            val number = followCount.toString()
+            ProfileStat(stringRes(Res.string.number_following, number), number) { openTab(ProfileTab.Follows) }
         }
         if (followers != null) {
             val onClick = if (ProfileTab.Followers in tabs.all) ({ openTab(ProfileTab.Followers) }) else null
-            StatText(stringRes(Res.string.number_followers, followers), onClick)
+            ProfileStat(stringRes(Res.string.number_followers, followers), followers, onClick)
         }
-        DisplayLastSeen(baseUser, accountViewModel)
+        val zapped = showAmountInteger(zapAmount)
+        if (zapped.isNotEmpty() && zapped != "0") {
+            val onClick = if (ProfileTab.Zaps in tabs.all) ({ openTab(ProfileTab.Zaps) }) else null
+            ProfileStat(stringRes(Res.string.profile_stat_zapped, zapped), zapped, onClick)
+        }
     }
-}
 
-@Composable
-private fun StatText(
-    text: String,
-    onClick: (() -> Unit)?,
-) {
-    Text(
-        text = text,
-        fontWeight = FontWeight.SemiBold,
-        maxLines = 1,
-        modifier =
-            if (onClick != null) {
-                Modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onClick).padding(vertical = 4.dp)
-            } else {
-                Modifier.padding(vertical = 4.dp)
-            },
-    )
+    // On your own profile everyone who follows you is "followed by" news already.
+    if (!accountViewModel.isLoggedUser(baseUser)) {
+        ProfileFollowedBy(known, accountViewModel)
+    }
 }
 
 @Composable

@@ -6337,6 +6337,21 @@
     <string name="profile_tab_repos">Αποθετήρια</string>
     <string name="profile_tab_lists">Λίστες</string>
     <string name="profile_tab_more">Περισσότερα</string>
+    <string name="profile_stat_zapped">%1$s σε zap</string>
+    <string name="profile_followed_by_one">Ακολουθείται από %1$s</string>
+    <string name="profile_followed_by_two">Ακολουθείται από %1$s και %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Ακολουθείται από %1$s, %2$s και %3$d ακόμη που ακολουθείτε</item>
+        <item quantity="other">Ακολουθείται από %1$s, %2$s και %3$d ακόμη που ακολουθείτε</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Ακολουθείται από %1$s και %2$d ακόμη που ακολουθείτε</item>
+        <item quantity="other">Ακολουθείται από %1$s και %2$d ακόμη που ακολουθείτε</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Ακολουθείται από %1$d άτομο που ακολουθείτε</item>
+        <item quantity="other">Ακολουθείται από %1$d άτομα που ακολουθείτε</item>
+    </plurals>
     <string name="draft">Πρόχειρο</string>
     <string name="bounty_label">Αμοιβή</string>
     <string name="add_follow_set_to_favorites">Προσθήκη της λίστας παρακολούθησης στις αγαπημένες ροές</string>

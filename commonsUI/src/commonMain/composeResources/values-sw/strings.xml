@@ -6368,6 +6368,21 @@
     <string name="profile_tab_repos">Hazina</string>
     <string name="profile_tab_lists">Orodha</string>
     <string name="profile_tab_more">Zaidi</string>
+    <string name="profile_stat_zapped">%1$s zap</string>
+    <string name="profile_followed_by_one">Anafuatwa na %1$s</string>
+    <string name="profile_followed_by_two">Anafuatwa na %1$s na %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Anafuatwa na %1$s, %2$s na mwingine %3$d unayemfuata</item>
+        <item quantity="other">Anafuatwa na %1$s, %2$s na wengine %3$d unaowafuata</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Anafuatwa na %1$s na mwingine %2$d unayemfuata</item>
+        <item quantity="other">Anafuatwa na %1$s na wengine %2$d unaowafuata</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Anafuatwa na mtu %1$d unayemfuata</item>
+        <item quantity="other">Anafuatwa na watu %1$d unaowafuata</item>
+    </plurals>
     <string name="draft">Rasimu</string>
     <string name="bounty_label">Zawadi</string>
     <string name="add_follow_set_to_favorites">Ongeza orodha ya kufuata kwenye milisho unayoipenda</string>

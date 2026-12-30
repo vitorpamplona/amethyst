@@ -6799,6 +6799,27 @@
     <string name="profile_tab_repos">Репозиторії</string>
     <string name="profile_tab_lists">Списки</string>
     <string name="profile_tab_more">Більше</string>
+    <string name="profile_stat_zapped">%1$s у запах</string>
+    <string name="profile_followed_by_one">Стежить %1$s</string>
+    <string name="profile_followed_by_two">Стежать %1$s і %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Стежать %1$s, %2$s і ще %3$d ваш контакт</item>
+        <item quantity="few">Стежать %1$s, %2$s і ще %3$d ваші контакти</item>
+        <item quantity="many">Стежать %1$s, %2$s і ще %3$d ваших контактів</item>
+        <item quantity="other">Стежать %1$s, %2$s і ще %3$d ваших контакта</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Стежать %1$s і ще %2$d ваш контакт</item>
+        <item quantity="few">Стежать %1$s і ще %2$d ваші контакти</item>
+        <item quantity="many">Стежать %1$s і ще %2$d ваших контактів</item>
+        <item quantity="other">Стежать %1$s і ще %2$d ваших контакта</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Стежить %1$d ваш контакт</item>
+        <item quantity="few">Стежать %1$d ваші контакти</item>
+        <item quantity="many">Стежать %1$d ваших контактів</item>
+        <item quantity="other">Стежать %1$d ваших контакта</item>
+    </plurals>
     <string name="draft">Чернетка</string>
     <string name="bounty_label">Винагорода</string>
     <string name="add_follow_set_to_favorites">Додати список підписок до улюблених стрічок</string>

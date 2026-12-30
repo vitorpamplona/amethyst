@@ -6283,6 +6283,18 @@
     <string name="profile_tab_repos">Kho</string>
     <string name="profile_tab_lists">Danh sách</string>
     <string name="profile_tab_more">Thêm</string>
+    <string name="profile_stat_zapped">Đã zap %1$s</string>
+    <string name="profile_followed_by_one">Được %1$s theo dõi</string>
+    <string name="profile_followed_by_two">Được %1$s và %2$s theo dõi</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="other">Được %1$s, %2$s và %3$d người khác bạn theo dõi theo dõi</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="other">Được %1$s và %2$d người khác bạn theo dõi theo dõi</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="other">Được %1$d người bạn theo dõi theo dõi</item>
+    </plurals>
     <string name="draft">Bản nháp</string>
     <string name="bounty_label">Tiền thưởng</string>
     <string name="add_follow_set_to_favorites">Thêm bộ theo dõi vào bảng tin yêu thích</string>

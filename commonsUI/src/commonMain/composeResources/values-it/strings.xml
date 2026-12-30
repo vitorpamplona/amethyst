@@ -6363,6 +6363,21 @@
     <string name="profile_tab_repos">Repo</string>
     <string name="profile_tab_lists">Liste</string>
     <string name="profile_tab_more">Altro</string>
+    <string name="profile_stat_zapped">%1$s in zap</string>
+    <string name="profile_followed_by_one">Seguito da %1$s</string>
+    <string name="profile_followed_by_two">Seguito da %1$s e %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Seguito da %1$s, %2$s e %3$d altra persona che segui</item>
+        <item quantity="other">Seguito da %1$s, %2$s e altre %3$d persone che segui</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Seguito da %1$s e %2$d altra persona che segui</item>
+        <item quantity="other">Seguito da %1$s e altre %2$d persone che segui</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Seguito da %1$d persona che segui</item>
+        <item quantity="other">Seguito da %1$d persone che segui</item>
+    </plurals>
     <string name="draft">Bozza</string>
     <string name="bounty_label">Ricompensa</string>
     <string name="add_follow_set_to_favorites">Aggiungi il set di seguiti ai feed preferiti</string>
