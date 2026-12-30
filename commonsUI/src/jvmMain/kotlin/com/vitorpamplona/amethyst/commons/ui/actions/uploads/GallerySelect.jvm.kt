@@ -37,7 +37,9 @@ import java.nio.file.Files
 // The system's file dialog (the XDG portal's in a Flatpak): DesktopFileChooser.
 
 internal val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "heic", "bmp")
-private val MEDIA_EXTENSIONS = IMAGE_EXTENSIONS + setOf("mp4", "webm", "mov", "mkv", "m4v", "mp3", "m4a", "ogg", "opus", "wav", "flac", "aac")
+internal val VIDEO_EXTENSIONS = setOf("mp4", "webm", "mov", "mkv", "m4v")
+internal val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "ogg", "opus", "wav", "flac", "aac")
+private val MEDIA_EXTENSIONS = IMAGE_EXTENSIONS + VIDEO_EXTENSIONS + AUDIO_EXTENSIONS
 
 private fun extensionOf(file: File) = file.name.substringAfterLast('.', "").lowercase()
 
@@ -56,6 +58,7 @@ private fun mimeTypeOf(file: File): String? =
             "ogg", "opus" -> "audio/ogg"
             "wav" -> "audio/wav"
             "flac" -> "audio/flac"
+            "pdf" -> "application/pdf"
             else -> null
         }
 

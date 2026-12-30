@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,20 +51,27 @@ import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteZaps
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.goal_closed
 import com.vitorpamplona.amethyst.commons.resources.goal_ends_in
-import com.vitorpamplona.amethyst.commons.resources.goal_progress
+import com.vitorpamplona.amethyst.commons.resources.goal_raised_progress
 import com.vitorpamplona.amethyst.commons.resources.preview_card_image_for
 import com.vitorpamplona.amethyst.commons.ui.components.MyAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
+import com.vitorpamplona.amethyst.commons.ui.note.LoadNote
+import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
 import com.vitorpamplona.amethyst.commons.ui.note.durationPhrase
 import com.vitorpamplona.amethyst.commons.ui.note.elements.DefaultImageHeader
 import com.vitorpamplona.amethyst.commons.ui.note.elements.DefaultImageHeaderBackground
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.Font14SP
 import com.vitorpamplona.amethyst.commons.ui.theme.fundraiserProgressColor
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.ui.theme.replyModifier
 import com.vitorpamplona.amethyst.commons.util.showAmount
+import com.vitorpamplona.amethyst.commons.util.showAmountWithZero
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.core.AddressSerializer
+import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
 import com.vitorpamplona.quartz.nip75ZapGoals.ZapGoalEvent
 import com.vitorpamplona.quartz.utils.BigDecimal
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -73,12 +81,57 @@ import com.vitorpamplona.amethyst.commons.model.zapraiserStatus as computeZaprai
 @Composable
 fun RenderGoal(
     note: Note,
+    quotesLeft: Int,
+    backgroundColor: MutableState<Color>,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
     val noteEvent = note.event as? ZapGoalEvent ?: return
 
     GoalHeader(noteEvent, note, accountViewModel, nav)
+
+    if (quotesLeft > 0) {
+        GoalFundedEvent(noteEvent, quotesLeft, backgroundColor, accountViewModel, nav)
+    }
+}
+
+/**
+ * NIP-75: the event the goal raises funds for (its `a`, else its `e`), quoted under the card so
+ * the reader sees what the money is for: a Catallax task, a live stream, an article.
+ */
+@Composable
+private fun GoalFundedEvent(
+    noteEvent: ZapGoalEvent,
+    quotesLeft: Int,
+    backgroundColor: MutableState<Color>,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    val fundedAddress = remember(noteEvent) { noteEvent.goalAddressId()?.let { AddressSerializer.parse(it) } }
+    val fundedEventId = remember(noteEvent) { if (fundedAddress == null) noteEvent.goalEventId() else null }
+
+    val quote: @Composable (Note?) -> Unit = { funded ->
+        if (funded != null) {
+            Spacer(modifier = DoubleVertSpacer)
+            NoteCompose(
+                baseNote = funded,
+                modifier = MaterialTheme.colorScheme.replyModifier,
+                isQuotedNote = true,
+                unPackReply = ReplyRenderType.NONE,
+                makeItShort = true,
+                quotesLeft = quotesLeft - 1,
+                parentBackgroundColor = backgroundColor,
+                accountViewModel = accountViewModel,
+                nav = nav,
+            )
+        }
+    }
+
+    if (fundedAddress != null) {
+        LoadAddressableNote(fundedAddress) { quote(it) }
+    } else if (fundedEventId != null) {
+        LoadNote(ETag(fundedEventId)) { quote(it) }
+    }
 }
 
 @Composable
@@ -178,10 +231,13 @@ fun GoalProgressBar(
 
     var zapraiserStatus by
         remember { mutableStateOf(ZapraiserStatus(0F, showAmount(BigDecimal(goalAmountSats)))) }
+    var raisedSats by remember { mutableStateOf(BigDecimal(0L)) }
 
     LaunchedEffect(key1 = zapsState) {
         zapsState?.note?.let {
-            zapraiserStatus = computeZapraiserStatus(accountViewModel.account.zaps.calculateZappedAmount(note), goalAmountSats)
+            val zapped = accountViewModel.account.zaps.calculateZappedAmount(note)
+            raisedSats = zapped
+            zapraiserStatus = computeZapraiserStatus(zapped, goalAmountSats)
         }
     }
 
@@ -207,9 +263,10 @@ fun GoalProgressBar(
             Text(
                 text =
                     stringRes(
-                        Res.string.goal_progress,
-                        totalPercentage,
+                        Res.string.goal_raised_progress,
+                        showAmountWithZero(raisedSats),
                         showAmount(BigDecimal(goalAmountSats)),
+                        totalPercentage,
                     ),
                 fontSize = Font14SP,
                 maxLines = 1,

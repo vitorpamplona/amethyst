@@ -20,21 +20,35 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note.creators.secretEmoji
 
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.emojicoder.EmojiCoder
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.secret_add_to_text
 import com.vitorpamplona.amethyst.commons.resources.secret_note_to_receiver_placeholder
 import com.vitorpamplona.amethyst.commons.resources.secret_visible_text
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerActionTile
 import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerButton
 import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.unicodeEmoji.ui.EmojiFontFamily
+import com.vitorpamplona.amethyst.commons.unicodeEmoji.ui.EmojiPicker
+
+private val PrefixStyle by lazy { TextStyle(fontFamily = EmojiFontFamily, fontSize = 22.sp, lineHeight = 26.sp) }
 
 /**
- * The secret emoji option's tiles: the hidden message, the visible text it hides behind (an
- * emoji), and the button that encodes the two and hands the result to [onSuccess].
+ * The secret emoji option's tiles: the hidden message, the emoji it hides behind (picked from the
+ * emoji picker, since Desktop has no emoji keyboard to type one), and the button that encodes the
+ * two and hands the result to [onSuccess].
  */
 @Composable
 fun SecretEmojiRequest(
@@ -50,15 +64,35 @@ fun SecretEmojiRequest(
         placeholder = stringRes(Res.string.secret_note_to_receiver_placeholder),
         leadingIcon = MaterialSymbols.Lock,
     )
-    ComposerTextTile(
-        value = publicPrefix,
-        onValueChange = onPublicPrefixChange,
-        placeholder = stringRes(Res.string.secret_visible_text),
-        leadingIcon = MaterialSymbols.Visibility,
-        // An emoji, not a sentence: nothing to capitalise or spell-check.
-        prose = false,
-        keyboardOptions = KeyboardOptions.Default,
-    )
+
+    var picking by remember { mutableStateOf(false) }
+    Box {
+        ComposerActionTile(
+            label = stringRes(Res.string.secret_visible_text),
+            icon = MaterialSymbols.Visibility,
+            onClick = { picking = true },
+            trailing =
+                if (publicPrefix.isNotEmpty()) {
+                    { Text(publicPrefix, style = PrefixStyle) }
+                } else {
+                    null
+                },
+        )
+        RoundedDropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
+            // Unicode only: a custom emoji is a :shortcode: with an image tag, not a character
+            // the hidden message can ride on.
+            EmojiPicker(
+                emojiPacks = null,
+                onPickUnicode = {
+                    onPublicPrefixChange(it)
+                    picking = false
+                },
+                onPickCustom = {},
+                onClose = { picking = false },
+            )
+        }
+    }
+
     ComposerButton(
         text = stringRes(Res.string.secret_add_to_text),
         icon = MaterialSymbols.Add,

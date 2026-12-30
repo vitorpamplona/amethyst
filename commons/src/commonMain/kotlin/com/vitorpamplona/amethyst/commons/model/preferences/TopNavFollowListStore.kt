@@ -64,6 +64,7 @@ enum class FollowListSlot(
     CALENDARS("defaultCalendarsFollowList", TopFilter.Global),
     PRODUCTS("defaultProductsFollowList", TopFilter.AroundMe),
     GEOCACHES("defaultGeocachesFollowList", TopFilter.AroundMe),
+    BOUNTIES("defaultBountiesFollowList", TopFilter.Global),
     SHORTS("defaultShortsFollowList", TopFilter.Global),
     PUBLIC_CHATS("defaultPublicChatsFollowList", TopFilter.Global),
     LIVE_STREAMS("defaultLiveStreamsFollowList", TopFilter.Global),

@@ -7,8 +7,11 @@
 // (AudioQueueProcessingTapGetSourceAudio, a null read) within minutes of scrolling a video feed.
 // Second change: play on a video that played to its end starts it over (see play() and
 // clearEndFlag()). Before, a replay sometimes didn't start, or started with a frozen picture.
+// Third change: setOutputSize() seeks an HLS stream to where it is after it swaps the video
+// output. Without it a live stream resized while it starts up froze its picture, or stopped
+// outright, under sound that went on.
 // The rest is the upstream file as is. Drop this directory once upstream ships without the tap
-// and with that fix.
+// and with those fixes.
 
 import AVFoundation
 import CoreGraphics
@@ -1153,6 +1156,19 @@ class MacVideoPlayer {
             let newOutput = AVPlayerItemVideoOutput(pixelBufferAttributes: attrs)
             item.add(newOutput)
             videoOutput = newOutput
+            if isHLSStream {
+                // An HLS item given a new output while it still adapts (its first seconds, a
+                // variant switch) can stop handing that output frames, or stall outright: the
+                // picture freezes under sound that goes on. A seek to where it is rebuilds the
+                // pipeline with the new output in it. Before the item is ready there is no
+                // pipeline yet, and the new output is the one it builds.
+                DispatchQueue.main.async { [weak self] in
+                    guard let player = self?.player, player.currentItem === item, item.status == .readyToPlay else { return }
+                    let now = item.currentTime()
+                    guard now.isNumeric else { return }
+                    player.seek(to: now, toleranceBefore: .zero, toleranceAfter: .zero)
+                }
+            }
         }
 
         return true

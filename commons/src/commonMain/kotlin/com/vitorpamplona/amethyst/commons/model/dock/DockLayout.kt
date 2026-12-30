@@ -49,6 +49,9 @@ value class PanelId(
         /** The devices panel a platform may add. */
         val DEVICES = PanelId("devices")
 
+        /** The page preview a platform that can draw web pages may add: a page a coding agent wrote, beside its chat. */
+        val PAGE_PREVIEW = PanelId("page-preview")
+
         private const val SCREEN_PREFIX = "screen:"
 
         /** A new id for a pinned screen. */

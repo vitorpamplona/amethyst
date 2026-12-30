@@ -56,6 +56,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.bookmarkgroups.memb
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.bookmarkgroups.old.OldBookmarkListScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.bookmarkgroups.podcasts.BookmarkedPodcastsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.bookmarkgroups.repositories.BookmarkedRepositoriesScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.bounties.BountiesScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.browser.BrowserScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.AgentAttestationScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.AgentConsoleScreen
@@ -76,6 +77,10 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.Calendars
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.create.NewCalendarCollectionScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.create.NewCalendarEventScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.detail.CalendarEventDetailScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.catallax.CatallaxBidScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.catallax.CatallaxConcludeScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.catallax.NewCatallaxArbiterScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.catallax.NewCatallaxTaskScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.CordnCreateGroupScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.CordnCreateMembersScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.CordnGroupChatScreen
@@ -405,6 +410,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composerArgs<Route.NewCalendarCollection>(ComposerSize.FORM) { NewCalendarCollectionScreen(nav, accountViewModel, it.dTag) }
     composableFromEnd<Route.Products> { ProductsScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.Geocaches> { GeocachesScreen(it.initialTab, accountViewModel, nav) }
+    composableFromEndArgs<Route.Bounties> { BountiesScreen(it.initialTab, accountViewModel, nav) }
     composableFromEndArgs<Route.GeocacheDetail> {
         GeocacheDetailScreen(it.kind, it.pubKeyHex, it.dTag, accountViewModel, nav)
     }
@@ -424,6 +430,16 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composerArgs<Route.EditGeocacheHunt>(ComposerSize.FORM) {
         NewGeocacheHuntScreen(nav, accountViewModel, editKind = it.kind, editPubKeyHex = it.pubKeyHex, editDTag = it.dTag)
     }
+    composerArgs<Route.NewCatallaxTask>(ComposerSize.FORM) { NewCatallaxTaskScreen(nav, accountViewModel, arbiterService = it.arbiterService) }
+    composer<Route.NewCatallaxArbiter>(ComposerSize.FORM) { NewCatallaxArbiterScreen(nav, accountViewModel) }
+    composerArgs<Route.EditCatallaxTask>(ComposerSize.FORM) {
+        NewCatallaxTaskScreen(nav, accountViewModel, editKind = it.kind, editPubKeyHex = it.pubKeyHex, editDTag = it.dTag)
+    }
+    composerArgs<Route.EditCatallaxArbiter>(ComposerSize.FORM) {
+        NewCatallaxArbiterScreen(nav, accountViewModel, editKind = it.kind, editPubKeyHex = it.pubKeyHex, editDTag = it.dTag)
+    }
+    composerArgs<Route.CatallaxBid>(ComposerSize.FORM) { CatallaxBidScreen(nav, accountViewModel, it.kind, it.pubKeyHex, it.dTag) }
+    composerArgs<Route.CatallaxConclude>(ComposerSize.FORM) { CatallaxConcludeScreen(nav, accountViewModel, it.kind, it.pubKeyHex, it.dTag) }
     composableFromEndArgs<Route.Shorts> { ShortsScreen(accountViewModel, nav, it.attachments, it.message) }
     composableFromEnd<Route.PublicChats> { PublicChatsScreen(accountViewModel, nav) }
     composableFromEnd<Route.RelayGroups> { RelayGroupDiscoveryScreen(accountViewModel, nav) }

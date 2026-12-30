@@ -24,6 +24,9 @@ cli/tests/
 │   └── blossom-live.sh
 ├── cache/                 # local-store-as-cache semantics (profile show
 │   └── cache-headless.sh  #   cache/refresh, store stat) vs embedded `amy serve`
+├── catallax/              # Catallax bounties: amy vs the reference client's parser and
+│   ├── catallax-interop.sh  #   grantless's builders (REF_DIR, GRANTLESS_DIR; bun) on
+│   └── catallax-apps.ts   #   embedded `amy serve`: worker/arbiter copies, conclusion order
 ├── chess/                 # Jester chess: scripted mate, refused moves, bot vs
 │   ├── chess-headless.sh  #   bot, direct challenge vs embedded `amy serve`
 │   └── chess-ui.sh        # bots vs the desktop app on a local relay (watch/play)

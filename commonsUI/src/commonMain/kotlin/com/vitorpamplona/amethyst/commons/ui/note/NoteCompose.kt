@@ -264,6 +264,9 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCalendarTimeSlotEv
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCapabilityDiscovery
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCashuMintQuote
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCashuSpendingHistory
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCatallaxArbiter
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCatallaxConclusion
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCatallaxTask
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChannelHideMessage
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChannelInvite
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChannelMessage
@@ -635,6 +638,10 @@ import com.vitorpamplona.quartz.buzz.workflow.WorkflowStepStartedEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowTriggerEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowTriggeredEvent
 import com.vitorpamplona.quartz.buzz.wpWorkspaceProfile.SetWorkspaceProfileEvent
+import com.vitorpamplona.quartz.catallax.arbiter.CatallaxArbiterEvent
+import com.vitorpamplona.quartz.catallax.conclusion.CatallaxTaskConclusionEvent
+import com.vitorpamplona.quartz.catallax.conclusion.UnrecognizedKind3402Event
+import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListFragmentEvent
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatEditEvent
@@ -690,6 +697,7 @@ import com.vitorpamplona.quartz.experimental.edits.TextNoteModificationEvent
 import com.vitorpamplona.quartz.experimental.ephemChat.chat.EphemeralChatEvent
 import com.vitorpamplona.quartz.experimental.ephemChat.list.EphemeralChatListEvent
 import com.vitorpamplona.quartz.experimental.fitness.workout.ExerciseTemplateEvent
+import com.vitorpamplona.quartz.experimental.fitness.workout.UnrecognizedKind33401Event
 import com.vitorpamplona.quartz.experimental.fitness.workout.WorkoutRecordEvent
 import com.vitorpamplona.quartz.experimental.fitness.workout.WorkoutTemplateEvent
 import com.vitorpamplona.quartz.experimental.forks.IForkableEvent
@@ -2307,8 +2315,11 @@ internal fun RenderNoteRow(
 
             // Other apps' formats on those shared kinds (an encrypted planner's tasks, Fieldbook
             // memberships, Paygress revocations, Shopstr's encrypted carts (30405) and escrow
-            // records (30406)...): the unknown-kind card, like the other apps' events on drss.io's
-            // kinds below. EventCache never stores them, so this only keeps them off the text path.
+            // records (30406), wot-pay's payment requests on Catallax's 3402...): the unknown-kind
+            // card, like the other apps' events on drss.io's kinds below. EventCache never stores
+            // them, so this only keeps them off the text path.
+            is UnrecognizedKind3402Event,
+            is UnrecognizedKind33401Event,
             is UnrecognizedKind30301Event,
             is UnrecognizedKind30302Event,
             is UnrecognizedKind38385Event,
@@ -2470,7 +2481,7 @@ internal fun RenderNoteRow(
             }
 
             is ZapGoalEvent -> {
-                RenderGoal(baseNote, accountViewModel, nav)
+                RenderGoal(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
             }
 
             is FundraiserEvent -> {
@@ -2666,6 +2677,18 @@ internal fun RenderNoteRow(
 
             is WorkoutRecordEvent -> {
                 WorkoutDisplay(baseNote, backgroundColor, canPreview, quotesLeft, accountViewModel, nav)
+            }
+
+            is CatallaxArbiterEvent -> {
+                RenderCatallaxArbiter(baseNote, makeItShort, accountViewModel, nav)
+            }
+
+            is CatallaxTaskConclusionEvent -> {
+                RenderCatallaxConclusion(baseNote, makeItShort, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is CatallaxTaskEvent -> {
+                RenderCatallaxTask(baseNote, makeItShort, quotesLeft, backgroundColor, accountViewModel, nav)
             }
 
             is ExerciseTemplateEvent -> {

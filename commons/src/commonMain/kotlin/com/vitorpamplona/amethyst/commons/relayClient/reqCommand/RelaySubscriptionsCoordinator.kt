@@ -45,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.assemblers.CashuMintDirect
 import com.vitorpamplona.amethyst.commons.relayClient.badges.BadgesFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.badges.profile.ProfileBadgesFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.calendars.CalendarsFilterAssembler
+import com.vitorpamplona.amethyst.commons.relayClient.catallax.BountiesFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.channel.ChannelFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.RelayGroupOpenThreadsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.chess.ChessFilterAssembler
@@ -227,6 +228,7 @@ class RelaySubscriptionsCoordinator(
     val calendars = CalendarsFilterAssembler(client)
     val products = ProductsFilterAssembler(client)
     val geocaches = GeocachesFilterAssembler(client)
+    val bounties = BountiesFilterAssembler(client)
     val shorts = ShortsFilterAssembler(client)
     val publicChats = PublicChatsFilterAssembler(client)
     val liveStreams = LiveStreamsFilterAssembler(client)
@@ -296,6 +298,7 @@ class RelaySubscriptionsCoordinator(
             highlights,
             calendars,
             products,
+            bounties,
             shorts,
             publicChats,
             followPacksList,

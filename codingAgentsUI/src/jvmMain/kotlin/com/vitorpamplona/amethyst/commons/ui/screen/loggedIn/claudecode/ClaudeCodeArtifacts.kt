@@ -27,6 +27,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -105,9 +106,12 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_artifact_updated
 import com.vitorpamplona.amethyst.commons.resources.claude_code_artifact_waiting_create_line
 import com.vitorpamplona.amethyst.commons.resources.claude_code_artifact_waiting_publish_line
 import com.vitorpamplona.amethyst.commons.resources.claude_code_open_in_browser
+import com.vitorpamplona.amethyst.commons.resources.claude_code_page_preview
 import com.vitorpamplona.amethyst.commons.resources.claude_code_tool_output
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockController
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.LocalDockController
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.ui.theme.onSurface65
@@ -332,15 +336,7 @@ internal fun ArtifactCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (url != null) CopyLinkButton(url)
-                if (localPage != null) {
-                    HoverTooltip(stringRes(Res.string.claude_code_artifact_open_file_tooltip, ToolViews.relative(localPage.path, File(cwd)))) {
-                        TextButton(onClick = { open.file(localPage) }) {
-                            Icon(MaterialSymbols.AutoMirrored.InsertDriveFile, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringRes(Res.string.claude_code_artifact_open_file))
-                        }
-                    }
-                }
+                if (localPage != null) LocalPageButton(localPage, cwd, open)
             }
         }
         open.failed?.let {
@@ -394,13 +390,7 @@ internal fun PublishPreview(
                     Text(stringRes(Res.string.claude_code_artifact_private), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.grayText)
                 }
                 Spacer(Modifier.weight(1f))
-                if (localPage != null) {
-                    TextButton(onClick = { open.file(localPage) }) {
-                        Icon(MaterialSymbols.AutoMirrored.InsertDriveFile, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringRes(Res.string.claude_code_artifact_open_file))
-                    }
-                }
+                if (localPage != null) LocalPageButton(localPage, cwd, open)
             }
             open.failed?.let {
                 Text(stringRes(Res.string.claude_code_artifact_open_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
@@ -483,6 +473,75 @@ private fun PublishedLine(
         open.failed?.let {
             Text(stringRes(Res.string.claude_code_artifact_open_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(start = 26.dp))
         }
+    }
+}
+
+/**
+ * The way to the file an artifact was published from: "Preview" beside the chat where the app can
+ * show pages, else "Open local file" in the browser.
+ */
+@Composable
+private fun LocalPageButton(
+    page: File,
+    cwd: String,
+    open: ArtifactOpener,
+) {
+    val inApp = pagesShowInApp()
+    val where = ToolViews.relative(page.path, File(cwd))
+    HoverTooltip(if (inApp) where else stringRes(Res.string.claude_code_artifact_open_file_tooltip, where)) {
+        TextButton(onClick = { open.file(page, cwd) }) {
+            Icon(if (inApp) MaterialSymbols.Visibility else MaterialSymbols.AutoMirrored.InsertDriveFile, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringRes(if (inApp) Res.string.claude_code_page_preview else Res.string.claude_code_artifact_open_file))
+        }
+    }
+}
+
+/**
+ * The pages a reply names that are on this computer ([PublishedArtifacts.pagePathsIn]), each a
+ * button that shows it: so "open `plans/prototypes.html` in a browser" is a click, not a copy.
+ */
+@Composable
+internal fun MentionedPages(
+    text: String,
+    cwd: String,
+    modifier: Modifier = Modifier,
+) {
+    // A streaming reply changes with every word: the disk is read again only when the names in it do.
+    val paths = remember(text) { PublishedArtifacts.pagePathsIn(text) }
+    if (paths.isEmpty()) return
+    // What was found last time starts it, so a reply scrolled back into view keeps its height.
+    val pages by produceState(MentionedPageCache[cwd, paths] ?: emptyList(), paths, cwd) {
+        value =
+            withContext(Dispatchers.IO) {
+                paths.mapNotNull { PublishedArtifacts.localPage(it, File(cwd)) }.distinct().also { MentionedPageCache[cwd, paths] = it }
+            }
+    }
+    if (pages.isEmpty()) return
+    FlowRow(modifier, verticalArrangement = Arrangement.Center) {
+        pages.forEach { OpenPageButton(it, cwd, named = true) }
+    }
+}
+
+/** The pages replies named, as last found on disk, for the replies scrolled back into view. */
+private object MentionedPageCache {
+    private const val SIZE = 64
+    private val found =
+        object : LinkedHashMap<Pair<String, List<String>>, List<File>>(SIZE, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<String, List<String>>, List<File>>) = size > SIZE
+        }
+
+    operator fun get(
+        cwd: String,
+        paths: List<String>,
+    ): List<File>? = synchronized(found) { found[cwd to paths] }
+
+    operator fun set(
+        cwd: String,
+        paths: List<String>,
+        pages: List<File>,
+    ) {
+        synchronized(found) { found[cwd to paths] = pages }
     }
 }
 
@@ -581,18 +640,33 @@ internal fun rememberLocalPage(
     return page
 }
 
-/** "Open in browser" for a page Claude wrote in the session's folder: under the file's diff card. */
+/**
+ * "Preview" for a page Claude wrote in the session's folder, under the file's diff card or its
+ * reply: the page beside the chat where the app can show it, else "Open in browser".
+ */
 @Composable
 internal fun OpenPageButton(
     page: File,
+    cwd: String?,
     modifier: Modifier = Modifier,
+    /** Says which page, where several are offered together. */
+    named: Boolean = false,
 ) {
     val open = rememberArtifactOpener()
+    val inApp = pagesShowInApp()
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { open.file(page) }) {
-            Icon(MaterialSymbols.AutoMirrored.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+        TextButton(onClick = { open.file(page, cwd) }) {
+            Icon(if (inApp) MaterialSymbols.Visibility else MaterialSymbols.AutoMirrored.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text(stringRes(Res.string.claude_code_open_in_browser))
+            Text(
+                when {
+                    named -> page.name
+                    inApp -> stringRes(Res.string.claude_code_page_preview)
+                    else -> stringRes(Res.string.claude_code_open_in_browser)
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         open.failed?.let {
             Text(stringRes(Res.string.claude_code_artifact_open_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
@@ -600,10 +674,15 @@ internal fun OpenPageButton(
     }
 }
 
-/** Opens an artifact's link, or a page file, and remembers when nothing on this computer could. */
+/**
+ * Opens an artifact's link, or a page file, and remembers when nothing on this computer could. A
+ * page file shows in the dock's preview panel ([PagePreview]) where the app can draw pages, and in
+ * the browser where it can't.
+ */
 internal class ArtifactOpener(
     private val openLink: (String) -> Boolean,
-    private val openFile: (File) -> Unit,
+    private val openFile: (page: File, cwd: String?, inApp: Boolean) -> Unit,
+    private val dock: DockController?,
 ) {
     var failed by mutableStateOf<String?>(null)
 
@@ -611,14 +690,26 @@ internal class ArtifactOpener(
         failed = if (openLink(url)) null else url
     }
 
-    fun file(page: File) = openFile(page)
+    /** Shows [page] in the app when it can, else in the browser. [cwd] is the session's folder, which the page may load from. */
+    fun file(
+        page: File,
+        cwd: String? = null,
+    ) = openFile(page, cwd, PagePreview.canShow(dock))
+
+    /** Opens [page] in the browser, even where the app could show it. */
+    fun inBrowser(page: File) = openFile(page, null, false)
 }
+
+/** Whether a page file opens in the app's preview panel here, rather than in the browser: what its button says. */
+@Composable
+internal fun pagesShowInApp(): Boolean = PagePreview.canShow(LocalDockController.current)
 
 @Composable
 internal fun rememberArtifactOpener(): ArtifactOpener {
     val uriHandler = LocalUriHandler.current
+    val dock = LocalDockController.current
     val scope = rememberCoroutineScope()
-    return remember(uriHandler) {
+    return remember(uriHandler, dock) {
         lateinit var opener: ArtifactOpener
         opener =
             ArtifactOpener(
@@ -632,12 +723,20 @@ internal fun rememberArtifactOpener(): ArtifactOpener {
                         false
                     }
                 },
-                openFile = { page ->
+                openFile = { page, cwd, inApp ->
                     scope.launch {
-                        val opened = withContext(Dispatchers.IO) { LocalPages.open(page) }
+                        val opened =
+                            if (inApp && dock != null) {
+                                // Judged by the file a link leads to, as the browser's is.
+                                val preview = withContext(Dispatchers.IO) { PublishedArtifacts.localPage(page.path, null)?.let { PreviewPage.of(it, cwd) } }
+                                preview?.let { PagePreview.show(it, dock) } != null
+                            } else {
+                                withContext(Dispatchers.IO) { LocalPages.open(page) }
+                            }
                         opener.failed = if (opened) null else page.path
                     }
                 },
+                dock = dock,
             )
         opener
     }

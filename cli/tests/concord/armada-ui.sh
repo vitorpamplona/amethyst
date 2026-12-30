@@ -226,7 +226,8 @@ result() {
   record_result "$id" "$st" "$ev"
 }
 check() { if [[ $1 -eq 0 ]]; then result "$2" pass "$3"; else result "$2" fail "$4"; fi; }
-err_of() { grep -v '^Picked up' "$LAST_ERR" | tail -1 | head -c 300; }
+# amy's error: its last JSON line, since a notice (AMY_LOCAL_ONLY: refusing …) may land after it.
+err_of() { { grep '^{' "$LAST_ERR" || grep -v '^Picked up' "$LAST_ERR"; } | tail -1 | head -c 300; }
 
 # --- the app's screen, by coordinates ------------------------------------------------------
 # Drive.java clicks screen pixels, read off screenshots of the wide shell (drawer + tabs) at

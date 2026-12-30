@@ -239,6 +239,26 @@ sealed class Route {
         val initialTab: GeocacheTab? = null,
     ) : Route()
 
+    /**
+     * The Catallax bounties hub: open task proposals, the user's own contract work and arbiter
+     * services. [initialTab] lands a caller on a specific tab; the drawer entry opens the default.
+     */
+    @Serializable data class Bounties(
+        val initialTab: BountiesTab? = null,
+    ) : Route()
+
+    /**
+     * The composer for a Catallax task proposal (kind 33401). [arbiterService] (a 33400 address,
+     * `kind:pubkey:d`) pre-selects the arbiter, as an arbiter card's "Post a bounty" does.
+     */
+    @Serializable data class NewCatallaxTask(
+        val draft: String? = null,
+        val arbiterService: String? = null,
+    ) : Route()
+
+    /** The composer for a Catallax arbiter service announcement (kind 33400). */
+    @Serializable object NewCatallaxArbiter : Route()
+
     /** A single kind 37516 cache listing. The landing point for naddr deep links and feed taps. */
     @Serializable data class GeocacheDetail(
         val kind: Int,
@@ -288,6 +308,42 @@ sealed class Route {
             pubKeyHex = address.pubKeyHex,
             dTag = address.dTag,
         )
+    }
+
+    /** The bounty composer opened on a Catallax task (kind 33401) the user posted. */
+    @Serializable data class EditCatallaxTask(
+        val kind: Int,
+        val pubKeyHex: HexKey,
+        val dTag: String,
+    ) : Route() {
+        constructor(address: Address) : this(address.kind, address.pubKeyHex, address.dTag)
+    }
+
+    /** The arbiter-service composer opened on the user's own announcement (kind 33400). */
+    @Serializable data class EditCatallaxArbiter(
+        val kind: Int,
+        val pubKeyHex: HexKey,
+        val dTag: String,
+    ) : Route() {
+        constructor(address: Address) : this(address.kind, address.pubKeyHex, address.dTag)
+    }
+
+    /** A worker's bid on the Catallax task at this address. */
+    @Serializable data class CatallaxBid(
+        val kind: Int,
+        val pubKeyHex: HexKey,
+        val dTag: String,
+    ) : Route() {
+        constructor(address: Address) : this(address.kind, address.pubKeyHex, address.dTag)
+    }
+
+    /** The arbiter's conclusion of the Catallax task at this address. */
+    @Serializable data class CatallaxConclude(
+        val kind: Int,
+        val pubKeyHex: HexKey,
+        val dTag: String,
+    ) : Route() {
+        constructor(address: Address) : this(address.kind, address.pubKeyHex, address.dTag)
     }
 
     /** A kind 37517 curation list — an ordered itinerary of caches. */
@@ -1647,6 +1703,14 @@ enum class GeocacheTab {
     HUNTS,
     FINDS,
     MINE,
+}
+
+/** The tabs of [Route.Bounties]. */
+@Serializable
+enum class BountiesTab {
+    OPEN,
+    MINE,
+    ARBITERS,
 }
 
 enum class DiscoverTab {

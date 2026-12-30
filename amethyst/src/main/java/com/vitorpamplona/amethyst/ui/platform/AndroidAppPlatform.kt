@@ -51,6 +51,7 @@ import com.vitorpamplona.amethyst.commons.ui.platform.AppLauncher
 import com.vitorpamplona.amethyst.commons.ui.platform.AppPlatform
 import com.vitorpamplona.amethyst.commons.ui.platform.InlineNappletStatus
 import com.vitorpamplona.amethyst.commons.ui.platform.NostrConnectApp
+import com.vitorpamplona.amethyst.commons.ui.platform.ScheduledPostDelivery
 import com.vitorpamplona.amethyst.commons.ui.platform.Toaster
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.rememberDecryptedConcordImageModel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.ScanOutcome
@@ -189,6 +190,8 @@ object AndroidAppPlatform : AppPlatform {
 
     @Composable
     override fun NotificationDeliverySettings(accountViewModel: AccountViewModel) = AndroidNotificationDeliverySettings(accountViewModel)
+
+    override val scheduledPostDelivery: ScheduledPostDelivery get() = ScheduledPostDelivery.ALWAYS_ON_SERVICE
 
     @Composable
     override fun NotificationCategorySettings() = AndroidNotificationCategorySettings()

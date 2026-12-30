@@ -2,7 +2,7 @@
 <resources>
     <string name="napplet_invalid">Ongeldige nApplet.</string>
     <string name="napplet_webview_too_old">De WebView van dit apparaat is te oud om nApplets veilig uit te voeren.</string>
-    <string name="napplet_action_published">“%1$s” heeft namens jou een notitie gepubliceerd</string>
+    <string name="napplet_action_published">“%1$s” heeft namens jou een note gepubliceerd</string>
     <string name="napplet_action_uploaded">“%1$s” heeft een bestand geüpload</string>
     <string name="napplet_action_paid">“%1$s” heeft een betaling gedaan</string>
     <string name="napplet_unavailable_title">Kon “%1$s” niet laden</string>

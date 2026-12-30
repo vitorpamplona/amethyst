@@ -169,6 +169,9 @@ import com.vitorpamplona.quartz.buzz.workflow.WorkflowStepStartedEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowTriggerEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowTriggeredEvent
 import com.vitorpamplona.quartz.buzz.wpWorkspaceProfile.SetWorkspaceProfileEvent
+import com.vitorpamplona.quartz.catallax.arbiter.CatallaxArbiterEvent
+import com.vitorpamplona.quartz.catallax.conclusion.CatallaxTaskConclusionEvent
+import com.vitorpamplona.quartz.catallax.task.CatallaxTaskEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListFragmentEvent
 import com.vitorpamplona.quartz.concord.cord03Channels.ChannelChat
@@ -1818,6 +1821,13 @@ open class EventCache :
                 // Under the bid it confirms and the auction, so the auction card sees the merchant's
                 // statuses and time extensions next to the bids themselves.
                 event.linkedEventIds().mapNotNull { checkGetOrCreateNote(it) }
+            }
+
+            is CatallaxTaskConclusionEvent -> {
+                // Files the arbiter's ruling under the task's addressable note, so the task's
+                // replies hold its conclusion next to the bids (NIP-22 comments) and its card can
+                // read the outcome instead of a status the patron may never update.
+                listOfNotNull(event.task()?.let { getOrCreateAddressableNote(Address(it.kind, it.pubKeyHex, it.dTag)) })
             }
 
             is KanbanCardEvent -> {
@@ -5026,6 +5036,8 @@ open class EventCache :
                 is VideoCurationSetEvent,
                 is WebBookmarkEvent,
                 is ExerciseTemplateEvent,
+                is CatallaxTaskEvent,
+                is CatallaxArbiterEvent,
                 is PublicationIndexEvent,
                 is WikiRedirectEvent,
                 is LearningResourceEvent,
@@ -5245,6 +5257,7 @@ open class EventCache :
                 is WakeUpEvent,
                 is WelcomeEvent,
                 is WorkoutRecordEvent,
+                is CatallaxTaskConclusionEvent,
                 is ConcordTimerNoticeEvent,
                 // Legacy MIP-00 KeyPackages (kind 443): the invite lookup now asks for them,
                 // so they arrive; stored like any regular event, never rendered.

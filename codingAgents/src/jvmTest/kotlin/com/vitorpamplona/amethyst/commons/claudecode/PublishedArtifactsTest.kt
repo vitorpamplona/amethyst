@@ -327,4 +327,24 @@ class PublishedArtifactsTest {
         assertEquals("First", all[0].description)
         assertEquals("Plan", all[1].title)
     }
+
+    @Test
+    fun pagePathsInAReplyAreTheFilesItNames() {
+        val reply =
+            "**Prototypes** (open `amethyst/commonsUI/plans/desktop-sidebar-prototypes.html` in a browser), " +
+                "the chart at [the chart](out/chart.svg), and /tmp/report.HTML. Again: `amethyst/commonsUI/plans/desktop-sidebar-prototypes.html`."
+        assertEquals(
+            listOf("amethyst/commonsUI/plans/desktop-sidebar-prototypes.html", "out/chart.svg", "/tmp/report.HTML"),
+            PublishedArtifacts.pagePathsIn(reply),
+        )
+    }
+
+    @Test
+    fun pagePathsInAReplyLeaveWebAddressesAndOtherFilesOut() {
+        val reply = "See https://example.com/docs/index.html and `src/Main.kt`, `notes.md`, plus an index.html.bak backup."
+        assertEquals(emptyList(), PublishedArtifacts.pagePathsIn(reply))
+        assertEquals(listOf("/tmp/a.html"), PublishedArtifacts.pagePathsIn("file:///tmp/a.html"))
+        val many = (1..10).joinToString(" ") { "p$it.html" }
+        assertEquals(PublishedArtifacts.MAX_MENTIONED_PAGES, PublishedArtifacts.pagePathsIn(many).size)
+    }
 }
