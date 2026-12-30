@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.chats.rooms.dal.ChatroomListKnownFeedF
 import com.vitorpamplona.amethyst.commons.feeds.AdditiveFeedFilter
 import com.vitorpamplona.amethyst.commons.feeds.DefaultFeedMergeOrder
 import com.vitorpamplona.amethyst.commons.feeds.sortedByDefaultFeedOrder
+import com.vitorpamplona.amethyst.commons.home.dal.HomeLiveFilter
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
@@ -36,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.model.UserContext
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordCommunitySession
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordSessionManager
+import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatChannel
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
@@ -52,11 +54,13 @@ import com.vitorpamplona.quartz.concord.cord02Community.ConcordChannel
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEntry
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelId
+import com.vitorpamplona.quartz.experimental.ephemChat.chat.RoomId
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip03Timestamp.EmptyOtsResolverBuilder
+import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
@@ -90,8 +94,9 @@ import com.sun.management.ThreadMXBean as AllocatingThreadMXBean
  * - an open thread screen deciding what an unrelated bundle does to it.
  *
  * And what the chat lists and the notification counts pay on theirs: the newest message of a busy
- * group, a conversation paged in message by message, a bundle that holds no Concord message, and
- * one that notifies nobody.
+ * group, a conversation paged in message by message, a bundle that holds no Concord message, one
+ * that brings DMs to a list of 1,000 rooms, the live bubbles' order, a new notification card, and a
+ * bundle that notifies nobody.
  *
  * Opt-in like every `*Benchmark` (`-Pbenchmarks`, or a `--tests` filter that names it):
  * `./gradlew :commons:jvmTest --tests "*FeedRecomputeBenchmark"`. Prints µs/op; asserts nothing
@@ -366,6 +371,67 @@ class FeedRecomputeBenchmark {
         bench("notification counts of 30k, bundle of 1 for me", warmup = 200, iterations = 200) {
             runBlocking { summary.addToStatsSuspend(setOf(setOf(reaction(next++, me)))) }
             1
+        }
+    }
+
+    @Test
+    fun knownChatsOfAThousandRoomsOnABundleOfDms() {
+        val account = benchAccount(scope)
+        val me = account.userProfile()
+
+        // My own messages, so every room is Known.
+        fun dm(
+            prefix: Int,
+            room: Int,
+            createdAt: Long,
+        ) = Note(id(prefix, room)).also {
+            it.event = EncryptedDmEvent(it.idHex, me.pubkeyHex, createdAt, arrayOf(arrayOf("p", pubkey(room + 1_000))), "x", sig)
+            it.author = me
+        }
+
+        val rows = (0 until 1_000).map { dm(60, it, 1_000_000L - it) }
+        rows.forEach { account.chatroomList.addMessage((it.event as EncryptedDmEvent).chatroomKey(me.pubkeyHex), it) }
+        val filter = ChatroomListKnownFeedFilter(account)
+        val shown = filter.sort(rows.toSet())
+
+        val one = setOf(dm(61, 700, 2_000_000L))
+        bench("known chats of 1000, a DM in 1 room", warmup = 5_000, iterations = 5_000) { filter.updateListWith(shown, one).size }
+        val many = (0 until 200).map { dm(62, it * 5, 2_000_000L + it) }.toSet()
+        bench("known chats of 1000, DMs in 200 rooms", warmup = 10, iterations = 10) { filter.updateListWith(shown, many).size }
+    }
+
+    @Test
+    fun liveBubblesOnABundle() {
+        val account = benchAccount(scope)
+        val follows = (0 until 500).map { User(pubkey(it + 50), UserContext { addr -> AddressableNote(addr) }) }
+        val random = Random(11)
+        val channels =
+            (0 until 6).map { c ->
+                EphemeralChatChannel(RoomId("bench$c", RelayUrlNormalizer.normalizeOrNull("wss://live.bench.example.com")!!)).also { channel ->
+                    repeat(if (c == 0) 5_000 else 500) { i ->
+                        val noteId = "%016x".format(random.nextLong()) + "%048x".format(i)
+                        channel.addNote(textNote(noteId, 1_000_000L + i).also { it.author = follows[random.nextInt(follows.size)] })
+                    }
+                }
+            }
+        val filter = HomeLiveFilter(account)
+        bench("live bubbles, 1 room of 5k", warmup = 500, iterations = 500) { filter.sort(setOf(channels[0])).size }
+        bench("live bubbles, 6 rooms of 5k and 5x500", warmup = 500, iterations = 500) { filter.sort(channels.toSet()).size }
+    }
+
+    @Test
+    fun notificationCardsOnABundleOfOne() {
+        val shown = (0 until 500).map { textNote(id(70, it), 1_000_000L - it) }
+        val state = CardFeedContentState(DefaultOrderFilter(shown), scope)
+        val rebuild = CardFeedContentState::class.java.getDeclaredMethod("refreshSuspended").also { it.isAccessible = true }
+        val add = CardFeedContentState::class.java.getDeclaredMethod("refreshFromOldState", Set::class.java).also { it.isAccessible = true }
+        rebuild.invoke(state)
+        // Every bundle brings one more notification to the 500 cards on screen.
+        var next = 0
+        bench("notification cards of 500, bundle of 1", warmup = 500, iterations = 500) {
+            next++
+            add.invoke(state, setOf(textNote(id(71, next), 2_000_000L + next)))
+            state.visibleNotes().size
         }
     }
 
