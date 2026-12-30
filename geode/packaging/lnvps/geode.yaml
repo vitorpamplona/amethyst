@@ -1,0 +1,44 @@
+services:
+  geode:
+    # Pin a release's index digest before publishing (README.md, "Publishing the entry").
+    image: ghcr.io/vitorpamplona/geode:@VERSION@-lnvps@@DIGEST@
+    user: "999"    # the image sets `USER geode`, a name the kubelet can't check
+    resources: { cpu: 500m, memory: 1Gi }
+    ports:
+      - { name: ws, container: 7447, protocol: http, expose: ingress }
+    files:
+      - path: /etc/geode/geode.toml
+        content: |
+          [info]
+          relay_url = "wss://${HOSTNAME}/"
+
+          [network]
+          host = "0.0.0.0"
+          port = 7447
+
+          [personal]
+          owner = "${owner_npub}"
+          data_dir = "/var/lib/geode"
+          trust_provider = "${trust_provider}"
+          trust_relay = "${trust_relay}"
+          min_rank = ${min_rank}
+          pull = ${pull}
+    volumes:
+      - { name: data, path: /var/lib/geode, size: 10Gi, label: events and media }
+    scratch:
+      - { path: /tmp }
+    # Three SQLite databases written all the time: only a stopped geode leaves a consistent copy.
+    backup: { volume: data, quiesce: true, artifact: geode-data }
+backup: { schedule: "0 3 * * *", retention: 7 }
+config:
+  # geode refuses to start on anything that is not a key.
+  - { name: owner_npub, label: "Owner npub", type: string, required: true,
+      pattern: "npub1[02-9ac-hj-np-z]{58}" }
+  # Without a provider only people the owner follows can write to the inbox, and the relay is unused.
+  - { name: trust_provider, label: "Trust score provider (npub or hex, blank for follows only)", type: string, default: "",
+      pattern: "(npub1[02-9ac-hj-np-z]{58}|[0-9a-f]{64})?", group: "Web of trust" }
+  - { name: trust_relay, label: "The provider's relay", type: string, default: "wss://scores.brainstorm.world",
+      pattern: 'wss://[^"\s\\]+', group: "Web of trust" }
+  - { name: min_rank, label: "Minimum trust score (0-100)", type: int, default: "5",
+      pattern: "[0-9]|[1-9][0-9]|100", group: "Web of trust" }
+  - { name: pull, label: "Copy my posts and mentions from my other relays", type: bool, default: "true", group: "Advanced" }

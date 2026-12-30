@@ -1,0 +1,44 @@
+# geode as an LNVPS managed app
+
+[LNVPS](https://lnvps.net) sells managed apps: containers on its shared Kubernetes cluster, each
+described by a compose-style file in the `catalog/` folder of
+[LNVPS/api](https://github.com/LNVPS/api), with the hostname, HTTPS, backups and bill handled by
+LNVPS. Here geode runs in personal mode: one person's inbox, DM and private relays plus their
+Blossom server.
+
+- `Dockerfile` builds `ghcr.io/vitorpamplona/geode:<version>-lnvps` from the released geode image:
+  - It reads `/etc/geode/geode.toml`, because a catalog entry can't pass arguments. Without that
+    file it refuses to start instead of running an open relay in memory.
+  - The native libraries are already unpacked, because `/tmp` may be mounted `noexec`.
+  - The heap gets half of the container's memory.
+- `geode.yaml` is the catalog entry.
+
+## Publishing the entry
+
+After a release, put its version and index digest in `geode.yaml`:
+
+```bash
+docker buildx imagetools inspect ghcr.io/vitorpamplona/geode:<version>-lnvps --format '{{.Manifest.Digest}}'
+```
+
+Then, in a checkout of LNVPS/api, copy it to `catalog/geode.yaml`, give `geode` an `owner_npub` in
+`app_config()` of `scripts/app-catalog-test.sh` (HAVEN's line shows how), and run:
+
+```bash
+cargo run -p lnvps_compose --bin compose-validate catalog/geode.yaml
+```
+
+```bash
+scripts/app-catalog-test.sh catalog/geode.yaml
+```
+
+LNVPS sets the price and enables the app. A new version reaches every customer once LNVPS takes the
+new digest: geode's own `update` method is off there, since `[personal].update_dir` isn't set.
+
+## Known limits
+
+- **Custom domain.** Once LNVPS has verified one, `${HOSTNAME}` becomes that domain, and geode
+  no longer accepts sign-ins (NIP-42, NIP-98) that name the first address. Clients have to move to
+  the new one.
+- **Upload size** is whatever LNVPS's web proxy allows. Ask before promising large files.
+- **Backups** stop geode while they copy its data. A volume can grow later but never shrink.
