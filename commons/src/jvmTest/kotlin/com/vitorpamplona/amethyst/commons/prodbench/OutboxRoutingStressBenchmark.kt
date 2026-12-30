@@ -111,16 +111,20 @@ class OutboxRoutingStressBenchmark {
 
     private fun cpuNanos() = (ManagementFactory.getOperatingSystemMXBean() as OperatingSystemMXBean).processCpuTime
 
+    /** Keeps what a measured body returns, so the JIT can't drop the work. */
+    @Volatile
+    private var kept: Any? = null
+
     private fun median(
         name: String,
         repeats: Int = 15,
         body: () -> Any?,
     ) {
-        repeat(repeats) { body() }
+        repeat(repeats) { kept = body() }
         val samples =
             (0 until repeats).map {
                 val start = System.nanoTime()
-                body()
+                kept = body()
                 (System.nanoTime() - start) / 1e6
             }
         println("OutboxRoutingStress | $name | %.2f ms".format(samples.sorted()[repeats / 2]))
