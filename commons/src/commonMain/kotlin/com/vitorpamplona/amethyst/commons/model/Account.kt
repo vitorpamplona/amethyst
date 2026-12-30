@@ -1575,6 +1575,7 @@ class Account(
                 onChatsJoined = { chats -> marmot.onMarmotChatsJoinedBySibling(chats) },
                 importedReads = marmotImportedHistoryReads,
                 historyBlobs = marmotBlobs,
+                deviceGroupFetched = { marmotDevices?.deviceGroupFetchedFromRelays() ?: false },
             )
         }
 
@@ -2323,9 +2324,13 @@ class Account(
                         .filter { it }
                         .collect { runCatchingCancellable { marmot.seedMarmotSmallState() }.onFailure { e -> Log.w("Account", "seeding the Marmot small state failed", e) } }
                 }
+                // A relay that dropped must answer the device group's subscription again before this
+                // device counts as caught up with it (the inactivity clocks).
+                scope.launch(Dispatchers.IO) { client.connectedRelaysFlow().collect { devices.onRelaysConnected(it) } }
                 scope.launch(Dispatchers.IO) {
                     while (isActive) {
-                        delay(MARMOT_DEVICE_GROUP_TICK_MS)
+                        // Sooner when the first sign-in check (5-45 s after start) or a paced chat Add is due.
+                        delay(devices.nextTickDelayMs(MARMOT_DEVICE_GROUP_TICK_MS))
                         // One failed tick (a store read, the trust record) must not stop the timers.
                         runCatchingCancellable { devices.tick() }.onFailure { Log.w("Account", "Marmot device-group tick failed", it) }
                     }

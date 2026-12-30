@@ -87,6 +87,7 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -105,6 +106,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.random.Random
 
 /**
  * How long a [LatestKeyPackageOwner.NONE] answer may be reused.
@@ -120,6 +122,10 @@ private const val NONE_MAX_AGE_SECONDS = 60L
 
 /** How long a chat's last-read time must hold still before its position goes to the other devices. */
 private const val READ_POSITION_SETTLE_MS = 3_000L
+
+/** MDK #4459: a KeyPackage a Welcome consumed is replaced this long after the join. */
+private const val POST_WELCOME_REPLACEMENT_MIN_MS = 5_000L
+private const val POST_WELCOME_REPLACEMENT_MAX_MS = 25_000L
 
 /**
  * Which install owns the newest KeyPackage currently on the account's relays.
@@ -941,6 +947,23 @@ class AccountMarmotActions(
         return withTimeoutOrNull(KEY_PACKAGE_LIST_WAIT_MS) {
             keyPackageRelayChoices().first { !it.provisional }.relays
         } ?: keyPackagePublishRelays()
+    }
+
+    /** The pending post-Welcome replacement ([publishMarmotKeyPackagesAfterWelcome]), so several joins share one. */
+    private var postWelcomeReplacement: Job? = null
+
+    /**
+     * The KeyPackage a Welcome consumed, replaced 5 to 25 s later (MDK #4459) rather than at once,
+     * so relays cannot pair the join with the replacement's publication by its timing. Joins inside
+     * the window share one replacement. In memory: a restart replaces at its next start instead.
+     */
+    fun publishMarmotKeyPackagesAfterWelcome() {
+        if (postWelcomeReplacement?.isActive == true) return
+        postWelcomeReplacement =
+            account.scope.launch(Dispatchers.IO) {
+                delay(Random.nextLong(POST_WELCOME_REPLACEMENT_MIN_MS, POST_WELCOME_REPLACEMENT_MAX_MS + 1))
+                publishMarmotKeyPackages()
+            }
     }
 
     /**

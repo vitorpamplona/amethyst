@@ -66,6 +66,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.io.encoding.Base64
+import kotlin.random.Random
 
 /**
  * Marmot device groups for one account on this device (`features/device-group.md`,
@@ -124,6 +125,15 @@ class MarmotDevices(
      * holds from the first ingest whether or not a screen is open.
      */
     historyBlobs: MarmotHistoryBlobs? = null,
+    /**
+     * Whether this device has fetched every event of its device group its relays hold up to now:
+     * the front end's half of "caught up" (`device-group.md` "Marking and removing inactive
+     * devices"), which gates the inactivity clocks. Null counts every pass as fetched (`amy`, which
+     * syncs before it ticks).
+     */
+    private val deviceGroupFetched: (suspend () -> Boolean)? = null,
+    /** Random seconds in a range, for the sign-in schedule's jitter; tests fix it. */
+    private val jitter: (Long, Long) -> Long = { min, max -> min + Random.nextLong(max - min + 1) },
 ) {
     val groups: MarmotDeviceGroupManager = checkNotNull(manager.deviceGroups) { "MarmotManager was built without device groups" }
 
@@ -183,7 +193,13 @@ class MarmotDevices(
     /** New devices this device sent its chat inventory to. */
     private val inventorySent = HashSet<HexKey>()
     private var lastRetag = 0L
-    private var lastSignInCheck = 0L
+
+    /**
+     * When the next sign-in check is due. MDK #4459: the first one waits 5 to 45 s after [start], and
+     * each one after comes [SIGN_IN_CHECK_EVERY_SECS] plus up to [SIGN_IN_CHECK_JITTER_SECS] later,
+     * so the account's KeyPackage reads are no beacon of when the app opened. 0 checks at once.
+     */
+    private var signInCheckDueAt = 0L
 
     /**
      * Whether [nostrGroupId] is one of this account's hidden device groups (the trusted one, a move's
@@ -228,6 +244,7 @@ class MarmotDevices(
             }
             if (announce) runStep("start broadcast") { publishAll(groups.broadcastDue(clock(), start = true)) }
             loadSignInAnswers()
+            if (signInCheckDueAt == 0L) signInCheckDueAt = clock() + jitter(SIGN_IN_STARTUP_MIN_SECS, SIGN_IN_STARTUP_MAX_SECS)
             queueSmallState()
             knownChats.addAll(manager.activeGroupIds())
             refreshState()
@@ -759,11 +776,14 @@ class MarmotDevices(
                 runStep("first commit") { firstCommitIfJoined() }
                 runStep("heartbeat") {
                     groups.heartbeatDue(now)?.let { heartbeat ->
-                        sends.add { if (transport.publishGroupEvent(heartbeat)) mutex.withLock { groups.heartbeatSent(now) } }
+                        sends.add { if (transport.publishGroupEvent(heartbeat)) mutex.withLock { groups.heartbeatSent(heartbeat, now) } }
                     }
                 }
                 runStep("deadlines") { groups.checkLinkDeadlines(now)?.let { groups.applyStaged(it) } }
-                runStep("inactivity") { groups.stageInactivity(now)?.let { groups.applyStaged(it) } }
+                runStep("inactivity") {
+                    val fetched = deviceGroupFetched?.invoke() ?: true
+                    groups.stageInactivity(now, fetched)?.let { groups.applyStaged(it) }
+                }
                 runStep("removed records") { groups.expireRemovedRecords(now)?.let { groups.applyStaged(it) } }
                 runStep("departures") {
                     val gone = groups.pendingDepartures()
@@ -811,8 +831,8 @@ class MarmotDevices(
                     runStep("retag") { publishAll(groups.retagOwnLeaves()) }
                 }
             }
-            if (!t.unlinked && now - lastSignInCheck > SIGN_IN_CHECK_EVERY_SECS) {
-                lastSignInCheck = now
+            if (!t.unlinked && now >= signInCheckDueAt) {
+                signInCheckDueAt = now + SIGN_IN_CHECK_EVERY_SECS + jitter(0, SIGN_IN_CHECK_JITTER_SECS)
                 queueSignInCheck()
             }
             runStep("outbox") { publishOutbox() }
@@ -866,7 +886,8 @@ class MarmotDevices(
         val t = groups.trust()
         for (approval in t.approvals) {
             if (approval.outcome != DeviceGroupTrust.Outcome.MADE) continue
-            groups.addNewDeviceToChats(approval.slot, now).forEach { publishSiblingAdd(it, now) }
+            // One Add per pass, MDK #4459's cooldown between them ([nextTickDelayMs] comes back for the next).
+            groups.pacedAddNewDeviceToChats(approval.slot, now).forEach { publishSiblingAdd(it, now) }
             if (inventorySent.add(approval.slot)) publishAll(groups.chatInventory(approval.slot, now, now))
         }
     }
@@ -1052,7 +1073,7 @@ class MarmotDevices(
     suspend fun rejectSignIn(slot: HexKey) =
         locked {
             groups.rejectSignIn(slot, clock())?.let { groups.applyStaged(it) }
-            lastSignInCheck = 0
+            signInCheckDueAt = clock()
             refreshState()
         }
 
@@ -1192,9 +1213,45 @@ class MarmotDevices(
         }
     }
 
+    /**
+     * Publishes [events] once the lock is released and tells marmot-kmp each one's outcome: a
+     * sibling Welcome's repair is timed from when a relay accepted its carrier
+     * (`device-group.md` "Resending a published sibling Welcome").
+     */
     private fun publishAll(events: List<OutboundGroupEvent>) {
-        events.forEach { event -> sends.add { transport.publishGroupEvent(event) } }
+        events.forEach { event ->
+            sends.add {
+                val accepted = transport.publishGroupEvent(event)
+                groups.onDeviceGroupEventPublished(event.signedEvent.id, accepted, clock())
+            }
+        }
     }
+
+    /**
+     * How long the front end's timer should wait before the next [tick], at most [maxMs]: sooner
+     * when the first sign-in check or a paced linked-device chat Add comes due before then.
+     */
+    fun nextTickDelayMs(maxMs: Long): Long {
+        val now = clock()
+        val next = listOfNotNull(signInCheckDueAt.takeIf { it > 0 }, groups.nextLinkedChatAddAt()).minOrNull() ?: return maxMs
+        return ((next - now) * 1000).coerceIn(MIN_TICK_DELAY_MS, maxMs)
+    }
+
+    /** Relays that answered the device group's subscription with EOSE while connected ([onDeviceGroupFetched]). */
+    private val fetchedFrom = MutableStateFlow<Set<NormalizedRelayUrl>>(emptySet())
+
+    /** A relay sent EOSE for a subscription that holds the device group's filter. */
+    fun onDeviceGroupFetched(relay: NormalizedRelayUrl) {
+        fetchedFrom.update { it + relay }
+    }
+
+    /** The relays connected now: one that dropped must answer EOSE again before it counts as fetched. */
+    fun onRelaysConnected(connected: Set<NormalizedRelayUrl>) {
+        fetchedFrom.update { it.intersect(connected) }
+    }
+
+    /** Whether a connected relay of the device group has answered its subscription to the end. */
+    fun deviceGroupFetchedFromRelays(): Boolean = fetchedFrom.value.isNotEmpty()
 
     /**
      * Queues the device group's outbox (answers to siblings' requests, staged proposals) for
@@ -1295,6 +1352,15 @@ class MarmotDevices(
         const val RETAG_EVERY_SECS = 6 * 60 * 60L
 
         const val SIGN_IN_CHECK_EVERY_SECS = 15 * 60L
+
+        /** MDK #4459: jitter on top of [SIGN_IN_CHECK_EVERY_SECS]. */
+        const val SIGN_IN_CHECK_JITTER_SECS = 2 * 60L
+
+        /** MDK #4459: the first sign-in check waits this long after [start]. */
+        const val SIGN_IN_STARTUP_MIN_SECS = 5L
+        const val SIGN_IN_STARTUP_MAX_SECS = 45L
+
+        private const val MIN_TICK_DELAY_MS = 1_000L
 
         /** How long a linked or ended request stays in [MarmotDevicesSnapshot.prompts]. */
         const val FINISHED_PROMPT_KEPT_SECS = 60 * 60L

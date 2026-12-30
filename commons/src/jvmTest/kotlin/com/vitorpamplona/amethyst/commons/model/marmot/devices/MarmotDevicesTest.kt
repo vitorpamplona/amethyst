@@ -250,6 +250,8 @@ class MarmotDevicesTest {
                 },
                 onHistoryImported = { imported.addAll(it) },
                 importedReads = importedReads,
+                // No jitter: the first tick checks sign-ins, and each later one exactly on its period.
+                jitter = { _, _ -> 0 },
             )
 
         suspend fun receive(event: Event) {
@@ -458,6 +460,21 @@ class MarmotDevicesTest {
         val withBlobs = MarmotDevices(device.manager, device.signer, device.transport, { emptySet() }, { clock }, historyBlobs = blobs)
         assertTrue(withBlobs.groups.historyBlobFetcher != null && withBlobs.groups.historyBlobUploader != null)
     }
+
+    @Test
+    fun theFirstSignInCheckWaitsItsStartupJitter() =
+        runBlocking<Unit> {
+            val (device, _) = linked()
+            val runtime = MarmotDevices(device.manager, device.signer, device.transport, { emptySet() }, { clock }, jitter = { min, _ -> min })
+            runtime.start(announce = false)
+            // MDK #4459: 5 to 45 s after start, not at once; the timer comes back for it.
+            assertEquals(MarmotDevices.SIGN_IN_STARTUP_MIN_SECS * 1000, runtime.nextTickDelayMs(60_000))
+            clock += MarmotDevices.SIGN_IN_STARTUP_MIN_SECS
+            assertEquals(1_000, runtime.nextTickDelayMs(60_000))
+            runtime.tick()
+            // Checked: the next is a period (and its jitter) away, past the timer's longest wait.
+            assertEquals(60_000, runtime.nextTickDelayMs(60_000))
+        }
 
     /** A chat the existing device had with someone else before the link, with one message in it. */
     private val earlierChat = "c9".repeat(32)
