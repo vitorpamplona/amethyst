@@ -32,6 +32,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
+import com.vitorpamplona.quartz.utils.toLongValue
 
 /** A worker's bid on a task: the comment's note, who bid, and the terms. */
 @Immutable
@@ -266,6 +267,6 @@ data class CatallaxTaskState(
                 .distinct()
                 .map { Address(CatallaxTaskEvent.KIND, it, task.dTag()) }
 
-        private fun ZapReceiptEvent.amountInSats(): Long = amount?.toLong() ?: 0L
+        private fun ZapReceiptEvent.amountInSats(): Long = amount?.toLongValue() ?: 0L
     }
 }
