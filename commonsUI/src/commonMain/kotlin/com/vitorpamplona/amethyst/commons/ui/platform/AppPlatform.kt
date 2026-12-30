@@ -260,11 +260,10 @@ interface AppPlatform {
     fun NotificationDeliverySettings(accountViewModel: AccountViewModel) {}
 
     /**
-     * Whether a scheduled post fires on time only while the always-on notification service runs
-     * (Android, where the OS stops the app otherwise). Where it is false, the composer neither
-     * asks to turn it on nor warns: the desktop registers an OS timer, iOS schedules nothing.
+     * What gets a scheduled post out on time here, which decides what the composer asks and warns
+     * when one is scheduled. iOS and the web schedule nothing (they withdraw the screen).
      */
-    val scheduledPostsNeedAlwaysOn: Boolean get() = false
+    val scheduledPostDelivery: ScheduledPostDelivery get() = ScheduledPostDelivery.BACKGROUND
 
     /** The per-category notification settings the system owns (Android's channels). */
     @Composable
@@ -491,6 +490,18 @@ interface AppPlatform {
 
     /** Draws nothing: previews, and front ends still wiring their pieces. */
     object None : AppPlatform
+}
+
+/** What publishes a scheduled post at its time ([AppPlatform.scheduledPostDelivery]). */
+enum class ScheduledPostDelivery {
+    /** The always-on notification service, when the user turned it on; else the next app start (Android). */
+    ALWAYS_ON_SERVICE,
+
+    /** A timer the OS runs with the app closed (the packaged desktop app's launchd, schtasks or systemd job). */
+    BACKGROUND,
+
+    /** Only the open app, and only for the account in use (a desktop run with no OS job: Flatpak, dev). */
+    WHILE_OPEN,
 }
 
 /** The front end's [AppPlatform]. Static: it is set once at the root and never changes. */

@@ -176,7 +176,7 @@
     <string name="send_sats">إرسال Sats</string>
     <string name="secret_emoji_maker_explainer">إضافة رمز تعبيري مع رسالة مخفية للمنشور</string>
     <string name="secret_note_to_receiver_placeholder">رسالتي المخفية</string>
-    <string name="secret_visible_text">بادئة مرئية</string>
+    <string name="secret_visible_text">رمز تعبيري مرئي</string>
     <string name="secret_add_to_text">إضافة إلى المنشور</string>
     <string name="article">مقالة</string>
     <string name="channel_name">اسم القناة</string>
@@ -2927,6 +2927,8 @@
     <string name="schedule_post_button_remove">إلغاء الجدولة</string>
     <string name="schedule_post_warning_multi">قد لا تُنشر المنشورات المجدولة حتى تعيد فتح التطبيق. لن تُطلق منشورات الحسابات الأخرى المجدولة أثناء نشاط هذا الحساب. فعّل الوضع الدائم في الإعدادات ← تفضيلات واجهة المستخدم لجدولة موثوقة في الخلفية.</string>
     <string name="schedule_post_warning_single">قد لا تُنشر المنشورات المجدولة حتى تعيد فتح التطبيق. فعّل الوضع الدائم في الإعدادات ← تفضيلات واجهة المستخدم لجدولة موثوقة في الخلفية.</string>
+    <string name="schedule_post_warning_while_open">تُنشر المنشورات المجدولة فقط أثناء فتح Amethyst.</string>
+    <string name="schedule_post_warning_while_open_multi">تُنشر المنشورات المجدولة فقط أثناء فتح Amethyst، وللحساب المستخدم فقط.</string>
     <string name="scheduled_posts">المنشورات المجدولة</string>
     <string name="scheduled_posts_action_send_now">إرسال الآن</string>
     <string name="scheduled_posts_at_time">%1$s · خلال %2$s</string>

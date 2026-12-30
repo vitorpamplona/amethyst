@@ -162,7 +162,7 @@
     <string name="send_sats">Gửi sats</string>
     <string name="secret_emoji_maker_explainer">Thêm emoji có tin nhắn ẩn vào bài đăng</string>
     <string name="secret_note_to_receiver_placeholder">Tin nhắn ẩn của tôi</string>
-    <string name="secret_visible_text">Tiền tố hiển thị</string>
+    <string name="secret_visible_text">Emoji hiển thị</string>
     <string name="secret_add_to_text">Thêm vào bài đăng</string>
     <string name="article">Bài viết</string>
     <string name="channel_name">Tên kênh</string>
@@ -2647,6 +2647,8 @@
     <string name="schedule_post_button_remove">Hủy lên lịch</string>
     <string name="schedule_post_warning_multi">Các bài đăng đã lên lịch có thể không được xuất bản cho đến khi bạn mở lại ứng dụng. Các bài đăng đã lên lịch của tài khoản khác sẽ không kích hoạt trong khi tài khoản này đang hoạt động. Bật luôn bật trong Cài đặt → Tùy chọn giao diện để lên lịch nền đáng tin cậy.</string>
     <string name="schedule_post_warning_single">Các bài đăng đã lên lịch có thể không được xuất bản cho đến khi bạn mở lại ứng dụng. Bật luôn bật trong Cài đặt → Tùy chọn giao diện để lên lịch nền đáng tin cậy.</string>
+    <string name="schedule_post_warning_while_open">Bài đăng đã lên lịch chỉ được đăng khi Amethyst đang mở.</string>
+    <string name="schedule_post_warning_while_open_multi">Bài đăng đã lên lịch chỉ được đăng khi Amethyst đang mở, và chỉ cho tài khoản đang dùng.</string>
     <string name="scheduled_posts">Bài đăng đã lên lịch</string>
     <string name="scheduled_posts_action_send_now">Gửi ngay</string>
     <string name="scheduled_posts_at_time">%1$s · trong %2$s</string>

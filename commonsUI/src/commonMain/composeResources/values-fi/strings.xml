@@ -163,7 +163,7 @@
     <string name="send_sats">Lähetä satseja</string>
     <string name="secret_emoji_maker_explainer">Lisää emoji piiloviestillä julkaisuun</string>
     <string name="secret_note_to_receiver_placeholder">Piiluviestini</string>
-    <string name="secret_visible_text">Näkyvä etuliite</string>
+    <string name="secret_visible_text">Näkyvä emoji</string>
     <string name="secret_add_to_text">Lisää julkaisuun</string>
     <string name="article">Artikkeli</string>
     <string name="channel_name">Kanavan nimi</string>
@@ -2710,6 +2710,8 @@
     <string name="schedule_post_button_remove">Peruuta ajastus</string>
     <string name="schedule_post_warning_multi">Ajastetut julkaisut eivät välttämättä lähetä ennen kuin avaat sovelluksen uudelleen. Muiden tilien ajastetut julkaisut eivät lähde tämän tilin ollessa aktiivinen. Ota jatkuvat ilmoitukset käyttöön Asetukset → Käyttöliittymäasetukset -kohdasta luotettavaa taustajulkaisua varten.</string>
     <string name="schedule_post_warning_single">Ajastetut julkaisut eivät välttämättä lähetä ennen kuin avaat sovelluksen uudelleen. Ota jatkuvat ilmoitukset käyttöön Asetukset → Käyttöliittymäasetukset -kohdasta luotettavaa taustajulkaisua varten.</string>
+    <string name="schedule_post_warning_while_open">Ajastetut julkaisut julkaistaan vain, kun Amethyst on auki.</string>
+    <string name="schedule_post_warning_while_open_multi">Ajastetut julkaisut julkaistaan vain, kun Amethyst on auki, ja vain käytössä olevalle tilille.</string>
     <string name="scheduled_posts">Ajastetut julkaisut</string>
     <string name="scheduled_posts_action_send_now">Lähetä nyt</string>
     <string name="scheduled_posts_at_time">%1$s · %2$s kuluttua</string>

@@ -458,7 +458,7 @@
     <string name="send_sats">Wyślij</string>
     <string name="secret_emoji_maker_explainer">Dodaj emotikon z ukrytą wiadomością do wpisu</string>
     <string name="secret_note_to_receiver_placeholder">Treść tajnej notatki</string>
-    <string name="secret_visible_text">Widoczny prefiks</string>
+    <string name="secret_visible_text">Widoczne emoji</string>
     <string name="secret_add_to_text">Dodaj do wpisu</string>
     <string name="article">Artykuł</string>
     <string name="channel_name">Nazwa</string>
@@ -5840,6 +5840,8 @@
     <string name="schedule_post_button_remove">Anuluj planowanie</string>
     <string name="schedule_post_warning_multi">Wpisy zaplanowane mogą nie zostać opublikowane, dopóki nie uruchomisz ponownie aplikacji. Zaplanowane posty z innych kont nie zostaną opublikowane, dopóki to konto jest aktywne. Włącz opcję „Zawsze włączone” w menu Ustawienia → Preferencje interfejsu użytkownika, aby zapewnić niezawodne planowanie zadań w tle.</string>
     <string name="schedule_post_warning_single">Zaplanowane posty mogą nie zostać opublikowane, dopóki nie uruchomisz ponownie aplikacji. Aby zapewnić niezawodne planowanie zadań w tle, włącz opcję „Zawsze włączone” w Ustawieniach → Preferencje dotyczące niezawodnego planowania zadań w tle.</string>
+    <string name="schedule_post_warning_while_open">Zaplanowane wpisy są publikowane tylko wtedy, gdy Amethyst jest otwarty.</string>
+    <string name="schedule_post_warning_while_open_multi">Zaplanowane wpisy są publikowane tylko wtedy, gdy Amethyst jest otwarty, i tylko dla używanego konta.</string>
     <string name="scheduled_posts">Zaplanowane posty</string>
     <string name="scheduled_posts_action_send_now">Wyślij teraz</string>
     <string name="scheduled_posts_at_time">%1$s · w %2$s</string>

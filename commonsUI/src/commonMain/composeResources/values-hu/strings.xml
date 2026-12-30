@@ -442,7 +442,7 @@
     <string name="send_sats">Satoshi küldése</string>
     <string name="secret_emoji_maker_explainer">Emodzsi hozzáadása rejtett üzenettel a bejegyzéshez</string>
     <string name="secret_note_to_receiver_placeholder">Saját rejtett üzenet</string>
-    <string name="secret_visible_text">Látható előtag</string>
+    <string name="secret_visible_text">Látható emoji</string>
     <string name="secret_add_to_text">Hozzáadás a bejegyzéshez</string>
     <string name="article">Cikk</string>
     <string name="channel_name">Csatornanév</string>
@@ -5565,6 +5565,8 @@
     <string name="schedule_post_button_remove">Ütemezés visszavonása</string>
     <string name="schedule_post_warning_multi">Az ütemezett bejegyzések csak akkor jelennek meg, ha újra megnyitja az alkalmazást. Más fiókok ütemezett bejegyzései nem jelennek meg, amíg ez a fiók aktív. A megbízható háttérbeli ütemezés érdekében engedélyezze a „Folyamatos értesítési szolgáltatás” beállítását a Beállítások → Felhasználói felület beállítása menüpontban.</string>
     <string name="schedule_post_warning_single">Az ütemezett bejegyzések csak akkor jelennek meg, ha legközelebb újra megnyitja az alkalmazást. A megbízható háttérbeli ütemezés érdekében engedélyezze a „Folyamatos értesítési szolgáltatás” beállítását a Beállítások → Felhasználói felület beállítása menüpontban.</string>
+    <string name="schedule_post_warning_while_open">Az ütemezett bejegyzések csak akkor jelennek meg, amíg az Amethyst nyitva van.</string>
+    <string name="schedule_post_warning_while_open_multi">Az ütemezett bejegyzések csak akkor jelennek meg, amíg az Amethyst nyitva van, és csak a használt fióknál.</string>
     <string name="scheduled_posts">Ütemezett bejegyzések</string>
     <string name="scheduled_posts_action_send_now">Küldés most</string>
     <string name="scheduled_posts_at_time">%1$s → %2$s</string>

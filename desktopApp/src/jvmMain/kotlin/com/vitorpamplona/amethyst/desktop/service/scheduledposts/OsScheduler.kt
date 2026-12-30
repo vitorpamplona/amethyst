@@ -54,6 +54,12 @@ class OsScheduler(
     /** True when there is no packaged binary to point the OS job at (dev mode). */
     private val isNoOp: Boolean = appLaunchCommand.isEmpty()
 
+    /**
+     * Whether [ensureRegistered] can put a job in the OS at all: a packaged app binary on a known
+     * OS. Without one (Flatpak, `gradle run`) scheduled posts publish only while the app is open.
+     */
+    val canPublishWhileClosed: Boolean get() = !isNoOp && os != HostOs.UNKNOWN
+
     fun ensureRegistered() {
         if (isNoOp) {
             Log.w(TAG) { "scheduled-post OS job not registered: no packaged app binary in dev mode" }

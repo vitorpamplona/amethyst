@@ -167,7 +167,7 @@
     <string name="send_sats">Pošalji Sats</string>
     <string name="secret_emoji_maker_explainer">Dodajte emoji sa skrivenom porukom u objavu</string>
     <string name="secret_note_to_receiver_placeholder">Moja skrivena poruka</string>
-    <string name="secret_visible_text">Vidljivi prefiks</string>
+    <string name="secret_visible_text">Vidljivi emodži</string>
     <string name="secret_add_to_text">Dodaj u objavu</string>
     <string name="article">Članak</string>
     <string name="channel_name">Ime kanala</string>
@@ -2758,6 +2758,8 @@
     <string name="schedule_post_button_remove">Otkaži zakazivanje</string>
     <string name="schedule_post_warning_multi">Zakazane objave možda neće biti objavljene dok ponovo ne otvorite aplikaciju. Zakazane objave ostalih naloga neće se izvršiti dok je ovaj nalog aktivan. Omogućite uvek uključeno u Podešavanjima → UI podešavanja za pouzdano zakazivanje u pozadini.</string>
     <string name="schedule_post_warning_single">Zakazane objave možda neće biti objavljene dok ponovo ne otvorite aplikaciju. Omogućite uvek uključeno u Podešavanjima → UI podešavanja za pouzdano zakazivanje u pozadini.</string>
+    <string name="schedule_post_warning_while_open">Zakazane objave se objavljuju samo dok je Amethyst otvoren.</string>
+    <string name="schedule_post_warning_while_open_multi">Zakazane objave se objavljuju samo dok je Amethyst otvoren, i samo za nalog koji se koristi.</string>
     <string name="scheduled_posts">Zakazane objave</string>
     <string name="scheduled_posts_action_send_now">Pošalji sada</string>
     <string name="scheduled_posts_at_time">%1$s · za %2$s</string>

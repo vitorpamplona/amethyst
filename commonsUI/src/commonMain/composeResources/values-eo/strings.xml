@@ -167,7 +167,7 @@
     <string name="send_sats">Sendi Satojn</string>
     <string name="secret_emoji_maker_explainer">Aldoni emoĝion kun kaŝita mesaĝo al afiŝo</string>
     <string name="secret_note_to_receiver_placeholder">Mia kaŝita mesaĝo</string>
-    <string name="secret_visible_text">Videbla Antaŭaĵo</string>
+    <string name="secret_visible_text">Videbla Emoĝio</string>
     <string name="secret_add_to_text">Aldoni al Afiŝo</string>
     <string name="article">Artikolo</string>
     <string name="channel_name">Kanala Nomo</string>
@@ -2734,6 +2734,8 @@
     <string name="schedule_post_button_remove">Nuligi planon</string>
     <string name="schedule_post_warning_multi">Planitaj afiŝoj eble ne publikiĝos ĝis vi remalfernas la app-on. La planitaj afiŝoj de aliaj kontoj ne ekiĝos dum tiu ĉi konto estas aktiva. Ŝaltu ĉiam-ŝaltitan en Agordoj → Interfacaj Preferoj por fidinda fona planado.</string>
     <string name="schedule_post_warning_single">Planitaj afiŝoj eble ne publikiĝos ĝis vi poste remalfernas la app-on. Ŝaltu ĉiam-ŝaltitan en Agordoj → Interfacaj Preferoj por fidinda fona planado.</string>
+    <string name="schedule_post_warning_while_open">Planitaj afiŝoj publikiĝas nur dum Amethyst estas malfermita.</string>
+    <string name="schedule_post_warning_while_open_multi">Planitaj afiŝoj publikiĝas nur dum Amethyst estas malfermita, kaj nur por la uzata konto.</string>
     <string name="scheduled_posts">Planitaj afiŝoj</string>
     <string name="scheduled_posts_action_send_now">Sendi nun</string>
     <string name="scheduled_posts_at_time">%1$s · post %2$s</string>

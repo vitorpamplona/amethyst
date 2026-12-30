@@ -167,7 +167,7 @@
     <string name="send_sats">স্যাট পাঠান</string>
     <string name="secret_emoji_maker_explainer">পোস্টে লুকানো বার্তা সহ একটি ইমোজি যোগ করুন</string>
     <string name="secret_note_to_receiver_placeholder">আমার লুকানো বার্তা</string>
-    <string name="secret_visible_text">দৃশ্যমান উপসর্গ</string>
+    <string name="secret_visible_text">দৃশ্যমান ইমোজি</string>
     <string name="secret_add_to_text">পোস্টে যোগ করুন</string>
     <string name="article">নিবন্ধ</string>
     <string name="channel_name">চ্যানেলের নাম</string>
@@ -2729,6 +2729,8 @@
     <string name="schedule_post_button_remove">নির্ধারণ বাতিল করুন</string>
     <string name="schedule_post_warning_multi">আপনি অ্যাপটি পুনরায় না খোলা পর্যন্ত নির্ধারিত পোস্টগুলি প্রকাশিত নাও হতে পারে। এই অ্যাকাউন্ট সক্রিয় থাকাকালীন অন্য অ্যাকাউন্টের নির্ধারিত পোস্টগুলি কাজ করবে না। নির্ভরযোগ্য ব্যাকগ্রাউন্ড নির্ধারণের জন্য সেটিংস → UI পছন্দে সর্বদা-চালু সক্রিয় করুন।</string>
     <string name="schedule_post_warning_single">আপনি পরের বার অ্যাপটি পুনরায় খোলার আগ পর্যন্ত নির্ধারিত পোস্টগুলি প্রকাশিত নাও হতে পারে। নির্ভরযোগ্য ব্যাকগ্রাউন্ড নির্ধারণের জন্য সেটিংস → UI পছন্দে সর্বদা-চালু সক্রিয় করুন।</string>
+    <string name="schedule_post_warning_while_open">নির্ধারিত পোস্ট শুধু Amethyst খোলা থাকলেই প্রকাশিত হয়।</string>
+    <string name="schedule_post_warning_while_open_multi">নির্ধারিত পোস্ট শুধু Amethyst খোলা থাকলেই প্রকাশিত হয়, এবং শুধু ব্যবহৃত অ্যাকাউন্টের জন্য।</string>
     <string name="scheduled_posts">নির্ধারিত পোস্ট</string>
     <string name="scheduled_posts_action_send_now">এখনই পাঠান</string>
     <string name="scheduled_posts_at_time">%1$s · %2$s-এর মধ্যে</string>

@@ -48,7 +48,10 @@ expect fun edgeToEdgeDialogProperties(
  * drawing opened from the composer then put its Cancel under the traffic lights. The card keeps
  * clear of the title bar itself, by [com.vitorpamplona.amethyst.commons.ui.layouts.LocalTitleBarOverlay].
  */
-expect fun cardDialogProperties(dismissOnClickOutside: Boolean = true): DialogProperties
+expect fun cardDialogProperties(
+    dismissOnBackPress: Boolean = true,
+    dismissOnClickOutside: Boolean = true,
+): DialogProperties
 
 /**
  * Properties for a full-screen media viewer that draws its own backdrop and its own open/close

@@ -442,7 +442,7 @@
     <string name="send_sats">साट्स भेजें</string>
     <string name="secret_emoji_maker_explainer">गुप्त सन्देश युक्त भावचिह्न जोडें पत्र के साथ</string>
     <string name="secret_note_to_receiver_placeholder">मेरा गुप्त सन्देश</string>
-    <string name="secret_visible_text">दृश्यमान उपसर्ग</string>
+    <string name="secret_visible_text">दृश्यमान इमोजी</string>
     <string name="secret_add_to_text">पत्र के साथ जोडें</string>
     <string name="article">लेख</string>
     <string name="channel_name">प्रणाली नाम</string>
@@ -5563,6 +5563,8 @@
     <string name="schedule_post_button_remove">समय निर्धारण निरस्त</string>
     <string name="schedule_post_warning_multi">समय निर्धारित पत्र का प्रकाशन सम्भाव्यतः क्रमक पुनः खोलने तक नहीं होगा। अन्य लेखाओं के समयनिर्धारित पत्र चलेंगे नहीं जब यह लेखा सक्रिय है। सदैव सक्रिय सक्षम करें स्थापना विकल्पों में प्रयोगमाध्यम में विश्वसनीय पृष्ठतल समयनिर्धारण के लिए।</string>
     <string name="schedule_post_warning_single">समय निर्धारित पत्र का प्रकाशन सम्भाव्यतः क्रमक पुनः खोलने तक नहीं होगा। सदैव सक्रिय सक्षम करें स्थापना विकल्पों में प्रयोगमाध्यम में विश्वसनीय पृष्ठतल समयनिर्धारण के लिए।</string>
+    <string name="schedule_post_warning_while_open">शेड्यूल की गई पोस्ट केवल तभी प्रकाशित होती हैं जब Amethyst खुला हो।</string>
+    <string name="schedule_post_warning_while_open_multi">शेड्यूल की गई पोस्ट केवल तभी प्रकाशित होती हैं जब Amethyst खुला हो, और केवल उपयोग में मौजूद खाते के लिए।</string>
     <string name="scheduled_posts">समय निर्धारित पत्र प्रकाशन</string>
     <string name="scheduled_posts_action_send_now">अभी भेजें</string>
     <string name="scheduled_posts_at_time">%1$s । %2$s में</string>

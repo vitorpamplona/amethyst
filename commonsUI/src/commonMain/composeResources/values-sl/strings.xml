@@ -460,7 +460,7 @@
     <string name="send_sats">Pošlji Sat</string>
     <string name="secret_emoji_maker_explainer">Izberi emoji za pošiljanje s skritim sporočilom</string>
     <string name="secret_note_to_receiver_placeholder">Moje skrito sporočilo</string>
-    <string name="secret_visible_text">Vidna predpona</string>
+    <string name="secret_visible_text">Vidni emoji</string>
     <string name="secret_add_to_text">Dodaj v zapisek</string>
     <string name="article">Članek</string>
     <string name="channel_name">Ime kanala</string>
@@ -5885,6 +5885,8 @@
     <string name="schedule_post_button_remove">Prekliči načrtovanje</string>
     <string name="schedule_post_warning_multi">Načrtovane objave morda ne bodo objavljene, dokler znova ne odprete aplikacije. Načrtovane objave drugih računov se ne bodo sprožile, ko je aktiven ta račun. Za zanesljivo načrtovanje v ozadju vklopite trajna obvestila v Nastavitve → Nastavitve vmesnika.</string>
     <string name="schedule_post_warning_single">Načrtovane objave morda ne bodo objavljene, dokler znova ne odprete aplikacije. Za zanesljivo načrtovanje v ozadju vklopite trajna obvestila v Nastavitve → Nastavitve vmesnika.</string>
+    <string name="schedule_post_warning_while_open">Načrtovane objave se objavijo le, ko je Amethyst odprt.</string>
+    <string name="schedule_post_warning_while_open_multi">Načrtovane objave se objavijo le, ko je Amethyst odprt, in le za račun v uporabi.</string>
     <string name="scheduled_posts">Načrtovane objave</string>
     <string name="scheduled_posts_action_send_now">Pošlji zdaj</string>
     <string name="scheduled_posts_at_time">%1$s · čez %2$s</string>

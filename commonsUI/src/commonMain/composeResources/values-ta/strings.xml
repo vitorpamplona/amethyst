@@ -167,7 +167,7 @@
     <string name="send_sats">ஸாட்கள் அனுப்பவும்</string>
     <string name="secret_emoji_maker_explainer">இடுகையில் மறைந்த செய்தியுடன் இமோஜி சேர்க்கவும்</string>
     <string name="secret_note_to_receiver_placeholder">என் மறைந்த செய்தி</string>
-    <string name="secret_visible_text">தெரியும் முன்னொட்டு</string>
+    <string name="secret_visible_text">தெரியும் எமோஜி</string>
     <string name="secret_add_to_text">இடுகையில் சேர்க்கவும்</string>
     <string name="article">கட்டுரை</string>
     <string name="channel_name">அலைவரிசைப் பெயர்</string>
@@ -2700,6 +2700,8 @@
     <string name="schedule_post_button_remove">திட்டமிடலை ரத்து செய்யவும்</string>
     <string name="schedule_post_warning_multi">திட்டமிட்ட இடுகைகள் நீங்கள் செயலியை மீண்டும் திறக்கும் வரை வெளியிடப்படாமல் போகலாம். இந்த கணக்கு செயலில் இருக்கும்போது மற்ற கணக்குகளின் திட்டமிட்ட இடுகைகள் செயல்படாது. நம்பகமான பின்னணி திட்டமிடலுக்கு அமைப்புகள் → UI விருப்பங்களில் எப்போதும் இயங்கும் வசதியை இயக்கவும்.</string>
     <string name="schedule_post_warning_single">திட்டமிட்ட இடுகைகள் நீங்கள் அடுத்த முறை செயலியை திறக்கும் வரை வெளியிடப்படாமல் போகலாம். நம்பகமான பின்னணி திட்டமிடலுக்கு அமைப்புகள் → UI விருப்பங்களில் எப்போதும் இயங்கும் வசதியை இயக்கவும்.</string>
+    <string name="schedule_post_warning_while_open">திட்டமிட்ட இடுகைகள் Amethyst திறந்திருக்கும்போது மட்டுமே வெளியிடப்படும்.</string>
+    <string name="schedule_post_warning_while_open_multi">திட்டமிட்ட இடுகைகள் Amethyst திறந்திருக்கும்போது மட்டுமே, பயன்பாட்டில் உள்ள கணக்கிற்கு மட்டுமே வெளியிடப்படும்.</string>
     <string name="scheduled_posts">திட்டமிட்ட இடுகைகள்</string>
     <string name="scheduled_posts_action_send_now">இப்போது அனுப்பவும்</string>
     <string name="scheduled_posts_at_time">%1$s · %2$s இல்</string>

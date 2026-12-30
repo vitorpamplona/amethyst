@@ -150,7 +150,7 @@
     <string name="send_sats">發送聰</string>
     <string name="secret_emoji_maker_explainer">在貼文中加入含有隱藏訊息的表情符號</string>
     <string name="secret_note_to_receiver_placeholder">我的隱藏訊息</string>
-    <string name="secret_visible_text">可見前綴</string>
+    <string name="secret_visible_text">可見表情</string>
     <string name="secret_add_to_text">加入貼文</string>
     <string name="article">文章</string>
     <string name="channel_name">頻道名</string>
@@ -2654,6 +2654,8 @@
     <string name="schedule_post_button_remove">取消排程</string>
     <string name="schedule_post_warning_multi">排程貼文可能要等到您重新開啟應用程式時才會發布。當此帳號處於活躍狀態時，其他帳號的排程貼文不會觸發。請在「設定 → 介面偏好設定」中啟用常駐模式，以確保背景排程可靠運作。</string>
     <string name="schedule_post_warning_single">排程貼文可能要等到您下次重新開啟應用程式時才會發布。請在「設定 → 介面偏好設定」中啟用常駐模式，以確保背景排程可靠運作。</string>
+    <string name="schedule_post_warning_while_open">排程帖子只會在 Amethyst 開啟時發佈。</string>
+    <string name="schedule_post_warning_while_open_multi">排程帖子只會在 Amethyst 開啟時發佈，且只限使用中的帳戶。</string>
     <string name="scheduled_posts">已排程貼文</string>
     <string name="scheduled_posts_action_send_now">立即傳送</string>
     <string name="scheduled_posts_at_time">%1$s · %2$s 後</string>
