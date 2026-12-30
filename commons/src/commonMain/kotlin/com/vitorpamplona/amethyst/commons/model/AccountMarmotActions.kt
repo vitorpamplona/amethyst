@@ -87,6 +87,7 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -105,6 +106,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.random.Random
 
 /**
  * How long a [LatestKeyPackageOwner.NONE] answer may be reused.
@@ -120,6 +122,10 @@ private const val NONE_MAX_AGE_SECONDS = 60L
 
 /** How long a chat's last-read time must hold still before its position goes to the other devices. */
 private const val READ_POSITION_SETTLE_MS = 3_000L
+
+/** MDK #4459: a KeyPackage a Welcome consumed is replaced this long after the join. */
+private const val POST_WELCOME_REPLACEMENT_MIN_MS = 5_000L
+private const val POST_WELCOME_REPLACEMENT_MAX_MS = 25_000L
 
 /**
  * Which install owns the newest KeyPackage currently on the account's relays.
@@ -943,6 +949,23 @@ class AccountMarmotActions(
         } ?: keyPackagePublishRelays()
     }
 
+    /** The pending post-Welcome replacement ([publishMarmotKeyPackagesAfterWelcome]), so several joins share one. */
+    private var postWelcomeReplacement: Job? = null
+
+    /**
+     * The KeyPackage a Welcome consumed, replaced 5 to 25 s later (MDK #4459) rather than at once,
+     * so relays cannot pair the join with the replacement's publication by its timing. Joins inside
+     * the window share one replacement. In memory: a restart replaces at its next start instead.
+     */
+    fun publishMarmotKeyPackagesAfterWelcome() {
+        if (postWelcomeReplacement?.isActive == true) return
+        postWelcomeReplacement =
+            account.scope.launch(Dispatchers.IO) {
+                delay(Random.nextLong(POST_WELCOME_REPLACEMENT_MIN_MS, POST_WELCOME_REPLACEMENT_MAX_MS + 1))
+                publishMarmotKeyPackages()
+            }
+    }
+
     /**
      * Publish or rotate KeyPackage events.
      */
@@ -1514,6 +1537,40 @@ class AccountMarmotActions(
     }
 
     /**
+     * The user accepts the pending invitation to [nostrGroupId] (the chat was joined when its Welcome
+     * arrived; this only stops it asking). With device groups on, the account's acceptance goes to
+     * its other devices, whose copies of the same invitation stop asking too. Without them, or on a
+     * read-only login, only this device's record changes; a held decision goes out with the next
+     * broadcast. Throws when the acceptance could not be recorded.
+     */
+    suspend fun acceptMarmotInvitation(nostrGroupId: HexKey) {
+        val manager = account.marmotManager ?: return
+        val devices = account.marmotDevices
+        if (devices != null && account.isWriteable() && !devices.isDeviceGroup(nostrGroupId)) {
+            devices.acceptInvitation(nostrGroupId)
+        } else {
+            // No device group to tell: anything this returns waits for the next broadcast.
+            manager.acceptInvitation(nostrGroupId)
+        }
+    }
+
+    /**
+     * The user declines the invitation to [nostrGroupId]. Declining is leaving
+     * ([leaveMarmotGroup]): the account's decline is recorded first, so its other devices that
+     * joined through the same invitation leave the chat as well.
+     */
+    suspend fun declineMarmotInvitation(
+        nostrGroupId: HexKey,
+        groupRelays: Set<NormalizedRelayUrl> = marmotGroupRelays(nostrGroupId),
+        publish: suspend (Event, Set<NormalizedRelayUrl>) -> Unit = { event, relays -> account.client.publish(event, relays) },
+    ) = leaveMarmotGroup(nostrGroupId, groupRelays, publish)
+
+    /** The user saw that [nostrGroupId] was accepted on another of the account's devices. */
+    suspend fun acknowledgeMarmotInvitation(nostrGroupId: HexKey) {
+        account.marmotManager?.acknowledgeInvitation(nostrGroupId)
+    }
+
+    /**
      * Leave a Marmot MLS group: step down if an admin (naming an heir when no
      * other admin is a member, see [MarmotManager.leave]), publish the
      * SelfRemove proposal and drop the chatroom.
@@ -1521,6 +1578,8 @@ class AccountMarmotActions(
     suspend fun leaveMarmotGroup(
         nostrGroupId: HexKey,
         groupRelays: Set<NormalizedRelayUrl>,
+        /** How the SelfRemove goes out: the account's client; `amy` waits for the relays' answers. */
+        publish: suspend (Event, Set<NormalizedRelayUrl>) -> Unit = { event, relays -> account.client.publish(event, relays) },
     ) {
         val manager = account.marmotManager ?: return
         if (!account.isWriteable()) return
@@ -1536,7 +1595,7 @@ class AccountMarmotActions(
         account.marmotGroupList.removeGroup(nostrGroupId)
         account.marmotChatSettings.forget(nostrGroupId)
         customEmoji.forget(nostrGroupId)
-        departure.selfRemove?.let { account.client.publish(it.signedEvent, groupRelays) }
+        departure.selfRemove?.let { publish(it.signedEvent, groupRelays) }
     }
 
     /**
