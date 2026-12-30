@@ -154,7 +154,7 @@ class CatallaxTaskComposerViewModel : ViewModel() {
             val original = edited.newest()
             if (original != null) {
                 // The arbiter or the worker may have moved the task since: edit the version that counts.
-                val current = CatallaxTaskEvent.latestAuthorized(CatallaxTaskState.versions(original)) ?: original
+                val current = CatallaxTaskEvent.latestAuthorized(original.patronAddress(), CatallaxTaskState.versions(original)) ?: original
                 return runCatchingCancellable { account.signAndComputeBroadcast(CatallaxTemplates.editTask(current, details)) }.isSuccess
             }
             val patron = account.signer.pubKey

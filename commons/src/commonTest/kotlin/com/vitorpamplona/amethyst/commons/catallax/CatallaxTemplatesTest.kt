@@ -310,6 +310,13 @@ class CatallaxTemplatesTest {
         LocalCache.justConsume(hijack, null, true)
         assertEquals(CatallaxTaskStatus.SUBMITTED, CatallaxTaskState.of(home)?.status)
         assertEquals(CatallaxTaskActions.Role.WORKER, CatallaxTaskActions.roleOf(worker.pubKey, CatallaxTaskState.of(home)!!.task))
+        assertTrue(CatallaxTaskState.hasRole(home, assigned, worker.pubKey))
+
+        // The arbiter takes the worker off: the Mine tab no longer lists it for the worker.
+        val removed: CatallaxTaskEvent = arbiter.sign(CatallaxTemplates.moveTask(submitted, CatallaxTaskStatus.FUNDED, worker = null, now = 5000))
+        LocalCache.justConsume(removed, null, true)
+        assertFalse(CatallaxTaskState.hasRole(home, assigned, worker.pubKey))
+        assertTrue(CatallaxTaskState.hasRole(home, assigned, arbiter.pubKey))
     }
 
     @Test
@@ -351,6 +358,8 @@ class CatallaxTemplatesTest {
         replyNote(accepted, note)
         val state = CatallaxTaskState.of(note)!!
         assertTrue(state.isOpen)
+        // The feeds' cheap check agrees with the full state.
+        assertTrue(CatallaxTaskState.isOpen(note))
         assertEquals(listOf(accepted), state.contributionRulings)
 
         val final: CatallaxTaskConclusionEvent =
@@ -361,5 +370,6 @@ class CatallaxTemplatesTest {
             )
         replyNote(final, note)
         assertFalse(CatallaxTaskState.of(note)!!.isOpen)
+        assertFalse(CatallaxTaskState.isOpen(note))
     }
 }

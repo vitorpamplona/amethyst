@@ -85,10 +85,53 @@ data class CatallaxTaskState(
          * it: anyone can publish a 3402 naming any task.
          */
         fun of(taskNote: Note): CatallaxTaskState? {
+            val (home, versions) = homeAndVersions(taskNote) ?: return null
+            return of(home, versions)
+        }
+
+        /**
+         * Whether the task in [taskNote] is still open, as [CatallaxTaskState.isOpen] says, without
+         * reading its bids and zaps: what a feed checks on every card.
+         */
+        fun isOpen(taskNote: Note): Boolean {
+            val (home, versions) = homeAndVersions(taskNote) ?: return false
+            val task = effectiveTask(home, versions) ?: return false
+            if (task.status() == CatallaxTaskStatus.CONCLUDED) return false
+            val judges = setOfNotNull(task.arbiter()?.pubKey, task.patronKey())
+            val isCampaign = task.campaign() != null
+            return home.replies.none { reply ->
+                val event = reply.event
+                event is CatallaxTaskConclusionEvent && event.pubKey in judges && closesTask(event, isCampaign)
+            }
+        }
+
+        /** Whether [me] is the patron, the arbiter or the worker of the version of [task] (in [taskNote]) that counts. */
+        fun hasRole(
+            taskNote: Note,
+            task: CatallaxTaskEvent,
+            me: HexKey,
+        ): Boolean {
+            val effective = homeAndVersions(taskNote)?.let { (home, versions) -> effectiveTask(home, versions) } ?: task
+            return effective.patronKey() == me || effective.arbiter()?.pubKey == me || effective.worker()?.pubKey == me
+        }
+
+        /** The version of the task that counts, given its patron's note and the copies this device holds. */
+        fun effectiveTask(
+            home: Note,
+            versions: List<CatallaxTaskEvent>,
+        ): CatallaxTaskEvent? = home.address()?.let { CatallaxTaskEvent.latestAuthorized(it, versions) } ?: home.event as? CatallaxTaskEvent ?: versions.maxByOrNull { it.createdAt }
+
+        /** Canvasstr rules on each contribution to a curation campaign with its own 3402; only the final one, or one about no contribution, closes it. */
+        private fun closesTask(
+            conclusion: CatallaxTaskConclusionEvent,
+            isCampaign: Boolean,
+        ) = !isCampaign || conclusion.isCampaignFinal() || conclusion.contribution() == null
+
+        private fun homeAndVersions(taskNote: Note): Pair<Note, List<CatallaxTaskEvent>>? {
             val base = taskNote.event as? CatallaxTaskEvent ?: return null
             val home = if (base.isPatronsVersion()) taskNote else LocalCache.getAddressableNoteIfExists(base.patronAddress()) ?: taskNote
             val homeTask = home.event as? CatallaxTaskEvent ?: base
-            return of(home, versions(homeTask, base))
+            return home to versions(homeTask, base)
         }
 
         /**
@@ -99,14 +142,11 @@ data class CatallaxTaskState(
             home: Note,
             versions: List<CatallaxTaskEvent>,
         ): CatallaxTaskState? {
-            val homeTask = home.event as? CatallaxTaskEvent
-            val task = CatallaxTaskEvent.latestAuthorized(versions) ?: homeTask ?: versions.maxByOrNull { it.createdAt } ?: return null
+            val task = effectiveTask(home, versions) ?: return null
             val patron = task.patronKey()
             val arbiter = task.arbiter()?.pubKey
             val worker = task.worker()?.pubKey
             val judges = setOfNotNull(arbiter, patron)
-            // Canvasstr rules on each contribution to a curation campaign with its own 3402; only
-            // the one marked final, or one about no contribution, closes the campaign.
             val isCampaign = task.campaign() != null
 
             var conclusion: CatallaxTaskConclusionEvent? = null
@@ -116,7 +156,7 @@ data class CatallaxTaskState(
                 when (val event = reply.event) {
                     is CatallaxTaskConclusionEvent -> {
                         if (event.pubKey in judges) {
-                            if (isCampaign && !event.isCampaignFinal() && event.contribution() != null) {
+                            if (!closesTask(event, isCampaign)) {
                                 rulings.add(event)
                             } else {
                                 val newest = conclusion

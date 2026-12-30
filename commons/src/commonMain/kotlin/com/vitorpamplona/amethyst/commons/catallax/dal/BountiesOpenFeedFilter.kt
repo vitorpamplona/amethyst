@@ -77,7 +77,7 @@ class BountiesOpenFeedFilter(
         params: FilterByListParams,
     ): Boolean {
         val noteEvent = note.event
-        return noteEvent is CatallaxTaskEvent && CatallaxTaskState.isCard(note) && params.match(noteEvent, note.relays) && CatallaxTaskState.of(note)?.isOpen == true
+        return noteEvent is CatallaxTaskEvent && CatallaxTaskState.isCard(note) && params.match(noteEvent, note.relays) && CatallaxTaskState.isOpen(note)
     }
 
     override fun feed(): List<Note> {
@@ -101,7 +101,7 @@ class BountiesOpenFeedFilter(
         val merged = super.updateListWith(oldList, newItems)
         // A copy the arbiter or the worker signed can close the patron's card, or stand in for it.
         val mayClose = newItems.any { it.event is CatallaxTaskConclusionEvent || it.event is CatallaxTaskEvent }
-        return if (mayClose) merged.filter { CatallaxTaskState.isCard(it) && CatallaxTaskState.of(it)?.isOpen == true } else merged
+        return if (mayClose) merged.filter { CatallaxTaskState.isCard(it) && CatallaxTaskState.isOpen(it) } else merged
     }
 
     override fun sort(items: Set<Note>): List<Note> {

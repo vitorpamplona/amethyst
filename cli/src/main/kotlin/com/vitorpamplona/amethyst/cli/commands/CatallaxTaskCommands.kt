@@ -219,7 +219,7 @@ object CatallaxTaskCommands {
         val loaded = load(ctx, args, address) ?: return null to Output.error("not_found", "no Catallax task at $ref")
         val relays = RawEventSupport.queryTargets(ctx, args) + address.relays
         val versions = versionsOf(ctx, listOf(loaded), relays)[loaded.patronAddress()].orEmpty()
-        val task = CatallaxTaskEvent.latestAuthorized(versions) ?: loaded
+        val task = CatallaxTaskEvent.latestAuthorized(loaded.patronAddress(), versions) ?: loaded
         if (CatallaxTaskActions.roleOf(ctx.identity.pubKeyHex, task) !in roles) {
             return null to Output.error("forbidden", "only the task's ${roles.joinToString(" or ") { it.name.lowercase() }} can do that")
         }

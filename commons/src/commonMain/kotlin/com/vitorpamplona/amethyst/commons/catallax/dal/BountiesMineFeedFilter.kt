@@ -53,8 +53,7 @@ class BountiesMineFeedFilter(
         when (val noteEvent = note.event) {
             is CatallaxTaskEvent -> {
                 // The roles of the version that counts: an arbiter may have taken the worker off.
-                val task = CatallaxTaskState.of(note)?.task ?: noteEvent
-                CatallaxTaskState.isCard(note) && (task.patronKey() == me || task.arbiter()?.pubKey == me || task.worker()?.pubKey == me)
+                CatallaxTaskState.isCard(note) && CatallaxTaskState.hasRole(note, noteEvent, me)
             }
 
             is CatallaxArbiterEvent -> {
