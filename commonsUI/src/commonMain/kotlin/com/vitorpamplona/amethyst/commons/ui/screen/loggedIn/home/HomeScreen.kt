@@ -94,6 +94,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.FabBottomBarP
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.zonedDrawerSwipeIfModal
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.LocalInlineFeedComposer
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.backups.BackupConflictCards
@@ -244,6 +245,7 @@ private fun HomePages(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
+    val inlineComposer = LocalInlineFeedComposer.current
     DisappearingScaffold(
         isInvertedLayout = false,
         topBar = {
@@ -282,11 +284,17 @@ private fun HomePages(
                 }
             }
         },
-        floatingButton = {
-            FabBottomBarPadded(nav) {
-                HomeScreenFloatingButton(accountViewModel, nav)
-            }
-        },
+        // Beside the docked drawer the feed opens with its composer (HomeInlineComposer) instead.
+        floatingButton =
+            if (inlineComposer) {
+                null
+            } else {
+                {
+                    FabBottomBarPadded(nav) {
+                        HomeScreenFloatingButton(accountViewModel, nav)
+                    }
+                }
+            },
         accountViewModel = accountViewModel,
     ) { paddingValues ->
         // Wrap pager + banner in a Box so the banner can float over the feed
@@ -296,10 +304,10 @@ private fun HomePages(
         // scaffold padding from LocalDisappearingScaffoldPadding via
         // rememberFeedContentPadding, so feed items still scroll behind the bars.
         Box(modifier = Modifier.fillMaxSize()) {
-            // Beside the docked sidebar the feed opens with the composer, as one more of its items.
+            // Beside the docked drawer the feed opens with the composer, as one more of its items.
             val composer: (@Composable () -> Unit)? =
-                if (LocalHomeInlineComposer.current) {
-                    { InlineNoteComposer(accountViewModel, nav) }
+                if (inlineComposer) {
+                    { HomeInlineComposer(accountViewModel, nav) }
                 } else {
                     null
                 }

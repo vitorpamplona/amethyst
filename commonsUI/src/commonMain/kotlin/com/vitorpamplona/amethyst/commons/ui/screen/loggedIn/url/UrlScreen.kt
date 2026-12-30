@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.url
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -37,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.FabBottomBarPadded
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.LocalInlineFeedComposer
 import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.LocalCurrentExternalScope
 import com.vitorpamplona.amethyst.commons.ui.note.platform.rememberUrlPreviewState
 import com.vitorpamplona.amethyst.commons.ui.screen.RefresheableFeedView
@@ -89,6 +91,7 @@ fun UrlScreen(
     WatchLifecycleAndUpdateModel(feedViewModel)
     UrlFilterAssemblerSubscription(url, accountViewModel, feeds = listOf(feedViewModel.feedState))
 
+    val inlineComposer = LocalInlineFeedComposer.current
     DisappearingScaffold(
         isInvertedLayout = false,
         topBar = {
@@ -99,19 +102,32 @@ fun UrlScreen(
                 nav = nav,
             )
         },
-        floatingButton = {
-            FabBottomBarPadded(nav) {
-                NewUrlPostButton(url, accountViewModel, nav)
-            }
-        },
+        // Beside the docked drawer the feed opens with its composer instead.
+        floatingButton =
+            if (inlineComposer) {
+                null
+            } else {
+                {
+                    FabBottomBarPadded(nav) {
+                        NewUrlPostButton(url, accountViewModel, nav)
+                    }
+                }
+            },
         accountViewModel = accountViewModel,
     ) {
         CompositionLocalProvider(LocalCurrentExternalScope provides url) {
+            val composer: (@Composable () -> Unit)? =
+                if (inlineComposer) {
+                    { InlineUrlComposer(url, accountViewModel, nav) }
+                } else {
+                    null
+                }
             RefresheableFeedView(
                 feedViewModel,
                 null,
                 accountViewModel = accountViewModel,
                 nav = nav,
+                header = composer,
                 onLoaded = { state, listState ->
                     FeedLoaded(
                         state,
@@ -119,7 +135,13 @@ fun UrlScreen(
                         null,
                         accountViewModel,
                         nav,
-                        header = { UrlScreenPreview(url, accountViewModel) },
+                        // The link first, then what to say about it.
+                        header = {
+                            Column {
+                                UrlScreenPreview(url, accountViewModel)
+                                composer?.invoke()
+                            }
+                        },
                     )
                 },
             )

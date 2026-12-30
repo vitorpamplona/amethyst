@@ -60,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ShorterTopAppBar
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TitleIconModifier
 import com.vitorpamplona.amethyst.commons.ui.note.ArrowBackIcon
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.LocalInlineFeedComposer
 import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.LocalCurrentExternalScope
 import com.vitorpamplona.amethyst.commons.ui.note.types.LongCommunityHeader
 import com.vitorpamplona.amethyst.commons.ui.note.types.ShortCommunityActionOptions
@@ -139,6 +140,7 @@ fun CommunityScreen(
     val pagerState = rememberForeverPagerState(note.idHex + "CommunityScreenPagerState") { 2 }
     val expanded = remember { mutableStateOf(false) }
 
+    val inlineComposer = LocalInlineFeedComposer.current
     DisappearingScaffold(
         isInvertedLayout = false,
         isActive = { !expanded.value },
@@ -197,11 +199,17 @@ fun CommunityScreen(
                 )
             }
         },
-        floatingButton = {
-            FabBottomBarPadded(nav) {
-                NewCommunityNoteButton(note.idHex, accountViewModel, nav)
-            }
-        },
+        // Beside the docked drawer the feed opens with its composer instead.
+        floatingButton =
+            if (inlineComposer) {
+                null
+            } else {
+                {
+                    FabBottomBarPadded(nav) {
+                        NewCommunityNoteButton(note.idHex, accountViewModel, nav)
+                    }
+                }
+            },
         accountViewModel = accountViewModel,
     ) {
         // Every row here is a post in this one community, which the top bar already names. Telling
@@ -219,6 +227,13 @@ fun CommunityScreen(
                             null,
                             accountViewModel = accountViewModel,
                             nav = nav,
+                            // The feed's, not the mod queue's: what is written here goes to the feed.
+                            header =
+                                if (inlineComposer) {
+                                    { InlineCommunityComposer(note, accountViewModel, nav) }
+                                } else {
+                                    null
+                                },
                         )
                     }
 

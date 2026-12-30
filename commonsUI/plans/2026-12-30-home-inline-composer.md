@@ -1,6 +1,7 @@
-# Home's inline composer, and where the other FABs go
+# Inline feed composers, and where the other FABs go
 
-Status: step 1 (Home) built; steps 2–4 are proposals.
+Status: step 1 (Home) and step 2a (the feeds that post comments, and the relay feed) built;
+the rest of step 2 and steps 3–4 are proposals.
 
 ## Why
 
@@ -24,9 +25,40 @@ same, with the composer kit the full screen uses.
 - Post (or Ctrl/⌘+Enter) sends with `sendPostSync` and clears it for the next note. Expand
   (`OpenInFull`) moves what's written to the full composer: the signed draft when there is one,
   else the text as `Route.NewShortNote(message = …)` (a read-only account can't sign a draft).
-- `LocalHomeInlineComposer` is provided by `MultiPaneShell` from `resizableLeading`, and
-  `NewNoteButton` returns early while it is true. Phones, the rail tier and every other screen
-  keep their FAB. ⌘N (menu bar → New Post) still opens the full composer.
+- It writes what Home's FAB would (`HomeInlineComposer`, beside `HomeScreenFloatingButton`): a
+  comment to the place for Around Me and a geohash feed, to the topic for a hashtag feed, a note
+  for every other feed.
+- `LocalInlineFeedComposer` (`note/creators/kit/InlineComposer.kt`) is provided by
+  `MultiPaneShell` from `resizableLeading`; a screen reading it passes no `floatingButton`.
+  Phones, the rail tier and every unmigrated screen keep their FAB. ⌘N (menu bar → New Post)
+  still opens the full composer.
+
+## Step 2a: the feeds that post comments (built)
+
+The FABs of the hashtag, geohash, URL and community feeds open the NIP-22 comment composer
+(`GenericCommentPostScreen`, `CommentPostViewModel`) aimed at that feed. Beside the docked
+drawer each feed now opens with it instead, built the same way as Home's:
+
+| Feed | Inline composer | Writes | Expand opens |
+|---|---|---|---|
+| Hashtag | `InlineHashtagComposer` | a comment to `#t` (`HashtagId`) | `Route.HashtagPost` |
+| Geohash | `InlineGeohashComposer` | a comment to the cell (`GeohashId`) | `Route.GeoPost` |
+| URL | `InlineUrlComposer` (under the link's preview) | a comment to the URL (`UrlId`) | `Route.UrlPost` |
+| Community (Feed tab only) | `InlineCommunityComposer` | a reply to the definition, checked against its rules | `Route.GenericCommentPost` |
+| Relay feed | `InlineNoteComposer` keyed per relay | a note, as its FAB | `Route.NewShortNote` |
+
+- `InlineCommentComposer` (`note/nip22Comments/`) hosts `GenericCommentPostBody(inline = true)`,
+  which drops what the feed around it already says (the place or post it comments on), its own
+  scrolling and the field's autofocus. `scopeTo` aims a fresh composer at the feed, and again
+  after a post or an Expand clears it.
+- `InlineComposerFrame` and `InlineComposerActions` (the kit) are shared by both composers:
+  Ctrl/⌘+Enter, read-only while posting, options behind their button, Expand and Post.
+- `RefresheableFeedView` / `RenderFeedState` take a `header`: the list's first item once loaded,
+  and above the empty, error and loading states before (`WithFeedHeader`), so the composer is
+  there before the feed has anything.
+
+![Hashtag feed with its composer, after two comments](screenshots/hashtag-inline-composer.png)
+![Community feed with its composer](screenshots/community-inline-composer.png)
 
 ## Step 2: the other FABs
 
@@ -35,14 +67,13 @@ About 55 screens hand a button to `DisappearingScaffold.floatingButton` (or a Ma
 
 | Group | Examples | Wide-window home |
 |---|---|---|
-| Post into this feed | Hashtag, Geohash, Community, Relay feed, URL, Pictures, Shorts, Longs, Video, Highlights, Polls | The same inline composer as the feed's first item, prefilled (hashtag, geohash, community, relay). Pictures/video open the media picker from it. |
+| Post into this feed | ~~Hashtag, Geohash, Community, Relay feed, URL~~ (2a), Pictures, Shorts, Longs, Video, Highlights, Polls | The same inline composer as the feed's first item. The media feeds and polls have their own composers (a picker first, a poll form): each wants a compact inline form of its own, a step per composer. |
 | Create a thing in a list | Articles, Calendars, Badges, Products, Bounties, Workouts, Geocaches, Chess, Nests, Bookmark/emoji/interest/mute sets, Git repos, Music | A labelled button in the top bar's trailing actions ("+ New article"): a list doesn't want a text field at its top. |
 | Chat lists | Messages, public chats, Marmot, Concord, relay groups, Buzz | The top bar's trailing "+" (new conversation), like a desktop mail/chat client. |
 
-The mechanism generalises Home's: one `LocalFabPlacement` (or a `ScreenLayoutSpec` flag) that
-says "the shell is docked", read by `DisappearingScaffold`, which then draws `floatingButton`
-nowhere and asks the screen for a `topAction` / `feedHeader` instead. Screens migrate one at a
-time; an unmigrated screen keeps its FAB.
+The mechanism is 2a's: the screen reads `LocalInlineFeedComposer`, passes no
+`floatingButton` and hands its feed a `header` (or, for the list screens, a top-bar action).
+Screens migrate one at a time; an unmigrated screen keeps its FAB.
 
 ## Step 3: back to top
 

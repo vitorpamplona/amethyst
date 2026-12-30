@@ -21,16 +21,26 @@
 package com.vitorpamplona.amethyst.commons.ui.screen
 
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedEmpty
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedLoaded
@@ -41,7 +51,9 @@ import com.vitorpamplona.amethyst.commons.ui.feeds.StickToTopOnPrepend
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchScrollToTop
 import com.vitorpamplona.amethyst.commons.ui.feeds.rememberForeverLazyGridState
 import com.vitorpamplona.amethyst.commons.ui.feeds.rememberForeverLazyListState
+import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.theme.FeedPadding
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.FeedViewModel
 
@@ -53,6 +65,9 @@ fun RefresheableFeedView(
     scrollStateKey: String? = null,
     accountViewModel: AccountViewModel,
     nav: INav,
+    // Drawn first, in every state: as the list's first item once loaded (a custom [onLoaded] places
+    // it itself), above the empty, error and loading states before. The feeds' inline composers.
+    header: (@Composable () -> Unit)? = null,
     onLoaded: (@Composable (FeedState.Loaded, LazyListState) -> Unit)? = null,
 ) {
     RefresheableBox(viewModel, enablePullRefresh) {
@@ -64,10 +79,11 @@ fun RefresheableFeedView(
                     listState,
                     nav,
                     routeForLastRead,
+                    header = header,
                     onLoaded = { onLoaded(it, listState) },
                 )
             } else {
-                RenderFeedState(viewModel, accountViewModel, listState, nav, routeForLastRead)
+                RenderFeedState(viewModel, accountViewModel, listState, nav, routeForLastRead, header = header)
             }
         }
     }
@@ -118,6 +134,9 @@ fun RenderFeedState(
     listState: LazyListState,
     nav: INav,
     routeForLastRead: String?,
+    // Above the empty, error and loading states, and the default list's first item; a custom
+    // [onLoaded] places it itself.
+    header: (@Composable () -> Unit)? = null,
     // Null draws the feed as note cards (FeedLoaded).
     onLoaded: (@Composable (FeedState.Loaded) -> Unit)? = null,
     onEmpty: @Composable () -> Unit = { FeedEmpty { viewModel.invalidateData() } },
@@ -134,21 +153,53 @@ fun RenderFeedState(
     ) { state ->
         when (state) {
             is FeedState.Empty -> {
-                onEmpty()
+                WithFeedHeader(header) { onEmpty() }
             }
 
             is FeedState.FeedError -> {
-                onError(state.errorMessage)
+                WithFeedHeader(header) { onError(state.errorMessage) }
             }
 
             is FeedState.Loaded -> {
                 PrefetchLoadedFeedMedia(state, listState, accountViewModel, mediaAtNoteWidth = prefetchAtNoteWidth)
-                if (onLoaded != null) onLoaded(state) else FeedLoaded(state, listState, routeForLastRead, accountViewModel, nav)
+                if (onLoaded != null) onLoaded(state) else FeedLoaded(state, listState, routeForLastRead, accountViewModel, nav, header = header)
             }
 
             is FeedState.Loading -> {
-                onLoading()
+                WithFeedHeader(header) { onLoading() }
             }
         }
+    }
+}
+
+/**
+ * [header] above a feed state that is not a list yet (empty, error, loading), where the list's
+ * first item would be: under the bars, as wide as the feed. [content] takes the rest.
+ */
+@Composable
+fun WithFeedHeader(
+    header: (@Composable () -> Unit)?,
+    content: @Composable () -> Unit,
+) {
+    if (header == null) {
+        content()
+        return
+    }
+    val padding = rememberFeedContentPadding(FeedPadding)
+    val layoutDirection = LocalLayoutDirection.current
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .weight(1f, fill = false)
+                .keyboardVerticalScroll(rememberScrollState())
+                .padding(
+                    start = padding.calculateStartPadding(layoutDirection),
+                    top = padding.calculateTopPadding(),
+                    end = padding.calculateEndPadding(layoutDirection),
+                ),
+        ) {
+            header()
+        }
+        Box(Modifier.weight(1f)) { content() }
     }
 }

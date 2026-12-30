@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.resources.ic_compose
 import com.vitorpamplona.amethyst.commons.resources.new_community_note
 import com.vitorpamplona.amethyst.commons.ui.components.LoadNote
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.InlineCommentComposer
 import com.vitorpamplona.amethyst.commons.ui.painterRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.Size26Modifier
@@ -74,4 +75,23 @@ fun NewCommunityNoteButton(
             tint = MaterialTheme.colorScheme.onPrimary,
         )
     }
+}
+
+/**
+ * The community's inline composer: a post to the community (a NIP-22 reply to its definition,
+ * checked against its rules), as its button posts.
+ */
+@Composable
+fun InlineCommunityComposer(
+    community: Note,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    InlineCommentComposer(
+        key = "inlineCommunityComposer:${community.idHex}",
+        accountViewModel = accountViewModel,
+        nav = nav,
+        scopeTo = { it.reply(community) },
+        fullComposer = { message, draft -> Route.GenericCommentPost(replyTo = community.idHex, message = message, draft = draft) },
+    )
 }

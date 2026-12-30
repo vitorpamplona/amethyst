@@ -24,11 +24,13 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.rememberSharedMediaResolver
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.CommentPostViewModel
 import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.GenericCommentPostScreen
+import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.InlineCommentComposer
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip73ExternalIds.topics.HashtagId
@@ -76,4 +78,20 @@ fun HashtagPostScreen(
     }
 
     GenericCommentPostScreen(postViewModel, accountViewModel, nav)
+}
+
+/** The hashtag feed's inline composer: a comment to the topic (NIP-22, `#t`), as its button posts. */
+@Composable
+fun InlineHashtagComposer(
+    hashtag: String,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    InlineCommentComposer(
+        key = "inlineHashtagComposer:$hashtag",
+        accountViewModel = accountViewModel,
+        nav = nav,
+        scopeTo = { it.newPostFor(HashtagId(hashtag)) },
+        fullComposer = { message, draft -> Route.HashtagPost(hashtag, message = message, draft = draft) },
+    )
 }

@@ -45,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.FabBottomBarP
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.SearchTopBarAction
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.LocalInlineFeedComposer
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LoadCityName
 import com.vitorpamplona.amethyst.commons.ui.screen.RefresheableFeedView
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.geohash.datasource.GeoHashFilterAssemblerSubscription
@@ -94,6 +95,7 @@ fun GeoHashScreen(
     WatchLifecycleAndUpdateModel(feedViewModel)
     GeoHashFilterAssemblerSubscription(tag, accountViewModel, feeds = listOf(feedViewModel.feedState))
 
+    val inlineComposer = LocalInlineFeedComposer.current
     DisappearingScaffold(
         isInvertedLayout = false,
         topBar = {
@@ -107,11 +109,17 @@ fun GeoHashScreen(
                 nav = nav,
             )
         },
-        floatingButton = {
-            FabBottomBarPadded(nav) {
-                NewGeoPostButton(tag.geohash, accountViewModel, nav)
-            }
-        },
+        // Beside the docked drawer the feed opens with its composer instead.
+        floatingButton =
+            if (inlineComposer) {
+                null
+            } else {
+                {
+                    FabBottomBarPadded(nav) {
+                        NewGeoPostButton(tag.geohash, accountViewModel, nav)
+                    }
+                }
+            },
         accountViewModel = accountViewModel,
     ) {
         Column {
@@ -122,6 +130,12 @@ fun GeoHashScreen(
                 null,
                 accountViewModel = accountViewModel,
                 nav = nav,
+                header =
+                    if (inlineComposer) {
+                        { InlineGeohashComposer(tag.geohash, accountViewModel, nav) }
+                    } else {
+                        null
+                    },
             )
         }
     }
