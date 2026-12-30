@@ -12662,7 +12662,6 @@
     <string name="composer_option_pow">プルーフ・オブ・ワーク</string>
     <string name="zap_split_you">あなた</string>
     <string name="zap_split_keep_share">自分の取り分を残す</string>
-    <string name="zap_split_keep_share_subtitle">オフ: すべての Zap はリストの人に送られます</string>
     <string name="zap_split_add_mentioned">本文でメンションした全員を追加</string>
     <string name="zap_split_summary_empty">Zap の送り先を追加</string>
     <string name="zap_split_summary_you">あなた %1$s</string>

@@ -13208,7 +13208,6 @@
     <string name="composer_option_pow">Prueba de trabajo</string>
     <string name="zap_split_you">Tú</string>
     <string name="zap_split_keep_share">Quedarte con una parte</string>
-    <string name="zap_split_keep_share_subtitle">Desactivado: cada zap va a las personas de la lista</string>
     <string name="zap_split_add_mentioned">Agregar a todos los mencionados en el texto</string>
     <string name="zap_split_summary_empty">Agrega a quién van los zaps</string>
     <string name="zap_split_summary_you">Tú %1$s</string>

@@ -13192,7 +13192,6 @@
     <string name="composer_option_pow">Bevis på arbete</string>
     <string name="zap_split_you">Du</string>
     <string name="zap_split_keep_share">Behåll en andel själv</string>
-    <string name="zap_split_keep_share_subtitle">Av: varje zap går till personerna i listan</string>
     <string name="zap_split_add_mentioned">Lägg till alla som nämns i texten</string>
     <string name="zap_split_summary_empty">Lägg till vem zaps går till</string>
     <string name="zap_split_summary_you">Du %1$s</string>

@@ -13192,7 +13192,6 @@
     <string name="composer_option_pow">প্রুফ অব ওয়ার্ক</string>
     <string name="zap_split_you">আপনি</string>
     <string name="zap_split_keep_share">নিজের জন্য একটি অংশ রাখুন</string>
-    <string name="zap_split_keep_share_subtitle">বন্ধ: প্রতিটি জ্যাপ তালিকাভুক্ত ব্যক্তিদের কাছে যায়</string>
     <string name="zap_split_add_mentioned">লেখায় উল্লিখিত সবাইকে যোগ করুন</string>
     <string name="zap_split_summary_empty">জ্যাপ কারা পাবে তা যোগ করুন</string>
     <string name="zap_split_summary_you">আপনি %1$s</string>

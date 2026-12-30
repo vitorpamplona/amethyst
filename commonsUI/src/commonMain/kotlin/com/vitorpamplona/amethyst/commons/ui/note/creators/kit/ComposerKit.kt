@@ -519,7 +519,8 @@ fun ComposerHelpText(
 
 /**
  * [ComposerTextTile] over a [TextFieldState], for fields that drive suggestions (a user search
- * with `@mention` transformations): [onTextChanged] runs on every edit.
+ * with `@mention` transformations): [onTextChanged] runs on every edit. [trailingContent] sits at
+ * the tile's end (shortcut buttons, for one).
  */
 @Composable
 fun ComposerTextTile(
@@ -531,6 +532,7 @@ fun ComposerTextTile(
     inputTransformation: InputTransformation? = null,
     outputTransformation: OutputTransformation? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    trailingContent: (@Composable () -> Unit)? = null,
 ) {
     val fill = composerTileColor()
     OutlinedThinPaddingTextField(
@@ -543,6 +545,7 @@ fun ComposerTextTile(
             leadingIcon?.let {
                 { Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp)) }
             },
+        trailingIcon = trailingContent,
         textStyle = MaterialTheme.typography.bodyMedium,
         keyboardOptions = keyboardOptions,
         singleLine = true,

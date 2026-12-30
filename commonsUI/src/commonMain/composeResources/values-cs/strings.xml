@@ -14252,7 +14252,6 @@
     <string name="composer_option_pow">Proof of work</string>
     <string name="zap_split_you">Vy</string>
     <string name="zap_split_keep_share">Ponechat si podíl</string>
-    <string name="zap_split_keep_share_subtitle">Vypnuto: každý zap jde uvedeným lidem</string>
     <string name="zap_split_add_mentioned">Přidat všechny zmíněné v textu</string>
     <string name="zap_split_summary_empty">Přidejte, komu zapy půjdou</string>
     <string name="zap_split_summary_you">Vy %1$s</string>

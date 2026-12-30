@@ -13192,7 +13192,6 @@
     <string name="composer_option_pow">Munkabizonyítás</string>
     <string name="zap_split_you">Te</string>
     <string name="zap_split_keep_share">Tarts meg egy részt magadnak</string>
-    <string name="zap_split_keep_share_subtitle">Ki: minden zap a felsorolt személyekhez kerül</string>
     <string name="zap_split_add_mentioned">A szövegben említettek hozzáadása</string>
     <string name="zap_split_summary_empty">Add meg, kik kapják a zapeket</string>
     <string name="zap_split_summary_you">Te %1$s</string>
