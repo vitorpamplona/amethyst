@@ -92,20 +92,24 @@ fun MarmotPendingInvitationsSection(
     if (pending.isEmpty() && failure == null) return
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        if (pending.isNotEmpty()) {
-            Text(
-                text = stringRes(Res.string.marmot_invitations_title),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
-            )
-        }
+        if (pending.isNotEmpty()) MarmotInvitationsHeader()
         pending.forEach { invitation ->
             MarmotInvitationCard(invitation, viewModel, accountViewModel, onOpen = { onOpen(invitation.nostrGroupId) })
             HorizontalDivider()
         }
         MarmotInvitationFailureNote(viewModel)
     }
+}
+
+/** The "Invitations" heading of [MarmotPendingInvitationsSection]. */
+@Composable
+fun MarmotInvitationsHeader() {
+    Text(
+        text = stringRes(Res.string.marmot_invitations_title),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+    )
 }
 
 @Composable
@@ -117,6 +121,30 @@ private fun MarmotInvitationCard(
 ) {
     val chatroom = remember(invitation.nostrGroupId) { accountViewModel.account.marmotGroupList.getOrCreateGroup(invitation.nostrGroupId) }
     val displayName by chatroom.displayName.collectAsStateWithLifecycle()
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val reachesOthers by viewModel.declineReachesOtherDevices.collectAsStateWithLifecycle()
+    MarmotInvitationCardContent(
+        groupName = displayName?.takeIf { it.isNotBlank() } ?: stringRes(Res.string.marmot_group_fallback_name, invitation.nostrGroupId.take(8)),
+        invitedBy = invitedByText(invitation, accountViewModel),
+        enabled = invitation.nostrGroupId !in busy,
+        declineReachesOtherDevices = reachesOthers,
+        onOpen = onOpen,
+        onAccept = { viewModel.accept(invitation.nostrGroupId) },
+        onDecline = { viewModel.decline(invitation.nostrGroupId) },
+    )
+}
+
+/** One pending invitation in the list: the group, who invited, and Decline / Accept. */
+@Composable
+fun MarmotInvitationCardContent(
+    groupName: String,
+    invitedBy: String,
+    enabled: Boolean,
+    declineReachesOtherDevices: Boolean,
+    onOpen: () -> Unit,
+    onAccept: () -> Unit,
+    onDecline: () -> Unit,
+) {
     Column(
         modifier =
             Modifier
@@ -125,20 +153,20 @@ private fun MarmotInvitationCard(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Text(
-            text = displayName?.takeIf { it.isNotBlank() } ?: stringRes(Res.string.marmot_group_fallback_name, invitation.nostrGroupId.take(8)),
+            text = groupName,
             style = MaterialTheme.typography.titleSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = invitedByText(invitation, accountViewModel),
+            text = invitedBy,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 2.dp),
         )
-        MarmotInvitationButtons(invitation.nostrGroupId, viewModel, Modifier.padding(top = 8.dp).align(Alignment.End))
+        MarmotInvitationButtons(enabled, declineReachesOtherDevices, onAccept, onDecline, Modifier.padding(top = 8.dp).align(Alignment.End))
     }
 }
 
@@ -152,17 +180,42 @@ fun MarmotInvitationComposer(
     viewModel: MarmotInvitationsViewModel,
     accountViewModel: AccountViewModel,
 ) {
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val reachesOthers by viewModel.declineReachesOtherDevices.collectAsStateWithLifecycle()
+    val failure by viewModel.failure.collectAsStateWithLifecycle()
+    MarmotInvitationComposerContent(
+        invitedBy = invitedByText(invitation, accountViewModel),
+        enabled = invitation.nostrGroupId !in busy,
+        declineReachesOtherDevices = reachesOthers,
+        failure = failure,
+        onAccept = { viewModel.accept(invitation.nostrGroupId) },
+        onDecline = { viewModel.decline(invitation.nostrGroupId) },
+        onDismissFailure = { viewModel.dismissFailure() },
+    )
+}
+
+/** [MarmotInvitationComposer] from plain values. */
+@Composable
+fun MarmotInvitationComposerContent(
+    invitedBy: String,
+    enabled: Boolean,
+    declineReachesOtherDevices: Boolean,
+    failure: MarmotInvitationFailure?,
+    onAccept: () -> Unit,
+    onDecline: () -> Unit,
+    onDismissFailure: () -> Unit,
+) {
     Column(
         modifier = EditFieldModifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = invitedByText(invitation, accountViewModel),
+            text = invitedBy,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
         )
-        MarmotInvitationButtons(invitation.nostrGroupId, viewModel, Modifier.padding(top = 8.dp))
-        MarmotInvitationFailureNote(viewModel)
+        MarmotInvitationButtons(enabled, declineReachesOtherDevices, onAccept, onDecline, Modifier.padding(top = 8.dp))
+        MarmotInvitationFailureNote(failure, onDismissFailure)
     }
 }
 
@@ -179,22 +232,23 @@ private fun invitedByText(
     }
 }
 
+/** Decline (after a confirmation that says whether it reaches linked devices) and Accept. */
 @Composable
-private fun MarmotInvitationButtons(
-    nostrGroupId: HexKey,
-    viewModel: MarmotInvitationsViewModel,
+fun MarmotInvitationButtons(
+    enabled: Boolean,
+    declineReachesOtherDevices: Boolean,
+    onAccept: () -> Unit,
+    onDecline: () -> Unit,
     modifier: Modifier = Modifier,
+    startConfirming: Boolean = false,
 ) {
-    val busy by viewModel.busy.collectAsStateWithLifecycle()
-    val reachesOthers by viewModel.declineReachesOtherDevices.collectAsStateWithLifecycle()
-    var confirming by remember(nostrGroupId) { mutableStateOf(false) }
-    val enabled = nostrGroupId !in busy
+    var confirming by remember { mutableStateOf(startConfirming) }
 
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { confirming = true }, enabled = enabled) {
             Text(stringRes(Res.string.marmot_invitation_decline))
         }
-        Button(onClick = { viewModel.accept(nostrGroupId) }, enabled = enabled) {
+        Button(onClick = onAccept, enabled = enabled) {
             Text(stringRes(Res.string.marmot_invitation_accept))
         }
     }
@@ -203,16 +257,16 @@ private fun MarmotInvitationButtons(
         AlertDialog(
             onDismissRequest = { confirming = false },
             title = {
-                Text(stringRes(if (reachesOthers) Res.string.marmot_invitation_decline_all_title else Res.string.marmot_invitation_decline_title))
+                Text(stringRes(if (declineReachesOtherDevices) Res.string.marmot_invitation_decline_all_title else Res.string.marmot_invitation_decline_title))
             },
             text = {
-                Text(stringRes(if (reachesOthers) Res.string.marmot_invitation_decline_all_body else Res.string.marmot_invitation_decline_body))
+                Text(stringRes(if (declineReachesOtherDevices) Res.string.marmot_invitation_decline_all_body else Res.string.marmot_invitation_decline_body))
             },
             confirmButton = {
                 TextButton(
                     onClick = {
                         confirming = false
-                        viewModel.decline(nostrGroupId)
+                        onDecline()
                     },
                 ) { Text(stringRes(Res.string.marmot_invitation_decline)) }
             },
@@ -226,6 +280,14 @@ private fun MarmotInvitationButtons(
 @Composable
 private fun MarmotInvitationFailureNote(viewModel: MarmotInvitationsViewModel) {
     val failure by viewModel.failure.collectAsStateWithLifecycle()
+    MarmotInvitationFailureNote(failure) { viewModel.dismissFailure() }
+}
+
+@Composable
+private fun MarmotInvitationFailureNote(
+    failure: MarmotInvitationFailure?,
+    onDismiss: () -> Unit,
+) {
     val message =
         when (failure) {
             MarmotInvitationFailure.ACCEPT -> stringRes(Res.string.marmot_invitation_accept_failed)
@@ -236,6 +298,6 @@ private fun MarmotInvitationFailureNote(viewModel: MarmotInvitationsViewModel) {
         text = message,
         color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodySmall,
-        modifier = Modifier.fillMaxWidth().clickable { viewModel.dismissFailure() }.padding(horizontal = 16.dp, vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onDismiss).padding(horizontal = 16.dp, vertical = 6.dp),
     )
 }
