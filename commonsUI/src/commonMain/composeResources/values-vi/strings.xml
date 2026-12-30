@@ -3171,7 +3171,7 @@
     <string name="marmot_link_end_classical_device_group">Các thiết bị của bạn được liên kết không có bảo vệ hậu lượng tử, nên thiết bị dùng nó không thể tham gia. Hãy tắt bảo vệ hậu lượng tử trên thiết bị mới, rồi liên kết lại.</string>
     <string name="marmot_link_end_other_device_needs_pq">Thiết bị kia của bạn không thể liên kết thiết bị này. Nếu nó dùng bảo vệ hậu lượng tử, nó chỉ liên kết các thiết bị cũng dùng: hãy bật ở đây, rồi liên kết lại.</string>
     <string name="marmot_link_pq_settings">Cài đặt hậu lượng tử</string>
-    <string name="marmot_group_composer_reinitialized">Nhóm này đã được khởi động lại với cài đặt mới mà ứng dụng này chưa theo được. Bạn vẫn có thể đọc, nhưng không thể gửi vào nhóm.</string>
+    <string name="marmot_group_composer_reinitialized">Nhóm này đang chuyển sang bảo vệ hậu lượng tử. Bạn vẫn có thể đọc, và cuộc trò chuyện sẽ tiếp tục tại đây khi việc chuyển đổi đến thiết bị này.</string>
     <string name="kc_proto_keypackage_post_quantum">Hậu lượng tử</string>
     <string name="marmot_invitee_lacks_pq_suite">Cuộc trò chuyện này dùng bảo vệ hậu lượng tử, và ứng dụng của họ chưa hỗ trợ. Hãy nhờ họ cập nhật.</string>
     <string name="relay_members_maintainer">Người bảo trì</string>
@@ -6489,6 +6489,8 @@
     <string name="marmot_system_avatar_changed_passive">Ảnh đại diện nhóm đã thay đổi</string>
     <string name="marmot_system_group_disbanded">%1$s đã giải tán nhóm</string>
     <string name="marmot_system_group_disbanded_passive">Nhóm đã bị giải tán</string>
+    <string name="marmot_system_group_reinitialized">%1$s đã chuyển nhóm sang bảo vệ hậu lượng tử</string>
+    <string name="marmot_system_group_reinitialized_passive">Nhóm đã chuyển sang bảo vệ hậu lượng tử</string>
     <string name="marmot_remove_photo">Xóa ảnh</string>
     <string name="geohash_chat_open">Mở trò chuyện theo vị trí</string>
     <string name="buzz_job_board_title">Việc tồn đọng</string>

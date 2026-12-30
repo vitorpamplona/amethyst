@@ -3253,7 +3253,7 @@
     <string name="marmot_link_end_classical_device_group">Vifaa vyako vimeunganishwa bila ulinzi wa baada ya kwantamu, kwa hivyo kifaa kinachoutumia hakiwezi kujiunga navyo. Zima ulinzi wa baada ya kwantamu kwenye kifaa kipya, kisha unganisha tena.</string>
     <string name="marmot_link_end_other_device_needs_pq">Kifaa chako kingine hakikuweza kuunganisha hiki. Ikiwa kinatumia ulinzi wa baada ya kwantamu, huunganisha tu vifaa vinavyoutumia pia: uwashe hapa, kisha unganisha tena.</string>
     <string name="marmot_link_pq_settings">Mipangilio ya baada ya kwantamu</string>
-    <string name="marmot_group_composer_reinitialized">Kikundi hiki kilianzishwa upya kwa mipangilio mipya ambayo programu hii bado haiwezi kuifuata. Bado unaweza kukisoma, lakini huwezi kutuma ndani yake.</string>
+    <string name="marmot_group_composer_reinitialized">Kikundi hiki kinahamia kwenye ulinzi wa baada ya kwantamu. Bado unaweza kukisoma, na mazungumzo yanaendelea hapa uhamisho ukifika kwenye kifaa hiki.</string>
     <string name="kc_proto_keypackage_post_quantum">Baada ya kwantamu</string>
     <string name="marmot_invitee_lacks_pq_suite">Gumzo hili linatumia ulinzi wa baada ya kwantamu, na programu yao bado haiutumii. Waombe waisasishe.</string>
     <string name="relay_members_maintainer">Mtunzaji</string>
@@ -6574,6 +6574,8 @@
     <string name="marmot_system_avatar_changed_passive">Picha ya kikundi imebadilika</string>
     <string name="marmot_system_group_disbanded">%1$s amevunja kikundi</string>
     <string name="marmot_system_group_disbanded_passive">Kikundi kimevunjwa</string>
+    <string name="marmot_system_group_reinitialized">%1$s amehamishia kikundi kwenye ulinzi wa baada ya kwantamu</string>
+    <string name="marmot_system_group_reinitialized_passive">Kikundi kimehamia kwenye ulinzi wa baada ya kwantamu</string>
     <string name="marmot_remove_photo">Ondoa picha</string>
     <string name="marmot_relays_header">Relay</string>
     <string name="geohash_chat_open">Fungua mazungumzo ya mahali</string>

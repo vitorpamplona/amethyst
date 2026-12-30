@@ -3282,6 +3282,8 @@
     <string name="marmot_system_avatar_changed_passive">Gruppens avatar ändrades</string>
     <string name="marmot_system_group_disbanded">%1$s upplöste gruppen</string>
     <string name="marmot_system_group_disbanded_passive">Gruppen upplöstes</string>
+    <string name="marmot_system_group_reinitialized">%1$s flyttade gruppen till postkvantskydd</string>
+    <string name="marmot_system_group_reinitialized_passive">Gruppen flyttades till postkvantskydd</string>
     <string name="marmot_remove_photo">Ta bort foto</string>
     <string name="marmot_keypackage_relays_not_set_title">KeyPackage-reläer inte inställda</string>
     <string name="marmot_keypackage_relays_not_set_message">Du har ingen KeyPackage-relälista ännu (MIP-00). Den här listan talar om för andra var din KeyPackage är publicerad så att de kan bjuda in dig till gruppchattar.\n\nAnvända dina nuvarande utkorgsreläer för detta?</string>
@@ -11712,7 +11714,7 @@
     <string name="marmot_link_end_classical_device_group">Dina enheter är länkade utan postkvantskydd, så en enhet som använder det kan inte ansluta till dem. Stäng av postkvantskyddet på den nya enheten och länka sedan igen.</string>
     <string name="marmot_link_end_other_device_needs_pq">Din andra enhet kunde inte länka den här. Om den använder postkvantskydd länkar den bara enheter som också använder det: slå på det här och länka sedan igen.</string>
     <string name="marmot_link_pq_settings">Inställningar för postkvantskydd</string>
-    <string name="marmot_group_composer_reinitialized">Den här gruppen startades om med nya inställningar som den här appen inte kan följa än. Du kan fortfarande läsa den, men inte skicka till den.</string>
+    <string name="marmot_group_composer_reinitialized">Den här gruppen flyttas till postkvantskydd. Du kan fortfarande läsa den, och samtalet fortsätter här när flytten når den här enheten.</string>
     <string name="kc_proto_keypackage_post_quantum">Postkvant</string>
     <string name="marmot_invitee_lacks_pq_suite">Den här chatten använder postkvantskydd, som personens app inte stöder än. Be personen att uppdatera den.</string>
     <string name="relay_checkup_title">Reläkontroll</string>

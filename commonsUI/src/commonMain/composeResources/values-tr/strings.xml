@@ -3346,7 +3346,7 @@
     <string name="marmot_link_end_classical_device_group">Cihazların kuantum sonrası koruma olmadan bağlı, bu yüzden onu kullanan bir cihaz onlara katılamaz. Yeni cihazda kuantum sonrası korumayı kapat, sonra yeniden bağla.</string>
     <string name="marmot_link_end_other_device_needs_pq">Diğer cihazın bu cihazı bağlayamadı. Kuantum sonrası koruma kullanıyorsa yalnızca onu da kullanan cihazları bağlar: burada aç, sonra yeniden bağla.</string>
     <string name="marmot_link_pq_settings">Kuantum sonrası ayarlar</string>
-    <string name="marmot_group_composer_reinitialized">Bu grup, bu uygulamanın henüz izleyemediği yeni ayarlarla yeniden başlatıldı. Okumaya devam edebilirsin ama gruba gönderemezsin.</string>
+    <string name="marmot_group_composer_reinitialized">Bu grup kuantum sonrası korumaya taşınıyor. Okumaya devam edebilirsin; taşıma bu cihaza ulaştığında sohbet burada sürer.</string>
     <string name="kc_proto_keypackage_post_quantum">Kuantum sonrası</string>
     <string name="marmot_invitee_lacks_pq_suite">Bu sohbet kuantum sonrası koruma kullanıyor ve onun uygulaması bunu henüz desteklemiyor. Uygulamasını güncellemesini iste.</string>
     <string name="relay_members_maintainer">Bakımcı</string>
@@ -6613,6 +6613,8 @@
     <string name="marmot_system_avatar_changed_passive">Grup avatarı değişti</string>
     <string name="marmot_system_group_disbanded">%1$s grubu dağıttı</string>
     <string name="marmot_system_group_disbanded_passive">Grup dağıtıldı</string>
+    <string name="marmot_system_group_reinitialized">%1$s grubu kuantum sonrası korumaya taşıdı</string>
+    <string name="marmot_system_group_reinitialized_passive">Grup kuantum sonrası korumaya taşındı</string>
     <string name="marmot_remove_photo">Fotoğrafı kaldır</string>
     <string name="geohash_chat_open">Konum sohbetini aç</string>
     <string name="buzz_job_board_title">Bekleyen işler</string>

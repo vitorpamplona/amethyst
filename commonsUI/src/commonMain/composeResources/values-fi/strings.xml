@@ -3253,7 +3253,7 @@
     <string name="marmot_link_end_classical_device_group">Laitteesi on linkitetty ilman kvanttiturvallista suojausta, joten sitä käyttävä laite ei voi liittyä niihin. Poista kvanttiturvallinen suojaus käytöstä uudessa laitteessa ja linkitä sitten uudelleen.</string>
     <string name="marmot_link_end_other_device_needs_pq">Toinen laitteesi ei voinut linkittää tätä. Jos se käyttää kvanttiturvallista suojausta, se linkittää vain laitteita, jotka myös käyttävät sitä: ota se käyttöön täällä ja linkitä sitten uudelleen.</string>
     <string name="marmot_link_pq_settings">Kvanttiturvallisuuden asetukset</string>
-    <string name="marmot_group_composer_reinitialized">Tämä ryhmä käynnistettiin uudelleen uusilla asetuksilla, joita tämä sovellus ei vielä pysty seuraamaan. Voit yhä lukea sitä, mutta et lähettää siihen.</string>
+    <string name="marmot_group_composer_reinitialized">Tämä ryhmä siirtyy kvanttiturvalliseen suojaukseen. Voit yhä lukea sitä, ja keskustelu jatkuu täällä, kun siirto saapuu tähän laitteeseen.</string>
     <string name="kc_proto_keypackage_post_quantum">Kvanttiturvallinen</string>
     <string name="marmot_invitee_lacks_pq_suite">Tämä keskustelu käyttää kvanttiturvallista suojausta, jota hänen sovelluksensa ei vielä tue. Pyydä häntä päivittämään se.</string>
     <string name="relay_members_maintainer">Ylläpitäjä</string>
@@ -6569,6 +6569,8 @@
     <string name="marmot_system_avatar_changed_passive">Ryhmän avatar vaihtui</string>
     <string name="marmot_system_group_disbanded">%1$s hajotti ryhmän</string>
     <string name="marmot_system_group_disbanded_passive">Ryhmä hajotettiin</string>
+    <string name="marmot_system_group_reinitialized">%1$s siirsi ryhmän kvanttiturvalliseen suojaukseen</string>
+    <string name="marmot_system_group_reinitialized_passive">Ryhmä siirtyi kvanttiturvalliseen suojaukseen</string>
     <string name="marmot_remove_photo">Poista kuva</string>
     <string name="geohash_chat_open">Avaa sijaintichat</string>
     <string name="buzz_job_board_title">Työlista</string>

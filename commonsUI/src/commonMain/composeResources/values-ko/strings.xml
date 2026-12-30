@@ -3180,7 +3180,7 @@
     <string name="marmot_link_end_classical_device_group">기기들이 양자 내성 보호 없이 연결되어 있어, 이를 사용하는 기기는 참여할 수 없습니다. 새 기기에서 양자 내성 보호를 끈 후 다시 연결하세요.</string>
     <string name="marmot_link_end_other_device_needs_pq">다른 기기가 이 기기를 연결하지 못했습니다. 그 기기가 양자 내성 보호를 사용한다면 이를 사용하는 기기만 연결합니다: 여기서 켠 후 다시 연결하세요.</string>
     <string name="marmot_link_pq_settings">양자 내성 설정</string>
-    <string name="marmot_group_composer_reinitialized">이 그룹은 새 설정으로 다시 시작되었지만 이 앱은 아직 따라갈 수 없습니다. 계속 읽을 수는 있지만 보낼 수는 없습니다.</string>
+    <string name="marmot_group_composer_reinitialized">이 그룹은 양자 내성 보호로 전환 중입니다. 계속 읽을 수 있으며, 전환이 이 기기에 도착하면 여기에서 대화가 이어집니다.</string>
     <string name="kc_proto_keypackage_post_quantum">양자 내성</string>
     <string name="marmot_invitee_lacks_pq_suite">이 채팅은 양자 내성 보호를 사용하지만, 상대방의 앱은 아직 이를 지원하지 않습니다. 앱을 업데이트해 달라고 요청하세요.</string>
     <string name="relay_members_maintainer">관리자</string>
@@ -6381,6 +6381,8 @@
     <string name="marmot_system_avatar_changed_passive">그룹 아바타가 변경되었습니다</string>
     <string name="marmot_system_group_disbanded">%1$s님이 그룹을 해산했습니다</string>
     <string name="marmot_system_group_disbanded_passive">그룹이 해산되었습니다</string>
+    <string name="marmot_system_group_reinitialized">%1$s님이 그룹을 양자 내성 보호로 전환했습니다</string>
+    <string name="marmot_system_group_reinitialized_passive">그룹이 양자 내성 보호로 전환되었습니다</string>
     <string name="marmot_remove_photo">사진 제거</string>
     <string name="geohash_chat_open">위치 채팅 열기</string>
     <string name="buzz_job_board_title">백로그</string>

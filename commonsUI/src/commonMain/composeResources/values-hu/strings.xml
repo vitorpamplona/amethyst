@@ -3298,6 +3298,8 @@
     <string name="marmot_system_avatar_changed_passive">A csoport profilképe megváltozott</string>
     <string name="marmot_system_group_disbanded">%1$s feloszlatta a csoportot</string>
     <string name="marmot_system_group_disbanded_passive">A csoport fel lett oszlatva</string>
+    <string name="marmot_system_group_reinitialized">%1$s kvantumbiztos védelemre állította át a csoportot</string>
+    <string name="marmot_system_group_reinitialized_passive">A csoport kvantumbiztos védelemre állt át</string>
     <string name="marmot_remove_photo">Fotó eltávolítása</string>
     <string name="marmot_keypackage_relays_not_set_title">A KeyPackage átjátszók nincsenek beállítva</string>
     <string name="marmot_keypackage_relays_not_set_message">Még nincs KeyPackage átjátszólistája (MIP-00). Ez a lista tájékoztatja a többi felhasználót arról, hol érhető el a KeyPackage-e, így meg tudják hívni csoportos beszélgetésekbe.\n\nSzeretné ehhez a jelenlegi kimenő átjátszóit használni?</string>
@@ -10540,7 +10542,7 @@
     <string name="marmot_link_end_classical_device_group">Az eszközeid kvantumbiztos védelem nélkül vannak összekapcsolva, ezért egy azt használó eszköz nem csatlakozhat hozzájuk. Kapcsold ki a kvantumbiztos védelmet az új eszközön, majd kapcsold össze újra.</string>
     <string name="marmot_link_end_other_device_needs_pq">A másik eszközöd nem tudta összekapcsolni ezt. Ha kvantumbiztos védelmet használ, csak olyan eszközöket kapcsol össze, amelyek szintén azt használják: kapcsold be itt, majd kapcsold össze újra.</string>
     <string name="marmot_link_pq_settings">Kvantumbiztos beállítások</string>
-    <string name="marmot_group_composer_reinitialized">Ez a csoport új beállításokkal indult újra, amelyeket ez az alkalmazás még nem tud követni. Továbbra is olvashatod, de nem küldhetsz bele.</string>
+    <string name="marmot_group_composer_reinitialized">Ez a csoport kvantumbiztos védelemre áll át. Továbbra is olvashatod, és a beszélgetés itt folytatódik, amint az átállás eléri ezt az eszközt.</string>
     <string name="kc_proto_keypackage_post_quantum">Kvantumbiztos</string>
     <string name="marmot_invitee_lacks_pq_suite">Ez a csevegés kvantumbiztos védelmet használ, amelyet az alkalmazása még nem támogat. Kérd meg, hogy frissítse.</string>
     <string name="relay_checkup_title">Átjátszó-ellenőrzés</string>

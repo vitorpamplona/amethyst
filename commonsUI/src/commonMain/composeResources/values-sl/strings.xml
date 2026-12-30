@@ -3404,6 +3404,8 @@
     <string name="marmot_system_avatar_changed_passive">Slika skupine se je spremenila</string>
     <string name="marmot_system_group_disbanded">%1$s je razpustil/a skupino</string>
     <string name="marmot_system_group_disbanded_passive">Skupina je bila razpuščena</string>
+    <string name="marmot_system_group_reinitialized">%1$s je skupino prenesel/la na postkvantno zaščito</string>
+    <string name="marmot_system_group_reinitialized_passive">Skupina je prešla na postkvantno zaščito</string>
     <string name="marmot_remove_photo">Odstrani fotografijo</string>
     <string name="marmot_keypackage_relays_not_set_title">KeyPackage releji niso nastavljeni</string>
     <string name="marmot_keypackage_relays_not_set_message">Še nimate seznama relejev za KeyPackage (MIP-00). Ta seznam drugim sporoča, kje je objavljen vaš KeyPackage, da vas lahko povabijo v skupinske klepete. Ali želite za to uporabiti trenutne releje iz odhodnega predala?</string>
@@ -11350,7 +11352,7 @@
     <string name="marmot_link_end_classical_device_group">Vaše naprave so povezane brez postkvantne zaščite, zato se jim naprava, ki jo uporablja, ne more pridružiti. Na novi napravi izklopite postkvantno zaščito, nato znova povežite.</string>
     <string name="marmot_link_end_other_device_needs_pq">Vaša druga naprava te ni mogla povezati. Če uporablja postkvantno zaščito, povezuje le naprave, ki jo prav tako uporabljajo: tu jo vklopite, nato znova povežite.</string>
     <string name="marmot_link_pq_settings">Nastavitve postkvantne zaščite</string>
-    <string name="marmot_group_composer_reinitialized">Ta skupina je bila znova zagnana z novimi nastavitvami, ki jim ta aplikacija še ne more slediti. Še vedno jo lahko berete, ne morete pa ji pošiljati.</string>
+    <string name="marmot_group_composer_reinitialized">Ta skupina prehaja na postkvantno zaščito. Še vedno jo lahko berete, pogovor pa se nadaljuje tukaj, ko prehod doseže to napravo.</string>
     <string name="kc_proto_keypackage_post_quantum">Postkvantno</string>
     <string name="marmot_invitee_lacks_pq_suite">Ta klepet uporablja postkvantno zaščito, ki je njegova aplikacija še ne podpira. Prosite ga, naj jo posodobi.</string>
     <string name="relay_checkup_title">Pregled relejev</string>

@@ -526,7 +526,8 @@ private suspend fun processMarmotWelcomeFlow(
             // Fire the "You've been added to <group>" notification. Welcomes
             // have no `p` tag, so the cache-observer path can't route them;
             // this is the single point where we know the recipient account.
-            account.marmotNotifier().notifyWelcome(innerEvent, account)
+            // A ReInit successor carries on a chat this account is already in: no "added" news.
+            if (manager.reInit.predecessorOf(result.nostrGroupId) == null) account.marmotNotifier().notifyWelcome(innerEvent, account)
             account.marmotDevices?.afterIngest()
         }
 
@@ -630,7 +631,8 @@ private suspend fun processMarmotPqWelcomeFlow(
             manager.syncMetadataTo(result.nostrGroupId, chatroom)
             account.marmotGroupList.notifyGroupChanged(result.nostrGroupId)
             if (result.needsKeyPackageRotation) account.marmot.publishMarmotKeyPackages()
-            account.marmotNotifier().notifyJoinedGroup(result.nostrGroupId, rumor.id, account)
+            // A ReInit successor carries on a chat this account is already in: no "added" news.
+            if (manager.reInit.predecessorOf(result.nostrGroupId) == null) account.marmotNotifier().notifyJoinedGroup(result.nostrGroupId, rumor.id, account)
             account.marmotDevices?.afterIngest()
         }
 
