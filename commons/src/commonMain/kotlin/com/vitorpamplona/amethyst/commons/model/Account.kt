@@ -94,6 +94,7 @@ import com.vitorpamplona.amethyst.commons.model.marmot.devices.AccountMarmotDevi
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobStores
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobs
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupSwitch
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceLinkPrompt
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotHistoryBlobs
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotImportedHistoryReads
@@ -479,6 +480,9 @@ private const val DIRECT_INVITE_SWEEP_START_MS = 20_000L
 
 /** How often the Marmot device-group duties (heartbeats, private KeyPackages, gap fills, pairing expiry) run. */
 private const val MARMOT_DEVICE_GROUP_TICK_MS = 60_000L
+
+/** How often a device link this device approved is followed while the new device has not decided it. */
+private const val MARMOT_LINK_FOLLOW_MS = 5_000L
 
 /** How often the ratchet tree blobs this device uploaded are checked, re-uploaded or deleted. */
 private const val MARMOT_TREE_BLOB_MAINTENANCE_MS = 6 * 60 * 60 * 1000L
@@ -2327,6 +2331,18 @@ class Account(
                 // A relay that dropped must answer the device group's subscription again before this
                 // device counts as caught up with it (the inactivity clocks).
                 scope.launch(Dispatchers.IO) { client.connectedRelaysFlow().collect { devices.onRelaysConnected(it) } }
+                // A link this device approved is followed every few seconds until the new device
+                // decides it: its Add retried, its Welcome published again (MDK, every 5 s).
+                scope.launch(Dispatchers.IO) {
+                    while (isActive) {
+                        delay(MARMOT_LINK_FOLLOW_MS)
+                        if (devices.state.value.prompts
+                                .any { it.state == DeviceLinkPrompt.State.Linking }
+                        ) {
+                            runCatchingCancellable { devices.followLinks() }.onFailure { Log.w("Account", "following a Marmot device link failed", it) }
+                        }
+                    }
+                }
                 scope.launch(Dispatchers.IO) {
                     while (isActive) {
                         // Sooner when the first sign-in check (5-45 s after start) or a paced chat Add is due.
@@ -2372,6 +2388,10 @@ class Account(
             Log.d("Account") { "Marmot publishes on command only: no KeyPackage of its own" }
         } else if (marmotKeyPackageStore != null) {
             scope.launch(Dispatchers.IO) { marmot.ensureMarmotKeyPackagePublished() }
+
+            // Each KeyPackage is refreshed 6 to 7 days after it was made (`foundation/key-packages.md`,
+            // "Refreshing a slot"): the upkeep runs again each time the next one falls due.
+            scope.launch(Dispatchers.IO) { marmot.runMarmotKeyPackageRefresher() }
 
             // A first login publishes before the account's relay lists have loaded; once they
             // do (and whenever they change), the KeyPackages follow them to the chosen relays.

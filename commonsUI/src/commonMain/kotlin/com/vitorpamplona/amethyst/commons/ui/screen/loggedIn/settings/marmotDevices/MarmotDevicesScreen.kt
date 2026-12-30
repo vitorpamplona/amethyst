@@ -67,6 +67,8 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_devices_explainer
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_failed_action
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_failed_switch
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_history_note
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_key_refresh_overdue_body
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_key_refresh_overdue_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_last_active
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_link_new
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_link_new_desc
@@ -271,6 +273,16 @@ fun MarmotDevicesContent(
                         Text(stringRes(Res.string.marmot_devices_work_unreadable_clear), color = MaterialTheme.colorScheme.onErrorContainer)
                     }
                 },
+            )
+        }
+
+        if (snapshot.keyRefreshOverdue) {
+            Banner(
+                symbol = MaterialSymbols.Warning,
+                title = stringRes(Res.string.marmot_devices_key_refresh_overdue_title),
+                body = stringRes(Res.string.marmot_devices_key_refresh_overdue_body),
+                container = MaterialTheme.colorScheme.errorContainer,
+                content = MaterialTheme.colorScheme.onErrorContainer,
             )
         }
 

@@ -3245,6 +3245,8 @@
     <string name="marmot_devices_work_unreadable_title">Usawazishaji wa vifaa umesitishwa</string>
     <string name="marmot_devices_work_unreadable_body">Kifaa hiki hakiwezi kusoma orodha yake ya kazi kwa ajili ya vifaa vyako vingine, kama vile historia ya gumzo ambayo bado inadaiwa navyo, kwa hiyo kazi hiyo imesitishwa. Kuanza upya kunafuta orodha; vifaa hivyo vinaweza kukosa baadhi ya ujumbe wa awali.</string>
     <string name="marmot_devices_work_unreadable_clear">Anza upya</string>
+    <string name="marmot_devices_key_refresh_overdue_title">Usasishaji wa ufunguo umechelewa</string>
+    <string name="marmot_devices_key_refresh_overdue_body">Ufunguo wa mialiko wa kifaa hiki una zaidi ya wiki moja. Ufunguo mpya unasubiri hadi vifaa vyako vingine vipokee tangazo lake. Angalia muunganisho wako, au fungua Amethyst kwenye kifaa chako kingine.</string>
     <string name="marmot_devices_pq_other_key">Kinatumia ufunguo mwingine wa baada ya kwantamu</string>
     <string name="marmot_link_end_update_new_device">Vifaa vyako vinatumia ulinzi wa baada ya kwantamu, na kifaa kipya bado hakiutumii. Sasisha programu huko, kisha unganisha tena.</string>
     <string name="marmot_link_end_update_this_device">Kifaa kipya kinatumia ulinzi wa baada ya kwantamu, ambao umezimwa kwa akaunti hii hapa. Uwashe, kisha unganisha tena.</string>

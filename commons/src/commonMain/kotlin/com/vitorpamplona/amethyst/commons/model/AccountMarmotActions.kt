@@ -67,6 +67,7 @@ import com.vitorpamplona.marmot.foundation.appEvents.MarmotReportDismissal
 import com.vitorpamplona.marmot.groups.MarmotEpochMovedException
 import com.vitorpamplona.marmot.groups.MarmotGroupPermissions
 import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageFetcher
+import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageUtils
 import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
 import com.vitorpamplona.marmot.protocolCore.GroupLifecycleState
 import com.vitorpamplona.mls.messages.MlsKeyPackage
@@ -74,6 +75,7 @@ import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.PublishedKeyPackage
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCollectResults
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -106,6 +108,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.io.encoding.Base64
 import kotlin.random.Random
 
 /**
@@ -886,10 +889,19 @@ class AccountMarmotActions(
     private suspend fun publishKeyPackageTo(
         event: KeyPackageEvent,
         relays: Set<NormalizedRelayUrl>,
-    ): Set<NormalizedRelayUrl> =
-        keyPackageReach.publish(event, relays) { e, targets ->
-            account.client.publishAndCollectResults(e, targets).mapValues { it.value.accepted }
-        }
+    ): Set<NormalizedRelayUrl> {
+        // Every publication of a KeyPackage, a new one or the current one again, passes the device
+        // group's gate first (`device-group.md` "Slot announcements"): announced in this device's
+        // roster entry (primary) or advertised by its leaf (secondary), never after a timeout.
+        val devices = account.marmotDevices
+        if (devices != null && !devices.beforeKeyPackagePublish(event)) return emptySet()
+        val reached =
+            keyPackageReach.publish(event, relays) { e, targets ->
+                account.client.publishAndCollectResults(e, targets).mapValues { it.value.accepted }
+            }
+        if (reached.isNotEmpty()) devices?.keyPackagePublished(event)
+        return reached
+    }
 
     /**
      * Keeps this account's KeyPackages on the relays it currently chose: whenever that set
@@ -1022,35 +1034,72 @@ class AccountMarmotActions(
         event: KeyPackageEvent,
         relays: Set<NormalizedRelayUrl>,
     ) {
-        // A linked device names the KeyPackage in its roster entry before publishing it, so its
-        // siblings do not read it as a new sign-in (`device-group.md` "Slot announcements").
-        try {
-            account.marmotDevices?.beforeKeyPackagePublish(event)
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            Log.w("MarmotDbg", "could not announce KeyPackage ${event.id.take(8)}… in the device group", e)
-        }
+        // [publishKeyPackageTo] holds it back until the device group took its announcement.
         val reached = publishKeyPackageTo(event, relays)
         if (reached.isNotEmpty()) {
             manager.confirmKeyPackagePublished(event)
             return
         }
-        Log.w("MarmotDbg") { "no relay confirmed KeyPackage ${event.id.take(8)}…; retrying in the background" }
+        Log.w("MarmotDbg") { "KeyPackage ${event.id.take(8)}… not published yet (no relay confirmed it, or its announcement is held); retrying in the background" }
+        val ref = KeyPackageUtils.decodeKeyPackage(Base64.decode(event.content)).reference().toHexKey()
         account.scope.launch(Dispatchers.IO) {
             var wait = KEY_PACKAGE_RETRY_FIRST_MS
-            repeat(KEY_PACKAGE_RETRIES) {
+            var relayFailures = 0
+            // Relay failures give up after a few tries; a publication held for its announcement keeps
+            // trying (never published unannounced), until this KeyPackage is no longer one to publish.
+            while (relayFailures < KEY_PACKAGE_RETRIES) {
                 delay(wait)
-                wait *= 4
+                wait = (wait * 4).coerceAtMost(KEY_PACKAGE_RETRY_MAX_MS)
+                // Only while it is still its slot's KeyPackage: a replaced one is never announced.
+                if (manager.keyPackageRotationManager
+                        .getBundle(event.dTag())
+                        ?.keyPackage
+                        ?.reference()
+                        ?.toHexKey() != ref
+                ) {
+                    return@launch
+                }
                 // Recomputed each time: the relay lists may have loaded since the first attempt,
                 // and retrying the app's defaults would keep missing the relays inviters read.
                 val now = keyPackagePublishRelays().ifEmpty { relays }
+                val held = account.marmotDevices?.beforeKeyPackagePublish(event) == false
+                if (held) continue
                 val reached = publishKeyPackageTo(event, now)
                 if (reached.isNotEmpty()) {
                     manager.confirmKeyPackagePublished(event)
                     return@launch
                 }
+                relayFailures++
             }
             Log.w("MarmotDbg") { "KeyPackage ${event.id.take(8)}… was never confirmed by a relay" }
+        }
+    }
+
+    /**
+     * Refreshes each of this device's KeyPackages when it falls due, 6 to 7 days after it was made
+     * (`foundation/key-packages.md`, "Refreshing a slot"; MDK samples the same window). Runs until
+     * [account]'s scope is cancelled.
+     */
+    suspend fun runMarmotKeyPackageRefresher() {
+        while (true) {
+            val manager = account.marmotManager ?: return
+            val due = manager.nextKeyPackageRefreshAt()
+            val waitMs = if (due == null) KEY_PACKAGE_REFRESH_LOOK_MS else ((due - TimeUtils.now()) * 1000).coerceIn(0, KEY_PACKAGE_REFRESH_LOOK_MS)
+            delay(waitMs)
+            if (!account.isWriteable()) continue
+            try {
+                val relays = keyPackagePublishRelays()
+                if (relays.isEmpty()) continue
+                val refreshed = manager.refreshAgedKeyPackages(relays.toList())
+                if (refreshed.isNotEmpty()) Log.d("MarmotDbg") { "refreshing ${refreshed.size} KeyPackage(s) that reached their weekly refresh" }
+                val publisher = keyPackagePublisher(manager)
+                refreshed.forEach { publisher.publishKeyPackage(it, relays) }
+                if (refreshed.isNotEmpty()) lastOwnerCheck = null
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.w("MarmotDbg", "KeyPackage refresh failed; tried again later", e)
+                delay(KEY_PACKAGE_RETRY_FIRST_MS)
+            }
         }
     }
 
@@ -2010,6 +2059,10 @@ class AccountMarmotActions(
         // Retries of an unconfirmed KeyPackage publish: after 30 s, 2 min, 8 min and 32 min.
         private const val KEY_PACKAGE_RETRY_FIRST_MS = 30_000L
         private const val KEY_PACKAGE_RETRIES = 4
+        private const val KEY_PACKAGE_RETRY_MAX_MS = 30 * 60_000L
+
+        /** The longest the refresher sleeps between looks, so a clock change or a new KeyPackage is noticed. */
+        private const val KEY_PACKAGE_REFRESH_LOOK_MS = 60 * 60_000L
 
         // How long a first KeyPackage waits for the account's relay lists before taking the defaults.
         private const val KEY_PACKAGE_LIST_WAIT_MS = 20_000L

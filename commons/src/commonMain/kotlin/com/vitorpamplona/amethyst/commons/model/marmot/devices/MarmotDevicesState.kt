@@ -331,6 +331,12 @@ data class MarmotDevicesSnapshot(
      * it over.
      */
     val workUnreadable: Boolean = false,
+    /**
+     * A KeyPackage refresh of this device is held back because the device group did not take its
+     * announcement, and its slot's newest publication is over a week old (White Noise's
+     * `KeyRefreshChatNotice`): new chats may soon be unable to add this device.
+     */
+    val keyRefreshOverdue: Boolean = false,
     /** The post-quantum account key's transfer; null when this device is in no device group. */
     val pqKeyShare: AccountPqKeyShare? = null,
 )

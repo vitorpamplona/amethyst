@@ -3206,6 +3206,8 @@
     <string name="marmot_devices_work_unreadable_title">Ο συγχρονισμός συσκευών είναι σε παύση</string>
     <string name="marmot_devices_work_unreadable_body">Αυτή η συσκευή δεν μπορεί να διαβάσει τη λίστα εργασιών για τις άλλες συσκευές σου, όπως το ιστορικό συνομιλιών που τους οφείλει ακόμη, οπότε αυτή η εργασία είναι σε παύση. Η επανεκκίνηση καθαρίζει τη λίστα. Αυτές οι συσκευές μπορεί τότε να χάσουν κάποια παλαιότερα μηνύματα.</string>
     <string name="marmot_devices_work_unreadable_clear">Έναρξη από την αρχή</string>
+    <string name="marmot_devices_key_refresh_overdue_title">Η ανανέωση κλειδιού καθυστερεί</string>
+    <string name="marmot_devices_key_refresh_overdue_body">Το κλειδί προσκλήσεων αυτής της συσκευής είναι παλαιότερο από μία εβδομάδα. Το νέο περιμένει μέχρι οι άλλες συσκευές σας να λάβουν την ανακοίνωσή του. Ελέγξτε τη σύνδεσή σας ή ανοίξτε το Amethyst σε άλλη συσκευή σας.</string>
     <string name="marmot_devices_pq_other_key">Χρησιμοποιεί διαφορετικό μετακβαντικό κλειδί</string>
     <string name="marmot_link_end_update_new_device">Οι συσκευές σου χρησιμοποιούν μετακβαντική προστασία και η νέα συσκευή δεν την υποστηρίζει ακόμη. Ενημέρωσε εκεί την εφαρμογή και σύνδεσε ξανά.</string>
     <string name="marmot_link_end_update_this_device">Η νέα συσκευή χρησιμοποιεί μετακβαντική προστασία, που εδώ είναι ανενεργή για αυτόν τον λογαριασμό. Ενεργοποίησέ την και σύνδεσε ξανά.</string>

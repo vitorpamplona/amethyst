@@ -41,6 +41,7 @@ import com.vitorpamplona.marmot.features.devicePairing.PairingError
 import com.vitorpamplona.marmot.features.devicePairing.PairingException
 import com.vitorpamplona.marmot.features.devicePairing.PairingMessage
 import com.vitorpamplona.marmot.features.devicePairing.PairingMessageException
+import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageRotationManager
 import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageSlots
 import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageUtils
 import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
@@ -183,6 +184,8 @@ class MarmotDevices(
         var slot: HexKey? = null,
         var label: String = "",
         var state: DeviceLinkPrompt.State = DeviceLinkPrompt.State.Preparing,
+        /** The Add is staged: the prompt stays Linking until the new device's first Commit decides the link. */
+        var approved: Boolean = false,
     )
 
     private val prompts = LinkedHashMap<HexKey, Prompt>()
@@ -377,6 +380,9 @@ class MarmotDevices(
         groups.applyStaged(groups.stageFirstCommit())
         newDeviceState = NewDeviceLinkState.Linked
         newDevice = null
+        // A new device holds no small state: it broadcasts and asks its siblings for theirs at once
+        // (MDK owes a broadcast to a device the last one was not made for; `account-sync.md` "Broadcasts").
+        publishAll(groups.broadcastDue(clock(), start = true))
         // Hand the siblings private KeyPackages right away, so they can add this device to chats
         // (a moving device does once its move is made and the destination is the trusted group).
         if (!groups.isMoving()) publishAll(groups.topUpSiblings(clock()))
@@ -545,7 +551,9 @@ class MarmotDevices(
                 prompt.state =
                     try {
                         approveConfirmedLink(event.link, prompt, now)
-                        DeviceLinkPrompt.State.Linked
+                        // Not Linked yet: nothing may be committed, and only the new device's first
+                        // Commit makes the link (MDK `decide_device_links`); [refreshState] follows it.
+                        DeviceLinkPrompt.State.Linking
                     } catch (e: Exception) {
                         if (e is CancellationException) throw e
                         Log.w(TAG, "adding the confirmed device failed", e)
@@ -753,9 +761,33 @@ class MarmotDevices(
         val keyPackage = checkNotNull(prompt.keyPackage)
         val slot = checkNotNull((prompt.slot ?: keyPackage.dTag()).takeIf { it.isNotEmpty() }) { "The KeyPackage has no slot" }
         val applied = groups.applyStaged(groups.approve(link, Base64.decode(keyPackage.content), slot, prompt.label, now))
-        applied.welcome?.let { welcome -> sends.add { transport.publishToSelf(welcome.giftWrapEvent) } }
-        Log.d(TAG) { "approved ${slot.take(8)} into the device group; Welcome ${if (applied.welcome != null) "sent" else "none"}" }
+        prompt.approved = true
+        applied.welcome?.let { welcome -> publishLinkWelcome(MarmotDeviceGroupManager.LinkWelcome(slot, welcome)) }
+        Log.d(TAG) { "approved ${slot.take(8)} into the device group; ${if (applied.event == null && applied.welcome == null) "no relay confirmed the Add yet; it is retried" else "Welcome sent"}" }
     }
+
+    /** Publishes a link's Welcome; once a relay took it, marmot-kmp stops publishing it again. */
+    private fun publishLinkWelcome(welcome: MarmotDeviceGroupManager.LinkWelcome) {
+        sends.add {
+            if (transport.publishToSelf(welcome.welcome.giftWrapEvent)) {
+                mutex.withLock { groups.linkWelcomeDelivered(welcome.slot) }
+            } else {
+                Log.w(TAG) { "no relay took the link Welcome for ${welcome.slot.take(8)}; it is published again" }
+            }
+        }
+    }
+
+    /**
+     * Follows each link this device approved until the new device decides it: retries an Add no
+     * relay confirmed and republishes a Welcome no relay took (MDK republishes every 5 s). Cheap when
+     * nothing waits; a front end calls it every few seconds while a prompt is [DeviceLinkPrompt.State.Linking].
+     */
+    suspend fun followLinks() =
+        locked {
+            if (!started) return@locked
+            runStep("follow links") { groups.linkWelcomesDue(clock()).forEach { publishLinkWelcome(it) } }
+            refreshState()
+        }
 
     // =============================================================================================
     // Timers
@@ -779,6 +811,7 @@ class MarmotDevices(
                         sends.add { if (transport.publishGroupEvent(heartbeat)) mutex.withLock { groups.heartbeatSent(heartbeat, now) } }
                     }
                 }
+                runStep("follow links") { groups.linkWelcomesDue(now).forEach { publishLinkWelcome(it) } }
                 runStep("deadlines") { groups.checkLinkDeadlines(now)?.let { groups.applyStaged(it) } }
                 runStep("inactivity") {
                     val fetched = deviceGroupFetched?.invoke() ?: true
@@ -906,6 +939,10 @@ class MarmotDevices(
     }
 
     private suspend fun recordSignIns(packages: List<KeyPackageEvent>) {
+        val own = groups.trust().ownSlot
+        packages.filter { it.dTag() == own || it.dTag() in heldKeyPackageSlots }.forEach { kp ->
+            if (manager.ownsKeyPackage(kp)) lastKeyPackagePublication[kp.dTag()] = maxOf(kp.createdAt, lastKeyPackagePublication[kp.dTag()] ?: 0)
+        }
         // A KeyPackage of another suite in a slot derived from a known or published primary is that
         // device's, not a sign-in of its own (`device-group.md`, "Sign-ins": logical devices).
         val known =
@@ -1180,14 +1217,85 @@ class MarmotDevices(
         }
 
     /**
-     * Before publishing [event], a KeyPackage of this device: a linked device names it in its roster
-     * entry first (`device-group.md` "Slot announcements"), so siblings do not read it as a sign-in.
+     * Before publishing [event], a KeyPackage of this device: whether it may reach its slot now
+     * (`device-group.md` "Slot announcements", marmot-kmp's [MarmotDeviceGroupManager.keyPackageGate]).
+     * A linked device names a primary-slot KeyPackage in its roster entry first, and publishes only
+     * once that Commit applied; a secondary-slot one needs its suite advertised by this device's
+     * device-group leaf, then 15 minutes, and never touches the announcement. False holds the
+     * publication back, never to go out after a timeout: the caller tries again later, and the
+     * devices screen says when a refresh is overdue ([MarmotDevicesSnapshot.keyRefreshOverdue]).
      */
-    suspend fun beforeKeyPackagePublish(event: KeyPackageEvent) =
+    suspend fun beforeKeyPackagePublish(event: KeyPackageEvent): Boolean =
         locked {
-            if (!started || !groups.trust().trustsDeviceGroup) return@locked
-            val ref = KeyPackageUtils.decodeKeyPackage(Base64.decode(event.content)).reference().toHexKey()
-            if (groups.announcementNeeded(ref)) groups.applyStaged(groups.stageAnnouncement(ref))
+            val t = groups.trust()
+            if (!t.trustsDeviceGroup || t.unlinked) return@locked true
+            // Before [start] nothing can be committed: hold it.
+            if (!started) return@locked false
+            val now = clock()
+            val allowed =
+                try {
+                    val decoded = KeyPackageUtils.decodeKeyPackage(Base64.decode(event.content))
+                    val ref = decoded.reference().toHexKey()
+                    val suite = decoded.cipherSuite
+                    val slot = event.dTag()
+                    when (groups.keyPackageGate(ref, slot, suite, now)) {
+                        MarmotDeviceGroupManager.KeyPackageGate.PUBLISH -> {
+                            true
+                        }
+
+                        MarmotDeviceGroupManager.KeyPackageGate.ANNOUNCE -> {
+                            groups.applyStaged(groups.stageAnnouncement(ref)).event != null &&
+                                groups.keyPackageGate(ref, slot, suite, now) == MarmotDeviceGroupManager.KeyPackageGate.PUBLISH
+                        }
+
+                        MarmotDeviceGroupManager.KeyPackageGate.ADVERTISE -> {
+                            groups.stageCiphersuiteAdvertisement(suite)?.let { groups.applyStaged(it) }
+                            groups.keyPackageGate(ref, slot, suite, now) == MarmotDeviceGroupManager.KeyPackageGate.PUBLISH
+                        }
+
+                        MarmotDeviceGroupManager.KeyPackageGate.WAIT, MarmotDeviceGroupManager.KeyPackageGate.HOLD -> {
+                            false
+                        }
+                    }
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.w(TAG, "could not announce KeyPackage ${event.id.take(8)} in the device group; it is held back", e)
+                    false
+                }
+            if (allowed) {
+                heldKeyPackageSlots.remove(event.dTag())
+            } else {
+                heldKeyPackageSlots.add(event.dTag())
+                Log.w(TAG) { "KeyPackage ${event.id.take(8)} for slot ${event.dTag().take(8)} held back until the device group takes its announcement" }
+            }
+            refreshState()
+            allowed
+        }
+
+    /** A relay took [event], a KeyPackage of this device: the slot it went to is refreshed. */
+    suspend fun keyPackagePublished(event: KeyPackageEvent) =
+        locked {
+            lastKeyPackagePublication[event.dTag()] = maxOf(event.createdAt, lastKeyPackagePublication[event.dTag()] ?: 0)
+            heldKeyPackageSlots.remove(event.dTag())
+            refreshState()
+        }
+
+    /** Slots whose next KeyPackage [beforeKeyPackagePublish] held back. */
+    private val heldKeyPackageSlots = HashSet<HexKey>()
+
+    /** The newest publication of each of this device's slots this run saw: its own, or one on the relays. */
+    private val lastKeyPackagePublication = HashMap<HexKey, Long>()
+
+    /**
+     * White Noise's `KeyRefreshChatNotice` (MDK `key_package_refresh_overdue`): a publication is held
+     * back and the slot's newest publication is older than the weekly refresh bound.
+     */
+    private fun keyRefreshOverdue(now: Long): Boolean =
+        heldKeyPackageSlots.any { slot ->
+            // A slot with no publication seen yet (a first KeyPackage waiting for its announcement) is
+            // not overdue: White Noise shows the notice only past a week since the last one.
+            val last = lastKeyPackagePublication[slot]
+            last != null && last + KeyPackageRotationManager.MAX_KEY_PACKAGE_AGE_SECONDS <= now
         }
 
     // =============================================================================================
@@ -1214,17 +1322,23 @@ class MarmotDevices(
     }
 
     /**
-     * Publishes [events] once the lock is released and tells marmot-kmp each one's outcome: a
-     * sibling Welcome's repair is timed from when a relay accepted its carrier
-     * (`device-group.md` "Resending a published sibling Welcome").
+     * Publishes what a device-group step returned and tells marmot-kmp each one's outcome (a
+     * sibling Welcome's repair is timed from when a relay accepted its carrier,
+     * `device-group.md` "Resending a published sibling Welcome"). marmot-kmp keeps its device-group
+     * messages owed in its durable outbox until a relay took them, so those go out through
+     * [publishOutbox] and are acknowledged there; only events it did not queue (Commits it already
+     * published, or a message the full outbox had no room for) are sent here, once.
      */
-    private fun publishAll(events: List<OutboundGroupEvent>) {
-        events.forEach { event ->
+    private suspend fun publishAll(events: List<OutboundGroupEvent>) {
+        if (events.isEmpty()) return
+        val owed = groups.peekOutbox().mapTo(HashSet()) { it.signedEvent.id }
+        events.filter { it.signedEvent.id !in owed && it.signedEvent.id !in outboxInFlight }.forEach { event ->
             sends.add {
                 val accepted = transport.publishGroupEvent(event)
                 groups.onDeviceGroupEventPublished(event.signedEvent.id, accepted, clock())
             }
         }
+        publishOutbox()
     }
 
     /**
@@ -1267,6 +1381,7 @@ class MarmotDevices(
             try {
                 pending.forEach { event ->
                     val ok = runCatchingCancellable { transport.publishGroupEvent(event) }.getOrDefault(false)
+                    groups.onDeviceGroupEventPublished(event.signedEvent.id, ok, clock())
                     if (ok) accepted.add(event.signedEvent.id) else Log.w(TAG) { "no relay accepted device-group outbox event ${event.signedEvent.id.take(8)}; it stays queued" }
                 }
                 groups.ackOutbox(accepted)
@@ -1310,6 +1425,20 @@ class MarmotDevices(
             }
         prompts.forEach { (id, p) ->
             if (p.state is DeviceLinkPrompt.State.Comparing) existing?.let { comparingState(it, id, now) }?.let { p.state = it }
+            // An approved link is Linked only once the new device's first Commit made it, failed once it did not.
+            if (p.approved && p.state == DeviceLinkPrompt.State.Linking) {
+                when (t.approvals.firstOrNull { it.slot == p.slot }?.outcome) {
+                    DeviceGroupTrust.Outcome.MADE -> {
+                        p.state = DeviceLinkPrompt.State.Linked
+                    }
+
+                    DeviceGroupTrust.Outcome.FAILED -> {
+                        p.state = DeviceLinkPrompt.State.Ended(DeviceLinkEndReason.LINK_FAILED)
+                    }
+
+                    else -> {}
+                }
+            }
         }
         _state.value =
             MarmotDevicesSnapshot(
@@ -1326,6 +1455,7 @@ class MarmotDevices(
                 owedHistories = groups.owedHistoryCount(),
                 keptDeliveries = groups.keptHistoryCount(),
                 workUnreadable = groups.isWorkLoadFailed,
+                keyRefreshOverdue = keyRefreshOverdue(now),
                 pqKeyShare =
                     seed?.let {
                         AccountPqKeyShare(

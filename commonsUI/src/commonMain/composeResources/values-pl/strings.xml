@@ -11342,6 +11342,8 @@
     <string name="marmot_devices_work_unreadable_title">Synchronizacja urządzeń jest wstrzymana</string>
     <string name="marmot_devices_work_unreadable_body">To urządzenie nie może odczytać swojej listy zadań dla Twoich pozostałych urządzeń, takich jak historia czatów, którą wciąż jest im winne, więc te zadania są wstrzymane. Rozpoczęcie od nowa czyści listę; tym urządzeniom może wtedy brakować niektórych wcześniejszych wiadomości.</string>
     <string name="marmot_devices_work_unreadable_clear">Zacznij od nowa</string>
+    <string name="marmot_devices_key_refresh_overdue_title">Odświeżenie klucza jest zaległe</string>
+    <string name="marmot_devices_key_refresh_overdue_body">Klucz zaproszeń tego urządzenia ma ponad tydzień. Nowy czeka, aż Twoje pozostałe urządzenia przyjmą jego ogłoszenie. Sprawdź połączenie lub otwórz Amethyst na innym swoim urządzeniu.</string>
     <string name="marmot_devices_pq_other_key">Używa innego klucza postkwantowego</string>
     <string name="marmot_link_end_update_new_device">Twoje urządzenia używają ochrony postkwantowej, a nowe urządzenie jeszcze jej nie obsługuje. Zaktualizuj tam aplikację i połącz ponownie.</string>
     <string name="marmot_link_end_update_this_device">Nowe urządzenie używa ochrony postkwantowej, która jest tutaj wyłączona dla tego konta. Włącz ją, a potem połącz ponownie.</string>

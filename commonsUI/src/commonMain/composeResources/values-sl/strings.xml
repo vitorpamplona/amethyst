@@ -11342,6 +11342,8 @@
     <string name="marmot_devices_work_unreadable_title">Sinhronizacija naprav je zaustavljena</string>
     <string name="marmot_devices_work_unreadable_body">Ta naprava ne more prebrati svojega seznama opravil za vaše druge naprave, na primer zgodovine klepetov, ki jim jo še dolguje, zato so ta opravila zaustavljena. Začetek znova počisti seznam; tem napravam lahko nato manjkajo nekatera starejša sporočila.</string>
     <string name="marmot_devices_work_unreadable_clear">Začni znova</string>
+    <string name="marmot_devices_key_refresh_overdue_title">Osvežitev ključa zamuja</string>
+    <string name="marmot_devices_key_refresh_overdue_body">Ključ za povabila te naprave je starejši od tedna. Novi čaka, dokler vaše druge naprave ne sprejmejo njegove objave. Preverite povezavo ali odprite Amethyst v kateri drugi svoji napravi.</string>
     <string name="marmot_devices_pq_other_key">Uporablja drug postkvantni ključ</string>
     <string name="marmot_link_end_update_new_device">Vaše naprave uporabljajo postkvantno zaščito, nova naprava pa je še ne podpira. Tam posodobite aplikacijo in znova povežite.</string>
     <string name="marmot_link_end_update_this_device">Nova naprava uporablja postkvantno zaščito, ki je tu za ta račun izklopljena. Vklopite jo, nato znova povežite.</string>

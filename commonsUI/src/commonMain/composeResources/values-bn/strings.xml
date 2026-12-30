@@ -3263,6 +3263,8 @@
     <string name="marmot_devices_work_unreadable_title">ডিভাইস সিঙ্ক স্থগিত আছে</string>
     <string name="marmot_devices_work_unreadable_body">এই ডিভাইসটি আপনার অন্য ডিভাইসগুলোর জন্য কাজের তালিকা পড়তে পারছে না, যেমন চ্যাটের ইতিহাস যা এখনও তাদের পাঠানো বাকি, তাই সেই কাজ স্থগিত আছে। নতুন করে শুরু করলে তালিকাটি মুছে যাবে; তখন সেই ডিভাইসগুলো কিছু আগের বার্তা না-ও পেতে পারে।</string>
     <string name="marmot_devices_work_unreadable_clear">নতুন করে শুরু করুন</string>
+    <string name="marmot_devices_key_refresh_overdue_title">কী রিফ্রেশ বাকি পড়েছে</string>
+    <string name="marmot_devices_key_refresh_overdue_body">এই ডিভাইসের আমন্ত্রণ কী এক সপ্তাহের বেশি পুরোনো। আপনার অন্য ডিভাইসগুলো এর ঘোষণা গ্রহণ না করা পর্যন্ত নতুনটি অপেক্ষা করছে। আপনার সংযোগ পরীক্ষা করুন, অথবা আপনার অন্য কোনো ডিভাইসে Amethyst খুলুন।</string>
     <string name="marmot_devices_pq_other_key">আলাদা পোস্ট-কোয়ান্টাম কী ব্যবহার করে</string>
     <string name="marmot_link_end_update_new_device">আপনার ডিভাইসগুলো পোস্ট-কোয়ান্টাম সুরক্ষা ব্যবহার করে, আর নতুন ডিভাইস এখনও তা সমর্থন করে না। সেখানে অ্যাপ আপডেট করুন, তারপর আবার লিঙ্ক করুন।</string>
     <string name="marmot_link_end_update_this_device">নতুন ডিভাইস পোস্ট-কোয়ান্টাম সুরক্ষা ব্যবহার করে, যা এখানে এই অ্যাকাউন্টের জন্য বন্ধ। এটি চালু করুন, তারপর আবার লিঙ্ক করুন।</string>

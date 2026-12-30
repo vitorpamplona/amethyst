@@ -3338,6 +3338,8 @@
     <string name="marmot_devices_work_unreadable_title">همگام‌سازی دستگاه‌ها متوقف شده است</string>
     <string name="marmot_devices_work_unreadable_body">این دستگاه نمی‌تواند فهرست کارهایش برای دستگاه‌های دیگر شما را بخواند، مانند تاریخچهٔ گفتگوهایی که هنوز به آن‌ها بدهکار است، بنابراین این کارها متوقف شده‌اند. شروع دوباره فهرست را پاک می‌کند؛ ممکن است آن دستگاه‌ها برخی پیام‌های قبلی را از دست بدهند.</string>
     <string name="marmot_devices_work_unreadable_clear">شروع دوباره</string>
+    <string name="marmot_devices_key_refresh_overdue_title">تمدید کلید عقب افتاده است</string>
+    <string name="marmot_devices_key_refresh_overdue_body">کلید دعوت این دستگاه بیش از یک هفته قدمت دارد. کلید جدید منتظر می‌ماند تا دستگاه‌های دیگر شما اعلان آن را بپذیرند. اتصال خود را بررسی کنید یا Amethyst را روی یکی دیگر از دستگاه‌هایتان باز کنید.</string>
     <string name="marmot_devices_pq_other_key">از کلید پساکوانتومی متفاوتی استفاده می‌کند</string>
     <string name="marmot_link_end_update_new_device">دستگاه‌های شما از محافظت پساکوانتومی استفاده می‌کنند و دستگاه جدید هنوز از آن پشتیبانی نمی‌کند. برنامه را آنجا به‌روز کنید، سپس دوباره پیوند دهید.</string>
     <string name="marmot_link_end_update_this_device">دستگاه جدید از محافظت پساکوانتومی استفاده می‌کند که اینجا برای این حساب خاموش است. آن را روشن کنید، سپس دوباره پیوند دهید.</string>

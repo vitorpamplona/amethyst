@@ -3261,6 +3261,8 @@
     <string name="marmot_devices_work_unreadable_title">Sinkronisasi perangkat dijeda</string>
     <string name="marmot_devices_work_unreadable_body">Perangkat ini tidak dapat membaca daftar tugasnya untuk perangkat Anda yang lain, seperti riwayat obrolan yang masih harus dikirimkan kepada mereka, jadi tugas itu dijeda. Memulai ulang akan menghapus daftar tersebut; perangkat itu mungkin akan kehilangan beberapa pesan sebelumnya.</string>
     <string name="marmot_devices_work_unreadable_clear">Mulai ulang</string>
+    <string name="marmot_devices_key_refresh_overdue_title">Pembaruan kunci terlambat</string>
+    <string name="marmot_devices_key_refresh_overdue_body">Kunci undangan perangkat ini sudah lebih dari seminggu. Kunci baru menunggu sampai perangkat Anda yang lain menerima pengumumannya. Periksa koneksi Anda, atau buka Amethyst di perangkat Anda yang lain.</string>
     <string name="marmot_devices_pq_other_key">Menggunakan kunci pasca-kuantum yang berbeda</string>
     <string name="marmot_link_end_update_new_device">Perangkat Anda menggunakan perlindungan pasca-kuantum, dan perangkat baru belum mendukungnya. Perbarui aplikasi di sana, lalu tautkan lagi.</string>
     <string name="marmot_link_end_update_this_device">Perangkat baru memakai perlindungan pasca-kuantum, yang dimatikan untuk akun ini di sini. Aktifkan, lalu tautkan lagi.</string>

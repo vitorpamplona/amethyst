@@ -10749,6 +10749,8 @@
     <string name="marmot_devices_work_unreadable_title">La sincronización de dispositivos está en pausa</string>
     <string name="marmot_devices_work_unreadable_body">Este dispositivo no puede leer su lista de tareas para tus otros dispositivos, como el historial de chats que aún les debe, así que esas tareas están en pausa. Empezar de nuevo borra la lista; esos dispositivos podrían perderse algunos mensajes anteriores.</string>
     <string name="marmot_devices_work_unreadable_clear">Empezar de nuevo</string>
+    <string name="marmot_devices_key_refresh_overdue_title">Renovación de clave atrasada</string>
+    <string name="marmot_devices_key_refresh_overdue_body">La clave de invitación de este dispositivo tiene más de una semana. La nueva espera hasta que tus otros dispositivos acepten su anuncio. Revisa tu conexión o abre Amethyst en otro de tus dispositivos.</string>
     <string name="marmot_devices_pq_other_key">Usa otra clave poscuántica</string>
     <string name="marmot_link_end_update_new_device">Tus dispositivos usan protección poscuántica y el nuevo dispositivo aún no la admite. Actualiza la app allí y vuelve a vincular.</string>
     <string name="marmot_link_end_update_this_device">El nuevo dispositivo usa protección poscuántica, que está desactivada para esta cuenta aquí. Actívala y vuelve a vincular.</string>

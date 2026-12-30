@@ -10532,6 +10532,8 @@
     <string name="marmot_devices_work_unreadable_title">Apparaatsynchronisatie is gepauzeerd</string>
     <string name="marmot_devices_work_unreadable_body">Dit apparaat kan zijn takenlijst voor je andere apparaten niet lezen, zoals chatgeschiedenis die het nog naar ze moet sturen, dus dat werk is gepauzeerd. Opnieuw beginnen maakt de lijst leeg; die apparaten kunnen dan enkele eerdere berichten missen.</string>
     <string name="marmot_devices_work_unreadable_clear">Opnieuw beginnen</string>
+    <string name="marmot_devices_key_refresh_overdue_title">Sleutelvernieuwing te laat</string>
+    <string name="marmot_devices_key_refresh_overdue_body">De uitnodigingssleutel van dit apparaat is meer dan een week oud. De nieuwe wacht tot je andere apparaten de aankondiging ervan hebben overgenomen. Controleer je verbinding of open Amethyst op een van je andere apparaten.</string>
     <string name="marmot_devices_pq_other_key">Gebruikt een andere post-quantumsleutel</string>
     <string name="marmot_link_end_update_new_device">Je apparaten gebruiken post-quantumbescherming en het nieuwe apparaat ondersteunt die nog niet. Werk de app daar bij en koppel opnieuw.</string>
     <string name="marmot_link_end_update_this_device">Het nieuwe apparaat gebruikt post-quantumbescherming, die hier voor dit account uit staat. Zet die aan en koppel daarna opnieuw.</string>

@@ -10165,6 +10165,8 @@
     <string name="marmot_devices_work_unreadable_title">设备同步已暂停</string>
     <string name="marmot_devices_work_unreadable_body">此设备无法读取它为你其他设备保存的工作列表（例如仍欠它们的聊天记录），因此这些工作已暂停。重新开始会清除该列表；那些设备可能会缺少部分较早的消息。</string>
     <string name="marmot_devices_work_unreadable_clear">重新开始</string>
+    <string name="marmot_devices_key_refresh_overdue_title">密钥刷新已逾期</string>
+    <string name="marmot_devices_key_refresh_overdue_body">此设备的邀请密钥已超过一周。新密钥会等到你的其他设备接受其公告后才发布。请检查网络连接，或在你的其他设备上打开 Amethyst。</string>
     <string name="marmot_devices_pq_other_key">使用不同的后量子密钥</string>
     <string name="marmot_link_end_update_new_device">你的设备使用后量子保护，而新设备尚不支持。请在那台设备上更新应用，然后重新关联。</string>
     <string name="marmot_link_end_update_this_device">新设备使用后量子保护，而此账户在这里已将其关闭。请开启它，然后重新关联。</string>
