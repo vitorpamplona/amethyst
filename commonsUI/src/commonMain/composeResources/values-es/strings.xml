@@ -12612,6 +12612,9 @@
     <string name="claude_code_artifact_updated_line_version">Actualizó %1$s · versión %2$d</string>
     <string name="claude_code_artifact_opened_line">Te indicó %1$s</string>
     <string name="claude_code_open_in_browser">Abrir en el navegador</string>
+    <string name="claude_code_page_preview">Vista previa</string>
+    <string name="claude_code_page_preview_empty">Las páginas que escribe el agente se muestran aquí.</string>
+    <string name="claude_code_page_preview_gone">%1$s ya no está.</string>
     <string name="claude_code_published_section">En claude.ai</string>
     <string name="claude_code_session_panel">Sesión</string>
     <string name="claude_code_artifact_list_published">Publicado</string>

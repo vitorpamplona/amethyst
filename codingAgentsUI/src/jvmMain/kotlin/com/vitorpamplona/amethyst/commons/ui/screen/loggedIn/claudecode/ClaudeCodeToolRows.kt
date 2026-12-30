@@ -179,12 +179,12 @@ internal fun FileChangeRow(
     val view = rememberToolView(call.name, call.input, cwd, pending = !call.isDone)
     val change = view as? ToolView.FileChange
     if (change != null && call.isDone && !call.isError) {
-        // A page Claude wrote (HTML, SVG) is looked at in the browser, not only read as a diff.
+        // A page Claude wrote (HTML, SVG) is looked at, beside the chat or in the browser, not only read as a diff.
         val page = rememberLocalPage(change.path, cwd)
         Column {
             // Folded to the file's card: a turn of edits reads as a list of files, each opened on a click.
             FileChangeDiff(change, startFolded = true)
-            page?.let { OpenPageButton(it) }
+            page?.let { OpenPageButton(it, cwd) }
         }
     } else {
         ToolCallRow(call, cwd, turnRunning)

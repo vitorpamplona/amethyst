@@ -12447,6 +12447,9 @@
     <string name="claude_code_artifact_updated_line_version">Mise à jour de %1$s · version %2$d</string>
     <string name="claude_code_artifact_opened_line">Vous a dirigé vers %1$s</string>
     <string name="claude_code_open_in_browser">Ouvrir dans le navigateur</string>
+    <string name="claude_code_page_preview">Aperçu</string>
+    <string name="claude_code_page_preview_empty">Les pages que l’agent écrit s’affichent ici.</string>
+    <string name="claude_code_page_preview_gone">%1$s n’est plus là.</string>
     <string name="claude_code_published_section">Sur claude.ai</string>
     <string name="claude_code_session_panel">Session</string>
     <string name="claude_code_artifact_list_published">Publié</string>

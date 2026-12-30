@@ -11312,6 +11312,9 @@
     <string name="claude_code_artifact_updated_line_version">อัปเดต %1$s แล้ว · เวอร์ชัน %2$d</string>
     <string name="claude_code_artifact_opened_line">แนะนำให้คุณไปที่ %1$s</string>
     <string name="claude_code_open_in_browser">เปิดในเบราว์เซอร์</string>
+    <string name="claude_code_page_preview">ตัวอย่าง</string>
+    <string name="claude_code_page_preview_empty">หน้าที่เอเจนต์เขียนจะแสดงที่นี่</string>
+    <string name="claude_code_page_preview_gone">%1$s ไม่อยู่ที่นั่นแล้ว</string>
     <string name="claude_code_published_section">บน claude.ai</string>
     <string name="claude_code_session_panel">เซสชัน</string>
     <string name="claude_code_artifact_list_published">เผยแพร่แล้ว</string>

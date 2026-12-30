@@ -11792,6 +11792,9 @@
     <string name="claude_code_artifact_updated_line_version">Ĝisdatigis %1$s · versio %2$d</string>
     <string name="claude_code_artifact_opened_line">Direktis vin al %1$s</string>
     <string name="claude_code_open_in_browser">Malfermi en retumilo</string>
+    <string name="claude_code_page_preview">Antaŭrigardo</string>
+    <string name="claude_code_page_preview_empty">Paĝoj, kiujn la agento verkas, aperas ĉi tie.</string>
+    <string name="claude_code_page_preview_gone">%1$s ne plu estas tie.</string>
     <string name="claude_code_published_section">Ĉe claude.ai</string>
     <string name="claude_code_session_panel">Seanco</string>
     <string name="claude_code_artifact_list_published">Publikigita</string>

@@ -1096,7 +1096,11 @@ private fun Messages(
                                         if (state.kind == ChatKind.SETTINGS) {
                                             AssistantReply(item.text, accountViewModel, nav)
                                         } else {
-                                            ChatMarkdown(item.text, onLink, Modifier.fillMaxWidth(), style = markdownStyle, textStyle = textStyle, codeBlocks = true)
+                                            Column(Modifier.fillMaxWidth()) {
+                                                ChatMarkdown(item.text, onLink, Modifier.fillMaxWidth(), style = markdownStyle, textStyle = textStyle, codeBlocks = true)
+                                                // The pages it names ("open `prototypes.html`"), a click away.
+                                                MentionedPages(item.text, state.cwd)
+                                            }
                                         }
                                     }
 

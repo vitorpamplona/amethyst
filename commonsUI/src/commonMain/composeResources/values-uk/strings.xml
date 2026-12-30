@@ -12752,6 +12752,9 @@
     <string name="claude_code_artifact_updated_line_version">Оновлено %1$s · версія %2$d</string>
     <string name="claude_code_artifact_opened_line">Надано посилання на %1$s</string>
     <string name="claude_code_open_in_browser">Відкрити в браузері</string>
+    <string name="claude_code_page_preview">Попередній перегляд</string>
+    <string name="claude_code_page_preview_empty">Тут показуються сторінки, які пише агент.</string>
+    <string name="claude_code_page_preview_gone">%1$s більше немає.</string>
     <string name="claude_code_published_section">На claude.ai</string>
     <string name="claude_code_session_panel">Сеанс</string>
     <string name="claude_code_artifact_list_published">Опубліковано</string>

@@ -11792,6 +11792,9 @@
     <string name="claude_code_artifact_updated_line_version">%1$s güncellendi · sürüm %2$d</string>
     <string name="claude_code_artifact_opened_line">Sizi şuraya yönlendirdi: %1$s</string>
     <string name="claude_code_open_in_browser">Tarayıcıda aç</string>
+    <string name="claude_code_page_preview">Önizleme</string>
+    <string name="claude_code_page_preview_empty">Ajanın yazdığı sayfalar burada görünür.</string>
+    <string name="claude_code_page_preview_gone">%1$s artık orada değil.</string>
     <string name="claude_code_published_section">claude.ai üzerinde</string>
     <string name="claude_code_session_panel">Oturum</string>
     <string name="claude_code_artifact_list_published">Yayınlandı</string>

@@ -13450,6 +13450,9 @@
     <string name="claude_code_artifact_updated_line_version">Обновлено: %1$s · версия %2$d</string>
     <string name="claude_code_artifact_opened_line">Дал вам ссылку: %1$s</string>
     <string name="claude_code_open_in_browser">Открыть в браузере</string>
+    <string name="claude_code_page_preview">Предпросмотр</string>
+    <string name="claude_code_page_preview_empty">Здесь показываются страницы, которые пишет агент.</string>
+    <string name="claude_code_page_preview_gone">%1$s больше нет.</string>
     <string name="claude_code_published_section">На claude.ai</string>
     <string name="claude_code_session_panel">Сессия</string>
     <string name="claude_code_artifact_list_published">Опубликовано</string>

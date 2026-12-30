@@ -11792,6 +11792,9 @@
     <string name="claude_code_artifact_updated_line_version">%1$s புதுப்பிக்கப்பட்டது · பதிப்பு %2$d</string>
     <string name="claude_code_artifact_opened_line">உங்களுக்கு %1$s-ஐச் சுட்டிக்காட்டியது</string>
     <string name="claude_code_open_in_browser">உலாவியில் திற</string>
+    <string name="claude_code_page_preview">முன்னோட்டம்</string>
+    <string name="claude_code_page_preview_empty">முகவர் எழுதும் பக்கங்கள் இங்கே காட்டப்படும்.</string>
+    <string name="claude_code_page_preview_gone">%1$s இப்போது அங்கு இல்லை.</string>
     <string name="claude_code_published_section">claude.ai-இல்</string>
     <string name="claude_code_session_panel">அமர்வு</string>
     <string name="claude_code_artifact_list_published">வெளியிடப்பட்டது</string>

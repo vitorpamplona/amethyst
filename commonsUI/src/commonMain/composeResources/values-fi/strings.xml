@@ -11792,6 +11792,9 @@
     <string name="claude_code_artifact_updated_line_version">Päivitti: %1$s · versio %2$d</string>
     <string name="claude_code_artifact_opened_line">Ohjasi sinut kohteeseen %1$s</string>
     <string name="claude_code_open_in_browser">Avaa selaimessa</string>
+    <string name="claude_code_page_preview">Esikatselu</string>
+    <string name="claude_code_page_preview_empty">Agentin kirjoittamat sivut näkyvät tässä.</string>
+    <string name="claude_code_page_preview_gone">%1$s ei ole enää siellä.</string>
     <string name="claude_code_published_section">claude.aissa</string>
     <string name="claude_code_session_panel">Istunto</string>
     <string name="claude_code_artifact_list_published">Julkaistu</string>

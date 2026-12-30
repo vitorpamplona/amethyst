@@ -263,6 +263,32 @@ object PublishedArtifacts {
         return target.takeIf { isPage(it.path) && it.isFile }
     }
 
+    /**
+     * The page files a reply names, in order and each once: `report.html` in backticks, as a
+     * Markdown link's target, or bare, relative to the session's folder or absolute. A web address
+     * is not one. Only the names: [localPage] says which are there. At most [MAX_MENTIONED_PAGES].
+     */
+    fun pagePathsIn(text: String): List<String> {
+        if (PAGE_EXTENSIONS.none { text.contains(".$it", ignoreCase = true) }) return emptyList()
+        val found = LinkedHashSet<String>()
+        for (match in PAGE_PATH.findAll(text)) {
+            val start = match.range.first
+            // Part of a web address: `https://x.dev/a.html` is a site's page, not a file here.
+            if (start >= 3 && text.regionMatches(start - 3, "://", 0, 3)) continue
+            val path = match.value.removePrefix("file://")
+            if (path.isNotBlank() && isPage(path)) found += path
+            if (found.size == MAX_MENTIONED_PAGES) break
+        }
+        return found.toList()
+    }
+
+    /** How many pages one reply offers to show. */
+    const val MAX_MENTIONED_PAGES = 4
+
+    /** A path ending in a page's extension, starting after a space, a quote, a backtick or a bracket. */
+    private val PAGE_PATH =
+        Regex("""(?<![\w./~:-])(?:file://)?(?:~|\.{1,2})?/?[\w@%+~.-]+(?:/[\w@%+~.-]+)*\.(?:html|htm|xhtml|svg)(?![\w/-]|\.\w)""", RegexOption.IGNORE_CASE)
+
     /** [path] as a file on this machine: relative ones are from the session's folder. */
     fun resolve(
         path: String,
