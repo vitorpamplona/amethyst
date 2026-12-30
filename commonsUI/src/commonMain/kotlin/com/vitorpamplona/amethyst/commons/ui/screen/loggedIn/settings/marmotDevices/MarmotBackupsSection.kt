@@ -206,11 +206,11 @@ fun RecoveryWordsDialog(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (!confirming) {
                     Text(stringRes(Res.string.marmot_backups_words_body), style = MaterialTheme.typography.bodyMedium)
-                    setup.words.chunked(3).forEachIndexed { row, chunk ->
+                    setup.words.chunked(2).forEachIndexed { row, chunk ->
                         Row(Modifier.fillMaxWidth()) {
                             chunk.forEachIndexed { i, word ->
                                 Text(
-                                    text = "${row * 3 + i + 1}. $word",
+                                    text = "${row * 2 + i + 1}. $word",
                                     fontFamily = FontFamily.Monospace,
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.weight(1f),
