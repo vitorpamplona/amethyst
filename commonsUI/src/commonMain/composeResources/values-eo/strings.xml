@@ -4657,6 +4657,21 @@
         <item quantity="other">%1$d el %2$d relay-oj</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Krom al viaj propraj listoj, la aplikaĵo konektiĝas al la relay-oj, kie afiŝas homoj, kiujn vi sekvas.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Brave Shields permesas al Amethyst konektiĝi samtempe al nur %1$d relay-o, do kelkaj afiŝoj eble malfruos aŭ mankos.</item>
+        <item quantity="other">Brave Shields permesas al Amethyst konektiĝi samtempe al nur %1$d relay-oj, do kelkaj afiŝoj eble malfruos aŭ mankos.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">Alklaku la bildsimbolon de Shields en la adresbreto, malŝaltu “Bloki fingrospuradon” (Block fingerprinting) por ĉi tiu retejo kaj reŝargu la paĝon. La blokado de reklamoj restas ŝaltita.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">Via retumilo permesas al Amethyst konektiĝi samtempe al nur %1$d relay-o, do kelkaj afiŝoj eble malfruos aŭ mankos.</item>
+        <item quantity="other">Via retumilo permesas al Amethyst konektiĝi samtempe al nur %1$d relay-oj, do kelkaj afiŝoj eble malfruos aŭ mankos.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">Por altigi la limon, malfermu %1$s en Firefox, pligrandigu %2$s kaj reŝargu la paĝon.</string>
+    <string name="connection_limit_other_fix">Amethyst por Android kaj por komputiloj povas konektiĝi al pli da relay-oj.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay-o atendas sian vicon por konektiĝi.</item>
+        <item quantity="other">%1$d relay-oj atendas sian vicon por konektiĝi.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay-o</string>
     <string name="relay_settings_board_hint">Alklaku ĉelon por doni taskon al relay-o aŭ forpreni ĝin. Konturitaj ĉeloj estas la defaŭltoj de la aplikaĵo.</string>
     <string name="assistant_card_sync_between">Nur eventoj de %1$s ĝis %2$s</string>

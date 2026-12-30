@@ -4571,6 +4571,21 @@
         <item quantity="other">%2$d ta relaydan %1$d tasi</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Ilova o'z ro'yxatlaringizdan tashqari siz kuzatayotgan odamlar post qiladigan relaylarga ham ulanadi.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Brave Shields Amethyst'ga bir vaqtda faqat %1$d ta relayga ulanishga ruxsat beradi, shuning uchun ba'zi postlar kechikishi yoki ko'rinmasligi mumkin.</item>
+        <item quantity="other">Brave Shields Amethyst'ga bir vaqtda faqat %1$d ta relayga ulanishga ruxsat beradi, shuning uchun ba'zi postlar kechikishi yoki ko'rinmasligi mumkin.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">Manzil satridagi Brave Shields belgisini bosing, bu sayt uchun “Barmoq izini bloklash” sozlamasini o'chiring va sahifani qayta yuklang. Reklamani bloklash yoniq qoladi.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">Brauzeringiz Amethyst'ga bir vaqtda faqat %1$d ta relayga ulanishga ruxsat beradi, shuning uchun ba'zi postlar kechikishi yoki ko'rinmasligi mumkin.</item>
+        <item quantity="other">Brauzeringiz Amethyst'ga bir vaqtda faqat %1$d ta relayga ulanishga ruxsat beradi, shuning uchun ba'zi postlar kechikishi yoki ko'rinmasligi mumkin.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">Cheklovni oshirish uchun Firefox'da %1$s sahifasini oching, %2$s qiymatini oshiring va sahifani qayta yuklang.</string>
+    <string name="connection_limit_other_fix">Android va kompyuterlar uchun Amethyst ko'proq relaylarga ulana oladi.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d ta relay ulanish uchun navbatini kutmoqda.</item>
+        <item quantity="other">%1$d ta relay ulanish uchun navbatini kutmoqda.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Relayga vazifa berish yoki uni qaytarib olish uchun katakni bosing. Hoshiyali kataklar ilova standartlaridir.</string>
     <string name="assistant_card_sync_between">Faqat %1$s dan %2$s gacha bo'lgan voqealar</string>

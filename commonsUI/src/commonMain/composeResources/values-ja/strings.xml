@@ -11356,6 +11356,18 @@
         <item quantity="other">%2$d 個中 %1$d 個の relay</item>
     </plurals>
     <string name="relay_settings_connected_explainer">アプリは自分のリストの relay に加えて、フォロー中の人が投稿する relay にも接続します。</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="other">Brave Shieldsの制限により、Amethyst が同時に接続できる relay は %1$d 個までです。そのため、一部の投稿が遅れたり表示されなかったりすることがあります。</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">アドレスバーの Shields アイコンをクリックし、このサイトの「フィンガープリンティングをブロック」をオフにして、ページを再読み込みしてください。広告ブロックはオンのままです。</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="other">ブラウザの制限により、Amethyst が同時に接続できる relay は %1$d 個までです。そのため、一部の投稿が遅れたり表示されなかったりすることがあります。</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">上限を上げるには、Firefox で %1$s を開き、%2$s の値を大きくして、ページを再読み込みしてください。</string>
+    <string name="connection_limit_other_fix">Android 版とデスクトップ版の Amethyst は、より多くの relay に接続できます。</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="other">%1$d 個の relay が接続の順番を待っています。</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">セルをクリックすると、relay に役割を割り当てたり外したりできます。枠線付きのセルはアプリのデフォルトです。</string>
     <string name="assistant_card_sync_between">%1$s から %2$s までのイベントのみ</string>

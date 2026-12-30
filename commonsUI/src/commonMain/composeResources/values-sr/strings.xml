@@ -4710,6 +4710,24 @@
         <item quantity="other">%1$d od %2$d relay-a</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Osim relay-a sa vaših lista, aplikacija se povezuje i sa relay-ima na kojima objavljuju ljudi koje pratite.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Brave Shields dozvoljava Amethyst-u da se istovremeno poveže sa najviše %1$d relay-em, pa neke objave mogu da kasne ili nedostaju.</item>
+        <item quantity="few">Brave Shields dozvoljava Amethyst-u da se istovremeno poveže sa najviše %1$d relay-a, pa neke objave mogu da kasne ili nedostaju.</item>
+        <item quantity="other">Brave Shields dozvoljava Amethyst-u da se istovremeno poveže sa najviše %1$d relay-a, pa neke objave mogu da kasne ili nedostaju.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">Kliknite na ikonu Brave Shields u adresnoj traci, isključite „Blokiraj uzimanje otiska pregledača“ (Block fingerprinting) za ovaj sajt i ponovo učitajte stranicu. Blokiranje reklama ostaje uključeno.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">Vaš pregledač dozvoljava Amethyst-u da se istovremeno poveže sa najviše %1$d relay-em, pa neke objave mogu da kasne ili nedostaju.</item>
+        <item quantity="few">Vaš pregledač dozvoljava Amethyst-u da se istovremeno poveže sa najviše %1$d relay-a, pa neke objave mogu da kasne ili nedostaju.</item>
+        <item quantity="other">Vaš pregledač dozvoljava Amethyst-u da se istovremeno poveže sa najviše %1$d relay-a, pa neke objave mogu da kasne ili nedostaju.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">Da biste povećali ograničenje, otvorite %1$s u Firefox-u, povećajte %2$s i ponovo učitajte stranicu.</string>
+    <string name="connection_limit_other_fix">Amethyst za Android i za računare može da se poveže sa više relay-a.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay čeka svoj red za povezivanje.</item>
+        <item quantity="few">%1$d relay-a čekaju svoj red za povezivanje.</item>
+        <item quantity="other">%1$d relay-a čeka svoj red za povezivanje.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Kliknite na ćeliju da relay-u dodelite zadatak ili da ga uklonite. Uokvirene ćelije su podrazumevana podešavanja aplikacije.</string>
     <string name="assistant_card_sync_between">Samo događaji od %1$s do %2$s</string>

@@ -4564,6 +4564,21 @@
         <item quantity="other">Relay %1$d kati ya %2$d</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Mbali na orodha zako mwenyewe, programu huunganishwa na relay ambako watu unaowafuata huchapisha.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Brave Shields inaruhusu Amethyst kuunganishwa na relay %1$d tu kwa wakati mmoja, kwa hivyo baadhi ya machapisho yanaweza kuchelewa au kukosekana.</item>
+        <item quantity="other">Brave Shields inaruhusu Amethyst kuunganishwa na relay %1$d tu kwa wakati mmoja, kwa hivyo baadhi ya machapisho yanaweza kuchelewa au kukosekana.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">Bofya aikoni ya Brave Shields kwenye upau wa anwani, zima “Zuia kukusanya maelezo kuhusu kifaa changu” (Block fingerprinting) kwa tovuti hii na upakie ukurasa upya. Uzuiaji wa matangazo utaendelea kuwashwa.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">Kivinjari chako kinaruhusu Amethyst kuunganishwa na relay %1$d tu kwa wakati mmoja, kwa hivyo baadhi ya machapisho yanaweza kuchelewa au kukosekana.</item>
+        <item quantity="other">Kivinjari chako kinaruhusu Amethyst kuunganishwa na relay %1$d tu kwa wakati mmoja, kwa hivyo baadhi ya machapisho yanaweza kuchelewa au kukosekana.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">Ili kuongeza kikomo, fungua %1$s katika Firefox, ongeza %2$s na upakie ukurasa upya.</string>
+    <string name="connection_limit_other_fix">Amethyst ya Android na ya kompyuta inaweza kuunganishwa na relay nyingi zaidi.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">Relay %1$d inasubiri zamu yake ya kuunganishwa.</item>
+        <item quantity="other">Relay %1$d zinasubiri zamu yao ya kuunganishwa.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Bofya kisanduku ili kuipa relay kazi au kuiondolea. Visanduku vyenye mpaka ni chaguo-msingi za programu.</string>
     <string name="assistant_card_sync_between">Matukio ya kuanzia %1$s hadi %2$s pekee</string>

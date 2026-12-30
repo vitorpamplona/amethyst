@@ -13026,6 +13026,21 @@
         <item quantity="other">%1$d von %2$d Relays</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Zusätzlich zu deinen eigenen Listen verbindet sich die App mit den Relays, auf denen Personen posten, denen du folgst.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Mit Brave Shields kann sich Amethyst nur mit %1$d Relay gleichzeitig verbinden, daher können einige Beiträge verspätet erscheinen oder fehlen.</item>
+        <item quantity="other">Mit Brave Shields kann sich Amethyst nur mit %1$d Relays gleichzeitig verbinden, daher können einige Beiträge verspätet erscheinen oder fehlen.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">Klicke auf das Shields-Symbol in der Adressleiste, schalte „Fingerprinting blockieren“ für diese Website aus und lade die Seite neu. Werbung wird weiterhin blockiert.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">In deinem Browser kann sich Amethyst nur mit %1$d Relay gleichzeitig verbinden, daher können einige Beiträge verspätet erscheinen oder fehlen.</item>
+        <item quantity="other">In deinem Browser kann sich Amethyst nur mit %1$d Relays gleichzeitig verbinden, daher können einige Beiträge verspätet erscheinen oder fehlen.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">Um das Limit zu erhöhen, öffne %1$s in Firefox, erhöhe %2$s und lade die Seite neu.</string>
+    <string name="connection_limit_other_fix">Amethyst für Android und für Desktop-Computer kann sich mit mehr Relays verbinden.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d Relay wartet darauf, sich verbinden zu können.</item>
+        <item quantity="other">%1$d Relays warten darauf, sich verbinden zu können.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Klicke auf eine Zelle, um einem Relay eine Aufgabe zu geben oder sie ihm zu entziehen. Umrandete Zellen sind die Standardeinstellungen der App.</string>
     <string name="assistant_card_sync_between">Nur Ereignisse von %1$s bis %2$s</string>

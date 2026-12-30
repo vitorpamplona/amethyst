@@ -4393,6 +4393,18 @@
         <item quantity="other">%1$d/%2$d 個中繼</item>
     </plurals>
     <string name="relay_settings_connected_explainer">除了你自己清單中的中繼，應用程式還會連線到你追蹤的人發文所用的中繼。</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="other">Brave Shields 只允許 Amethyst 同時連線到 %1$d 個中繼，因此部分帖子可能會延遲或缺漏。</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">按一下網址列中的 Brave Shields 圖示，為此網站關閉「封鎖指紋識別功能」，然後重新載入頁面。廣告封鎖會保持開啟。</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="other">你的瀏覽器只允許 Amethyst 同時連線到 %1$d 個中繼，因此部分帖子可能會延遲或缺漏。</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">若要提高上限，請在 Firefox 中開啟 %1$s，調高 %2$s，然後重新載入頁面。</string>
+    <string name="connection_limit_other_fix">Android 版和桌面版 Amethyst 可以連線到更多中繼。</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="other">%1$d 個中繼正在排隊等候連線。</item>
+    </plurals>
     <string name="relay_settings_board_relay">中繼</string>
     <string name="relay_settings_board_hint">按一下儲存格即可為中繼指定或取消用途。有外框的儲存格是應用程式的預設值。</string>
     <string name="assistant_card_sync_between">僅限 %1$s 至 %2$s 的事件</string>

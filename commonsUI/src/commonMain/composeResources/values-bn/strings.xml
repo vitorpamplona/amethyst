@@ -4582,6 +4582,21 @@
         <item quantity="other">%2$dটির মধ্যে %1$dটি relay</item>
     </plurals>
     <string name="relay_settings_connected_explainer">আপনার নিজের তালিকা ছাড়াও, আপনি যাদের ফলো করেন তারা যেসব relay-তে পোস্ট করেন, অ্যাপ সেগুলোর সঙ্গে সংযুক্ত হয়।</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Brave Shields Amethyst-কে একসঙ্গে মাত্র %1$dটি relay-এর সঙ্গে সংযুক্ত হতে দেয়, তাই কিছু পোস্ট দেরিতে আসতে পারে বা না-ও দেখা যেতে পারে।</item>
+        <item quantity="other">Brave Shields Amethyst-কে একসঙ্গে মাত্র %1$dটি relay-এর সঙ্গে সংযুক্ত হতে দেয়, তাই কিছু পোস্ট দেরিতে আসতে পারে বা না-ও দেখা যেতে পারে।</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">ঠিকানা বারে Shields (শিল্ড) আইকনে ক্লিক করুন, এই সাইটের জন্য “আঙুলের ছাপ মূদ্রণ অবরুদ্ধ করুন” (Block fingerprinting) বন্ধ করুন এবং পৃষ্ঠাটি পুনরায় লোড করুন। বিজ্ঞাপন ব্লক করা চালু থাকবে।</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">আপনার ব্রাউজার Amethyst-কে একসঙ্গে মাত্র %1$dটি relay-এর সঙ্গে সংযুক্ত হতে দেয়, তাই কিছু পোস্ট দেরিতে আসতে পারে বা না-ও দেখা যেতে পারে।</item>
+        <item quantity="other">আপনার ব্রাউজার Amethyst-কে একসঙ্গে মাত্র %1$dটি relay-এর সঙ্গে সংযুক্ত হতে দেয়, তাই কিছু পোস্ট দেরিতে আসতে পারে বা না-ও দেখা যেতে পারে।</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">সীমা বাড়াতে Firefox-এ %1$s খুলুন, %2$s-এর মান বাড়ান এবং পৃষ্ঠাটি পুনরায় লোড করুন।</string>
+    <string name="connection_limit_other_fix">Android ও ডেস্কটপ কম্পিউটারের জন্য Amethyst আরও বেশি relay-এর সঙ্গে সংযুক্ত হতে পারে।</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$dটি relay সংযুক্ত হওয়ার জন্য নিজের পালার অপেক্ষায় আছে।</item>
+        <item quantity="other">%1$dটি relay সংযুক্ত হওয়ার জন্য নিজেদের পালার অপেক্ষায় আছে।</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">কোনো relay-কে কাজ দিতে বা তা ফিরিয়ে নিতে একটি ঘরে ক্লিক করুন। রেখা দিয়ে ঘেরা ঘরগুলো অ্যাপের ডিফল্ট।</string>
     <string name="assistant_card_sync_between">শুধু %1$s থেকে %2$s পর্যন্ত ইভেন্ট</string>

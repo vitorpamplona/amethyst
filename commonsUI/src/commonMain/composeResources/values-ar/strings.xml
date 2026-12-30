@@ -5193,6 +5193,33 @@
         <item quantity="other">%1$d من %2$d مرحّل</item>
     </plurals>
     <string name="relay_settings_connected_explainer">إضافةً إلى قوائمك، يتصل التطبيق بالمرحّلات التي ينشر فيها من تتابعهم.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="zero">لا تسمح Brave Shields لـ Amethyst بالاتصال بأكثر من %1$d مرحّل في الوقت نفسه، لذا قد تتأخر بعض المنشورات أو لا تظهر.</item>
+        <item quantity="one">لا تسمح Brave Shields لـ Amethyst بالاتصال بأكثر من %1$d مرحّل في الوقت نفسه، لذا قد تتأخر بعض المنشورات أو لا تظهر.</item>
+        <item quantity="two">لا تسمح Brave Shields لـ Amethyst بالاتصال بأكثر من %1$d مرحّلين في الوقت نفسه، لذا قد تتأخر بعض المنشورات أو لا تظهر.</item>
+        <item quantity="few">لا تسمح Brave Shields لـ Amethyst بالاتصال بأكثر من %1$d مرحّلات في الوقت نفسه، لذا قد تتأخر بعض المنشورات أو لا تظهر.</item>
+        <item quantity="many">لا تسمح Brave Shields لـ Amethyst بالاتصال بأكثر من %1$d مرحّلًا في الوقت نفسه، لذا قد تتأخر بعض المنشورات أو لا تظهر.</item>
+        <item quantity="other">لا تسمح Brave Shields لـ Amethyst بالاتصال بأكثر من %1$d مرحّل في الوقت نفسه، لذا قد تتأخر بعض المنشورات أو لا تظهر.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">انقر على أيقونة Shields (الدروع) في شريط العنوان، وأوقف "حجب مسح البصمة" لهذا الموقع، ثم أعد تحميل الصفحة. يبقى حظر الإعلانات مفعّلًا.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="zero">لا يسمح متصفحك لـ Amethyst بالاتصال بأكثر من %1$d مرحّل في الوقت نفسه، لذا قد تتأخر بعض المنشورات أو لا تظهر.</item>
+        <item quantity="one">لا يسمح متصفحك لـ Amethyst بالاتصال بأكثر من %1$d مرحّل في الوقت نفسه، لذا قد تتأخر بعض المنشورات أو لا تظهر.</item>
+        <item quantity="two">لا يسمح متصفحك لـ Amethyst بالاتصال بأكثر من %1$d مرحّلين في الوقت نفسه، لذا قد تتأخر بعض المنشورات أو لا تظهر.</item>
+        <item quantity="few">لا يسمح متصفحك لـ Amethyst بالاتصال بأكثر من %1$d مرحّلات في الوقت نفسه، لذا قد تتأخر بعض المنشورات أو لا تظهر.</item>
+        <item quantity="many">لا يسمح متصفحك لـ Amethyst بالاتصال بأكثر من %1$d مرحّلًا في الوقت نفسه، لذا قد تتأخر بعض المنشورات أو لا تظهر.</item>
+        <item quantity="other">لا يسمح متصفحك لـ Amethyst بالاتصال بأكثر من %1$d مرحّل في الوقت نفسه، لذا قد تتأخر بعض المنشورات أو لا تظهر.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">لرفع هذا الحد، افتح %1$s في Firefox، وزد قيمة %2$s، ثم أعد تحميل الصفحة.</string>
+    <string name="connection_limit_other_fix">يستطيع Amethyst لنظام Android ولسطح المكتب الاتصال بعدد أكبر من المرحّلات.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="zero">%1$d مرحّل ينتظر دوره للاتصال.</item>
+        <item quantity="one">%1$d مرحّل ينتظر دوره للاتصال.</item>
+        <item quantity="two">%1$d مرحّلين ينتظران دورهما للاتصال.</item>
+        <item quantity="few">%1$d مرحّلات تنتظر دورها للاتصال.</item>
+        <item quantity="many">%1$d مرحّلًا ينتظر دوره للاتصال.</item>
+        <item quantity="other">%1$d مرحّل ينتظر دوره للاتصال.</item>
+    </plurals>
     <string name="relay_settings_board_relay">المرحّل</string>
     <string name="relay_settings_board_hint">انقر على خلية لإسناد مهمة إلى مرحّل أو سحبها منه. الخلايا المحاطة بإطار هي إعدادات التطبيق الافتراضية.</string>
     <string name="assistant_card_sync_between">الأحداث من %1$s إلى %2$s فقط</string>

@@ -4525,6 +4525,21 @@
         <item quantity="other">%1$d από %2$d relay</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Εκτός από τις δικές σας λίστες, η εφαρμογή συνδέεται στα relay όπου δημοσιεύουν τα άτομα που ακολουθείτε.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Το Brave Shields επιτρέπει στο Amethyst να συνδέεται μόνο σε %1$d relay κάθε φορά, οπότε κάποιες αναρτήσεις μπορεί να καθυστερούν ή να λείπουν.</item>
+        <item quantity="other">Το Brave Shields επιτρέπει στο Amethyst να συνδέεται μόνο σε %1$d relay κάθε φορά, οπότε κάποιες αναρτήσεις μπορεί να καθυστερούν ή να λείπουν.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">Κάντε κλικ στο εικονίδιο Shields (Ασπίδες) στη γραμμή διευθύνσεων, απενεργοποιήστε την επιλογή «Αποκλεισμός αναγνώρισης αποτυπώματος» για αυτόν τον ιστότοπο και φορτώστε ξανά τη σελίδα. Ο αποκλεισμός διαφημίσεων παραμένει ενεργός.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">Ο περιηγητής σας επιτρέπει στο Amethyst να συνδέεται μόνο σε %1$d relay κάθε φορά, οπότε κάποιες αναρτήσεις μπορεί να καθυστερούν ή να λείπουν.</item>
+        <item quantity="other">Ο περιηγητής σας επιτρέπει στο Amethyst να συνδέεται μόνο σε %1$d relay κάθε φορά, οπότε κάποιες αναρτήσεις μπορεί να καθυστερούν ή να λείπουν.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">Για να αυξήσετε το όριο, ανοίξτε το %1$s στον Firefox, αυξήστε το %2$s και φορτώστε ξανά τη σελίδα.</string>
+    <string name="connection_limit_other_fix">Το Amethyst για Android και για υπολογιστές μπορεί να συνδεθεί σε περισσότερα relay.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay περιμένει τη σειρά του για να συνδεθεί.</item>
+        <item quantity="other">%1$d relay περιμένουν τη σειρά τους για να συνδεθούν.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Κάντε κλικ σε ένα κελί για να δώσετε έναν ρόλο σε ένα relay ή για να τον αφαιρέσετε. Τα κελιά με περίγραμμα είναι οι προεπιλογές της εφαρμογής.</string>
     <string name="assistant_card_sync_between">Μόνο συμβάντα από %1$s έως %2$s</string>

@@ -14039,6 +14039,27 @@
         <item quantity="other">%1$d z %2$d relé</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Kromě vašich vlastních seznamů se aplikace připojuje k relé, kam přispívají lidé, které sledujete.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Brave Shields dovoluje Amethystu připojit se najednou jen k %1$d relé, takže se některé příspěvky mohou zpozdit nebo chybět.</item>
+        <item quantity="few">Brave Shields dovoluje Amethystu připojit se najednou jen k %1$d relé, takže se některé příspěvky mohou zpozdit nebo chybět.</item>
+        <item quantity="many">Brave Shields dovoluje Amethystu připojit se najednou jen k %1$d relé, takže se některé příspěvky mohou zpozdit nebo chybět.</item>
+        <item quantity="other">Brave Shields dovoluje Amethystu připojit se najednou jen k %1$d relé, takže se některé příspěvky mohou zpozdit nebo chybět.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">Klikněte na ikonu Shields (Štíty) v adresním řádku, vypněte pro tento web „Blokovat otisky prstů“ a znovu načtěte stránku. Blokování reklam zůstane zapnuté.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">Váš prohlížeč dovoluje Amethystu připojit se najednou jen k %1$d relé, takže se některé příspěvky mohou zpozdit nebo chybět.</item>
+        <item quantity="few">Váš prohlížeč dovoluje Amethystu připojit se najednou jen k %1$d relé, takže se některé příspěvky mohou zpozdit nebo chybět.</item>
+        <item quantity="many">Váš prohlížeč dovoluje Amethystu připojit se najednou jen k %1$d relé, takže se některé příspěvky mohou zpozdit nebo chybět.</item>
+        <item quantity="other">Váš prohlížeč dovoluje Amethystu připojit se najednou jen k %1$d relé, takže se některé příspěvky mohou zpozdit nebo chybět.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">Chcete-li limit zvýšit, otevřete ve Firefoxu %1$s, zvyšte hodnotu %2$s a znovu načtěte stránku.</string>
+    <string name="connection_limit_other_fix">Amethyst pro Android a pro počítače se dokáže připojit k více relé.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relé čeká, až na něj přijde řada s připojením.</item>
+        <item quantity="few">%1$d relé čekají, až na ně přijde řada s připojením.</item>
+        <item quantity="many">%1$d relé čeká, až na ně přijde řada s připojením.</item>
+        <item quantity="other">%1$d relé čeká, až na ně přijde řada s připojením.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relé</string>
     <string name="relay_settings_board_hint">Kliknutím na buňku relé přidělíte úlohu, nebo mu ji odeberete. Orámované buňky jsou výchozí nastavení aplikace.</string>
     <string name="assistant_card_sync_between">Jen události od %1$s do %2$s</string>

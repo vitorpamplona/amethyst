@@ -4730,6 +4730,24 @@
         <item quantity="other">%1$d no %2$d relay</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Papildus relay no jūsu sarakstiem lietotne pieslēdzas arī tiem, kuros publicē cilvēki, kuriem sekojat.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="zero">Brave aizsargi (Brave Shields) ļauj Amethyst vienlaikus pieslēgties tikai %1$d relay, tāpēc daži ieraksti var kavēties vai trūkt.</item>
+        <item quantity="one">Brave aizsargi (Brave Shields) ļauj Amethyst vienlaikus pieslēgties tikai %1$d relay, tāpēc daži ieraksti var kavēties vai trūkt.</item>
+        <item quantity="other">Brave aizsargi (Brave Shields) ļauj Amethyst vienlaikus pieslēgties tikai %1$d relay, tāpēc daži ieraksti var kavēties vai trūkt.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">Noklikšķiniet uz aizsargu (Shields) ikonas adreses joslā, izslēdziet „Bloķēt identificējošās ciparvirknes veidošanu” (Block fingerprinting) šai vietnei un pārlādējiet lapu. Reklāmu bloķēšana paliek ieslēgta.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="zero">Jūsu pārlūkprogramma ļauj Amethyst vienlaikus pieslēgties tikai %1$d relay, tāpēc daži ieraksti var kavēties vai trūkt.</item>
+        <item quantity="one">Jūsu pārlūkprogramma ļauj Amethyst vienlaikus pieslēgties tikai %1$d relay, tāpēc daži ieraksti var kavēties vai trūkt.</item>
+        <item quantity="other">Jūsu pārlūkprogramma ļauj Amethyst vienlaikus pieslēgties tikai %1$d relay, tāpēc daži ieraksti var kavēties vai trūkt.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">Lai palielinātu ierobežojumu, atveriet %1$s pārlūkprogrammā Firefox, palieliniet %2$s un pārlādējiet lapu.</string>
+    <string name="connection_limit_other_fix">Amethyst Android ierīcēm un datoriem var pieslēgties vairāk relay.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="zero">%1$d relay gaida savu kārtu, lai izveidotu savienojumu.</item>
+        <item quantity="one">%1$d relay gaida savu kārtu, lai izveidotu savienojumu.</item>
+        <item quantity="other">%1$d relay gaida savu kārtu, lai izveidotu savienojumu.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Noklikšķiniet uz šūnas, lai piešķirtu relay uzdevumu vai to noņemtu. Ierāmētās šūnas ir lietotnes noklusējuma iestatījumi.</string>
     <string name="assistant_card_sync_between">Tikai notikumi no %1$s līdz %2$s</string>

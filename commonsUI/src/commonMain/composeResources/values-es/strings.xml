@@ -12066,6 +12066,24 @@
         <item quantity="other">%1$d de %2$d relés</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Además de tus propias listas, la app se conecta a los relés donde publican las personas que sigues.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Brave Shields solo permite que Amethyst se conecte a %1$d relé a la vez, así que algunas publicaciones pueden llegar tarde o faltar.</item>
+        <item quantity="many">Brave Shields solo permite que Amethyst se conecte a %1$d de relés a la vez, así que algunas publicaciones pueden llegar tarde o faltar.</item>
+        <item quantity="other">Brave Shields solo permite que Amethyst se conecte a %1$d relés a la vez, así que algunas publicaciones pueden llegar tarde o faltar.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">Haz clic en el ícono de Shields (Escudos) en la barra de direcciones, desactiva “Bloquear huellas digitales” para este sitio y recarga la página. El bloqueo de anuncios sigue activo.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">Tu navegador solo permite que Amethyst se conecte a %1$d relé a la vez, así que algunas publicaciones pueden llegar tarde o faltar.</item>
+        <item quantity="many">Tu navegador solo permite que Amethyst se conecte a %1$d de relés a la vez, así que algunas publicaciones pueden llegar tarde o faltar.</item>
+        <item quantity="other">Tu navegador solo permite que Amethyst se conecte a %1$d relés a la vez, así que algunas publicaciones pueden llegar tarde o faltar.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">Para aumentar el límite, abre %1$s en Firefox, aumenta %2$s y recarga la página.</string>
+    <string name="connection_limit_other_fix">Amethyst para Android y para computadoras de escritorio puede conectarse a más relés.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relé está esperando su turno para conectarse.</item>
+        <item quantity="many">%1$d de relés están esperando su turno para conectarse.</item>
+        <item quantity="other">%1$d relés están esperando su turno para conectarse.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relé</string>
     <string name="relay_settings_board_hint">Haz clic en una celda para darle una función a un relé o quitársela. Las celdas con contorno son los valores predeterminados de la app.</string>
     <string name="assistant_card_sync_between">Solo eventos del %1$s al %2$s</string>

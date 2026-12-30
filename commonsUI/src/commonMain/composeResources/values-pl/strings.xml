@@ -12801,6 +12801,27 @@
         <item quantity="other">%1$d z %2$d transmitera</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Oprócz transmiterów z twoich list aplikacja łączy się z tymi, na których publikują obserwowane przez ciebie osoby.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Tarcze Brave (Brave Shields) pozwalają Amethyst łączyć się jednocześnie tylko z %1$d transmiterem, więc niektóre wpisy mogą się opóźniać lub nie pojawić się wcale.</item>
+        <item quantity="few">Tarcze Brave (Brave Shields) pozwalają Amethyst łączyć się jednocześnie tylko z %1$d transmiterami, więc niektóre wpisy mogą się opóźniać lub nie pojawić się wcale.</item>
+        <item quantity="many">Tarcze Brave (Brave Shields) pozwalają Amethyst łączyć się jednocześnie tylko z %1$d transmiterami, więc niektóre wpisy mogą się opóźniać lub nie pojawić się wcale.</item>
+        <item quantity="other">Tarcze Brave (Brave Shields) pozwalają Amethyst łączyć się jednocześnie tylko z %1$d transmitera, więc niektóre wpisy mogą się opóźniać lub nie pojawić się wcale.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">Kliknij ikonę Tarcz w pasku adresu, wyłącz opcję „Zablokuj zdejmowanie odcisków palca” (Block fingerprinting) dla tej witryny i odśwież stronę. Blokowanie reklam pozostanie włączone.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">Twoja przeglądarka pozwala Amethyst łączyć się jednocześnie tylko z %1$d transmiterem, więc niektóre wpisy mogą się opóźniać lub nie pojawić się wcale.</item>
+        <item quantity="few">Twoja przeglądarka pozwala Amethyst łączyć się jednocześnie tylko z %1$d transmiterami, więc niektóre wpisy mogą się opóźniać lub nie pojawić się wcale.</item>
+        <item quantity="many">Twoja przeglądarka pozwala Amethyst łączyć się jednocześnie tylko z %1$d transmiterami, więc niektóre wpisy mogą się opóźniać lub nie pojawić się wcale.</item>
+        <item quantity="other">Twoja przeglądarka pozwala Amethyst łączyć się jednocześnie tylko z %1$d transmitera, więc niektóre wpisy mogą się opóźniać lub nie pojawić się wcale.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">Aby zwiększyć limit, otwórz %1$s w Firefoksie, zwiększ %2$s i odśwież stronę.</string>
+    <string name="connection_limit_other_fix">Amethyst na Androida i na komputery może łączyć się z większą liczbą transmiterów.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d transmiter czeka na swoją kolej, aby się połączyć.</item>
+        <item quantity="few">%1$d transmitery czekają na swoją kolej, aby się połączyć.</item>
+        <item quantity="many">%1$d transmiterów czeka na swoją kolej, aby się połączyć.</item>
+        <item quantity="other">%1$d transmitera czeka na swoją kolej, aby się połączyć.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Transmiter</string>
     <string name="relay_settings_board_hint">Kliknij komórkę, aby przydzielić transmiterowi zadanie lub je odebrać. Komórki z obramowaniem to ustawienia domyślne aplikacji.</string>
     <string name="assistant_card_sync_between">Tylko wydarzenia od %1$s do %2$s</string>

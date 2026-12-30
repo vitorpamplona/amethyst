@@ -4657,6 +4657,21 @@
         <item quantity="other">%2$d ரிலேக்களில் %1$d</item>
     </plurals>
     <string name="relay_settings_connected_explainer">உங்கள் சொந்தப் பட்டியல்களுடன், நீங்கள் பின்தொடர்பவர்கள் இடுகையிடும் ரிலேக்களுடனும் செயலி இணைகிறது.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Brave Shields ஒரே நேரத்தில் %1$d ரிலேயுடன் மட்டுமே இணைய Amethyst-ஐ அனுமதிக்கிறது, எனவே சில இடுகைகள் தாமதமாகலாம் அல்லது விடுபடலாம்.</item>
+        <item quantity="other">Brave Shields ஒரே நேரத்தில் %1$d ரிலேக்களுடன் மட்டுமே இணைய Amethyst-ஐ அனுமதிக்கிறது, எனவே சில இடுகைகள் தாமதமாகலாம் அல்லது விடுபடலாம்.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">முகவரிப் பட்டியில் உள்ள Brave Shields ஐகானைக் கிளிக் செய்து, இந்தத் தளத்திற்கு “கைவிரல் ரேகை பதிவை தடுக்கவும்” (Block fingerprinting) என்பதை அணைத்து, பக்கத்தை மீண்டும் ஏற்றவும். விளம்பரத் தடுப்பு இயக்கத்திலேயே இருக்கும்.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">உங்கள் உலாவி ஒரே நேரத்தில் %1$d ரிலேயுடன் மட்டுமே இணைய Amethyst-ஐ அனுமதிக்கிறது, எனவே சில இடுகைகள் தாமதமாகலாம் அல்லது விடுபடலாம்.</item>
+        <item quantity="other">உங்கள் உலாவி ஒரே நேரத்தில் %1$d ரிலேக்களுடன் மட்டுமே இணைய Amethyst-ஐ அனுமதிக்கிறது, எனவே சில இடுகைகள் தாமதமாகலாம் அல்லது விடுபடலாம்.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">வரம்பை உயர்த்த, Firefox-இல் %1$s-ஐத் திறந்து, %2$s-ஐ அதிகரித்து, பக்கத்தை மீண்டும் ஏற்றவும்.</string>
+    <string name="connection_limit_other_fix">Android மற்றும் கணினிகளுக்கான Amethyst கூடுதல் ரிலேக்களுடன் இணைய முடியும்.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d ரிலே இணைவதற்குத் தன் முறைக்காகக் காத்திருக்கிறது.</item>
+        <item quantity="other">%1$d ரிலேக்கள் இணைவதற்குத் தங்கள் முறைக்காகக் காத்திருக்கின்றன.</item>
+    </plurals>
     <string name="relay_settings_board_relay">ரிலே</string>
     <string name="relay_settings_board_hint">ஒரு ரிலேக்குப் பணி தர அல்லது அதைத் திரும்பப் பெற, ஒரு கட்டத்தைக் கிளிக் செய்யவும். கோடிட்ட எல்லை கொண்ட கட்டங்கள் செயலியின் இயல்புநிலைகள்.</string>
     <string name="assistant_card_sync_between">%1$s முதல் %2$s வரையிலான நிகழ்வுகள் மட்டும்</string>

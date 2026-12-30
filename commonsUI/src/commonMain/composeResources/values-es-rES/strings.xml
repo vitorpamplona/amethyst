@@ -128,4 +128,6 @@
     <string name="pay_order_empty">Añade un monedero para pagar desde Amethyst.</string>
     <string name="pay_order_app_title">Después, una app de monedero</string>
     <string name="pay_order_app_desc">Si nada de lo anterior paga, abrir la factura en una app de monedero en este dispositivo</string>
+    <string name="connection_limit_brave_fix">Haz clic en el icono de Shields (Escudos) en la barra de direcciones, desactiva “Bloquear huellas dactilares” para este sitio y recarga la página. El bloqueo de anuncios sigue activo.</string>
+    <string name="connection_limit_other_fix">Amethyst para Android y para ordenadores de escritorio puede conectarse a más relés.</string>
 </resources>

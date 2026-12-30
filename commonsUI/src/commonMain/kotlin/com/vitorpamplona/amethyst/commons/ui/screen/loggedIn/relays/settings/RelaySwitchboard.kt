@@ -62,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.relayClient.connectionlimit.ConnectionLimit
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.settings.RelayInUse
@@ -81,6 +82,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_settings_optional
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_reason_default
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.color
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.labelRes
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.ConnectionLimitCard
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -102,6 +104,7 @@ internal fun RelaySwitchboard(
     connected: Int,
     wanted: Int,
     actions: RelaySettingsActions,
+    connectionLimit: ConnectionLimit?,
     hasSidePane: Boolean,
     inspector: @Composable (relay: NormalizedRelayUrl, close: () -> Unit) -> Unit,
 ) {
@@ -119,6 +122,7 @@ internal fun RelaySwitchboard(
             CheckNowButton(state, actions)
         }
         Spacer(Modifier.height(20.dp))
+        ConnectionLimitCard(connectionLimit, Modifier.padding(bottom = 20.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             Column(Modifier.weight(1f)) {
                 Board(state, rows, if (hasSidePane) selected else null, actions) { relay ->

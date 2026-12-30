@@ -13148,6 +13148,21 @@
         <item quantity="other">%1$d of %2$d relays</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Besides your own lists, the app connects to the relays where people you follow post.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Brave Shields lets Amethyst connect to only %1$d relay at a time, so some posts may be late or missing.</item>
+        <item quantity="other">Brave Shields lets Amethyst connect to only %1$d relays at a time, so some posts may be late or missing.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">Click the Shields icon in the address bar, turn off “Block fingerprinting” for this site and reload the page. Ad blocking stays on.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">Your browser lets Amethyst connect to only %1$d relay at a time, so some posts may be late or missing.</item>
+        <item quantity="other">Your browser lets Amethyst connect to only %1$d relays at a time, so some posts may be late or missing.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">To raise the limit, open %1$s in Firefox, increase %2$s and reload the page.</string>
+    <string name="connection_limit_other_fix">Amethyst for Android and for desktop computers can connect to more relays.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay is waiting for its turn to connect.</item>
+        <item quantity="other">%1$d relays are waiting for their turn to connect.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Click a cell to give a relay a job, or take it away. Outlined cells are the app's defaults.</string>
     <string name="assistant_card_sync_between">Only events from %1$s to %2$s</string>

@@ -12801,6 +12801,27 @@
         <item quantity="other">%1$d od %2$d relejev</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Poleg relejev s tvojih seznamov se aplikacija poveže tudi z releji, na katerih objavljajo ljudje, ki jim slediš.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Brave Shields dovoli Amethystu povezavo na največ %1$d rele hkrati, zato lahko nekatere objave zamujajo ali manjkajo.</item>
+        <item quantity="two">Brave Shields dovoli Amethystu povezavo na največ %1$d releja hkrati, zato lahko nekatere objave zamujajo ali manjkajo.</item>
+        <item quantity="few">Brave Shields dovoli Amethystu povezavo na največ %1$d releje hkrati, zato lahko nekatere objave zamujajo ali manjkajo.</item>
+        <item quantity="other">Brave Shields dovoli Amethystu povezavo na največ %1$d relejev hkrati, zato lahko nekatere objave zamujajo ali manjkajo.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">Klikni ikono Brave Shields v naslovni vrstici, izklopi možnost »Prstni odtisi blokov« (Block fingerprinting) za to spletno mesto in znova naloži stran. Blokiranje oglasov ostane vklopljeno.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">Tvoj brskalnik dovoli Amethystu povezavo na največ %1$d rele hkrati, zato lahko nekatere objave zamujajo ali manjkajo.</item>
+        <item quantity="two">Tvoj brskalnik dovoli Amethystu povezavo na največ %1$d releja hkrati, zato lahko nekatere objave zamujajo ali manjkajo.</item>
+        <item quantity="few">Tvoj brskalnik dovoli Amethystu povezavo na največ %1$d releje hkrati, zato lahko nekatere objave zamujajo ali manjkajo.</item>
+        <item quantity="other">Tvoj brskalnik dovoli Amethystu povezavo na največ %1$d relejev hkrati, zato lahko nekatere objave zamujajo ali manjkajo.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">Če želiš zvišati omejitev, v Firefoxu odpri %1$s, povečaj %2$s in znova naloži stran.</string>
+    <string name="connection_limit_other_fix">Amethyst za Android in za namizne računalnike se lahko poveže z več releji.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d rele čaka, da pride na vrsto za povezavo.</item>
+        <item quantity="two">%1$d releja čakata, da prideta na vrsto za povezavo.</item>
+        <item quantity="few">%1$d releji čakajo, da pridejo na vrsto za povezavo.</item>
+        <item quantity="other">%1$d relejev čaka, da pridejo na vrsto za povezavo.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Rele</string>
     <string name="relay_settings_board_hint">Klikni celico, da releju dodeliš nalogo ali mu jo odvzameš. Obrobljene celice so privzete nastavitve aplikacije.</string>
     <string name="assistant_card_sync_between">Samo dogodki od %1$s do %2$s</string>

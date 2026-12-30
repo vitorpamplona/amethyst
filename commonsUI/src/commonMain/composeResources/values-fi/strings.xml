@@ -4564,6 +4564,21 @@
         <item quantity="other">%1$d/%2$d relayta</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Omien listojesi lisäksi sovellus yhdistää relayihin, joihin seurattavasi julkaisevat.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Brave Shields antaa Amethystin yhdistää vain %1$d relayhin kerrallaan, joten osa julkaisuista voi viivästyä tai puuttua.</item>
+        <item quantity="other">Brave Shields antaa Amethystin yhdistää vain %1$d relayhin kerrallaan, joten osa julkaisuista voi viivästyä tai puuttua.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">Napsauta osoiterivin Shields-kuvaketta (Suojaukset), poista ”Estä sormenjälkitunnistus” käytöstä tällä sivustolla ja lataa sivu uudelleen. Mainosten esto pysyy käytössä.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">Selaimesi antaa Amethystin yhdistää vain %1$d relayhin kerrallaan, joten osa julkaisuista voi viivästyä tai puuttua.</item>
+        <item quantity="other">Selaimesi antaa Amethystin yhdistää vain %1$d relayhin kerrallaan, joten osa julkaisuista voi viivästyä tai puuttua.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">Voit nostaa rajaa avaamalla Firefoxissa osoitteen %1$s, suurentamalla arvoa %2$s ja lataamalla sivun uudelleen.</string>
+    <string name="connection_limit_other_fix">Amethystin Android- ja työpöytäversiot voivat yhdistää useampiin relayihin.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay odottaa vuoroaan yhdistää.</item>
+        <item quantity="other">%1$d relayta odottaa vuoroaan yhdistää.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Napsauta solua antaaksesi relaylle tehtävän tai poistaaksesi sen. Kehystetyt solut ovat sovelluksen oletuksia.</string>
     <string name="assistant_card_sync_between">Vain tapahtumat ajalta %1$s – %2$s</string>

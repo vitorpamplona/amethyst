@@ -12987,6 +12987,21 @@
         <item quantity="other">%1$d av %2$d reläer</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Utöver dina egna listor ansluter appen till reläerna där personer du följer publicerar inlägg.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Brave Shields låter Amethyst ansluta till högst %1$d relä åt gången, så vissa inlägg kan bli försenade eller saknas.</item>
+        <item quantity="other">Brave Shields låter Amethyst ansluta till högst %1$d reläer åt gången, så vissa inlägg kan bli försenade eller saknas.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">Klicka på Shields-ikonen i adressfältet, stäng av ”Blockera fingeravtryck” för den här webbplatsen och ladda om sidan. Annonsblockeringen förblir på.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">Din webbläsare låter Amethyst ansluta till högst %1$d relä åt gången, så vissa inlägg kan bli försenade eller saknas.</item>
+        <item quantity="other">Din webbläsare låter Amethyst ansluta till högst %1$d reläer åt gången, så vissa inlägg kan bli försenade eller saknas.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">Om du vill höja gränsen öppnar du %1$s i Firefox, ökar %2$s och laddar om sidan.</string>
+    <string name="connection_limit_other_fix">Amethyst för Android och för datorer kan ansluta till fler reläer.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relä väntar på sin tur att ansluta.</item>
+        <item quantity="other">%1$d reläer väntar på sin tur att ansluta.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relä</string>
     <string name="relay_settings_board_hint">Klicka på en cell för att ge ett relä en uppgift eller ta bort den. Celler med kantlinje är appens standardval.</string>
     <string name="assistant_card_sync_between">Bara händelser från %1$s till %2$s</string>

@@ -4475,6 +4475,18 @@
         <item quantity="other">%1$d trên %2$d relay</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Ngoài các danh sách của bạn, ứng dụng còn kết nối với các relay nơi những người bạn theo dõi đăng bài.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="other">Brave Shields chỉ cho phép Amethyst kết nối với %1$d relay cùng lúc, nên một số bài đăng có thể đến muộn hoặc bị thiếu.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">Nhấp vào biểu tượng Brave Shields trên thanh địa chỉ, tắt “Chặn quét vân tay” cho trang web này rồi tải lại trang. Tính năng chặn quảng cáo vẫn bật.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="other">Trình duyệt của bạn chỉ cho phép Amethyst kết nối với %1$d relay cùng lúc, nên một số bài đăng có thể đến muộn hoặc bị thiếu.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">Để tăng giới hạn, hãy mở %1$s trong Firefox, tăng %2$s rồi tải lại trang.</string>
+    <string name="connection_limit_other_fix">Amethyst cho Android và cho máy tính có thể kết nối với nhiều relay hơn.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="other">%1$d relay đang chờ đến lượt kết nối.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Nhấp vào một ô để giao hoặc bỏ vai trò của relay. Các ô có viền là mặc định của ứng dụng.</string>
     <string name="assistant_card_sync_between">Chỉ các sự kiện từ %1$s đến %2$s</string>

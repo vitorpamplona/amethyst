@@ -11837,6 +11837,21 @@
         <item quantity="other">%2$d में से %1$d पुनःप्रसारक</item>
     </plurals>
     <string name="relay_settings_connected_explainer">आपकी अपनी सूचियों के अतिरिक्त क्रमक उन पुनःप्रसारकों से संयोजित होता है जहाँ आपके अनुचरित लोग प्रकाशित करते हैं।</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Brave Shields के कारण Amethyst एक समय में केवल %1$d पुनःप्रसारक से संयोजित हो सकता है, इसलिए कुछ पत्र विलम्ब से आ सकते हैं अथवा नहीं दिख सकते।</item>
+        <item quantity="other">Brave Shields के कारण Amethyst एक समय में केवल %1$d पुनःप्रसारकों से संयोजित हो सकता है, इसलिए कुछ पत्र विलम्ब से आ सकते हैं अथवा नहीं दिख सकते।</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">पता पट्टी में Shields (शील्ड्स) चिह्न टाँकें, इस जालस्थान के लिए “फ़िंगरप्रिंटिंग ब्लॉक करें” निष्क्रिय करें तथा पृष्ठ का पुनः आवहन करें। विज्ञापन बाधन सक्रिय रहेगा।</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">आपके जालवीक्षक के कारण Amethyst एक समय में केवल %1$d पुनःप्रसारक से संयोजित हो सकता है, इसलिए कुछ पत्र विलम्ब से आ सकते हैं अथवा नहीं दिख सकते।</item>
+        <item quantity="other">आपके जालवीक्षक के कारण Amethyst एक समय में केवल %1$d पुनःप्रसारकों से संयोजित हो सकता है, इसलिए कुछ पत्र विलम्ब से आ सकते हैं अथवा नहीं दिख सकते।</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">सीमा बढ़ाने के लिए Firefox में %1$s खोलें, %2$s का मान बढ़ाएँ तथा पृष्ठ का पुनः आवहन करें।</string>
+    <string name="connection_limit_other_fix">Amethyst के आण्ड्रोइड तथा लेखनपीठ संगणक संस्करण अधिक पुनःप्रसारकों से संयोजित हो सकते हैं।</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d पुनःप्रसारक संयोजित होने के लिए अपनी बारी की प्रतीक्षा कर रहा है।</item>
+        <item quantity="other">%1$d पुनःप्रसारक संयोजित होने के लिए अपनी बारी की प्रतीक्षा कर रहे हैं।</item>
+    </plurals>
     <string name="relay_settings_board_relay">पुनःप्रसारक</string>
     <string name="relay_settings_board_hint">किसी पुनःप्रसारक को कार्य देने अथवा उससे कार्य वापस लेने के लिए कोष्ठ दबाएँ। रेखा से घिरे कोष्ठ क्रमक के मूलविकल्प हैं।</string>
     <string name="assistant_card_sync_between">केवल %1$s से %2$s तक की घटनाएँ</string>

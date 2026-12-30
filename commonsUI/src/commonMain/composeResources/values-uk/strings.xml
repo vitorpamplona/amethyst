@@ -4967,6 +4967,27 @@
         <item quantity="other">%1$d із %2$d relay-сервера</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Окрім relay-серверів із ваших списків, застосунок підключається до тих, де публікують люди з ваших підписок.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Brave Shields дозволяє Amethyst одночасно підключатися лише до %1$d relay-сервера, тому деякі дописи можуть запізнюватися або бути відсутніми.</item>
+        <item quantity="few">Brave Shields дозволяє Amethyst одночасно підключатися лише до %1$d relay-серверів, тому деякі дописи можуть запізнюватися або бути відсутніми.</item>
+        <item quantity="many">Brave Shields дозволяє Amethyst одночасно підключатися лише до %1$d relay-серверів, тому деякі дописи можуть запізнюватися або бути відсутніми.</item>
+        <item quantity="other">Brave Shields дозволяє Amethyst одночасно підключатися лише до %1$d relay-сервера, тому деякі дописи можуть запізнюватися або бути відсутніми.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">Натисніть значок Brave Shields в адресному рядку, вимкніть «Блокування цифрових слідів» для цього сайту й перезавантажте сторінку. Блокування реклами залишиться ввімкненим.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">Ваш браузер дозволяє Amethyst одночасно підключатися лише до %1$d relay-сервера, тому деякі дописи можуть запізнюватися або бути відсутніми.</item>
+        <item quantity="few">Ваш браузер дозволяє Amethyst одночасно підключатися лише до %1$d relay-серверів, тому деякі дописи можуть запізнюватися або бути відсутніми.</item>
+        <item quantity="many">Ваш браузер дозволяє Amethyst одночасно підключатися лише до %1$d relay-серверів, тому деякі дописи можуть запізнюватися або бути відсутніми.</item>
+        <item quantity="other">Ваш браузер дозволяє Amethyst одночасно підключатися лише до %1$d relay-сервера, тому деякі дописи можуть запізнюватися або бути відсутніми.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">Щоб збільшити ліміт, відкрийте %1$s у Firefox, збільште %2$s і перезавантажте сторінку.</string>
+    <string name="connection_limit_other_fix">Amethyst для Android і для комп'ютерів може підключатися до більшої кількості relay-серверів.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay-сервер чекає своєї черги на підключення.</item>
+        <item quantity="few">%1$d relay-сервери чекають своєї черги на підключення.</item>
+        <item quantity="many">%1$d relay-серверів чекають своєї черги на підключення.</item>
+        <item quantity="other">%1$d relay-сервера чекають своєї черги на підключення.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Натисніть клітинку, щоб призначити relay-серверу завдання або зняти його. Клітинки з рамкою — стандартні налаштування застосунку.</string>
     <string name="assistant_card_sync_between">Лише події з %1$s до %2$s</string>

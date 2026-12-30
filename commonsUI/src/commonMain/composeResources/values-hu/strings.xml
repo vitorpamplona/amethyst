@@ -11837,6 +11837,21 @@
         <item quantity="other">%1$d / %2$d átjátszó</item>
     </plurals>
     <string name="relay_settings_connected_explainer">A saját listáin kívül az alkalmazás azokhoz az átjátszókhoz is kapcsolódik, ahol a követettjei posztolnak.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">A Brave Shields miatt az Amethyst egyszerre csak %1$d átjátszóhoz tud kapcsolódni, ezért egyes bejegyzések késhetnek vagy hiányozhatnak.</item>
+        <item quantity="other">A Brave Shields miatt az Amethyst egyszerre csak %1$d átjátszóhoz tud kapcsolódni, ezért egyes bejegyzések késhetnek vagy hiányozhatnak.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">Kattintson a Shields ikonra a címsorban, kapcsolja ki az „Ujjlenyomat-leolvasás letiltása” beállítást ennél a webhelynél, majd töltse újra az oldalt. A hirdetésblokkolás bekapcsolva marad.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">A böngésző miatt az Amethyst egyszerre csak %1$d átjátszóhoz tud kapcsolódni, ezért egyes bejegyzések késhetnek vagy hiányozhatnak.</item>
+        <item quantity="other">A böngésző miatt az Amethyst egyszerre csak %1$d átjátszóhoz tud kapcsolódni, ezért egyes bejegyzések késhetnek vagy hiányozhatnak.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">A korlát növeléséhez nyissa meg a Firefoxban ezt: %1$s, növelje ezt az értéket: %2$s, majd töltse újra az oldalt.</string>
+    <string name="connection_limit_other_fix">Az Amethyst androidos és asztali számítógépes változata több átjátszóhoz tud kapcsolódni.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d átjátszó várja, hogy sorra kerüljön a kapcsolódásban.</item>
+        <item quantity="other">%1$d átjátszó várja, hogy sorra kerüljön a kapcsolódásban.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Átjátszó</string>
     <string name="relay_settings_board_hint">Kattintson egy cellára, hogy feladatot adjon egy átjátszónak, vagy elvegye tőle. A bekeretezett cellák az alkalmazás alapértelmezései.</string>
     <string name="assistant_card_sync_between">Csak a(z) %1$s és %2$s közötti események</string>

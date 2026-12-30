@@ -11837,6 +11837,21 @@
         <item quantity="other">%1$d van %2$d relays</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Naast je eigen lijsten maakt de app verbinding met de relays waar mensen die je volgt posten.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Brave Shields laat Amethyst met maar %1$d relay tegelijk verbinden, dus sommige posts kunnen te laat komen of ontbreken.</item>
+        <item quantity="other">Brave Shields laat Amethyst met maar %1$d relays tegelijk verbinden, dus sommige posts kunnen te laat komen of ontbreken.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">Klik op het Shields-pictogram in de adresbalk, zet “Fingerprinting blokkeren” uit voor deze site en laad de pagina opnieuw. Advertenties blijven geblokkeerd.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">Je browser laat Amethyst met maar %1$d relay tegelijk verbinden, dus sommige posts kunnen te laat komen of ontbreken.</item>
+        <item quantity="other">Je browser laat Amethyst met maar %1$d relays tegelijk verbinden, dus sommige posts kunnen te laat komen of ontbreken.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">Om de limiet te verhogen, open je %1$s in Firefox, verhoog je %2$s en laad je de pagina opnieuw.</string>
+    <string name="connection_limit_other_fix">Amethyst voor Android en voor desktopcomputers kan met meer relays verbinden.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay wacht op zijn beurt om verbinding te maken.</item>
+        <item quantity="other">%1$d relays wachten op hun beurt om verbinding te maken.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Klik op een cel om een relay een taak te geven of die weg te halen. Omlijnde cellen zijn de standaardrelays van de app.</string>
     <string name="assistant_card_sync_between">Alleen berichten van %1$s tot en met %2$s</string>

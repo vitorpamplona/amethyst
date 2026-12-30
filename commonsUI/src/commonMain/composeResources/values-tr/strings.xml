@@ -4657,6 +4657,21 @@
         <item quantity="other">%1$d / %2$d relay</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Uygulama, kendi listelerinizin yanı sıra takip ettiğiniz kişilerin paylaşım yaptığı relay'lere de bağlanır.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Brave Shields, Amethyst'in aynı anda yalnızca %1$d relay'e bağlanmasına izin veriyor; bu yüzden bazı gönderiler gecikebilir veya eksik olabilir.</item>
+        <item quantity="other">Brave Shields, Amethyst'in aynı anda yalnızca %1$d relay'e bağlanmasına izin veriyor; bu yüzden bazı gönderiler gecikebilir veya eksik olabilir.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">Adres çubuğundaki Brave Shields simgesine tıklayın, bu site için “Parmak izi kontrolünü engelle” seçeneğini kapatın ve sayfayı yeniden yükleyin. Reklam engelleme açık kalır.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">Tarayıcınız, Amethyst'in aynı anda yalnızca %1$d relay'e bağlanmasına izin veriyor; bu yüzden bazı gönderiler gecikebilir veya eksik olabilir.</item>
+        <item quantity="other">Tarayıcınız, Amethyst'in aynı anda yalnızca %1$d relay'e bağlanmasına izin veriyor; bu yüzden bazı gönderiler gecikebilir veya eksik olabilir.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">Sınırı yükseltmek için Firefox'ta %1$s sayfasını açın, %2$s değerini artırın ve sayfayı yeniden yükleyin.</string>
+    <string name="connection_limit_other_fix">Android ve masaüstü bilgisayarlar için Amethyst daha fazla relay'e bağlanabilir.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay bağlanmak için sırasını bekliyor.</item>
+        <item quantity="other">%1$d relay bağlanmak için sırasını bekliyor.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Bir relay'e görev vermek veya görevini geri almak için bir hücreye tıklayın. Çerçeveli hücreler uygulamanın varsayılanlarıdır.</string>
     <string name="assistant_card_sync_between">Yalnızca %1$s ile %2$s arasındaki etkinlikler</string>

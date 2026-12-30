@@ -4657,6 +4657,21 @@
         <item quantity="other">%1$d از %2$d رله</item>
     </plurals>
     <string name="relay_settings_connected_explainer">علاوه بر فهرست\u200Cهای خودتان، برنامه به رله\u200Cهایی وصل می\u200Cشود که افراد دنبال\u200Cشده شما در آن\u200Cها پست می\u200Cگذارند.</string>
+    <plurals name="connection_limit_brave_notice">
+        <item quantity="one">Brave Shields اجازه می\u200Cدهد Amethyst هم\u200Cزمان فقط به %1$d رله وصل شود، بنابراین ممکن است برخی پست\u200Cها دیر برسند یا دیده نشوند.</item>
+        <item quantity="other">Brave Shields اجازه می\u200Cدهد Amethyst هم\u200Cزمان فقط به %1$d رله وصل شود، بنابراین ممکن است برخی پست\u200Cها دیر برسند یا دیده نشوند.</item>
+    </plurals>
+    <string name="connection_limit_brave_fix">روی نماد Shields (سپرها) در نوار نشانی کلیک کنید، «مسدود کردن تشخیص اثر انگشت» را برای این سایت خاموش کنید و صفحه را دوباره بارگیری کنید. مسدودسازی تبلیغات روشن می\u200Cماند.</string>
+    <plurals name="connection_limit_browser_notice">
+        <item quantity="one">مرورگر شما اجازه می\u200Cدهد Amethyst هم\u200Cزمان فقط به %1$d رله وصل شود، بنابراین ممکن است برخی پست\u200Cها دیر برسند یا دیده نشوند.</item>
+        <item quantity="other">مرورگر شما اجازه می\u200Cدهد Amethyst هم\u200Cزمان فقط به %1$d رله وصل شود، بنابراین ممکن است برخی پست\u200Cها دیر برسند یا دیده نشوند.</item>
+    </plurals>
+    <string name="connection_limit_firefox_fix">برای بالا بردن این حد، %1$s را در Firefox باز کنید، %2$s را افزایش دهید و صفحه را دوباره بارگیری کنید.</string>
+    <string name="connection_limit_other_fix">Amethyst برای Android و برای رایانه\u200Cهای دسکتاپ می\u200Cتواند به رله\u200Cهای بیشتری وصل شود.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d رله در انتظار نوبت خود برای اتصال است.</item>
+        <item quantity="other">%1$d رله در انتظار نوبت خود برای اتصال هستند.</item>
+    </plurals>
     <string name="relay_settings_board_relay">رله</string>
     <string name="relay_settings_board_hint">برای سپردن کاری به یک رله یا گرفتن آن، روی یک خانه کلیک کنید. خانه\u200Cهای کادردار پیش\u200Cفرض\u200Cهای برنامه هستند.</string>
     <string name="assistant_card_sync_between">فقط رویدادهای %1$s تا %2$s</string>
