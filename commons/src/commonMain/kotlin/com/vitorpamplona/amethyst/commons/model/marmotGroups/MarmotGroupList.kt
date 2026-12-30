@@ -36,6 +36,9 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
 import kotlin.coroutines.CoroutineContext
 
+/** The longest predecessor-to-successor chain [MarmotGroupList.headOf] walks. */
+private const val MAX_LINEAGE = 16
+
 /**
  * Tracks all Marmot MLS group chatrooms for an account.
  * Follows the same pattern as [com.vitorpamplona.amethyst.commons.model.privateChats.ChatroomList].
@@ -74,6 +77,51 @@ class MarmotGroupList(
      */
     var isHidden: (HexKey) -> Boolean = { false }
 
+    // Predecessor → successor, for every ReInit this device followed (`protocol-core/reinit.md`).
+    private val successors = LargeCache<HexKey, HexKey>()
+
+    /** The group [nostrGroupId] was reinitialized into, if this device follows it. */
+    fun successorOf(nostrGroupId: HexKey): HexKey? = successors.get(nostrGroupId)
+
+    /** The newest group of [nostrGroupId]'s lineage: itself unless a ReInit moved it on. */
+    fun headOf(nostrGroupId: HexKey): HexKey {
+        var current = nostrGroupId
+        // Bounded: a lineage is a chain, and a loop in a stored one must not hang the UI.
+        repeat(MAX_LINEAGE) { current = successors.get(current) ?: return current }
+        return current
+    }
+
+    /**
+     * Joins [predecessor] and the [successor] a ReInit moved it to into one conversation: the
+     * successor's room carries the predecessor's messages (and any that still arrive there), keeps
+     * its Known state, and takes its place in the list. Whether anything changed.
+     */
+    fun linkSuccessor(
+        predecessor: HexKey,
+        successor: HexKey,
+    ): Boolean {
+        if (predecessor == successor || isHidden(predecessor) || isHidden(successor)) return false
+        if (successors.get(predecessor) == successor) return false
+        successors.put(predecessor, successor)
+        val old = getOrCreateGroup(predecessor)
+        val new = getOrCreateGroup(successor)
+        old.successorGroupId.value = successor
+        new.predecessorGroupId.value = predecessor
+        if (old.ownerSentMessage) new.ownerSentMessage = true
+        val head = getOrCreateGroup(headOf(successor))
+        old.messages.forEach { carry(head, it) }
+        _groupListChanges.tryEmit(predecessor)
+        _groupListChanges.tryEmit(successor)
+        return true
+    }
+
+    private fun carry(
+        head: MarmotGroupChatroom,
+        msg: Note,
+    ) {
+        if (head.addMessageSync(msg) && msg.author?.pubkeyHex == ownerPubKey) head.ownerSentMessage = true
+    }
+
     fun getOrCreateGroup(nostrGroupId: HexKey): MarmotGroupChatroom =
         if (isHidden(nostrGroupId)) {
             MarmotGroupChatroom(nostrGroupId)
@@ -99,10 +147,11 @@ class MarmotGroupList(
             val groups = ArrayList<Pair<HexKey, MarmotGroupChatroom>>()
             val listed = HashSet<HexKey>()
             rooms.forEach { key, chatroom ->
-                groups.add(key to chatroom)
+                // A group a ReInit moved on is listed as its successor, which carries its messages.
                 listed.add(key)
+                if (successors.get(key) == null) groups.add(key to chatroom)
             }
-            extraGroupIds().forEach { id -> if (!isHidden(id) && listed.add(id)) groups.add(id to getOrCreateGroup(id)) }
+            extraGroupIds().forEach { id -> if (!isHidden(id) && successors.get(id) == null && listed.add(id)) groups.add(id to getOrCreateGroup(id)) }
             groups.sortByDescending { it.second.newestMessage?.createdAt() ?: 0L }
             val (known, requests) = groups.partition { it.second.isKnown(following) }
             MarmotGroupSplit(known, requests)
@@ -125,6 +174,13 @@ class MarmotGroupList(
             noteToGroupIndex.getOrCreate(msg.idHex) { nostrGroupId }
             if (msg.author?.pubkeyHex == ownerPubKey) {
                 chatroom.ownerSentMessage = true
+            }
+            // A message of a group a ReInit moved on (one still in flight, or history read back at
+            // start) is part of the successor's conversation too.
+            if (successors.get(nostrGroupId) != null) {
+                val head = headOf(nostrGroupId)
+                carry(getOrCreateGroup(head), msg)
+                _groupListChanges.tryEmit(head)
             }
             _groupListChanges.tryEmit(nostrGroupId)
         }
@@ -215,6 +271,11 @@ class MarmotGroupList(
         val chatroom = getOrCreateGroup(nostrGroupId)
         if (chatroom.removeMessageSync(msg)) {
             _groupListChanges.tryEmit(nostrGroupId)
+        }
+        // The successor's conversation carried it too.
+        if (successors.get(nostrGroupId) != null) {
+            val head = headOf(nostrGroupId)
+            if (getOrCreateGroup(head).removeMessageSync(msg)) _groupListChanges.tryEmit(head)
         }
     }
 

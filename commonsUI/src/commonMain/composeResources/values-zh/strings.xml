@@ -5185,6 +5185,8 @@
     <string name="marmot_system_avatar_changed_passive">群组头像已更改</string>
     <string name="marmot_system_group_disbanded">%1$s 解散了群组</string>
     <string name="marmot_system_group_disbanded_passive">群组已解散</string>
+    <string name="marmot_system_group_reinitialized">%1$s 将群组切换到后量子保护</string>
+    <string name="marmot_system_group_reinitialized_passive">群组已切换到后量子保护</string>
     <string name="buzz_job_board_title">待办事项</string>
     <string name="buzz_workflow_runs_title">工作流运行</string>
     <string name="buzz_agent_work_title">代理工作</string>
@@ -10187,7 +10189,7 @@
     <string name="marmot_link_end_classical_device_group">你的设备在没有后量子保护的情况下关联，因此使用它的设备无法加入。请在新设备上关闭后量子保护，然后重新关联。</string>
     <string name="marmot_link_end_other_device_needs_pq">你的另一台设备无法关联此设备。如果它使用后量子保护，就只关联同样使用它的设备：请在这里开启，然后重新关联。</string>
     <string name="marmot_link_pq_settings">后量子设置</string>
-    <string name="marmot_group_composer_reinitialized">此群组已使用新设置重新启动，本应用暂时无法跟随。你仍可阅读，但无法在其中发送消息。</string>
+    <string name="marmot_group_composer_reinitialized">此群组正在切换到后量子保护。你仍可阅读，切换到达此设备后，对话将在这里继续。</string>
     <string name="kc_proto_keypackage_post_quantum">后量子</string>
     <string name="marmot_invitee_lacks_pq_suite">此聊天使用后量子保护，而对方的应用尚不支持。请让对方更新应用。</string>
     <string name="relay_checkup_title">中继体检</string>

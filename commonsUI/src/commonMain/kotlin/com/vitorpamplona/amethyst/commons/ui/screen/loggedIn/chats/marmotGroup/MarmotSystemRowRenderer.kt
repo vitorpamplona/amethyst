@@ -60,6 +60,8 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_system_group_disbande
 import com.vitorpamplona.amethyst.commons.resources.marmot_system_group_disbanded_passive
 import com.vitorpamplona.amethyst.commons.resources.marmot_system_group_name_removed
 import com.vitorpamplona.amethyst.commons.resources.marmot_system_group_name_removed_passive
+import com.vitorpamplona.amethyst.commons.resources.marmot_system_group_reinitialized
+import com.vitorpamplona.amethyst.commons.resources.marmot_system_group_reinitialized_passive
 import com.vitorpamplona.amethyst.commons.resources.marmot_system_group_renamed
 import com.vitorpamplona.amethyst.commons.resources.marmot_system_group_renamed_passive
 import com.vitorpamplona.amethyst.commons.resources.marmot_system_member_added
@@ -78,6 +80,7 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotAppEvent
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotSystemEvent
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotSystemType
+import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
 import org.jetbrains.compose.resources.StringResource
 
 /**
@@ -191,6 +194,17 @@ class MarmotSystemRowRenderer(
             MarmotSystemType.GROUP_DISBANDED -> {
                 actor?.let { stringRes(Res.string.marmot_system_group_disbanded, it) }
                     ?: stringRes(Res.string.marmot_system_group_disbanded_passive)
+            }
+
+            // MDK's `group_reinitialized`: a ReInit moved the chat to a successor on another suite,
+            // and the only move a ReInit makes is to post-quantum protection (0x0020).
+            MarmotSystemType.GROUP_REINITIALIZED -> {
+                if (row.newCiphersuite != null && row.newCiphersuite != MlsCiphersuite.PQ.id) {
+                    row.text
+                } else {
+                    actor?.let { stringRes(Res.string.marmot_system_group_reinitialized, it) }
+                        ?: stringRes(Res.string.marmot_system_group_reinitialized_passive)
+                }
             }
         }
     }

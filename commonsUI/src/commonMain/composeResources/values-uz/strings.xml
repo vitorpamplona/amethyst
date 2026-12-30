@@ -3274,7 +3274,7 @@
     <string name="marmot_link_end_classical_device_group">Qurilmalaringiz kvantdan keyingi himoyasiz bog'langan, shuning uchun undan foydalanadigan qurilma ularga qo'shila olmaydi. Yangi qurilmada kvantdan keyingi himoyani o'chiring, so'ng qayta bog'lang.</string>
     <string name="marmot_link_end_other_device_needs_pq">Boshqa qurilmangiz buni bog'lay olmadi. Agar u kvantdan keyingi himoyadan foydalansa, faqat undan foydalanadigan qurilmalarni bog'laydi: uni bu yerda yoqing, so'ng qayta bog'lang.</string>
     <string name="marmot_link_pq_settings">Kvantdan keyingi sozlamalar</string>
-    <string name="marmot_group_composer_reinitialized">Bu guruh yangi sozlamalar bilan qayta ishga tushirildi, bu ilova ularga hali amal qila olmaydi. Uni o'qishingiz mumkin, lekin unga yubora olmaysiz.</string>
+    <string name="marmot_group_composer_reinitialized">Bu guruh kvantdan keyingi himoyaga o'tmoqda. Uni hali ham o'qishingiz mumkin, o'tish bu qurilmaga yetib kelgach, suhbat shu yerda davom etadi.</string>
     <string name="kc_proto_keypackage_post_quantum">Kvantdan keyingi</string>
     <string name="marmot_invitee_lacks_pq_suite">Bu suhbat kvantdan keyingi himoyadan foydalanadi, uning ilovasi esa uni hali qo'llab-quvvatlamaydi. Undan ilovani yangilashni so'rang.</string>
     <string name="relay_members_maintainer">Qo'llab-quvvatlovchi</string>
@@ -6591,6 +6591,8 @@
     <string name="marmot_system_avatar_changed_passive">Guruh avatari o'zgardi</string>
     <string name="marmot_system_group_disbanded">%1$s guruhni tarqatdi</string>
     <string name="marmot_system_group_disbanded_passive">Guruh tarqatildi</string>
+    <string name="marmot_system_group_reinitialized">%1$s guruhni kvantdan keyingi himoyaga o'tkazdi</string>
+    <string name="marmot_system_group_reinitialized_passive">Guruh kvantdan keyingi himoyaga o'tdi</string>
     <string name="marmot_remove_photo">Rasmni olib tashlash</string>
     <string name="marmot_member_suffix_admin"> - admin</string>
     <string name="geohash_chat_open">Joylashuv suhbatini ochish</string>

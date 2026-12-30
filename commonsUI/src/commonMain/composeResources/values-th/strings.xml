@@ -3283,7 +3283,7 @@
     <string name="marmot_link_end_classical_device_group">อุปกรณ์ของคุณลิงก์โดยไม่มีการป้องกันหลังควอนตัม อุปกรณ์ที่ใช้การป้องกันนี้จึงเข้าร่วมไม่ได้ ปิดการป้องกันหลังควอนตัมบนอุปกรณ์ใหม่ แล้วลิงก์อีกครั้ง</string>
     <string name="marmot_link_end_other_device_needs_pq">อุปกรณ์อีกเครื่องของคุณลิงก์อุปกรณ์นี้ไม่ได้ หากเครื่องนั้นใช้การป้องกันหลังควอนตัม จะลิงก์เฉพาะอุปกรณ์ที่ใช้ด้วยเท่านั้น: เปิดการป้องกันนี้ที่นี่ แล้วลิงก์อีกครั้ง</string>
     <string name="marmot_link_pq_settings">การตั้งค่าหลังควอนตัม</string>
-    <string name="marmot_group_composer_reinitialized">กลุ่มนี้เริ่มใหม่ด้วยการตั้งค่าใหม่ที่แอปนี้ยังติดตามไม่ได้ คุณยังอ่านได้ แต่ส่งข้อความในกลุ่มนี้ไม่ได้</string>
+    <string name="marmot_group_composer_reinitialized">กลุ่มนี้กำลังย้ายไปใช้การป้องกันหลังควอนตัม คุณยังอ่านได้ และบทสนทนาจะดำเนินต่อที่นี่เมื่อการย้ายมาถึงอุปกรณ์นี้</string>
     <string name="kc_proto_keypackage_post_quantum">หลังควอนตัม</string>
     <string name="marmot_invitee_lacks_pq_suite">แชทนี้ใช้การป้องกันหลังควอนตัม และแอปของเขายังไม่รองรับ ขอให้เขาอัปเดตแอป</string>
     <string name="relay_members_maintainer">ผู้ดูแล</string>
@@ -6430,6 +6430,8 @@
     <string name="marmot_system_avatar_changed_passive">รูปประจำกลุ่มเปลี่ยนแล้ว</string>
     <string name="marmot_system_group_disbanded">%1$s ยุบกลุ่ม</string>
     <string name="marmot_system_group_disbanded_passive">กลุ่มถูกยุบแล้ว</string>
+    <string name="marmot_system_group_reinitialized">%1$s ย้ายกลุ่มไปใช้การป้องกันหลังควอนตัม</string>
+    <string name="marmot_system_group_reinitialized_passive">กลุ่มย้ายไปใช้การป้องกันหลังควอนตัมแล้ว</string>
     <string name="marmot_remove_photo">ลบรูปภาพ</string>
     <string name="geohash_chat_open">เปิดแชทตามตำแหน่ง</string>
     <string name="buzz_job_board_title">งานค้าง</string>

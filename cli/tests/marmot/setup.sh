@@ -169,8 +169,9 @@ preflight() {
   # The one local patch, which lets wn/wnd read WN_SUPPORTED_CIPHERSUITES and
   # WN_REINIT_AUTO_UPGRADE (wn-cli has no switch for either), goes in whenever wn runs the
   # post-quantum suite 0x0020: always on an MDK from #4310 (95e961d1, PQ on by default in
-  # every build), where it also keeps wn from upgrading groups by ReInit, which marmot-kmp does
-  # not follow; on an older MDK only with WN_PQ_SUITES=1, which adds MDK's PQ feature too.
+  # every build), where it also keeps wn from upgrading groups by ReInit on its own, so the
+  # classical chats other tests build stay classical; on an older MDK only with WN_PQ_SUITES=1,
+  # which adds MDK's PQ feature too.
   # Otherwise a patch left from an earlier run is taken out again.
   local wn_features=() wn_flavor="" wn_pq=0 pq_default=0
   git -C "$WN_REPO" merge-base --is-ancestor "$MDK_PQ_DEFAULT_SHA" HEAD 2>/dev/null && pq_default=1
@@ -196,8 +197,8 @@ preflight() {
       fi
     fi
     # wn and amy both run 0x0020 beside 0x0001 (amy by default): tests 120-141 and ui_40-ui_46
-    # run. marmot-kmp does not follow a ReInit yet, so wn starts none here (matrix cell H runs it
-    # as shipped, WN_REINIT_AUTO_UPGRADE=1: it never starts with amy, whose leaves lack 0x8010).
+    # run. wn starts no ReInit on its own here, so other tests' classical chats stay classical
+    # (matrix cell H runs it as shipped, WN_REINIT_AUTO_UPGRADE=1: test 155).
     export WN_SUPPORTED_CIPHERSUITES="${WN_SUPPORTED_CIPHERSUITES:-0x0001,0x0020}"
     export WN_REINIT_AUTO_UPGRADE="${WN_REINIT_AUTO_UPGRADE:-0}"
     info "wn runs 0x0020 ($([[ "$pq_default" -eq 1 ]] && echo "MDK's default" || echo "WN_PQ_SUITES=1, PQ feature"))"

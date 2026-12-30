@@ -4881,6 +4881,8 @@
     <string name="marmot_system_avatar_changed_passive">L'avatar du groupe a changé</string>
     <string name="marmot_system_group_disbanded">%1$s a dissous le groupe</string>
     <string name="marmot_system_group_disbanded_passive">Le groupe a été dissous</string>
+    <string name="marmot_system_group_reinitialized">%1$s a fait passer le groupe à la protection post-quantique</string>
+    <string name="marmot_system_group_reinitialized_passive">Le groupe est passé à la protection post-quantique</string>
     <string name="marmot_remove_photo">Retirer la photo</string>
     <string name="geohash_chat_open">Ouvrir la discussion locale</string>
     <string name="buzz_job_board_title">Backlog</string>
@@ -10554,7 +10556,7 @@
     <string name="marmot_link_end_classical_device_group">Vos appareils sont associés sans protection post-quantique, un appareil qui l'utilise ne peut donc pas les rejoindre. Désactivez la protection post-quantique sur le nouvel appareil, puis associez à nouveau.</string>
     <string name="marmot_link_end_other_device_needs_pq">Votre autre appareil n'a pas pu associer celui-ci. S'il utilise la protection post-quantique, il n'associe que des appareils qui l'utilisent aussi : activez-la ici, puis associez à nouveau.</string>
     <string name="marmot_link_pq_settings">Réglages post-quantiques</string>
-    <string name="marmot_group_composer_reinitialized">Ce groupe a été redémarré avec de nouveaux paramètres que cette application ne peut pas encore suivre. Vous pouvez toujours le lire, mais plus y envoyer de messages.</string>
+    <string name="marmot_group_composer_reinitialized">Ce groupe passe à la protection post-quantique. Vous pouvez toujours le lire, et la conversation continue ici dès que le changement atteint cet appareil.</string>
     <string name="kc_proto_keypackage_post_quantum">Post-quantique</string>
     <string name="marmot_invitee_lacks_pq_suite">Cette discussion utilise la protection post-quantique, que son application ne prend pas encore en charge. Demandez-lui de la mettre à jour.</string>
     <string name="relay_checkup_title">Bilan des relais</string>

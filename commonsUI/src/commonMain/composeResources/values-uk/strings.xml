@@ -3514,7 +3514,7 @@
     <string name="marmot_link_end_classical_device_group">Ваші пристрої прив'язано без постквантового захисту, тож пристрій, що його використовує, не може до них приєднатися. Вимкніть постквантовий захист на новому пристрої, а тоді прив'яжіть знову.</string>
     <string name="marmot_link_end_other_device_needs_pq">Ваш інший пристрій не зміг прив'язати цей. Якщо він використовує постквантовий захист, то прив'язує лише пристрої, що теж його використовують: увімкніть його тут, а тоді прив'яжіть знову.</string>
     <string name="marmot_link_pq_settings">Налаштування постквантового захисту</string>
-    <string name="marmot_group_composer_reinitialized">Цю групу перезапущено з новими налаштуваннями, за якими цей застосунок поки не може стежити. Ви й далі можете її читати, але не можете в неї надсилати.</string>
+    <string name="marmot_group_composer_reinitialized">Ця група переходить на постквантовий захист. Її все ще можна читати, а розмова продовжиться тут, щойно перехід дійде до цього пристрою.</string>
     <string name="kc_proto_keypackage_post_quantum">Постквантовий</string>
     <string name="marmot_invitee_lacks_pq_suite">Цей чат використовує постквантовий захист, а його застосунок ще не підтримує його. Попросіть його оновити застосунок.</string>
     <string name="relay_members_maintainer">Мейнтейнер</string>
@@ -7020,6 +7020,8 @@
     <string name="marmot_system_avatar_changed_passive">Аватар групи змінено</string>
     <string name="marmot_system_group_disbanded">%1$s розпускає групу</string>
     <string name="marmot_system_group_disbanded_passive">Групу розпущено</string>
+    <string name="marmot_system_group_reinitialized">%1$s переводить групу на постквантовий захист</string>
+    <string name="marmot_system_group_reinitialized_passive">Групу переведено на постквантовий захист</string>
     <string name="marmot_remove_photo">Вилучити фото</string>
     <string name="geohash_chat_open">Відкрити чат місця</string>
     <string name="buzz_job_board_title">Черга завдань</string>

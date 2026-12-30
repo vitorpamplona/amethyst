@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupUpgrades
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageReach
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageRelays
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageUpkeep
@@ -77,6 +78,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCollectResults
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndConfirm
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
@@ -754,6 +756,22 @@ class AccountMarmotActions(
             ownOutbox = account.outboxRelays.flow.value,
         )
 
+    /** Puts a group upgrade's successor Welcome on the recipient's relays ([welcomeRelays]): whether one took it. */
+    suspend fun publishUpgradeWelcome(delivery: WelcomeDelivery): Boolean = account.client.publishAndConfirm(delivery.giftWrapEvent, welcomeRelays(delivery), untilFirstAccept = true)
+
+    /** The app's group-upgrade timer ([MarmotGroupUpgrades.advance]): the groups it moved on. */
+    suspend fun advanceGroupUpgrades(): List<HexKey> {
+        val manager = account.marmotManager ?: return emptyList()
+        if (!account.isWriteable()) return emptyList()
+        return MarmotGroupUpgrades.advance(manager, ::publishUpgradeWelcome)
+    }
+
+    /** One step of upgrading [nostrGroupId] to the post-quantum suite ([MarmotGroupUpgrades.step]): its successor once there is one. */
+    suspend fun stepGroupUpgrade(nostrGroupId: HexKey): HexKey? {
+        val manager = checkNotNull(account.marmotManager) { "This account has no Marmot" }
+        return MarmotGroupUpgrades.step(manager, nostrGroupId, ::publishUpgradeWelcome)
+    }
+
     /**
      * Relays where this account publishes kind:30443 KeyPackage events.
      *
@@ -989,6 +1007,11 @@ class AccountMarmotActions(
             }
         if (!account.isWriteable()) {
             Log.w("MarmotDbg") { "publishMarmotKeyPackages: account is not writeable — no-op" }
+            return
+        }
+
+        if (manager.isUnlinkedDevice()) {
+            Log.d("MarmotDbg") { "publishMarmotKeyPackages: this device was unlinked; it publishes no KeyPackage" }
             return
         }
 
@@ -1359,6 +1382,8 @@ class AccountMarmotActions(
     suspend fun republishKeyPackageConfirmed(): Boolean {
         val manager = account.marmotManager ?: return false
         if (!account.isWriteable()) return false
+        // An unlinked device publishes no KeyPackage (`device-group.md` "On the removed device").
+        if (manager.isUnlinkedDevice()) return false
         val relays = keyPackagePublishRelays()
         if (relays.isEmpty()) return false
 

@@ -3310,6 +3310,8 @@
     <string name="marmot_system_avatar_changed_passive">समूह परिचायकचित्र का परिवर्तन हुआ</string>
     <string name="marmot_system_group_disbanded">%1$s ने समूह का विघटन किया</string>
     <string name="marmot_system_group_disbanded_passive">समूह का विघटन हुआ</string>
+    <string name="marmot_system_group_reinitialized">%1$s ने समूह को पोस्ट-क्वांटम सुरक्षा पर ले जाया</string>
+    <string name="marmot_system_group_reinitialized_passive">समूह पोस्ट-क्वांटम सुरक्षा पर चला गया</string>
     <string name="marmot_remove_photo">चित्र हटाएँ</string>
     <string name="marmot_keypackage_relays_not_set_title">कुंचिकापोटली पुनःप्रसारक स्थापित नहीं</string>
     <string name="marmot_keypackage_relays_not_set_message">आपकी कोई कुंचिकापोटली पुनःप्रसारक सूची नहीं अब तक (मिप॰००)। यह सूची अन्य लोगों को बताता है आपकी कुंचिकापोटली कहाँ प्रकाशित है जिससे कि वे आपको समूह चर्चाओं में आमन्त्रित कर सके।\n\nक्या इसके लिए आपके वर्तमान निर्गतपेटिका पुनःप्रसारकों का उपयोग करें।</string>
@@ -10554,7 +10556,7 @@
     <string name="marmot_link_end_classical_device_group">आपके डिवाइस पोस्ट-क्वांटम सुरक्षा के बिना लिंक हैं, इसलिए इसे इस्तेमाल करने वाला डिवाइस उनसे नहीं जुड़ सकता। नए डिवाइस पर पोस्ट-क्वांटम सुरक्षा बंद करें, फिर दोबारा लिंक करें।</string>
     <string name="marmot_link_end_other_device_needs_pq">आपका दूसरा डिवाइस इसे लिंक नहीं कर सका। अगर वह पोस्ट-क्वांटम सुरक्षा इस्तेमाल करता है, तो केवल उन्हीं डिवाइस को लिंक करता है जो इसे इस्तेमाल करते हैं: इसे यहाँ चालू करें, फिर दोबारा लिंक करें।</string>
     <string name="marmot_link_pq_settings">पोस्ट-क्वांटम सेटिंग्स</string>
-    <string name="marmot_group_composer_reinitialized">यह समूह नई सेटिंग्स के साथ फिर से शुरू हुआ, जिन्हें यह ऐप अभी फ़ॉलो नहीं कर सकता। आप इसे अब भी पढ़ सकते हैं, पर इसमें भेज नहीं सकते।</string>
+    <string name="marmot_group_composer_reinitialized">यह समूह पोस्ट-क्वांटम सुरक्षा पर जा रहा है। आप इसे अब भी पढ़ सकते हैं, और यह बदलाव इस डिवाइस तक पहुँचते ही बातचीत यहीं जारी रहेगी।</string>
     <string name="kc_proto_keypackage_post_quantum">पोस्ट-क्वांटम</string>
     <string name="marmot_invitee_lacks_pq_suite">यह चैट पोस्ट-क्वांटम सुरक्षा का उपयोग करती है, और उनका ऐप अभी इसे सपोर्ट नहीं करता। उनसे इसे अपडेट करने को कहें।</string>
     <string name="relay_checkup_title">पुनःप्रसारक जाँच</string>

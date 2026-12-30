@@ -3294,6 +3294,8 @@
     <string name="marmot_system_avatar_changed_passive">Der Gruppenavatar wurde geändert</string>
     <string name="marmot_system_group_disbanded">%1$s hat die Gruppe aufgelöst</string>
     <string name="marmot_system_group_disbanded_passive">Die Gruppe wurde aufgelöst</string>
+    <string name="marmot_system_group_reinitialized">%1$s hat die Gruppe auf Post-Quanten-Schutz umgestellt</string>
+    <string name="marmot_system_group_reinitialized_passive">Die Gruppe wurde auf Post-Quanten-Schutz umgestellt</string>
     <string name="marmot_remove_photo">Foto entfernen</string>
     <string name="marmot_keypackage_relays_not_set_title">KeyPackage-Relays nicht festgelegt</string>
     <string name="marmot_keypackage_relays_not_set_message">Sie haben noch keine KeyPackage-Relay-Liste (MIP-00). Diese Liste teilt anderen mit, wo Ihr KeyPackage veröffentlicht ist, damit diese Sie zu Gruppenchats einladen können.\n\nIhre aktuellen Outbox-Relays dafür verwenden?</string>
@@ -11765,7 +11767,7 @@
     <string name="marmot_link_end_classical_device_group">Deine Geräte sind ohne Post-Quanten-Schutz verknüpft, daher kann ein Gerät, das ihn nutzt, nicht dazukommen. Schalte den Post-Quanten-Schutz auf dem neuen Gerät aus und verknüpfe dann erneut.</string>
     <string name="marmot_link_end_other_device_needs_pq">Dein anderes Gerät konnte dieses nicht verknüpfen. Wenn es Post-Quanten-Schutz nutzt, verknüpft es nur Geräte, die ihn auch nutzen: Schalte ihn hier ein und verknüpfe dann erneut.</string>
     <string name="marmot_link_pq_settings">Post-Quanten-Einstellungen</string>
-    <string name="marmot_group_composer_reinitialized">Diese Gruppe wurde mit neuen Einstellungen neu gestartet, denen diese App noch nicht folgen kann. Du kannst sie weiter lesen, aber nichts mehr senden.</string>
+    <string name="marmot_group_composer_reinitialized">Diese Gruppe wird auf Post-Quanten-Schutz umgestellt. Du kannst sie weiter lesen, und das Gespräch geht hier weiter, sobald die Umstellung dieses Gerät erreicht.</string>
     <string name="kc_proto_keypackage_post_quantum">Post-Quanten</string>
     <string name="marmot_invitee_lacks_pq_suite">Dieser Chat nutzt Post-Quanten-Schutz, den die App dieser Person noch nicht unterstützt. Bitte sie, die App zu aktualisieren.</string>
     <string name="relay_checkup_title">Relay-Check</string>
