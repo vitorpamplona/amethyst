@@ -63,6 +63,7 @@ import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
 import java.io.File
 import java.io.IOException
+import java.lang.management.ManagementFactory
 import java.net.InetSocketAddress
 import java.net.URLDecoder
 import java.util.UUID
@@ -439,6 +440,25 @@ class CefBrowserSessionTest {
             )
             assertEquals<Set<String>>(routes.mapTo(HashSet()) { it.url }, asked, "a blank one never does")
             assertEquals("none", reports["handle"], "window.open hands the page no window back")
+        }
+
+    @Test
+    fun aPageOpensAfterChromiumSatIdle() =
+        runBlocking {
+            assumeTrue("Set AMETHYST_CEF_TEST=1 (and run under a display) to run pages in Chromium", System.getenv("AMETHYST_CEF_TEST") == "1")
+            val runtime = runtime(SharedCefTestEngine.engine)
+            pages["/idle.html"] = "<!doctype html><script>fetch('http://127.0.0.1:$port/report?opened=' + location.search.slice(1));</script>"
+            val os = ManagementFactory.getOperatingSystemMXBean() as com.sun.management.OperatingSystemMXBean
+            repeat(2) { n ->
+                val page = show(runtime, NostrSignerInternal(KeyPair()), Prompts(), "http://127.0.0.1:$port/idle.html?$n")
+                withTimeout(30_000) { while (reports["opened"] != "$n") delay(50) }
+                page.close()
+                // Past what a closed page keeps the pump going for (CefMessagePump).
+                delay(CefMessagePump.LINGER_MS + 2_000)
+                val before = os.processCpuTime
+                delay(10_000)
+                println("Chromium with no page open: ${(os.processCpuTime - before) / 1_000_000} ms CPU in 10 s")
+            }
         }
 
     @Test
