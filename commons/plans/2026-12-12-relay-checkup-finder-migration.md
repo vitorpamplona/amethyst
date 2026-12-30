@@ -133,7 +133,7 @@ Three things the app gets wrong silently today, which a Checkup would surface:
 | Exact diff of event ids | quartz `negentropyReconcileIds`, with `fetchAllPages` as fallback | **Reuse** |
 | NIP-11 + cards | `Nip11CachedRetriever`; `LimitationsCard`, `FeesCard`, `PoliciesCard` in `RelayInformationScreen.kt` | **Reuse** |
 | Passive health | `RelayHealthStore` (7-day silence, slow p50), `RelayLatencyCard`; `UnhealthyRelayRow` (no callers) | **Reuse** as the Checkup's "since last run" layer |
-| Candidates for the Finder | `declaredFollowsPerUsingRelay`, `followsPerRelay`, `relayHints.relayDB`, `RelayProbeViewModel.discoverRelays()` (NIP-66 30166) | **Reuse** |
+| Candidates for the Finder | `UsersDeclaringRelay.kt` (`declaringRelay`, one relay at a time), `followsPerRelay`, `relayHints.relayDB`, `RelayProbeViewModel.discoverRelays()` (NIP-66 30166) | **Reuse** |
 | Liveness at scale | quartz `RelayProber.probeFlow` | **Reuse** for the Finder |
 | Copy events | `C/relays/eventsync/EventSync.kt` | **Split** (§6) |
 | Edit lists | `AccountRelayListActions` (`MyRelayList`, `addRelayTo`), `RelayListMutator` (only `Noop` exists) | **Implement** `RelayListMutator` for real (replace = add + remove in one publish) |
@@ -263,7 +263,7 @@ appears either way.
 - the empty-list nudge cards (`AddInboxRelayForDMCard`, `AddOutboxRelayCard`, …).
 
 **Candidates** come from, in order:
-1. relays the user's follows declare for that role (`declaredFollowsPerUsingRelay`), which gives
+1. relays the user's follows declare for that role (`declaringRelay`, computed on demand), which gives
    social proof: "used by 48 people you follow";
 2. relays the app already talks to (`relayHints.relayDB`, by bytes);
 3. NIP-66 30166 discovery from the monitor relays (`discoverRelays()`), filtered by the role's
