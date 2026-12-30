@@ -45,6 +45,12 @@ object ChromiumVideoRoute {
     // Few enough to read at once; the oldest go first past this.
     private const val MAX_LEARNED = 2_000
 
+    // More than a session shows; past it they are learned again.
+    private const val MAX_UNDECODABLE = 2_000
+
+    // The names an MP4's index gives H.264.
+    private val H264_CODECS = setOf("avc1", "avc3")
+
     private val CHROMIUM_TYPES = setOf("video/webm", "audio/webm", "video/ogg", "audio/ogg")
     private val CHROMIUM_EXTENSIONS = setOf("webm", "ogv")
 
@@ -55,6 +61,8 @@ object ChromiumVideoRoute {
     private val declaredAudio = ConcurrentHashMap.newKeySet<String>()
 
     private val declared = ConcurrentHashMap.newKeySet<String>()
+
+    private val undecodable = ConcurrentHashMap.newKeySet<String>()
 
     private val file: File by lazy { File(DesktopInstance.ownFolder(DesktopInstance.PerCopyFolder.VIDEOS), "chromium-videos.txt") }
 
@@ -86,6 +94,24 @@ object ChromiumVideoRoute {
         val type = mimeType?.substringBefore(';')?.trim()?.lowercase() ?: return
         if (type in CHROMIUM_TYPES) declared.add(url)
         if (type in CHROMIUM_AUDIO_TYPES) declaredAudio.add(url)
+    }
+
+    /**
+     * Whether Chromium is known to have no decoder for [url]'s video: opening it there could only
+     * fail, after starting all of Chromium for it. Its index says so ([checkCodec]), or Chromium did
+     * ([cannotDecode]).
+     */
+    fun isUndecodable(url: String): Boolean = url in undecodable || VideoIndexPrefetch.videoCodecOf(url) in H264_CODECS
+
+    /** Reads which codec [url] is in, when it is an MP4 whose index doesn't say yet. */
+    suspend fun checkCodec(url: String) {
+        if (VideoIndexPrefetch.videoCodecOf(url) == null) VideoIndexPrefetch.prefetch(url)
+    }
+
+    /** Chromium opened [url] and found no stream it can play in it. */
+    fun cannotDecode(url: String) {
+        if (undecodable.size >= MAX_UNDECODABLE) undecodable.clear()
+        undecodable.add(url)
     }
 
     /** The native engine failed on [url] and Chromium played it: send it to Chromium from now on. */
