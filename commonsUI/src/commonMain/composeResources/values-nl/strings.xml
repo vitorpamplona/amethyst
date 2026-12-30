@@ -1031,7 +1031,7 @@
     <string name="nip46_signer_rotate_confirm_button">Genereren</string>
     <string name="nip46_signer_new_secret">Nieuw koppelgeheim</string>
     <string name="nip46_signer_new_secret_confirm_title">Nieuw koppelgeheim genereren?</string>
-    <string name="nip46_signer_new_secret_confirm_message">De link en code die hier staan veranderen. Verbonden apps blijven verbonden. Een kopie van de oude link die nog geen app heeft gebruikt werkt niet meer, en een app die je bent vergeten kan er niet mee terugkomen. Gebruik “%1$s” om in plaats daarvan elke app los te koppelen.</string>
+    <string name="nip46_signer_new_secret_confirm_message">De link en code die hier staan, veranderen. Verbonden apps blijven verbonden. Een kopie van de oude link die nog door geen enkele app is gebruikt, werkt niet meer, en een app die je hebt vergeten, kan er niet mee terugkomen. Wil je juist alle apps loskoppelen, gebruik dan “%1$s”.</string>
     <string name="nip46_signer_new_secret_done">Nieuw koppelgeheim gegenereerd</string>
     <string name="nip46_signer_cancel">Annuleren</string>
     <string name="nip46_signer_connect_label">Een app verbinden</string>
@@ -2120,8 +2120,8 @@
     <string name="cashu_melt_unconfirmed">De mint heeft nog niet bevestigd of de invoice is betaald (%1$s). Betaal hem niet opnieuw totdat de betaling in de walletgeschiedenis staat of de sats terug zijn.</string>
     <string name="payment_not_confirmed">Betaling niet bevestigd</string>
     <string name="cashu_recover_from_seed_hint">Gebruik “Herstellen vanuit seed” in de instellingen van de Cashu-wallet om de %1$s terug te halen die niet konden worden vastgelegd.</string>
-    <string name="nutzap_sent_unrecorded">De nutzap (%1$s) is verzonden, maar het vastleggen in de wallet is mislukt.</string>
-    <string name="nutzap_not_sent_denied">De nutzap is niet verzonden: ondertekenen of publiceren is geweigerd.</string>
+    <string name="nutzap_sent_unrecorded">De nutzap (%1$s) is verstuurd, maar het vastleggen in de wallet is mislukt.</string>
+    <string name="nutzap_not_sent_denied">De nutzap is niet verstuurd: ondertekenen of publiceren is geweigerd.</string>
     <plurals name="cashu_sats">
         <item quantity="one">%1$s sat</item>
         <item quantity="other">%1$s sats</item>
@@ -2769,13 +2769,13 @@
         <item quantity="one">Je volgt %1$d van %2$d lid</item>
         <item quantity="other">Je volgt %1$d van %2$d leden</item>
     </plurals>
-    <string name="follow_pack_banner_button">Volg de andere %1$d</string>
+    <string name="follow_pack_banner_button">De andere %1$d volgen</string>
     <plurals name="follow_pack_confirm_title">
         <item quantity="one">%1$d persoon volgen?</item>
         <item quantity="other">%1$d personen volgen?</item>
     </plurals>
-    <string name="follow_pack_confirm_text">Iedereen in dit pakket die je nog niet volgt wordt toegevoegd aan wie je volgt. Verder verandert er niets.</string>
-    <string name="follow_pack_confirm_button">Volg %1$d</string>
+    <string name="follow_pack_confirm_text">Je gaat iedereen in dit pakket volgen die je nog niet volgt. Verder verandert er niets.</string>
+    <string name="follow_pack_confirm_button">%1$d volgen</string>
     <plurals name="contact_list_containing_label">
         <item quantity="one">Volglijst met %1$d gebruiker:</item>
         <item quantity="other">Volglijst met %1$d gebruikers:</item>
@@ -7092,8 +7092,8 @@
     <string name="dock_move_column_left">Naar links</string>
     <string name="dock_move_column_right">Naar rechts</string>
     <string name="dock_reset_screen">Terug naar het eerste scherm van de kolom</string>
-    <string name="dock_import_notice">Deze kolommen uit de oude desktop-app hebben hier nog geen scherm en zijn niet overgenomen: %1$s</string>
-    <string name="dock_column_home">Home</string>
+    <string name="dock_import_notice">Deze kolommen uit de oude desktopapp hebben hier nog geen scherm en zijn niet overgenomen: %1$s</string>
+    <string name="dock_column_home">Start</string>
     <string name="dock_column_notifications">Meldingen</string>
     <string name="dock_column_messages">Berichten</string>
     <string name="dock_column_discover">Ontdekken</string>
@@ -8604,10 +8604,10 @@
     <string name="napplet_desktop_retry">Opnieuw proberen</string>
     <string name="media_servers_all_recommended_added">Alle aanbevolen servers toegevoegd</string>
     <string name="location_picker_hint_map_only">Sleep de kaart om de speld op de plek te zetten, of houd een plek ingedrukt om ernaartoe te springen.</string>
-    <string name="location_picker_zoom_in">Zoom verder in om de speld op de juiste plek te zetten.</string>
+    <string name="location_picker_zoom_in">Zoom verder in om de speld precies op de juiste plek te zetten.</string>
     <string name="tor_restart">Tor herstarten</string>
     <string name="tor_progress_notification_title">Voortgang Tor-verbinding</string>
-    <string name="tor_progress_notification_description">Toon een melding met de opstartvoortgang van Tor terwijl het verbindt</string>
+    <string name="tor_progress_notification_description">Toon tijdens het verbinden in een melding hoever Tor is met opstarten</string>
     <string name="tor_progress_channel_name">Voortgang Tor-verbinding</string>
     <string name="tor_progress_channel_description">Toont hoe ver Tor is met verbinden.</string>
     <string name="tor_progress_starting">Tor-client starten</string>
@@ -8876,8 +8876,8 @@
     <string name="git_repo_settings_bad_relays">Geen relay-adressen: %1$s</string>
     <string name="git_repo_settings_bad_maintainers">Geen publieke sleutels: %1$s</string>
     <string name="emoji_copy_shortcode">Kopiëren</string>
-    <string name="emoji_list_not_loaded_title">Emoji-lijst nog niet geladen</string>
-    <string name="emoji_list_not_loaded_description">Je emoji-lijst is nog niet binnengekomen van je relays, en nu een pakket toevoegen kan hem vervangen. Probeer het opnieuw zodra je relays verbonden zijn.</string>
+    <string name="emoji_list_not_loaded_title">Emojilijst nog niet geladen</string>
+    <string name="emoji_list_not_loaded_description">Je emojilijst is nog niet binnen van je relays. Als je nu een pakket toevoegt, kan de lijst worden overschreven. Probeer het opnieuw zodra je relays verbonden zijn.</string>
     <string name="emoji_from_pack">Uit %1$s</string>
     <string name="emoji_pack_add">Pakket toevoegen</string>
     <string name="emoji_pack_added">Toegevoegd</string>
@@ -8926,7 +8926,7 @@
     <string name="poll_deadline_passed">Dat tijdstip is al voorbij. Kies een later tijdstip.</string>
     <string name="publish">Publiceren</string>
     <string name="composer_pop_out">Openen in een apart venster</string>
-    <string name="server_returned_different_file">%1$s levert een ander bestand dan het geüploade</string>
+    <string name="server_returned_different_file">%1$s levert een ander bestand dan er is geüpload</string>
     <string name="file_too_large_to_encrypt">Dit bestand is te groot om op dit apparaat te versleutelen</string>
     <string name="action_failed_title">Actie mislukt</string>
     <string name="action_failed_description">Amethyst ontving gegevens die het niet kon lezen (een misvormd event, lijst of antwoord van een relay of een andere app), dus het kon deze actie niet afronden.</string>
@@ -8935,7 +8935,7 @@
     <string name="post_not_sent_signer_refused">Je signer weigerde het te ondertekenen.</string>
     <string name="post_not_sent_signer_failed">Je signer kon het niet ondertekenen. Probeer het zo opnieuw.</string>
     <string name="tor_use_applets_and_websites">Applets en websites</string>
-    <string name="tor_use_applets_and_websites_explainer">Forceer Tor bij downloaden van applets en openen van nSites en websites die je nog niet hebt ingesteld</string>
+    <string name="tor_use_applets_and_websites_explainer">Forceer Tor bij het downloaden van applets en het openen van nSites en websites die je nog niet hebt ingesteld</string>
     <string name="note_layout">Postindeling</string>
     <string name="note_layout_description">Laat posts inspringen naast de profielfoto, zet de foto erboven zodat posts de volle breedte gebruiken, of laat ook afbeeldingen en video's tot de schermranden doorlopen</string>
     <string name="note_layout_author_column">Ingesprongen</string>
@@ -8959,7 +8959,7 @@
     <string name="browser_pill_access_webxdc">Webxdc-app · offline</string>
     <string name="wot_setup_sharing_graph">Je gevolgde en gedempte accounts delen…</string>
     <string name="navigation_layout">Navigatie-indeling</string>
-    <string name="navigation_layout_description">Hoe schermen openen: op één stapel, elk in een eigen tabblad, of elk in een eigen venster. Tabbladen en vensters hebben geen terugknop: sluit ze in plaats daarvan. Kolommen naast het hoofdscherm zijn panelen: voeg ze toe met de + in de panelenbalk.</string>
+    <string name="navigation_layout_description">Hoe schermen openen: op één stapel, elk in een eigen tabblad, of elk in een eigen venster. Tabbladen en vensters hebben geen terugknop: die sluit je gewoon. Kolommen naast het hoofdscherm zijn panelen: voeg ze toe met de + in de panelenbalk.</string>
     <string name="navigation_layout_stack">Stapel</string>
     <string name="navigation_layout_tabs">Tabbladen</string>
     <string name="navigation_layout_windows">Vensters</string>
@@ -10087,7 +10087,7 @@
     <string name="desktop_tray_open">Amethyst openen</string>
     <string name="desktop_tray_quit">Amethyst afsluiten</string>
     <string name="desktop_tray_explain_title">Amethyst blijft actief</string>
-    <string name="desktop_tray_explain_text">Je remote signer blijft je verbonden apps antwoorden terwijl het venster gesloten is. Amethyst blijft in het systeemvak (de menubalk op macOS): open het daar, of sluit het af via het menu.</string>
+    <string name="desktop_tray_explain_text">Je remote signer blijft verzoeken van je verbonden apps beantwoorden terwijl het venster gesloten is. Amethyst blijft in het systeemvak (de menubalk op macOS): open het daar, of sluit het af via het menu.</string>
     <string name="desktop_tray_explain_keep">Actief houden</string>
     <string name="kc_maven_release">Bibliotheekrelease</string>
     <string name="kc_maven_snapshot">Bibliotheeksnapshot</string>
@@ -11225,8 +11225,8 @@
     <string name="local_relay_sync_unreachable">Kan %1$s niet bereiken.</string>
     <string name="local_relay_sync_cancelled">Synchronisatie geannuleerd.</string>
     <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
-    <string name="quiet_follows_title">Stille gevolgden</string>
-    <string name="quiet_follows_entry_description">Vind de mensen die je volgt die gestopt zijn met posten</string>
+    <string name="quiet_follows_title">Stille accounts</string>
+    <string name="quiet_follows_entry_description">Vind mensen die je volgt en die gestopt zijn met posten</string>
     <plurals name="quiet_follows_summary">
         <item quantity="one">%1$d persoon heeft al %2$s niet gepost</item>
         <item quantity="other">%1$d mensen hebben al %2$s niet gepost</item>
@@ -11235,8 +11235,8 @@
     <string name="quiet_follows_bucket_six_to_twelve_months">6 tot 12 maanden</string>
     <string name="quiet_follows_bucket_one_to_two_years">1 tot 2 jaar</string>
     <string name="quiet_follows_bucket_over_two_years">Meer dan 2 jaar</string>
-    <string name="quiet_follows_bucket_no_posts_found">Geen berichten gevonden</string>
-    <string name="quiet_follows_no_posts">Geen berichten</string>
+    <string name="quiet_follows_bucket_no_posts_found">Geen posts gevonden</string>
+    <string name="quiet_follows_no_posts">Geen posts</string>
     <string name="quiet_follows_unfollow_count">%1$d ontvolgen</string>
     <string name="quiet_follows_move_count">%1$d naar %2$s verplaatsen</string>
     <plurals name="quiet_follows_unfollowed">
@@ -11283,7 +11283,7 @@
         <item quantity="other">%1$d verplaatst naar %2$s en ontvolgd</item>
     </plurals>
     <string name="quiet_follows_move_unfollow_count">%1$d verplaatsen en ontvolgen</string>
-    <string name="quiet_follows_no_posts_note">Relays hadden niets dat door hen ondertekend was. Dat kan eerder een relayprobleem zijn dan een opgeheven account, dus ze staan eerst niet geselecteerd.</string>
+    <string name="quiet_follows_no_posts_note">Op de relays is niets gevonden dat zij hebben ondertekend. Dat kan aan een relay liggen en hoeft geen opgeheven account te betekenen, dus ze staan eerst niet geselecteerd.</string>
     <string name="quiet_follows_effect_unfollows">Ontvolgt ze</string>
     <string name="quiet_follows_effect_keeps">Blijft ze volgen</string>
     <string name="quiet_follows_private">Privé</string>
@@ -11588,7 +11588,7 @@
     <string name="hosting_ssh_key_desc">Plak je publieke sleutel (ssh-ed25519 …) om zelf op de machine in te loggen. Zonder sleutel blijft SSH dicht.</string>
     <string name="hosting_ssh_key_invalid">Dat is geen publieke OpenSSH-sleutel</string>
     <string name="spam_flagged_title">Gemarkeerd als spam</string>
-    <string name="spam_flagged_explainer">Amethyst heeft deze gebruiker verborgen omdat hetzelfde bericht in de afgelopen 3 maanden 5 keer of vaker is herhaald. Als je de blokkering opheft, markeert het spamfilter deze gebruiker niet opnieuw.</string>
+    <string name="spam_flagged_explainer">Amethyst heeft deze gebruiker verborgen omdat dezelfde post in de afgelopen 3 maanden 5 keer of vaker is herhaald. Als je de blokkering opheft, markeert het spamfilter deze gebruiker niet opnieuw.</string>
     <plurals name="spam_repeated_times">
         <item quantity="one">%1$d keer gezien</item>
         <item quantity="other">%1$d keer gezien</item>
@@ -11899,7 +11899,7 @@
     <string name="browser_extension_other_account_description">Zet je browserextensie terug op dit account en probeer het opnieuw.</string>
     <string name="browser_extension_no_private_zaps">Je browserextensie kan geen privézaps maken. Kies een ander zaptype.</string>
     <string name="web_start_other_tab">Amethyst is al geopend in een ander tabblad. Sluit dat tabblad om dit te gebruiken.</string>
-    <string name="web_start_no_storage">Deze browser laat Amethyst geen gegevens opslaan. Verlaat privénavigatie of open deze site via https.</string>
+    <string name="web_start_no_storage">Deze browser laat Amethyst geen gegevens opslaan. Gebruik een gewoon venster in plaats van een privévenster, of open deze site via https.</string>
     <string name="web_start_storage_failed">Amethyst kon niet lezen wat het in deze browser heeft opgeslagen.</string>
     <string name="web_storage_failing">Deze browser kan de gegevens van Amethyst nu niet opslaan. Wijzigingen gaan verloren als je dit tabblad sluit.</string>
     <string name="qr_scanner_camera_blocked_web">De browser laat Amethyst de camera niet gebruiken. Sta het toe in de browserinstellingen voor deze site, of scan een afbeelding van de code.</string>
@@ -11908,12 +11908,12 @@
     <string name="web_notifications_description">Toon vermeldingen, antwoorden, reacties, zaps en berichten terwijl Amethyst open is in een ander tabblad.</string>
     <string name="web_notifications_blocked">De browser blokkeert meldingen van Amethyst. Sta ze toe in de instellingen voor deze site.</string>
     <string name="assistant_watching_relays">Assistent volgt %1$s</string>
-    <string name="web_calendar_reminders_need_tab">Herinneringen verschijnen alleen zolang Amethyst open is in een browsertabblad. Een gemiste herinnering verschijnt als je het weer opent, als het evenement nog niet is begonnen.</string>
-    <string name="web_calendar_reminders_need_notifications">Voor herinneringen moeten deze aan staan.</string>
-    <string name="web_calendar_reminders_unsupported">Deze browser kan geen meldingen tonen, dus hier verschijnt geen herinnering. Zet Amethyst op een iPhone of iPad eerst op het beginscherm.</string>
+    <string name="web_calendar_reminders_need_tab">Herinneringen verschijnen alleen zolang Amethyst open is in een browsertabblad. Een gemiste herinnering zie je zodra je Amethyst weer opent, mits het evenement nog niet is begonnen.</string>
+    <string name="web_calendar_reminders_need_notifications">Voor herinneringen moeten deze aanstaan.</string>
+    <string name="web_calendar_reminders_unsupported">Deze browser kan geen meldingen tonen, dus hier verschijnt geen herinnering. Op een iPhone of iPad moet je Amethyst eerst op het beginscherm zetten.</string>
     <string name="nip46_signer_foreground_hint">Amethyst beantwoordt ondertekenverzoeken alleen zolang het geopend is.</string>
     <string name="browser_wallet">Browserwallet</string>
-    <string name="browser_wallet_confirm">Bevestig de betaling in de wallet-extensie van je browser. Misschien moet je die eerst ontgrendelen.</string>
+    <string name="browser_wallet_confirm">Bevestig de betaling in de walletextensie van je browser. Misschien moet je die eerst ontgrendelen.</string>
     <string name="browser_wallet_declined">Je hebt de betaling in je browserwallet geweigerd.</string>
     <string name="browser_wallet_unconfirmed">De betaling is niet bevestigd. Controleer je wallet voordat je opnieuw betaalt.</string>
     <string name="browser_wallet_unconfirmed_reason">Je browserwallet heeft de betaling niet bevestigd. Controleer die voordat je opnieuw betaalt. De melding: %1$s</string>
@@ -11926,7 +11926,7 @@
     <string name="error_video_refused_to_web_apps">De server van deze video staat niet toe dat webapps hem lezen. Probeer hem in een eigen tabblad te openen.</string>
     <string name="notification_private_group">Privégroep</string>
     <string name="notification_added_to_private_group">Je bent toegevoegd aan een privégroep</string>
-    <string name="share_received_as_dm">Verzenden als DM</string>
+    <string name="share_received_as_dm">Versturen als DM</string>
     <string name="share_received_as_video">Nieuwe video</string>
     <string name="share_received_title">Gedeeld met Amethyst</string>
     <string name="share_received_files_lost">De browser had geen ruimte voor de gedeelde bestanden, dus die zijn verloren gegaan. Maak ruimte vrij en deel ze opnieuw.</string>
@@ -11941,8 +11941,8 @@
     <string name="qr_scanner_camera_blocked_ios">Cameratoegang staat uit voor Amethyst. Je kunt het weer aanzetten in Instellingen, onder Amethyst.</string>
     <string name="chat_preview_hidden">Bericht verborgen</string>
     <string name="edit_profile">Profiel bewerken</string>
-    <string name="show_my_posts_in_home">Mijn berichten tonen in Home</string>
-    <string name="hide_my_posts_in_home">Mijn berichten verbergen in Home</string>
+    <string name="show_my_posts_in_home">Mijn posts tonen in Start</string>
+    <string name="hide_my_posts_in_home">Mijn posts verbergen in Start</string>
     <string name="concord_invite_links_create">Uitnodigingslink maken</string>
     <string name="concord_private_channel_unnamed">Privékanaal</string>
     <string name="napplet_failed_route_device">Tor is niet actief, dus %1$s is niet geopend. Er is niets van dit apparaat verzonden.</string>
@@ -11960,7 +11960,7 @@
     <string name="everyone_notifications_trust_setting_title">Web of Trust op Iedereen</string>
     <string name="everyone_notifications_trust_setting_description">Bij gesplitste meldingen verbergen het tabblad Iedereen en pushmeldingen mensen buiten je Web of Trust. Zaps worden nog steeds getoond. Heeft geen effect totdat een vertrouwensprovider actief is.</string>
     <string name="hide_reply_bots_title">Antwoordbots verbergen</string>
-    <string name="hide_reply_bots_explainer">Verbergt antwoorden van mensen die je niet volgt als ze binnen dit aantal seconden na het bericht zijn geplaatst waarop ze reageren</string>
+    <string name="hide_reply_bots_explainer">Verbergt antwoorden van mensen die je niet volgt als ze binnen dit aantal seconden na de post zijn geplaatst waarop ze antwoorden</string>
     <string name="security_off">Uit</string>
     <string name="reply_hidden_as_bot">Dit antwoord is verborgen omdat het waarschijnlijk van een bot komt</string>
     <string name="language_system_default">Systeemstandaard</string>
@@ -12014,15 +12014,15 @@
         <item quantity="other">%1$s sats</item>
     </plurals>
     <plurals name="clink_offer_invoice_wrong_amount">
-        <item quantity="one">De aanbiedingsdienst stuurde een factuur van %1$s sat in plaats van de %2$s waar je om vroeg. Er is niets betaald.</item>
-        <item quantity="other">De aanbiedingsdienst stuurde een factuur van %1$s sats in plaats van de %2$s waar je om vroeg. Er is niets betaald.</item>
+        <item quantity="one">De dienst achter het aanbod stuurde een invoice van %1$s sat in plaats van de %2$s waar je om vroeg. Er is niets betaald.</item>
+        <item quantity="other">De dienst achter het aanbod stuurde een invoice van %1$s sats in plaats van de %2$s waar je om vroeg. Er is niets betaald.</item>
     </plurals>
-    <string name="clink_offer_invoice_no_amount">De aanbiedingsdienst stuurde een factuur zonder bedrag. Er is niets betaald.</string>
-    <string name="clink_offer_invoice_not_whole_sats">De aanbiedingsdienst stuurde een factuur voor een bedrag dat geen heel aantal sats is. Er is niets betaald.</string>
-    <string name="clink_offer_invoice_unreadable">De aanbiedingsdienst stuurde een factuur die niet kon worden gelezen. Er is niets betaald.</string>
+    <string name="clink_offer_invoice_no_amount">De dienst achter het aanbod stuurde een invoice zonder bedrag. Er is niets betaald.</string>
+    <string name="clink_offer_invoice_not_whole_sats">De dienst achter het aanbod stuurde een invoice voor een bedrag dat geen heel aantal sats is. Er is niets betaald.</string>
+    <string name="clink_offer_invoice_unreadable">De dienst achter het aanbod stuurde een invoice die niet kon worden gelezen. Er is niets betaald.</string>
     <plurals name="clink_offer_variable_price_confirm">
-        <item quantity="one">De dienst vraagt %1$s sat voor deze aanbieding. Betalen?</item>
-        <item quantity="other">De dienst vraagt %1$s sats voor deze aanbieding. Betalen?</item>
+        <item quantity="one">De dienst vraagt %1$s sat voor dit aanbod. Betalen?</item>
+        <item quantity="other">De dienst vraagt %1$s sats voor dit aanbod. Betalen?</item>
     </plurals>
     <string name="concord_block_community">Community blokkeren</string>
     <string name="concord_block_confirm">Blokkeren</string>
@@ -12076,7 +12076,7 @@
         <item quantity="other">door %1$s · %2$d woorden · bijgewerkt %3$s</item>
     </plurals>
     <string name="hidden_words_lists_by_curator_over_limit">door %1$s · Niet toegepast: woordlimiet bereikt</string>
-    <string name="hidden_words_lists_unavailable_title">Niet-beschikbare lijst</string>
+    <string name="hidden_words_lists_unavailable_title">Lijst niet beschikbaar</string>
     <string name="hidden_words_lists_by_curator_identifier">door %1$s · %2$s</string>
     <string name="hidden_words_lists_unavailable_explainer">Verwijderd door de eigenaar, of niet gevonden</string>
     <string name="hidden_words_lists_edit_list">Lijst bewerken</string>
@@ -12088,7 +12088,7 @@
         <item quantity="one">Kopieert je %1$d verborgen woord naar de lijst.</item>
         <item quantity="other">Kopieert je %1$d verborgen woorden naar de lijst.</item>
     </plurals>
-    <string name="hidden_words_lists_public_notice">Lijsten zijn openbaar. Iedereen kan de woorden lezen, en voor wie zich abonneert worden overeenkomende berichten verborgen.</string>
+    <string name="hidden_words_lists_public_notice">Lijsten zijn openbaar. Iedereen kan de woorden lezen, en wie zich abonneert, ziet posts met deze woorden niet meer.</string>
     <string name="hidden_words_lists_hide_for_me_too">Deze ook voor mij verbergen</string>
     <plurals name="hidden_words_lists_word_count">
         <item quantity="one">%1$d woord</item>
@@ -12106,14 +12106,14 @@
     <string name="hidden_words_lists_rename_or_edit_description">Naam of omschrijving bewerken</string>
     <string name="hidden_words_lists_delete_list">Lijst verwijderen</string>
     <string name="hidden_words_lists_delete_title">Deze lijst verwijderen?</string>
-    <string name="hidden_words_lists_delete_explainer">De lijst verbergt dan geen berichten meer voor jou en voor iedereen die erop geabonneerd is.</string>
+    <string name="hidden_words_lists_delete_explainer">De lijst verbergt dan geen posts meer voor jou en voor iedereen die erop geabonneerd is.</string>
     <string name="hidden_words_lists_not_found">Deze lijst is niet gevonden. Misschien is hij verwijderd, of nog niet geladen.</string>
     <string name="hidden_words_lists_card_label">Lijst met verborgen woorden</string>
     <string name="hidden_words_lists_by_curator">door %1$s</string>
     <string name="hidden_words_lists_by_curator_updated">door %1$s · bijgewerkt %2$s</string>
     <string name="hidden_words_lists_subscribe">Abonneren</string>
     <string name="hidden_words_lists_unsubscribe">Abonnement opzeggen</string>
-    <string name="hidden_words_lists_subscribe_explainer">Berichten die een van deze woorden bevatten, worden verborgen. %1$s kan de lijst op elk moment wijzigen, en je krijgt elke wijziging automatisch.</string>
+    <string name="hidden_words_lists_subscribe_explainer">Posts die een van deze woorden bevatten, worden verborgen. %1$s kan de lijst op elk moment wijzigen, en je krijgt elke wijziging automatisch.</string>
     <string name="hidden_words_lists_subscribed_over_limit">Geabonneerd, maar niet toegepast: woordlimiet bereikt</string>
     <plurals name="hidden_words_lists_too_long">
         <item quantity="one">Deze lijst is te lang om volledig toe te passen: alleen het eerste %1$s woord geldt.</item>
@@ -12121,8 +12121,8 @@
     </plurals>
     <string name="hidden_words_lists_copy_link">Link kopiëren</string>
     <string name="hidden_words_lists_share_in_a_note">Delen in een note</string>
-    <string name="hidden_words_lists_hidden_by_list">Dit bericht is verborgen door de lijst %1$s</string>
-    <string name="hidden_words_lists_matched">Overeenkomst: %1$s</string>
+    <string name="hidden_words_lists_hidden_by_list">Deze post is verborgen door de lijst %1$s</string>
+    <string name="hidden_words_lists_matched">Gevonden: %1$s</string>
     <string name="hidden_words_lists_view_list">Lijst bekijken</string>
     <plurals name="lightning_amount_below_receiver_minimum">
         <item quantity="one">%1$s accepteert alleen betalingen van minstens %2$s sat.</item>
@@ -12151,9 +12151,9 @@
     <string name="local_signer_unnamed_program">Naamloze app</string>
     <string name="local_signer_log_out">Uitloggen</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
-    <string name="private_note_cited_publicly">Niet geplaatst: het citeert een privé-note, en openbaar plaatsen zou die note onthullen.</string>
+    <string name="private_note_cited_publicly">Niet geplaatst: hierin wordt een privénote geciteerd, en openbaar plaatsen zou die note onthullen.</string>
     <string name="secret_key_in_text">Dit bevat een geheime sleutel (nsec). Iedereen die hem ziet, kan het account overnemen. Verwijder hem om door te gaan.</string>
-    <string name="private_note_cannot_send_privately">Niet verzonden: dit soort note kan niet privé worden verzonden.</string>
+    <string name="private_note_cannot_send_privately">Niet verstuurd: dit soort note kan niet privé worden verstuurd.</string>
     <string name="relay_group_create_refused">De relay heeft dit niet aangemaakt</string>
     <string name="relay_group_create_unconfirmed_title">De relay heeft het nog niet bevestigd</string>
     <string name="relay_group_create_unconfirmed">De groep staat in je lijst en verschijnt zodra de relay hem accepteert. Maak hem niet opnieuw aan.</string>
@@ -12383,7 +12383,7 @@
         <item quantity="other">%1$d items op claude.ai</item>
     </plurals>
     <string name="amethyst_assistant">Amethyst-assistent</string>
-    <string name="amethyst_assistant_desc">Laat hem notes en mensen zoeken, je feed, meldingen of een discussie samenvatten, een instelling uitleggen of wijzigen, posten, antwoorden, een bestand uploaden, zappen, een factuur betalen of je relays synchroniseren. Hij kan alleen bij Amethyst, nooit bij je bestanden. Elke wijziging, elk bericht en elke betaling wacht op je goedkeuring, en bij je sleutels kan hij niet.</string>
+    <string name="amethyst_assistant_desc">Laat hem notes en mensen zoeken, je feed, meldingen of een discussie samenvatten, een instelling uitleggen of wijzigen, posten, antwoorden, een bestand uploaden, zappen, een invoice betalen of je relays synchroniseren. Hij kan alleen bij Amethyst, nooit bij je bestanden. Elke wijziging, elke post en elke betaling wacht op je goedkeuring, en bij je sleutels kan hij niet.</string>
     <string name="amethyst_assistant_card">Weet je niet waar iets staat, of wil je dat het voor je wordt gedaan? Vraag het de Amethyst-assistent.</string>
     <string name="assistant_new_conversation">Nieuw gesprek</string>
     <string name="assistant_message_hint">Vraag het de assistent</string>
@@ -12717,7 +12717,7 @@
     <string name="dock_drop_above">Erboven plaatsen</string>
     <string name="dock_drop_below">Eronder plaatsen</string>
     <string name="dock_drop_new_column">Nieuwe kolom</string>
-    <string name="dock_drop_fold">Inklappen naar de strook</string>
+    <string name="dock_drop_fold">Inklappen naar de balk</string>
     <string name="dock_pinned_screen">Vastgezet scherm</string>
     <string name="dock_pin_screen">Dit scherm als paneel vastzetten</string>
     <string name="dock_unpin_screen">Uit de panelen verwijderen</string>
