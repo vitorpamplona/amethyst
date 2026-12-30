@@ -67,11 +67,18 @@ object CursorPlanner {
         refusedKinds: (NormalizedRelayUrl) -> Set<Int> = NO_REFUSALS,
     ): List<RelayBasedFilter> {
         val windows = mutableMapOf<NormalizedRelayUrl, MutableSet<Long>>()
+        // A feed asks hundreds of relays for the same kinds, hashtags and authors: each list is
+        // made a set once.
+        val sets = FilterShape.Sets()
         val windowed =
             filters.flatMap { relayFilter ->
                 val filter = relayFilter.filter
                 if (filter.until != null) return@flatMap listOf(relayFilter)
-                val shape = FilterShape.of(filter)
+                if (asksFromScratch(relayFilter.relay, filter, holders, source)) {
+                    filter.since?.let { windows.getOrPut(relayFilter.relay) { mutableSetOf() }.add(it) }
+                    return@flatMap listOf(relayFilter)
+                }
+                val shape = FilterShape.of(filter, sets)
                 plan(relayFilter.relay, shape, holders, source, refusedKinds(relayFilter.relay)).map { part ->
                     val applied = part.applyTo(filter, shape)
                     applied.since?.let { windows.getOrPut(relayFilter.relay) { mutableSetOf() }.add(it) }
@@ -83,6 +90,17 @@ object CursorPlanner {
         holders.forEach { holder -> relays.forEach { relay -> holder.planned(relay, source, windows[relay].orEmpty()) } }
         return windowed
     }
+
+    /**
+     * Whether [plan] would ask [filter] whole from scratch whatever it names, because one of
+     * [holders] has nothing from [relay] yet. (No author at all, for several holders, plans nothing.)
+     */
+    private fun asksFromScratch(
+        relay: NormalizedRelayUrl,
+        filter: Filter,
+        holders: List<RelayCursors>,
+        source: CursorSource,
+    ): Boolean = (holders.size == 1 || filter.authors?.isEmpty() != true) && holders.any { !it.hasAny(relay, source) }
 
     /**
      * One plan for several holders: every author (or the whole request, without authors) is asked
@@ -104,6 +122,11 @@ object CursorPlanner {
         val authors = requested.authors
         if (authors == null) {
             return listOf(CursorPart(requested, oldest(plans.map { parts -> parts.singleOrNull()?.since })))
+        }
+
+        // Every holder has all the authors up to one time: they share a window.
+        if (authors.isNotEmpty() && plans.all { it.size == 1 }) {
+            return listOf(CursorPart(requested, oldest(plans.map { it[0].since })))
         }
 
         val windowByAuthor =
@@ -197,6 +220,8 @@ object CursorPlanner {
                 maxOf(floor, since)
             }
         val authors = if (shape.authors == requested.authors) filter.authors else shape.authors?.toList()
+        // Nothing to narrow: the same filter, not a copy.
+        if (authors === filter.authors && window == floor) return filter
         return filter.copy(authors = authors, since = window)
     }
 
