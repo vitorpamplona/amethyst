@@ -3396,6 +3396,8 @@
     <string name="marmot_system_avatar_changed_passive">Avatar skupiny se změnil</string>
     <string name="marmot_system_group_disbanded">%1$s rozpustil skupinu</string>
     <string name="marmot_system_group_disbanded_passive">Skupina byla rozpuštěna</string>
+    <string name="marmot_system_group_reinitialized">%1$s převedl skupinu na postkvantovou ochranu</string>
+    <string name="marmot_system_group_reinitialized_passive">Skupina přešla na postkvantovou ochranu</string>
     <string name="marmot_remove_photo">Odebrat fotku</string>
     <string name="marmot_keypackage_relays_not_set_title">KeyPackage Relays nejsou nastaveny</string>
     <string name="marmot_keypackage_relays_not_set_message">Ještě nemáte seznam KeyPackage Relays (MIP-00). Tento seznam říká ostatním lidem, kde je váš KeyPackage zveřejněn, aby vás mohli pozvat do skupinových chatů.\n\nPoužít pro toto vaše aktuální outbox relays?</string>
@@ -12624,7 +12626,7 @@
     <string name="marmot_link_end_classical_device_group">Vaše zařízení jsou propojena bez postkvantové ochrany, takže zařízení, které ji používá, se k nim nemůže připojit. Vypněte postkvantovou ochranu na novém zařízení a pak propojte znovu.</string>
     <string name="marmot_link_end_other_device_needs_pq">Vaše druhé zařízení toto zařízení nepropojilo. Pokud používá postkvantovou ochranu, propojuje jen zařízení, která ji také používají: zapněte ji zde a pak propojte znovu.</string>
     <string name="marmot_link_pq_settings">Nastavení postkvantové ochrany</string>
-    <string name="marmot_group_composer_reinitialized">Tato skupina byla restartována s novým nastavením, které tato aplikace zatím neumí sledovat. Můžete ji dál číst, ale nemůžete do ní posílat.</string>
+    <string name="marmot_group_composer_reinitialized">Tato skupina přechází na postkvantovou ochranu. Stále ji můžete číst a konverzace bude pokračovat zde, jakmile přechod dorazí do tohoto zařízení.</string>
     <string name="kc_proto_keypackage_post_quantum">Postkvantový</string>
     <string name="marmot_invitee_lacks_pq_suite">Tento chat používá postkvantovou ochranu a jeho aplikace ji zatím nepodporuje. Požádejte ho, ať ji aktualizuje.</string>
     <string name="relay_checkup_title">Kontrola relé</string>

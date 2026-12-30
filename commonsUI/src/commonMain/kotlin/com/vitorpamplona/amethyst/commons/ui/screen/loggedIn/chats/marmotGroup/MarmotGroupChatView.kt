@@ -229,7 +229,8 @@ fun MarmotGroupChatView(
         // A member's post-quantum key changed or vanished: high severity, above the composer.
         MarmotPqAlertBanner(nostrGroupId, accountViewModel, nav)
         if (reInitialized) {
-            // A ReInit ended the group and this client does not follow it: frozen, history kept.
+            // A ReInit froze the group and its successor has not reached this device yet; once it
+            // does, MarmotGroupChatScreen shows the successor's conversation instead.
             MarmotGroupNoticeRow(stringRes(Res.string.marmot_group_composer_reinitialized))
         } else if (awaitingReinvite) {
             MarmotGroupNoticeRow(stringRes(Res.string.marmot_awaiting_reinvite))

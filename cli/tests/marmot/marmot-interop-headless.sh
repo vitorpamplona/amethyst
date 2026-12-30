@@ -174,6 +174,8 @@ source "$SCRIPT_DIR/tests-pq.sh"
 source "$SCRIPT_DIR/tests-gaps.sh"
 # shellcheck source=tests-pq-suite.sh
 source "$SCRIPT_DIR/tests-pq-suite.sh"
+# shellcheck source=tests-reinit.sh
+source "$SCRIPT_DIR/tests-reinit.sh"
 # shellcheck source=tests-pqid.sh
 source "$SCRIPT_DIR/tests-pqid.sh"
 # shellcheck source=tests-pq-seed.sh
@@ -342,6 +344,8 @@ if pq_enabled; then
     test_121_pq_group_amy_to_wn
     test_122_pq_group_wn_to_amy
     test_123_classical_group_with_pq_wn
+    test_154_amy_upgrades_wn_follows
+    test_155_wn_upgrades_amy_follows
   )
   _WITH_PQ_CHATS=()
   for _t in "${ALL_TESTS[@]}"; do

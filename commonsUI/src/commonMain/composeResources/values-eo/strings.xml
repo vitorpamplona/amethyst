@@ -3358,7 +3358,7 @@
     <string name="marmot_link_end_classical_device_group">Viaj aparatoj estas ligitaj sen postkvantuma protekto, do aparato, kiu uzas ĝin, ne povas aliĝi al ili. Malŝaltu la postkvantuman protekton en la nova aparato, poste ligu denove.</string>
     <string name="marmot_link_end_other_device_needs_pq">Via alia aparato ne povis ligi ĉi tiun. Se ĝi uzas postkvantuman protekton, ĝi ligas nur aparatojn, kiuj ankaŭ uzas ĝin: ŝaltu ĝin ĉi tie, poste ligu denove.</string>
     <string name="marmot_link_pq_settings">Agordoj de postkvantuma protekto</string>
-    <string name="marmot_group_composer_reinitialized">Ĉi tiu grupo estis rekomencita kun novaj agordoj, kiujn ĉi tiu apo ankoraŭ ne povas sekvi. Vi ankoraŭ povas legi ĝin, sed ne sendi al ĝi.</string>
+    <string name="marmot_group_composer_reinitialized">Ĉi tiu grupo moviĝas al postkvantuma protekto. Vi ankoraŭ povas legi ĝin, kaj la konversacio daŭros ĉi tie, kiam la movo atingos ĉi tiun aparaton.</string>
     <string name="kc_proto_keypackage_post_quantum">Postkvantuma</string>
     <string name="marmot_invitee_lacks_pq_suite">Ĉi tiu babilejo uzas postkvantuman protekton, kaj ties apo ankoraŭ ne subtenas ĝin. Petu, ke oni ĝisdatigu ĝin.</string>
     <string name="relay_members_maintainer">Prizorganto</string>
@@ -6625,6 +6625,8 @@
     <string name="marmot_system_avatar_changed_passive">La bildo de la grupo ŝanĝiĝis</string>
     <string name="marmot_system_group_disbanded">%1$s dissolvis la grupon</string>
     <string name="marmot_system_group_disbanded_passive">La grupo estis dissolvita</string>
+    <string name="marmot_system_group_reinitialized">%1$s movis la grupon al postkvantuma protekto</string>
+    <string name="marmot_system_group_reinitialized_passive">La grupo moviĝis al postkvantuma protekto</string>
     <string name="marmot_remove_photo">Forigi foton</string>
     <string name="geohash_chat_open">Malfermi lokan babilejon</string>
     <string name="buzz_job_board_title">Farotaĵoj</string>
