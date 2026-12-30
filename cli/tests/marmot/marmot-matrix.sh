@@ -25,10 +25,10 @@
 # branches for Android 2026.12.7 (G) and iOS 2026.12.09, whose MDK v0.23.0 is cell A's. All predate
 # PQ by default, so wn there is classical and the PQ tests skip. H is the first release on MDK 0.24
 # (iOS v2026.12.18, Android v2026.12.21, the lock files agreeing on 17ed8861): PQ by default and the
-# v3 account proof (0x8011). B and D keep wn from upgrading a group by ReInit (marmot-kmp does not
-# follow one); H runs wn as the apps ship it, its upgrade on (MarmotAppConfig: both ReInit tiers),
-# which never starts with amy in the group: MDK upgrades only when every leaf advertises 0x8010,
-# and amy's do not. The local patch still sets wn's ciphersuites.
+# v3 account proof (0x8011). B and D keep wn from upgrading a group by ReInit on its own; H runs wn
+# as the apps ship it, its upgrade on (MarmotAppConfig: both ReInit tiers), which starts once every
+# leaf advertises 0x8010 and 0x0020, as amy's PQ leaves do: test 155 (tests-reinit.sh) checks amy
+# follows it, test 154 the other way. The local patch still sets wn's ciphersuites.
 #
 # Usage: ./marmot-matrix.sh --cell A|B|C|D|E|F|G|H [--ui [SCRIPT]] [--port N] [any headless flag …]
 #

@@ -62,6 +62,8 @@ object MarmotKeyPackageUpkeep {
         relays: Set<NormalizedRelayUrl>,
         publisher: Publisher,
     ): List<KeyPackageEvent> {
+        // `device-group.md` "On the removed device": an unlinked device publishes nothing, its slot included.
+        if (manager.isUnlinkedDevice()) return emptyList()
         val primary = manager.generateKeyPackageEvent(relays.toList())
         publisher.publishKeyPackage(primary, relays)
         val suites = manager.generateSuiteKeyPackageEvents(relays.toList())
@@ -81,6 +83,7 @@ object MarmotKeyPackageUpkeep {
         publisher: Publisher,
         deletionRelays: Set<NormalizedRelayUrl> = relays,
     ): List<KeyPackageEvent> {
+        if (manager.isUnlinkedDevice()) return emptyList()
         if (!manager.hasActiveKeyPackages()) return publishFresh(manager, relays, publisher)
         manager.droppedCiphersuiteSlotDeletion()?.let { deletion ->
             if (publisher.publishSlotDeletion(deletion, deletionRelays)) manager.confirmDroppedCiphersuiteSlotsDeleted(deletion)

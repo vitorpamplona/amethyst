@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.marmot.devices.DeviceGroupAttention
 import com.vitorpamplona.amethyst.commons.marmot.devices.DeviceLinkRole
 import com.vitorpamplona.amethyst.commons.marmot.devices.MarmotDeviceLinkViewModel
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotInvitationBlobStore
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageUpkeep
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSetting
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettings
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupList
@@ -51,12 +52,18 @@ import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupMembership
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrust
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupWork
 import com.vitorpamplona.marmot.features.deviceGroup.MarmotDeviceGroupManager
+import com.vitorpamplona.marmot.features.devicePairing.CancelReason
+import com.vitorpamplona.marmot.features.devicePairing.ConfirmedLink
+import com.vitorpamplona.marmot.features.devicePairing.PairingDelivery
+import com.vitorpamplona.marmot.features.devicePairing.PairingMessage
 import com.vitorpamplona.marmot.groups.MarmotMessageStore
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CompletableDeferred
@@ -196,6 +203,9 @@ class MarmotDevicesTest {
         /** Every group event a relay accepted from this device's transport, in order. */
         val groupEventsPublished = ArrayList<HexKey>()
         val ownEvents = ArrayList<Event>()
+
+        /** False: no relay accepts this device's own events (deletions). */
+        var ownEventsAccepted = true
         val stores = DeviceGroupBlobStores(EncryptedDeviceGroupBlobs(dir.toOkioPath(), SecretEncryption(File(dir, "secret.key"))))
         val manager =
             MarmotManager(
@@ -242,6 +252,7 @@ class MarmotDevicesTest {
                 override suspend fun ownKeyPackages() = keyPackages.values.toList()
 
                 override suspend fun publishOwnEvent(event: Event): Boolean {
+                    if (!ownEventsAccepted) return false
                     ownEvents.add(event)
                     return true
                 }
@@ -767,6 +778,125 @@ class MarmotDevicesTest {
             withTimeout(2_000) { existing.devices.afterIngest("ef".repeat(32)) }
             gate.complete(Unit)
             tick.join()
+        }
+
+    /** The slots a kind 5 deletion of this account's KeyPackages names. */
+    private fun deletedSlots(events: List<Event>): Set<String> =
+        events
+            .filter { it.kind == DeletionRequestEvent.KIND }
+            .flatMap { e -> e.tags.filter { it.size >= 2 && it[0] == "a" && it[1].startsWith("${KeyPackageEvent.KIND}:") }.map { it[1].substringAfterLast(':') } }
+            .toSet()
+
+    @Test
+    fun aRemovedDevicesSlotsAreDeletedAgainUntilARelayAcceptsTheDeletion() =
+        runBlocking<Unit> {
+            val (existing, fresh) = linked()
+            val slot = checkNotNull(fresh.devices.state.value.ownSlot)
+            existing.ownEventsAccepted = false
+            assertTrue(existing.devices.removeDevice(slot))
+            assertTrue("nothing accepted yet", existing.ownEvents.isEmpty())
+            // The next pass sends it again; once accepted it is not sent any more.
+            existing.ownEventsAccepted = true
+            existing.devices.tick()
+            val deletion = existing.ownEvents.single { it.kind == DeletionRequestEvent.KIND }
+            assertTrue(slot in deletedSlots(listOf(deletion)))
+            assertTrue("derived secondary slots go too", deletedSlots(listOf(deletion)).size > 1)
+            assertTrue("stamped ahead of the clock", deletion.createdAt > clock)
+            existing.devices.tick()
+            assertEquals(1, existing.ownEvents.count { it.kind == DeletionRequestEvent.KIND })
+        }
+
+    @Test
+    fun anUnlinkedDeviceLinksNoMoreAndPublishesNoKeyPackage() =
+        runBlocking<Unit> {
+            val (existing, fresh) = linked()
+            val slot = checkNotNull(fresh.devices.state.value.ownSlot)
+            assertTrue(existing.devices.removeDevice(slot))
+            pump()
+            assertTrue(fresh.devices.state.value.unlinked)
+            assertTrue(fresh.manager.isUnlinkedDevice())
+            assertTrue(
+                MarmotKeyPackageUpkeep
+                    .ensurePublished(
+                        fresh.manager,
+                        emptySet(),
+                        object : MarmotKeyPackageUpkeep.Publisher {
+                            override suspend fun publishKeyPackage(
+                                event: KeyPackageEvent,
+                                relays: Set<NormalizedRelayUrl>,
+                            ) = throw AssertionError("an unlinked device publishes no KeyPackage")
+
+                            override suspend fun publishSlotDeletion(
+                                deletion: DeletionRequestEvent,
+                                relays: Set<NormalizedRelayUrl>,
+                            ) = throw AssertionError("an unlinked device publishes nothing")
+                        },
+                    ).isEmpty(),
+            )
+            assertTrue(runCatching { fresh.devices.startLinkAsNewDevice() }.isFailure)
+            // Signing out an unlinked device leaves nothing and deletes nothing.
+            val report = fresh.devices.signOut()
+            assertEquals(MarmotDeviceGroupManager.SignOutRoute.UNLINKED, report.route)
+            assertTrue(fresh.ownEvents.isEmpty())
+        }
+
+    @Test
+    fun aCancelAfterARestartEndsThePendingLink() =
+        runBlocking<Unit> {
+            val (_, fresh) = pair()
+            val session = "51".repeat(32)
+            // The Confirm went out and the link was recorded; then the process restarted, so no session is held.
+            fresh.devices.groups.recordLink(ConfirmedLink(session, "52".repeat(32), "53".repeat(32), "54".repeat(16), "55".repeat(32), "56".repeat(32)), clock)
+            assertTrue(
+                fresh.devices.groups
+                    .trust()
+                    .pendingLink != null,
+            )
+            fresh.devices.onGiftWrap(PairingDelivery.wrap(PairingMessage.Cancel(session, CancelReason.USER), fresh.signer, clock))
+            assertEquals(
+                null,
+                fresh.devices.groups
+                    .trust()
+                    .pendingLink,
+            )
+        }
+
+    @Test
+    fun signingOutThroughASiblingLeavesTheOtherChatsAndDeletesItsSlots() =
+        runBlocking<Unit> {
+            val (existing, fresh) = linked()
+            // A chat only this device is in: no sibling can take it out of it, so it leaves it itself.
+            val solo = "a7".repeat(32)
+            fresh.manager.createCurrentProfileGroup(solo, listOf("wss://relay.invalid"), GroupProfileV1("solo", ""))
+            val report = fresh.devices.signOut()
+            assertEquals(MarmotDeviceGroupManager.SignOutRoute.THROUGH_SIBLINGS, report.route)
+            assertTrue(report.leavingConfirmed)
+            assertTrue(solo in report.left)
+            assertFalse(fresh.manager.groupManager.isMember(solo))
+            assertTrue(report.slotsDeleted)
+            assertTrue(checkNotNull(fresh.devices.state.value.ownSlot) in deletedSlots(fresh.ownEvents))
+            pump()
+            // The sibling removes the leaving device after its random wait of up to 30 s.
+            existing.devices.tick()
+            clock += MarmotDevices.LEAVING_JITTER_SECS
+            existing.devices.tick()
+            assertFalse(
+                existing.devices.state.value.devices
+                    .any { it.slot == fresh.devices.state.value.ownSlot },
+            )
+        }
+
+    @Test
+    fun aSignOutWhoseLeavingCommitNoRelayConfirmedLeavesEveryChat() =
+        runBlocking<Unit> {
+            val (_, fresh) = linked()
+            val solo = "a8".repeat(32)
+            fresh.manager.createCurrentProfileGroup(solo, listOf("wss://relay.invalid"), GroupProfileV1("solo", ""))
+            fresh.relaysUp = false
+            val report = fresh.devices.signOut(leavingWaitMs = 2_000)
+            assertFalse(report.leavingConfirmed)
+            assertTrue(report.leftToSiblings.isEmpty())
+            assertTrue(solo in report.left)
         }
 
     @Test
