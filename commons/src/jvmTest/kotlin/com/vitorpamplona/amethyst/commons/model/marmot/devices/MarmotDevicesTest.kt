@@ -39,6 +39,7 @@ import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.client.MarmotPublisher
 import com.vitorpamplona.marmot.client.ingest
 import com.vitorpamplona.marmot.features.accountSync.SmallStateItem
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupMembership
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrust
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupWork
 import com.vitorpamplona.marmot.features.deviceGroup.MarmotDeviceGroupManager
@@ -803,6 +804,21 @@ class MarmotDevicesTest {
 
             val reopened = DeviceGroupBlobStores(EncryptedDeviceGroupBlobs(dir.toOkioPath(), SecretEncryption(File(dir, "secret.key")))).trust.load()
             assertEquals(trust.encode().toList(), reopened?.encode()?.toList())
+        }
+
+    @Test
+    fun theChatMembershipRecordIsEncryptedAtRestAndReloads() =
+        runBlocking<Unit> {
+            val dir = folder.newFolder()
+            val blobs = EncryptedDeviceGroupBlobs(dir.toOkioPath(), SecretEncryption(File(dir, "secret.key")))
+            val record = DeviceGroupMembership(links = listOf(DeviceGroupMembership.Link("ab".repeat(32), "ce".repeat(32), 1_800_000_000)))
+            DeviceGroupBlobStores(blobs).membership.save(record)
+            val onDisk = File(dir, "${EncryptedDeviceGroupBlobs.DIR}/${DeviceGroupBlobStores.MEMBERSHIP}.bin").readBytes()
+            assertFalse("the link is not written in the clear", onDisk.toHexString().contains("ce".repeat(32)))
+            val reopened = DeviceGroupBlobStores(EncryptedDeviceGroupBlobs(dir.toOkioPath(), SecretEncryption(File(dir, "secret.key")))).membership.load()
+            assertEquals(record, reopened)
+            // The config a MarmotManager takes uses it.
+            assertEquals(record, DeviceGroupBlobStores(blobs).config(emptyList()).membershipStore.load())
         }
 
     @Test

@@ -24,6 +24,8 @@ import com.vitorpamplona.marmot.features.accountSync.AccountSyncState
 import com.vitorpamplona.marmot.features.accountSync.AccountSyncStore
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupEpochClaims
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupEpochClaimsStore
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupMembership
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupMembershipStore
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupOutbox
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupOutboxStore
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrust
@@ -111,6 +113,18 @@ class DeviceGroupBlobStores(
         }
 
     /**
+     * What this device keeps about adding its siblings to chats and being added (marmot-kmp's
+     * versioned `DeviceGroupMembership`): confirmed link refs, inventories and KeyPackage requests
+     * sent, siblings' own departures, and sibling Welcomes held for later.
+     */
+    val membership: DeviceGroupMembershipStore =
+        object : DeviceGroupMembershipStore {
+            override suspend fun load(): DeviceGroupMembership? = blobs.load(MEMBERSHIP)?.let { DeviceGroupMembership.decode(it) }
+
+            override suspend fun save(membership: DeviceGroupMembership) = blobs.save(MEMBERSHIP, membership.encode())
+        }
+
+    /**
      * The config a `MarmotManager` takes. A device group this device creates lives on
      * [relayProvider]'s relays as they are then (the account's lists load after the account is
      * built), or on [relays] when it names none. [client] and [platform] go in this device's own
@@ -132,6 +146,7 @@ class DeviceGroupBlobStores(
         workStore = work,
         outboxStore = outbox,
         epochClaimsStore = epochClaims,
+        membershipStore = membership,
     )
 
     companion object {
@@ -141,5 +156,6 @@ class DeviceGroupBlobStores(
         const val WORK = DeviceGroupWorkBlobStore.RECORD
         const val OUTBOX = "device_group_outbox"
         const val EPOCH_CLAIMS = "device_group_epoch_claims"
+        const val MEMBERSHIP = "device_group_membership"
     }
 }
