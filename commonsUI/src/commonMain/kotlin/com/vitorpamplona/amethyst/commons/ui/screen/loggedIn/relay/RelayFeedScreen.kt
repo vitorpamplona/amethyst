@@ -40,7 +40,9 @@ import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.FabBottomBarPadded
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.LocalInlineFeedComposer
 import com.vitorpamplona.amethyst.commons.ui.screen.RefresheableFeedView
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.rememberInlineNoteComposer
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relay.datasource.RelayFeedFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -92,6 +94,9 @@ fun RelayFeedScreen(
     WatchLifecycleAndUpdateModel(feedViewModel)
     RelayFeedFilterAssemblerSubscription(tag, accountViewModel, feeds = listOf(feedViewModel.feedState))
 
+    val inlineComposer = LocalInlineFeedComposer.current
+    // Made here, outside the feed, so it outlives the feed item that draws it.
+    val composer = if (inlineComposer) rememberInlineNoteComposer(accountViewModel, nav, key = "inlineRelayComposer:${normalizedUrl.url}") else null
     DisappearingScaffold(
         isInvertedLayout = false,
         topBar = {
@@ -103,11 +108,17 @@ fun RelayFeedScreen(
                 nav = nav,
             )
         },
-        floatingButton = {
-            FabBottomBarPadded(nav) {
-                NewRelayNoteButton(accountViewModel, nav)
-            }
-        },
+        // Beside the docked drawer the feed opens with its composer instead.
+        floatingButton =
+            if (inlineComposer) {
+                null
+            } else {
+                {
+                    FabBottomBarPadded(nav) {
+                        NewRelayNoteButton(accountViewModel, nav)
+                    }
+                }
+            },
         accountViewModel = accountViewModel,
     ) {
         RefresheableFeedView(
@@ -115,6 +126,8 @@ fun RelayFeedScreen(
             null,
             accountViewModel = accountViewModel,
             nav = nav,
+            // A note, as the relay feed's button writes.
+            header = composer,
         )
     }
 }

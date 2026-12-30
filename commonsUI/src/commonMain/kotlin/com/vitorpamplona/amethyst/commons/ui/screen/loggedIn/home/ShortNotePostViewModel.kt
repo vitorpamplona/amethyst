@@ -93,6 +93,7 @@ import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
 import com.vitorpamplona.amethyst.commons.service.uploads.mediaUriOfFile
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.InlineComposerSession
 import com.vitorpamplona.amethyst.commons.ui.note.creators.location.ILocationGrabber
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.IMessageField
 import com.vitorpamplona.amethyst.commons.ui.note.creators.notify.IAudience
@@ -223,6 +224,9 @@ open class ShortNotePostViewModel :
     IZapRaiser,
     IExpiration,
     IAudience {
+    /** The feed composer's posting, expanding and set-up state, when this one sits in a feed. */
+    val inline = InlineComposerSession()
+
     val draftTag = DraftTagState()
 
     // Strong reference to the live cache note for the current draft tag (derived from the
