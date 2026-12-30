@@ -119,6 +119,7 @@ import com.vitorpamplona.amethyst.commons.util.extractFilename
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.desktop.service.media.ChromiumVideoRoute
 import com.vitorpamplona.amethyst.desktop.service.media.GlobalMediaPlayer
+import com.vitorpamplona.amethyst.desktop.service.media.MediaRelay
 import com.vitorpamplona.amethyst.desktop.service.media.VideoThumbnailCache
 import com.vitorpamplona.amethyst.desktop.ui.media.AudioPlayer
 import com.vitorpamplona.amethyst.desktop.ui.media.DesktopTrimPreviewPlayer
@@ -239,6 +240,8 @@ object DesktopNotePlatform : NotePlatform {
                 // ("Failed to retrieve video size").
                 // A WebM the note declares goes to Chromium, whatever its URL looks like.
                 ChromiumVideoRoute.declare(url, video?.mimeType)
+                // HLS the URL doesn't give away, for the low-latency check on macOS (MediaRelay.plainHlsUrl).
+                MediaRelay.declare(url, video?.mimeType, isLive)
                 val tracks = if (video != null && !isLive) rememberMediaTracks(url, video.mimeType, accountViewModel) else MediaTracks.UNKNOWN
                 val isAudio =
                     video != null && !isLive &&
