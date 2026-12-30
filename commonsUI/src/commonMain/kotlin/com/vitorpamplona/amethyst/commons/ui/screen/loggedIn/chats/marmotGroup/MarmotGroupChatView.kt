@@ -217,6 +217,15 @@ fun MarmotGroupChatView(
         val awaitingReinvite by chatroom.awaitingReinvite.collectAsStateWithLifecycle()
         val reInitialized by chatroom.isReInitialized.collectAsStateWithLifecycle()
         val gate = outboundGate
+        // Joined from another account's invitation and not answered yet: Accept / Decline instead
+        // of the composer (White Noise's invite gate). Opened after another device accepted: the
+        // list's "accepted on your other device" note has done its job.
+        val invitationsViewModel = rememberMarmotInvitationsViewModel(accountViewModel)
+        val invitations by invitationsViewModel.invitations.collectAsStateWithLifecycle()
+        val invitation = invitations[nostrGroupId]
+        if (invitation?.acceptedOnOtherDevice == true) {
+            LaunchedEffect(nostrGroupId) { invitationsViewModel.acknowledge(nostrGroupId) }
+        }
         // A member's post-quantum key changed or vanished: high severity, above the composer.
         MarmotPqAlertBanner(nostrGroupId, accountViewModel, nav)
         if (reInitialized) {
@@ -227,6 +236,8 @@ fun MarmotGroupChatView(
             MarmotGroupNoticeRow(stringRes(Res.string.marmot_awaiting_reinvite))
         } else if (gate != null) {
             MarmotGroupClosedComposer(gate)
+        } else if (invitation?.isPending == true) {
+            MarmotInvitationComposer(invitation, invitationsViewModel, accountViewModel)
         } else {
             if (isOutOfSync) {
                 MarmotOutOfSyncBanner(nostrGroupId, accountViewModel)

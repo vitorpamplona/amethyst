@@ -66,6 +66,9 @@ object GroupCommands {
         |  marmot group upgrade-status GID            the upgrade's phase, missing offers, successor, predecessor
         |  marmot group remove GID NPUB               remove member
         |  marmot group leave GID                     self-remove
+        |  marmot group invites [--all]               invitations waiting for an answer (--all: answered too)
+        |  marmot group accept GID                    accept an invitation, here and on linked devices
+        |  marmot group decline GID                   decline (leave); linked devices leave too
         |  marmot group disband GID --yes             end the group for everyone (irreversible)
         |  marmot group reset GID --yes               drop this device's out-of-sync copy, keep a
         |                                              KeyPackage out and wait for a re-invite
@@ -107,6 +110,9 @@ object GroupCommands {
                 "set-retention" to { rest -> GroupMetadataCommands.setRetention(dataDir, rest) },
                 "remove" to { rest -> GroupMembershipCommands.remove(dataDir, rest) },
                 "leave" to { rest -> GroupMembershipCommands.leave(dataDir, rest) },
+                "invites" to { rest -> GroupInvitationCommands.list(dataDir, rest) },
+                "accept" to { rest -> GroupInvitationCommands.accept(dataDir, rest) },
+                "decline" to { rest -> GroupInvitationCommands.decline(dataDir, rest) },
                 "disband" to { rest -> GroupMembershipCommands.disband(dataDir, rest) },
                 "reset" to { rest -> MarmotResetCommand.resetGroup(dataDir, rest) },
             ),

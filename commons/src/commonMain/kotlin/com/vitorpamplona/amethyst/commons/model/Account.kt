@@ -86,6 +86,7 @@ import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.KeyPackageRelayListState
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotInvitationBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqIdentity
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotReInitBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotReceiveFlusher
@@ -1490,6 +1491,11 @@ class Account(
                 // Group upgrades (ReInit): this device's offers, the upgrades it runs and the lineage
                 // outlive a restart, encrypted at rest. Without blobs they live in memory.
                 marmotLocalBlobs?.let { manager.reInit.store = MarmotReInitBlobStore(it) }
+                // Who invited this account to which chat, and whether its user answered: every account,
+                // with or without device groups, as White Noise asks (`account-sync.md` "Invitation decisions").
+                manager.invitationStore = marmotLocalBlobs?.let { MarmotInvitationBlobStore(it) }
+                // A blocked or muted inviter's chat keeps asking here even when another device accepted it.
+                manager.invitationHeldPending = { inviter -> isHiddenByAccount(inviter) }
                 // The account's post-quantum identity (`account-identity-proof-v3.md`), on for every
                 // account that can sign and whose seed this device keeps.
                 MarmotPqIdentity.start(this, manager)
@@ -1579,6 +1585,7 @@ class Account(
                 onChatsJoined = { chats -> marmot.onMarmotChatsJoinedBySibling(chats) },
                 importedReads = marmotImportedHistoryReads,
                 historyBlobs = marmotBlobs,
+                deviceGroupFetched = { marmotDevices?.deviceGroupFetchedFromRelays() ?: false },
             )
         }
 
@@ -2362,9 +2369,13 @@ class Account(
                         .filter { it }
                         .collect { runCatchingCancellable { marmot.seedMarmotSmallState() }.onFailure { e -> Log.w("Account", "seeding the Marmot small state failed", e) } }
                 }
+                // A relay that dropped must answer the device group's subscription again before this
+                // device counts as caught up with it (the inactivity clocks).
+                scope.launch(Dispatchers.IO) { client.connectedRelaysFlow().collect { devices.onRelaysConnected(it) } }
                 scope.launch(Dispatchers.IO) {
                     while (isActive) {
-                        delay(MARMOT_DEVICE_GROUP_TICK_MS)
+                        // Sooner when the first sign-in check (5-45 s after start) or a paced chat Add is due.
+                        delay(devices.nextTickDelayMs(MARMOT_DEVICE_GROUP_TICK_MS))
                         // One failed tick (a store read, the trust record) must not stop the timers.
                         runCatchingCancellable { devices.tick() }.onFailure { Log.w("Account", "Marmot device-group tick failed", it) }
                     }
