@@ -92,15 +92,22 @@ class OutboxRoutingStressBenchmark {
             "f".repeat(128),
         )
 
+    // The cache lets go of a user nobody holds, and of their relay list with them. An account holds
+    // its follows; without this a run measures as many lists as the collector left.
+    private var held = emptyList<User>()
+
     private fun cacheWith(lists: Int): EventCache {
         val cache = EventCache()
+        held = authors.map { cache.getOrCreateUser(it) }
         authors.forEachIndexed { i, author ->
-            cache.getOrCreateUser(author)
             someRelays(5).forEach { cache.relayHints.addKey(author, it) }
             if (i < lists) cache.justConsumeMyOwnEvent(relayList(author))
         }
         return cache
     }
+
+    /** The lists still in [cache]: printed, so a run that lost some shows it. */
+    private fun lists(cache: EventCache) = authors.count { cache.getOrCreateUser(it).authorRelayList() != null }
 
     private fun cpuNanos() = (ManagementFactory.getOperatingSystemMXBean() as OperatingSystemMXBean).processCpuTime
 
@@ -139,7 +146,7 @@ class OutboxRoutingStressBenchmark {
                     if (i % 3 == 0) delay(4)
                 }
                 delay(600)
-                println("OutboxRoutingStress | $name round $round | ${(cpuNanos() - before) / 1_000_000} ms process CPU, ${rebuilds.get()} emissions")
+                println("OutboxRoutingStress | $name round $round | ${(cpuNanos() - before) / 1_000_000} ms process CPU, ${rebuilds.get()} emissions, ${lists(cache)} lists")
             }
             scope.cancel()
         }
@@ -212,7 +219,7 @@ class OutboxRoutingStressBenchmark {
         val set: AllFollowsTopNavPerRelayFilterSet = runBlocking { filter.toPerRelayFlow(cache).first() }
         median("home filters") { homeFeedFilters(set, null, 100L, 100L) }
         val built = homeFeedFilters(set, null, 100L, 100L)
-        println("OutboxRoutingStress | home | ${set.set.size} relays, ${built.size} filters")
+        println("OutboxRoutingStress | home | ${set.set.size} relays, ${built.size} filters, ${lists(cache)} lists")
         val cursors = listOf(RelayCursors(), RelayCursors())
         CursorPlanner.window(built, cursors)
         median("home window, nothing answered") { CursorPlanner.window(built, cursors) }
