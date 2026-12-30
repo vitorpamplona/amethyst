@@ -12969,6 +12969,7 @@
         <item quantity="other">Zastosowano jako %1$d commita</item>
     </plurals>
     <string name="profile_tab_lists">Listy</string>
+    <string name="profile_tab_more">Więcej</string>
     <string name="local_network_permission_title">Zezwolić na dostęp do sieci lokalnej?</string>
     <string name="local_network_permission_message">%1$s znajduje się w Twojej sieci lokalnej. Android blokuje połączenie, dopóki nie zezwolisz Amethyst na łączenie się z urządzeniami w Twojej sieci.</string>
     <string name="local_network_permission_allow">Zezwól</string>

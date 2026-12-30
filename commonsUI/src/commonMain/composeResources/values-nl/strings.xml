@@ -11999,6 +11999,7 @@
         <item quantity="other">Toegepast als %1$d commits</item>
     </plurals>
     <string name="profile_tab_lists">Lijsten</string>
+    <string name="profile_tab_more">Meer</string>
     <string name="local_network_permission_title">Toegang tot het lokale netwerk toestaan?</string>
     <string name="local_network_permission_message">%1$s staat op je lokale netwerk. Android blokkeert de verbinding totdat je Amethyst toestaat apparaten op je netwerk te bereiken.</string>
     <string name="local_network_permission_allow">Toestaan</string>

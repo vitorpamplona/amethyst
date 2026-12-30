@@ -6545,6 +6545,7 @@
     <string name="git_repo_push_first_get_ngit">Preuzmi ngit</string>
     <string name="profile_tab_repos">Repozitorijumi</string>
     <string name="profile_tab_lists">Liste</string>
+    <string name="profile_tab_more">Više</string>
     <string name="draft">Nacrt</string>
     <string name="bounty_label">Nagrada</string>
     <string name="add_follow_set_to_favorites">Dodaj skup praćenja u omiljene feedove</string>

@@ -12969,6 +12969,7 @@
         <item quantity="other">Применено %1$d коммита</item>
     </plurals>
     <string name="profile_tab_lists">Списки</string>
+    <string name="profile_tab_more">Ещё</string>
     <string name="local_network_permission_title">Разрешить доступ к локальной сети?</string>
     <string name="local_network_permission_message">%1$s находится в вашей локальной сети. Android блокирует соединение, пока вы не разрешите Amethyst обращаться к устройствам в вашей сети.</string>
     <string name="local_network_permission_allow">Разрешить</string>

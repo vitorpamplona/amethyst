@@ -20,21 +20,46 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.profile.ui.FollowButton
-import com.vitorpamplona.amethyst.commons.profile.ui.UnfollowButton
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserIsFollowing
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.follow
 import com.vitorpamplona.amethyst.commons.resources.follow_back
+import com.vitorpamplona.amethyst.commons.resources.following
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_follow
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_unfollow
 import com.vitorpamplona.amethyst.commons.resources.read_only_user
+import com.vitorpamplona.amethyst.commons.resources.unfollow
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuRow
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.note.observeShownFollowOf
+import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
+import com.vitorpamplona.amethyst.commons.ui.theme.ButtonPadding
+import com.vitorpamplona.amethyst.commons.ui.theme.Size18Modifier
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
+/**
+ * Follow, Follow back, or Following. Following is a state, not an action: pressing it opens a
+ * menu whose one row unfollows, so a stray tap on the profile's main button can't drop a follow.
+ */
 @Composable
 fun DisplayFollowUnfollowButton(
     baseUser: User,
@@ -44,7 +69,7 @@ fun DisplayFollowUnfollowButton(
     val isUserFollowingLoggedIn by observeUserIsFollowing(baseUser, accountViewModel.account.userProfile(), accountViewModel)
 
     if (isLoggedInFollowingUser) {
-        UnfollowButton(isInProfileActions = true) {
+        FollowingButton {
             if (!accountViewModel.isWriteable()) {
                 accountViewModel.toastManager.toast(
                     Res.string.read_only_user,
@@ -55,27 +80,57 @@ fun DisplayFollowUnfollowButton(
             }
         }
     } else {
-        if (isUserFollowingLoggedIn) {
-            FollowButton(Res.string.follow_back, isInProfileActions = true) {
-                if (!accountViewModel.isWriteable()) {
-                    accountViewModel.toastManager.toast(
-                        Res.string.read_only_user,
-                        Res.string.login_with_a_private_key_to_be_able_to_follow,
-                    )
-                } else {
-                    accountViewModel.follow(baseUser)
-                }
+        val label = if (isUserFollowingLoggedIn) Res.string.follow_back else Res.string.follow
+        FollowButton(label) {
+            if (!accountViewModel.isWriteable()) {
+                accountViewModel.toastManager.toast(
+                    Res.string.read_only_user,
+                    Res.string.login_with_a_private_key_to_be_able_to_follow,
+                )
+            } else {
+                accountViewModel.follow(baseUser)
             }
-        } else {
-            FollowButton(Res.string.follow, isInProfileActions = true) {
-                if (!accountViewModel.isWriteable()) {
-                    accountViewModel.toastManager.toast(
-                        Res.string.read_only_user,
-                        Res.string.login_with_a_private_key_to_be_able_to_follow,
-                    )
-                } else {
-                    accountViewModel.follow(baseUser)
-                }
+        }
+    }
+}
+
+@Composable
+private fun FollowingButton(onUnfollow: () -> Unit) {
+    var menuOpen by remember { mutableStateOf(false) }
+
+    Box {
+        FilledTonalButton(
+            modifier = Modifier.padding(horizontal = 3.dp),
+            onClick = { menuOpen = true },
+            shape = ButtonBorder,
+            contentPadding = ButtonPadding,
+        ) {
+            Icon(
+                symbol = MaterialSymbols.Check,
+                contentDescription = null,
+                modifier = Size18Modifier,
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = stringRes(Res.string.following).trim(),
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+
+        RoundedDropdownMenu(
+            expanded = menuOpen,
+            onDismissRequest = { menuOpen = false },
+        ) {
+            RoundedMenuSection {
+                RoundedMenuRow(
+                    text = stringRes(Res.string.unfollow),
+                    leading = MaterialSymbols.PersonRemove,
+                    onClick = {
+                        menuOpen = false
+                        onUnfollow()
+                    },
+                )
             }
         }
     }

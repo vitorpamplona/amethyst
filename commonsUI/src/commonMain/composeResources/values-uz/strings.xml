@@ -6371,6 +6371,7 @@
     <string name="git_repo_push_first_get_ngit">ngit'ni olish</string>
     <string name="profile_tab_repos">Repozitoriylar</string>
     <string name="profile_tab_lists">Ro'yxatlar</string>
+    <string name="profile_tab_more">Yana</string>
     <string name="draft">Qoralama</string>
     <string name="bounty_label">Mukofot</string>
     <string name="add_follow_set_to_favorites">Kuzatuv to'plamini sevimli lentalarga qo'shish</string>

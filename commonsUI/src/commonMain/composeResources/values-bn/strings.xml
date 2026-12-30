@@ -6382,6 +6382,7 @@
     <string name="git_repo_push_first_get_ngit">ngit নিন</string>
     <string name="profile_tab_repos">রিপো</string>
     <string name="profile_tab_lists">তালিকা</string>
+    <string name="profile_tab_more">আরও</string>
     <string name="draft">খসড়া</string>
     <string name="bounty_label">বাউন্টি</string>
     <string name="add_follow_set_to_favorites">ফলো সেট প্রিয় ফিডে যোগ করুন</string>

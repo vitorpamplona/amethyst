@@ -6362,6 +6362,7 @@
     <string name="git_repo_push_first_get_ngit">Ottieni ngit</string>
     <string name="profile_tab_repos">Repo</string>
     <string name="profile_tab_lists">Liste</string>
+    <string name="profile_tab_more">Altro</string>
     <string name="draft">Bozza</string>
     <string name="bounty_label">Ricompensa</string>
     <string name="add_follow_set_to_favorites">Aggiungi il set di seguiti ai feed preferiti</string>

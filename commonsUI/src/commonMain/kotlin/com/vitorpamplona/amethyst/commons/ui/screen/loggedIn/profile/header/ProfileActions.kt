@@ -20,17 +20,32 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.profile.ui.EditButton
-import com.vitorpamplona.amethyst.commons.profile.ui.ListButton
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.observeAccountIsBlockingUser
+import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.follow_set_profile_actions_menu_description
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.ShowUserButton
+import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.Size20Modifier
+import com.vitorpamplona.amethyst.commons.ui.theme.ZeroPadding
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
+/**
+ * The header's buttons: message, then follow (or edit, on your own profile), then lists. Each is
+ * its own pill: they do different things, so none of them is drawn as half of another.
+ */
 @Composable
 fun ProfileActions(
     baseUser: User,
@@ -51,6 +66,21 @@ fun ProfileActions(
     } else {
         DisplayFollowUnfollowButton(baseUser, accountViewModel)
 
-        ListButton { nav.nav(Route.PeopleListManagement(baseUser.pubkeyHex)) }
+        ProfileListButton { nav.nav(Route.PeopleListManagement(baseUser.pubkeyHex)) }
+    }
+}
+
+@Composable
+private fun ProfileListButton(onClick: () -> Unit) {
+    FilledTonalButton(
+        modifier = Modifier.padding(horizontal = 3.dp).width(50.dp),
+        onClick = onClick,
+        contentPadding = ZeroPadding,
+    ) {
+        Icon(
+            symbol = MaterialSymbols.AutoMirrored.List,
+            contentDescription = stringRes(Res.string.follow_set_profile_actions_menu_description),
+            modifier = Size20Modifier,
+        )
     }
 }

@@ -6420,6 +6420,7 @@
     <string name="git_repo_push_first_get_ngit">دریافت ngit</string>
     <string name="profile_tab_repos">مخزن\u200Cها</string>
     <string name="profile_tab_lists">فهرست\u200Cها</string>
+    <string name="profile_tab_more">بیشتر</string>
     <string name="draft">پیش\u200Cنویس</string>
     <string name="bounty_label">جایزه</string>
     <string name="add_follow_set_to_favorites">افزودن مجموعهٔ دنبال\u200Cکردن به فیدهای دلخواه</string>

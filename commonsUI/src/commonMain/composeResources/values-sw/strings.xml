@@ -6367,6 +6367,7 @@
     <string name="git_repo_push_first_get_ngit">Pata ngit</string>
     <string name="profile_tab_repos">Hazina</string>
     <string name="profile_tab_lists">Orodha</string>
+    <string name="profile_tab_more">Zaidi</string>
     <string name="draft">Rasimu</string>
     <string name="bounty_label">Zawadi</string>
     <string name="add_follow_set_to_favorites">Ongeza orodha ya kufuata kwenye milisho unayoipenda</string>

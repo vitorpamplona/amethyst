@@ -6282,6 +6282,7 @@
     <string name="git_repo_push_first_get_ngit">Tải ngit</string>
     <string name="profile_tab_repos">Kho</string>
     <string name="profile_tab_lists">Danh sách</string>
+    <string name="profile_tab_more">Thêm</string>
     <string name="draft">Bản nháp</string>
     <string name="bounty_label">Tiền thưởng</string>
     <string name="add_follow_set_to_favorites">Thêm bộ theo dõi vào bảng tin yêu thích</string>

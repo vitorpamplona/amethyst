@@ -12010,6 +12010,7 @@
         <item quantity="other">Appliqué en %1$d commits</item>
     </plurals>
     <string name="profile_tab_lists">Listes</string>
+    <string name="profile_tab_more">Plus</string>
     <string name="local_network_permission_title">Autoriser l'accès au réseau local ?</string>
     <string name="local_network_permission_message">%1$s est sur votre réseau local. Android bloque la connexion tant que vous n'autorisez pas Amethyst à joindre les appareils de votre réseau.</string>
     <string name="local_network_permission_allow">Autoriser</string>

@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
 import com.vitorpamplona.amethyst.commons.profile.newthreads.dal.UserProfileNewThreadsFeedViewModel
 import com.vitorpamplona.amethyst.commons.profile.pinnedNotes.dal.UserProfilePinnedNotesFeedViewModel
+import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedEmpty
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
@@ -52,6 +53,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.FeedPadding
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.core.Event
 
 @Composable
 fun TabNotesNewThreads(
@@ -156,20 +158,25 @@ private fun FeedLoadedWithPinnedNotes(
                 key = { "pinned-${it.idHex}" },
                 contentType = { it.event?.kind ?: -1 },
             ) { item ->
-                Column(Modifier.fillMaxWidth().animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
-                    NoteCompose(
-                        item,
-                        modifier = Modifier.fillMaxWidth(),
-                        routeForLastRead = null,
-                        isBoostedNote = false,
-                        isHiddenFeed = pinnedItems.showHidden,
-                        isPinned = true,
-                        quotesLeft = 3,
-                        accountViewModel = accountViewModel,
-                        nav = nav,
-                    )
+                // A pin names an event by id; until it arrives there is nothing to show, and a
+                // "can't be found" card would open the profile's feed. It appears once loaded.
+                val pinnedEvent by observeNoteEvent<Event>(item, accountViewModel)
+                if (pinnedEvent != null) {
+                    Column(Modifier.fillMaxWidth().animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
+                        NoteCompose(
+                            item,
+                            modifier = Modifier.fillMaxWidth(),
+                            routeForLastRead = null,
+                            isBoostedNote = false,
+                            isHiddenFeed = pinnedItems.showHidden,
+                            isPinned = true,
+                            quotesLeft = 3,
+                            accountViewModel = accountViewModel,
+                            nav = nav,
+                        )
+                    }
+                    HorizontalDivider(thickness = DividerThickness)
                 }
-                HorizontalDivider(thickness = DividerThickness)
             }
         }
 

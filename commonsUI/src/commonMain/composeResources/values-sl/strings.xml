@@ -12969,6 +12969,7 @@
         <item quantity="other">Uveljavljeno kot %1$d commitov</item>
     </plurals>
     <string name="profile_tab_lists">Seznami</string>
+    <string name="profile_tab_more">Več</string>
     <string name="local_network_permission_title">Dovoliš dostop do lokalnega omrežja?</string>
     <string name="local_network_permission_message">%1$s je v tvojem lokalnem omrežju. Android blokira povezavo, dokler Amethystu ne dovoliš dostopa do naprav v tvojem omrežju.</string>
     <string name="local_network_permission_allow">Dovoli</string>

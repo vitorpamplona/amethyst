@@ -6421,6 +6421,7 @@
     <string name="git_repo_push_first_get_ngit">ngit'i edinin</string>
     <string name="profile_tab_repos">Depolar</string>
     <string name="profile_tab_lists">Listeler</string>
+    <string name="profile_tab_more">Daha fazla</string>
     <string name="draft">Taslak</string>
     <string name="bounty_label">Ödül</string>
     <string name="add_follow_set_to_favorites">Takip setini favori akışlara ekle</string>

@@ -6151,6 +6151,7 @@
     <string name="git_repo_push_first_get_ngit">取得 ngit</string>
     <string name="profile_tab_repos">儲存庫</string>
     <string name="profile_tab_lists">清單</string>
+    <string name="profile_tab_more">更多</string>
     <string name="draft">草稿</string>
     <string name="bounty_label">賞金</string>
     <string name="add_follow_set_to_favorites">將追蹤清單加入收藏動態</string>

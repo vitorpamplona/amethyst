@@ -6420,6 +6420,7 @@
     <string name="git_repo_push_first_get_ngit">ngit-ஐப் பெறு</string>
     <string name="profile_tab_repos">களஞ்சியங்கள்</string>
     <string name="profile_tab_lists">பட்டியல்கள்</string>
+    <string name="profile_tab_more">மேலும்</string>
     <string name="draft">வரைவு</string>
     <string name="bounty_label">வெகுமதி</string>
     <string name="add_follow_set_to_favorites">பின்தொடர் தொகுப்பை விருப்ப ஊட்டங்களில் சேர்</string>

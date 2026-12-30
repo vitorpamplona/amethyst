@@ -6421,6 +6421,7 @@
     <string name="git_repo_push_first_get_ngit">Akiri ngit</string>
     <string name="profile_tab_repos">Deponejoj</string>
     <string name="profile_tab_lists">Listoj</string>
+    <string name="profile_tab_more">Pli</string>
     <string name="draft">Malneto</string>
     <string name="bounty_label">Premio</string>
     <string name="add_follow_set_to_favorites">Aldoni sekvaron al plej ŝatataj fluoj</string>

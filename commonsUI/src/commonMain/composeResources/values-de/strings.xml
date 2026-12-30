@@ -10250,6 +10250,7 @@
     <string name="llama_garden_all_models">Alle Modell-Torrents</string>
     <string name="language_system_default">Systemstandard</string>
     <string name="profile_tab_lists">Listen</string>
+    <string name="profile_tab_more">Mehr</string>
     <plurals name="audience_count_with_private">
         <item quantity="one">%1$d · %2$d privat</item>
         <item quantity="other">%1$d · %2$d privat</item>

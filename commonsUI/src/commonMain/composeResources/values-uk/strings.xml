@@ -6798,6 +6798,7 @@
     <string name="git_repo_push_first_get_ngit">Отримати ngit</string>
     <string name="profile_tab_repos">Репозиторії</string>
     <string name="profile_tab_lists">Списки</string>
+    <string name="profile_tab_more">Більше</string>
     <string name="draft">Чернетка</string>
     <string name="bounty_label">Винагорода</string>
     <string name="add_follow_set_to_favorites">Додати список підписок до улюблених стрічок</string>

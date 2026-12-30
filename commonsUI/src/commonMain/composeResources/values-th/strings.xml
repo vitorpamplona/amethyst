@@ -6232,6 +6232,7 @@
     <string name="git_repo_push_first_get_ngit">ดาวน์โหลด ngit</string>
     <string name="profile_tab_repos">ที่เก็บโค้ด</string>
     <string name="profile_tab_lists">รายการ</string>
+    <string name="profile_tab_more">เพิ่มเติม</string>
     <string name="draft">ฉบับร่าง</string>
     <string name="bounty_label">เงินรางวัล</string>
     <string name="add_follow_set_to_favorites">เพิ่มชุดติดตามในฟีดโปรด</string>

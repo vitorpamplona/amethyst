@@ -6336,6 +6336,7 @@
     <string name="git_repo_push_first_get_ngit">Λήψη ngit</string>
     <string name="profile_tab_repos">Αποθετήρια</string>
     <string name="profile_tab_lists">Λίστες</string>
+    <string name="profile_tab_more">Περισσότερα</string>
     <string name="draft">Πρόχειρο</string>
     <string name="bounty_label">Αμοιβή</string>
     <string name="add_follow_set_to_favorites">Προσθήκη της λίστας παρακολούθησης στις αγαπημένες ροές</string>

@@ -7123,6 +7123,7 @@
     <string name="git_repo_push_first_get_ngit">الحصول على ngit</string>
     <string name="profile_tab_repos">المستودعات</string>
     <string name="profile_tab_lists">القوائم</string>
+    <string name="profile_tab_more">المزيد</string>
     <string name="draft">مسودة</string>
     <string name="bounty_label">مكافأة</string>
     <string name="add_follow_set_to_favorites">إضافة مجموعة المتابعة إلى الخلاصات المفضلة</string>

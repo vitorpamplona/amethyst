@@ -11515,6 +11515,7 @@
         <item quantity="other">%1$d 件のコミットとして適用済み</item>
     </plurals>
     <string name="profile_tab_lists">リスト</string>
+    <string name="profile_tab_more">その他</string>
     <string name="local_network_permission_title">ローカルネットワークへのアクセスを許可しますか？</string>
     <string name="local_network_permission_message">%1$s はローカルネットワーク上にあります。Amethyst がネットワーク上のデバイスに接続することを許可するまで、Android が接続をブロックします。</string>
     <string name="local_network_permission_allow">許可</string>

@@ -6232,6 +6232,7 @@
     <string name="git_repo_push_first_get_ngit">Dapatkan ngit</string>
     <string name="profile_tab_repos">Repo</string>
     <string name="profile_tab_lists">Daftar</string>
+    <string name="profile_tab_more">Lainnya</string>
     <string name="draft">Draf</string>
     <string name="bounty_label">Imbalan</string>
     <string name="add_follow_set_to_favorites">Tambahkan daftar ikuti ke feed favorit</string>

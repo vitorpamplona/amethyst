@@ -3532,6 +3532,7 @@
     <string name="profile_tab_apps">Apps &amp; Sites</string>
     <string name="profile_tab_repos">Repos</string>
     <string name="profile_tab_lists">Lists</string>
+    <string name="profile_tab_more">More</string>
     <string name="edit_article">Edit Article</string>
     <string name="proposal_to_edit">Proposal to improve a post</string>
     <string name="accept_the_suggestion">Accept the Suggestion</string>

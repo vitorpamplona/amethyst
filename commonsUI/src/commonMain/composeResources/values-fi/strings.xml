@@ -6362,6 +6362,7 @@
     <string name="git_repo_push_first_get_ngit">Hanki ngit</string>
     <string name="profile_tab_repos">Repot</string>
     <string name="profile_tab_lists">Listat</string>
+    <string name="profile_tab_more">Lisää</string>
     <string name="draft">Luonnos</string>
     <string name="bounty_label">Palkkio</string>
     <string name="add_follow_set_to_favorites">Lisää seurantalista suosikkisyötteisiin</string>

@@ -24,20 +24,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.nip85TrustedAssertions.ui.EditNicknameDialog
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserIsFollowing
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.block_hide_user
+import com.vitorpamplona.amethyst.commons.resources.copy_nprofile_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.copy_user_id
 import com.vitorpamplona.amethyst.commons.resources.edit_nickname
 import com.vitorpamplona.amethyst.commons.resources.hide_my_posts_in_home
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_follow
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_unfollow
 import com.vitorpamplona.amethyst.commons.resources.profile_actions_dialog_title
+import com.vitorpamplona.amethyst.commons.resources.quick_action_report
 import com.vitorpamplona.amethyst.commons.resources.quick_action_share
 import com.vitorpamplona.amethyst.commons.resources.quick_action_share_browser_link
 import com.vitorpamplona.amethyst.commons.resources.read_only_user
@@ -48,12 +52,14 @@ import com.vitorpamplona.amethyst.commons.resources.report_malware
 import com.vitorpamplona.amethyst.commons.resources.report_nudity_porn
 import com.vitorpamplona.amethyst.commons.resources.report_spam_scam
 import com.vitorpamplona.amethyst.commons.resources.show_my_posts_in_home
+import com.vitorpamplona.amethyst.commons.resources.show_nprofile_as_a_qr_code
 import com.vitorpamplona.amethyst.commons.resources.unblock_user
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionRow
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.shareUserLink
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -66,6 +72,7 @@ fun UserProfileDropDownMenu(
     popupExpanded: Boolean,
     onDismiss: () -> Unit,
     accountViewModel: AccountViewModel,
+    nav: INav? = null,
 ) {
     val quickActionShareBrowserLinkStr = stringRes(Res.string.quick_action_share_browser_link)
     val quickActionShareStr = stringRes(Res.string.quick_action_share)
@@ -98,6 +105,24 @@ fun UserProfileDropDownMenu(
                 // The menu closes on tap; the copy outlives it on the account's scope.
                 accountViewModel.viewModelScope.launch {
                     clipboardManager.setText(user.pubkeyNpub())
+                }
+            }
+            M3ActionRow(
+                icon = MaterialSymbols.ContentCopy,
+                text = stringRes(Res.string.copy_nprofile_to_clipboard),
+            ) {
+                onDismiss()
+                accountViewModel.viewModelScope.launch {
+                    clipboardManager.setText(user.toNProfile())
+                }
+            }
+            if (nav != null) {
+                M3ActionRow(
+                    icon = MaterialSymbols.QrCode2,
+                    text = stringRes(Res.string.show_nprofile_as_a_qr_code),
+                ) {
+                    onDismiss()
+                    nav.nav(Route.QRDisplay(user.pubkeyHex))
                 }
             }
             M3ActionRow(
@@ -142,8 +167,16 @@ fun UserProfileDropDownMenu(
                 }
             }
 
-            // Report section
+            // Report section: one row until asked, then the reasons in its place. Six red rows
+            // up front made reporting the loudest thing in the menu.
+            var showReportReasons by remember { mutableStateOf(false) }
             M3ActionSection {
+                if (!showReportReasons) {
+                    M3ActionRow(icon = MaterialSymbols.Report, text = stringRes(Res.string.quick_action_report), isDestructive = true) {
+                        showReportReasons = true
+                    }
+                    return@M3ActionSection
+                }
                 M3ActionRow(icon = MaterialSymbols.Report, text = stringRes(Res.string.report_spam_scam), isDestructive = true) {
                     accountViewModel.report(user, ReportType.SPAM)
                     onDismiss()

@@ -584,7 +584,8 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.EditPaymentTargets> { PaymentTargetsScreen(accountViewModel, nav) }
     composableFromEnd<Route.EditBolt12Offers> { Bolt12OffersScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.ContentDiscovery> { DvmContentDiscoveryScreen(it.id, accountViewModel, nav) }
-    composableFromEndArgs<Route.Profile> { ProfileScreen(it.id, accountViewModel, nav) }
+    // Sizes itself: a reading column on narrow panes, identity and feed side by side on wide ones.
+    composableFromEndArgs<Route.Profile>(capWidth = false) { ProfileScreen(it.id, accountViewModel, nav) }
     composableFromEndArgs<Route.Note> { ThreadScreen(it.id, accountViewModel, nav) }
     composableFromEndArgs<Route.Nip> { OfficialNipScreen(it.number, it.anchor, accountViewModel, nav) }
     composableFromEndArgs<Route.EventKind> { EventKindScreen(it.kind, accountViewModel, nav) }

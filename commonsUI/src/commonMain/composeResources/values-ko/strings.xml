@@ -6183,6 +6183,7 @@
     <string name="git_repo_push_first_get_ngit">ngit 받기</string>
     <string name="profile_tab_repos">저장소</string>
     <string name="profile_tab_lists">목록</string>
+    <string name="profile_tab_more">더 보기</string>
     <string name="draft">임시 저장</string>
     <string name="bounty_label">현상금</string>
     <string name="add_follow_set_to_favorites">즐겨찾는 피드에 팔로우 세트 추가</string>

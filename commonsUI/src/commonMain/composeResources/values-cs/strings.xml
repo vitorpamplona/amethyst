@@ -10977,6 +10977,7 @@
     <string name="llama_garden_all_models">Všechny torrenty modelů</string>
     <string name="language_system_default">Podle systému</string>
     <string name="profile_tab_lists">Seznamy</string>
+    <string name="profile_tab_more">Více</string>
     <plurals name="audience_count_with_private">
         <item quantity="one">%1$d · %2$d soukromý</item>
         <item quantity="few">%1$d · %2$d soukromí</item>

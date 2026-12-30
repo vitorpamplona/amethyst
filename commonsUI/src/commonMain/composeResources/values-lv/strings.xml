@@ -6554,6 +6554,7 @@
     <string name="git_repo_push_first_get_ngit">Iegūt ngit</string>
     <string name="profile_tab_repos">Repozitoriji</string>
     <string name="profile_tab_lists">Saraksti</string>
+    <string name="profile_tab_more">Vairāk</string>
     <string name="draft">Melnraksts</string>
     <string name="bounty_label">Atlīdzība</string>
     <string name="add_follow_set_to_favorites">Pievienot sekošanas kopu izlases plūsmām</string>

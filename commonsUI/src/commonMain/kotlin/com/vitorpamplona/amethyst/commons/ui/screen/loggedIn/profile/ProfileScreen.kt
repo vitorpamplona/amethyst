@@ -21,8 +21,16 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,10 +39,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -42,17 +54,21 @@ import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -60,9 +76,13 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -83,14 +103,28 @@ import com.vitorpamplona.amethyst.commons.profile.ui.RelaysTabHeader
 import com.vitorpamplona.amethyst.commons.profile.zaps.dal.UserProfileZapsViewModel
 import com.vitorpamplona.amethyst.commons.relayClient.profile.UserProfileFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.observeAccountIsHiddenUser
+import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserAssertionsFollowerCount
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.bookmarks_title
+import com.vitorpamplona.amethyst.commons.resources.followed_tags
+import com.vitorpamplona.amethyst.commons.resources.followers
+import com.vitorpamplona.amethyst.commons.resources.following
 import com.vitorpamplona.amethyst.commons.resources.gallery
 import com.vitorpamplona.amethyst.commons.resources.mutual
 import com.vitorpamplona.amethyst.commons.resources.notes
+import com.vitorpamplona.amethyst.commons.resources.number_followers
+import com.vitorpamplona.amethyst.commons.resources.number_following
 import com.vitorpamplona.amethyst.commons.resources.profile_tab_apps
 import com.vitorpamplona.amethyst.commons.resources.profile_tab_lists
+import com.vitorpamplona.amethyst.commons.resources.profile_tab_more
 import com.vitorpamplona.amethyst.commons.resources.profile_tab_repos
+import com.vitorpamplona.amethyst.commons.resources.relays
 import com.vitorpamplona.amethyst.commons.resources.replies
+import com.vitorpamplona.amethyst.commons.resources.reports
+import com.vitorpamplona.amethyst.commons.resources.zaps
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuRow
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
@@ -98,7 +132,12 @@ import com.vitorpamplona.amethyst.commons.ui.feeds.BackToTopButton
 import com.vitorpamplona.amethyst.commons.ui.feeds.BackToTopState
 import com.vitorpamplona.amethyst.commons.ui.feeds.LocalBackToTop
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
+import com.vitorpamplona.amethyst.commons.ui.layouts.CappedScreenContent
+import com.vitorpamplona.amethyst.commons.ui.layouts.FeedContentMaxWidth
+import com.vitorpamplona.amethyst.commons.ui.layouts.WidthClass
+import com.vitorpamplona.amethyst.commons.ui.layouts.widthClassOf
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarSize
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.apps.TabApps
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.bookmarks.BookmarkTabHeader
@@ -112,6 +151,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.gallery.Tab
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.gitrepos.TabGitRepos
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.hashtags.FollowedTagsTabHeader
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.hashtags.TabFollowedTags
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header.DisplayLastSeen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header.ProfileHeader
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header.ProfileTopBar
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.lists.TabLists
@@ -124,10 +164,12 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.zaps.TabRec
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.zaps.ZapTabHeader
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
+import com.vitorpamplona.amethyst.commons.ui.theme.Size18Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.Size8dp
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.UserExternalIdentitiesViewModel
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 
 @Composable
 fun ProfileScreen(
@@ -324,6 +366,45 @@ fun PrepareViewModels(
     )
 }
 
+/** The banner's height ([DrawBanner][com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header.DrawBanner]): the bar turns solid once it has scrolled under it. */
+private val BannerHeight = 150.dp
+
+/** The identity column beside the feed on a wide pane. */
+private val IdentityColumnWidth = 340.dp
+
+/** Every feed and model the profile's header, tabs and pages read. */
+@Stable
+private class ProfileFeeds(
+    val threads: UserProfileNewThreadsFeedViewModel,
+    val replies: UserProfileConversationsFeedViewModel,
+    val mutual: UserProfileMutualFeedViewModel,
+    val follows: UserProfileFollowsUserFeedViewModel,
+    val followers: UserProfileFollowersUserFeedViewModel,
+    val appRecommendations: UserAppRecommendationsFeedViewModel,
+    val externalIdentities: UserExternalIdentitiesViewModel,
+    val zaps: UserProfileZapsViewModel,
+    val bookmarks: UserProfileBookmarksFeedViewModel,
+    val pinnedNotes: UserProfilePinnedNotesFeedViewModel,
+    val gallery: UserProfileGalleryFeedViewModel,
+    val gitRepos: UserProfileGitReposFeedViewModel,
+    val reports: UserProfileReportFeedViewModel,
+    val apps: UserProfileAppsFeedViewModel,
+    val lists: UserProfileListsFeedViewModel,
+)
+
+/**
+ * The tabs on show. [primary] get a tab of their own; [secondary] wait behind "More", so the row
+ * fits a phone and a reading column without scrolling. The pager holds [all] in that order, so a
+ * swipe past the last primary tab carries on into the secondary ones.
+ */
+@Immutable
+private class ProfileTabs(
+    val primary: List<ProfileTab>,
+    val secondary: List<ProfileTab>,
+) {
+    val all: List<ProfileTab> = primary + secondary
+}
+
 @Composable
 fun ProfileScreen(
     baseUser: User,
@@ -379,15 +460,135 @@ fun ProfileScreen(
             ),
     )
 
+    val feeds =
+        remember(baseUser) {
+            ProfileFeeds(
+                threadsViewModel,
+                repliesViewModel,
+                mutualViewModel,
+                followsFeedViewModel,
+                followersFeedViewModel,
+                appRecommendations,
+                externalIdentities,
+                zapFeedViewModel,
+                bookmarksFeedViewModel,
+                pinnedNotesFeedViewModel,
+                galleryFeedViewModel,
+                gitReposFeedViewModel,
+                reportsFeedViewModel,
+                appsFeedViewModel,
+                listsFeedViewModel,
+            )
+        }
+
+    val tabs = rememberProfileTabs(feeds, accountViewModel)
+
+    // One pager for the screen's lifetime. Tabs come and go (settings toggles, the Repos tab
+    // once the profile's repositories arrive), so pages are keyed by tab: the pager stays on the
+    // tab the user is reading when one is inserted or removed before it, and neither the header
+    // nor the pages' scroll positions are rebuilt.
+    val pagerState = rememberPagerState(pageCount = { tabs.all.size })
+    val coroutineScope = rememberCoroutineScope()
+    val openTab: (ProfileTab) -> Unit =
+        remember(tabs, pagerState) {
+            { tab ->
+                val index = tabs.all.indexOf(tab)
+                if (index >= 0) coroutineScope.launch { pagerState.scrollToPage(index) }
+            }
+        }
+
+    // Sized by the pane it gets, not the platform: a phone, a tablet's column and a desktop
+    // window that leaves room for two columns each get the layout that fits.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (widthClassOf(maxWidth) == WidthClass.Expanded) {
+            WideProfile(baseUser, feeds, tabs, pagerState, openTab, accountViewModel, nav)
+        } else {
+            CappedScreenContent {
+                NarrowProfile(baseUser, feeds, tabs, pagerState, openTab, accountViewModel, nav)
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberProfileTabs(
+    feeds: ProfileFeeds,
+    accountViewModel: AccountViewModel,
+): ProfileTabs {
+    val ui = accountViewModel.settings.uiSettingsFlow
+    val showFollowersTab by ui.showProfileFollowersFeed.collectAsStateWithLifecycle()
+    val showZapsTab by ui.showProfileZapReceivedFeed.collectAsStateWithLifecycle()
+
+    // Most profiles have no repos: the tab only appears once the feed confirms any exist.
+    val gitReposFeedState by feeds.gitRepos.feedState.feedContent
+        .collectAsStateWithLifecycle()
+    val loadedGitRepos = (gitReposFeedState as? FeedState.Loaded)?.feed?.collectAsStateWithLifecycle()?.value
+    val showGitReposTab = !loadedGitRepos?.list.isNullOrEmpty()
+
+    // Same for people lists and follow packs: most profiles publish none.
+    val listsFeedState by feeds.lists.feedState.feedContent
+        .collectAsStateWithLifecycle()
+    val loadedLists = (listsFeedState as? FeedState.Loaded)?.feed?.collectAsStateWithLifecycle()?.value
+    val showListsTab = !loadedLists?.list.isNullOrEmpty()
+
+    return remember(showFollowersTab, showZapsTab, showGitReposTab, showListsTab) {
+        ProfileTabs(
+            primary =
+                buildList {
+                    add(ProfileTab.Notes)
+                    add(ProfileTab.Replies)
+                    add(ProfileTab.Mutual)
+                    add(ProfileTab.Gallery)
+                    if (showZapsTab) add(ProfileTab.Zaps)
+                },
+            // Following and Followers open from the counts in the header too.
+            secondary =
+                buildList {
+                    add(ProfileTab.Follows)
+                    if (showFollowersTab) add(ProfileTab.Followers)
+                    add(ProfileTab.Apps)
+                    if (showGitReposTab) add(ProfileTab.GitRepos)
+                    add(ProfileTab.Bookmarks)
+                    if (showListsTab) add(ProfileTab.Lists)
+                    add(ProfileTab.FollowedTags)
+                    add(ProfileTab.Reports)
+                    add(ProfileTab.Relays)
+                },
+        )
+    }
+}
+
+/**
+ * Phones and reading-column panes: the header scrolls away under the bar, which turns solid as
+ * the banner leaves, and the tab row pins right below the bar.
+ */
+@Composable
+private fun NarrowProfile(
+    baseUser: User,
+    feeds: ProfileFeeds,
+    tabs: ProfileTabs,
+    pagerState: PagerState,
+    openTab: (ProfileTab) -> Unit,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
     val scrollState = rememberScrollState()
     val coroutineScope = rememberCoroutineScope()
 
     // The tabs' feeds report here. Going back to the top also brings the profile header back.
     val backToTop = remember { BackToTopState { coroutineScope.launch { scrollState.animateScrollTo(0) } } }
 
+    // The header stops this far short of its end: the status bar and the bar under it.
+    val density = LocalDensity.current
+    val reservedTop = WindowInsets.statusBars.getTop(density) + with(density) { TopBarSize.roundToPx() }
+    val bannerPx = with(density) { BannerHeight.roundToPx() }
+    val solid by remember(scrollState, reservedTop, bannerPx) {
+        derivedStateOf { scrollState.value > 0 && scrollState.value >= bannerPx - reservedTop }
+    }
+
     Scaffold(
         topBar = {
-            ProfileTopBar(baseUser, accountViewModel, nav)
+            ProfileTopBar(baseUser, solid, accountViewModel, nav)
         },
         // Status-bar handling is done inside RenderSurface, but the bottom inset must stay:
         // when AppBottomBar renders nothing (pushed entries on phones, all large-screen
@@ -409,30 +610,89 @@ fun ProfileScreen(
         floatingActionButton = { BackToTopButton(backToTop) },
     ) { padding ->
         Box(modifier = Modifier.padding(bottom = padding.calculateBottomPadding())) {
-            RenderSurface(scrollState) { tabRowModifier: Modifier, pagerModifier: Modifier ->
+            RenderSurface(scrollState, reservedTop) { tabRowModifier: Modifier, pagerModifier: Modifier ->
                 CompositionLocalProvider(LocalBackToTop provides backToTop) {
-                    RenderScreen(
-                        baseUser,
-                        tabRowModifier,
-                        pagerModifier,
-                        threadsViewModel,
-                        repliesViewModel,
-                        mutualViewModel,
-                        appRecommendations,
-                        externalIdentities,
-                        followsFeedViewModel,
-                        followersFeedViewModel,
-                        zapFeedViewModel,
-                        bookmarksFeedViewModel,
-                        pinnedNotesFeedViewModel,
-                        galleryFeedViewModel,
-                        gitReposFeedViewModel,
-                        reportsFeedViewModel,
-                        appsFeedViewModel,
-                        listsFeedViewModel,
-                        accountViewModel,
-                        nav,
-                    )
+                    Column {
+                        ProfileHeader(baseUser, feeds.appRecommendations, feeds.externalIdentities, nav, accountViewModel) {
+                            ProfileStats(baseUser, feeds, tabs, openTab, accountViewModel)
+                        }
+                        ProfileTabRow(baseUser, tabs, pagerState, feeds, accountViewModel, tabRowModifier)
+                        ProfilePager(baseUser, tabs, pagerState, feeds, accountViewModel, nav, pagerModifier)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Wide panes: who this is on the left, in a column of its own that scrolls on its own, and the
+ * tabs and their feed on the right at the reading width. The identity stays in view while the
+ * feed scrolls, and the pane's width goes to the profile instead of empty gutters.
+ */
+@Composable
+private fun WideProfile(
+    baseUser: User,
+    feeds: ProfileFeeds,
+    tabs: ProfileTabs,
+    pagerState: PagerState,
+    openTab: (ProfileTab) -> Unit,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    val headerScroll = rememberScrollState()
+    val backToTop = remember { BackToTopState() }
+
+    val density = LocalDensity.current
+    val reservedTop = WindowInsets.statusBars.getTop(density) + with(density) { TopBarSize.roundToPx() }
+    val bannerPx = with(density) { BannerHeight.roundToPx() }
+    val solid by remember(headerScroll, reservedTop, bannerPx) {
+        derivedStateOf { headerScroll.value > 0 && headerScroll.value >= bannerPx - reservedTop }
+    }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets.navigationBars,
+        bottomBar = {
+            AppBottomBar(
+                Route.Profile(accountViewModel.userProfile().pubkeyHex),
+                nav,
+                accountViewModel,
+            ) { route ->
+                if (route !is Route.Profile) nav.navBottomBar(route)
+            }
+        },
+        floatingActionButton = { BackToTopButton(backToTop) },
+    ) { padding ->
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(bottom = padding.calculateBottomPadding()),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Box(Modifier.width(IdentityColumnWidth).fillMaxHeight()) {
+                Column(Modifier.fillMaxSize().verticalScroll(headerScroll)) {
+                    ProfileHeader(baseUser, feeds.appRecommendations, feeds.externalIdentities, nav, accountViewModel) {
+                        ProfileStats(baseUser, feeds, tabs, openTab, accountViewModel)
+                    }
+                    Spacer(Modifier.height(16.dp))
+                }
+                ProfileTopBar(baseUser, solid, accountViewModel, nav)
+            }
+
+            VerticalDivider(thickness = DividerThickness, modifier = Modifier.padding(horizontal = 12.dp))
+
+            Column(
+                Modifier
+                    .widthIn(max = FeedContentMaxWidth)
+                    .weight(1f, fill = false)
+                    .fillMaxHeight()
+                    .windowInsetsPadding(WindowInsets.statusBars),
+            ) {
+                CompositionLocalProvider(LocalBackToTop provides backToTop) {
+                    ProfileTabRow(baseUser, tabs, pagerState, feeds, accountViewModel, Modifier)
+                    ProfilePager(baseUser, tabs, pagerState, feeds, accountViewModel, nav, Modifier.weight(1f))
                 }
             }
         }
@@ -442,6 +702,7 @@ fun ProfileScreen(
 @Composable
 private fun RenderSurface(
     scrollState: ScrollState,
+    reservedTop: Int,
     content: @Composable (tabRowModifier: Modifier, pagerModifier: Modifier) -> Unit,
 ) {
     Surface(
@@ -459,19 +720,19 @@ private fun RenderSurface(
         ) {
             val tabRowModifier = remember { Modifier.onSizeChanged { tabsSize = it } }
 
-            val pagerModifier =
-                with(LocalDensity.current) { Modifier.height((columnSize.height - tabsSize.height).toDp()) }
-
-            // Read through State so the connection below, remembered once, sees inset changes.
-            val starting =
-                rememberUpdatedState(with(LocalDensity.current) { WindowInsets.statusBars.getTop(this) })
+            // The page fills what is left under the pinned tab row, which itself sits under the
+            // status bar and the bar: the column scrolls exactly the header's height less those,
+            // so neither a drag on the header nor a fling from the page can push the tabs under
+            // the bar.
+            val pagerHeight = (columnSize.height - tabsSize.height - reservedTop).coerceAtLeast(0)
+            val pagerModifier = with(LocalDensity.current) { Modifier.height(pagerHeight.toDp()) }
 
             Box(
                 modifier =
                     remember(scrollState) {
                         Modifier
                             .keyboardVerticalScroll(scrollState)
-                            .nestedScroll(HeaderFirstScrollConnection(scrollState, starting))
+                            .nestedScroll(HeaderFirstScrollConnection(scrollState))
                             .fillMaxHeight()
                     },
             ) {
@@ -482,184 +743,218 @@ private fun RenderSurface(
 }
 
 /**
- * Scrolling the profile down collapses the header first, up to [statusBarTop] short of its end, and
+ * Scrolling the profile down collapses the header first, all the way the column can scroll, and
  * hands the rest of the delta to the page under it. Synchronous: the header moves in the same frame
  * as the drag or fling that asked for it, and only what it actually moved is reported consumed.
  */
 internal class HeaderFirstScrollConnection(
     private val scrollState: ScrollState,
-    private val statusBarTop: State<Int>,
 ) : NestedScrollConnection {
     override fun onPreScroll(
         available: Offset,
         source: NestedScrollSource,
     ): Offset {
         if (available.y >= 0f) return Offset.Zero
-        val room = (scrollState.maxValue - statusBarTop.value - scrollState.value).toFloat()
+        val room = (scrollState.maxValue - scrollState.value).toFloat()
         if (room <= 0f) return Offset.Zero
         val consumed = scrollState.dispatchRawDelta(minOf(-available.y, room))
         return Offset(0f, -consumed)
     }
 }
 
+/**
+ * How this profile is connected: whom they follow, who follows them, and when they last posted.
+ * Each count opens its tab. A count shows only once known, so the line never reads "--".
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RenderScreen(
+private fun ProfileStats(
     baseUser: User,
-    tabRowModifier: Modifier,
-    pagerModifier: Modifier,
-    threadsViewModel: UserProfileNewThreadsFeedViewModel,
-    repliesViewModel: UserProfileConversationsFeedViewModel,
-    mutualViewModel: UserProfileMutualFeedViewModel,
-    appRecommendations: UserAppRecommendationsFeedViewModel,
-    externalIdentities: UserExternalIdentitiesViewModel,
-    followsFeedViewModel: UserProfileFollowsUserFeedViewModel,
-    followersFeedViewModel: UserProfileFollowersUserFeedViewModel,
-    zapFeedViewModel: UserProfileZapsViewModel,
-    bookmarksFeedViewModel: UserProfileBookmarksFeedViewModel,
-    pinnedNotesFeedViewModel: UserProfilePinnedNotesFeedViewModel,
-    galleryFeedViewModel: UserProfileGalleryFeedViewModel,
-    gitReposFeedViewModel: UserProfileGitReposFeedViewModel,
-    reportsFeedViewModel: UserProfileReportFeedViewModel,
-    appsFeedViewModel: UserProfileAppsFeedViewModel,
-    listsFeedViewModel: UserProfileListsFeedViewModel,
+    feeds: ProfileFeeds,
+    tabs: ProfileTabs,
+    openTab: (ProfileTab) -> Unit,
     accountViewModel: AccountViewModel,
-    nav: INav,
 ) {
-    val ui = accountViewModel.settings.uiSettingsFlow
-    val showFollowersTab by ui.showProfileFollowersFeed.collectAsStateWithLifecycle()
-    val showZapsTab by ui.showProfileZapReceivedFeed.collectAsStateWithLifecycle()
+    val followCount by feeds.follows.followCount.collectAsStateWithLifecycle()
+    val assertedFollowers by observeUserAssertionsFollowerCount(baseUser, accountViewModel)
+    val localFollowers by feeds.followers.followerCount.collectAsStateWithLifecycle()
 
-    // Most profiles have no repos: the tab only appears once the feed confirms any exist.
-    val gitReposFeedState by gitReposFeedViewModel.feedState.feedContent.collectAsStateWithLifecycle()
-    val loadedGitRepos = (gitReposFeedState as? FeedState.Loaded)?.feed?.collectAsStateWithLifecycle()?.value
-    val showGitReposTab = !loadedGitRepos?.list.isNullOrEmpty()
+    val followers =
+        when {
+            assertedFollowers != "--" -> assertedFollowers
+            localFollowers > 0 -> localFollowers.toString()
+            else -> null
+        }
 
-    // Same for people lists and follow packs: most profiles publish none.
-    val listsFeedState by listsFeedViewModel.feedState.feedContent.collectAsStateWithLifecycle()
-    val loadedLists = (listsFeedState as? FeedState.Loaded)?.feed?.collectAsStateWithLifecycle()?.value
-    val showListsTab = !loadedLists?.list.isNullOrEmpty()
+    FlowRow(
+        modifier = Modifier.padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (followCount > 0) {
+            StatText(stringRes(Res.string.number_following, followCount)) { openTab(ProfileTab.Follows) }
+        }
+        if (followers != null) {
+            val onClick = if (ProfileTab.Followers in tabs.all) ({ openTab(ProfileTab.Followers) }) else null
+            StatText(stringRes(Res.string.number_followers, followers), onClick)
+        }
+        DisplayLastSeen(baseUser, accountViewModel)
+    }
+}
 
-    val visibleTabs =
-        remember(showFollowersTab, showZapsTab, showGitReposTab, showListsTab) {
-            buildList {
-                add(ProfileTab.Notes)
-                add(ProfileTab.Replies)
-                add(ProfileTab.Mutual)
-                add(ProfileTab.Gallery)
-                add(ProfileTab.Apps)
-                if (showGitReposTab) add(ProfileTab.GitRepos)
-                add(ProfileTab.Follows)
-                if (showFollowersTab) add(ProfileTab.Followers)
-                if (showZapsTab) add(ProfileTab.Zaps)
-                add(ProfileTab.Bookmarks)
-                if (showListsTab) add(ProfileTab.Lists)
-                add(ProfileTab.FollowedTags)
-                add(ProfileTab.Reports)
-                add(ProfileTab.Relays)
+@Composable
+private fun StatText(
+    text: String,
+    onClick: (() -> Unit)?,
+) {
+    Text(
+        text = text,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        modifier =
+            if (onClick != null) {
+                Modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onClick).padding(vertical = 4.dp)
+            } else {
+                Modifier.padding(vertical = 4.dp)
+            },
+    )
+}
+
+@Composable
+private fun ProfileTabRow(
+    baseUser: User,
+    tabs: ProfileTabs,
+    pagerState: PagerState,
+    feeds: ProfileFeeds,
+    accountViewModel: AccountViewModel,
+    modifier: Modifier,
+) {
+    val coroutineScope = rememberCoroutineScope()
+    val current = pagerState.currentPage
+    val inSecondary = current >= tabs.primary.size
+
+    SecondaryScrollableTabRow(
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        selectedTabIndex = current.coerceAtMost(tabs.primary.size),
+        edgePadding = Size8dp,
+        modifier = modifier,
+        divider = { HorizontalDivider(thickness = DividerThickness) },
+    ) {
+        tabs.primary.forEachIndexed { index, tab ->
+            Tab(
+                selected = current == index,
+                onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
+                text = { ProfileTabLabel(tab, baseUser, feeds, accountViewModel) },
+            )
+        }
+
+        if (tabs.secondary.isNotEmpty()) {
+            var menuOpen by remember { mutableStateOf(false) }
+            // The menu sits beside the tab, not in its label, so its rows keep the menu's own
+            // text style instead of the tab's centered one.
+            Box {
+                Tab(
+                    selected = inSecondary,
+                    onClick = { menuOpen = true },
+                    text = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            // Reading a tab from the menu names it here, so the row says where you are.
+                            val shown = tabs.all.getOrNull(current)
+                            if (inSecondary && shown != null) {
+                                ProfileTabLabel(shown, baseUser, feeds, accountViewModel)
+                            } else {
+                                Text(stringRes(Res.string.profile_tab_more))
+                            }
+                            Icon(
+                                symbol = MaterialSymbols.ExpandMore,
+                                contentDescription = null,
+                                modifier = Size18Modifier,
+                            )
+                        }
+                    },
+                )
+
+                RoundedDropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                ) {
+                    RoundedMenuSection {
+                        tabs.secondary.forEachIndexed { index, tab ->
+                            val page = tabs.primary.size + index
+                            RoundedMenuRow(
+                                text = stringRes(tab.label).trim(),
+                                checked = current == page,
+                                onClick = {
+                                    menuOpen = false
+                                    // A jump, not a swipe: sliding past the pages between would
+                                    // start every feed on the way.
+                                    coroutineScope.launch { pagerState.scrollToPage(page) }
+                                },
+                            )
+                        }
+                    }
+                }
             }
-        }
-
-    // One pager for the screen's lifetime. Tabs come and go (settings toggles, the Repos tab
-    // once the profile's repositories arrive), so pages are keyed by tab: the pager stays on the
-    // tab the user is reading when one is inserted or removed before it, and neither the header
-    // nor the pages' scroll positions are rebuilt.
-    val pagerState = rememberPagerState(pageCount = { visibleTabs.size })
-
-    Column {
-        ProfileHeader(baseUser, appRecommendations, externalIdentities, nav, accountViewModel)
-        SecondaryScrollableTabRow(
-            containerColor = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onBackground,
-            selectedTabIndex = pagerState.currentPage,
-            edgePadding = Size8dp,
-            modifier = tabRowModifier,
-            divider = { HorizontalDivider(thickness = DividerThickness) },
-        ) {
-            CreateAndRenderTabs(
-                baseUser,
-                pagerState,
-                visibleTabs,
-                threadsViewModel,
-                repliesViewModel,
-                mutualViewModel,
-                followsFeedViewModel,
-                followersFeedViewModel,
-                zapFeedViewModel,
-                bookmarksFeedViewModel,
-                galleryFeedViewModel,
-                reportsFeedViewModel,
-                accountViewModel,
-            )
-        }
-        HorizontalPager(
-            state = pagerState,
-            modifier = pagerModifier.keyboardTabs(pagerState),
-            key = { page -> visibleTabs[page].name },
-        ) { page ->
-            CreateAndRenderPages(
-                visibleTabs[page],
-                baseUser,
-                threadsViewModel,
-                repliesViewModel,
-                mutualViewModel,
-                followsFeedViewModel,
-                followersFeedViewModel,
-                zapFeedViewModel,
-                bookmarksFeedViewModel,
-                pinnedNotesFeedViewModel,
-                galleryFeedViewModel,
-                gitReposFeedViewModel,
-                reportsFeedViewModel,
-                appsFeedViewModel,
-                listsFeedViewModel,
-                accountViewModel,
-                nav,
-            )
         }
     }
 }
 
-private enum class ProfileTab {
-    Notes,
-    Replies,
-    Mutual,
-    Gallery,
-    Apps,
-    GitRepos,
-    Follows,
-    Followers,
-    Zaps,
-    Bookmarks,
-    Lists,
-    FollowedTags,
-    Reports,
-    Relays,
+@Composable
+private fun ProfilePager(
+    baseUser: User,
+    tabs: ProfileTabs,
+    pagerState: PagerState,
+    feeds: ProfileFeeds,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+    modifier: Modifier,
+) {
+    HorizontalPager(
+        state = pagerState,
+        modifier = modifier.keyboardTabs(pagerState),
+        // The page count and this list can be a frame apart while a tab appears (Repos, Lists),
+        // so a page past the list's end gets a placeholder key and nothing drawn.
+        key = { page -> tabs.all.getOrNull(page)?.name ?: "page-$page" },
+    ) { page ->
+        tabs.all.getOrNull(page)?.let { tab ->
+            CreateAndRenderPage(tab, baseUser, feeds, accountViewModel, nav)
+        }
+    }
+}
+
+private enum class ProfileTab(
+    /** The tab's name without its count, as the "More" menu lists it. */
+    val label: StringResource,
+) {
+    Notes(Res.string.notes),
+    Replies(Res.string.replies),
+    Mutual(Res.string.mutual),
+    Gallery(Res.string.gallery),
+    Apps(Res.string.profile_tab_apps),
+    GitRepos(Res.string.profile_tab_repos),
+    Follows(Res.string.following),
+    Followers(Res.string.followers),
+    Zaps(Res.string.zaps),
+    Bookmarks(Res.string.bookmarks_title),
+    Lists(Res.string.profile_tab_lists),
+    FollowedTags(Res.string.followed_tags),
+    Reports(Res.string.reports),
+    Relays(Res.string.relays),
 }
 
 @Composable
-private fun CreateAndRenderPages(
+private fun CreateAndRenderPage(
     tab: ProfileTab,
     baseUser: User,
-    threadsViewModel: UserProfileNewThreadsFeedViewModel,
-    repliesViewModel: UserProfileConversationsFeedViewModel,
-    mutualViewModel: UserProfileMutualFeedViewModel,
-    followsFeedViewModel: UserProfileFollowsUserFeedViewModel,
-    followersFeedViewModel: UserProfileFollowersUserFeedViewModel,
-    zapFeedViewModel: UserProfileZapsViewModel,
-    bookmarksFeedViewModel: UserProfileBookmarksFeedViewModel,
-    pinnedNotesFeedViewModel: UserProfilePinnedNotesFeedViewModel,
-    galleryFeedViewModel: UserProfileGalleryFeedViewModel,
-    gitReposFeedViewModel: UserProfileGitReposFeedViewModel,
-    reportsFeedViewModel: UserProfileReportFeedViewModel,
-    appsFeedViewModel: UserProfileAppsFeedViewModel,
-    listsFeedViewModel: UserProfileListsFeedViewModel,
+    feeds: ProfileFeeds,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
     UpdateThreadsAndRepliesWhenBlockUnblock(
         baseUser,
-        threadsViewModel,
-        repliesViewModel,
+        feeds.threads,
+        feeds.replies,
         accountViewModel,
     )
 
@@ -670,7 +965,7 @@ private fun CreateAndRenderPages(
             if (isHidden) {
                 HiddenUserFeed(baseUser, accountViewModel, nav)
             } else {
-                TabNotesNewThreads(threadsViewModel, pinnedNotesFeedViewModel, accountViewModel, nav)
+                TabNotesNewThreads(feeds.threads, feeds.pinnedNotes, accountViewModel, nav)
             }
         }
 
@@ -678,44 +973,44 @@ private fun CreateAndRenderPages(
             if (isHidden) {
                 HiddenUserFeed(baseUser, accountViewModel, nav)
             } else {
-                TabNotesConversations(repliesViewModel, accountViewModel, nav)
+                TabNotesConversations(feeds.replies, accountViewModel, nav)
             }
         }
 
         ProfileTab.Mutual -> {
-            TabMutualConversations(mutualViewModel, accountViewModel, nav)
+            TabMutualConversations(feeds.mutual, accountViewModel, nav)
         }
 
         ProfileTab.Gallery -> {
-            TabGallery(galleryFeedViewModel, accountViewModel, nav)
+            TabGallery(feeds.gallery, accountViewModel, nav)
         }
 
         ProfileTab.Apps -> {
-            TabApps(appsFeedViewModel, accountViewModel, nav)
+            TabApps(feeds.apps, accountViewModel, nav)
         }
 
         ProfileTab.GitRepos -> {
-            TabGitRepos(gitReposFeedViewModel, accountViewModel, nav)
+            TabGitRepos(feeds.gitRepos, accountViewModel, nav)
         }
 
         ProfileTab.Follows -> {
-            TabFollows(followsFeedViewModel, accountViewModel, nav)
+            TabFollows(feeds.follows, accountViewModel, nav)
         }
 
         ProfileTab.Followers -> {
-            TabFollowers(followersFeedViewModel, accountViewModel, nav)
+            TabFollowers(feeds.followers, accountViewModel, nav)
         }
 
         ProfileTab.Zaps -> {
-            TabReceivedZaps(baseUser, zapFeedViewModel, accountViewModel, nav)
+            TabReceivedZaps(baseUser, feeds.zaps, accountViewModel, nav)
         }
 
         ProfileTab.Bookmarks -> {
-            TabBookmarks(bookmarksFeedViewModel, accountViewModel, nav)
+            TabBookmarks(feeds.bookmarks, accountViewModel, nav)
         }
 
         ProfileTab.Lists -> {
-            TabLists(listsFeedViewModel, accountViewModel, nav)
+            TabLists(feeds.lists, accountViewModel, nav)
         }
 
         ProfileTab.FollowedTags -> {
@@ -723,7 +1018,7 @@ private fun CreateAndRenderPages(
         }
 
         ProfileTab.Reports -> {
-            TabReports(baseUser, reportsFeedViewModel, accountViewModel, nav)
+            TabReports(baseUser, feeds.reports, accountViewModel, nav)
         }
 
         ProfileTab.Relays -> {
@@ -747,46 +1042,22 @@ fun UpdateThreadsAndRepliesWhenBlockUnblock(
     }
 }
 
+/** A tab's title: its name, with its count where it has one. */
 @Composable
-private fun CreateAndRenderTabs(
+private fun ProfileTabLabel(
+    tab: ProfileTab,
     baseUser: User,
-    pagerState: PagerState,
-    visibleTabs: List<ProfileTab>,
-    threadsViewModel: UserProfileNewThreadsFeedViewModel,
-    repliesViewModel: UserProfileConversationsFeedViewModel,
-    mutualViewModel: UserProfileMutualFeedViewModel,
-    followsFeedViewModel: UserProfileFollowsUserFeedViewModel,
-    followersFeedViewModel: UserProfileFollowersUserFeedViewModel,
-    zapFeedViewModel: UserProfileZapsViewModel,
-    bookmarksFeedViewModel: UserProfileBookmarksFeedViewModel,
-    galleryFeedViewModel: UserProfileGalleryFeedViewModel,
-    reportsFeedViewModel: UserProfileReportFeedViewModel,
+    feeds: ProfileFeeds,
     accountViewModel: AccountViewModel,
 ) {
-    val coroutineScope = rememberCoroutineScope()
-
-    visibleTabs.forEachIndexed { index, tab ->
-        Tab(
-            selected = pagerState.currentPage == index,
-            onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
-            text = {
-                when (tab) {
-                    ProfileTab.Notes -> Text(text = stringRes(Res.string.notes))
-                    ProfileTab.Replies -> Text(text = stringRes(Res.string.replies))
-                    ProfileTab.Mutual -> Text(text = stringRes(Res.string.mutual))
-                    ProfileTab.Gallery -> Text(text = stringRes(Res.string.gallery))
-                    ProfileTab.Apps -> Text(text = stringRes(Res.string.profile_tab_apps))
-                    ProfileTab.GitRepos -> Text(text = stringRes(Res.string.profile_tab_repos))
-                    ProfileTab.Follows -> FollowTabHeader(followsFeedViewModel, accountViewModel)
-                    ProfileTab.Followers -> FollowersTabHeader(baseUser, followersFeedViewModel, accountViewModel)
-                    ProfileTab.Zaps -> ZapTabHeader(zapFeedViewModel, accountViewModel)
-                    ProfileTab.Bookmarks -> BookmarkTabHeader(baseUser, accountViewModel)
-                    ProfileTab.Lists -> Text(text = stringRes(Res.string.profile_tab_lists))
-                    ProfileTab.FollowedTags -> FollowedTagsTabHeader(baseUser, accountViewModel)
-                    ProfileTab.Reports -> ReportsTabHeader(baseUser, reportsFeedViewModel, accountViewModel)
-                    ProfileTab.Relays -> RelaysTabHeader()
-                }
-            },
-        )
+    when (tab) {
+        ProfileTab.Follows -> FollowTabHeader(feeds.follows, accountViewModel)
+        ProfileTab.Followers -> FollowersTabHeader(baseUser, feeds.followers, accountViewModel)
+        ProfileTab.Zaps -> ZapTabHeader(feeds.zaps, accountViewModel)
+        ProfileTab.Bookmarks -> BookmarkTabHeader(baseUser, accountViewModel)
+        ProfileTab.FollowedTags -> FollowedTagsTabHeader(baseUser, accountViewModel)
+        ProfileTab.Reports -> ReportsTabHeader(baseUser, feeds.reports, accountViewModel)
+        ProfileTab.Relays -> RelaysTabHeader()
+        else -> Text(text = stringRes(tab.label).trim())
     }
 }

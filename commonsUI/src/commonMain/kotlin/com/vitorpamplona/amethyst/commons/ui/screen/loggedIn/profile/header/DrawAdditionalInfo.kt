@@ -20,8 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,7 +59,6 @@ import com.vitorpamplona.amethyst.commons.profile.header.apps.UserAppRecommendat
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.bluesky
-import com.vitorpamplona.amethyst.commons.resources.copy_nprofile_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.copy_npub_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.discord
 import com.vitorpamplona.amethyst.commons.resources.github
@@ -87,7 +88,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.SpacedBy5dp
 import com.vitorpamplona.amethyst.commons.ui.theme.StdHorzSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.util.IO
-import com.vitorpamplona.amethyst.commons.util.toShortDisplay
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.UserExternalIdentitiesViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -109,6 +109,12 @@ import org.jetbrains.compose.resources.StringResource
 
 private const val IDENTITY_ICON_CACHE_KEY = 0
 
+/**
+ * The profile's text, ordered by what a visitor reads first: who this is (name, handle, NIP-05,
+ * trust), what they say about themselves (bio), where else they are (links, payments), how they
+ * are connected ([stats]: counts and last seen), and what they show off (badges, apps). The
+ * keys come last, in one row: most visitors never need them.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DrawAdditionalInfo(
@@ -117,12 +123,11 @@ fun DrawAdditionalInfo(
     externalIdentities: UserExternalIdentitiesViewModel,
     accountViewModel: AccountViewModel,
     nav: INav,
+    stats: @Composable () -> Unit = {},
 ) {
     val userState by observeUserInfo(baseUser, accountViewModel)
     val user = userState ?: return
     val uri = LocalUriHandler.current
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
     val identities by externalIdentities.identities.collectAsStateWithLifecycle()
 
     val displayName = user.info.bestName()
@@ -170,130 +175,29 @@ fun DrawAdditionalInfo(
             )
         }
 
-        if (displayName != user.info.name && !user.info.name.isNullOrBlank()) {
-            Text(
-                color = MaterialTheme.colorScheme.placeholderText,
-                text = "@" + user.info.name,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        // The handle and the verified address share a line: both answer "which one is this?".
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (displayName != user.info.name && !user.info.name.isNullOrBlank()) {
+                Text(
+                    color = MaterialTheme.colorScheme.placeholderText,
+                    text = "@" + user.info.name,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            DisplayNip05ProfileStatus(baseUser, accountViewModel)
         }
 
         // In or out of the Web of Trust network; nothing when no network is active.
         ProfileTrustBadge(baseUser, accountViewModel, nav)
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = baseUser.pubkeyDisplayHex(),
-                color = MaterialTheme.colorScheme.placeholderText,
-                maxLines = 1,
-            )
-
-            IconButton(
-                modifier = Modifier.size(23.dp).padding(start = 5.dp),
-                onClick = {
-                    scope.launch {
-                        clipboard.setText(baseUser.pubkeyNpub())
-                    }
-                },
-            ) {
-                Icon(
-                    symbol = MaterialSymbols.ContentCopy,
-                    contentDescription = stringRes(id = Res.string.copy_npub_to_clipboard),
-                    modifier = Size15Modifier,
-                    tint = MaterialTheme.colorScheme.placeholderText,
-                )
-            }
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = baseUser.toNProfile().toShortDisplay(6),
-                color = MaterialTheme.colorScheme.placeholderText,
-                maxLines = 1,
-            )
-
-            IconButton(
-                modifier = Modifier.size(23.dp).padding(start = 5.dp),
-                onClick = {
-                    scope.launch {
-                        clipboard.setText(baseUser.toNProfile())
-                    }
-                },
-            ) {
-                Icon(
-                    symbol = MaterialSymbols.ContentCopy,
-                    contentDescription = stringRes(id = Res.string.copy_nprofile_to_clipboard),
-                    modifier = Size15Modifier,
-                    tint = MaterialTheme.colorScheme.placeholderText,
-                )
-            }
-
-            IconButton(
-                modifier = Modifier.size(23.dp),
-                onClick = { nav.nav(Route.QRDisplay(baseUser.pubkeyHex)) },
-            ) {
-                Icon(
-                    painter = painterRes(Res.drawable.ic_qrcode, 1),
-                    contentDescription = stringRes(id = Res.string.show_nprofile_as_a_qr_code),
-                    modifier = Size15Modifier,
-                    tint = MaterialTheme.colorScheme.placeholderText,
-                )
-            }
-        }
-
-        DisplayLastSeen(baseUser, accountViewModel)
-
-        DisplayNip05ProfileStatus(baseUser, accountViewModel)
-
-        val website = user.info.website
-        if (!website.isNullOrEmpty()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    tint = MaterialTheme.colorScheme.placeholderText,
-                    symbol = MaterialSymbols.Link,
-                    contentDescription = stringRes(Res.string.website),
-                    modifier = Modifier.size(18.dp),
-                )
-
-                LongPressCopyText(
-                    displayText = website.removePrefix("https://").removePrefix("http://").removeSuffix("/"),
-                    copyValue = website,
-                    onClick = {
-                        val _ =
-                            runCatching {
-                                if (website.contains("://")) {
-                                    uri.openUri(website)
-                                } else {
-                                    uri.openUri("http://$website")
-                                }
-                            }
-                    },
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(vertical = 1.dp, horizontal = 5.dp),
-                )
-            }
-        }
-
-        val displayIdentities = identities.ifEmpty { user.identities }
-        if (displayIdentities.isNotEmpty()) {
-            displayIdentities.forEach { identity: IdentityClaimTag -> IdentityClaimRow(identity) }
-        }
-
-        val lud16 =
-            remember(userState) {
-                userState?.info?.lud16?.trim()
-                    ?: userState?.info?.lud06?.trim()
-            }
-        DisplayPaymentRailChips(baseUser, lud16, user, accountViewModel, nav)
-
-        if (showBadges) {
-            DisplayBadges(baseUser, accountViewModel, nav)
-        }
-
         user.info.about?.let {
             Row(
-                modifier = Modifier.padding(top = 10.dp, bottom = 5.dp),
+                modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
             ) {
                 val defaultBackground = MaterialTheme.colorScheme.background
                 val background = remember { mutableStateOf(defaultBackground) }
@@ -311,8 +215,108 @@ fun DrawAdditionalInfo(
             }
         }
 
+        val website = user.info.website
+        val displayIdentities = identities.ifEmpty { user.identities }
+        if (!website.isNullOrEmpty() || displayIdentities.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (!website.isNullOrEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            tint = MaterialTheme.colorScheme.placeholderText,
+                            symbol = MaterialSymbols.Link,
+                            contentDescription = stringRes(Res.string.website),
+                            modifier = Modifier.size(18.dp),
+                        )
+
+                        LongPressCopyText(
+                            displayText = website.removePrefix("https://").removePrefix("http://").removeSuffix("/"),
+                            copyValue = website,
+                            onClick = {
+                                val _ =
+                                    runCatching {
+                                        if (website.contains("://")) {
+                                            uri.openUri(website)
+                                        } else {
+                                            uri.openUri("http://$website")
+                                        }
+                                    }
+                            },
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(vertical = 1.dp, horizontal = 5.dp),
+                        )
+                    }
+                }
+
+                displayIdentities.forEach { identity: IdentityClaimTag -> IdentityClaimRow(identity) }
+            }
+        }
+
+        val lud16 =
+            remember(userState) {
+                userState?.info?.lud16?.trim()
+                    ?: userState?.info?.lud06?.trim()
+            }
+        DisplayPaymentRailChips(baseUser, lud16, user, accountViewModel, nav)
+
+        stats()
+
+        if (showBadges) {
+            DisplayBadges(baseUser, accountViewModel, nav)
+        }
+
         if (showAppRecommendations) {
             DisplayAppRecommendations(appRecommendations, accountViewModel, nav)
+        }
+
+        ProfileKeyRow(baseUser, nav)
+    }
+}
+
+/**
+ * The npub, shortened, with buttons to copy it and to show the profile as a QR code. The nprofile
+ * is one tap further, in the profile's menu and on the QR screen. The buttons keep a full-size
+ * touch target around their small icons.
+ */
+@Composable
+private fun ProfileKeyRow(
+    baseUser: User,
+    nav: INav,
+) {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = baseUser.pubkeyDisplayHex(),
+            color = MaterialTheme.colorScheme.placeholderText,
+            maxLines = 1,
+            fontSize = 14.sp,
+        )
+
+        IconButton(
+            onClick = { scope.launch { clipboard.setText(baseUser.pubkeyNpub()) } },
+        ) {
+            Icon(
+                symbol = MaterialSymbols.ContentCopy,
+                contentDescription = stringRes(id = Res.string.copy_npub_to_clipboard),
+                modifier = Size15Modifier,
+                tint = MaterialTheme.colorScheme.placeholderText,
+            )
+        }
+
+        IconButton(
+            onClick = { nav.nav(Route.QRDisplay(baseUser.pubkeyHex)) },
+        ) {
+            Icon(
+                painter = painterRes(Res.drawable.ic_qrcode, 1),
+                contentDescription = stringRes(id = Res.string.show_nprofile_as_a_qr_code),
+                modifier = Size15Modifier,
+                tint = MaterialTheme.colorScheme.placeholderText,
+            )
         }
     }
 }
