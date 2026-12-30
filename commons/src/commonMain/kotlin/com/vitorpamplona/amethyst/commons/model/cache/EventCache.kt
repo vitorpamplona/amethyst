@@ -44,6 +44,7 @@ import com.vitorpamplona.amethyst.commons.model.buzz.BuzzPresenceState
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzTypingState
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzWorkspaceStates
+import com.vitorpamplona.amethyst.commons.model.cache.IndexedHints.Role
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordChannel
 import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatChannel
 import com.vitorpamplona.amethyst.commons.model.geohashChat.GeohashChatChannel
@@ -621,8 +622,9 @@ open class EventCache :
 
     val antiSpam = AntiSpamFilter { appHost }
 
-    val users = LargeSoftCache<HexKey, User>()
-    val notes = LargeSoftCache<HexKey, Note>()
+    // Read by key several times per arriving event, and otherwise walked whole.
+    val users = LargeSoftCache<HexKey, User>(sorted = false)
+    val notes = LargeSoftCache<HexKey, Note>(sorted = false)
     val addressables = LargeSoftCache<Address, AddressableNote>()
 
     val chatroomList = LargeCache<HexKey, ChatroomList>()
@@ -687,6 +689,7 @@ open class EventCache :
     // Hints come from other people's events and feed the relays we dial for them, so a stranger's
     // `ws://192.168.1.10` hint is never indexed.
     override val relayHints = HintIndexer { it.isDialableFromOthers() }
+    private val indexedHints = IndexedHints()
 
     /**
      * Cashu mint URL directory, populated passively as
@@ -1037,6 +1040,8 @@ open class EventCache :
     }
 
     override fun getOrCreateUser(pubkey: HexKey): User {
+        // A cached key was valid when it was added.
+        users.get(pubkey)?.let { return it }
         require(isValidHex(key = pubkey)) { "$pubkey is not a valid hex" }
         // Pass `this` as the UserContext — User now resolves each pinned
         // addressable note (kind:10002 / 10050 / 10019) lazily on first
@@ -1217,6 +1222,8 @@ open class EventCache :
     }
 
     override fun getOrCreateNote(hex: String): Note {
+        // A cached key was valid when it was added.
+        notes.get(hex)?.let { return it }
         require(isValidHex(hex)) { "$hex is not a valid hex" }
 
         return notes.getOrCreate(hex) {
@@ -4271,8 +4278,12 @@ open class EventCache :
         }
 
         if (relay != null) {
+            // Once per relay: each further subscription the event matches has the relay send it
+            // again, and indexing it costs ten hashes per event, address and key it links.
             note.event?.let { consumedEvent ->
-                addIncomingRelayAsHintToAllRelatedEvents(consumedEvent, relay)
+                if (indexedHints.add(Role.ARRIVED, consumedEvent.id, relay)) {
+                    addIncomingRelayAsHintToAllRelatedEvents(consumedEvent, relay)
+                }
             }
         }
 
@@ -4283,6 +4294,8 @@ open class EventCache :
         event: Event,
         relay: NormalizedRelayUrl,
     ) {
+        // Each add hashes the id ten times, and a popular note or person is linked by hundreds of
+        // events from the same relay: those already indexed for it are skipped.
         relayHints.addEvent(event.id, relay)
         if (event is AddressableEvent) {
             relayHints.addAddress(event.addressTag(), relay)
@@ -4290,17 +4303,17 @@ open class EventCache :
 
         if (event is EventHintProvider) {
             event.linkedEventIds().forEach {
-                relayHints.addEvent(it, relay)
+                if (indexedHints.add(Role.EVENT, it, relay)) relayHints.addEvent(it, relay)
             }
         }
         if (event is AddressHintProvider) {
             event.linkedAddressIds().forEach {
-                relayHints.addAddress(it, relay)
+                if (indexedHints.add(Role.ADDRESS, it, relay)) relayHints.addAddress(it, relay)
             }
         }
         if (event is PubKeyHintProvider) {
             event.linkedPubKeys().forEach {
-                relayHints.addKey(it, relay)
+                if (indexedHints.add(Role.KEY, it, relay)) relayHints.addKey(it, relay)
             }
         }
     }
