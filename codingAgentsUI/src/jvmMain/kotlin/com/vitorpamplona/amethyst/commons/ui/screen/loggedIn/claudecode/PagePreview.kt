@@ -48,10 +48,13 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_open_in_browser
 import com.vitorpamplona.amethyst.commons.resources.claude_code_page_preview
 import com.vitorpamplona.amethyst.commons.resources.claude_code_page_preview_empty
 import com.vitorpamplona.amethyst.commons.resources.claude_code_page_preview_gone
+import com.vitorpamplona.amethyst.commons.resources.dock_maximize
 import com.vitorpamplona.amethyst.commons.resources.refresh
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockController
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockPanelScope
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockPanelSpec
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.PanelPlacement
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import kotlinx.coroutines.Dispatchers
@@ -132,9 +135,17 @@ val PagePreviewDockPanel =
         besideFullWidth = true,
         ownColumn = true,
         available = { PagePreview.page != null },
-        actions = { _ ->
+        actions = { scope ->
             val page = PagePreview.page
             if (page != null) {
+                // The page over the whole window, a click away. Maximized, the header's own Restore takes it back.
+                if (scope.placement == PanelPlacement.DOCKED || scope.placement == PanelPlacement.OVERLAY) {
+                    HoverTooltip(stringRes(Res.string.dock_maximize)) {
+                        IconButton(onClick = { scope.dock.toggleMaximized(scope.id) }, modifier = Modifier.size(36.dp)) {
+                            Icon(MaterialSymbols.OpenInFull, contentDescription = stringRes(Res.string.dock_maximize), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                }
                 val open = rememberArtifactOpener()
                 HoverTooltip(stringRes(Res.string.refresh)) {
                     IconButton(onClick = PagePreview::reload, modifier = Modifier.size(36.dp)) {
@@ -153,13 +164,18 @@ val PagePreviewDockPanel =
                 }
             }
         },
-        content = { _ -> PagePreviewContent() },
+        content = { scope -> PagePreviewContent(scope) },
     )
 
 @Composable
-private fun PagePreviewContent() {
+private fun PagePreviewContent(scope: DockPanelScope) {
     val page = PagePreview.page
     val view = PagePreview.view
+    // The dock keeps it open across restarts, but nothing is asked for yet then: it folds rather
+    // than take room beside every screen with only a note in it.
+    LaunchedEffect(page == null, scope.placement) {
+        if (page == null && scope.placement == PanelPlacement.DOCKED) scope.dock.fold(scope.id)
+    }
     if (page == null || view == null) {
         PreviewMessage(stringRes(Res.string.claude_code_page_preview_empty))
         return
