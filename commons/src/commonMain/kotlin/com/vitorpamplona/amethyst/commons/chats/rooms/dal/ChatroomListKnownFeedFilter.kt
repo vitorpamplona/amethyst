@@ -43,7 +43,6 @@ import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChann
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupViewMode
 import com.vitorpamplona.amethyst.commons.model.publicChatChannelIdOf
 import com.vitorpamplona.amethyst.commons.util.KmpLock
-import com.vitorpamplona.amethyst.commons.util.replace
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelId
 import com.vitorpamplona.quartz.experimental.bitchat.geohash.GeohashChatEvent
@@ -350,103 +349,15 @@ class ChatroomListKnownFeedFilter(
             return oldList
         }
 
-        var myNewList = oldList
+        val merge = ChatRowMerge(oldList)
+        merge.merge(newRelevantPublicMessages) { publicChannelIdOf(it) }
+        merge.merge(newRelevantEphemeralChats) { (it.event as? EphemeralChatEvent)?.roomId() }
+        merge.merge(newRelevantGeohashChats) { it.geohashRowKey() }
+        merge.merge(newRelevantPrivateMessages) { privateRoomKeyOf(it, me.pubkeyHex) }
+        merge.merge(newRelevantRelayGroups) { it.relayGroupRowKey() }
+        merge.merge(newRelevantConcord) { it.concordRowKey() }
 
-        newRelevantPublicMessages.forEach { newNotePair ->
-            var hasUpdated = false
-            oldList.forEach { oldNote ->
-                val channelId = publicChannelIdOf(oldNote)
-                if (newNotePair.key == channelId) {
-                    hasUpdated = true
-                    if ((newNotePair.value.createdAt() ?: 0L) > (oldNote.createdAt() ?: 0L)) {
-                        myNewList = myNewList.replace(oldNote, newNotePair.value)
-                    }
-                }
-            }
-            if (!hasUpdated) {
-                myNewList = myNewList.plus(newNotePair.value)
-            }
-        }
-
-        newRelevantEphemeralChats.forEach { newNotePair ->
-            var hasUpdated = false
-            oldList.forEach { oldNote ->
-                val noteEvent = (oldNote.event as? EphemeralChatEvent)?.roomId()
-                if (newNotePair.key == noteEvent) {
-                    hasUpdated = true
-                    if ((newNotePair.value.createdAt() ?: 0L) > (oldNote.createdAt() ?: 0L)) {
-                        myNewList = myNewList.replace(oldNote, newNotePair.value)
-                    }
-                }
-            }
-            if (!hasUpdated) {
-                myNewList = myNewList.plus(newNotePair.value)
-            }
-        }
-
-        newRelevantGeohashChats.forEach { newNotePair ->
-            var hasUpdated = false
-            oldList.forEach { oldNote ->
-                if (newNotePair.key == oldNote.geohashRowKey()) {
-                    hasUpdated = true
-                    if ((newNotePair.value.createdAt() ?: 0L) > (oldNote.createdAt() ?: 0L)) {
-                        myNewList = myNewList.replace(oldNote, newNotePair.value)
-                    }
-                }
-            }
-            if (!hasUpdated) {
-                myNewList = myNewList.plus(newNotePair.value)
-            }
-        }
-
-        newRelevantPrivateMessages.forEach { newNotePair ->
-            var hasUpdated = false
-            oldList.forEach { oldNote ->
-                val oldRoom = privateRoomKeyOf(oldNote, me.pubkeyHex)
-
-                if (newNotePair.key == oldRoom) {
-                    hasUpdated = true
-                    if ((newNotePair.value.createdAt() ?: 0L) > (oldNote.createdAt() ?: 0L)) {
-                        myNewList = myNewList.replace(oldNote, newNotePair.value)
-                    }
-                }
-            }
-            if (!hasUpdated) {
-                myNewList = myNewList.plus(newNotePair.value)
-            }
-        }
-
-        newRelevantRelayGroups.forEach { newNotePair ->
-            var hasUpdated = false
-            oldList.forEach { oldNote ->
-                if (newNotePair.key == oldNote.relayGroupRowKey()) {
-                    hasUpdated = true
-                    if ((newNotePair.value.createdAt() ?: 0L) > (oldNote.createdAt() ?: 0L)) {
-                        myNewList = myNewList.replace(oldNote, newNotePair.value)
-                    }
-                }
-            }
-            if (!hasUpdated) {
-                myNewList = myNewList.plus(newNotePair.value)
-            }
-        }
-
-        newRelevantConcord.forEach { newNotePair ->
-            var hasUpdated = false
-            oldList.forEach { oldNote ->
-                if (newNotePair.key == oldNote.concordRowKey()) {
-                    hasUpdated = true
-                    if ((newNotePair.value.createdAt() ?: 0L) > (oldNote.createdAt() ?: 0L)) {
-                        myNewList = myNewList.replace(oldNote, newNotePair.value)
-                    }
-                }
-            }
-            if (!hasUpdated) {
-                myNewList = myNewList.plus(newNotePair.value)
-            }
-        }
-
-        return sort(myNewList.toSet()).take(1000)
+        return sort(merge.rows().toSet()).take(1000)
     }
 
     override fun applyFilter(newItems: Set<Note>): Set<Note> {

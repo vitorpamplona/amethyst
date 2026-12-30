@@ -28,7 +28,6 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
 import com.vitorpamplona.amethyst.commons.model.chats.ConcordServerRoomNote
-import com.vitorpamplona.amethyst.commons.util.replace
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelId
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
@@ -146,26 +145,10 @@ class ChatroomListNewFeedFilter(
             return oldList
         }
 
-        var myNewList = oldList
+        val merge = ChatRowMerge(oldList)
+        merge.merge(newRelevantPrivateMessages) { (it.event as? ChatroomKeyable)?.chatroomKey(me.pubkeyHex) }
 
-        newRelevantPrivateMessages.forEach { newNotePair ->
-            var hasUpdated = false
-            oldList.forEach { oldNote ->
-                val oldRoom = (oldNote.event as? ChatroomKeyable)?.chatroomKey(me.pubkeyHex)
-
-                if (newNotePair.key == oldRoom) {
-                    hasUpdated = true
-                    if ((newNotePair.value.createdAt() ?: 0L) > (oldNote.createdAt() ?: 0L)) {
-                        myNewList = myNewList.replace(oldNote, newNotePair.value)
-                    }
-                }
-            }
-            if (!hasUpdated) {
-                myNewList = myNewList.plus(newNotePair.value)
-            }
-        }
-
-        return sort(myNewList.toSet()).take(1000)
+        return sort(merge.rows().toSet()).take(1000)
     }
 
     override fun applyFilter(newItems: Set<Note>): Set<Note> {
