@@ -20,7 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.chats.rooms.dal
 
-import com.vitorpamplona.amethyst.commons.chats.publicChannels.concord.isConcordTimelineMessage
+import com.vitorpamplona.amethyst.commons.chats.publicChannels.concord.newestTimelineNote
 import com.vitorpamplona.amethyst.commons.feeds.AdditiveFeedFilter
 import com.vitorpamplona.amethyst.commons.feeds.sortedByDefaultFeedOrder
 import com.vitorpamplona.amethyst.commons.model.Account
@@ -28,7 +28,6 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
 import com.vitorpamplona.amethyst.commons.model.chats.ConcordServerRoomNote
-import com.vitorpamplona.amethyst.commons.model.concord.ConcordChannel
 import com.vitorpamplona.amethyst.commons.util.replace
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelId
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
@@ -124,7 +123,7 @@ class ChatroomListNewFeedFilter(
                                     ?.channels
                                     ?.keys
                                     .orEmpty()
-                                    .mapNotNull { LocalCache.getOrCreateConcordChannel(ConcordChannelId(session.entry.id, it)).newestConcordNote(account) }
+                                    .mapNotNull { LocalCache.getOrCreateConcordChannel(ConcordChannelId(session.entry.id, it)).newestTimelineNote(account) }
                                     .maxByOrNull { it.createdAt() ?: 0L }
                             ConcordServerRoomNote(session.entry.id, newest)
                         }
@@ -133,17 +132,6 @@ class ChatroomListNewFeedFilter(
 
         return (privateMessages + marmotGroups + relayGroupInvites + concordSection).sortedByDefaultFeedOrder()
     }
-
-    /**
-     * The newest decrypted *timeline* message loaded in this Concord channel, or null if none yet —
-     * the same rule the Known tab's rows use ([ChatroomListKnownFeedFilter]), so a community's
-     * request row cannot summarize its channels differently from the Known rows it would join.
-     */
-    private fun ConcordChannel.newestConcordNote(account: Account): Note? =
-        notes
-            .filter { _, it -> isConcordTimelineMessage(it, account) }
-            .sortedByDefaultFeedOrder()
-            .firstOrNull()
 
     override fun updateListWith(
         oldList: List<Note>,

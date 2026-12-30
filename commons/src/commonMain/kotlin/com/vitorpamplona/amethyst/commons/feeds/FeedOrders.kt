@@ -25,6 +25,8 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.notifications.ChannelInviteCard
 import com.vitorpamplona.amethyst.commons.notifications.ConcordDirectInviteNotificationCard
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.utils.cache.ICacheOperations
 
 val DefaultFeedOrderEvent: Comparator<Event> =
     compareByDescending<Event> { it.createdAt }.thenBy { it.id }
@@ -87,6 +89,26 @@ fun Iterable<Note>.newestByDefaultFeedOrder(): Note? {
     for (note in this) {
         val time = note.createdAt() ?: 0L
         if (best == null || time > bestTime || (time == bestTime && note.idHex < best.idHex)) {
+            best = note
+            bestTime = time
+        }
+    }
+    return best
+}
+
+/**
+ * The first note of [sortedByDefaultFeedOrder] among the ones [accept] takes, in one pass. [accept]
+ * is asked only about a note that would replace the best one so far, so a check that is expensive per
+ * note (a channel's mutes, reports, thread root) runs on a handful of a channel's messages, not on
+ * all of them.
+ */
+inline fun ICacheOperations<HexKey, Note>.newestByDefaultFeedOrder(crossinline accept: (Note) -> Boolean): Note? {
+    var best: Note? = null
+    var bestTime = 0L
+    forEach { _, note ->
+        val time = note.createdAt() ?: 0L
+        val current = best
+        if ((current == null || time > bestTime || (time == bestTime && note.idHex < current.idHex)) && accept(note)) {
             best = note
             bestTime = time
         }
