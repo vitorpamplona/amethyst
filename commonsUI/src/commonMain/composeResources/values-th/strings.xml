@@ -12824,4 +12824,10 @@
     <string name="catallax_sort_newest">ใหม่สุด</string>
     <string name="catallax_sort_reward">เงินรางวัลสูงสุด</string>
     <string name="catallax_sort_deadline">ใกล้ครบกำหนด</string>
+    <string name="relay_favorite_add">เพิ่มในรีเลย์โปรด</string>
+    <string name="relay_favorite_remove">นำออกจากรีเลย์โปรด</string>
+    <string name="relay_trust_add">เชื่อถือรีเลย์นี้</string>
+    <string name="relay_trust_remove">เลิกเชื่อถือรีเลย์นี้</string>
+    <string name="relay_connects_via_tor">ผ่าน Tor</string>
+    <string name="relay_connects_directly">ไม่ผ่าน Tor</string>
 </resources>

@@ -13364,4 +13364,10 @@
     <string name="catallax_sort_newest">Nyaste</string>
     <string name="catallax_sort_reward">Högsta belöning</string>
     <string name="catallax_sort_deadline">Förfaller först</string>
+    <string name="relay_favorite_add">Lägg till i favoritreläer</string>
+    <string name="relay_favorite_remove">Ta bort från favoritreläer</string>
+    <string name="relay_trust_add">Lita på det här reläet</string>
+    <string name="relay_trust_remove">Sluta lita på det här reläet</string>
+    <string name="relay_connects_via_tor">Via Tor</string>
+    <string name="relay_connects_directly">Utan Tor</string>
 </resources>

@@ -13364,4 +13364,10 @@
     <string name="catallax_sort_newest">Νεότερες</string>
     <string name="catallax_sort_reward">Υψηλότερη αμοιβή</string>
     <string name="catallax_sort_deadline">Λήγουν σύντομα</string>
+    <string name="relay_favorite_add">Προσθήκη στα αγαπημένα relay</string>
+    <string name="relay_favorite_remove">Αφαίρεση από τα αγαπημένα relay</string>
+    <string name="relay_trust_add">Εμπιστοσύνη σε αυτό το relay</string>
+    <string name="relay_trust_remove">Διακοπή εμπιστοσύνης σε αυτό το relay</string>
+    <string name="relay_connects_via_tor">Μέσω Tor</string>
+    <string name="relay_connects_directly">Χωρίς Tor</string>
 </resources>

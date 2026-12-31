@@ -13381,4 +13381,10 @@
     <string name="catallax_sort_newest">Más recientes</string>
     <string name="catallax_sort_reward">Mayor recompensa</string>
     <string name="catallax_sort_deadline">Vencen antes</string>
+    <string name="relay_favorite_add">Añadir a relés favoritos</string>
+    <string name="relay_favorite_remove">Quitar de relés favoritos</string>
+    <string name="relay_trust_add">Confiar en este relé</string>
+    <string name="relay_trust_remove">Dejar de confiar en este relé</string>
+    <string name="relay_connects_via_tor">A través de Tor</string>
+    <string name="relay_connects_directly">Sin Tor</string>
 </resources>

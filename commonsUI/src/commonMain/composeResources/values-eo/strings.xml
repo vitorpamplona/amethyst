@@ -13364,4 +13364,10 @@
     <string name="catallax_sort_newest">Plej novaj</string>
     <string name="catallax_sort_reward">Plej alta premio</string>
     <string name="catallax_sort_deadline">Plej baldaŭ limdataj</string>
+    <string name="relay_favorite_add">Aldoni al plej ŝatataj relajsoj</string>
+    <string name="relay_favorite_remove">Forigi el plej ŝatataj relajsoj</string>
+    <string name="relay_trust_add">Fidi ĉi tiun relajson</string>
+    <string name="relay_trust_remove">Ĉesi fidi ĉi tiun relajson</string>
+    <string name="relay_connects_via_tor">Tra Tor</string>
+    <string name="relay_connects_directly">Sen Tor</string>
 </resources>

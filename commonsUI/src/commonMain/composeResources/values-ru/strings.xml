@@ -14444,4 +14444,10 @@
     <string name="catallax_sort_newest">Новые</string>
     <string name="catallax_sort_reward">Самая высокая награда</string>
     <string name="catallax_sort_deadline">Скорый срок</string>
+    <string name="relay_favorite_add">Добавить в избранные relay</string>
+    <string name="relay_favorite_remove">Удалить из избранных relay</string>
+    <string name="relay_trust_add">Доверять этому relay</string>
+    <string name="relay_trust_remove">Перестать доверять этому relay</string>
+    <string name="relay_connects_via_tor">Через Tor</string>
+    <string name="relay_connects_directly">Без Tor</string>
 </resources>

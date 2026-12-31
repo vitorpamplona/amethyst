@@ -14444,4 +14444,10 @@
     <string name="catallax_sort_newest">Nejnovější</string>
     <string name="catallax_sort_reward">Nejvyšší odměna</string>
     <string name="catallax_sort_deadline">Nejbližší termín</string>
+    <string name="relay_favorite_add">Přidat do oblíbených relé</string>
+    <string name="relay_favorite_remove">Odebrat z oblíbených relé</string>
+    <string name="relay_trust_add">Důvěřovat tomuto relé</string>
+    <string name="relay_trust_remove">Přestat důvěřovat tomuto relé</string>
+    <string name="relay_connects_via_tor">Přes Tor</string>
+    <string name="relay_connects_directly">Bez Toru</string>
 </resources>

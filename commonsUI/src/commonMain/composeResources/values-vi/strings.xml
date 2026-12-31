@@ -13275,4 +13275,10 @@
     <string name="catallax_sort_newest">Mới nhất</string>
     <string name="catallax_sort_reward">Thưởng cao nhất</string>
     <string name="catallax_sort_deadline">Sắp hết hạn</string>
+    <string name="relay_favorite_add">Thêm vào relay yêu thích</string>
+    <string name="relay_favorite_remove">Xóa khỏi relay yêu thích</string>
+    <string name="relay_trust_add">Tin cậy relay này</string>
+    <string name="relay_trust_remove">Ngừng tin cậy relay này</string>
+    <string name="relay_connects_via_tor">Qua Tor</string>
+    <string name="relay_connects_directly">Không qua Tor</string>
 </resources>

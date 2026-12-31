@@ -12824,4 +12824,10 @@
     <string name="catallax_sort_newest">최신순</string>
     <string name="catallax_sort_reward">현상금 높은순</string>
     <string name="catallax_sort_deadline">마감 임박순</string>
+    <string name="relay_favorite_add">즐겨찾는 Relay에 추가</string>
+    <string name="relay_favorite_remove">즐겨찾는 Relay에서 제거</string>
+    <string name="relay_trust_add">이 Relay 신뢰</string>
+    <string name="relay_trust_remove">이 Relay 신뢰 중지</string>
+    <string name="relay_connects_via_tor">Tor 경유</string>
+    <string name="relay_connects_directly">Tor 없이</string>
 </resources>

@@ -12861,4 +12861,10 @@
     <string name="catallax_sort_newest">最新</string>
     <string name="catallax_sort_reward">赏金最高</string>
     <string name="catallax_sort_deadline">即将截止</string>
+    <string name="relay_favorite_add">添加到收藏的中继</string>
+    <string name="relay_favorite_remove">从收藏的中继中移除</string>
+    <string name="relay_trust_add">信任此中继</string>
+    <string name="relay_trust_remove">不再信任此中继</string>
+    <string name="relay_connects_via_tor">通过 Tor</string>
+    <string name="relay_connects_directly">不通过 Tor</string>
 </resources>

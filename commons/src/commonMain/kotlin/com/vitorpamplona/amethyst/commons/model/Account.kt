@@ -5268,6 +5268,9 @@ class Account(
     /** Adds [relay] to the trusted list, keeping whatever is already there. */
     suspend fun trustRelay(relay: NormalizedRelayUrl) = editList(trustedRelayList) { trustedRelayList.addRelay(relay) }
 
+    /** Takes [relay] off the trusted list, so Tor treats it by the rules of the user's other lists. */
+    suspend fun untrustRelay(relay: NormalizedRelayUrl) = editList(trustedRelayList) { trustedRelayList.removeRelay(relay) }
+
     suspend fun saveFavoriteRelayList(trustedRelays: List<NormalizedRelayUrl>) = editList(favoriteRelayList) { favoriteRelayList.saveRelayList(trustedRelays) }
 
     suspend fun followRelayFeed(url: NormalizedRelayUrl) = editList(favoriteRelayList) { favoriteRelayList.addRelay(url) }

@@ -15524,4 +15524,10 @@
     <string name="catallax_sort_newest">الأحدث</string>
     <string name="catallax_sort_reward">أعلى مكافأة</string>
     <string name="catallax_sort_deadline">الأقرب موعدًا</string>
+    <string name="relay_favorite_add">إضافة إلى المرحلات المفضلة</string>
+    <string name="relay_favorite_remove">إزالة من المرحلات المفضلة</string>
+    <string name="relay_trust_add">الوثوق بهذا المرحل</string>
+    <string name="relay_trust_remove">إيقاف الوثوق بهذا المرحل</string>
+    <string name="relay_connects_via_tor">عبر Tor</string>
+    <string name="relay_connects_directly">بدون Tor</string>
 </resources>

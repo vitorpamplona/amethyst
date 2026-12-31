@@ -13904,4 +13904,10 @@
     <string name="catallax_sort_newest">Najnovije</string>
     <string name="catallax_sort_reward">Najveća nagrada</string>
     <string name="catallax_sort_deadline">Najbliži rok</string>
+    <string name="relay_favorite_add">Dodaj u omiljene relay-e</string>
+    <string name="relay_favorite_remove">Ukloni iz omiljenih relay-a</string>
+    <string name="relay_trust_add">Veruj ovom relay-u</string>
+    <string name="relay_trust_remove">Prestani da veruješ ovom relay-u</string>
+    <string name="relay_connects_via_tor">Preko Tor-a</string>
+    <string name="relay_connects_directly">Bez Tor-a</string>
 </resources>

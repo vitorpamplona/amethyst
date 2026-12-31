@@ -13364,4 +13364,10 @@
     <string name="catallax_sort_newest">புதியவை</string>
     <string name="catallax_sort_reward">அதிக வெகுமதி</string>
     <string name="catallax_sort_deadline">விரைவில் காலக்கெடு</string>
+    <string name="relay_favorite_add">பிடித்த ரிலேக்களில் சேர்</string>
+    <string name="relay_favorite_remove">பிடித்த ரிலேக்களிலிருந்து நீக்கு</string>
+    <string name="relay_trust_add">இந்த ரிலேவை நம்பு</string>
+    <string name="relay_trust_remove">இந்த ரிலேவை நம்புவதை நிறுத்து</string>
+    <string name="relay_connects_via_tor">Tor வழியாக</string>
+    <string name="relay_connects_directly">Tor இல்லாமல்</string>
 </resources>

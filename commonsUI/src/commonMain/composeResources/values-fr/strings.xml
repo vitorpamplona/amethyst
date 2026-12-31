@@ -13377,4 +13377,10 @@
     <string name="catallax_sort_newest">Plus récentes</string>
     <string name="catallax_sort_reward">Prime la plus élevée</string>
     <string name="catallax_sort_deadline">Échéance la plus proche</string>
+    <string name="relay_favorite_add">Ajouter aux relais favoris</string>
+    <string name="relay_favorite_remove">Retirer des relais favoris</string>
+    <string name="relay_trust_add">Faire confiance à ce relais</string>
+    <string name="relay_trust_remove">Ne plus faire confiance à ce relais</string>
+    <string name="relay_connects_via_tor">Via Tor</string>
+    <string name="relay_connects_directly">Sans Tor</string>
 </resources>

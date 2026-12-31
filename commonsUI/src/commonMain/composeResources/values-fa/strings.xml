@@ -13364,4 +13364,10 @@
     <string name="catallax_sort_newest">جدیدترین</string>
     <string name="catallax_sort_reward">بیشترین جایزه</string>
     <string name="catallax_sort_deadline">نزدیک\u200Cترین مهلت</string>
+    <string name="relay_favorite_add">افزودن به رله‌های مورد علاقه</string>
+    <string name="relay_favorite_remove">حذف از رله‌های مورد علاقه</string>
+    <string name="relay_trust_add">اعتماد به این رله</string>
+    <string name="relay_trust_remove">توقف اعتماد به این رله</string>
+    <string name="relay_connects_via_tor">از طریق Tor</string>
+    <string name="relay_connects_directly">بدون Tor</string>
 </resources>

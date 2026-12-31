@@ -13364,4 +13364,10 @@
     <string name="catallax_sort_newest">Legújabb</string>
     <string name="catallax_sort_reward">Legnagyobb jutalom</string>
     <string name="catallax_sort_deadline">Leghamarabb esedékes</string>
+    <string name="relay_favorite_add">Hozzáadás a kedvenc átjátszókhoz</string>
+    <string name="relay_favorite_remove">Eltávolítás a kedvenc átjátszók közül</string>
+    <string name="relay_trust_add">Megbízom ebben az átjátszóban</string>
+    <string name="relay_trust_remove">Nem bízom többé ebben az átjátszóban</string>
+    <string name="relay_connects_via_tor">Toron keresztül</string>
+    <string name="relay_connects_directly">Tor nélkül</string>
 </resources>

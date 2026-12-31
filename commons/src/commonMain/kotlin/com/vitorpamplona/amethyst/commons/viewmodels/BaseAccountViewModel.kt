@@ -2344,6 +2344,10 @@ open class BaseAccountViewModel(
 
     fun unfollowRelayFeed(url: NormalizedRelayUrl) = launchPending(InList(ListKind.RELAY_FEED, url.url), false) { account.unfollowRelayFeed(url) }
 
+    fun trustRelay(url: NormalizedRelayUrl) = launchPending(InList(ListKind.TRUSTED_RELAY, url.url), true) { account.trustRelay(url) }
+
+    fun untrustRelay(url: NormalizedRelayUrl) = launchPending(InList(ListKind.TRUSTED_RELAY, url.url), false) { account.untrustRelay(url) }
+
     fun showWord(word: String) = launchSigner { account.showWord(word) }
 
     fun hideWord(word: String) = launchSigner { account.hideWord(word) }

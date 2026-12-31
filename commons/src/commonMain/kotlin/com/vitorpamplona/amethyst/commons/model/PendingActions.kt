@@ -87,6 +87,7 @@ class PendingActions {
         HASHTAG,
         GEOHASH,
         RELAY_FEED,
+        TRUSTED_RELAY,
         COMMUNITY,
         PUBLIC_CHAT,
         EPHEMERAL_CHAT,

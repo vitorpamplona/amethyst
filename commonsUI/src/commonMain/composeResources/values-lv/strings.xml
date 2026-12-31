@@ -13901,4 +13901,10 @@
     <string name="catallax_sort_newest">Jaunākās</string>
     <string name="catallax_sort_reward">Lielākā atlīdzība</string>
     <string name="catallax_sort_deadline">Tuvākais termiņš</string>
+    <string name="relay_favorite_add">Pievienot iecienītākajiem relejiem</string>
+    <string name="relay_favorite_remove">Noņemt no iecienītākajiem relejiem</string>
+    <string name="relay_trust_add">Uzticēties šim relejam</string>
+    <string name="relay_trust_remove">Pārtraukt uzticēties šim relejam</string>
+    <string name="relay_connects_via_tor">Caur Tor</string>
+    <string name="relay_connects_directly">Bez Tor</string>
 </resources>

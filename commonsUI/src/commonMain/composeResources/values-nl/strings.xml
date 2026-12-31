@@ -13364,4 +13364,10 @@
     <string name="catallax_sort_newest">Nieuwste</string>
     <string name="catallax_sort_reward">Hoogste beloning</string>
     <string name="catallax_sort_deadline">Eerst verlopend</string>
+    <string name="relay_favorite_add">Toevoegen aan favoriete relays</string>
+    <string name="relay_favorite_remove">Verwijderen uit favoriete relays</string>
+    <string name="relay_trust_add">Deze relay vertrouwen</string>
+    <string name="relay_trust_remove">Deze relay niet meer vertrouwen</string>
+    <string name="relay_connects_via_tor">Via Tor</string>
+    <string name="relay_connects_directly">Zonder Tor</string>
 </resources>

@@ -74,6 +74,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -84,6 +85,8 @@ import com.vitorpamplona.amethyst.commons.relays.settings.RelayJob
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.feed
 import com.vitorpamplona.amethyst.commons.resources.more_options
+import com.vitorpamplona.amethyst.commons.resources.relay_connects_directly
+import com.vitorpamplona.amethyst.commons.resources.relay_connects_via_tor
 import com.vitorpamplona.amethyst.commons.resources.relay_groups_button
 import com.vitorpamplona.amethyst.commons.resources.relay_members
 import com.vitorpamplona.amethyst.commons.resources.relay_page_diagnostics
@@ -94,6 +97,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_page_your_settings
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_copy_address
 import com.vitorpamplona.amethyst.commons.resources.show_less
 import com.vitorpamplona.amethyst.commons.resources.show_more
+import com.vitorpamplona.amethyst.commons.tor.TorType
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
@@ -344,7 +348,15 @@ private fun RelayPageHeader(
 ) {
     val state by rememberRelaySettingsState(accountViewModel)
     val (live, liveColor) = rememberRelayLiveStatus(relay, state, accountViewModel)
-    val jobs = RelayJob.entries.filter { it != RelayJob.BLOCKED && relay in state.relays(it) }
+    // Favorite and Trusted have their own icons beside the name.
+    val jobs = RelayJob.entries.filter { it !in TOGGLED_JOBS && relay in state.relays(it) }
+    val tor by accountViewModel.host.torRelayEvaluation.collectAsStateWithLifecycle()
+    val connection =
+        when {
+            tor.torSettings.torType == TorType.OFF -> null
+            tor.useTor(relay) -> stringRes(Res.string.relay_connects_via_tor)
+            else -> stringRes(Res.string.relay_connects_directly)
+        }
     val pingInMs =
         remember(relay) {
             accountViewModel.host.relayStats
@@ -379,33 +391,41 @@ private fun RelayPageHeader(
                     Text(relay.displayUrl(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Text(
-                    text = if (jobs.isEmpty()) live else live + " · " + jobs.map { stringRes(it.nameRes()) }.joinToString(),
+                    text = (listOf(live) + listOfNotNull(connection) + jobs.map { stringRes(it.nameRes()) }).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
                     color = liveColor,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            RelayStatusToggles(relay, accountViewModel)
         }
 
         relayInfo.description?.takeIf { it.isNotBlank() }?.let {
             RelayDescription(relay, it)
         }
 
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            RelayFeedActionOptions(relay, accountViewModel)
-            if (supportsNip29(relayInfo.supported_nips)) {
-                HeaderLink(MaterialSymbols.Groups, Res.string.relay_groups_button) { nav.nav(Route.RelayGroupServer(relay.url)) }
-            }
-            if (supportsNip43(relayInfo.supported_nips)) {
-                HeaderLink(MaterialSymbols.People, Res.string.relay_members) { nav.nav(Route.RelayMembers(relay.url)) }
-            }
-            if (Nip86Client.supportsNip86(relayInfo.supported_nips) && isRelayOperator(relayInfo, accountViewModel)) {
-                HeaderLink(MaterialSymbols.Settings, Res.string.relay_page_manage) { nav.nav(Route.RelayManagement(relay.url)) }
+        val groups = supportsNip29(relayInfo.supported_nips)
+        val members = supportsNip43(relayInfo.supported_nips)
+        val manage = Nip86Client.supportsNip86(relayInfo.supported_nips) && isRelayOperator(relayInfo, accountViewModel)
+        if (groups || members || manage) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (groups) {
+                    HeaderLink(MaterialSymbols.Groups, Res.string.relay_groups_button) { nav.nav(Route.RelayGroupServer(relay.url)) }
+                }
+                if (members) {
+                    HeaderLink(MaterialSymbols.People, Res.string.relay_members) { nav.nav(Route.RelayMembers(relay.url)) }
+                }
+                if (manage) {
+                    HeaderLink(MaterialSymbols.Settings, Res.string.relay_page_manage) { nav.nav(Route.RelayManagement(relay.url)) }
+                }
             }
         }
     }
 }
+
+/** The jobs [RelayStatusToggles] shows as icons, left out of the header's status line. */
+private val TOGGLED_JOBS = setOf(RelayJob.BLOCKED, RelayJob.FAVORITE, RelayJob.TRUSTED)
 
 /**
  * Whether the relay names this account as its operator (NIP-11 `pubkey`). Other admins it granted

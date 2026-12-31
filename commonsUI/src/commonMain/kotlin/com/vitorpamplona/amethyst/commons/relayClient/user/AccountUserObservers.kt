@@ -414,6 +414,29 @@ fun observeUserIsFollowingRelay(
     )
 }
 
+/** Whether [relayUrl] is in the user's trusted relay list, showing a tap's answer before the list is saved. */
+@Suppress("StateFlowValueCalledInComposition")
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+@Composable
+fun observeUserTrustsRelay(
+    relayUrl: NormalizedRelayUrl,
+    accountViewModel: AccountViewModel,
+): State<Boolean> {
+    val flow =
+        remember(accountViewModel, relayUrl) {
+            accountViewModel.account.trustedRelayList.flow
+                .mapLatest { relays -> relayUrl in relays }
+                .onStart { emit(relayUrl in accountViewModel.account.trustedRelayList.flow.value) }
+                .distinctUntilChanged()
+                .flowOn(Dispatchers.IO)
+                .shownWithPending(accountViewModel, InList(ListKind.TRUSTED_RELAY, relayUrl.url))
+        }
+
+    return flow.collectAsStateWithLifecycle(
+        accountViewModel.shownNow(InList(ListKind.TRUSTED_RELAY, relayUrl.url), relayUrl in accountViewModel.account.trustedRelayList.flow.value),
+    )
+}
+
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @Composable
 fun observeUserIsFollowingChannel(

@@ -14444,4 +14444,10 @@
     <string name="catallax_sort_newest">Najnovejše</string>
     <string name="catallax_sort_reward">Najvišja nagrada</string>
     <string name="catallax_sort_deadline">Najbližji rok</string>
+    <string name="relay_favorite_add">Dodaj med priljubljene releje</string>
+    <string name="relay_favorite_remove">Odstrani iz priljubljenih relejev</string>
+    <string name="relay_trust_add">Zaupaj temu releju</string>
+    <string name="relay_trust_remove">Prenehaj zaupati temu releju</string>
+    <string name="relay_connects_via_tor">Prek Tora</string>
+    <string name="relay_connects_directly">Brez Tora</string>
 </resources>

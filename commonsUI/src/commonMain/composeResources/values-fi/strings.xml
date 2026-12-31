@@ -13364,4 +13364,10 @@
     <string name="catallax_sort_newest">Uusimmat</string>
     <string name="catallax_sort_reward">Suurin palkkio</string>
     <string name="catallax_sort_deadline">Pian erääntyvät</string>
+    <string name="relay_favorite_add">Lisää suosikki-relay-palvelimiin</string>
+    <string name="relay_favorite_remove">Poista suosikki-relay-palvelimista</string>
+    <string name="relay_trust_add">Luota tähän relay-palvelimeen</string>
+    <string name="relay_trust_remove">Lopeta tähän relay-palvelimeen luottaminen</string>
+    <string name="relay_connects_via_tor">Torin kautta</string>
+    <string name="relay_connects_directly">Ilman Toria</string>
 </resources>

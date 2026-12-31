@@ -12785,4 +12785,10 @@
     <string name="catallax_sort_newest">最新</string>
     <string name="catallax_sort_reward">賞金最高</string>
     <string name="catallax_sort_deadline">即將截止</string>
+    <string name="relay_favorite_add">加入至喜愛的 Relay</string>
+    <string name="relay_favorite_remove">從喜愛的 Relay 中移除</string>
+    <string name="relay_trust_add">信任此 Relay</string>
+    <string name="relay_trust_remove">不再信任此 Relay</string>
+    <string name="relay_connects_via_tor">經由 Tor</string>
+    <string name="relay_connects_directly">不經 Tor</string>
 </resources>

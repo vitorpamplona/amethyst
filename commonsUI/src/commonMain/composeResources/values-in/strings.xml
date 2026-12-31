@@ -12824,4 +12824,10 @@
     <string name="catallax_sort_newest">Terbaru</string>
     <string name="catallax_sort_reward">Imbalan tertinggi</string>
     <string name="catallax_sort_deadline">Tenggat terdekat</string>
+    <string name="relay_favorite_add">Tambahkan ke relai favorit</string>
+    <string name="relay_favorite_remove">Hapus dari relai favorit</string>
+    <string name="relay_trust_add">Percayai relai ini</string>
+    <string name="relay_trust_remove">Berhenti memercayai relai ini</string>
+    <string name="relay_connects_via_tor">Melalui Tor</string>
+    <string name="relay_connects_directly">Tanpa Tor</string>
 </resources>

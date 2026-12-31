@@ -12824,4 +12824,10 @@
     <string name="catallax_sort_newest">新しい順</string>
     <string name="catallax_sort_reward">報奨金が高い順</string>
     <string name="catallax_sort_deadline">期限が近い順</string>
+    <string name="relay_favorite_add">お気に入りの Relay に追加</string>
+    <string name="relay_favorite_remove">お気に入りの Relay から削除</string>
+    <string name="relay_trust_add">この Relay を信頼する</string>
+    <string name="relay_trust_remove">この Relay の信頼をやめる</string>
+    <string name="relay_connects_via_tor">Tor経由</string>
+    <string name="relay_connects_directly">Torなし</string>
 </resources>

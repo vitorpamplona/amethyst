@@ -14444,4 +14444,10 @@
     <string name="catallax_sort_newest">Najnowsze</string>
     <string name="catallax_sort_reward">Najwyższa nagroda</string>
     <string name="catallax_sort_deadline">Najbliższy termin</string>
+    <string name="relay_favorite_add">Dodaj do ulubionych transmiterów</string>
+    <string name="relay_favorite_remove">Usuń z ulubionych transmiterów</string>
+    <string name="relay_trust_add">Ufaj temu transmiterowi</string>
+    <string name="relay_trust_remove">Przestań ufać temu transmiterowi</string>
+    <string name="relay_connects_via_tor">Przez Tor</string>
+    <string name="relay_connects_directly">Bez Tora</string>
 </resources>

@@ -13364,4 +13364,10 @@
     <string name="catallax_sort_newest">Mpya zaidi</string>
     <string name="catallax_sort_reward">Zawadi kubwa zaidi</string>
     <string name="catallax_sort_deadline">Inaisha karibuni</string>
+    <string name="relay_favorite_add">Ongeza kwenye relay unazopenda</string>
+    <string name="relay_favorite_remove">Ondoa kwenye relay unazopenda</string>
+    <string name="relay_trust_add">Amini relay hii</string>
+    <string name="relay_trust_remove">Acha kuamini relay hii</string>
+    <string name="relay_connects_via_tor">Kupitia Tor</string>
+    <string name="relay_connects_directly">Bila Tor</string>
 </resources>
