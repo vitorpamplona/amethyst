@@ -22,21 +22,26 @@ package com.vitorpamplona.amethyst.commons.products.dal
 
 import com.vitorpamplona.amethyst.commons.feeds.AdditiveFeedFilter
 import com.vitorpamplona.amethyst.commons.feeds.FilterByListParams
+import com.vitorpamplona.amethyst.commons.feeds.sortedByDefaultFeedOrder
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.arrangeCatalog
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.isCatalogListing
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.isListable
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 
+/**
+ * Every listing loaded for the chosen list, sold ones included: `MarketView` filters, groups and
+ * orders them, and this feed is what keeps them from leaving the cache meanwhile.
+ */
 class ProductsFeedFilter(
     val account: Account,
 ) : AdditiveFeedFilter<Note>() {
     override fun feedKey(): String = account.userProfile().pubkeyHex + "-" + followList().code
 
-    override fun limit() = 200
+    /** Room for the pages a narrow filter looks through. */
+    override fun limit() = 3000
 
     fun followList(): TopFilter = account.settings.defaultProductsFollowList.value
 
@@ -54,7 +59,7 @@ class ProductsFeedFilter(
         val notes =
             LocalCache.addressables.filterIntoSet(ClassifiedsEvent.KIND) { _, it ->
                 val noteEvent = it.event
-                noteEvent is ClassifiedsEvent && it.isCatalogListing() && params.match(noteEvent, it.relays)
+                noteEvent is ClassifiedsEvent && noteEvent.isForBrowsing() && params.match(noteEvent, it.relays)
             }
 
         return sort(notes)
@@ -73,21 +78,21 @@ class ProductsFeedFilter(
 
         return collection.filterTo(HashSet()) {
             val noteEvent = it.event
-            noteEvent is ClassifiedsEvent && it.isCatalogListing() && params.match(noteEvent, it.relays)
+            noteEvent is ClassifiedsEvent && noteEvent.isForBrowsing() && params.match(noteEvent, it.relays)
         }
     }
 
-    /**
-     * The additive merge only ever adds: a listing already on screen that its seller has just
-     * marked sold, or hidden, leaves here.
-     */
+    private fun ClassifiedsEvent.isForBrowsing() = isListable() && !isHidden()
+
+    /** The additive merge only ever adds: a listing its seller has just hidden leaves here. */
     override fun updateListWith(
         oldList: List<Note>,
         newItems: Set<Note>,
     ): List<Note> {
-        val forSale = if (oldList.all { it.isCatalogListing() }) oldList else oldList.filter { it.isCatalogListing() }
-        return super.updateListWith(forSale, newItems)
+        fun Note.isKept() = (event as? ClassifiedsEvent)?.isForBrowsing() == true
+        val kept = if (oldList.all { it.isKept() }) oldList else oldList.filter { it.isKept() }
+        return super.updateListWith(kept, newItems)
     }
 
-    override fun sort(items: Set<Note>): List<Note> = arrangeCatalog(items, LocalCache::getAddressableNoteIfExists, account::trustRankOf)
+    override fun sort(items: Set<Note>): List<Note> = items.sortedByDefaultFeedOrder()
 }
