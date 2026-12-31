@@ -24,20 +24,20 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
+import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingFeedEmpty
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingGridCells
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
-import com.vitorpamplona.amethyst.commons.ui.feeds.FeedEmpty
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
 import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
 import com.vitorpamplona.amethyst.commons.ui.feeds.PrefetchLoadedFeedMedia
@@ -45,7 +45,6 @@ import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.ChannelCardCompose
-import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.FeedPadding
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
@@ -66,7 +65,13 @@ fun RenderProductsFeed(
     ) { state ->
         when (state) {
             is FeedState.Empty -> {
-                FeedEmpty(feedContentState::invalidateData)
+                val filter by accountViewModel.account.settings.defaultProductsFollowList
+                    .collectAsStateWithLifecycle()
+                ListingFeedEmpty(
+                    filter = filter,
+                    onShowAll = { accountViewModel.account.settings.changeDefaultProductsFollowList(TopFilter.Global) },
+                    onRefresh = feedContentState::invalidateData,
+                )
             }
 
             is FeedState.FeedError -> {
@@ -105,7 +110,7 @@ private fun ProductsFeedColumnsLoaded(
 
     LazyVerticalGrid(
         modifier = Modifier.keyboardScrollable(listState),
-        columns = GridCells.Fixed(2),
+        columns = ListingGridCells,
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = listState,
     ) {
@@ -120,10 +125,6 @@ private fun ProductsFeedColumnsLoaded(
                     nav = nav,
                 )
             }
-
-            HorizontalDivider(
-                thickness = DividerThickness,
-            )
         }
     }
 }
