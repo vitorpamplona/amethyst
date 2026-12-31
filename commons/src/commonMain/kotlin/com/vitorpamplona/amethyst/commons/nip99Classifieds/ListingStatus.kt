@@ -74,10 +74,18 @@ fun ClassifiedsEvent.listingStatus(): ListingStatus? {
 }
 
 /**
- * Whether a catalog (the marketplace feeds) shows the listing: anything but `visibility: hidden`.
- * A hidden product is reached by its own link or by a collection that names it, never by browsing.
+ * Whether the listing says enough to be shown for sale: a name, a price and an address of its own.
+ * A picture is not required (a service or a file may have none; a placeholder stands in), which is
+ * where this differs from Quartz's `isWellFormed`.
  */
-fun ClassifiedsEvent.isInCatalog() = !isHidden()
+fun ClassifiedsEvent.isListable() = dTag().isNotBlank() && !title().isNullOrBlank() && !price()?.amount.isNullOrBlank()
+
+/**
+ * Whether a catalog (the marketplace feeds) shows the listing: still for sale, and not
+ * `visibility: hidden`. One that is sold, ended or out of stock is reached by its own link, its
+ * seller's profile or a review of it; a hidden one by its link or by a collection that names it.
+ */
+fun ClassifiedsEvent.isInCatalog() = !isHidden() && listingStatus()?.gone != true
 
 /** One spelling of an address: tags in the wild carry upper-case pubkeys, the cache keys lower. */
 fun Address.normalized(): Address = if (pubKeyHex.any { it.isUpperCase() }) Address(kind, pubKeyHex.lowercase(), dTag) else this

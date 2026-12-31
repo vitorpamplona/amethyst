@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.cli.Stdin
 import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.actions.ClassifiedTemplates
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.isInCatalog
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.isListable
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -96,15 +97,15 @@ object ClassifiedCommand {
 
     /** The app's marketplace screens skip a listing without the fields it needs, so say so. */
     private fun warnWhenHidden(event: Event) {
-        if (event is ClassifiedsEvent && !event.isWellFormed()) {
-            System.err.println("[classified] the marketplace screens only show listings with a title, a price and a picture: add one with `classified edit ${event.address().toValue()} --image URL`")
+        if (event is ClassifiedsEvent && !event.isListable()) {
+            System.err.println("[classified] the marketplace screens only show listings with a title and a price: add them with `classified edit ${event.address().toValue()} --title T --price N`")
         }
     }
 
     private fun outcome(event: Event): Map<String, Any?> {
         warnWhenHidden(event)
         event as ClassifiedsEvent
-        return mapOf("address" to event.address().toValue(), "shown_in_marketplace" to (event.isWellFormed() && event.isInCatalog()))
+        return mapOf("address" to event.address().toValue(), "shown_in_marketplace" to (event.isListable() && event.isInCatalog()))
     }
 
     private suspend fun publish(
@@ -300,7 +301,7 @@ object ClassifiedCommand {
             "stock" to listing.stock(),
             "categories" to listing.categories(),
             "images" to listing.images(),
-            "shown_in_marketplace" to (listing.isWellFormed() && listing.isInCatalog()),
+            "shown_in_marketplace" to (listing.isListable() && listing.isInCatalog()),
             "published_at" to listing.publishedAt(),
             "created_at" to listing.createdAt,
         )

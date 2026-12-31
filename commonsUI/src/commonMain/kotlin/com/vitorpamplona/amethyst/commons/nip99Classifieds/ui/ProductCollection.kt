@@ -39,15 +39,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
-import com.vitorpamplona.amethyst.commons.nip15Marketplace.formatMarketPrice
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketCardBody
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketCardFrame
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketDescription
@@ -59,7 +56,6 @@ import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketTopics
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.rememberMarketImages
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.normalized
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.parseMarketAmount
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.shows
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -69,7 +65,6 @@ import com.vitorpamplona.amethyst.commons.resources.marketplace_shipping
 import com.vitorpamplona.amethyst.commons.resources.open_markets_collection
 import com.vitorpamplona.amethyst.commons.resources.open_markets_products
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
-import com.vitorpamplona.amethyst.commons.ui.note.DisplayAuthorBanner
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
 import com.vitorpamplona.amethyst.commons.ui.note.types.trust.LabeledInlineUser
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
@@ -81,6 +76,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
+import com.vitorpamplona.quartz.nip99Classifieds.tags.PriceTag
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -257,16 +253,7 @@ private fun CollectionProduct(
                     .clickable { routeFor(productNote, accountViewModel.account)?.let { nav.nav(it) } },
         ) {
             Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(SmallBorder)) {
-                if (tile.image != null) {
-                    AsyncImage(
-                        model = tile.image,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    DisplayAuthorBanner(productNote, accountViewModel, Modifier.fillMaxSize())
-                }
+                ListingPhoto(tile.image, Modifier.fillMaxSize())
             }
             Text(
                 text = tile.title,
@@ -275,15 +262,7 @@ private fun CollectionProduct(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            tile.price?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                )
-            }
+            tile.price?.let { ListingPrice(it, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }
@@ -293,7 +272,7 @@ private fun CollectionProduct(
 private class ProductTile(
     val title: String,
     val image: String?,
-    val price: String?,
+    val price: PriceTag?,
 ) {
     companion object {
         /** Null for a product the collection does not show, or one no longer for sale. */
@@ -303,11 +282,10 @@ private class ProductTile(
         ): ProductTile? {
             if (!collection.shows(listing) || listing.listingStatus()?.gone == true) return null
             val title = listing.title()?.trim()?.ifEmpty { null } ?: return null
-            val price = listing.price()
             return ProductTile(
                 title = title,
                 image = listing.image(),
-                price = price?.let { tag -> parseMarketAmount(tag.amount)?.let { formatMarketPrice(it, tag.currency) } ?: tag.amount },
+                price = listing.price(),
             )
         }
     }
