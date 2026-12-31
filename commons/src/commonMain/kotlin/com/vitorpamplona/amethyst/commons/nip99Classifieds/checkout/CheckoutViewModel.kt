@@ -176,7 +176,7 @@ class CheckoutViewModel(
     /** The newest version of each listing, option and collection seen here. */
     private val published = MutableStateFlow(Published(mapOf(listing.address().normalized() to listing)))
 
-    /** The buyer's pick; the quote falls back to the only choice there is. */
+    /** The buyer's pick. Until they make one, the only choice there is counts. */
     private val wantedShipping = MutableStateFlow<Address?>(null)
     private val asking = MutableStateFlow<Set<String>>(emptySet())
     private var looking: Job? = null
@@ -244,7 +244,7 @@ class CheckoutViewModel(
         val isAnotherVersion = events.any { event -> event is AddressableEvent && before.events[event.address().normalized()].let { it != null && it !== after.events[event.address().normalized()] } }
         _state.update { state ->
             val next = state.quotedWhileAForm()
-            if (isAnotherVersion && next.quote.isAnotherTotalThan(state.quote)) next.copy(notice = MarketNotice.ListingChanged) else next
+            if (isAnotherVersion && next.quote.isAnotherOrderThan(state.quote)) next.copy(notice = MarketNotice.ListingChanged) else next
         }
         askForRates()
         return true
@@ -277,7 +277,7 @@ class CheckoutViewModel(
     /**
      * Sends the order, or sends it again when the last try failed. With [payNow] it then pays the
      * seller the way they prefer ([CheckoutState.directPayment]). [seen] is the quote on the screen
-     * when the buyer pressed: with another total nothing is sent.
+     * when the buyer pressed: with another total or way to send it, nothing is sent.
      */
     fun submit(
         payNow: Boolean = false,
@@ -285,7 +285,7 @@ class CheckoutViewModel(
     ) {
         val before = _state.value
         if (!before.canSubmit) return
-        if (seen != null && before.quote.isAnotherTotalThan(seen)) {
+        if (seen != null && before.quote.isAnotherOrderThan(seen)) {
             val why = if (seen.rates == before.quote.rates) MarketNotice.ListingChanged else MarketNotice.TotalChanged
             _state.update { it.copy(notice = it.notice ?: why) }
             return
@@ -389,8 +389,8 @@ class CheckoutViewModel(
                 _state.update { it.copy(rates = it.rates + (rate.currency to answer)) }
             }
         val latest = _state.value.quoted()
-        if (latest.missing.isEmpty() && !latest.quote.isAnotherTotalThan(form.quote)) return true
-        val isTheRate = !form.quoted().quote.isAnotherTotalThan(form.quote) && form.quoted().missing.isEmpty()
+        if (latest.missing.isEmpty() && !latest.quote.isAnotherOrderThan(form.quote)) return true
+        val isTheRate = !form.quoted().quote.isAnotherOrderThan(form.quote) && form.quoted().missing.isEmpty()
         _state.update { it.copy(step = CheckoutStep.FILLING, notice = if (isTheRate) MarketNotice.TotalChanged else MarketNotice.ListingChanged).quoted() }
         return false
     }
@@ -429,10 +429,13 @@ class CheckoutViewModel(
     /** True when everything the seller names was found. */
     private suspend fun look(): Boolean {
         val listing = _state.value.listing
-        val variations = source.variationsOf(listing)
+        val loaded = source.variationsOf(listing)
+        publish(loaded)
+        // A version that came while the form is open may name other options than the ones loaded here.
+        val variations = loaded.map { published.value.newest(it) }
         val products = variations.ifEmpty { listOf(listing) }
         val found = source.shippingFor(products)
-        publish(variations + found.options.values + found.collections.values)
+        publish(found.options.values + found.collections.values)
         _state.update { it.copy(variations = variations, isLoadingListing = false).quotedWhileAForm() }
         askForRates()
         val isAFamily = listing.productType()?.isVariable() == true
@@ -492,7 +495,9 @@ class CheckoutViewModel(
         val catalog = published.value.catalog
         val cart = cart()
         val shipping = ShippingQuote.of(cart, Destination(delivery.country, delivery.region), catalog)
-        val choice = shipping.choice(wantedShipping.value) ?: shipping.onlyChoice
+        // A way the buyer picked is never swapped for another: when it is gone they pick again.
+        val wanted = wantedShipping.value
+        val choice = if (wanted == null) shipping.onlyChoice else shipping.choice(wanted)
         val found = rates.values.filterIsInstance<ExchangeRateLookup.Found>().associate { it.rate.currency to it.rate }
         val next = copy(quote = CheckoutQuote.of(listing.pubKey, cart, shipping, choice, found), dependsOn = dependsOn(catalog))
         return next.copy(missing = next.whatIsMissing())

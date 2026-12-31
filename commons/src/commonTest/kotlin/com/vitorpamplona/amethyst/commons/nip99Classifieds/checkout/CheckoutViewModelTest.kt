@@ -598,4 +598,178 @@ class CheckoutViewModelTest {
             assertEquals(CheckoutStep.PLACED, model.state.value.step)
             assertEquals(10_000, setup.creation().amountInSats())
         }
+
+    /** The shop's collection, published again at [at] with other [options]. */
+    private fun shop(
+        at: Long,
+        vararg options: Array<String>,
+    ) = collection("all", *options).let { ProductCollectionEvent("$at".repeat(64), it.pubKey, at, it.tags, it.content, it.sig) }
+
+    private val inTheShop = shipped("mug", by("all", kind = ProductCollectionEvent.KIND))
+
+    private fun Setup.openInTheShop(
+        scope: TestScope,
+        options: List<ShippingOptionEvent>,
+        vararg named: Array<String>,
+    ): CheckoutViewModel {
+        shipping = catalog(*options.toTypedArray(), collections = listOf(shop(1, *named)))
+        return open(scope, inTheShop).also { it.setDelivery(home) }
+    }
+
+    @Test
+    fun anOptionACollectionAddsIsLookedForAndOffered() =
+        runTest {
+            val setup = Setup()
+            val model = setup.openInTheShop(this, listOf(option("post")), by("post"))
+            assertEquals(15_000, model.state.value.quote.totalInSats)
+            assertEquals(listOf(shop(1).address(), option("post").address()), model.state.value.dependsOn)
+
+            model.follow(shop(2, by("post"), by("fast")))
+            assertFalse(model.state.value.canSubmit)
+            assertTrue(option("fast").address() in model.state.value.dependsOn, "its price can change too")
+            setup.shipping = catalog(option("post"), option("fast", price = tag("price", "9", "USD")), collections = listOf(shop(2, by("post"), by("fast"))))
+            advanceTimeBy(10_000)
+            assertEquals(
+                listOf("post", "fast"),
+                model.state.value.shipping.choices
+                    .map { it.address.dTag },
+            )
+            assertEquals(setOf(CheckoutMissing.SHIPPING_OPTION), model.state.value.missing, "there is a choice to make now")
+            model.selectShipping(option("fast").address())
+            model.submit()
+            assertEquals(19_000, setup.creation().amountInSats())
+        }
+
+    @Test
+    fun aPickedOptionStaysWhenACollectionAddsAnother() =
+        runTest {
+            val setup = Setup()
+            val model = setup.openInTheShop(this, listOf(option("post")), by("post"))
+            model.selectShipping(option("post").address())
+            model.follow(shop(2, by("post"), by("gone")))
+            advanceTimeBy(10_000)
+            assertEquals(15_000, model.state.value.quote.totalInSats)
+            assertNull(model.state.value.notice)
+            assertTrue(model.state.value.canSubmit, "the new one never loads, and isn't needed")
+        }
+
+    @Test
+    fun aPickedOptionACollectionRemovesIsNotSwappedForAnother() =
+        runTest {
+            val setup = Setup()
+            // Both cost the same: the total alone wouldn't show it.
+            val model = setup.openInTheShop(this, listOf(option("post"), option("fast")), by("post"), by("fast"))
+            model.selectShipping(option("fast").address())
+            assertTrue(model.state.value.canSubmit)
+            model.follow(shop(2, by("post")))
+            assertEquals(setOf(CheckoutMissing.SHIPPING_OPTION), model.state.value.missing)
+            assertEquals(MarketNotice.ListingChanged, model.state.value.notice)
+            model.submit()
+            assertTrue(setup.orders().isEmpty())
+            model.selectShipping(option("post").address())
+            model.submit()
+            assertEquals("post", setup.creation().shippingOption()?.dTag)
+        }
+
+    @Test
+    fun theOnlyOptionACollectionReplacesNeedsAnotherPress() =
+        runTest {
+            val setup = Setup()
+            val both = listOf(option("post"), option("shop", tag("service", "pickup")))
+            val model = setup.openInTheShop(this, both, by("post"))
+            // Known already, so nothing has to load, and it costs the same.
+            model.follow(option("shop", tag("service", "pickup")))
+            val seen = model.state.value.quote
+            model.follow(shop(2, by("shop")))
+            assertEquals(MarketNotice.ListingChanged, model.state.value.notice)
+            model.submit(seen = seen)
+            assertTrue(setup.orders().isEmpty(), "that press was for the mail")
+            model.submit(seen = model.state.value.quote)
+            assertEquals("shop", setup.creation().shippingOption()?.dTag)
+        }
+
+    @Test
+    fun aCollectionThatStopsShippingLeavesTheCostToTheSeller() =
+        runTest {
+            val setup = Setup()
+            val model = setup.openInTheShop(this, listOf(option("post")), by("post"))
+            model.follow(shop(2))
+            assertTrue(model.state.value.quote.isShippingSetBySeller)
+            assertEquals(10_000, model.state.value.quote.totalInSats)
+            assertEquals(MarketNotice.ListingChanged, model.state.value.notice)
+        }
+
+    @Test
+    fun theExtraCostACollectionPutsOnAnOptionCounts() =
+        runTest {
+            val model = Setup().openInTheShop(this, listOf(option("post")), by("post"))
+            model.follow(shop(2, by("post", "2")))
+            assertEquals(17_000, model.state.value.quote.totalInSats)
+            assertEquals(MarketNotice.ListingChanged, model.state.value.notice)
+        }
+
+    @Test
+    fun theChosenVariationSellingOutStopsTheOrder() =
+        runTest {
+            val setup = Setup()
+            val red = product("red", tag("type", "variation", "digital"), tag("stock", "3"))
+            val blue = product("blue", tag("type", "variation", "digital"))
+            setup.variations = listOf(blue, red)
+            val model = setup.open(this, product("shirt", tag("type", "variable", "digital"), price = null))
+            model.selectVariation(red)
+            model.follow(red.again(tag("stock", "0")))
+            assertFalse(model.state.value.canSubmit)
+            model.selectVariation(blue)
+            assertTrue(model.state.value.canSubmit, "the other one is still there")
+        }
+
+    @Test
+    fun aVariationThatNamesAnotherShippingOptionWaitsForItsCost() =
+        runTest {
+            val setup = Setup()
+            val red = product("red", tag("type", "variation", "physical"), by("post"))
+            setup.variations = listOf(red)
+            setup.shipping = catalog(option("post"))
+            val model = setup.open(this, product("shirt", tag("type", "variable", "physical"), price = null))
+            model.setDelivery(home)
+            model.selectVariation(red)
+            assertEquals(15_000, model.state.value.quote.totalInSats)
+            val changed = red.again(by("fast"))
+            model.follow(changed)
+            assertFalse(model.state.value.canSubmit)
+            setup.variations = listOf(changed)
+            setup.shipping = catalog(option("fast", price = tag("price", "9", "USD")))
+            advanceTimeBy(10_000)
+            assertEquals(19_000, model.state.value.quote.totalInSats)
+            assertTrue(model.state.value.canSubmit)
+        }
+
+    @Test
+    fun stockThatRunsOutAfterThePressStopsTheOrder() =
+        runTest {
+            val setup = Setup()
+            setup.rate = ExchangeRateLookup.Found(ExchangeRate("USD", BigDecimal("100000"), "test", T0 - 3_600))
+            val model = setup.open(this, ebook, quantity = 3)
+            setup.onRate = { model.follow(ebook.again(tag("stock", "2"))) }
+            model.submit()
+            assertTrue(setup.orders().isEmpty())
+            assertEquals(CheckoutStep.FILLING, model.state.value.step)
+            assertTrue(CheckoutMissing.LINE in model.state.value.missing)
+        }
+
+    @Test
+    fun aPressOnATotalFromAnOlderRateSendsNothing() =
+        runTest {
+            val setup = Setup()
+            val model = setup.open(this, ebook)
+            val seen = model.state.value.quote
+            setup.rate = ExchangeRateLookup.Found(ExchangeRate("USD", BigDecimal("50000"), "test", T0))
+            model.refreshRates()
+            assertEquals(20_000, model.state.value.quote.totalInSats)
+            model.submit(seen = seen)
+            assertTrue(setup.orders().isEmpty())
+            assertEquals(MarketNotice.TotalChanged, model.state.value.notice)
+            model.submit(seen = model.state.value.quote)
+            assertEquals(20_000, setup.creation().amountInSats())
+        }
 }
