@@ -29,19 +29,12 @@ import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthContext
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthDecision
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthVerdict
-import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.isDebug
-import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
-import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthSnapshot
 import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthenticator
-import com.vitorpamplona.quartz.nip01Core.relay.client.listeners.RelayConnectionListener
-import com.vitorpamplona.quartz.nip01Core.relay.client.single.IRelayClient
-import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.Message
-import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.OkMessage
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
@@ -51,15 +44,15 @@ import com.vitorpamplona.quartz.nip42RelayAuth.tags.ChallengeTag
 import com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
 
 class ScreenAuthAccount(
     val account: Account,
+    /** Registered for a moment by a notification: not worth reconnecting the on-screen account's relays for. */
+    val inBackground: Boolean = false,
 )
 
 @Stable
@@ -83,24 +76,7 @@ class AuthCoordinator(
         val key: NostrSignerInternal,
     )
 
-    /** How the accounts fared on a relay's connection, which its [challenge] stands for. */
-    private data class Logins(
-        val challenge: String?,
-        /** Accounts watched when the challenge was answered. */
-        val asked: Set<HexKey> = emptySet(),
-        /** The account of each AUTH sent, by event id. */
-        val sent: Map<HexKey, HexKey> = emptyMap(),
-        /** Accounts the relay let in. */
-        val accepted: Set<HexKey> = emptySet(),
-        /** This connection was given up for [loginLate]; the next one starts over. */
-        val reconnecting: Boolean = false,
-    )
-
-    private val logins = MutableStateFlow<Map<NormalizedRelayUrl, Logins>>(emptyMap())
-    private val watchedKeys = MutableStateFlow<Set<HexKey>>(emptySet())
-
-    private val lateLoginsLock = KmpLock()
-    private val lateLogins = HashMap<ScreenAuthAccount, Job>()
+    private val lateLogins = LateLogins(client, ::isFirstParty)
 
     /** The keys of remote-signer logins under way, which no account holds yet. */
     private val loginKeys = MutableStateFlow<Set<LoginKey>>(emptySet())
@@ -119,7 +95,7 @@ class AuthCoordinator(
 
                 val watched = authWithAccounts.distinctValues()
                 val challenge = authTemplate.tags.firstNotNullOfOrNull(ChallengeTag::parse)
-                updateLogins(relayUrl, challenge) { logins -> logins.copy(asked = logins.asked + watched.map { it.account.pubKey }) }
+                lateLogins.asked(relayUrl, challenge, watched.map { it.account.pubKey })
 
                 // Concord plane traffic is gated behind NIP-42 as the derived *stream key*, not the
                 // user: a relay serves a plane's kind-1059 wraps only to a connection authenticated
@@ -243,28 +219,14 @@ class AuthCoordinator(
                     }
                 }
 
-                updateLogins(relayUrl, challenge) { logins -> logins.copy(sent = logins.sent + signed.associate { it.id to it.pubKey }) }
+                lateLogins.answering(relayUrl, challenge, signed)
 
                 signerAuths + signed + streamAuths
             },
         )
 
-    private val loginListener =
-        object : RelayConnectionListener {
-            override suspend fun onIncomingMessage(
-                relay: IRelayClient,
-                msgStr: String,
-                msg: Message,
-            ) {
-                if (msg !is OkMessage || !msg.success) return
-                val current = logins.value[relay.url] ?: return
-                val account = current.sent[msg.eventId] ?: return
-                updateLogins(relay.url, current.challenge) { it.copy(accepted = it.accepted + account) }
-            }
-        }
-
     init {
-        client.addConnectionListener(loginListener)
+        lateLogins.start(scope, receiver.authStateFlow)
     }
 
     /** Lets a remote-signer login on the shared client in, also on a relay that sent its challenge before it. */
@@ -475,80 +437,10 @@ class AuthCoordinator(
                 myVenueRelays = account.venueHostRelays(),
             )
 
-    private fun updateLogins(
-        relay: NormalizedRelayUrl,
-        challenge: String?,
-        change: (Logins) -> Logins,
-    ) = logins.update { all ->
-        val current = all[relay]?.takeIf { it.challenge == challenge } ?: Logins(challenge)
-        all + (relay to change(current))
-    }
-
-    /**
-     * Logs [account] in on its own relays whose connection someone else already logged in to.
-     *
-     * A relay asks for a login only while nobody on the connection has one. After an account switch
-     * the new account's DM request is therefore answered with an empty EOSE instead of a challenge,
-     * and its inbox stays empty until the relay happens to reconnect. The connection is opened anew
-     * rather than given a second login: strfry refuses that ("already authenticated"), and a request
-     * the relay already answered would not be sent again. The new connection replays every request.
-     */
-    private suspend fun loginLate(account: Account) {
-        combine(account.trustedRelays.flow, receiver.authStateFlow, logins, watchedKeys) { _, states, logins, watched ->
-            states.keys.filter { needsNewConnection(account, it, states[it], logins[it], watched) }.map { it to logins[it] }
-        }.collect { relays ->
-            relays.forEach { (relay, seen) -> if (seen != null && giveUp(relay, seen)) reconnect(relay) }
-        }
-    }
-
-    /**
-     * True when [account] can't get in on [relay]'s connection as it is: it came after the login, or
-     * lost it to an account that has left since (screens overlap for a moment during a switch, and
-     * strfry lets only the first one in). An account refused while the other one stays is left so.
-     */
-    private fun needsNewConnection(
-        account: Account,
-        relay: NormalizedRelayUrl,
-        state: RelayAuthSnapshot?,
-        logins: Logins?,
-        watched: Set<HexKey>,
-    ): Boolean {
-        if (state == null || logins == null || state.successCount == 0 || state.inFlight) return false
-        if (logins.reconnecting || account.pubKey in logins.accepted) return false
-        val hadNoTurn = account.pubKey !in logins.asked
-        return (hadNoTurn || logins.accepted.any { it !in watched }) && isFirstParty(account, relay)
-    }
-
-    /** Claims [relay]'s connection for one reconnect; false when it changed or another account claimed it. */
-    private fun giveUp(
-        relay: NormalizedRelayUrl,
-        seen: Logins,
-    ): Boolean {
-        while (true) {
-            val all = logins.value
-            if (all[relay] != seen) return false
-            if (logins.compareAndSet(all, all + (relay to seen.copy(reconnecting = true)))) return true
-        }
-    }
-
-    private fun reconnect(relay: NormalizedRelayUrl) {
-        Log.d("AuthCoordinator") { "Reconnecting ${relay.url}: logged in as another account" }
-        client.getOrCreateRelay(relay).run {
-            disconnect("another account logs in")
-            connect()
-        }
-    }
-
     fun destroy() {
-        lateLoginsLock.withLock {
-            lateLogins.values.forEach { it.cancel() }
-            lateLogins.clear()
-        }
-        client.removeConnectionListener(loginListener)
+        lateLogins.destroy()
         receiver.destroy()
     }
-
-    private fun updateWatchedKeys() = watchedKeys.update { authWithAccounts.distinctValues().mapTo(HashSet()) { it.account.pubKey } }
 
     // This is called by main. Keep it really fast.
     fun subscribe(account: ScreenAuthAccount?) {
@@ -559,12 +451,7 @@ class AuthCoordinator(
         }
 
         authWithAccounts.add(account)
-        updateWatchedKeys()
-
-        if (account.account.signer.isWriteable()) {
-            val job = scope.launch { loginLate(account.account) }
-            lateLoginsLock.withLock { lateLogins.put(account, job) }?.cancel()
-        }
+        lateLogins.register(account)
     }
 
     // This is called by main. Keep it really fast.
@@ -576,7 +463,6 @@ class AuthCoordinator(
         }
 
         authWithAccounts.remove(account)
-        updateWatchedKeys()
-        lateLoginsLock.withLock { lateLogins.remove(account) }?.cancel()
+        lateLogins.unregister(account)
     }
 }

@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.isAnyTagged
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
@@ -52,6 +53,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
 import com.vitorpamplona.quartz.nip03Timestamp.EmptyOtsResolverBuilder
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip42RelayAuth.RelayAuthEvent
+import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -108,7 +110,7 @@ class SecondAccountDmLoginTest {
             return PolicyResult.Rejected("auth-required: direct messages are only served to their recipients")
         }
 
-        override fun canSendToSession(event: Event) = event.kind != 1059 || event.tags.any { it.size > 1 && it[0] == "p" && it[1] in authenticatedUsers }
+        override fun canSendToSession(event: Event) = event.kind != GiftWrapEvent.KIND || event.tags.isAnyTagged("p", authenticatedUsers)
     }
 
     private inner class Person(
@@ -122,7 +124,7 @@ class SecondAccountDmLoginTest {
         fun openInbox() =
             client.subscribe(
                 "dms-$pubkey".take(40),
-                mapOf(relay to listOf(Filter(kinds = listOf(1059), tags = mapOf("p" to listOf(pubkey))))),
+                mapOf(relay to listOf(Filter(kinds = listOf(GiftWrapEvent.KIND), tags = mapOf("p" to listOf(pubkey))))),
                 object : SubscriptionListener {
                     override suspend fun onEvent(
                         event: Event,
@@ -142,7 +144,7 @@ class SecondAccountDmLoginTest {
 
     private fun sendDmTo(person: Person) =
         runBlocking {
-            val wrap: Event = NostrSignerInternal(KeyPair()).sign(eventTemplate<Event>(1059, "sealed") { add(arrayOf("p", person.pubkey)) })
+            val wrap: Event = NostrSignerInternal(KeyPair()).sign(eventTemplate<Event>(GiftWrapEvent.KIND, "sealed") { add(arrayOf("p", person.pubkey)) })
             rig.seed(relay, listOf(wrap))
         }
 
@@ -214,7 +216,7 @@ class SecondAccountDmLoginTest {
     /** The app's screens overlap for a moment: the new account registers before the old one leaves. */
     private fun overlappingSwitch(
         oneLogin: Boolean,
-        mostConnections: Int,
+        expectedConnections: Int,
     ) = runBlocking {
         start(oneLogin)
         val a = signedIn()
@@ -222,20 +224,21 @@ class SecondAccountDmLoginTest {
         sendDmTo(b)
         coordinator.subscribe(b.screen)
         b.openInbox()
-        delay(500)
+        // Where a second login is accepted, the new account need not wait for the old one to leave.
+        if (oneLogin) delay(500) else assertEquals(1, b.awaitDm())
         coordinator.unsubscribe(a.screen)
         a.closeInbox()
         assertEquals(1, b.awaitDm())
         settle()
-        assertEquals(mostConnections, connections.get(), "no reconnect loop")
+        assertEquals(expectedConnections, connections.get(), "no reconnect loop")
     }
 
     @Test
-    fun anOverlappingSwitchReadsTheNewInbox() = overlappingSwitch(oneLogin = false, mostConnections = 2)
+    fun anOverlappingSwitchReadsTheNewInbox() = overlappingSwitch(oneLogin = false, expectedConnections = 2)
 
     /** The old account logs in first on the new connection too, so the new one needs another once it left. */
     @Test
-    fun anOverlappingSwitchWorksWhereASecondLoginIsRefused() = overlappingSwitch(oneLogin = true, mostConnections = 3)
+    fun anOverlappingSwitchWorksWhereASecondLoginIsRefused() = overlappingSwitch(oneLogin = true, expectedConnections = 3)
 
     /** Both stay: one of them is refused for good, and must not make the app reconnect over and over. */
     @Test
@@ -251,18 +254,15 @@ class SecondAccountDmLoginTest {
             assertEquals(2, connections.get(), "one try, not a loop")
         }
 
+    /** A push for another account registers it for a few seconds: the account on screen keeps its connection. */
     @Test
-    fun anAccountAddedWhileConnectedReadsItsInbox() =
+    fun aNotificationLookupLeavesTheConnectionAlone() =
         runBlocking {
             start()
             signedIn()
-            val b = Person()
-            sendDmTo(b)
-            coordinator.subscribe(b.screen)
-            b.openInbox()
-            assertEquals(1, b.awaitDm())
+            coordinator.subscribe(ScreenAuthAccount(Person().screen.account, inBackground = true))
             settle()
-            assertEquals(2, connections.get(), "one reconnect, not a loop")
+            assertEquals(1, connections.get())
         }
 
     /** Its traffic never goes to this relay: no reconnect, and the relay never learns its key. */
