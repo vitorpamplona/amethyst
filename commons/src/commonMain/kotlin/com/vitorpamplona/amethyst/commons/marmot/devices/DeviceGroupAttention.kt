@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.marmot.devices
 
 import androidx.compose.runtime.Immutable
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.CompromiseWarningItem
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceLinkPrompt
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevicesSnapshot
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.NewDeviceLinkState
@@ -41,10 +42,14 @@ import kotlinx.coroutines.flow.update
 data class DeviceGroupAttention(
     /** Another device of this account asks to link, and this device can approve it. */
     val linkRequest: DeviceLinkPrompt? = null,
-    /** A sign-in to this account this device does not know: "Was this you?" */
+    /** A sign-in to this account this device does not know: "Was this you?", or "Do you still have it?" for one from before this device. */
     val signIn: SignIn? = null,
     /** A sibling removed this device from the account's devices. */
     val unlinked: Boolean = false,
+    /** The open compromise warning: someone else may hold the account's signing access. */
+    val compromise: List<CompromiseWarningItem> = emptyList(),
+    /** This device is not linked and the account is signed in elsewhere: offer to link them. */
+    val linkOffer: Boolean = false,
 ) {
     companion object {
         val NONE = DeviceGroupAttention()
@@ -67,7 +72,8 @@ data class DeviceGroupAttention(
             linkScreenOpen: Boolean,
         ): DeviceGroupAttention {
             // A device that was removed approves nothing and asks about nothing: it only says so.
-            if (snapshot.unlinked) return DeviceGroupAttention(unlinked = !unlinkedDismissed)
+            if (snapshot.unlinked) return DeviceGroupAttention(unlinked = !unlinkedDismissed && !snapshot.unlinkedSeen)
+            if (snapshot.compromiseWarning.isNotEmpty() && !linkScreenOpen) return DeviceGroupAttention(compromise = snapshot.compromiseWarning)
             val linkingItself = snapshot.newDevice.let { it != null && it !is NewDeviceLinkState.Ended && it != NewDeviceLinkState.Linked }
             val request =
                 if (linkScreenOpen || linkingItself) {
@@ -80,15 +86,20 @@ data class DeviceGroupAttention(
             // A device asking to link signed in too: while a link screen is open or its request is
             // pending, it is that request, not a sign-in to ask about.
             val linking = snapshot.prompts.mapNotNullTo(HashSet()) { p -> p.slot.takeIf { !DeviceGroupAttention.isFinished(p.state) } }
-            val signIn =
+            val asking =
                 if (linkScreenOpen) {
-                    null
+                    emptyList()
                 } else {
-                    snapshot.signIns
-                        .filter { it.kind == MarmotDeviceGroupManager.SignInClass.NEW_SIGN_IN && !it.confirmed && it.slot !in dismissedSignIns && it.slot !in linking }
-                        .maxByOrNull { it.publishedAt }
+                    snapshot.signIns.filter { it.asks && it.signedIn && it.slot !in dismissedSignIns && it.slot !in linking }
                 }
-            return DeviceGroupAttention(linkRequest = request, signIn = signIn)
+            // "Was this you?" first; "Do you still have it?" (signed in before this device) after the link offer.
+            val newSignIn = asking.filter { it.kind == MarmotDeviceGroupManager.SignInClass.NEW_SIGN_IN }.maxByOrNull { it.publishedAt }
+            val linkOffer =
+                newSignIn == null && request == null && !linkScreenOpen && !linkingItself && !snapshot.linked && !snapshot.moving &&
+                    snapshot.signInsChecked && !snapshot.linkOfferDismissed &&
+                    snapshot.signIns.any { it.beforeThisDevice && it.signedIn }
+            val signIn = newSignIn ?: if (linkOffer) null else asking.filter { it.beforeThisDevice }.maxByOrNull { it.publishedAt }
+            return DeviceGroupAttention(linkRequest = request, signIn = signIn, linkOffer = linkOffer)
         }
     }
 }

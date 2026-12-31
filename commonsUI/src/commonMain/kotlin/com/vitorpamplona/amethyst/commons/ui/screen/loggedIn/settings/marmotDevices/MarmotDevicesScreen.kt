@@ -58,12 +58,20 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.marmot.devices.BackupNotice
 import com.vitorpamplona.amethyst.commons.marmot.devices.DeviceActionFailure
 import com.vitorpamplona.amethyst.commons.marmot.devices.MarmotDevicesViewModel
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.CompromiseWarningItem
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.LinkedDevice
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevicesSnapshot
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.SignIn
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.resources.dismiss
+import com.vitorpamplona.amethyst.commons.resources.marmot_compromise_body
+import com.vitorpamplona.amethyst.commons.resources.marmot_compromise_dismiss
+import com.vitorpamplona.amethyst.commons.resources.marmot_compromise_foreign
+import com.vitorpamplona.amethyst.commons.resources.marmot_compromise_rejected
+import com.vitorpamplona.amethyst.commons.resources.marmot_compromise_title
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_closed_chats
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_explainer
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_failed_action
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_failed_switch
@@ -74,8 +82,8 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_devices_link_new_desc
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_link_this
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_link_this_desc
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_linked_at
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_move_guidance
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_move_this
-import com.vitorpamplona.amethyst.commons.resources.marmot_devices_move_this_desc
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_moving
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_needs_signer
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_not_linked
@@ -88,17 +96,32 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_devices_remove_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_rename
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_rename_save
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_rename_title
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_reset
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_reset_body
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_reset_confirm
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_reset_desc
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_restart_off
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_restart_on
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_section_link
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_section_roster
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_section_sign_ins
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_section_switch
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_setting_all_chats
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_setting_all_chats_desc
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_setting_history
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_setting_history_desc
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_setting_keep
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_setting_keep_desc
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_settings
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_sign_in_confirmed
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_sign_in_earlier
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_sign_in_linked_elsewhere
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_sign_in_new
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_sign_in_previously_linked
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_sign_in_rejected
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_sign_in_rejected_elsewhere
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_sign_in_removed
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_sign_in_signed_out
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_status_inactive
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_status_leaving
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_status_moved
@@ -109,19 +132,26 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_devices_this_device
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_unavailable
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_unlinked_body
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_unlinked_relink
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_unlinked_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_unnamed
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_work_unreadable_body
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_work_unreadable_clear
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_work_unreadable_title
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_done
 import com.vitorpamplona.amethyst.commons.resources.marmot_sign_in_mine
 import com.vitorpamplona.amethyst.commons.resources.marmot_sign_in_not_me
+import com.vitorpamplona.amethyst.commons.resources.marmot_sign_in_reject_body
+import com.vitorpamplona.amethyst.commons.resources.marmot_sign_in_reject_confirm
+import com.vitorpamplona.amethyst.commons.resources.marmot_sign_in_reject_title
+import com.vitorpamplona.amethyst.commons.resources.marmot_sign_in_still_have
 import com.vitorpamplona.amethyst.commons.resources.remove
 import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.note.dateAndTimeOfDay
 import com.vitorpamplona.amethyst.commons.ui.note.timeAgoNoDot
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsControlRow
@@ -131,6 +161,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSw
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.marmot.appComponents.DeviceStatusV1
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupSignIns
 import com.vitorpamplona.marmot.features.deviceGroup.MarmotDeviceGroupManager
 import org.jetbrains.compose.resources.StringResource
 
@@ -178,6 +209,15 @@ fun MarmotDevicesScreen(
             onAcceptSignIn = { viewModel.acceptSignIn(it.slot) },
             onRename = { device, label -> viewModel.renameDevice(device.slot, label) },
             onClearUnreadableWork = viewModel::clearUnreadableWork,
+            onDismissSignIn = { viewModel.dismissSignIn(it.slot) },
+            onDismissCompromise = viewModel::dismissCompromiseWarning,
+            onSettings = { device, all, history, keep -> viewModel.changeDeviceSettings(device.slot, all, history, keep) },
+            onReset = viewModel::resetLocalCopy,
+            onRelink = {
+                viewModel.resetLocalCopy()
+                nav.nav(Route.MarmotDeviceLink(asNewDevice = true))
+            },
+            onDismissUnlinked = viewModel::dismissUnlinked,
             modifier = Modifier.padding(padding),
             backupBusy = backupBusy,
             backupActions =
@@ -237,9 +277,19 @@ fun MarmotDevicesContent(
     onClearUnreadableWork: () -> Unit = {},
     backupBusy: Boolean = false,
     backupActions: MarmotBackupsActions = MarmotBackupsActions(),
+    onDismissSignIn: (SignIn) -> Unit = {},
+    onDismissCompromise: () -> Unit = {},
+    /** A device's settings: add to all chats, bring history, keep while inactive (null leaves one as it is). */
+    onSettings: (LinkedDevice, Boolean?, Boolean?, Boolean?) -> Unit = { _, _, _, _ -> },
+    onReset: () -> Unit = {},
+    onRelink: () -> Unit = {},
+    onDismissUnlinked: () -> Unit = {},
 ) {
     var removing by remember { mutableStateOf<LinkedDevice?>(null) }
     var renaming by remember { mutableStateOf<LinkedDevice?>(null) }
+    var editing by remember { mutableStateOf<String?>(null) }
+    var rejecting by remember { mutableStateOf<SignIn?>(null) }
+    var resetting by remember { mutableStateOf(false) }
     val snapshot = model.snapshot
 
     Column(
@@ -276,6 +326,10 @@ fun MarmotDevicesContent(
             return@Column
         }
 
+        if (snapshot.compromiseWarning.isNotEmpty()) {
+            CompromiseBanner(snapshot.compromiseWarning, onDismissCompromise)
+        }
+
         if (snapshot.unlinked) {
             Banner(
                 symbol = MaterialSymbols.Warning,
@@ -283,6 +337,18 @@ fun MarmotDevicesContent(
                 body = stringRes(Res.string.marmot_devices_unlinked_body),
                 container = MaterialTheme.colorScheme.errorContainer,
                 content = MaterialTheme.colorScheme.onErrorContainer,
+                action = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (model.canSign) {
+                            TextButton(onClick = onRelink) {
+                                Text(stringRes(Res.string.marmot_devices_unlinked_relink), color = MaterialTheme.colorScheme.onErrorContainer)
+                            }
+                        }
+                        if (!snapshot.unlinkedSeen) {
+                            TextButton(onClick = onDismissUnlinked) { Text(stringRes(Res.string.dismiss), color = MaterialTheme.colorScheme.onErrorContainer) }
+                        }
+                    }
+                },
             )
         }
 
@@ -311,13 +377,23 @@ fun MarmotDevicesContent(
             )
         }
 
+        snapshot.closedChats?.takeIf { it > 0 }?.let { closed ->
+            Banner(
+                symbol = MaterialSymbols.Info,
+                title = pluralStringRes(Res.plurals.marmot_devices_closed_chats, closed.toInt(), closed.toInt()),
+                body = null,
+                container = MaterialTheme.colorScheme.surfaceContainerHigh,
+                content = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+
         SettingsSection(Res.string.marmot_devices_section_roster) {
             if (snapshot.devices.isEmpty()) {
                 NoticeRow(MaterialSymbols.Info, stringRes(Res.string.marmot_devices_not_linked))
             }
             snapshot.devices.forEachIndexed { index, device ->
                 if (index > 0) SettingsDivider()
-                DeviceRow(device, snapshot.ownSlot, onRemove = { removing = device }, onRename = { renaming = device })
+                DeviceRow(device, snapshot.ownSlot, onRemove = { removing = device }, onRename = { renaming = device }, onSettings = { editing = device.slot })
             }
         }
 
@@ -336,7 +412,11 @@ fun MarmotDevicesContent(
                     } else {
                         // Two groups of the same account's devices: this one can join the other.
                         SettingsDivider()
-                        LinkEntry(MaterialSymbols.PhonelinkLock, Res.string.marmot_devices_move_this, Res.string.marmot_devices_move_this_desc, onMoveThisDevice)
+                        LinkEntry(MaterialSymbols.PhonelinkLock, Res.string.marmot_devices_move_this, Res.string.marmot_devices_move_guidance, onMoveThisDevice)
+                    }
+                    if (snapshot.linked && !snapshot.moving) {
+                        SettingsDivider()
+                        LinkEntry(MaterialSymbols.RestartAlt, Res.string.marmot_devices_reset, Res.string.marmot_devices_reset_desc) { resetting = true }
                     }
                 }
             }
@@ -346,7 +426,7 @@ fun MarmotDevicesContent(
             SettingsSection(Res.string.marmot_devices_section_sign_ins) {
                 snapshot.signIns.sortedByDescending { it.publishedAt }.forEachIndexed { index, signIn ->
                     if (index > 0) SettingsDivider()
-                    SignInRow(signIn, onRejectSignIn, onAcceptSignIn)
+                    SignInRow(signIn, onReject = { rejecting = it }, onAccept = onAcceptSignIn, onDismiss = onDismissSignIn)
                 }
             }
         }
@@ -364,6 +444,42 @@ fun MarmotDevicesContent(
                 renaming = null
                 onRename(device, label)
             },
+        )
+    }
+
+    editing?.let { slot ->
+        // Read from the snapshot each time, so a switch shows what the roster holds.
+        val device = snapshot.devices.firstOrNull { it.slot == slot }
+        if (device == null) {
+            editing = null
+        } else {
+            DeviceSettingsDialog(device, onDismiss = { editing = null }, onChange = { all, history, keep -> onSettings(device, all, history, keep) })
+        }
+    }
+
+    rejecting?.let { signIn ->
+        RejectSignInDialog(
+            onDismiss = { rejecting = null },
+            onConfirm = {
+                rejecting = null
+                onRejectSignIn(signIn)
+            },
+        )
+    }
+
+    if (resetting) {
+        AlertDialog(
+            onDismissRequest = { resetting = false },
+            icon = { Icon(symbol = MaterialSymbols.RestartAlt, contentDescription = null) },
+            title = { Text(stringRes(Res.string.marmot_devices_reset)) },
+            text = { Text(stringRes(Res.string.marmot_devices_reset_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    resetting = false
+                    onReset()
+                }) { Text(stringRes(Res.string.marmot_devices_reset_confirm), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { resetting = false }) { Text(stringRes(Res.string.cancel)) } },
         )
     }
 
@@ -435,6 +551,7 @@ private fun DeviceRow(
     ownSlot: String?,
     onRemove: () -> Unit,
     onRename: () -> Unit,
+    onSettings: () -> Unit = {},
 ) {
     val details =
         buildList {
@@ -491,6 +608,14 @@ private fun DeviceRow(
                 Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        IconButton(onClick = onSettings) {
+            Icon(
+                symbol = MaterialSymbols.Tune,
+                contentDescription = stringRes(Res.string.marmot_devices_settings),
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         IconButton(onClick = onRename) {
             Icon(
                 symbol = MaterialSymbols.Edit,
@@ -525,16 +650,27 @@ private fun SignInRow(
     signIn: SignIn,
     onReject: (SignIn) -> Unit,
     onAccept: (SignIn) -> Unit,
+    onDismiss: (SignIn) -> Unit = {},
 ) {
     val time = timeAgoNoDot(signIn.publishedAt)
     val text =
-        when (signIn.kind) {
-            MarmotDeviceGroupManager.SignInClass.ALREADY_SIGNED_IN -> stringRes(Res.string.marmot_devices_sign_in_earlier, time)
-            MarmotDeviceGroupManager.SignInClass.REJECTED -> stringRes(Res.string.marmot_devices_sign_in_rejected, time)
-            MarmotDeviceGroupManager.SignInClass.REMOVED -> stringRes(Res.string.marmot_devices_sign_in_removed, time)
+        when {
+            signIn.state == DeviceGroupSignIns.State.LINKED_ELSEWHERE -> stringRes(Res.string.marmot_devices_sign_in_linked_elsewhere)
+            signIn.state == DeviceGroupSignIns.State.REJECTED_ELSEWHERE -> stringRes(Res.string.marmot_devices_sign_in_rejected_elsewhere)
+            signIn.kind == MarmotDeviceGroupManager.SignInClass.ALREADY_SIGNED_IN -> stringRes(Res.string.marmot_devices_sign_in_earlier, time)
+            signIn.kind == MarmotDeviceGroupManager.SignInClass.REJECTED -> stringRes(Res.string.marmot_devices_sign_in_rejected, time)
+            signIn.kind == MarmotDeviceGroupManager.SignInClass.REMOVED -> stringRes(Res.string.marmot_devices_sign_in_removed, time)
             else -> stringRes(Res.string.marmot_devices_sign_in_new, time)
         }
     val askable = signIn.kind == MarmotDeviceGroupManager.SignInClass.NEW_SIGN_IN || signIn.kind == MarmotDeviceGroupManager.SignInClass.ALREADY_SIGNED_IN
+    val slot = signIn.slot.take(12)
+    val details =
+        buildList {
+            if (signIn.client.isNotBlank()) add(signIn.client)
+            add(if (signIn.confirmed) stringRes(Res.string.marmot_devices_sign_in_confirmed, slot) else slot)
+            if (!signIn.signedIn) add(stringRes(Res.string.marmot_devices_sign_in_signed_out))
+            if (signIn.previouslyLinkedHere) add(stringRes(Res.string.marmot_devices_sign_in_previously_linked))
+        }.joinToString(" · ")
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -542,15 +678,132 @@ private fun SignInRow(
         IconBox(MaterialSymbols.Security, MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
         Column(Modifier.weight(1f).padding(start = 16.dp, end = 12.dp)) {
             Text(text, style = MaterialTheme.typography.bodyMedium)
-            val detail = if (signIn.confirmed) stringRes(Res.string.marmot_devices_sign_in_confirmed, signIn.slot.take(12)) else signIn.slot.take(12)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (askable) {
-            if (!signIn.confirmed && signIn.kind == MarmotDeviceGroupManager.SignInClass.NEW_SIGN_IN) {
-                TextButton(onClick = { onAccept(signIn) }) { Text(stringRes(Res.string.marmot_sign_in_mine)) }
+        if (signIn.answeredElsewhere) {
+            TextButton(onClick = { onDismiss(signIn) }) { Text(stringRes(Res.string.dismiss)) }
+        } else if (askable && signIn.signedIn) {
+            if (!signIn.confirmed) {
+                val mine = if (signIn.beforeThisDevice) Res.string.marmot_sign_in_still_have else Res.string.marmot_sign_in_mine
+                TextButton(onClick = { onAccept(signIn) }) { Text(stringRes(mine)) }
             }
             TextButton(onClick = { onReject(signIn) }) { Text(stringRes(Res.string.marmot_sign_in_not_me), color = MaterialTheme.colorScheme.error) }
         }
+    }
+}
+
+/** "This wasn't me" asks once more: a rejection keeps that sign-in from linking and warns every device. */
+@Composable
+internal fun RejectSignInDialog(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(symbol = MaterialSymbols.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+        title = { Text(stringRes(Res.string.marmot_sign_in_reject_title)) },
+        text = { Text(stringRes(Res.string.marmot_sign_in_reject_body)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringRes(Res.string.marmot_sign_in_reject_confirm), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) } },
+    )
+}
+
+/** The three roster settings of [device] (`device-group.md` "Devices"); each switch commits at once. */
+@Composable
+private fun DeviceSettingsDialog(
+    device: LinkedDevice,
+    onDismiss: () -> Unit,
+    onChange: (addToAllChats: Boolean?, bringHistory: Boolean?, keepWhileInactive: Boolean?) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(deviceName(device)) },
+        text = {
+            Column {
+                DeviceSettingSwitches(
+                    addToAllChats = device.addToAllChats,
+                    bringHistory = device.bringHistory,
+                    keepWhileInactive = device.keepWhileInactive,
+                    onAddToAllChats = { onChange(it, null, null) },
+                    onBringHistory = { onChange(null, it, null) },
+                    onKeepWhileInactive = { onChange(null, null, it) },
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.marmot_link_done)) } },
+    )
+}
+
+/** The device settings' switches, for the settings dialog and the approving screen. [onKeepWhileInactive] null hides that one. */
+@Composable
+internal fun DeviceSettingSwitches(
+    addToAllChats: Boolean,
+    bringHistory: Boolean,
+    keepWhileInactive: Boolean,
+    onAddToAllChats: (Boolean) -> Unit,
+    onBringHistory: (Boolean) -> Unit,
+    onKeepWhileInactive: ((Boolean) -> Unit)?,
+) {
+    SettingsSwitchTile(
+        icon = MaterialSymbols.Forum,
+        title = Res.string.marmot_devices_setting_all_chats,
+        description = Res.string.marmot_devices_setting_all_chats_desc,
+        checked = addToAllChats,
+        onCheckedChange = onAddToAllChats,
+    )
+    SettingsSwitchTile(
+        icon = MaterialSymbols.History,
+        title = Res.string.marmot_devices_setting_history,
+        description = Res.string.marmot_devices_setting_history_desc,
+        checked = bringHistory,
+        onCheckedChange = onBringHistory,
+    )
+    if (onKeepWhileInactive != null) {
+        SettingsSwitchTile(
+            icon = MaterialSymbols.Schedule,
+            title = Res.string.marmot_devices_setting_keep,
+            description = Res.string.marmot_devices_setting_keep_desc,
+            checked = keepWhileInactive,
+            onCheckedChange = onKeepWhileInactive,
+        )
+    }
+}
+
+/** The open compromise warning, with what it gathers, and "I understand" to close it on this device. */
+@Composable
+private fun CompromiseBanner(
+    items: List<CompromiseWarningItem>,
+    onDismiss: () -> Unit,
+) {
+    Banner(
+        symbol = MaterialSymbols.Shield,
+        title = stringRes(Res.string.marmot_compromise_title),
+        body = stringRes(Res.string.marmot_compromise_body),
+        container = MaterialTheme.colorScheme.errorContainer,
+        content = MaterialTheme.colorScheme.onErrorContainer,
+        action = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                CompromiseItems(items, MaterialTheme.colorScheme.onErrorContainer)
+                TextButton(onClick = onDismiss) { Text(stringRes(Res.string.marmot_compromise_dismiss), color = MaterialTheme.colorScheme.onErrorContainer) }
+            }
+        },
+    )
+}
+
+/** One line per item the compromise warning gathers. */
+@Composable
+internal fun CompromiseItems(
+    items: List<CompromiseWarningItem>,
+    color: Color,
+) {
+    items.forEach { item ->
+        // A date, not "1h": the line reads "… marked as not you <when>" in every locale.
+        val time = dateAndTimeOfDay(item.occurredAt)
+        Text(
+            stringRes(if (item.rejectedSignIn) Res.string.marmot_compromise_rejected else Res.string.marmot_compromise_foreign, time),
+            style = MaterialTheme.typography.bodySmall,
+            color = color,
+        )
     }
 }
 

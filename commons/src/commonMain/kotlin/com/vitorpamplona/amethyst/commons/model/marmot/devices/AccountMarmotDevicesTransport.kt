@@ -25,6 +25,7 @@ import com.vitorpamplona.marmot.OutboundGroupEvent
 import com.vitorpamplona.marmot.WelcomeDelivery
 import com.vitorpamplona.marmot.features.accountSync.BackupPointerTransport
 import com.vitorpamplona.marmot.features.accountSync.NostrBackupPointerTransport
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupSignIns
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -33,6 +34,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchFirst
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndConfirm
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.withoutClientTag
 
@@ -82,6 +84,23 @@ class AccountMarmotDevicesTransport(
             .mapNotNull { (_, versions) -> versions.maxByOrNull { it.createdAt } }
     }
 
+    override suspend fun ownKeyPackageRead(): DeviceGroupSignIns.Read? {
+        val relays = keyPackageRelays()
+        if (relays.isEmpty()) return null
+        val author = listOf(account.signer.pubKey)
+        val filters = listOf(Filter(authors = author, kinds = listOf(KeyPackageEvent.KIND), limit = READ_LIMIT), Filter(authors = author, kinds = listOf(DeletionRequestEvent.KIND), limit = READ_LIMIT))
+        val result = account.client.fetchAllWithHooks(filters = relays.associateWith { filters }, idleTimeoutMs = FETCH_IDLE_MS) { _, _ -> true }
+        if (!result.anyRelayServed) return null
+        // Complete: every relay ended both answers, each with fewer events than asked (`Evidence`).
+        val counts = result.events.groupingBy { (relay, event) -> relay to event.kind }.eachCount()
+        val complete =
+            result.stalled.isEmpty() &&
+                relays.all { relay ->
+                    result.doneReasons[relay] == "eose" && (counts[relay to KeyPackageEvent.KIND] ?: 0) < READ_LIMIT && (counts[relay to DeletionRequestEvent.KIND] ?: 0) < READ_LIMIT
+                }
+        return DeviceGroupSignIns.Read(result.events.map { it.second }.distinctBy { it.id }, complete)
+    }
+
     override suspend fun publishOwnEvent(event: Event): Boolean = account.client.publishAndConfirm(event, account.outboxRelays.flow.value + keyPackageRelays())
 
     // `transports/nostr.md` "Backup pointer": exactly one tag, `d`, so the app's client tag stays off it.
@@ -89,5 +108,8 @@ class AccountMarmotDevicesTransport(
 
     companion object {
         const val FETCH_IDLE_MS = 8_000L
+
+        /** Asked of each relay per kind; an answer this long may hold more, so the read is not complete. */
+        const val READ_LIMIT = 500
     }
 }

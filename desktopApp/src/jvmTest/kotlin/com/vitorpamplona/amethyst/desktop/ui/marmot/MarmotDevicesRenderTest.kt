@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Density
 import com.vitorpamplona.amethyst.commons.marmot.devices.DeviceGroupAttention
 import com.vitorpamplona.amethyst.commons.marmot.devices.DeviceLinkRole
 import com.vitorpamplona.amethyst.commons.marmot.devices.DeviceLinkScreenState
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.CompromiseWarningItem
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceLinkEndReason
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceLinkPrompt
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.LinkedDevice
@@ -44,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotDevi
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotDevices.MarmotDevicesScreenModel
 import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
 import com.vitorpamplona.marmot.appComponents.DeviceStatusV1
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupSignIns
 import com.vitorpamplona.marmot.features.deviceGroup.MarmotDeviceGroupManager
 import com.vitorpamplona.marmot.features.devicePairing.SasEmoji
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -140,7 +142,7 @@ class MarmotDevicesRenderTest {
     ) = assertDraws(
         name,
         render(name, dark) {
-            MarmotDeviceLinkContent(role, state, onConfirm = {}, onReject = {}, onCancel = {}, onRetry = {}, onDone = {})
+            MarmotDeviceLinkContent(role, state, onConfirm = { _, _ -> }, onReject = {}, onCancel = {}, onRetry = {}, onDone = {})
         },
     )
 
@@ -174,6 +176,25 @@ class MarmotDevicesRenderTest {
             MarmotDevicesScreenModel(true, switchOn = true, runtimeOn = true, canSign = true, linked.copy(workUnreadable = true)),
             "devices-work-unreadable",
         )
+        val warned =
+            linked.copy(
+                compromiseWarning =
+                    listOf(
+                        CompromiseWarningItem(rejectedSignIn = true, slot = "d".repeat(64), occurredAt = now - 3600),
+                        CompromiseWarningItem(rejectedSignIn = false, slot = "a".repeat(64), occurredAt = now - 120),
+                    ),
+                closedChats = 2,
+                signIns =
+                    listOf(
+                        SignIn("d".repeat(64), now - 600, MarmotDeviceGroupManager.SignInClass.REJECTED, client = "White Noise", signedIn = false),
+                        SignIn("e".repeat(64), now - 40 * 86400, MarmotDeviceGroupManager.SignInClass.ALREADY_SIGNED_IN, state = DeviceGroupSignIns.State.LINKED_ELSEWHERE),
+                    ),
+            )
+        devices(MarmotDevicesScreenModel(true, switchOn = true, runtimeOn = true, canSign = true, warned), "devices-compromise-warning")
+        devices(
+            MarmotDevicesScreenModel(true, switchOn = true, runtimeOn = true, canSign = true, MarmotDevicesSnapshot(ownSlot = "a".repeat(64), unlinked = true, unlinkedSeen = false)),
+            "devices-unlinked-relink",
+        )
     }
 
     @Test
@@ -187,6 +208,7 @@ class MarmotDevicesRenderTest {
         link(DeviceLinkRole.NEW_DEVICE, DeviceLinkScreenState.Linked(3), "link-new-linked")
         link(DeviceLinkRole.EXISTING_DEVICE, DeviceLinkScreenState.Ended(DeviceLinkEndReason.CODES_DIFFER), "link-existing-codes-differ")
         link(DeviceLinkRole.NEW_DEVICE, DeviceLinkScreenState.StartFailed, "link-new-start-failed")
+        link(DeviceLinkRole.EXISTING_DEVICE, DeviceLinkScreenState.RateLimited(now + 300), "link-existing-rate-limited")
     }
 
     @Test
@@ -203,5 +225,8 @@ class MarmotDevicesRenderTest {
         prompts(DeviceGroupAttention(linkRequest = DeviceLinkPrompt("f".repeat(64), null, now, DeviceLinkPrompt.State.Preparing)), "prompt-link-request")
         prompts(DeviceGroupAttention(signIn = SignIn("d".repeat(64), now - 600, MarmotDeviceGroupManager.SignInClass.NEW_SIGN_IN)), "prompt-sign-in")
         prompts(DeviceGroupAttention(unlinked = true), "prompt-unlinked")
+        prompts(DeviceGroupAttention(compromise = listOf(CompromiseWarningItem(true, "d".repeat(64), now - 3600))), "prompt-compromise")
+        prompts(DeviceGroupAttention(signIn = SignIn("e".repeat(64), now - 40 * 86400, MarmotDeviceGroupManager.SignInClass.ALREADY_SIGNED_IN)), "prompt-sign-in-before")
+        prompts(DeviceGroupAttention(linkOffer = true), "prompt-link-offer")
     }
 }

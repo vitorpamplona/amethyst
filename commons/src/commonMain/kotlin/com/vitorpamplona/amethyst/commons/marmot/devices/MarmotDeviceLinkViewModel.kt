@@ -110,13 +110,16 @@ class MarmotDeviceLinkViewModel(
         }
     }
 
-    /** "They match". The existing device names the new one [label]. */
-    fun confirm(label: String) {
+    /** "They match". The existing device names the new one [label] and gives it [settings] (`DeviceEntryV1` bits). */
+    fun confirm(
+        label: String,
+        settings: Int = MarmotDevices.DEFAULT_LINK_SETTINGS,
+    ) {
         val d = devices ?: return
         launch {
             when (role) {
                 DeviceLinkRole.NEW_DEVICE -> d.confirmMatch()
-                DeviceLinkRole.EXISTING_DEVICE -> followed.value?.let { d.approveLink(it, label) }
+                DeviceLinkRole.EXISTING_DEVICE -> followed.value?.let { d.approveLink(it, label, settings) }
             }
         }
     }

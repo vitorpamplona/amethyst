@@ -52,6 +52,7 @@ import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupMembership
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrust
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupWork
 import com.vitorpamplona.marmot.features.deviceGroup.MarmotDeviceGroupManager
+import com.vitorpamplona.marmot.features.deviceGroup.SignInCheckSchedule
 import com.vitorpamplona.marmot.features.devicePairing.CancelReason
 import com.vitorpamplona.marmot.features.devicePairing.ConfirmedLink
 import com.vitorpamplona.marmot.features.devicePairing.PairingDelivery
@@ -91,6 +92,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import kotlin.io.encoding.Base64
+import kotlin.random.Random
 
 /**
  * [MarmotDevices] end to end in one process: two devices of one account pair with the seven
@@ -270,8 +272,8 @@ class MarmotDevicesTest {
                 },
                 onHistoryImported = { imported.addAll(it) },
                 importedReads = importedReads,
-                // No jitter: the first tick checks sign-ins, and each later one exactly on its period.
-                jitter = { _, _ -> 0 },
+                // No jitter: the first check comes STARTUP_MIN_SECS after start, each later one exactly on its period.
+                signInRandom = NoJitter,
             )
 
         suspend fun receive(event: Event) {
@@ -579,11 +581,11 @@ class MarmotDevicesTest {
     fun theFirstSignInCheckWaitsItsStartupJitter() =
         runBlocking<Unit> {
             val (device, _) = linked()
-            val runtime = MarmotDevices(device.manager, device.signer, device.transport, { emptySet() }, { clock }, jitter = { min, _ -> min })
+            val runtime = MarmotDevices(device.manager, device.signer, device.transport, { emptySet() }, { clock }, signInRandom = NoJitter)
             runtime.start(announce = false)
             // MDK #4459: 5 to 45 s after start, not at once; the timer comes back for it.
-            assertEquals(MarmotDevices.SIGN_IN_STARTUP_MIN_SECS * 1000, runtime.nextTickDelayMs(60_000))
-            clock += MarmotDevices.SIGN_IN_STARTUP_MIN_SECS
+            assertEquals(SignInCheckSchedule.STARTUP_MIN_SECS * 1000, runtime.nextTickDelayMs(60_000))
+            clock += SignInCheckSchedule.STARTUP_MIN_SECS
             assertEquals(1_000, runtime.nextTickDelayMs(60_000))
             runtime.tick()
             // Checked: the next is a period (and its jitter) away, past the timer's longest wait.
@@ -688,8 +690,11 @@ class MarmotDevicesTest {
     @Test
     fun thatWasMeIsKeptAcrossARestart() =
         runBlocking<Unit> {
+            // KeyPackages are judged valid and fresh against the clock: run it at the real time.
+            clock = TimeUtils.now()
             val (existing, fresh) = linked()
-            // First check: only the two linked devices publish.
+            // First check, 5 to 45 s after start: only the two linked devices publish.
+            clock += SignInCheckSchedule.STARTUP_MAX_SECS + 1
             existing.devices.tick()
             pump()
             // Later, a third device of the account signs in.
@@ -697,7 +702,7 @@ class MarmotDevicesTest {
             third.manager.restoreAll()
             val kp = third.manager.generateKeyPackageEvent(emptyList())
             existing.keyPackages[kp.id] = kp
-            clock += MarmotDevices.SIGN_IN_CHECK_EVERY_SECS + 1
+            clock += signInInterval
             existing.devices.tick()
             val signIn =
                 existing.devices.state.value.signIns
@@ -719,14 +724,162 @@ class MarmotDevicesTest {
             restarted.keyPackages.putAll(existing.keyPackages)
             restarted.manager.restoreAll()
             restarted.devices.start()
-            clock += MarmotDevices.SIGN_IN_CHECK_EVERY_SECS + 1
+            clock += signInInterval
             restarted.devices.tick()
             val again =
                 restarted.devices.state.value.signIns
                     .single { it.slot == signIn.slot }
             assertEquals(signIn.slot, again.slot)
             assertTrue("the answer survived the restart", again.confirmed)
-            assertEquals(null, DeviceGroupAttention.of(restarted.devices.state.value, emptySet(), emptySet(), false, false).signIn)
+            // This test's group state is in memory, so the restart lost the roster: the sibling's slot may
+            // ask "do you still have it?", but the answered sign-in never asks again.
+            assertTrue(DeviceGroupAttention.of(restarted.devices.state.value, emptySet(), emptySet(), false, false).signIn?.slot != signIn.slot)
+        }
+
+    /** Past any sign-in check's wait, jitter included. */
+    private val signInInterval = SignInCheckSchedule.INTERVAL_SECS + SignInCheckSchedule.INTERVAL_JITTER_SECS + 1
+
+    @Test
+    fun thisWasntMeRaisesTheCompromiseWarningUntilDismissed() =
+        runBlocking<Unit> {
+            clock = TimeUtils.now()
+            val (existing, fresh) = linked()
+            clock += SignInCheckSchedule.STARTUP_MAX_SECS + 1
+            existing.devices.tick()
+            pump()
+            val third = Device(KeyPair(fresh.signer.keyPair.privKey), folder.newFolder())
+            third.manager.restoreAll()
+            val kp = third.manager.generateKeyPackageEvent(emptyList())
+            existing.keyPackages[kp.id] = kp
+            clock += signInInterval
+            existing.devices.tick()
+            val signIn =
+                existing.devices.state.value.signIns
+                    .single()
+            assertEquals(signIn, DeviceGroupAttention.of(existing.devices.state.value, emptySet(), emptySet(), false, false).signIn)
+
+            existing.devices.rejectSignIn(signIn.slot)
+            pump()
+            val warning = existing.devices.state.value.compromiseWarning
+            assertEquals(listOf(signIn.slot), warning.map { it.slot })
+            assertTrue(warning.single().rejectedSignIn)
+            // The warning comes first, and no sign-in prompt for the rejected slot.
+            val attention = DeviceGroupAttention.of(existing.devices.state.value, emptySet(), emptySet(), false, false)
+            assertEquals(warning, attention.compromise)
+            assertEquals(null, attention.signIn)
+            // The sibling that got the rejection through the roster warns too.
+            fresh.devices.tick()
+            assertEquals(
+                listOf(signIn.slot),
+                fresh.devices.state.value.compromiseWarning
+                    .map { it.slot },
+            )
+
+            existing.devices.dismissCompromiseWarning()
+            assertTrue(
+                existing.devices.state.value.compromiseWarning
+                    .isEmpty(),
+            )
+            assertEquals(1, fresh.devices.state.value.compromiseWarning.size)
+        }
+
+    @Test
+    fun aKeyPackagePlantedInThisDevicesSlotIsReplacedAndWarns() =
+        runBlocking<Unit> {
+            clock = TimeUtils.now()
+            val (existing, fresh) = linked()
+            clock += SignInCheckSchedule.STARTUP_MAX_SECS + 1
+            existing.devices.tick()
+            pump()
+            val ownSlot = checkNotNull(existing.devices.state.value.ownSlot)
+            val ownBefore =
+                existing.keyPackages.values
+                    .filter { it.dTag() == ownSlot }
+                    .maxOfOrNull { it.createdAt } ?: TimeUtils.now()
+            // Someone with the account key publishes another device's KeyPackage into this device's slot.
+            val third = Device(KeyPair(fresh.signer.keyPair.privKey), folder.newFolder())
+            third.manager.restoreAll()
+            val theirs = third.manager.generateKeyPackageEvent(emptyList())
+            val planted: KeyPackageEvent =
+                third.signer.sign(
+                    ownBefore + 1,
+                    theirs.kind,
+                    theirs.tags.map { if (it[0] == "d") arrayOf("d", ownSlot) else it }.toTypedArray(),
+                    theirs.content,
+                )
+            existing.keyPackages[planted.id] = planted
+            val publishedBefore = existing.keyPackages.size
+            clock += signInInterval
+            existing.devices.tick()
+            pump()
+            assertTrue("this device published a replacement", existing.keyPackages.size > publishedBefore)
+            assertTrue(existing.keyPackages.values.any { it.dTag() == ownSlot && it.id != planted.id && existing.manager.ownsKeyPackage(it) })
+            assertEquals(
+                listOf(false),
+                existing.devices.state.value.compromiseWarning
+                    .map { it.rejectedSignIn },
+            )
+            assertTrue(
+                "no sign-in for its own slot",
+                existing.devices.state.value.signIns
+                    .isEmpty(),
+            )
+        }
+
+    @Test
+    fun deviceSettingsReachEveryDevice() =
+        runBlocking<Unit> {
+            val (existing, fresh) = linked()
+            val slot = checkNotNull(fresh.devices.state.value.ownSlot)
+            assertEquals(true, existing.devices.changeDeviceSettings(slot, keepWhileInactive = true, bringHistory = false))
+            pump()
+            for (d in listOf(existing, fresh)) {
+                val row =
+                    d.devices.state.value.devices
+                        .single { it.slot == slot }
+                assertTrue(row.keepWhileInactive)
+                assertFalse(row.bringHistory)
+                assertTrue(row.addToAllChats)
+            }
+            assertEquals(null, existing.devices.changeDeviceSettings(slot, keepWhileInactive = true))
+        }
+
+    @Test
+    fun resettingTheLocalCopyLetsTheDeviceLinkAgain() =
+        runBlocking<Unit> {
+            val (existing, fresh) = linked()
+            fresh.devices.resetLocalCopy()
+            val after = fresh.devices.state.value
+            assertFalse(after.linked)
+            assertTrue(after.devices.isEmpty())
+            // It links again as a new device, and the sibling still lists it under its slot.
+            assertTrue(
+                existing.devices.state.value.devices
+                    .any { it.slot == after.ownSlot },
+            )
+            fresh.devices.startLinkAsNewDevice()
+            pump()
+            assertTrue(
+                existing.devices.state.value.prompts
+                    .isNotEmpty(),
+            )
+        }
+
+    @Test
+    fun theUnlinkedNoticeAndTheLinkOfferStayDismissedAcrossARestart() =
+        runBlocking<Unit> {
+            val (_, fresh) = pair()
+            fresh.devices.dismissUnlinked()
+            fresh.devices.dismissLinkOffer()
+            assertTrue(fresh.devices.state.value.unlinkedSeen && fresh.devices.state.value.linkOfferDismissed)
+            val restarted = Device(KeyPair(fresh.signer.keyPair.privKey), fresh.dir)
+            restarted.peer = fresh.peer
+            restarted.manager.restoreAll()
+            restarted.devices.start()
+            assertTrue(restarted.devices.state.value.unlinkedSeen)
+            assertTrue(restarted.devices.state.value.linkOfferDismissed)
+            assertEquals(listOf<Byte>(1, 3), DeviceNotices(unlinkedSeen = true, linkOfferDismissed = true).encode().toList())
+            assertEquals(DeviceNotices(true, false), DeviceNotices.decode(byteArrayOf(1, 1)))
         }
 
     @Test
@@ -1198,4 +1351,9 @@ class MarmotDevicesTest {
         }
 
     private fun ByteArray.toHexString() = joinToString("") { "%02x".format(it) }
+}
+
+/** A [Random] whose every draw is 0: the sign-in schedule's shortest waits. */
+private object NoJitter : Random() {
+    override fun nextBits(bitCount: Int): Int = 0
 }
