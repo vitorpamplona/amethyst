@@ -580,7 +580,11 @@ answers `127.0.0.1` until you add an alias, once per boot:
 
 ```bash
 sudo ifconfig lo0 alias 127.0.0.2 up
+sudo ifconfig lo0 alias 127.0.0.3 up     # the Marmot headless run's second relay (tests 71, 79)
 ```
+
+macOS also ships bash 3.2, so the scripts avoid `mapfile` and expand a possibly empty array
+as `${a[@]+"${a[@]}"}` (a bare `"${a[@]}"` is an unbound variable there under `set -u`).
 
 The harnesses check for it and stop with that command instead of failing
 later with "Can't assign requested address". Two more macOS traps are handled

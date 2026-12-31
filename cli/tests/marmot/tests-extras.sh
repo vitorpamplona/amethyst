@@ -262,7 +262,7 @@ test_14_wn_removes_a() {
   # with amy in it, wn makes it 0x0001 (tests-matrix.sh).
   local with_a=()
   mx_wn_chat_excludes_amy && with_a=("$A_NPUB")
-  out=$(wn_b --json groups create "Interop-14" "$C_NPUB" "${with_a[@]}" 2>>"$LOG_FILE") || {
+  out=$(wn_b --json groups create "Interop-14" "$C_NPUB" ${with_a[@]+"${with_a[@]}"} 2>>"$LOG_FILE") || {
     record_result "$id" fail "wn create Interop-14 failed"; return
   }
   mls_gid=$(printf '%s' "$out" | jq_group_id)
@@ -330,7 +330,7 @@ test_15_wn_member_leaves() {
   # with amy in it, wn makes it 0x0001 (tests-matrix.sh).
   local with_a=()
   mx_wn_chat_excludes_amy && with_a=("$A_NPUB")
-  out=$(wn_b --json groups create "Interop-15" "$C_NPUB" "${with_a[@]}" 2>>"$LOG_FILE") || {
+  out=$(wn_b --json groups create "Interop-15" "$C_NPUB" ${with_a[@]+"${with_a[@]}"} 2>>"$LOG_FILE") || {
     record_result "$id" fail "wn create Interop-15 failed"; return
   }
   mls_gid=$(printf '%s' "$out" | jq_group_id)

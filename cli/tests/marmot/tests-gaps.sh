@@ -438,7 +438,7 @@ test_82_large_group_both_ways() {
   local id="82 large group both ways"
   _large_accounts || { record_result "$id" fail "could not make the $LARGE_N amy accounts"; return; }
   local why="" half=$(( LARGE_N / 2 ))
-  local -a npubs; mapfile -t npubs < <(_large_npubs)
+  local -a npubs=(); local line; while IFS= read -r line; do npubs+=("$line"); done < <(_large_npubs)  # no mapfile: macOS ships bash 3.2
 
   # (a) wn → amy: B founds with the first half, then adds the rest in one Commit.
   local name_a="Interop-Large-82" out mls_gid
