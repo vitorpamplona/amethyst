@@ -1829,6 +1829,10 @@ class Context(
         }
         // What the device group queued while ingesting (hand-offs, small state) leaves before the run ends.
         marmotDevices?.afterIngest()
+        // So does what a group ReInit owes: amy runs no upgrade timer, so an offer whose 5-60 s
+        // jitter (MDK's) ran out since an earlier run, or a 462/463 no relay took, goes out here.
+        // It starts no upgrade: that stays `amy marmot group upgrade`'s.
+        runCatchingCancellable { marmot.reInit.sendOwed() }.onFailure { Log.w("Context", "group ReInit messages did not go out", it) }
     }
 
     /**

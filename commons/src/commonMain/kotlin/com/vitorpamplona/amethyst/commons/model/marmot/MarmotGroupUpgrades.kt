@@ -45,7 +45,7 @@ object MarmotGroupUpgrades {
         val nostrGroupId: HexKey,
         /** Why this device cannot start one now, or null when it can (or one is open). */
         val blocker: String?,
-        /** COLLECTING, COMMITTED, or null when this device runs none in this group. */
+        /** scheduled, collecting, committed, or null when this device runs none in this group. */
         val phase: String?,
         val targetCiphersuite: Int?,
         val offers: Int,
@@ -68,7 +68,11 @@ object MarmotGroupUpgrades {
             blocker = if (upgrade == null && reInit.successorOf(nostrGroupId) == null) reInit.upgradeBlocker(nostrGroupId) else null,
             phase =
                 upgrade?.let {
-                    if (it.phase == ReInitAdminUpgrade.PHASE_COLLECTING) "collecting" else "committed"
+                    when (it.phase) {
+                        ReInitAdminUpgrade.PHASE_SCHEDULED -> "scheduled"
+                        ReInitAdminUpgrade.PHASE_COLLECTING -> "collecting"
+                        else -> "committed"
+                    }
                 },
             targetCiphersuite = upgrade?.targetCiphersuite,
             offers = upgrade?.offers?.size ?: 0,
@@ -85,6 +89,11 @@ object MarmotGroupUpgrades {
      * the ReInit once all are in, or creates the successor and delivers its Welcomes once that
      * settled. Throws with the reason when this device cannot start one. Returns the successor once
      * there is one.
+     *
+     * A step the user asked for skips MDK's auto-upgrade delays: one the timer scheduled is asked
+     * for at once, and the commit goes out as soon as every offer is in. After the commit the group
+     * runs a convergence pass (MDK's Recovering) before Phase 2; a one-shot client (`amy`) has no
+     * settler running, so the step carries the pass to its end here.
      */
     suspend fun step(
         manager: MarmotManager,
@@ -97,17 +106,19 @@ object MarmotGroupUpgrades {
             deliverWelcomes(manager, publishWelcome)
             return it
         }
+        reInit.sendOwed(now)
         val upgrade = reInit.upgradeIn(nostrGroupId)
         when {
-            upgrade == null -> {
+            upgrade == null || upgrade.phase == ReInitAdminUpgrade.PHASE_SCHEDULED -> {
                 reInit.requestUpgrade(nostrGroupId, MlsCiphersuite.PQ.id, now)
             }
 
             upgrade.phase == ReInitAdminUpgrade.PHASE_COLLECTING -> {
-                if (reInit.missingOffers(nostrGroupId).isEmpty()) reInit.commitUpgrade(nostrGroupId)
+                if (reInit.missingOffers(nostrGroupId, now).isEmpty()) reInit.commitUpgrade(nostrGroupId, now)
             }
 
             else -> {
+                manager.driveConvergenceToSettlement()
                 reInit.completeUpgrade(nostrGroupId, now)
             }
         }

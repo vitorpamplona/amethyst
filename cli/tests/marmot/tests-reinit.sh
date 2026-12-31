@@ -5,12 +5,16 @@
 # as MDK 0.24 runs it.
 #
 #   154  amy, the admin, upgrades a classical chat with wn in it (`amy marmot group upgrade`): wn
-#        answers the KeyPackage request, follows the ReInit into the successor, and messages
-#        cross both ways there.
+#        answers the KeyPackage request (after MDK's 5-60 s jitter), follows the ReInit into the
+#        successor, and messages cross both ways there. amy's step skips the auto-upgrade delays,
+#        and after the commit it carries the group's convergence pass (MDK's Recovering) to its end
+#        before it creates the successor.
 #   155  wn, the admin, upgrades a classical chat with amy in it on its own (MDK's auto-upgrade,
 #        WN_REINIT_AUTO_UPGRADE=1, matrix cell H): amy, PQ-off when it joined, turns PQ on, its
 #        leaf then advertises 0x0020 and 0x8010, and its syncs answer wn's request and follow the
-#        successor. MDK waits a random 0-15 min before it starts, so this takes up to ~20 min.
+#        successor. MDK waits a random 0-15 min before it asks and again before it commits, so
+#        this takes up to ~35 min. amy keeps MDK's 5-60 s answer jitter: the answer it owes is
+#        in its store, and the next sync (each `upgrade-status` poll) sends it once it is due.
 #
 # Both need the post-quantum suite on both sides (pq_enabled).
 
@@ -77,7 +81,7 @@ test_155_wn_upgrades_amy_follows() {
   # amy's leaf now lacks 0x0020 and 0x8010: the refresh commits it, as the app's timer would.
   amy_json marmot pq-key refresh >>"$LOG_FILE" 2>&1 || warn "amy pq-key refresh returned nonzero"
 
-  local deadline=$(( $(date +%s) + ${REINIT_155_TIMEOUT:-1500} )) status successor=""
+  local deadline=$(( $(date +%s) + ${REINIT_155_TIMEOUT:-2400} )) status successor=""
   while [[ $(date +%s) -lt $deadline ]]; do
     status=$(amy_json marmot group upgrade-status "$a_gid" 2>/dev/null)
     successor=$(printf '%s' "$status" | jq -r '.successor_group_id // empty')
