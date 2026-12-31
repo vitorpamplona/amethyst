@@ -141,11 +141,11 @@ fun RelayDiagnosticsScreen(
             }
             if (activity.reqs.isNotEmpty()) {
                 item { GroupLabel(stringRes(Res.string.relay_req_subscriptions, activity.reqs.size), MaterialTheme.colorScheme.primary) }
-                items(activity.reqs, key = { "req_${it.first}" }) { (subId, filters) -> SubscriptionCard(subId, filters) }
+                items(activity.reqs, key = { "req_${it.first}" }) { (subId, filters) -> SubscriptionCard(subId, filters, accountViewModel, nav) }
             }
             if (activity.counts.isNotEmpty()) {
                 item { GroupLabel(stringRes(Res.string.relay_count_subscriptions, activity.counts.size), MaterialTheme.colorScheme.secondary) }
-                items(activity.counts, key = { "count_${it.first}" }) { (subId, filters) -> SubscriptionCard(subId, filters) }
+                items(activity.counts, key = { "count_${it.first}" }) { (subId, filters) -> SubscriptionCard(subId, filters, accountViewModel, nav) }
             }
             if (activity.outbox.isNotEmpty()) {
                 item { GroupLabel(stringRes(Res.string.relay_outbox_events, activity.outbox.size), MaterialTheme.colorScheme.tertiary) }

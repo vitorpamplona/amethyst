@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.diagnostics
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.CardDefaults
@@ -42,8 +44,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -51,7 +55,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.and_more
 import com.vitorpamplona.amethyst.commons.resources.duplicated_post
 import com.vitorpamplona.amethyst.commons.resources.errors
 import com.vitorpamplona.amethyst.commons.resources.relay_filter_authors
@@ -65,10 +72,14 @@ import com.vitorpamplona.amethyst.commons.resources.relay_info_filter_search
 import com.vitorpamplona.amethyst.commons.resources.relay_notice
 import com.vitorpamplona.amethyst.commons.resources.spam
 import com.vitorpamplona.amethyst.commons.ui.components.appendLink
+import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
+import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.timeAgoNoDot
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.KindChip
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.stats.ErrorDebugMessage
 import com.vitorpamplona.quartz.nip01Core.relay.client.stats.IRelayDebugMessage
@@ -86,10 +97,12 @@ private fun FilterAttributeChip(
     text: String,
     color: Color = MaterialTheme.colorScheme.surfaceVariant,
     textColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    onClick: (() -> Unit)? = null,
 ) {
     Surface(
         shape = RoundedCornerShape(50),
         color = color,
+        modifier = if (onClick != null) Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onClick) else Modifier,
     ) {
         Text(
             text = text,
@@ -104,7 +117,12 @@ private fun FilterAttributeChip(
 private fun FilterVisual(
     filter: Filter,
     index: Int,
+    accountViewModel: AccountViewModel,
+    nav: INav,
 ) {
+    // Which authors the filter asks for, opened from its authors chip.
+    var showAuthors by rememberSaveable(filter) { mutableStateOf(false) }
+
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -130,8 +148,9 @@ private fun FilterVisual(
                     if (authors.isNotEmpty()) {
                         FilterAttributeChip(
                             text = "👤 ${pluralStringRes(Res.plurals.relay_filter_authors, authors.size, authors.size)}",
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            textColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            color = if (showAuthors) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
+                            textColor = if (showAuthors) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer,
+                            onClick = { showAuthors = !showAuthors },
                         )
                     }
                 }
@@ -228,6 +247,71 @@ private fun FilterVisual(
                     }
                 }
             }
+
+            val authors = filter.authors
+            if (showAuthors && !authors.isNullOrEmpty()) {
+                FilterAuthors(authors, accountViewModel, nav)
+            }
+        }
+    }
+}
+
+/** How many authors show before "and N more": a follows filter can ask for thousands. */
+private const val AUTHORS_SHOWN = 60
+
+/** The people a filter's `authors` names, each a chip that opens their profile. */
+@Composable
+private fun FilterAuthors(
+    authors: List<HexKey>,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    var showAll by rememberSaveable(authors) { mutableStateOf(false) }
+    val shown = if (showAll) authors else authors.take(AUTHORS_SHOWN)
+
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        shown.forEach { hex -> AuthorChip(hex, accountViewModel, nav) }
+        if (!showAll && authors.size > AUTHORS_SHOWN) {
+            FilterAttributeChip(
+                text = stringRes(Res.string.and_more, authors.size - AUTHORS_SHOWN),
+                onClick = { showAll = true },
+            )
+        }
+    }
+}
+
+@Composable
+private fun AuthorChip(
+    hex: HexKey,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    LoadUser(baseUserHex = hex) { user ->
+        if (user == null) return@LoadUser
+        val info by observeUserInfo(user, accountViewModel)
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            modifier = Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button) { nav.nav(Route.Profile(hex)) },
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 2.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                UserPicture(user = user, size = 20.dp, accountViewModel = accountViewModel, nav = nav)
+                Text(
+                    text = info?.info?.bestName() ?: user.toBestDisplayName(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 160.dp),
+                )
+            }
         }
     }
 }
@@ -236,6 +320,8 @@ private fun FilterVisual(
 internal fun SubscriptionCard(
     subId: String,
     filters: List<Filter>,
+    accountViewModel: AccountViewModel,
+    nav: INav,
 ) {
     val displayId =
         if (subId.length > 28) {
@@ -281,7 +367,7 @@ internal fun SubscriptionCard(
 
             if (expanded) {
                 filters.forEachIndexed { index, filter ->
-                    FilterVisual(filter = filter, index = index)
+                    FilterVisual(filter = filter, index = index, accountViewModel = accountViewModel, nav = nav)
                 }
             }
         }
