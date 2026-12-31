@@ -51,14 +51,16 @@ import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuRow
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.note.observeShownFollowOf
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
 import com.vitorpamplona.amethyst.commons.ui.theme.ButtonPadding
+import com.vitorpamplona.amethyst.commons.ui.theme.LeftHalfCircleButtonBorder
 import com.vitorpamplona.amethyst.commons.ui.theme.Size18Modifier
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 /**
  * Follow, Follow back, or Following. Following is a state, not an action: pressing it opens a
  * menu whose one row unfollows, so a stray tap on the profile's main button can't drop a follow.
+ * It is the left half of one pill whose right half is the lists button: the follow list is one of
+ * the user's lists, so following and adding to a list read as the same control.
  */
 @Composable
 fun DisplayFollowUnfollowButton(
@@ -81,7 +83,7 @@ fun DisplayFollowUnfollowButton(
         }
     } else {
         val label = if (isUserFollowingLoggedIn) Res.string.follow_back else Res.string.follow
-        FollowButton(label) {
+        FollowButton(label, isInProfileActions = true) {
             if (!accountViewModel.isWriteable()) {
                 accountViewModel.toastManager.toast(
                     Res.string.read_only_user,
@@ -102,7 +104,7 @@ private fun FollowingButton(onUnfollow: () -> Unit) {
         FilledTonalButton(
             modifier = Modifier.padding(horizontal = 3.dp),
             onClick = { menuOpen = true },
-            shape = ButtonBorder,
+            shape = LeftHalfCircleButtonBorder,
             contentPadding = ButtonPadding,
         ) {
             Icon(
