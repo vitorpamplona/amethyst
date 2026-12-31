@@ -3173,9 +3173,12 @@
     <string name="my_emoji_list_explainer">Emoji-paket som du har lagt till i ditt urval (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Du har inte lagt till några emoji-paket i din lista ännu</string>
     <string name="emoji_packs_in_use">Används</string>
-    <string name="emoji_packs_in_use_explainer">Redo i dina reaktioner och när du skriver :</string>
+    <string name="emoji_packs_in_use_explainer">Redo i emojiväljaren och när du skriver :</string>
     <string name="emoji_packs_not_in_use">Används inte</string>
     <string name="emoji_packs_not_in_use_explainer">Dina paket och paket du nyss stängde av</string>
+    <string name="emoji_individual_title">Enskilda emojier</string>
+    <string name="emoji_individual_explainer">Sparade i din emojilista</string>
+    <string name="reaction_choices_more">Fler emojier</string>
     <string name="emoji_pack_use">Använd</string>
     <string name="emoji_pack_yours">Ditt</string>
     <string name="emoji_packs_discover">Upptäck</string>

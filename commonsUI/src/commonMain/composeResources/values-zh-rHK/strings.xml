@@ -1693,9 +1693,12 @@
     <string name="my_emoji_list_explainer">您已新增至選取項目的 emoji 包（NIP-51 kind 10030）</string>
     <string name="my_emoji_list_empty">您尚未將任何 emoji 包新增至清單</string>
     <string name="emoji_packs_in_use">使用中</string>
-    <string name="emoji_packs_in_use_explainer">可在你的回應中以及輸入 : 時使用</string>
+    <string name="emoji_packs_in_use_explainer">可在表情選擇器中以及輸入 : 時使用</string>
     <string name="emoji_packs_not_in_use">未使用</string>
     <string name="emoji_packs_not_in_use_explainer">你的表情包，以及你剛關閉的表情包</string>
+    <string name="emoji_individual_title">個別表情</string>
+    <string name="emoji_individual_explainer">儲存在你的表情列表中</string>
+    <string name="reaction_choices_more">更多表情</string>
     <string name="emoji_pack_use">使用</string>
     <string name="emoji_pack_yours">你的</string>
     <string name="emoji_packs_discover">探索</string>

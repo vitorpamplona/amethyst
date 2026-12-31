@@ -92,6 +92,8 @@ import com.vitorpamplona.amethyst.commons.relays.ui.rememberRelayDragState
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.edit_emoji_pack
 import com.vitorpamplona.amethyst.commons.resources.emoji_import_done
+import com.vitorpamplona.amethyst.commons.resources.emoji_individual_explainer
+import com.vitorpamplona.amethyst.commons.resources.emoji_individual_title
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_actions_dialog_title
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_emoji_count
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_use
@@ -241,6 +243,8 @@ fun ListOfEmojiPacksFeedView(
     val selectedPackIds by selectedPackIdsFlow.collectAsStateWithLifecycle()
     val myPacks by accountViewModel.account.emoji.myPacks
         .collectAsStateWithLifecycle()
+    val looseEmojis by accountViewModel.account.emoji.looseEmojis
+        .collectAsStateWithLifecycle()
 
     val myPubKey = accountViewModel.account.signer.pubKey
     val ownedById =
@@ -351,7 +355,12 @@ fun ListOfEmojiPacksFeedView(
                 }
             }
         }
-        if (order.isEmpty()) {
+        if (looseEmojis.isNotEmpty() && !reordering) {
+            item(key = "loose") {
+                LooseEmojisCard(looseEmojis.map { it.link }, Modifier.animateItem())
+            }
+        }
+        if (order.isEmpty() && looseEmojis.isEmpty()) {
             item(key = "e-in-use", span = { GridItemSpan(maxLineSpan) }) {
                 Text(
                     text = stringRes(Res.string.my_emoji_list_empty),
@@ -601,6 +610,60 @@ private fun EmojiPackCard(
                         onDelete = owned?.let { { onDelete(it) } },
                     )
                 }
+            }
+        }
+    }
+}
+
+/**
+ * The emojis the emoji list holds outside any pack (other clients save single emojis there): in
+ * use like a pack's, shown as one so nothing in the list is invisible here. Not a pack, so it has
+ * no page, menu or place in the order.
+ */
+@Composable
+private fun LooseEmojisCard(
+    emojiUrls: List<String>,
+    modifier: Modifier,
+) {
+    Column(modifier.fillMaxWidth().padding(4.dp)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(SheetHeight)
+                .clip(SheetShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, SheetShape)
+                .padding(12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            EmojiSheet(emojiUrls)
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(start = 4.dp, top = 10.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.size(32.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(MaterialSymbols.EmojiEmotions, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringRes(Res.string.emoji_individual_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = pluralStringRes(Res.plurals.emoji_pack_emoji_count, emojiUrls.size, emojiUrls.size) + " · " + stringRes(Res.string.emoji_individual_explainer),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

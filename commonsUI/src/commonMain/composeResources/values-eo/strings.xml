@@ -1746,9 +1746,12 @@
     <string name="my_emoji_list_explainer">Emodžio-pakoj kiujn vi aldonis al via elekto (NIP-51 tipo 10030)</string>
     <string name="my_emoji_list_empty">Vi ankoraŭ ne aldonis iujn ajn emodžio-pakojn al via listo</string>
     <string name="emoji_packs_in_use">Uzataj</string>
-    <string name="emoji_packs_in_use_explainer">Pretaj en viaj reagoj kaj kiam vi tajpas :</string>
+    <string name="emoji_packs_in_use_explainer">Pretaj en la emoĝia elektilo kaj kiam vi tajpas :</string>
     <string name="emoji_packs_not_in_use">Ne uzataj</string>
     <string name="emoji_packs_not_in_use_explainer">Viaj pakoj, kaj pakoj, kiujn vi ĵus malŝaltis</string>
+    <string name="emoji_individual_title">Unuopaj emoĝioj</string>
+    <string name="emoji_individual_explainer">Konservitaj en via emoĝia listo</string>
+    <string name="reaction_choices_more">Pliaj emoĝioj</string>
     <string name="emoji_pack_use">Uzi</string>
     <string name="emoji_pack_yours">Via</string>
     <string name="emoji_packs_discover">Malkovri</string>

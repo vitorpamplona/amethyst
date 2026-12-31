@@ -1699,9 +1699,12 @@
     <string name="my_emoji_list_explainer">선택 항목에 추가한 emoji 팩 (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">아직 emoji 팩을 목록에 추가하지 않았습니다</string>
     <string name="emoji_packs_in_use">사용 중</string>
-    <string name="emoji_packs_in_use_explainer">반응과 : 입력에서 바로 사용할 수 있습니다</string>
+    <string name="emoji_packs_in_use_explainer">이모지 선택기와 : 입력에서 바로 사용할 수 있습니다</string>
     <string name="emoji_packs_not_in_use">사용 안 함</string>
     <string name="emoji_packs_not_in_use_explainer">내 팩과 방금 끈 팩</string>
+    <string name="emoji_individual_title">개별 이모지</string>
+    <string name="emoji_individual_explainer">내 이모지 목록에 저장됨</string>
+    <string name="reaction_choices_more">이모지 더 보기</string>
     <string name="emoji_pack_use">사용</string>
     <string name="emoji_pack_yours">내 팩</string>
     <string name="emoji_packs_discover">둘러보기</string>

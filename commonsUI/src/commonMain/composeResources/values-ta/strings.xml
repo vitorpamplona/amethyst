@@ -1727,9 +1727,12 @@
     <string name="my_emoji_list_explainer">நீங்கள் உங்கள் தேர்வில் சேர்த்த Emoji தொகுப்புகள் (NIP-51 வகை 10030)</string>
     <string name="my_emoji_list_empty">நீங்கள் இன்னும் எந்த emoji தொகுப்பையும் உங்கள் பட்டியலில் சேர்க்கவில்லை</string>
     <string name="emoji_packs_in_use">பயன்பாட்டில்</string>
-    <string name="emoji_packs_in_use_explainer">உங்கள் எதிர்வினைகளிலும் : தட்டச்சு செய்யும்போதும் தயார்</string>
+    <string name="emoji_packs_in_use_explainer">ஈமோஜி தேர்விலும் : தட்டச்சு செய்யும்போதும் தயார்</string>
     <string name="emoji_packs_not_in_use">பயன்பாட்டில் இல்லை</string>
     <string name="emoji_packs_not_in_use_explainer">உங்கள் தொகுப்புகளும் இப்போது அணைத்தவையும்</string>
+    <string name="emoji_individual_title">தனி ஈமோஜிகள்</string>
+    <string name="emoji_individual_explainer">உங்கள் ஈமோஜி பட்டியலில் சேமிக்கப்பட்டவை</string>
+    <string name="reaction_choices_more">மேலும் ஈமோஜிகள்</string>
     <string name="emoji_pack_use">பயன்படுத்து</string>
     <string name="emoji_pack_yours">உங்களுடையது</string>
     <string name="emoji_packs_discover">கண்டறி</string>

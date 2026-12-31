@@ -1725,9 +1725,12 @@
     <string name="my_emoji_list_explainer">Pakiti za emoji ulizoziongeza kwenye uteuzi wako (NIP-51 aina 10030)</string>
     <string name="my_emoji_list_empty">Bado hujaongeza pakiti zozote za emoji kwenye orodha yako</string>
     <string name="emoji_packs_in_use">Zinatumika</string>
-    <string name="emoji_packs_in_use_explainer">Tayari kwenye maoni yako na unapoandika :</string>
+    <string name="emoji_packs_in_use_explainer">Tayari kwenye kichagua emoji na unapoandika :</string>
     <string name="emoji_packs_not_in_use">Hazitumiki</string>
     <string name="emoji_packs_not_in_use_explainer">Vifurushi vyako, na vile ulivyozima sasa hivi</string>
+    <string name="emoji_individual_title">Emoji moja moja</string>
+    <string name="emoji_individual_explainer">Zimehifadhiwa kwenye orodha yako ya emoji</string>
+    <string name="reaction_choices_more">Emoji zaidi</string>
     <string name="emoji_pack_use">Tumia</string>
     <string name="emoji_pack_yours">Chako</string>
     <string name="emoji_packs_discover">Gundua</string>

@@ -1695,9 +1695,12 @@
     <string name="my_emoji_list_explainer">Các gói emoji bạn đã thêm vào lựa chọn của mình (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Bạn chưa thêm gói emoji nào vào danh sách</string>
     <string name="emoji_packs_in_use">Đang dùng</string>
-    <string name="emoji_packs_in_use_explainer">Sẵn sàng trong phản ứng của bạn và khi bạn gõ :</string>
+    <string name="emoji_packs_in_use_explainer">Sẵn sàng trong bộ chọn emoji và khi bạn gõ :</string>
     <string name="emoji_packs_not_in_use">Chưa dùng</string>
     <string name="emoji_packs_not_in_use_explainer">Gói của bạn, và các gói bạn vừa tắt</string>
+    <string name="emoji_individual_title">Emoji riêng lẻ</string>
+    <string name="emoji_individual_explainer">Đã lưu trong danh sách emoji của bạn</string>
+    <string name="reaction_choices_more">Thêm emoji</string>
     <string name="emoji_pack_use">Dùng</string>
     <string name="emoji_pack_yours">Của bạn</string>
     <string name="emoji_packs_discover">Khám phá</string>

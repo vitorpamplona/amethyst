@@ -1731,9 +1731,12 @@
     <string name="my_emoji_list_explainer">Emoji-paketit, jotka olet lisännyt valintaasi (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Et ole vielä lisännyt yhtään emoji-pakettia listaasi</string>
     <string name="emoji_packs_in_use">Käytössä</string>
-    <string name="emoji_packs_in_use_explainer">Valmiina reaktioissasi ja kun kirjoitat :</string>
+    <string name="emoji_packs_in_use_explainer">Valmiina emojivalitsimessa ja kun kirjoitat :</string>
     <string name="emoji_packs_not_in_use">Ei käytössä</string>
     <string name="emoji_packs_not_in_use_explainer">Omat pakettisi ja juuri poistamasi paketit</string>
+    <string name="emoji_individual_title">Yksittäiset emojit</string>
+    <string name="emoji_individual_explainer">Tallennettu emojilistaasi</string>
+    <string name="reaction_choices_more">Lisää emojeja</string>
     <string name="emoji_pack_use">Käytä</string>
     <string name="emoji_pack_yours">Oma</string>
     <string name="emoji_packs_discover">Löydä</string>

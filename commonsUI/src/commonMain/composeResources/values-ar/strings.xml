@@ -1846,9 +1846,12 @@
     <string name="my_emoji_list_explainer">حزم الإيموجي التي أضفتها إلى اختيارك (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">لم تضف أي حزم إيموجي إلى قائمتك بعد</string>
     <string name="emoji_packs_in_use">قيد الاستخدام</string>
-    <string name="emoji_packs_in_use_explainer">جاهزة في تفاعلاتك وعند كتابة :</string>
+    <string name="emoji_packs_in_use_explainer">جاهزة في منتقي الرموز التعبيرية وعند كتابة :</string>
     <string name="emoji_packs_not_in_use">غير مستخدمة</string>
     <string name="emoji_packs_not_in_use_explainer">حزمك، والحزم التي أوقفتها للتو</string>
+    <string name="emoji_individual_title">رموز تعبيرية فردية</string>
+    <string name="emoji_individual_explainer">محفوظة في قائمة رموزك التعبيرية</string>
+    <string name="reaction_choices_more">مزيد من الرموز التعبيرية</string>
     <string name="emoji_pack_use">استخدم</string>
     <string name="emoji_pack_yours">لك</string>
     <string name="emoji_packs_discover">استكشف</string>

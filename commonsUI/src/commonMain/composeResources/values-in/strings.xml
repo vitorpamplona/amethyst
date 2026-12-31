@@ -1687,9 +1687,12 @@
     <string name="my_emoji_list_explainer">Paket emoji yang telah Anda tambahkan ke pilihan Anda (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Anda belum menambahkan paket emoji apa pun ke daftar Anda</string>
     <string name="emoji_packs_in_use">Digunakan</string>
-    <string name="emoji_packs_in_use_explainer">Siap di reaksi Anda dan saat mengetik :</string>
+    <string name="emoji_packs_in_use_explainer">Siap di pemilih emoji dan saat mengetik :</string>
     <string name="emoji_packs_not_in_use">Tidak digunakan</string>
     <string name="emoji_packs_not_in_use_explainer">Paket Anda, dan paket yang baru saja Anda matikan</string>
+    <string name="emoji_individual_title">Emoji satuan</string>
+    <string name="emoji_individual_explainer">Tersimpan di daftar emoji Anda</string>
+    <string name="reaction_choices_more">Emoji lainnya</string>
     <string name="emoji_pack_use">Gunakan</string>
     <string name="emoji_pack_yours">Milik Anda</string>
     <string name="emoji_packs_discover">Jelajahi</string>

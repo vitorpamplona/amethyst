@@ -1732,9 +1732,12 @@
     <string name="my_emoji_list_explainer">আপনার নির্বাচনে যোগ করা ইমোজি প্যাক (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">আপনি এখনো আপনার তালিকায় কোনো ইমোজি প্যাক যোগ করেননি</string>
     <string name="emoji_packs_in_use">ব্যবহারে আছে</string>
-    <string name="emoji_packs_in_use_explainer">আপনার রিঅ্যাকশনে এবং : টাইপ করলেই তৈরি</string>
+    <string name="emoji_packs_in_use_explainer">ইমোজি পিকারে এবং : টাইপ করলেই তৈরি</string>
     <string name="emoji_packs_not_in_use">ব্যবহারে নেই</string>
     <string name="emoji_packs_not_in_use_explainer">আপনার প্যাক, আর যেগুলো এইমাত্র বন্ধ করেছেন</string>
+    <string name="emoji_individual_title">একক ইমোজি</string>
+    <string name="emoji_individual_explainer">আপনার ইমোজি তালিকায় সংরক্ষিত</string>
+    <string name="reaction_choices_more">আরও ইমোজি</string>
     <string name="emoji_pack_use">ব্যবহার করুন</string>
     <string name="emoji_pack_yours">আপনার</string>
     <string name="emoji_packs_discover">আবিষ্কার করুন</string>

@@ -1686,9 +1686,12 @@
     <string name="my_emoji_list_explainer">แพ็ค emoji ที่คุณเพิ่มในการเลือกของคุณ (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">คุณยังไม่ได้เพิ่มแพ็ค emoji ใด ๆ ในรายการของคุณ</string>
     <string name="emoji_packs_in_use">ใช้งานอยู่</string>
-    <string name="emoji_packs_in_use_explainer">พร้อมใช้ในรีแอคชันและเมื่อพิมพ์ :</string>
+    <string name="emoji_packs_in_use_explainer">พร้อมใช้ในตัวเลือกอีโมจิและเมื่อพิมพ์ :</string>
     <string name="emoji_packs_not_in_use">ไม่ได้ใช้งาน</string>
     <string name="emoji_packs_not_in_use_explainer">แพ็กของคุณ และแพ็กที่คุณเพิ่งปิด</string>
+    <string name="emoji_individual_title">อีโมจิแยกเดี่ยว</string>
+    <string name="emoji_individual_explainer">บันทึกไว้ในรายการอีโมจิของคุณ</string>
+    <string name="reaction_choices_more">อีโมจิเพิ่มเติม</string>
     <string name="emoji_pack_use">ใช้</string>
     <string name="emoji_pack_yours">ของคุณ</string>
     <string name="emoji_packs_discover">ค้นพบ</string>

@@ -1787,9 +1787,12 @@
     <string name="my_emoji_list_explainer">Пакети емодзі, які ви додали до свого вибору (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Ви ще не додали жодного пакету емодзі до свого списку</string>
     <string name="emoji_packs_in_use">Використовуються</string>
-    <string name="emoji_packs_in_use_explainer">Доступні у ваших реакціях і під час введення :</string>
+    <string name="emoji_packs_in_use_explainer">Доступні у виборі емодзі та під час введення :</string>
     <string name="emoji_packs_not_in_use">Не використовуються</string>
     <string name="emoji_packs_not_in_use_explainer">Ваші набори та набори, які ви щойно вимкнули</string>
+    <string name="emoji_individual_title">Окремі емодзі</string>
+    <string name="emoji_individual_explainer">Збережені у вашому списку емодзі</string>
+    <string name="reaction_choices_more">Більше емодзі</string>
     <string name="emoji_pack_use">Використати</string>
     <string name="emoji_pack_yours">Ваш</string>
     <string name="emoji_packs_discover">Огляд</string>

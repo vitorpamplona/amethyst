@@ -3189,9 +3189,12 @@
     <string name="my_emoji_list_explainer">भावचिह्न पोटलियाँ आपने जोडे हैं आपके चयन में (निप॰इक्यावन प्रकार १००३०)</string>
     <string name="my_emoji_list_empty">आपने कोई भावचिह्न पोटलियाँ जोडे नहीं आपकी सूची में अब तक</string>
     <string name="emoji_packs_in_use">उपयोग में</string>
-    <string name="emoji_packs_in_use_explainer">आपकी प्रतिक्रियाओं में और : टाइप करते ही तैयार</string>
+    <string name="emoji_packs_in_use_explainer">इमोजी पिकर में और : टाइप करते ही तैयार</string>
     <string name="emoji_packs_not_in_use">उपयोग में नहीं</string>
     <string name="emoji_packs_not_in_use_explainer">आपके पैक, और जो आपने अभी बंद किए</string>
+    <string name="emoji_individual_title">अलग-अलग इमोजी</string>
+    <string name="emoji_individual_explainer">आपकी इमोजी सूची में सहेजे गए</string>
+    <string name="reaction_choices_more">और इमोजी</string>
     <string name="emoji_pack_use">उपयोग करें</string>
     <string name="emoji_pack_yours">आपका</string>
     <string name="emoji_packs_discover">खोजें</string>

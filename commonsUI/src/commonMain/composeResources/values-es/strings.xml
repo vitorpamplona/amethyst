@@ -1728,9 +1728,12 @@
     <string name="my_emoji_list_explainer">Paquetes de emojis que has añadido a tu selección (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Todavía no has añadido ningún paquete de emojis a tu lista</string>
     <string name="emoji_packs_in_use">En uso</string>
-    <string name="emoji_packs_in_use_explainer">Listos en tus reacciones y al escribir :</string>
+    <string name="emoji_packs_in_use_explainer">Listos en el selector de emojis y al escribir :</string>
     <string name="emoji_packs_not_in_use">Sin usar</string>
     <string name="emoji_packs_not_in_use_explainer">Tus paquetes y los que acabas de desactivar</string>
+    <string name="emoji_individual_title">Emojis sueltos</string>
+    <string name="emoji_individual_explainer">Guardados en tu lista de emojis</string>
+    <string name="reaction_choices_more">Más emojis</string>
     <string name="emoji_pack_use">Usar</string>
     <string name="emoji_pack_yours">Tuyo</string>
     <string name="emoji_packs_discover">Descubrir</string>

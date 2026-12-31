@@ -126,7 +126,7 @@ fun UpdateReactionTypeScreen(
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = { nav.nav(Route.MyEmojiList) }) {
+                TextButton(onClick = { nav.nav(Route.EmojiPacks) }) {
                     Text(stringRes(Res.string.reaction_choices_manage_packs))
                 }
             }

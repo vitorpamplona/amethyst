@@ -1730,9 +1730,12 @@
     <string name="my_emoji_list_explainer">Tanlovingizga qo'shgan emoji to'lamlaringiz (NIP-51 tur 10030)</string>
     <string name="my_emoji_list_empty">Siz hali ro'yxatingizga hech qanday emoji to'plami qo'shmagansiz</string>
     <string name="emoji_packs_in_use">Foydalanilmoqda</string>
-    <string name="emoji_packs_in_use_explainer">Reaksiyalaringizda va : yozganingizda tayyor</string>
+    <string name="emoji_packs_in_use_explainer">Emoji tanlagichda va : yozganingizda tayyor</string>
     <string name="emoji_packs_not_in_use">Foydalanilmayapti</string>
     <string name="emoji_packs_not_in_use_explainer">To'plamlaringiz va hozirgina o'chirganlaringiz</string>
+    <string name="emoji_individual_title">Alohida emojilar</string>
+    <string name="emoji_individual_explainer">Emoji ro'yxatingizda saqlangan</string>
+    <string name="reaction_choices_more">Ko'proq emoji</string>
     <string name="emoji_pack_use">Foydalanish</string>
     <string name="emoji_pack_yours">Sizniki</string>
     <string name="emoji_packs_discover">Kashf eting</string>

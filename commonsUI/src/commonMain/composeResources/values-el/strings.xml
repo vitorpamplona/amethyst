@@ -1718,9 +1718,12 @@
     <string name="my_emoji_list_explainer">Πακέτα emoji που έχετε προσθέσει στην επιλογή σας (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Δεν έχετε προσθέσει ακόμη πακέτα emoji στη λίστα σας</string>
     <string name="emoji_packs_in_use">Σε χρήση</string>
-    <string name="emoji_packs_in_use_explainer">Έτοιμα στις αντιδράσεις σου και όταν πληκτρολογείς :</string>
+    <string name="emoji_packs_in_use_explainer">Έτοιμα στον επιλογέα emoji και όταν πληκτρολογείς :</string>
     <string name="emoji_packs_not_in_use">Εκτός χρήσης</string>
     <string name="emoji_packs_not_in_use_explainer">Τα πακέτα σου και όσα μόλις απενεργοποίησες</string>
+    <string name="emoji_individual_title">Μεμονωμένα emoji</string>
+    <string name="emoji_individual_explainer">Αποθηκευμένα στη λίστα emoji σου</string>
+    <string name="reaction_choices_more">Περισσότερα emoji</string>
     <string name="emoji_pack_use">Χρήση</string>
     <string name="emoji_pack_yours">Δικό σου</string>
     <string name="emoji_packs_discover">Ανακάλυψε</string>
