@@ -49,6 +49,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_draft_outdated
 import com.vitorpamplona.amethyst.commons.resources.market_edit_offline
 import com.vitorpamplona.amethyst.commons.resources.market_edit_product
 import com.vitorpamplona.amethyst.commons.resources.market_product_not_found
+import com.vitorpamplona.amethyst.commons.resources.market_uneven_fact
 import com.vitorpamplona.amethyst.commons.resources.new_product
 import com.vitorpamplona.amethyst.commons.resources.try_again
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
@@ -226,6 +227,14 @@ private fun NewProductBody(
             if (postViewModel.hasChangedSince) {
                 Text(
                     stringRes(Res.string.market_draft_outdated),
+                    modifier = Modifier.padding(Size10dp),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+
+            postViewModel.form.unevenSpecs().forEach { fact ->
+                Text(
+                    stringRes(Res.string.market_uneven_fact, fact.name, fact.values.joinToString(", ")),
                     modifier = Modifier.padding(Size10dp),
                     color = MaterialTheme.colorScheme.error,
                 )

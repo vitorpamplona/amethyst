@@ -563,6 +563,42 @@ class ListingPlannerTest {
         }
 
     @Test
+    fun aFactHalfChangedIsNotAnOption() =
+        runTest {
+            val form = withRows(VariantOption("Size", listOf("S", "M", "L")))
+            val relay = ShopRelay().also { press(it, form, null, 1_000) }
+            val before = relay.listing(form)
+            relay.refused = setOf(form.variants[1].dTag)
+            press(relay, before.form.copy(specs = listOf(SpecRow("Material", "Linen"))), before, 2_000)
+            relay.refused = emptySet()
+
+            // Opened again without the draft.
+            val again = relay.listing(form)
+            assertEquals(form.options, again.form.options)
+            assertEquals(listOf("S", "M", "L"), again.form.variants.map { it.label() })
+            assertEquals(listOf(VariantOption("Material", listOf("Cotton", "Linen"))), again.form.unevenSpecs())
+            assertTrue(ListingPlanner.plan(again.form, seller, again).isEmpty())
+
+            val finished = again.form.copy(specs = listOf(SpecRow("Material", "Linen")))
+            assertEquals(emptyList(), finished.unevenSpecs())
+            assertNull(press(relay, finished, again, 3_000))
+            val now = relay.listing(form)
+            assertEquals(form.options, now.form.options)
+            assertEquals(emptyList(), now.form.unevenSpecs())
+            assertTrue((now.variations + now.event).all { listing -> listing.specs().filter { it.key == "Material" }.map { it.value } == listOf("Linen") })
+        }
+
+    @Test
+    fun anOptionTheProductNamesTooStaysAnOption() {
+        val product = event(arrayOf(arrayOf("d", "x"), arrayOf("title", "Shirt"), arrayOf("spec", "Size", "S")))
+
+        fun child(size: String) = event(arrayOf(arrayOf("d", size), arrayOf("title", size), arrayOf("spec", "Size", size), arrayOf("a", "30402:$seller:x")))
+        val form = ListingForm.of(product, listOf(child("S"), child("M")))
+        assertEquals(listOf("Size"), form.options.map { it.name })
+        assertEquals(emptyList(), form.unevenSpecs())
+    }
+
+    @Test
     fun aVariationSentLaterTakesItsPlace() =
         runTest {
             val form = withRows(VariantOption("Size", listOf("S", "M", "L")))
