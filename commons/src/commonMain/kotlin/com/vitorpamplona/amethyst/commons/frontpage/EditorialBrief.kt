@@ -123,8 +123,8 @@ reacted to or zapped a post, and prints some of the answers under it.
 - **Response weighs in what leads and how much room a story gets**, beside how much it
   matters. Forty people liking a greeting does not make it news, and a serious report
   that three people answered can still lead.
-- **Let the answers speak.** A story people argued over says what they said, by name,
-  each with its own Source link. The number of people is worth printing only when the
+- **Report the answers too.** A story people argued over says in a sentence or two what
+  they made of it: who agreed, who did not and why, each with a Source link. The number of people is worth printing only when the
   size of the response is itself the news.
 
 ## Yesterday's paper
@@ -265,12 +265,25 @@ A person is their NAME. The digest gives you the name of everyone it could find
 one for, and an `npub1…` for the few it could not. Use what you are given, and
 never assemble an identifier of your own.
 
-## Quoting people: the hard rule
+## Report, do not quote
+
+Tell the reader what people did, said and argued in the paper's own words, with their
+name and a Source link. That is how nearly every story here is written, briefs above all.
+
+- **Quote only when the author's sentence is perfect and has impact**: it says the thing
+  better than you could, and the reader will remember it. If you are not sure it is,
+  report it. Most stories have no quote, and a paper with none is fine.
+- Quote the whole sentence, never a scrap of ordinary words inside one of yours.
+  "Johnny would patch the VPN gateways first" needs no quote marks.
+- Never tell a story as a summary followed by somebody's quote.
+- Report fairly. Say what the person meant, no stronger and no surer than they put it,
+  and never put words of your own in quote marks.
+
+## When you do quote: the hard rule
 
 Anything inside `<q>` or `<blockquote>` MUST be word-for-word from a source
-event. This is checked mechanically after you write. Quote people, verbatim,
-often: a quote that fails is sent back to you to fix, not held against the
-paper.
+event. This is checked mechanically after you write, and
+a quote that fails is sent back to you to fix.
 
 - Copy quotes exactly. You may normalise curly quotes and whitespace.
 - You may elide the middle of a quote with `…`, but every remaining fragment

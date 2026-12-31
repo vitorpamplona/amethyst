@@ -669,7 +669,7 @@ fun digest(
         p()
         p("\"response\" is how many different people in the reader's web of trust answered,")
         p("shared, reacted to or zapped a post. \"answer\" lines are what some of them said:")
-        p("quote and cite those like any post, by their own id. A post with \"none yet\" is not a")
+        p("report and cite those like any post, by their own id. A post with \"none yet\" is not a")
         p("story: it may run only as a line in a listing, such as Long Reads.")
         p()
     }
