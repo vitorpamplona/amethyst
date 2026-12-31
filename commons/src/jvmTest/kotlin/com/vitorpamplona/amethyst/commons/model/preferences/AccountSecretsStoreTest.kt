@@ -69,6 +69,7 @@ class AccountSecretsStoreTest {
             clinkDebitWalletsJson = """[{"id":"debit1"}]""",
             defaultPaymentSourceId = "source-1",
             paymentOrder = "1;nutzap,source-1;cashu;1",
+            marketState = """{"payments":[]}""",
         )
 
     /**
