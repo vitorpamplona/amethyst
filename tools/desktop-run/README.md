@@ -341,7 +341,7 @@ The live feed's posts differ from boot to boot, by more than most changes gain. 
 an off-screen scene, 60 notes with the code cold and 250 more with it warm, and writes each frame's UI
 work, the prefetch in it, the time the list took (`list_ms`: composing and measuring what scrolled in)
 and what the UI thread allocated (`alloc_kb`). Its log gives the KB allocated a note and the collections
-of each pass, steadier than the times (within 1% between runs), so use them for a change that is about
+of each pass, steadier than the times (within 3% between runs), so use them for a change that is about
 garbage:
 
 ```bash

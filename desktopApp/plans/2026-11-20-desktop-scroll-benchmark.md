@@ -760,8 +760,10 @@ in the morning ran 59 to 61 that evening).
 | before | 885 | 1,162 | 11, 114 ms |
 | one coroutine for each observed flow | 748 | 987 | 9, 99 ms |
 | and no ripple until a press, one shared cancellation | 677 | 898 | 9, 85 ms |
+| and no robot or menu until one shows | 657 | 920 | 10, 95 ms |
 
-The bytes repeat within 1%; the collections are single runs. Both are shared code, so Android and iOS
+The last row is the median of four runs (UI thread 654 to 673, every thread 878 to 942), the others are
+single runs, so read a difference under 3% with care. Both are shared code, so Android and iOS
 allocate less too, but only the desktop was measured.
 
 - **Observed flows.** Coroutines were 29% of the UI thread's garbage. A card observes about 25 flows, and
@@ -773,10 +775,14 @@ allocate less too, but only the desktop was measured.
   `ClickableBox` and the reaction row passed a remembered one, so every button attached a ripple node and a
   coroutine listening for presses.
 
+- **Robots.** Every avatar built Compose's vector painter for its robohash, an object for each path, though
+  a picture usually covers it. `rememberRobohashPainter` builds nothing until it is drawn, then shares the
+  bitmap with the same person's other avatars (`RobohashPainterTest` compares it with Compose's).
+- **Closed menus.** `RoundedDropdownMenu` composes nothing until it first opens.
+
 What is left is mostly Compose's own: the runtime 28%, coroutines 20%, layout nodes 11%, text 10%.
-Candidates, by share: the crossfades around names, icons and link previews (2.6%), the robohash painter
-built for every avatar although a cached picture replaces it (about 2%), the closed speed menu of each
-video (0.8%).
+The crossfades are not a candidate: they already build nothing until their target changes, and their own
+cost does not show in the profile.
 
 ## Next
 
