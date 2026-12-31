@@ -29,6 +29,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.RelayInsertCo
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlin.concurrent.Volatile
 
 /** Delivery progress of one recipient's gift wrap (NIP-17 DMs). */
@@ -325,6 +326,10 @@ class ChatDeliveryTracker(
             deliveries[noteId]?.value
         }
 
+    suspend fun awaitFullyAccepted(noteId: HexKey) {
+        deliveryFlow(noteId).first { it?.isFullyAccepted == true }
+    }
+
     fun destroy() {
         okCollector.destroy()
         lock.withLock {
@@ -352,9 +357,10 @@ class ChatDeliveryTracker(
 
                 flow.value =
                     delivery.copy(
-                        // An OK proves the event left the device, whatever the
-                        // send path recorded.
-                        sendState = ChatSendState.SENT,
+                        // Wrap registration and publishing are interleaved. An early OK proves
+                        // this wrap left, not that every recipient has been registered. Only
+                        // markSent may end SENDING; a response still recovers a FAILED send.
+                        sendState = delivery.sendState.afterRelayResponse(),
                         acceptedRelays = delivery.acceptedRelays + relay,
                         rejectedRelays = delivery.rejectedRelays - relay,
                         recipients =
@@ -369,7 +375,12 @@ class ChatDeliveryTracker(
             } else {
                 val flow = deliveries[eventId] ?: return
                 val delivery = flow.value ?: return
-                flow.value = delivery.copy(sendState = ChatSendState.SENT, acceptedRelays = delivery.acceptedRelays + relay, rejectedRelays = delivery.rejectedRelays - relay)
+                flow.value =
+                    delivery.copy(
+                        sendState = delivery.sendState.afterRelayResponse(),
+                        acceptedRelays = delivery.acceptedRelays + relay,
+                        rejectedRelays = delivery.rejectedRelays - relay,
+                    )
             }
         }
     }
@@ -387,7 +398,11 @@ class ChatDeliveryTracker(
             val delivery = flow.value ?: return
             // A relay that already accepted the event (e.g. a resend after AUTH) keeps its tick.
             if (relay in delivery.acceptedRelays) return
-            flow.value = delivery.copy(sendState = ChatSendState.SENT, rejectedRelays = delivery.rejectedRelays + (relay to reason))
+            flow.value =
+                delivery.copy(
+                    sendState = delivery.sendState.afterRelayResponse(),
+                    rejectedRelays = delivery.rejectedRelays + (relay to reason),
+                )
         }
     }
 
@@ -420,6 +435,8 @@ class ChatDeliveryTracker(
     }
 
     companion object {
+        private fun ChatSendState.afterRelayResponse() = if (this == ChatSendState.SENDING) ChatSendState.SENDING else ChatSendState.SENT
+
         // Delivery state is only rendered on recent messages; a bounded window keeps
         // the maps from growing for the whole session.
         private const val MAX_TRACKED = 500

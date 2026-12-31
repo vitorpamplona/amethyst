@@ -2321,7 +2321,7 @@ class Account(
                 seals.map { NIP17Factory().wrapSeal(it, expirationDelta, templateConversion = mineWrap) }
             },
             publish = { wraps ->
-                cache.holding(recipients) { broadcastPrivately(wraps, displayedNoteId) }
+                cache.holding(recipients) { broadcastPrivately(wraps, displayedNoteId, onPublished) }
                 onPublished()
             },
         )
@@ -3647,9 +3647,12 @@ class Account(
         }
     }
 
-    suspend fun deleteDraftIgnoreErrors(draftNote: AddressableNote?) {
+    suspend fun deleteDraftIgnoreErrors(
+        draftNote: AddressableNote?,
+        expectedDraftId: HexKey? = null,
+    ) {
         try {
-            deleteDraftInner(draftNote)
+            deleteDraftInner(draftNote, expectedDraftId)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
         }
@@ -3666,14 +3669,17 @@ class Account(
         scope.launch(Dispatchers.IO) { deleteDraftIgnoreErrors(draftNote) }
     }
 
-    suspend fun deleteDraftInner(draftNote: AddressableNote?) {
+    suspend fun deleteDraftInner(
+        draftNote: AddressableNote?,
+        expectedDraftId: HexKey? = null,
+    ) {
         if (!isWriteable()) return
 
         // Only a real, still-present draft needs a deletion signed. The note's event is null when
         // no draft was ever saved (e.g. auto-drafts disabled) and already empty once it has been
         // deleted — in both cases there is nothing to delete, so we avoid prompting the signer.
         val draftEvent = draftNote?.event as? DraftWrapEvent
-        if (draftEvent == null || draftEvent.isDeleted()) return
+        if (draftEvent == null || draftEvent.isDeleted() || (expectedDraftId != null && draftEvent.id != expectedDraftId)) return
 
         val draftTag = draftNote.dTag()
         val extraRelays = draftNote.relays
@@ -3681,6 +3687,10 @@ class Account(
         val deleted = DraftTemplates.delete(draftTag, signer, after = draftEvent.createdAt)
         val deletedDraft = deleted.emptied
         val deletionEvent = deleted.request
+
+        // Both signatures can suspend for user interaction on a remote signer. The user may have
+        // edited this draft in the meantime; an old send must not replace or deletion-publish it.
+        if (expectedDraftId != null && draftNote.event?.id != expectedDraftId) return
 
         val relayList = DraftTemplates.relays(privateStorageRelayList.flow.value, localRelayList.flow.value, extraRelays)
 
@@ -3980,6 +3990,11 @@ class Account(
 
             override suspend fun deliver(result: NIP17Factory.Result) = broadcastPrivately(result)
 
+            override suspend fun deliver(
+                result: NIP17Factory.Result,
+                onSent: suspend () -> Unit,
+            ) = broadcastPrivately(result, onSent)
+
             override suspend fun isAccepted(result: NIP17Factory.Result): Boolean =
                 withTimeoutOrNull(ORDER_ANSWER_TIMEOUT_MS) {
                     chatDeliveryTracker.deliveryFlow(result.msg.id).mapNotNull { it?.isTakenByOthers }.first()
@@ -4097,8 +4112,11 @@ class Account(
         }
     }
 
-    suspend fun broadcastPrivately(signedEvents: NIP17Factory.Result) {
-        broadcastPrivately(signedEvents.wraps, signedEvents.msg.id)
+    suspend fun broadcastPrivately(
+        signedEvents: NIP17Factory.Result,
+        onSent: suspend () -> Unit = {},
+    ) {
+        broadcastPrivately(signedEvents.wraps, signedEvents.msg.id, onSent)
         markDmRoomAsRead(signedEvents.msg)
     }
 
@@ -4111,6 +4129,7 @@ class Account(
     suspend fun broadcastPrivately(
         wraps: List<GiftWrapEvent>,
         displayedNoteId: HexKey? = null,
+        onSent: suspend () -> Unit = {},
     ) {
         if (displayedNoteId != null) {
             // Before the note is indexed below, so the bubble never renders a
@@ -4118,7 +4137,10 @@ class Account(
             // is the whole retry: they are signed and sealed, so nothing has
             // to be rebuilt and the recipients' copies keep the ids they were
             // given.
-            chatDeliveryTracker.markSending(displayedNoteId) { broadcastPrivately(wraps, displayedNoteId) }
+            chatDeliveryTracker.markSending(displayedNoteId) {
+                broadcastPrivately(wraps, displayedNoteId, onSent)
+                onSent()
+            }
         }
 
         val mine = wraps.filter { (it.recipientPubKey() == signer.pubKey) }
