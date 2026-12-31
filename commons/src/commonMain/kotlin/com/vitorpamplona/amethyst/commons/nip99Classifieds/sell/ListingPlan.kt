@@ -51,6 +51,12 @@ class PublishedListing(
 ) {
     val form: ListingForm = ListingForm.of(event, variations).let { form -> collectionsBefore?.let { form.copy(collections = it) } ?: form }
 
+    /**
+     * This listing with the variations the relays turned out to have, for a form filled before they
+     * answered: an edit is still what changed since then, and [latest] what it goes over.
+     */
+    fun over(now: PublishedListing?): PublishedListing = if (now == null) this else PublishedListing(event, now.variations, newest = now::latest)
+
     fun latest(event: ClassifiedsEvent): ClassifiedsEvent = newest(event)?.takeIf { it.createdAt >= event.createdAt } ?: event
 }
 
@@ -243,7 +249,7 @@ object ListingPlanner {
                 price = price.takeIf { it != variationPrice(before, rowBefore) || PublishedPrice.of(child.tags).isUnreadable },
                 description = shared.description?.takeIf { child.content == before.description },
                 summary = shared.summary?.takeIf { child.summary().orEmpty() == before.summary.trim() },
-                pictures = pictures.takeIf { it.map { picture -> picture.url } != picturesBefore && (row.picture?.url != rowBefore.picture?.url || child.images() == picturesBefore) },
+                pictures = pictures.takeIf { it.map { picture -> picture.url } != picturesBefore && (row.picture?.url != rowBefore.picture?.url || child.images().distinct() == picturesBefore) },
                 stock = stock?.takeIf { row.stock != rowBefore.stock },
                 type = shared.type?.let { ProductTypeTag(ProductType.VARIATION, it.format) }?.takeIf { it.format != child.productType()?.format },
                 specs = variationSpecs(facts, row).takeIf { it.toSet() != specsBefore.toSet() },

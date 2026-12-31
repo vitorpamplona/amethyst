@@ -30,11 +30,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,11 +46,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.OwnProducts
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.PriceInput
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.PublishResult
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.SellerActions
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.ShopCatalog
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.VariantMatrix
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.isOffSale
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
@@ -61,6 +62,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_inactive_copy_left_bo
 import com.vitorpamplona.amethyst.commons.resources.market_mark_available
 import com.vitorpamplona.amethyst.commons.resources.market_mark_sold
 import com.vitorpamplona.amethyst.commons.resources.market_more_actions
+import com.vitorpamplona.amethyst.commons.resources.market_only_copy_found
 import com.vitorpamplona.amethyst.commons.resources.market_publish_failed
 import com.vitorpamplona.amethyst.commons.resources.market_publish_failed_body
 import com.vitorpamplona.amethyst.commons.resources.market_publish_partly
@@ -69,6 +71,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_publish_partly_other_
 import com.vitorpamplona.amethyst.commons.resources.market_put_on_sale
 import com.vitorpamplona.amethyst.commons.resources.market_still_off_sale
 import com.vitorpamplona.amethyst.commons.resources.market_still_off_sale_body
+import com.vitorpamplona.amethyst.commons.resources.market_still_off_sale_not_found
 import com.vitorpamplona.amethyst.commons.resources.market_still_on_sale
 import com.vitorpamplona.amethyst.commons.resources.market_still_on_sale_body
 import com.vitorpamplona.amethyst.commons.resources.market_stock_help
@@ -89,6 +92,8 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.tags.StatusTag
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** What a seller does to a listing of theirs, one tap away wherever it shows. */
 private class ListingActions(
@@ -96,52 +101,56 @@ private class ListingActions(
     val accountViewModel: AccountViewModel,
     val nav: INav,
 ) {
-    private val account get() = accountViewModel.account
-
     fun edit() = nav.nav(Route.EditProduct(listing.address()))
 
     fun duplicate() = nav.nav(Route.EditProduct(listing.address(), duplicate = true))
 
-    fun setStatus(status: StatusTag.STATUS) = change { setStatus(listing, variations, status) }
+    private val products = OwnProducts.of(accountViewModel.account)
 
-    private val variations get() = ShopCatalog.variationsOf(listing)
+    fun setStatus(status: StatusTag.STATUS) =
+        accountViewModel.launchSigner {
+            val result = products.setStatus(listing, status)
+            if (!result.isComplete) accountViewModel.toastPublishProblem(result)
+        }
 
-    /** The inactive copies of the product and its variations. */
-    private fun copies() = ShopCatalog.inactive(listing.pubKey).filter { it.dTag() == listing.dTag() || VariantMatrix.isVariationOf(it.listing(), listing) }
+    /** The listing itself is in the cache, not just an inactive copy of it. */
+    fun isPublished() = ShopCatalog.listing(listing.address()) != null
 
-    /** The listing itself, unless all there is of it is an inactive copy. */
-    private fun published() = listOfNotNull(ShopCatalog.listing(listing.address())) + variations
-
-    fun isInactive() = copies().any { it.dTag() == listing.dTag() } && ShopCatalog.listing(listing.address())?.isOffSale() != false
+    fun isInactive() = ShopCatalog.inactive(listing.pubKey).any { it.dTag() == listing.dTag() } && ShopCatalog.listing(listing.address())?.isOffSale() != false
 
     fun takeOffSale() =
         accountViewModel.launchSigner {
-            val result = SellerActions.of(account).deactivate(published(), copies())
+            val result = products.takeOffSale(listing)
             if (!result.isComplete) accountViewModel.toastManager.toast(Res.string.market_still_on_sale, Res.string.market_still_on_sale_body, result.failed.joinToString(", "))
         }
 
-    fun putOnSale() =
+    /** [fromCopies]: the seller was told that only an old copy was found, and wants that one. */
+    fun putOnSale(fromCopies: Boolean = false) =
         accountViewModel.launchSigner {
-            val result = SellerActions.of(account).activate(published(), copies())
+            val result = products.putOnSale(listing.address(), fromCopies)
             when {
+                result.notFound.isNotEmpty() -> accountViewModel.toastManager.toast(Res.string.market_still_off_sale, Res.string.market_still_off_sale_not_found, result.notFound.joinToString(", "))
                 result.failed.isNotEmpty() -> accountViewModel.toastManager.toast(Res.string.market_still_off_sale, Res.string.market_still_off_sale_body, result.failed.joinToString(", "))
                 !result.isComplete -> accountViewModel.toastManager.toast(Res.string.market_inactive_copy_left, Res.string.market_inactive_copy_left_body)
             }
         }
 
-    fun setStock(counts: Map<ClassifiedsEvent, Long?>) =
-        accountViewModel.launchSigner {
-            val seller = SellerActions.of(account)
-            counts.forEach { (item, count) -> seller.setStock(item, count) }
+    /** What there is to count: the product's variations on the relays, or itself. Null when none answered, and the seller was told. */
+    suspend fun countable(): List<ClassifiedsEvent>? {
+        var items: List<ClassifiedsEvent>? = null
+        withContext(Dispatchers.IO) {
+            accountViewModel.reportSignerErrors {
+                val shop = products.shop()
+                val now = shop.listing(listing.address()) ?: listing
+                items = shop.variationsOf(now).ifEmpty { listOf(now) }
+            }
         }
+        return items
+    }
+
+    fun setStock(counts: Map<String, Long?>) = accountViewModel.launchSigner { products.setStock(listing, counts) }
 
     fun delete() = accountViewModel.deleteProduct(listing)
-
-    private fun change(action: suspend SellerActions.() -> PublishResult) =
-        accountViewModel.launchSigner {
-            val result = SellerActions.of(account).action()
-            if (!result.isComplete) accountViewModel.toastPublishProblem(result)
-        }
 }
 
 /** Says what of a product did not go out, by name, and that trying again finishes it. */
@@ -227,7 +236,7 @@ fun ListingActionsDialog(
     onDismiss: () -> Unit,
 ) {
     val actions = remember(listing) { ListingActions(listing, accountViewModel, nav) }
-    val isPublished = remember(listing) { ShopCatalog.listing(listing.address()) != null }
+    val isPublished = remember(listing) { actions.isPublished() }
     val isInactive = remember(listing) { actions.isInactive() }
     var step by remember { mutableStateOf(Step.MENU) }
 
@@ -240,7 +249,9 @@ fun ListingActionsDialog(
             M3ActionDialog(title = listing.title().orEmpty().ifBlank { stringRes(Res.string.market_unnamed_product) }, onDismiss = onDismiss) {
                 M3ActionSection {
                     val isSold = listing.isSold()
-                    M3ActionRow(MaterialSymbols.CheckCircle, stringRes(sellLabel(isInactive, isSold))) { done { actions.toggleSale(isInactive, isSold) } }
+                    M3ActionRow(MaterialSymbols.CheckCircle, stringRes(sellLabel(isInactive, isSold))) {
+                        if (isPublished) done { actions.toggleSale(isInactive, isSold) } else step = Step.FROM_COPY
+                    }
                     if (isPublished) {
                         M3ActionRow(MaterialSymbols.Edit, stringRes(Res.string.market_edit_product)) { done(actions::edit) }
                         M3ActionRow(MaterialSymbols.Checklist, stringRes(Res.string.market_update_stock)) { step = Step.STOCK }
@@ -257,7 +268,17 @@ fun ListingActionsDialog(
         }
 
         Step.STOCK -> {
-            StockDialog(listing, onDismiss, actions::setStock)
+            StockDialog(actions, onDismiss)
+        }
+
+        Step.FROM_COPY -> {
+            AlertDialog(
+                onDismissRequest = onDismiss,
+                title = { Text(stringRes(Res.string.market_put_on_sale)) },
+                text = { Text(stringRes(Res.string.market_only_copy_found)) },
+                confirmButton = { TextButton(onClick = { done { actions.putOnSale(fromCopies = true) } }) { Text(stringRes(Res.string.market_put_on_sale)) } },
+                dismissButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) } },
+            )
         }
 
         Step.DELETE -> {
@@ -271,17 +292,21 @@ fun ListingActionsDialog(
     }
 }
 
-private enum class Step { MENU, STOCK, DELETE }
+private enum class Step { MENU, STOCK, FROM_COPY, DELETE }
 
 /** How many are left, one field for each variation of a product sold in options. */
 @Composable
 private fun StockDialog(
-    listing: ClassifiedsEvent,
+    actions: ListingActions,
     onDismiss: () -> Unit,
-    onSave: (Map<ClassifiedsEvent, Long?>) -> Unit,
 ) {
-    val items = remember(listing) { ShopCatalog.variationsOf(listing).ifEmpty { listOf(listing) } }
-    var typed by remember { mutableStateOf(items.associate { it.dTag() to it.stock()?.toString().orEmpty() }) }
+    var items by remember { mutableStateOf<List<ClassifiedsEvent>?>(null) }
+    var typed by remember { mutableStateOf(emptyMap<String, String>()) }
+    LaunchedEffect(actions) {
+        val found = actions.countable() ?: return@LaunchedEffect onDismiss()
+        typed = found.associate { it.dTag() to it.stock()?.toString().orEmpty() }
+        items = found
+    }
     val isValid = typed.values.all { it.isBlank() || PriceInput.count(it) != null }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -289,9 +314,10 @@ private fun StockDialog(
         text = {
             Column(Modifier.keyboardVerticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringRes(Res.string.market_stock_help), style = MaterialTheme.typography.bodySmall)
-                items.forEach { item ->
+                if (items == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                items?.forEach { item ->
                     val value = typed[item.dTag()].orEmpty()
-                    if (items.size > 1) Text(item.title().orEmpty(), style = MaterialTheme.typography.labelLarge)
+                    if (items.orEmpty().size > 1) Text(item.title().orEmpty(), style = MaterialTheme.typography.labelLarge)
                     FormTextField(
                         value = value,
                         onValueChange = { typed = typed + (item.dTag() to it) },
@@ -304,11 +330,11 @@ private fun StockDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = isValid,
+                enabled = isValid && items != null,
                 onClick = {
-                    val changed = items.associateWith { PriceInput.count(typed[it.dTag()].orEmpty()) }.filter { (item, count) -> item.stock() != count }
+                    val changed = items.orEmpty().filter { it.stock() != PriceInput.count(typed[it.dTag()].orEmpty()) }.associate { it.dTag() to PriceInput.count(typed[it.dTag()].orEmpty()) }
                     onDismiss()
-                    if (changed.isNotEmpty()) onSave(changed)
+                    if (changed.isNotEmpty()) actions.setStock(changed)
                 },
             ) { Text(stringRes(Res.string.save)) }
         },

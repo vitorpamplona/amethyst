@@ -120,6 +120,8 @@ class ShippingEditorViewModel(
     var isPublishing by mutableStateOf(false)
         private set
 
+    /** The form as it was filled: an edit writes what differs from it. */
+    private var before = form
     private val edited = EditedEvent({ it as? ShippingOptionEvent })
 
     val isEditing: Boolean get() = edited.isEditing
@@ -128,7 +130,10 @@ class ShippingEditorViewModel(
     fun current(): ShippingOptionEvent? = edited.newest()
 
     fun open(dTag: String) {
-        edited.open(Address(ShippingOptionEvent.KIND, account.signer.pubKey, dTag))?.let { form = ShippingForm.of(it) }
+        edited.open(Address(ShippingOptionEvent.KIND, account.signer.pubKey, dTag))?.let {
+            form = ShippingForm.of(it)
+            before = form
+        }
     }
 
     fun canPublish() = !isPublishing && !edited.isMissing && form.problems().isEmpty()
@@ -138,7 +143,7 @@ class ShippingEditorViewModel(
         isPublishing = true
         try {
             val now = edited.newest()
-            val template = if (now == null) ShippingTemplates.create(form.toDetails()) else ShippingTemplates.edit(now, form.toDetails())
+            val template = if (now == null) ShippingTemplates.create(form.toDetails()) else ShippingTemplates.edit(now, form.toDetails(), before = before.toDetails())
             return runCatchingCancellable { account.signAndComputeBroadcast(template) }.getOrNull()
         } finally {
             isPublishing = false

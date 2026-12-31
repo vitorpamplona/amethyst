@@ -22,11 +22,13 @@ package com.vitorpamplona.amethyst.commons.nip99Classifieds.sell
 
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.normalized
 import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
@@ -64,6 +66,22 @@ data class ShopProduct(
         val counts = variations.map { it.stock() ?: return null }
         return counts.sum()
     }
+}
+
+/** Everything a seller has, right after their relays were asked. */
+class ShopSnapshot(
+    private val listings: List<ClassifiedsEvent>,
+    private val inactive: List<InactiveClassifiedsEvent> = emptyList(),
+    val collections: List<ProductCollectionEvent> = emptyList(),
+    /** The cache holds its notes weakly: these stay in it for as long as this does. */
+    val notes: List<Note> = emptyList(),
+) {
+    fun listing(address: Address): ClassifiedsEvent? = listings.firstOrNull { it.address() == address }
+
+    fun variationsOf(product: ClassifiedsEvent): List<ClassifiedsEvent> = listings.filter { VariantMatrix.isVariationOf(it, product) }
+
+    /** The inactive copies of the product at [address] and of its variations. */
+    fun copiesOf(address: Address): List<InactiveClassifiedsEvent> = inactive.filter { it.dTag() == address.dTag || it.listing().parentProduct()?.normalized() == address }
 }
 
 /** A seller's own events: what the shop screen, the editors and `amy` read. */
@@ -115,19 +133,28 @@ object ShopCatalog {
      * Brings everything the account sells from its own relays into the cache. An edit made without
      * it could miss a variation published from another device. False when no relay answered.
      */
-    suspend fun load(account: Account): Boolean = load(account, filter(account.signer.pubKey))
+    suspend fun load(account: Account): Boolean = fetch(account) != null
+
+    /** What the account sells as its relays have it now; null when none answered. */
+    suspend fun fetch(account: Account): ShopSnapshot? {
+        val seller = account.signer.pubKey
+        return load(account, filter(seller)) { notes -> ShopSnapshot(listings(seller), inactive(seller), collections(seller), notes) }
+    }
 
     /** The account's profile as its relays have it now; null when none answered, or it has none. */
-    suspend fun loadProfile(account: Account): MetadataEvent? = if (load(account, Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(account.signer.pubKey)))) account.userMetadata.getUserMetadataEvent() else null
+    suspend fun loadProfile(account: Account): MetadataEvent? = load(account, Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(account.signer.pubKey))) { account.userMetadata.getUserMetadataEvent() }
 
-    private suspend fun load(
+    private suspend fun <T> load(
         account: Account,
         filter: Filter,
-    ): Boolean {
+        read: (List<Note>) -> T,
+    ): T? {
         val relays = account.outboxRelays.flow.value
-        if (relays.isEmpty()) return false
+        if (relays.isEmpty()) return null
         val found = account.client.fetchAllWithHooks(relays.associateWith { listOf(filter) }, idleTimeoutMs = 8_000) { _, _ -> true }
+        val notes = found.events.mapNotNull { (_, event) -> (event as? AddressableEvent)?.let { LocalCache.getOrCreateAddressableNote(it.address()) } }
         found.events.forEach { (relay, event) -> LocalCache.justConsume(event, relay, false) }
-        return found.anyRelayServed
+        if (!found.anyRelayServed) return null
+        return read(notes)
     }
 }

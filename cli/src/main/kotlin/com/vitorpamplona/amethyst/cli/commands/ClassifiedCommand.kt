@@ -78,6 +78,7 @@ object ClassifiedCommand {
         |        [--description TEXT|-]                  to --variant. What you leave out is kept; "" clears
         |  classified status LISTING active|sold       mark a listing sold, or for sale again, with its variations
         |                          |inactive          take it off sale and keep it (kind:30403) until it is active again
+        |        [--from-copy]                          active: when only that copy is found, sell it as it was
         |  classified delete LISTING                   delete a listing and its variations
         |  classified list [USER] [--limit N]          a user's listings (default: yours)
         |        [--status active|sold]
@@ -250,6 +251,8 @@ object ClassifiedCommand {
         val wanted = args.positional(1, "active|sold|inactive").lowercase()
         val status = if (wanted == "active") StatusTag.STATUS.ACTIVE else StatusTag.STATUS.SOLD
         if (wanted !in listOf("active", "sold", "inactive")) return Output.error("bad_args", "status is active, sold or inactive, got '$wanted'")
+        val fromCopy = args.bool("from-copy")
+        require(!fromCopy || wanted == "active") { "--from-copy goes with active" }
         val relays = RawEventSupport.relayFlag(args)
         args.rejectUnknown()
         return Context.open(dataDir).use { ctx ->
@@ -260,7 +263,7 @@ object ClassifiedCommand {
             // One that only exists as inactive has no listing to find.
             val shelved = address?.takeIf { wanted == "active" && it.pubKeyHex == me }?.let { product -> inactive.firstOrNull { it.dTag() == product.dTag } }
             val found = if (shelved == null) null else AuthoredEvents.find(ctx, args, ref, ClassifiedsEvent.KIND) as? ClassifiedsEvent
-            if (shelved != null && (found == null || found.isOffSale())) return@use sell(ctx, args, shelved, found, inactive, relays)
+            if (shelved != null && (found == null || found.isOffSale())) return@use sell(ctx, args, shelved, found, inactive, relays, fromCopy)
             val (listing, code) = own(ctx, args, ref)
             if (listing == null) return@use code
             val variations = ClassifiedShop.variationsOf(ctx, args, listing)
@@ -284,11 +287,12 @@ object ClassifiedCommand {
         listing: ClassifiedsEvent?,
         inactive: List<InactiveClassifiedsEvent>,
         relays: Set<NormalizedRelayUrl>,
+        fromCopy: Boolean,
     ): Int {
         val product = listing ?: shelved.listing()
         val variations = ClassifiedShop.variationsOf(ctx, args, product)
         val copies = inactive.filter { it.dTag() == shelved.dTag() || VariantMatrix.isVariationOf(it.listing(), product) }
-        return emit(SellerActions(AmyShopPublisher(ctx, relays)).activate(listOfNotNull(listing) + variations, copies), product.address(), "active")
+        return emit(SellerActions(AmyShopPublisher(ctx, relays)).activate(listOfNotNull(listing) + variations, copies, fromCopies = fromCopy), product.address(), "active")
     }
 
     private fun emit(
@@ -300,6 +304,13 @@ object ClassifiedCommand {
         if (result.isComplete) {
             Output.emit(report)
             return 0
+        }
+        if (result.notFound.isNotEmpty()) {
+            return Output.error(
+                "not_found",
+                "only the copy kept when it went off sale was found (kind:30403), and it may be older than your last edit: try again, or put that copy on sale with --from-copy",
+                extra = report + mapOf("not_found" to result.notFound, "failed" to result.failed, "inactive_left" to result.copiesLeft),
+            )
         }
         return Output.error("partial", "not every listing changed: run it again", extra = report + mapOf("failed" to result.failed, "inactive_left" to result.copiesLeft))
     }

@@ -22,6 +22,8 @@ package com.vitorpamplona.amethyst.commons.nip99Classifieds.actions
 
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ShippingLimit
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.Measure
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.PublishedPrice
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.ShippingForm
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.toTag
 import com.vitorpamplona.quartz.nip01Core.core.TagArrayBuilder
 import com.vitorpamplona.quartz.nip01Core.core.builder
@@ -93,42 +95,66 @@ object ShippingTemplates {
         ) { optional(details) }
 
     /**
-     * [option] saying [details] now. The tags they cover are replaced and every other one (size
-     * limits, per-distance rates, another app's) stays.
+     * [option] with what the seller changed: the facts of [details] that aren't those of [before],
+     * the form as it was filled. Every other tag stays as it is written, whoever wrote it.
      */
     fun edit(
         option: ShippingOptionEvent,
         details: Details,
         now: Long = TimeUtils.now(),
+        before: Details = ShippingForm.of(option).toDetails(),
     ): EventTemplate<ShippingOptionEvent> {
+        fun changed(read: Details.() -> Any?) = details.read() != before.read()
         val tags =
             option.tags.builder<ShippingOptionEvent> {
-                title(details.title.trim())
-                details.price?.let { price(it) }
-                if (details.countries.isEmpty()) remove(CountryTag.TAG_NAME) else countries(details.countries)
-                details.service?.let { service(it) }
+                if (changed { title.trim() }) title(details.title.trim())
+                // A price no buyer's app reads is written again, whatever it says now.
+                details.price?.takeIf { changed { price } || PublishedPrice.of(option.tags).isUnreadable }?.let { price(it) }
+                if (changed { countries }) {
+                    if (details.countries.isEmpty()) {
+                        remove(CountryTag.TAG_NAME)
+                    } else {
+                        countries(details.countries)
+                    }
+                }
+                details.service?.takeIf { changed { service } }?.let { service(it) }
                 // The place's geohash belongs to the place: a new one makes it wrong.
-                if (details.location?.trim().orEmpty() != option.location().orEmpty()) remove(GeoHashTag.TAG_NAME)
-                optional(details)
+                if (changed { location?.trim().orEmpty() }) remove(GeoHashTag.TAG_NAME)
+                optional(details) { read -> changed(read) }
             }
-        return EventTemplate(TimeUtils.nextCreatedAt(option.createdAt, now), ShippingOptionEvent.KIND, tags, details.description.trim())
+        return EventTemplate(TimeUtils.nextCreatedAt(option.createdAt, now), ShippingOptionEvent.KIND, tags, if (changed { description }) details.description.trim() else option.content)
     }
 
-    private fun TagArrayBuilder<ShippingOptionEvent>.optional(details: Details) {
-        details.carrier
-            ?.trim()
-            ?.ifEmpty { null }
-            ?.let { carrier(it) } ?: remove(CarrierTag.TAG_NAME)
-        details.duration?.let { duration(it) } ?: remove(DurationTag.TAG_NAME)
-        if (details.regions.isEmpty()) remove(RegionTag.TAG_NAME) else regions(details.regions)
-        details.location
-            ?.trim()
-            ?.ifEmpty { null }
-            ?.let { location(it) } ?: remove(LocationTag.TAG_NAME)
-        limit(ShippingLimit.MIN_WEIGHT, details.minWeight)
-        limit(ShippingLimit.MAX_WEIGHT, details.maxWeight)
-        val rate = details.pricePerWeight
-        if (rate == null) remove(ShippingLimit.PER_WEIGHT.tagName) else addUnique(arrayOf(ShippingLimit.PER_WEIGHT.tagName, rate.price, rate.currency, rate.unit))
+    private fun TagArrayBuilder<ShippingOptionEvent>.optional(
+        details: Details,
+        changed: (Details.() -> Any?) -> Boolean = { true },
+    ) {
+        if (changed { carrier?.trim().orEmpty() }) {
+            details.carrier
+                ?.trim()
+                ?.ifEmpty { null }
+                ?.let { carrier(it) } ?: remove(CarrierTag.TAG_NAME)
+        }
+        if (changed { duration }) details.duration?.let { duration(it) } ?: remove(DurationTag.TAG_NAME)
+        if (changed { regions }) {
+            if (details.regions.isEmpty()) {
+                remove(RegionTag.TAG_NAME)
+            } else {
+                regions(details.regions)
+            }
+        }
+        if (changed { location?.trim().orEmpty() }) {
+            details.location
+                ?.trim()
+                ?.ifEmpty { null }
+                ?.let { location(it) } ?: remove(LocationTag.TAG_NAME)
+        }
+        if (changed { minWeight }) limit(ShippingLimit.MIN_WEIGHT, details.minWeight)
+        if (changed { maxWeight }) limit(ShippingLimit.MAX_WEIGHT, details.maxWeight)
+        if (changed { pricePerWeight }) {
+            val rate = details.pricePerWeight
+            if (rate == null) remove(ShippingLimit.PER_WEIGHT.tagName) else addUnique(arrayOf(ShippingLimit.PER_WEIGHT.tagName, rate.price, rate.currency, rate.unit))
+        }
     }
 
     private fun TagArrayBuilder<ShippingOptionEvent>.limit(

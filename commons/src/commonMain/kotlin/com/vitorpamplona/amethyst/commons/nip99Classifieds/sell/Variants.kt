@@ -61,55 +61,168 @@ object VariantMatrix {
     /** Past this a product is a catalog: every combination is an event to sign. */
     const val MAX_ROWS = 60
 
-    private fun SpecTag.same(other: SpecTag) = key.trim().equals(other.key.trim(), ignoreCase = true) && value.trim().equals(other.value.trim(), ignoreCase = true)
+    private fun String.same(other: String) = trim().equals(other.trim(), ignoreCase = true)
 
-    private fun List<SpecTag>.sameAs(other: List<SpecTag>) = size == other.size && holds(other)
+    private fun List<SpecTag>.sameAs(other: List<SpecTag>) = size == other.size && indices.all { this[it].key.same(other[it].key) && this[it].value.same(other[it].value) }
 
-    private fun List<SpecTag>.holds(other: List<SpecTag>) = other.all { wanted -> any { it.same(wanted) } }
+    /** The values of an option as they make rows: no blanks, and one written twice is one. */
+    private fun VariantOption.choices() = values.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
 
-    /** Every combination of [options]; an option still without a name or a value is not one yet. */
+    /** Every combination of [options]; an option without a value is not one yet. */
     fun combinations(options: List<VariantOption>): List<List<SpecTag>> {
-        val ready = options.filter { it.name.isNotBlank() && it.values.any { value -> value.isNotBlank() } }
+        val ready = options.filter { it.choices().isNotEmpty() }
         if (ready.isEmpty()) return emptyList()
-        return ready.fold(listOf(emptyList())) { rows, option ->
-            rows.flatMap { row ->
-                option.values
-                    .map { it.trim() }
-                    .filter { it.isNotEmpty() }
-                    .distinctBy { it.lowercase() }
-                    .map { row + SpecTag(option.name.trim(), it) }
-            }
-        }
+        return ready.fold(listOf(emptyList())) { rows, option -> rows.flatMap { row -> option.choices().map { row + SpecTag(option.name.trim(), it) } } }
     }
 
-    fun isTooMany(options: List<VariantOption>) = options.fold(1L) { total, option -> (total * option.values.count { it.isNotBlank() }.coerceAtLeast(1)).coerceAtMost(Int.MAX_VALUE.toLong()) } > MAX_ROWS
+    /** Whether every option with a value has a name of its own: two called "Size" would be one to a buyer. */
+    fun areNamed(options: List<VariantOption>): Boolean {
+        val names = options.filter { it.choices().isNotEmpty() }.map { it.name.trim().lowercase() }
+        return names.none { it.isEmpty() } && names.distinct().size == names.size
+    }
+
+    /** The rows of a form after its options changed. */
+    class Rows(
+        val rows: List<VariantRow>,
+        /** Rows no longer offered: a value taken out and typed again is the same listing. */
+        val dropped: List<VariantRow>,
+    )
+
+    /** The rows of a product that had no options. */
+    fun rows(options: List<VariantOption>): List<VariantRow> = change(emptyList(), options, emptyList())?.rows.orEmpty()
 
     /**
-     * The rows for [options], keeping what [known] already says: a combination that was there keeps
-     * its price, stock, picture and `d`. [known] is every row this form has held, so a value removed
-     * and typed again comes back as the same listing. When an option is added, each row moves to
-     * the first combination that has its choices ("S" becomes "S / Red"), so published variations
-     * change instead of being replaced.
+     * What becomes of [rows] when their options go from [before] to [after]; null when that makes
+     * more than [MAX_ROWS]. A row is a published listing, so it lives on through a new name of its
+     * option or of its value, told by position, with its price, stock, picture and `d`. An option
+     * added gives each row its first value. Only the combinations of a value that is new are
+     * created, never the others the seller doesn't have.
      */
-    fun rows(
-        options: List<VariantOption>,
-        known: List<VariantRow>,
-    ): List<VariantRow> {
-        val loose = known.filter { it.choices.isEmpty() }.distinctBy { it.dTag }
-        val named = known.filter { it.choices.isNotEmpty() }
-        val taken = HashSet<String>()
-        val wanted = combinations(options)
-        val exact =
-            wanted.map { choices ->
-                named.lastOrNull { it.dTag !in taken && it.choices.sameAs(choices) }?.also { taken.add(it.dTag) }?.copy(choices = choices)
+    fun change(
+        before: List<VariantOption>,
+        after: List<VariantOption>,
+        rows: List<VariantRow>,
+        dropped: List<VariantRow> = emptyList(),
+    ): Rows? {
+        val (named, loose) = rows.partition { it.choices.isNotEmpty() }
+        val moves = Moves(before, after)
+        // Checked before combining: a pasted list of values can make millions.
+        if (after.fold(1L) { total, option -> (total * option.choices().size.coerceAtLeast(1)).coerceAtMost(MAX_COMBINED) } >= MAX_COMBINED) return null
+
+        val carried = LinkedHashMap<List<String>, VariantRow>()
+        val gone = ArrayList<VariantRow>()
+        named.forEach { row ->
+            val choices = moves.carry(row.choices)
+            val key = choices?.map { it.value.lowercase() }
+            if (key == null || key in carried) gone.add(moves.rename(row)) else carried[key] = row.copy(choices = choices)
+        }
+        val spare = (dropped.map(moves::rename) + gone).toMutableList()
+        val offered =
+            combinations(after).mapNotNull { choices ->
+                carried[choices.map { it.value.lowercase() }]
+                    ?: if (moves.isNew(choices, hadRows = named.isNotEmpty())) {
+                        spare.lastOrNull { it.choices.sameAs(choices) }?.also(spare::remove)?.copy(choices = choices) ?: VariantRow(choices)
+                    } else {
+                        null
+                    }
             }
-        val rows =
-            wanted.mapIndexed { index, choices ->
-                exact[index]
-                    ?: named.lastOrNull { it.dTag !in taken && choices.size > it.choices.size && choices.holds(it.choices) }?.also { taken.add(it.dTag) }?.copy(choices = choices)
-                    ?: VariantRow(choices)
+        val all = loose + offered
+        return if (all.size > MAX_ROWS && all.size > rows.size) null else Rows(all, spare)
+    }
+
+    private const val MAX_COMBINED = 10_000L
+
+    /** Which option and value of [before] each one of [after] was. */
+    private class Moves(
+        before: List<VariantOption>,
+        after: List<VariantOption>,
+    ) {
+        private class Option(
+            val name: String,
+            val values: List<String>,
+        )
+
+        private val old = before.map { Option(it.name.trim(), it.choices()) }
+        private val new = after.map { Option(it.name.trim(), it.choices()) }
+        private val oldReady = old.indices.filter { old[it].values.isNotEmpty() }
+        private val newReady = new.indices.filter { new[it].values.isNotEmpty() }
+
+        /** The index in [old] of each of [new], or null for an option that wasn't there. */
+        private val source: List<Int?> = sources()
+
+        private fun sources(): List<Int?> {
+            val found = arrayOfNulls<Int>(new.size)
+            val free = old.indices.toMutableSet()
+
+            fun match(
+                index: Int,
+                from: Int?,
+            ) {
+                if (found[index] == null && from != null && free.remove(from)) found[index] = from
             }
-        return loose + rows
+            new.indices.forEach { i -> match(i, i.takeIf { old.getOrNull(it)?.name?.same(new[i].name) == true }) }
+            new.indices.forEach { i -> match(i, free.firstOrNull { old[it].name.same(new[i].name) }) }
+            // Another name in the same place: the same option, unless it shares no value either.
+            if (old.size == new.size) {
+                new.indices.filter { found[it] == null }.zip(free.sorted()).forEach { (i, j) ->
+                    if (old[j].values.isEmpty() || new[i].values.any { value -> old[j].values.any { it.same(value) } }) match(i, j)
+                }
+            }
+            return found.toList()
+        }
+
+        /** The value of option [index] that [value] is now; null when it was taken out. */
+        private fun valueNow(
+            index: Int,
+            value: String,
+        ): String? {
+            val now = new[index].values
+            now.firstOrNull { it.same(value) }?.let { return it }
+            val was = old[source[index] ?: return null].values
+            if (was.size != now.size) return null
+            return now.getOrNull(was.indexOfFirst { it.same(value) })?.takeIf { renamed -> was.none { it.same(renamed) } }
+        }
+
+        /** [choices] by the index of their option in [old]; null when they are of other options. */
+        private fun byOption(choices: List<SpecTag>): Map<Int, String>? {
+            if (choices.size == oldReady.size && choices.indices.all { choices[it].key.same(old[oldReady[it]].name) }) {
+                return oldReady.withIndex().associate { (at, option) -> option to choices[at].value }
+            }
+            return choices.associate { choice -> (old.indices.firstOrNull { old[it].name.same(choice.key) } ?: return null) to choice.value }
+        }
+
+        /** The choices of a row now; null when one of its values was taken out. */
+        fun carry(choices: List<SpecTag>): List<SpecTag>? {
+            val was = byOption(choices).orEmpty()
+            return newReady
+                .map { index ->
+                    val value = source[index]?.let(was::get)
+                    SpecTag(new[index].name, if (value == null) new[index].values.first() else valueNow(index, value) ?: return null)
+                }.ifEmpty { null }
+        }
+
+        /** A row that isn't offered, under the names its options and values have now, so it is found again. */
+        fun rename(row: VariantRow): VariantRow {
+            val was = byOption(row.choices) ?: return row
+            if (was.keys.any { it !in source }) return row
+            val now = newReady.map { index -> SpecTag(new[index].name, source[index]?.let(was::get)?.let { valueNow(index, it) ?: it } ?: new[index].values.first()) }
+            return if (now.isEmpty()) row else row.copy(choices = now)
+        }
+
+        /** Whether [choices] have a value the seller just added. Without rows, everything is new. */
+        fun isNew(
+            choices: List<SpecTag>,
+            hadRows: Boolean,
+        ): Boolean =
+            newReady.withIndex().any { (at, index) ->
+                val value = choices[at].value
+                val was = source[index]?.let { old[it].values }.orEmpty()
+                if (was.isEmpty()) {
+                    !hadRows || !value.same(new[index].values.first())
+                } else {
+                    was.none { valueNow(index, it)?.same(value) == true }
+                }
+            }
     }
 
     /**
@@ -159,20 +272,16 @@ object VariantMatrix {
     private const val DRAFT_TAG = "amethyst_variant"
     private const val DRAFT_OPTION_TAG = "amethyst_option"
 
-    private const val DRAFT_OF_AN_EDIT_TAG = "amethyst_edit"
-
-    /** [isAnEdit]: the listing is published already, so the draft must never become a second one. */
+    /** Never published: [base] is what the draft edits, so it can't become a second product. */
     fun draftTags(
         form: ListingForm,
-        isAnEdit: Boolean = false,
+        base: EditBase? = null,
     ): List<Array<String>> =
-        (if (isAnEdit) listOf(arrayOf(DRAFT_OF_AN_EDIT_TAG, "1")) else emptyList()) +
+        base?.toTags().orEmpty() +
             form.options.map { arrayOf(DRAFT_OPTION_TAG, it.name) + it.values } +
             form.variants.map { row ->
                 arrayOf(DRAFT_TAG, row.dTag, row.price, row.stock, row.picture?.url.orEmpty(), row.name) + row.choices.flatMap { listOf(it.key, it.value) }
             }
-
-    fun isDraftOfAnEdit(draft: ClassifiedsEvent) = draft.tags.any { it.size > 1 && it[0] == DRAFT_OF_AN_EDIT_TAG }
 
     private fun readDraft(draft: ClassifiedsEvent): Pair<List<VariantOption>, List<VariantRow>> {
         val options = draft.tags.filter { it.size > 1 && it[0] == DRAFT_OPTION_TAG }.map { VariantOption(it[1], it.drop(2)) }

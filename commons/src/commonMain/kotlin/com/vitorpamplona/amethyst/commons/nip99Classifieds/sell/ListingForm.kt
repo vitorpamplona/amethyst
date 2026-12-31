@@ -62,6 +62,7 @@ enum class ListingProblem {
     PRICE_NOT_A_NUMBER,
     PRICE_NEGATIVE,
     PRICE_FRACTION_OF_A_SAT,
+    PRICE_MAYBE_THOUSANDS,
     BAD_CURRENCY,
     BAD_STOCK,
     BAD_WEIGHT,
@@ -71,6 +72,9 @@ enum class ListingProblem {
     BAD_VARIANT_PRICE,
     BAD_VARIANT_STOCK,
     NO_VARIANTS,
+
+    /** An option without a name, or two with the same one. */
+    BAD_OPTION_NAME,
 }
 
 /**
@@ -144,6 +148,10 @@ data class ListingForm(
                     add(ListingProblem.PRICE_FRACTION_OF_A_SAT)
                 }
 
+                AmountProblem.MAYBE_THOUSANDS -> {
+                    add(ListingProblem.PRICE_MAYBE_THOUSANDS)
+                }
+
                 null -> {
                     if (isPriceUnfixed) add(ListingProblem.PRICE_NOT_A_NUMBER)
                 }
@@ -158,6 +166,7 @@ data class ListingForm(
             if (variants.any { it.isPriceUnfixed || (it.price.isNotBlank() && PriceInput.problem(it.price, currency) != null) }) add(ListingProblem.BAD_VARIANT_PRICE)
             if (variants.any { it.stock.isNotBlank() && PriceInput.count(it.stock) == null }) add(ListingProblem.BAD_VARIANT_STOCK)
             if (options.isNotEmpty() && variants.isEmpty()) add(ListingProblem.NO_VARIANTS)
+            if (!VariantMatrix.areNamed(options)) add(ListingProblem.BAD_OPTION_NAME)
         }
 
     fun isPublishable() = problems().isEmpty()
@@ -323,7 +332,8 @@ data class ListingForm(
                 visibility = listing.visibility() ?: VisibilityTag.VISIBILITY.ON_SALE,
                 shipping = listing.shippingOptions().map { ShippingChoice(it.address.normalized(), it.extraCost.orEmpty()) }.distinctBy { it.address },
                 collections = listing.collections().map { it.normalized() }.distinct(),
-                pictures = listing.imageMetas(),
+                // The same picture twice shows once, and stays as it is written until the pictures change.
+                pictures = listing.imageMetas().distinctBy { it.url },
                 options = options,
                 variants = rows,
                 parent = listing.parentProduct()?.normalized(),

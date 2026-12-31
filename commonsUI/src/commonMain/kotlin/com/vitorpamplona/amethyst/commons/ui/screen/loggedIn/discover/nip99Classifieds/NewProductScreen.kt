@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
@@ -44,9 +45,12 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.toastPublishP
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.description
 import com.vitorpamplona.amethyst.commons.resources.market_description_hint
+import com.vitorpamplona.amethyst.commons.resources.market_draft_outdated
+import com.vitorpamplona.amethyst.commons.resources.market_edit_offline
 import com.vitorpamplona.amethyst.commons.resources.market_edit_product
 import com.vitorpamplona.amethyst.commons.resources.market_product_not_found
 import com.vitorpamplona.amethyst.commons.resources.new_product
+import com.vitorpamplona.amethyst.commons.resources.try_again
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.rememberSharedMediaResolver
 import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
@@ -148,10 +152,7 @@ fun NewProductScreen(
     StrippingFailureDialog(postViewModel.strippingFailureConfirmation)
 
     PlatformBackHandler {
-        accountViewModel.launchSigner {
-            postViewModel.sendDraftSync()
-            onUiThread { postViewModel.cancel() }
-        }
+        accountViewModel.launchSigner { postViewModel.leave() }
         nav.popBack()
     }
 
@@ -163,16 +164,13 @@ fun NewProductScreen(
                 onCancel = {
                     // uses the accountViewModel scope to avoid cancelling this
                     // function when the postViewModel is released
-                    accountViewModel.launchSigner {
-                        postViewModel.sendDraftSync()
-                        onUiThread { postViewModel.cancel() }
-                    }
+                    accountViewModel.launchSigner { postViewModel.leave() }
                     nav.popBack()
                 },
                 onPost = {
                     accountViewModel.launchSigner {
                         val result = postViewModel.publish() ?: return@launchSigner
-                        if (result.isComplete) onUiThread { nav.popBack() } else accountViewModel.toastPublishProblem(result)
+                        if (result.isComplete) onUiThread { if (!postViewModel.hasLeft) nav.popBack() } else accountViewModel.toastPublishProblem(result)
                     }
                 },
             )
@@ -214,6 +212,20 @@ private fun NewProductBody(
             if (postViewModel.isMissing) {
                 Text(
                     stringRes(Res.string.market_product_not_found),
+                    modifier = Modifier.padding(Size10dp),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+
+            if (postViewModel.isOffline) {
+                Column(Modifier.padding(Size10dp)) {
+                    Text(stringRes(Res.string.market_edit_offline), color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = postViewModel::tryAgain, enabled = !postViewModel.isLoading) { Text(stringRes(Res.string.try_again)) }
+                }
+            }
+            if (postViewModel.hasChangedSince) {
+                Text(
+                    stringRes(Res.string.market_draft_outdated),
                     modifier = Modifier.padding(Size10dp),
                     color = MaterialTheme.colorScheme.error,
                 )

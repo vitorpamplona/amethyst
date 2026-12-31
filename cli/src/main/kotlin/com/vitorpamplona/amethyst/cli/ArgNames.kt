@@ -98,6 +98,7 @@ object ArgNames {
             "force-sign",
             "forum",
             "from-config",
+            "from-copy",
             "from-link",
             "full",
             "git-init",

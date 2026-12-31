@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
@@ -230,7 +231,7 @@ private fun ColumnScope.ShippingFields(vm: ShippingEditorViewModel) {
                 val units = ShippingForm.DURATION_UNITS
                 val names = units.map { durationUnitName(it) }
                 FormSpinnerField(
-                    placeholder = names[units.indexOf(form.durationUnit).coerceAtLeast(0)],
+                    placeholder = names.getOrNull(units.indexOf(form.durationUnit)) ?: form.durationUnit,
                     options = names.map { TitleExplainer(it) }.toImmutableList(),
                     onSelect = { edit { copy(durationUnit = units[it]) } },
                     modifier = Modifier.width(120.dp),
@@ -256,18 +257,26 @@ private fun ColumnScope.ShippingFields(vm: ShippingEditorViewModel) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                 FormTextField(form.minWeight, { edit { copy(minWeight = it) } }, Modifier.weight(1f), placeholder = stringRes(Res.string.market_from), keyboardOptions = keyboard)
+                MarketUnitPicker(form.minWeightUnit, ShippingForm.WEIGHT_UNITS) { edit { copy(minWeightUnit = it) } }
+            }
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                 FormTextField(form.maxWeight, { edit { copy(maxWeight = it) } }, Modifier.weight(1f), placeholder = stringRes(Res.string.market_to), keyboardOptions = keyboard)
-                MarketUnitPicker(form.weightUnit, listOf("g", "kg", "oz", "lb")) { edit { copy(weightUnit = it) } }
+                MarketUnitPicker(form.maxWeightUnit, ShippingForm.WEIGHT_UNITS) { edit { copy(maxWeightUnit = it) } }
             }
         }
-        MarketTextField(
-            Res.string.market_shipping_per_weight,
-            form.pricePerWeight,
-            { edit { copy(pricePerWeight = it) } },
-            helper = stringRes(Res.string.market_shipping_per_weight_help),
-            isNumber = true,
-            suffix = "${marketCurrencyLabel(form.currency)} / ${form.weightUnit}",
-        )
+        LabeledField(Res.string.market_shipping_per_weight, helper = stringRes(Res.string.market_shipping_per_weight_help)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FormTextField(
+                    form.pricePerWeight,
+                    { edit { copy(pricePerWeight = it) } },
+                    Modifier.weight(1f),
+                    suffix = "${marketCurrencyLabel(form.rateCurrency ?: form.currency)} /",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                )
+                MarketUnitPicker(form.rateUnit, ShippingForm.WEIGHT_UNITS) { edit { copy(rateUnit = it) } }
+            }
+        }
     }
 }
 

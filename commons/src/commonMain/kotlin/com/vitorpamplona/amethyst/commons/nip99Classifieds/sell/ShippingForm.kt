@@ -57,14 +57,18 @@ data class ShippingForm(
     val carrier: String = "",
     val durationMin: String = "",
     val durationMax: String = "",
-    /** `H`, `D` or `W`. */
+    /** `H`, `D` or `W`, or what another app wrote. */
     val durationUnit: String = "D",
     /** ISO 3166-2 codes, separated by commas. */
     val regions: String = "",
     val minWeight: String = "",
+    val minWeightUnit: String = "kg",
     val maxWeight: String = "",
-    val weightUnit: String = "kg",
+    val maxWeightUnit: String = "kg",
     val pricePerWeight: String = "",
+    val rateUnit: String = "kg",
+    /** Null when the rate is in [currency], as this app writes it. */
+    val rateCurrency: String? = null,
     val pickupPlace: String = "",
     /** The published price while no buyer's app can read it. */
     val priceToFix: String? = null,
@@ -94,9 +98,18 @@ data class ShippingForm(
             val bounds = listOf(durationMin, durationMax).filter { it.isNotBlank() }.map { PriceInput.decimal(it)?.toDoubleOrNull() }
             if (bounds.any { it == null } || (bounds.size == 2 && bounds[0]!! > bounds[1]!!)) add(ShippingProblem.BAD_DURATION)
             val weights = listOf(minWeight, maxWeight).filter { it.isNotBlank() }.map { PriceInput.decimal(it)?.toDoubleOrNull() }
-            if (weights.any { it == null } || (weights.size == 2 && weights[0]!! > weights[1]!!)) add(ShippingProblem.BAD_WEIGHT_LIMIT)
-            if (pricePerWeight.isNotBlank() && PriceInput.problem(pricePerWeight, currency) != null) add(ShippingProblem.BAD_WEIGHT_RATE)
+            if (weights.any { it == null } || (weights.size == 2 && isAbove(weights[0]!!, weights[1]!!))) add(ShippingProblem.BAD_WEIGHT_LIMIT)
+            if (pricePerWeight.isNotBlank() && PriceInput.problem(pricePerWeight, rateCurrency ?: currency) != null) add(ShippingProblem.BAD_WEIGHT_RATE)
         }
+
+    /** Never said of two units this app can't compare. */
+    private fun isAbove(
+        min: Double,
+        max: Double,
+    ): Boolean {
+        if (minWeightUnit.equals(maxWeightUnit, ignoreCase = true)) return min > max
+        return min * (GRAMS[minWeightUnit.lowercase()] ?: return false) > max * (GRAMS[maxWeightUnit.lowercase()] ?: return false)
+    }
 
     fun toDetails(): ShippingTemplates.Details {
         val money = MarketCurrencies.normalize(currency)
@@ -111,15 +124,19 @@ data class ShippingForm(
             carrier = carrier,
             duration = if (low == null && high == null) null else DurationTag(low ?: high!!, high ?: low!!, durationUnit),
             regions = regionList(),
-            minWeight = PriceInput.decimal(minWeight)?.let { Measure(it, weightUnit) },
-            maxWeight = PriceInput.decimal(maxWeight)?.let { Measure(it, weightUnit) },
-            pricePerWeight = PriceInput.decimal(pricePerWeight)?.let { ShippingTemplates.WeightRate(it, money, weightUnit) },
+            minWeight = PriceInput.decimal(minWeight)?.let { Measure(it, minWeightUnit) },
+            maxWeight = PriceInput.decimal(maxWeight)?.let { Measure(it, maxWeightUnit) },
+            pricePerWeight = PriceInput.decimal(pricePerWeight)?.let { ShippingTemplates.WeightRate(it, rateCurrency ?: money, rateUnit) },
             location = pickupPlace,
         )
     }
 
     companion object {
         private val REGION = Regex("^[A-Z]{2}-[A-Z0-9]{1,3}$")
+
+        val WEIGHT_UNITS = listOf("g", "kg", "oz", "lb")
+
+        private val GRAMS = mapOf("g" to 1.0, "kg" to 1_000.0, "oz" to 28.349523125, "lb" to 453.59237, "lbs" to 453.59237)
 
         fun of(option: ShippingOptionEvent): ShippingForm {
             val duration = option.duration()
@@ -143,20 +160,32 @@ data class ShippingForm(
                     duration
                         ?.unit
                         ?.trim()
-                        ?.uppercase()
-                        ?.takeIf { it in DURATION_UNITS } ?: "D",
+                        ?.ifEmpty { null }
+                        ?.let { unit -> unit.uppercase().takeIf { it in DURATION_UNITS } ?: unit } ?: "D",
                 regions = option.regionCodes().joinToString(", "),
                 minWeight = min?.value.orEmpty(),
                 maxWeight = max?.value.orEmpty(),
-                weightUnit = listOfNotNull(max?.unit, min?.unit, rate?.second).firstOrNull { it.isNotEmpty() } ?: "kg",
-                pricePerWeight = rate?.first.orEmpty(),
+                minWeightUnit = min?.unit?.ifEmpty { null } ?: "kg",
+                maxWeightUnit = max?.unit?.ifEmpty { null } ?: "kg",
+                pricePerWeight = rate?.price.orEmpty(),
+                rateUnit = rate?.unit?.ifEmpty { null } ?: "kg",
+                rateCurrency =
+                    rate
+                        ?.currency
+                        ?.ifEmpty { null }
+                        ?.let(MarketCurrencies::normalize)
+                        ?.takeIf { it != price.currency },
                 pickupPlace = option.location().orEmpty(),
             )
         }
 
         val DURATION_UNITS = listOf("H", "D", "W")
 
-        /** The rate and its unit, which comes last with or without a currency before it. */
-        private fun TagArray.weightRate(): Pair<String, String>? = firstOrNull { it.size > 2 && it[0] == ShippingLimit.PER_WEIGHT.tagName }?.let { it[1] to it.drop(2).last { slot -> slot.isNotBlank() || slot == it.last() } }
+        /** The rate, whose unit comes last with or without a currency before it. */
+        private fun TagArray.weightRate(): ShippingTemplates.WeightRate? =
+            firstOrNull { it.size > 2 && it[0] == ShippingLimit.PER_WEIGHT.tagName }?.let { tag ->
+                val said = tag.drop(2).map { it.trim() }.filter { it.isNotEmpty() }
+                ShippingTemplates.WeightRate(tag[1], if (said.size > 1) said.first() else "", said.lastOrNull().orEmpty())
+            }
     }
 }

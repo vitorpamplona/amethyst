@@ -83,8 +83,10 @@ class SaleResult(
     val failed: List<String>,
     /** Inactive copies whose deletion failed after their listing went back on sale. */
     val copiesLeft: Int = 0,
+    /** The items whose own listing was not found, only the copy kept when they went off sale. */
+    val notFound: List<String> = emptyList(),
 ) {
-    val isComplete get() = failed.isEmpty() && copiesLeft == 0
+    val isComplete get() = failed.isEmpty() && copiesLeft == 0 && notFound.isEmpty()
 }
 
 /** The seller's side of a shop, shared by the screens and `amy classified`. */
@@ -155,22 +157,31 @@ class SellerActions(
     }
 
     /**
-     * Puts back on sale what [deactivate] took off, or a product another app only published as
-     * inactive: the listing goes out with the status and visibility its copy kept, and then the copy
-     * is deleted. Edits made while it was off sale stay.
+     * Puts back on sale what [deactivate] took off: the listing goes out with the status and
+     * visibility its copy kept, and then the copy is deleted. Edits made while it was off sale stay.
+     *
+     * A copy without its listing is either a product another app only published as inactive, or one
+     * whose newer listing is on a relay that didn't answer. Publishing it could undo every later
+     * edit, so it is only named in the result unless [fromCopies]: the seller said to.
      */
     suspend fun activate(
         items: List<ClassifiedsEvent>,
         inactive: List<InactiveClassifiedsEvent>,
         now: Long = TimeUtils.now(),
+        fromCopies: Boolean = false,
     ): SaleResult {
         val listings = items.associateBy { it.dTag() }
         val copies = inactive.associateBy { it.dTag() }
         val failed = ArrayList<String>()
+        val notFound = ArrayList<String>()
         val done = ArrayList<InactiveClassifiedsEvent>()
         (listings.keys + copies.keys).forEach { dTag ->
             val item = listings[dTag]
             val copy = copies[dTag]
+            if (item == null && !fromCopies) {
+                notFound.add(copy?.listing()?.title().orEmpty())
+                return@forEach
+            }
             val template =
                 if (item == null) {
                     copy?.activation(now)
@@ -186,7 +197,7 @@ class SellerActions(
             }
         }
         val copiesLeft = if (done.isEmpty() || attempt { publisher.delete(done) } != null) 0 else done.size
-        return SaleResult(failed, copiesLeft)
+        return SaleResult(failed, copiesLeft, notFound)
     }
 
     private fun InactiveClassifiedsEvent.activation(now: Long): EventTemplate<ClassifiedsEvent> {
@@ -234,7 +245,7 @@ class SellerActions(
         now: Long = TimeUtils.now(),
     ) {
         val dTags = (variations + product).mapTo(HashSet()) { it.dTag() }
-        publisher.delete(listOf(product) + variations + inactive.filter { it.dTag() in dTags })
+        publisher.delete(listOf(product) + variations + inactive.filter { it.dTag() in dTags || VariantMatrix.isVariationOf(it.listing(), product) })
         val address = product.address().normalized()
         collections.mapNotNull { CollectionTemplates.withoutProduct(it, address, now) }.forEach { attempt { publisher.send(it) } }
     }
