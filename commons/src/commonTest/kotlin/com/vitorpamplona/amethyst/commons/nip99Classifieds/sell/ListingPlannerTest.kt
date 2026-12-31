@@ -131,7 +131,7 @@ class ListingPlannerTest {
             arrayOf(
                 arrayOf("d", "x"),
                 arrayOf("title", "Mug"),
-                arrayOf("price", "5", "eur"),
+                arrayOf("price", "5.00", "EUR", ""),
                 arrayOf("t", "Roupas"),
                 arrayOf("t", "handmade"),
                 arrayOf("type", "simple", "physical"),
@@ -164,7 +164,7 @@ class ListingPlannerTest {
                 .toSet(),
         )
         assertEquals(listOf("not an address"), moved.tags.filter { it[0] == "shipping_option" }.map { it[1] })
-        assertTrue(moved.names().contains(listOf("price", "5", "eur")))
+        assertTrue(moved.names().contains(listOf("price", "5.00", "EUR", "")))
     }
 
     @Test
