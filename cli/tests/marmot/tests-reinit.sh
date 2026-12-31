@@ -12,9 +12,14 @@
 #   155  wn, the admin, upgrades a classical chat with amy in it on its own (MDK's auto-upgrade,
 #        WN_REINIT_AUTO_UPGRADE=1, matrix cell H): amy, PQ-off when it joined, turns PQ on, its
 #        leaf then advertises 0x0020 and 0x8010, and its syncs answer wn's request and follow the
-#        successor. MDK waits a random 0-15 min before it asks and again before it commits, so
-#        this takes up to ~35 min. amy keeps MDK's 5-60 s answer jitter: the answer it owes is
-#        in its store, and the next sync (each `upgrade-status` poll) sends it once it is due.
+#        successor. wn sees amy's new leaf only at its next component recheck (MDK's
+#        COMPONENT_MIGRATION_RECHECK, every 10 min), then waits a random 0-15 min before it asks
+#        and again before it commits, each step on its next maintenance pass, so this takes up to
+#        ~43 min; the cell waits 50 (REINIT_155_TIMEOUT). amy keeps MDK's 5-60 s answer jitter:
+#        the answer it owes is in its store, and the next sync (each `upgrade-status` poll) sends
+#        it once it is due. Each poll also logs "decrypts on no canonical epoch" for the group's
+#        newest app message, wn's 462 among them: the sync re-fetches it and its key is spent.
+#        That is a replay, not a fork.
 #
 # Both need the post-quantum suite on both sides (pq_enabled).
 
@@ -81,7 +86,8 @@ test_155_wn_upgrades_amy_follows() {
   # amy's leaf now lacks 0x0020 and 0x8010: the refresh commits it, as the app's timer would.
   amy_json marmot pq-key refresh >>"$LOG_FILE" 2>&1 || warn "amy pq-key refresh returned nonzero"
 
-  local deadline=$(( $(date +%s) + ${REINIT_155_TIMEOUT:-2400} )) status successor=""
+  # Worst case 10 + 15 + 15 min of MDK timers plus its passes and amy's answer jitter (above).
+  local deadline=$(( $(date +%s) + ${REINIT_155_TIMEOUT:-3000} )) status successor=""
   while [[ $(date +%s) -lt $deadline ]]; do
     status=$(amy_json marmot group upgrade-status "$a_gid" 2>/dev/null)
     successor=$(printf '%s' "$status" | jq -r '.successor_group_id // empty')
@@ -89,7 +95,7 @@ test_155_wn_upgrades_amy_follows() {
     sleep 10
   done
   printf 'test 155 status: %s\n' "$status" >>"$LOG_FILE"
-  [[ -n "$successor" ]] || { record_result "$id" fail "amy never followed a ReInit: $(printf '%s' "$status" | jq -c '{reinitialized, successor_group_id}')"; return; }
+  [[ -n "$successor" ]] || { record_result "$id" fail "amy never followed a ReInit in ${REINIT_155_TIMEOUT:-3000} s: $(printf '%s' "$status" | jq -c '{reinitialized, successor_group_id}')"; return; }
   suite=$(pq_group_suite "$successor")
   [[ "$suite" == 0x0020 ]] || { record_result "$id" fail "the successor runs $suite"; return; }
   local b_new
