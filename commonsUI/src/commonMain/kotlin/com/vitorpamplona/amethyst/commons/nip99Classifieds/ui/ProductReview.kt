@@ -88,7 +88,7 @@ import kotlin.math.roundToInt
 
 /** One category score of a review, 0..1. */
 @Immutable
-private class ReviewAspect(
+internal class ReviewAspect(
     val category: String,
     val score: Double,
 )
@@ -208,7 +208,7 @@ private fun ReviewedProductLine(
 
 /** The reviewer's verdict: thumbs up "Recommends", or thumbs down. */
 @Composable
-private fun ThumbChip(recommends: Boolean) {
+internal fun ThumbChip(recommends: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val container = if (recommends) scheme.secondaryContainer else scheme.errorContainer
     val content = if (recommends) scheme.onSecondaryContainer else scheme.onErrorContainer
@@ -235,7 +235,7 @@ private fun ThumbChip(recommends: Boolean) {
 
 /** A category's name, its score as a bar, and the score on five stars. */
 @Composable
-private fun AspectBar(aspect: ReviewAspect) {
+internal fun AspectBar(aspect: ReviewAspect) {
     val stars = aspect.score * 5
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -269,7 +269,7 @@ private fun AspectBar(aspect: ReviewAspect) {
 
 /** The spec's four categories in the reader's language; any other as its publisher wrote it, tidied. */
 @Composable
-private fun aspectName(category: String): String =
+internal fun aspectName(category: String): String =
     when (category.trim().lowercase()) {
         ReviewRatingTag.VALUE -> {
             stringRes(Res.string.open_markets_rating_value)

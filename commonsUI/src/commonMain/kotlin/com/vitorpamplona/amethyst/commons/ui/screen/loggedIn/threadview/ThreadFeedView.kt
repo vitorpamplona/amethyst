@@ -85,6 +85,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.ui.isHiddenInGitThread
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitRepositoryAnnouncements
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingPageHeader
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderProductCollection
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.reviews.ListingReviews
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.RenderNipHeaderForThread
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.datasource.WatchNipSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeCommunityApprovalNeedStatus
@@ -1089,6 +1090,8 @@ private fun FullBleedNoteCompose(
                 DisplayZapSplits(noteEvent, false, accountViewModel, nav)
             }
         }
+
+        if (noteEvent is ClassifiedsEvent) ListingReviews(noteEvent, accountViewModel, nav, PaddingHorizontal12Modifier)
 
         RenderApprovalIfNeeded(baseNote, accountViewModel, nav)
 
