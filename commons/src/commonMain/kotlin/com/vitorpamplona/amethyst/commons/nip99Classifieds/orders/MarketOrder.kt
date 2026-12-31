@@ -79,6 +79,9 @@ data class OrderCancellation(
 enum class OrderStep(
     val turn: OrderRole?,
 ) {
+    /** No relay said it has the order, so the merchant may not know of it: the buyer has to send it again. */
+    SEND_AGAIN(OrderRole.BUYER),
+
     /** The order itself has not been seen, only messages about it. */
     ORDER_NOT_SEEN(null),
 
@@ -111,6 +114,8 @@ enum class OrderStep(
 
 /** What one side may do now. The screens offer these and nothing else. */
 enum class OrderAction {
+    /** Send the order itself again, as it was. */
+    SEND_AGAIN,
     PAY,
 
     /** Tell the merchant about a payment made elsewhere. */
@@ -163,7 +168,12 @@ data class MarketOrder(
      * which came first: the merchant looks at them and calls [OrderActions.chooseVersion].
      */
     val versions: List<OrderCreationEvent> = emptyList(),
+    /** I placed it, no relay said it has it, and the merchant said nothing about it: nothing is paid for it yet. */
+    val isUnconfirmed: Boolean = false,
 ) {
+    /** Then they have the order, whatever the relays said. */
+    val hasMerchantSpoken: Boolean get() = timeline.any { it.message.pubKey == key.merchant }
+
     /** The merchant has to choose one of [versions]: until then [creation] is only one of them. */
     val hasConflict: Boolean get() = versions.isNotEmpty() && myRole == OrderRole.MERCHANT
 
@@ -254,6 +264,10 @@ data class MarketOrder(
                 OrderStep.ORDER_NOT_SEEN
             }
 
+            isUnconfirmed -> {
+                OrderStep.SEND_AGAIN
+            }
+
             isAwaitingVerification -> {
                 OrderStep.VERIFY_PAYMENT
             }
@@ -282,7 +296,8 @@ data class MarketOrder(
     private fun buyerActions(now: Long): Set<OrderAction> =
         buildSet {
             if (isClosed || creation == null) return@buildSet
-            if (!isConfirmed && !isAwaitingVerification) {
+            if (isUnconfirmed) add(OrderAction.SEND_AGAIN)
+            if (!isUnconfirmed && !isConfirmed && !isAwaitingVerification) {
                 if (liveRequests(now).isNotEmpty()) add(OrderAction.PAY)
                 if (requests.isNotEmpty()) add(OrderAction.MARK_AS_PAID)
             }

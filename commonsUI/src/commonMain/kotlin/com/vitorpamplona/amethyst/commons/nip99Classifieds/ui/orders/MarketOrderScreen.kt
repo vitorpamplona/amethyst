@@ -78,6 +78,7 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderPaymentSt
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderStep
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.pay.PayOrderDialog
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.MarketThumbnail
+import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.notices.ui.renderText
 import com.vitorpamplona.amethyst.commons.notices.ui.text
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -114,6 +115,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_amount_you_requested
 import com.vitorpamplona.amethyst.commons.resources.market_buyer_note
 import com.vitorpamplona.amethyst.commons.resources.market_cancel_asked_by_them
 import com.vitorpamplona.amethyst.commons.resources.market_cancel_asked_by_you
+import com.vitorpamplona.amethyst.commons.resources.market_checkout_send_again
 import com.vitorpamplona.amethyst.commons.resources.market_copy_address
 import com.vitorpamplona.amethyst.commons.resources.market_copy_order_id
 import com.vitorpamplona.amethyst.commons.resources.market_delivery
@@ -135,6 +137,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_order_not_here_help
 import com.vitorpamplona.amethyst.commons.resources.market_order_not_yours
 import com.vitorpamplona.amethyst.commons.resources.market_order_without_items
 import com.vitorpamplona.amethyst.commons.resources.market_pay_going_back
+import com.vitorpamplona.amethyst.commons.resources.market_paying
 import com.vitorpamplona.amethyst.commons.resources.market_payment_open
 import com.vitorpamplona.amethyst.commons.resources.market_payment_open_title
 import com.vitorpamplona.amethyst.commons.resources.market_problem_draft
@@ -149,6 +152,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_shipping_section
 import com.vitorpamplona.amethyst.commons.resources.market_the_buyer
 import com.vitorpamplona.amethyst.commons.resources.market_the_seller
 import com.vitorpamplona.amethyst.commons.resources.market_try_again
+import com.vitorpamplona.amethyst.commons.resources.market_unconfirmed_still
 import com.vitorpamplona.amethyst.commons.resources.market_unknown_status
 import com.vitorpamplona.amethyst.commons.resources.market_version_choose
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
@@ -289,6 +293,7 @@ private fun primaryAction(
     val actions = order.actions(now)
     val wanted =
         when (order.nextStep(now)) {
+            OrderStep.SEND_AGAIN -> Res.string.market_checkout_send_again to OrderAction.SEND_AGAIN
             OrderStep.PAY -> Res.string.market_action_pay to OrderAction.PAY
             OrderStep.REQUEST_PAYMENT -> Res.string.market_action_request_payment to OrderAction.REQUEST_PAYMENT
             OrderStep.RENEW_REQUEST -> Res.string.market_action_request_again to OrderAction.REQUEST_PAYMENT
@@ -321,6 +326,7 @@ fun OrderContent(
 
     val run: (OrderAction) -> Unit = { action ->
         when (action) {
+            OrderAction.SEND_AGAIN -> desk.sendAgain(key)
             OrderAction.PAY -> dialog = OrderDialog.Pay
             OrderAction.MARK_AS_PAID -> dialog = OrderDialog.MarkAsPaid
             OrderAction.CANCEL -> dialog = OrderDialog.Cancel
@@ -338,9 +344,21 @@ fun OrderContent(
             // Delivered needs no form; there is nothing left to say about the package.
             if (action == OrderAction.UPDATE_SHIPPING && step == OrderStep.DELIVER) desk.updateShipping(key, ShippingStatus.DELIVERED) else run(action)
         }
-        if (move?.failure != null) FailedMove(move, onRetry = { desk.retry(key) }, onDismiss = { desk.dismiss(key) })
-        NotDeliveredYet(order, accountViewModel)
-        if (move == null) UnsettledPayment(payment, onSendReceipt = { desk.sendReceipt(key) }, onOpenPayment = { dialog = OrderDialog.Pay })
+        // The header says that one already, with the button to try again.
+        val isStillUnconfirmed = move?.action == OrderAction.SEND_AGAIN && move.failure == MarketNotice.NotConfirmedByRelay
+        if (isStillUnconfirmed) {
+            OrderNote(stringRes(Res.string.market_unconfirmed_still), MaterialSymbols.Warning, isWarning = true, modifier = Modifier.padding(horizontal = 16.dp).semantics { liveRegion = LiveRegionMode.Polite })
+        } else if (move?.failure != null) {
+            FailedMove(move, onRetry = { desk.retry(key) }, onDismiss = { desk.dismiss(key) })
+        }
+        if (!order.isUnconfirmed) NotDeliveredYet(order, accountViewModel)
+        val running by accountViewModel.orderPayments.running.collectAsStateWithLifecycle()
+        if (running == key) {
+            // How it stands is only known once it ends.
+            OrderNote(stringRes(Res.string.market_paying), MaterialSymbols.HourglassEmpty, modifier = Modifier.padding(horizontal = 16.dp).semantics { liveRegion = LiveRegionMode.Polite })
+        } else if (move == null) {
+            UnsettledPayment(payment, onSendReceipt = { desk.sendReceipt(key) }, onOpenPayment = { dialog = OrderDialog.Pay })
+        }
 
         CounterpartCard(order, accountViewModel, nav)
         if (order.hasConflict) {

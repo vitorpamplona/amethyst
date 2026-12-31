@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotHistoryBlobs
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
+import com.vitorpamplona.amethyst.commons.relayClient.RelayDialParking
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
 import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.UsageCounter
@@ -96,6 +97,9 @@ interface PlatformFactories {
      * wraps it in the app's blocked-relay and local-relay layers (`buildAppRelayClient`).
      */
     fun baseRelayClient(): INostrClient
+
+    /** What holds [baseRelayClient] back from relays that keep failing, forgiven when the user sends an order again. Null: nothing does. */
+    val dialParking: RelayDialParking?
 
     /**
      * A throwaway pool for each bulk sync (Web of Trust, local relay), on the same sockets but never

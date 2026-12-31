@@ -106,7 +106,7 @@ class OrderPrivacyTest {
             assertTrue(client.published.isNotEmpty() || sent.wraps.size == 2)
             assertTrue(client.published.all { it is GiftWrapEvent }, "published ${client.published.map { it.kind }}")
             assertEquals(setOf(me, other.pubKey), sent.wraps.mapNotNull { it.recipientPubKey() }.toSet())
-            assertEquals(OrderStep.REQUEST_PAYMENT, assertNotNull(account.orderBook[sent.key]).nextStep())
+            assertEquals(OrderStep.SEND_AGAIN, assertNotNull(account.orderBook[sent.key]).nextStep(), "no relay answers here")
             assertEquals(listOf(sent.message.id), room().messages.map { it.idHex })
             assertTrue(account.chatroomList.hasSentMessagesTo(ChatroomKey(persistentSetOf(other.pubKey))), "ordering makes them a known contact")
         }

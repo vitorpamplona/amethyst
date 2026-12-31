@@ -211,6 +211,7 @@ class AppGraph(
                 onAccountCreated = platform::onAccountCreated,
                 remoteSignerMetadata = platform.remoteSignerMetadata,
                 sideClientBuilder = platform.sideClientBuilder,
+                dialParking = platform.dialParking,
                 canDownloadLargeFiles = platform::canDownloadLargeFiles,
                 asksBeforeLargeDownloads = platform::asksBeforeLargeDownloads,
                 marmotPqSeedStore = platform.marmotPqSeedStore,

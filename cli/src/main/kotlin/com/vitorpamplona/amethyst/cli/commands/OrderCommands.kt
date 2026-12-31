@@ -416,7 +416,7 @@ object OrderCommands {
             val source = MempoolExchangeRates(ctx.lnurlTransport())
             CheckoutQuote.currenciesToConvert(lines, shipping).forEach { currency -> (source.rateOf(currency) as? ExchangeRateLookup.Found)?.let { rates[currency] = it.rate } }
         }
-        return Cart(delivery, shipping, CheckoutQuote.of(seller, lines, shipping, wanted ?: shipping.choices.singleOrNull(), rates))
+        return Cart(delivery, shipping, CheckoutQuote.of(seller, lines, shipping, wanted ?: shipping.onlyChoice, rates))
     }
 
     private fun describe(shipping: ShippingQuote): Map<String, Any?> =
@@ -457,6 +457,7 @@ object OrderCommands {
             "rates" to quote.rates.values.map { mapOf("currency" to it.currency, "price_per_btc" to it.pricePerBtc.toString(), "source" to it.source, "time" to it.time) },
             "total_sats" to quote.totalInSats,
             "shipping_set_by_seller" to quote.isShippingSetBySeller,
+            "shipping_not_loaded" to quote.isShippingNotLoaded,
         )
 
     private suspend fun quote(
@@ -498,6 +499,9 @@ object OrderCommands {
             if (quote.hasLineProblems) return Output.error("not_orderable", "these listings can't be ordered like this", describe(quote))
             if (cart.shipping.need == DeliveryNeed.SHIPPED && quote.shippingChoice == null && cart.shipping.choices.isNotEmpty()) {
                 return Output.error("no_shipping", "choose one of the ways to ship with --ship", describe(quote))
+            }
+            if (amount == null && quote.isShippingNotLoaded) {
+                return Output.error("shipping_not_loaded", "what the seller charges for shipping was not found, so the total would leave it out; try again or pass --amount SATS", describe(quote))
             }
             val total = amount ?: quote.totalInSats ?: return Output.error("no_rate", "no bitcoin price for ${quote.withoutRate.joinToString()}; pass --amount SATS", describe(quote))
             val draft =

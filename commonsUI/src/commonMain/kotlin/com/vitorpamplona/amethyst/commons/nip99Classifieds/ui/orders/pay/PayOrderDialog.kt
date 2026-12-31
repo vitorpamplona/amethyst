@@ -251,11 +251,13 @@ internal fun PayOrderContent(
             PayOrderStage.Paying -> {
                 MarketBusyRow(stringRes(Res.string.market_paying))
                 Help(stringRes(Res.string.market_paying_help))
+                Notice(state)
                 CloseButton(onDismiss)
             }
 
             PayOrderStage.Working -> {
                 MarketBusyRow(stringRes(Res.string.market_pay_working))
+                Notice(state)
                 CloseButton(onDismiss)
             }
 

@@ -62,6 +62,7 @@ import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentOptionTag
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
 import com.vitorpamplona.quartz.utils.BigDecimal
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -74,6 +75,9 @@ class CheckoutUiKit {
 
     /** Whether a relay says it has what it is sent. */
     var takes = true
+
+    /** Holds the wallet's answer back while it is there. */
+    var gate: CompletableDeferred<Unit>? = null
     var answer: InvoiceOutcome = InvoiceOutcome.Paid(PREIMAGE.toHexKey())
     var seller = SellerInfo(merchant.pubKey, statesPreference = true, hasMessageRelays = true)
 
@@ -99,6 +103,7 @@ class CheckoutUiKit {
             ): InvoiceOutcome {
                 onTry(payer ?: SAVINGS.id)
                 paid += bolt11
+                gate?.await()
                 return answer
             }
 
@@ -176,6 +181,9 @@ class CheckoutUiKit {
         vararg countries: String,
     ) = ShippingOptionEvent("0".repeat(64), merchant.pubKey, 1, arrayOf(arrayOf("d", d), arrayOf("title", title), arrayOf("price", price, "USD"), arrayOf("country", *countries), arrayOf("location", "Lisbon")), "", "")
 
+    /** False while the relays don't answer for the shipping options. */
+    var hasShipping = true
+
     private val source =
         object : CheckoutSource {
             override suspend fun seller(product: ClassifiedsEvent) = seller
@@ -184,7 +192,7 @@ class CheckoutUiKit {
 
             override suspend fun parentOf(product: ClassifiedsEvent) = shirt.takeIf { product.parentProduct() != null }
 
-            override suspend fun shippingFor(products: List<ClassifiedsEvent>) = ShippingCatalog(options.associateBy { it.address() })
+            override suspend fun shippingFor(products: List<ClassifiedsEvent>) = if (hasShipping) ShippingCatalog(options.associateBy { it.address() }) else ShippingCatalog()
         }
 
     fun page(

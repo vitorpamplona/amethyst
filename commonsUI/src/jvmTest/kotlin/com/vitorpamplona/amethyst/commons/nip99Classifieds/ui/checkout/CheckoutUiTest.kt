@@ -20,12 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.checkout
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -34,15 +38,21 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.payments.PayerFailure
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.DeliveryDetails
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MarketDeviceState
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MyOrders
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderPaymentState
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.PayOrderViewModel
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.DraftListingCard
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.WriteToSeller
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.MyOrdersContent
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.OlderOrders
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.OrderContent
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.pay.PayOrderContent
 import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -55,6 +65,7 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
@@ -109,6 +120,26 @@ class CheckoutUiTest {
         assertEquals(listOf<Route>(Route.Checkout(kit.shirts[2].address().toValue(), 2)), routes)
     }
 
+    /** An order whose total silently left a known cost out went out from a checkout restored at startup. */
+    @Test
+    fun shippingThatHasNotLoadedIsNeverCalledTheSellersToSet() {
+        kit.hasShipping = false
+        val checkout = kit.checkout(kit.mug)
+        show { CheckoutScreen(checkout, it, nav) }
+        checkout.setDelivery(DeliveryDetails(name = "Ann", line1 = "Rua 1", city = "Lisboa", country = "PT"))
+        compose.waitForIdle()
+        compose.onNodeWithText("Looking for shipping options…").assertIsDisplayed()
+        compose.onNodeWithText("Place order").assertIsNotEnabled()
+        assertEquals(0, compose.onAllNodesWithText("seller sets", substring = true).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("Cost set by the seller").fetchSemanticsNodes().size)
+
+        kit.hasShipping = true
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Tracked mail").fetchSemanticsNodes().isNotEmpty() }
+        checkout.selectShipping(kit.mailOption)
+        compose.waitForIdle()
+        compose.onNodeWithText("Place order").assertIsEnabled()
+    }
+
     @Test
     fun theFormSaysWhatIsMissingOnlyAfterTheFirstTry() {
         val checkout = kit.checkout(kit.mug)
@@ -161,6 +192,45 @@ class CheckoutUiTest {
     }
 
     @Test
+    fun aPaymentAnotherScreenBeganIsPayingUntilItEnds() {
+        kit.askForPayment()
+        val gate = CompletableDeferred<Unit>().also { kit.gate = it }
+        kit.payment().pay()
+        showPayment(kit.payment())
+        compose.onNodeWithText("Paying…").assertExists()
+        compose.onNodeWithText("I checked: it was not paid").assertDoesNotExist()
+        compose.onNodeWithText("Pay 42,000 sats").assertDoesNotExist()
+        gate.complete(Unit)
+        compose.waitForIdle()
+        compose.onNodeWithText("Paying…").assertDoesNotExist()
+        compose.onNodeWithText("Send the receipt again").assertExists()
+        assertEquals(1, kit.paid.size)
+    }
+
+    @Test
+    fun sayingItWasNotPaidWhileItRunsClearsNothing() {
+        kit.askForPayment()
+        val gate = CompletableDeferred<Unit>().also { kit.gate = it }
+        kit.payment().pay()
+        val payment = kit.payment()
+        showPayment(payment)
+        // A tap that lands just after another screen began to pay.
+        payment.iDidNotPay()
+        compose.waitForIdle()
+        compose.onNodeWithText("This payment is still going through", substring = true).assertExists()
+        assertEquals(
+            OrderPaymentState.PAYING,
+            kit.disk.value.payments
+                .single()
+                .state,
+        )
+        gate.complete(Unit)
+        compose.waitForIdle()
+        compose.onNodeWithText("This payment is still going through", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Send the receipt again").assertExists()
+    }
+
+    @Test
     fun anUnclearPaymentShowsNoWayToPayAgain() {
         kit.askForPayment()
         kit.answer = InvoiceOutcome.Unclear(PayerFailure.Unexpected("timeout"))
@@ -190,6 +260,7 @@ class CheckoutUiTest {
         compose.onNodeWithText("Order sent").assertDoesNotExist()
         compose.onNodeWithText("Pay now").assertDoesNotExist()
         compose.onNodeWithText("Place order").assertDoesNotExist()
+        compose.onNodeWithText("United States").assertIsNotEnabled()
         kit.takes = true
         compose.onNodeWithText("Send again").performClick()
         compose.waitForIdle()
@@ -201,6 +272,29 @@ class CheckoutUiTest {
                 .distinct()
                 .size,
         )
+    }
+
+    @Test
+    fun anOrderNoRelayHasSaysSoInTheListAndOnItsScreen() {
+        kit.takes = false
+        val checkout = kit.checkout(kit.mug)
+        checkout.setDelivery(DeliveryDetails(name = "Ann", line1 = "1 Main St", city = "Miami", country = "US"))
+        checkout.selectShipping(kit.mailOption)
+        checkout.submit()
+        val order =
+            kit.book.orders.value.values
+                .single()
+        val now = TimeUtils.now()
+        show {
+            Column {
+                Box(Modifier.height(300.dp)) { MyOrdersContent(MyOrders.of(listOf(order), now), false, false, OlderOrders(false, true) {}, it, nav) }
+                Box(Modifier.height(900.dp)) { OrderContent(order, null, null, now, it.orderDesk, it, nav, null) }
+            }
+        }
+        compose.onAllNodesWithText("Not confirmed yet").assertCountEquals(2)
+        compose.onNodeWithText("Send again").assertIsEnabled()
+        compose.onNodeWithText("Order sent").assertDoesNotExist()
+        compose.onNodeWithText("Pay", substring = false).assertDoesNotExist()
     }
 
     @Test

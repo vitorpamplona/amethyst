@@ -69,12 +69,14 @@ object OrderReducer {
     /**
      * [chosen] is the id of the creation the merchant answered or chose. Without it the earliest one
      * counts, and the ones that ask for something else are [MarketOrder.versions].
+     * [unconfirmed] are the creations of mine that no relay said it has.
      */
     fun reduce(
         key: OrderKey,
         messages: Collection<OrderMessageEvent>,
         me: HexKey,
         chosen: HexKey? = null,
+        unconfirmed: Set<HexKey> = emptySet(),
     ): MarketOrder {
         val sorted = messages.filter { it.isBetweenPartiesOf(key) }.distinctBy { it.id }.sortedWith(OrderMessageOrder)
         val creations = sorted.filterIsInstance<OrderCreationEvent>().filter { it.isAuthorizedIn(key) }
@@ -101,6 +103,7 @@ object OrderReducer {
             receipts = state.receipts.asReversed().toList(),
             timeline = timeline,
             versions = if (settled != null) emptyList() else versionsOf(creations, isChosenMissing = chosen != null),
+            isUnconfirmed = state.creation?.id in unconfirmed && sorted.none { it.pubKey == key.merchant },
         )
     }
 

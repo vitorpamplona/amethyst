@@ -76,6 +76,9 @@ sealed interface MarketNotice : UserNotice {
     /** The ecash of this order is going back into the wallet: it can't pay the seller any more. */
     data object EcashGoingBack : MarketNotice
 
+    /** The payment the buyer says did not go through is still under way: it was not cleared. */
+    data object PaymentStillRunning : MarketNotice
+
     /** This order has a payment that may have gone through: paying again could pay twice. */
     data object PaymentUnclear : MarketNotice
 

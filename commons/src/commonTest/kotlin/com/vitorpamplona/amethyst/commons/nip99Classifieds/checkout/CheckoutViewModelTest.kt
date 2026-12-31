@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17DmSender
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17SendPort
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ShopTestKit.by
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ShopTestKit.catalog
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ShopTestKit.collection
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ShopTestKit.option
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ShopTestKit.product
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ShopTestKit.shipped
@@ -35,6 +36,7 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderActions
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderBook
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderPaymentOutcome
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderPayments
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderStep
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.T0
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderWallet
@@ -47,12 +49,14 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
+import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderCreationEvent
 import com.vitorpamplona.quartz.utils.BigDecimal
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -262,6 +266,7 @@ class CheckoutViewModelTest {
             assertEquals(CheckoutStep.FILLING, model.state.value.step)
             assertEquals(MarketNotice.NotConfirmedByRelay, model.state.value.notice)
             assertEquals(0, setup.paid.size)
+            assertEquals(OrderStep.SEND_AGAIN, setup.orders().single().nextStep(), "it stays reachable once checkout is left")
             model.setQuantity(3)
             setup.queued = false
             model.submit()
@@ -274,6 +279,7 @@ class CheckoutViewModelTest {
                     .size,
                 "the queued one may still arrive: never a second order",
             )
+            assertEquals(OrderStep.REQUEST_PAYMENT, setup.orders().single().nextStep())
         }
 
     @Test
@@ -332,5 +338,112 @@ class CheckoutViewModelTest {
             model.submit(payNow = true)
             assertEquals(CheckoutStep.PLACED, model.state.value.step)
             assertEquals(0, setup.paid.size)
+        }
+
+    /** What a checkout restored at startup meets: the option isn't there at first, then it is. */
+    private fun TestScope.loadsLate(
+        listing: ClassifiedsEvent,
+        late: ShippingCatalog,
+        sats: Long,
+        shippingOption: String,
+        delivery: DeliveryDetails = home,
+    ): Setup {
+        val setup = Setup()
+        val model = setup.open(this, listing)
+        model.setDelivery(delivery)
+        assertFalse(model.state.value.quote.isShippingSetBySeller, "nobody knows yet who sets it")
+        assertFalse(model.state.value.canSubmit)
+        model.submit()
+        assertTrue(setup.orders().isEmpty(), "it would have left the shipping out")
+
+        setup.shipping = late
+        advanceTimeBy(10_000)
+        assertEquals(sats, model.state.value.quote.totalInSats)
+        model.submit()
+        assertEquals(sats, setup.creation().amountInSats())
+        assertEquals(shippingOption, setup.creation().shippingOption()?.dTag)
+        return setup
+    }
+
+    @Test
+    fun aShippingOptionThatLoadsLateIsInTheTotal() =
+        runTest {
+            loadsLate(shipped("mug", by("post")), catalog(option("post")), 15_000, "post")
+        }
+
+    @Test
+    fun soIsOneInAnotherCurrencyThanTheProduct() =
+        runTest {
+            loadsLate(shipped("mug", by("post"), price = tag("price", "21000", "SATS")), catalog(option("post")), 26_000, "post")
+        }
+
+    @Test
+    fun soIsOneOfARestoredVariation() =
+        runTest {
+            val red = product("red", tag("type", "variation", "physical"), tag("a", "30402:${ShopTestKit.SELLER}:shirt"), by("post"))
+            loadsLate(red, catalog(option("post")), 15_000, "post")
+        }
+
+    @Test
+    fun aPickupThatLoadsLateNeedsNoAddress() =
+        runTest {
+            val setup = loadsLate(shipped("mug", by("shop")), catalog(option("shop", tag("service", "pickup"), price = tag("price", "1", "USD"))), 11_000, "shop", DeliveryDetails())
+            assertNull(setup.creation().address())
+        }
+
+    @Test
+    fun soIsOneFromACollectionThatLoadsLate() =
+        runTest {
+            loadsLate(shipped("mug", by("all", kind = ProductCollectionEvent.KIND)), catalog(option("post"), collections = listOf(collection("all", by("post")))), 15_000, "post")
+        }
+
+    @Test
+    fun shippingThatNeverLoadsIsSaidAndDoesNotBlockForever() =
+        runTest {
+            val setup = Setup()
+            setup.seller = SellerInfo(ShopTestKit.SELLER, PaymentPreference.LUD16, true, "shop@example.com")
+            val model = setup.open(this, shipped("mug", by("post")))
+            model.setDelivery(home)
+            advanceTimeBy(CheckoutViewModel.PATIENCE_MS - 1_000)
+            assertTrue(model.state.value.isShippingPending)
+            assertFalse(model.state.value.canSubmit)
+            advanceTimeBy(2_000)
+            assertTrue(model.state.value.quote.isShippingNotLoaded)
+            assertFalse(model.state.value.quote.isShippingSetBySeller)
+            assertTrue(model.state.value.quote.isBeforeShipping)
+            assertNull(model.state.value.directPayment, "never pay a total known to be short")
+            assertTrue(model.state.value.canSubmit)
+
+            setup.shipping = catalog(option("post"))
+            advanceTimeBy(60_000)
+            assertEquals(15_000, model.state.value.quote.totalInSats, "it still counts when it comes late")
+            assertNotNull(model.state.value.directPayment)
+        }
+
+    @Test
+    fun aWayThatLoadedIsNotPickedForTheBuyerWhileAnotherHasNot() =
+        runTest {
+            val setup = Setup()
+            setup.shipping = catalog(option("shop", tag("service", "pickup"), price = tag("price", "0", "USD")))
+            val model = setup.open(this, shipped("mug", by("shop"), by("post")))
+            model.setDelivery(home)
+            assertEquals(setOf(CheckoutMissing.SHIPPING_OPTION), model.state.value.missing)
+            model.selectShipping(option("shop").address())
+            assertTrue(model.state.value.canSubmit, "a way they picked needs no other")
+        }
+
+    @Test
+    fun shippingThatLoadsAfterAnUnconfirmedOrderLeavesItAsItWasSent() =
+        runTest {
+            val setup = Setup()
+            setup.queued = true
+            val model = setup.open(this, shipped("mug", by("post")))
+            model.setDelivery(home)
+            advanceTimeBy(CheckoutViewModel.PATIENCE_MS + 1)
+            model.submit()
+            setup.shipping = catalog(option("post"))
+            advanceTimeBy(120_000)
+            model.reload()
+            assertEquals(setup.creation().amountInSats(), model.state.value.quote.totalInSats)
         }
 }

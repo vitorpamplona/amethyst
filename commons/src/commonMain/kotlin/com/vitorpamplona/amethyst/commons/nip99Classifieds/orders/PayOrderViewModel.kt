@@ -253,7 +253,7 @@ class PayOrderViewModel(
 
     init {
         viewModelScope.launch(dispatcher) {
-            combine(book.orderFlow(key), payments.state, form) { _, _, form -> form }.collect {
+            combine(book.orderFlow(key), payments.state, payments.running, form) { _, _, _, form -> form }.collect {
                 // The first thing there is to pay came after the screen opened.
                 if (it.pin == null) pinOf()?.let { pin -> form.update { form -> if (form.pin == null) form.copy(pin = pin) else form } }
                 _state.value = read(form.value)
@@ -361,10 +361,10 @@ class PayOrderViewModel(
         run { payments.markAsPaid(payment, proof) }
     }
 
-    /** The buyer looked, and the money did not move. */
+    /** The buyer looked, and the money did not move. While it is still on its way they can't know. */
     fun iDidNotPay() =
         run {
-            payments.giveUp(key)
+            if (!payments.giveUp(key) && isRunning()) throw UserNoticeException(MarketNotice.PaymentStillRunning)
             null
         }
 
@@ -423,12 +423,24 @@ class PayOrderViewModel(
             }
         }
 
+    /** A payment of this order is under way, begun here or on another screen. */
+    private fun isRunning() = payments.running.value == key
+
+    /** What is under way: until money that moved is written down it may still be moving. */
+    private fun runningStage(): PayOrderStage =
+        when (payments.paymentOf(key)?.state) {
+            null, OrderPaymentState.PAYING, OrderPaymentState.UNCLEAR -> PayOrderStage.Paying
+            else -> PayOrderStage.Working
+        }
+
     private fun read(form: Form): PayOrderState {
         val order = book[key]
         val payers = payers()
+        val isRunning = isRunning()
         val stage =
             when {
                 form.isBusy -> if (form.isPaying) PayOrderStage.Paying else PayOrderStage.Working
+                isRunning -> runningStage()
                 else -> stageOf(order, form, payers)
             }
         val option =
@@ -446,7 +458,8 @@ class PayOrderViewModel(
                 payers = payers,
                 payWith = picked?.takeIf { it != PayWith.PaymentOrder || payers.isNotEmpty() } ?: if (payers.isEmpty()) PayWith.AnotherWallet else PayWith.PaymentOrder,
                 newer = order?.let { newerThan(form.pin, it) }?.let { payments.check(key, it) },
-                notice = form.notice,
+                // What an earlier try said is not about the one under way, and the other way round.
+                notice = form.notice?.takeIf { (it == MarketNotice.PaymentStillRunning) == isRunning },
             )
         val offer = seen.offer ?: return seen
         return seen.copy(

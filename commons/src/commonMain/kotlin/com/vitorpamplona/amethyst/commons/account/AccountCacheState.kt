@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.model.preferences.ConcordDirectInviteD
 import com.vitorpamplona.amethyst.commons.model.preferences.ConcordInboxStateStore
 import com.vitorpamplona.amethyst.commons.model.preferences.DrssListenRateStore
 import com.vitorpamplona.amethyst.commons.model.preferences.NowPlayingSettingsStore
+import com.vitorpamplona.amethyst.commons.relayClient.RelayDialParking
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.CashuMintDirectoryFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.auth.ClientKeyAuth
 import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
@@ -157,6 +158,8 @@ class AccountCacheState(
      * downloaded".
      */
     val sideClientBuilder: (() -> INostrClient)?,
+    /** What holds [client] back from relays that keep failing; null when nothing does. */
+    val dialParking: RelayDialParking?,
     /** False on a metered network: background Web of Trust downloads then wait. */
     val canDownloadLargeFiles: () -> Boolean,
     /** True where nothing tells whether the network is metered: that download then asks. */
@@ -509,6 +512,7 @@ class AccountCacheState(
             // The Web of Trust index lives with the account, so deleting the account deletes it.
             trustNetworkDir = accountDir / "wot",
             sideClientBuilder = sideClientBuilder,
+            dialParking = dialParking,
             canDownloadLargeFiles = canDownloadLargeFiles,
             asksBeforeLargeDownloads = asksBeforeLargeDownloads,
             mlsGroupStateStore = stores.mlsGroupStateStore,

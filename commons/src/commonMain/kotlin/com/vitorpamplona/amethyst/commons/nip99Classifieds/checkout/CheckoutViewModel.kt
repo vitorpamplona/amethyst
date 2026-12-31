@@ -51,6 +51,8 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -108,6 +110,8 @@ data class CheckoutState(
     val seller: SellerCheckoutOptions? = null,
     /** The variations or the shipping options are being looked up. */
     val isLoadingListing: Boolean = true,
+    /** What the seller names is still being asked for: see [isShippingPending]. */
+    val isLookingForShipping: Boolean = true,
     val delivery: DeliveryDetails = DeliveryDetails(),
     /** Keep [delivery] on this device for the next order. Off unless the buyer turns it on. */
     val rememberDelivery: Boolean = false,
@@ -132,10 +136,13 @@ data class CheckoutState(
     /** An order that may have gone out can only go again as it is. */
     val canChange: Boolean get() = step == CheckoutStep.FILLING && order == null
 
-    val canSubmit: Boolean get() = missing.isEmpty() && seller != null && !isLoadingListing && step == CheckoutStep.FILLING
+    /** The seller published what sending it costs, and it is still being looked for: no order goes without it yet. */
+    val isShippingPending: Boolean get() = isLoadingListing || (isLookingForShipping && quote.isShippingNotLoaded)
+
+    val canSubmit: Boolean get() = missing.isEmpty() && seller != null && !isShippingPending && step == CheckoutStep.FILLING
 
     /** The payment that can be made along with the order: only when the whole total is known. */
-    val directPayment: DirectPayment? get() = seller?.directPayment?.takeIf { !quote.isShippingSetBySeller && (quote.totalInSats ?: 0L) > 0L }
+    val directPayment: DirectPayment? get() = seller?.directPayment?.takeIf { !quote.isBeforeShipping && (quote.totalInSats ?: 0L) > 0L }
 }
 
 /**
@@ -166,6 +173,7 @@ class CheckoutViewModel(
     /** The buyer's pick; the quote falls back to the only choice there is. */
     private val wantedShipping = MutableStateFlow<Address?>(null)
     private val asking = MutableStateFlow<Set<String>>(emptySet())
+    private var looking: Job? = null
 
     private val _state: MutableStateFlow<CheckoutState>
     val state: StateFlow<CheckoutState>
@@ -249,7 +257,8 @@ class CheckoutViewModel(
                 throw e
             } catch (e: Exception) {
                 Log.w("Checkout", "The order was not sent", e)
-                _state.update { it.copy(step = CheckoutStep.FILLING, notice = (e as? UserNoticeException)?.notice ?: MarketNotice.OrderNotSent) }
+                // Shipping that loaded while it was being sent counts from the next try.
+                _state.update { it.copy(step = CheckoutStep.FILLING, notice = (e as? UserNoticeException)?.notice ?: MarketNotice.OrderNotSent).quotedWhileAForm() }
             }
         }
     }
@@ -342,15 +351,41 @@ class CheckoutViewModel(
         }
     }
 
+    /**
+     * Looks for the variations and the shipping until all the seller names is here. Right after the
+     * app starts the relays may not answer yet, so a first look that finds nothing means nothing.
+     * The buyer waits for a cost that is missing, but not past [PATIENCE_MS].
+     */
     private fun loadListing() {
-        viewModelScope.launch(dispatcher) {
-            _state.update { it.copy(isLoadingListing = true) }
-            val listing = _state.value.listing
-            val variations = source.variationsOf(listing)
-            catalog = source.shippingFor(variations.ifEmpty { listOf(listing) })
-            _state.update { it.copy(variations = variations, isLoadingListing = false).quoted() }
-            askForRates()
-        }
+        looking?.cancel()
+        looking =
+            viewModelScope.launch(dispatcher) {
+                _state.update { it.copy(isLoadingListing = true, isLookingForShipping = true) }
+                val patience =
+                    launch {
+                        delay(PATIENCE_MS)
+                        _state.update { it.copy(isLoadingListing = false, isLookingForShipping = false) }
+                    }
+                for (wait in LOOK_AGAIN_AFTER_MS) {
+                    if (look() || _state.value.order != null) break
+                    delay(wait)
+                }
+                patience.cancel()
+                _state.update { it.copy(isLookingForShipping = false) }
+            }
+    }
+
+    /** True when everything the seller names was found. */
+    private suspend fun look(): Boolean {
+        val listing = _state.value.listing
+        val variations = source.variationsOf(listing)
+        val products = variations.ifEmpty { listOf(listing) }
+        val found = source.shippingFor(products)
+        catalog = found
+        _state.update { it.copy(variations = variations, isLoadingListing = false).quotedWhileAForm() }
+        askForRates()
+        val isAFamily = listing.productType()?.isVariable() == true
+        return (!isAFamily || variations.isNotEmpty()) && products.all { it.deliveryNeed() == DeliveryNeed.NONE || found.hasAllOf(it) }
     }
 
     /** Changes the form while it is one: an order on its way no longer changes. */
@@ -384,10 +419,13 @@ class CheckoutViewModel(
 
     private fun CheckoutState.cart(): List<CartLine> = listOfNotNull(selected?.let { CartLine(it, quantity) })
 
+    /** An order on its way keeps the total its buyer agreed to. */
+    private fun CheckoutState.quotedWhileAForm(): CheckoutState = if (canChange) quoted() else this
+
     private fun CheckoutState.quoted(): CheckoutState {
         val cart = cart()
         val shipping = ShippingQuote.of(cart, Destination(delivery.country, delivery.region), catalog)
-        val choice = shipping.choice(wantedShipping.value) ?: shipping.choices.singleOrNull()
+        val choice = shipping.choice(wantedShipping.value) ?: shipping.onlyChoice
         val found = rates.values.filterIsInstance<ExchangeRateLookup.Found>().associate { it.rate.currency to it.rate }
         val next = copy(quote = CheckoutQuote.of(listing.pubKey, cart, shipping, choice, found))
         return next.copy(missing = next.whatIsMissing())
@@ -404,8 +442,8 @@ class CheckoutViewModel(
             if (shipping.need == DeliveryNeed.SHIPPED) {
                 if (quote.shippingChoice?.isPickup != true && !delivery.canBeDelivered()) add(CheckoutMissing.ADDRESS)
                 if (shipping.choices.isNotEmpty() && quote.shippingChoice == null) add(CheckoutMissing.SHIPPING_OPTION)
-                // An option that wasn't found says nothing: then the seller sets the shipping.
-                if (shipping.choices.isEmpty() && shipping.refused.any { it.reason != ShippingRefusal.NOT_FOUND }) add(CheckoutMissing.DOES_NOT_SHIP_THERE)
+                // One that hasn't loaded may go there.
+                if (shipping.choices.isEmpty() && shipping.refused.isNotEmpty() && !shipping.isIncomplete) add(CheckoutMissing.DOES_NOT_SHIP_THERE)
             }
             if (quote.totalInSats == null && !quote.hasLineProblems) add(CheckoutMissing.RATE)
         }
@@ -440,5 +478,11 @@ class CheckoutViewModel(
     companion object {
         /** A rate the buyer has looked at for longer than this is asked for again before the order goes. */
         private const val MAX_RATE_AGE = 10 * 60L
+
+        /** How long the buyer waits for a shipping cost that hasn't loaded, before the form says so and lets them go on. */
+        internal const val PATIENCE_MS = 20_000L
+
+        /** The pauses between looks. They go on past [PATIENCE_MS]: a cost that loads late still counts. */
+        private val LOOK_AGAIN_AFTER_MS = longArrayOf(1_000, 2_000, 4_000, 8_000, 15_000, 30_000, 60_000, 120_000)
     }
 }

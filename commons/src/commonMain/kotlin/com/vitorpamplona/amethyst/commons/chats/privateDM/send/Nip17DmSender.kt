@@ -37,6 +37,8 @@ import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapTemplateConversion
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.withoutClientTag
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.isActive
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -88,6 +90,15 @@ interface Nip17SendPort {
         block: suspend () -> T,
     ): T = block()
 
+    /**
+     * The user sends a message to [people] again: finds the relays they read at, when those aren't known.
+     * They may not be after a restart with no connection, and without them it reaches no one.
+     */
+    suspend fun findInboxes(people: Set<HexKey>) {}
+
+    /** The user sends [result] again: the relays its wraps go to are dialed at once, however often they failed. */
+    fun forgiveDials(result: NIP17Factory.Result) {}
+
     /** Publishes [result]'s wraps, each to the relays [com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelays] picks for its recipient. */
     suspend fun deliver(result: NIP17Factory.Result)
 
@@ -96,6 +107,9 @@ interface Nip17SendPort {
      * only handed over. False when none did in time, or for a port that can't tell.
      */
     suspend fun isAccepted(result: NIP17Factory.Result): Boolean = false
+
+    /** [isAccepted] for as long as it is collected, for a relay that takes [message], by its id, late. Never true from a port that can't tell. */
+    fun acceptance(message: HexKey): Flow<Boolean> = flowOf(false)
 
     /** The send of [rumor] threw: its bubble shows the failure. */
     fun markFailed(rumor: BaseDMGroupEvent) {}
@@ -189,20 +203,24 @@ class Nip17DmSender(
     ): NIP17Factory.Result? {
         port.signer.refuseSecretKey(template)
         val rumor: OrderMessageEvent = RumorAssembler.assembleRumor(port.signer, template)
-        return sendOrder(rumor, onSending)
+        return port.holding(rumor.groupMembers()) { sendHeldOrder(rumor, isRetry = false, onSending) }
     }
 
-    /** [sendOrder] for a [rumor] already assembled: the retry of a send that failed. */
+    /** [sendOrder] for a [rumor] already assembled: the user sends it again, so its relays are dialed at once. */
     suspend fun sendOrder(
         rumor: OrderMessageEvent,
         onSending: suspend () -> Unit = {},
-    ): NIP17Factory.Result? = port.holding(rumor.groupMembers()) { sendHeldOrder(rumor, onSending) }
+    ): NIP17Factory.Result? = port.holding(rumor.groupMembers()) { sendHeldOrder(rumor, isRetry = true, onSending) }
 
     /** [Nip17SendPort.isAccepted]. */
     suspend fun isAccepted(result: NIP17Factory.Result): Boolean = port.isAccepted(result)
 
+    /** [Nip17SendPort.acceptance]. */
+    fun acceptance(message: HexKey): Flow<Boolean> = port.acceptance(message)
+
     private suspend fun sendHeldOrder(
         rumor: OrderMessageEvent,
+        isRetry: Boolean,
         onSending: suspend () -> Unit,
     ): NIP17Factory.Result? {
         if (!port.nip17Enabled()) return null
@@ -210,6 +228,7 @@ class Nip17DmSender(
         requireNotNull(rumor.recipient()) { "An order message goes to exactly one user" }
         port.showLocally(rumor) { sendOrder(rumor, onSending) }
         return try {
+            if (isRetry) port.findInboxes(rumor.groupMembers())
             val difficulty = port.wrapPowDifficulty()
             if (difficulty != null) {
                 NIP17Factory.Result(rumor, mineWrapsCancellably(PrivateWraps.seal(rumor, rumor.groupMembers(), port.signer), difficulty))
@@ -217,6 +236,7 @@ class Nip17DmSender(
                 NIP17Factory().wrapOrderNIP17(rumor, port.signer.withoutClientTag())
             }.also {
                 onSending()
+                if (isRetry) port.forgiveDials(it)
                 port.deliver(it)
             }
         } catch (e: Exception) {

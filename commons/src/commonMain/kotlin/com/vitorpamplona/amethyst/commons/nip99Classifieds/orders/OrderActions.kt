@@ -27,6 +27,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderCreationEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderRole
@@ -38,8 +39,13 @@ import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.ShippingStatus
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * A message that was handed to the relays. [message] is the unsigned rumor both sides read under the
@@ -70,6 +76,8 @@ class OrderActions(
     private val sender: Nip17DmSender,
     /** Writes down which creation of an order counts, so that it still does after a restart. */
     private val keepVersion: suspend (OrderKey, HexKey) -> Unit = { _, _ -> },
+    /** Writes down an order no relay said it has, and drops it once one does: a restart must not lose it. */
+    private val keepUnconfirmed: suspend (order: OrderCreationEvent, isConfirmed: Boolean) -> Unit = { _, _ -> },
     private val now: () -> Long = TimeUtils::now,
 ) {
     /**
@@ -95,7 +103,7 @@ class OrderActions(
     suspend fun isPlaced(key: OrderKey): Boolean {
         val order = book[key] ?: return false
         val creation = order.creation ?: return false
-        if (creation.id in accepted.value || order.timeline.any { it.message.pubKey == key.merchant }) return true
+        if (creation.id in accepted.value || order.hasMerchantSpoken) return true
         return resend(creation).isAccepted
     }
 
@@ -104,7 +112,60 @@ class OrderActions(
         if (draft.merchant == me) refuse(MarketNotice.OwnListing)
         val key = OrderKey(me, draft.merchant, draft.orderId)
         if (book[key]?.creation != null || book[key.swapped()] != null) refuse(MarketNotice.NotPossibleNow)
-        return send(key, OrderTemplates.order(draft, now()))
+        return untilTaken({ book[key]?.creation }) { onSending -> send(key, OrderTemplates.order(draft, now()), onSending) }
+    }
+
+    /**
+     * Runs [send] for the order [creation] gives once it is written. However that ends, also when the
+     * screen that sent it is gone, the order is [MarketOrder.isUnconfirmed] until a relay takes it.
+     */
+    private suspend fun untilTaken(
+        creation: () -> OrderCreationEvent?,
+        send: suspend (onSending: suspend () -> Unit) -> OrderSent,
+    ): OrderSent =
+        try {
+            send { creation()?.let { keep(it, isConfirmed = false) } }
+        } finally {
+            creation()?.let { if (it.id !in accepted.value) book.setConfirmed(it, false) }
+        }
+
+    private suspend fun keep(
+        order: OrderCreationEvent,
+        isConfirmed: Boolean,
+    ) {
+        try {
+            keepUnconfirmed(order, isConfirmed)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Not a reason to hold the order back: only a restart would lose it.
+            Log.w("OrderActions", "Could not write down an order that waits for a relay", e)
+        }
+    }
+
+    private suspend fun confirmed(order: OrderCreationEvent) {
+        accepted.update { it + order.id }
+        // The book last: watchUnconfirmed starts over when it changes, which would stop the write.
+        keep(order, isConfirmed = true)
+        book.setConfirmed(order, true)
+    }
+
+    /**
+     * Confirms the orders that wait for a relay when one takes them after all, or the merchant answers:
+     * the relay client sends them on its own once it is connected again. Runs as long as the account does.
+     */
+    suspend fun watchUnconfirmed() {
+        book.unconfirmed.collectLatest { orders ->
+            coroutineScope {
+                orders.values.forEach { order ->
+                    val key = order.orderKey() ?: return@forEach
+                    launch {
+                        combine(sender.acceptance(order.id), book.orderFlow(key)) { taken, current -> taken || current?.hasMerchantSpoken == true }.first { it }
+                        confirmed(order)
+                    }
+                }
+            }
+        }
     }
 
     /** Either side cancels. After a payment this only says so: it moves no money. */
@@ -186,6 +247,19 @@ class OrderActions(
         message: OrderMessageEvent,
         onSending: suspend () -> Unit = {},
     ): OrderSent {
+        if (message !is OrderCreationEvent) return sendAgain(message, onSending)
+        return untilTaken({ message }) { keep ->
+            sendAgain(message) {
+                keep()
+                onSending()
+            }
+        }
+    }
+
+    private suspend fun sendAgain(
+        message: OrderMessageEvent,
+        onSending: suspend () -> Unit,
+    ): OrderSent {
         val order = book.orderOf(message)?.takeIf { message.pubKey == me } ?: refuse(MarketNotice.OrderNotFound)
         val sent = sender.sendOrder(message, onSending) ?: refuse(MarketNotice.MessagesOff)
         return sentAs(order.key, message, sent)
@@ -197,7 +271,7 @@ class OrderActions(
         sent: NIP17Factory.Result,
     ): OrderSent {
         val isAccepted = sender.isAccepted(sent)
-        if (isAccepted) accepted.update { it + message.id }
+        if (isAccepted && message is OrderCreationEvent) confirmed(message)
         return OrderSent(key, message, sent.wraps, isAccepted)
     }
 
