@@ -44,6 +44,7 @@ import com.vitorpamplona.amethyst.commons.frontpage.FrontPageEditionStore
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPageInstallInfo
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinters
 import com.vitorpamplona.amethyst.commons.frontpage.InAppFrontPageScheduler
+import com.vitorpamplona.amethyst.commons.frontpage.PressRelayOverride
 import com.vitorpamplona.amethyst.commons.graph.AppGraph
 import com.vitorpamplona.amethyst.commons.graph.PlatformFactories
 import com.vitorpamplona.amethyst.commons.hosting.HostingSecrets
@@ -236,6 +237,7 @@ class DesktopAppModules(
     init {
         // Before anything below can connect: a local-only run reaches only its local and reachable relays.
         if (startupOptions.localOnly) LocalOnlyNetwork.restrictTo(startupOptions.localOnlyRelays)
+        startupOptions.normalizedPressRelay?.let { PressRelayOverride.relay = it }
     }
 
     private val filesPath: Path = filesDir.toOkioPath()

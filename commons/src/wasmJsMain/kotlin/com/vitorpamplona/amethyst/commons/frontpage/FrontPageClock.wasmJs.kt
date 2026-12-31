@@ -20,60 +20,33 @@
  */
 package com.vitorpamplona.amethyst.commons.frontpage
 
-import com.vitorpamplona.amethyst.commons.search.calendar.SearchDate
+import com.vitorpamplona.amethyst.commons.search.calendar.ZoneOffsets
 import com.vitorpamplona.amethyst.commons.util.BrowserTimeZone
 import com.vitorpamplona.amethyst.commons.util.browserTimeZoneId
 import com.vitorpamplona.amethyst.commons.util.browserUtcOffsetSeconds
 import com.vitorpamplona.quartz.nipFBScheduledTasks.CronZone
 
 actual object FrontPageClock {
-    private const val DAY = 86_400L
+    private val local = OffsetFrontPageClock { browserUtcOffsetSeconds(it) }
 
-    private fun localDay(epochSec: Long): Long = (epochSec + browserUtcOffsetSeconds(epochSec)).floorDiv(DAY)
-
-    actual fun dayKey(epochSec: Long): String = SearchDate.civilFromDays(localDay(epochSec)).ymd()
+    actual fun dayKey(epochSec: Long): String = local.dayKey(epochSec)
 
     actual fun nextRun(
         nowEpochSec: Long,
         hour: Int,
         minute: Int,
-    ): Long {
-        val today = todayAt(nowEpochSec, hour, minute)
-        return if (today > nowEpochSec) today else at(localDay(nowEpochSec) + 1, hour, minute)
-    }
+    ): Long = local.nextRun(nowEpochSec, hour, minute)
 
     actual fun todayAt(
         nowEpochSec: Long,
         hour: Int,
         minute: Int,
-    ): Long = at(localDay(nowEpochSec), hour, minute)
-
-    /**
-     * The instant the local clock reads [hour]:[minute] on [day] (days since 1970-01-01). As
-     * `java.time` does on the other platforms, a time the clocks skip moves forward by the gap,
-     * and a time they repeat is the first of the two.
-     */
-    private fun at(
-        day: Long,
-        hour: Int,
-        minute: Int,
-    ): Long {
-        val wall = day * DAY + hour.coerceIn(0, 23) * 3_600L + minute.coerceIn(0, 59) * 60L
-        val offsetBefore = browserUtcOffsetSeconds(wall - DAY)
-        val offsetAfter = browserUtcOffsetSeconds(wall + DAY)
-        val early = wall - offsetBefore
-        if (browserUtcOffsetSeconds(early) == offsetBefore) return early
-        val late = wall - offsetAfter
-        return if (browserUtcOffsetSeconds(late) == offsetAfter) late else early
-    }
+    ): Long = local.todayAt(nowEpochSec, hour, minute)
 
     actual fun localZone(): String? = browserTimeZoneId().takeIf { cronZone(it) != null }
 
-    /** Offsets (`+05:00`, `UTC+5`) are not zone names in NIP-FB, though `Intl` takes some of them. */
-    actual fun cronZone(zone: String?): CronZone? {
-        if (zone == null || offsetLike.containsMatchIn(zone)) return null
-        return BrowserTimeZone.of(zone)?.let { known -> CronZone { known.utcOffsetSeconds(it).toInt() } }
-    }
-
-    private val offsetLike = Regex("^([+-]|(UTC|GMT|UT)[+-])", RegexOption.IGNORE_CASE)
+    actual fun cronZone(zone: String?): CronZone? =
+        OffsetFrontPageClock.cronZone(zone) { name ->
+            BrowserTimeZone.of(name)?.let { known -> ZoneOffsets { known.utcOffsetSeconds(it) } }
+        }
 }

@@ -157,6 +157,7 @@ The same options start a debug Android or iOS build on a test run's relays, thro
 | Log in with the key in a file | `AMETHYST_LOGIN_FILE` | `amethyst.loginFile` |
 | Log in with a public key | `AMETHYST_LOGIN` | `amethyst.login` |
 | Sign-up relays (default with local-only: the local relays) | `AMETHYST_SIGNUP_RELAYS` | `amethyst.signupRelays` |
+| The relay The Observer reads its desks from, in place of Brainstorm's (this launch only) | `AMETHYST_PRESS_RELAY` | `amethyst.pressRelay` |
 
 With local-only, a sign-up's relay lists (NIP-65, DM, key package, search, indexer, favorites) name
 only the local relays, and it publishes only there. Unlike the desktop's transient login, the

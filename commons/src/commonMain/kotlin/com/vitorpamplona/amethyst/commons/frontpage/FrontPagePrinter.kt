@@ -193,7 +193,16 @@ internal fun publishable(kept: List<SavedEdition>): List<SavedEdition> = kept.fi
  * the relay or the writer anything, instead of planning a public relay (and paying a writer for
  * an empty corpus).
  */
-internal fun pressRelay(): NormalizedRelayUrl = Constants.brainstormIfReachable.firstOrNull() ?: throw WriterException(WriterFailure.UNREACHABLE)
+internal fun pressRelay(): NormalizedRelayUrl = PressRelayOverride.relay ?: Constants.brainstormIfReachable.firstOrNull() ?: throw WriterException(WriterFailure.UNREACHABLE)
+
+/**
+ * A test run's press relay ([com.vitorpamplona.amethyst.commons.account.startup.StartupAccountOptions.pressRelay]),
+ * set once at launch by a debug build so a print reads its own relay; null everywhere else.
+ */
+object PressRelayOverride {
+    @Volatile
+    var relay: NormalizedRelayUrl? = null
+}
 
 /**
  * One account's front page, owned by the account rather than a screen: a print runs on the
