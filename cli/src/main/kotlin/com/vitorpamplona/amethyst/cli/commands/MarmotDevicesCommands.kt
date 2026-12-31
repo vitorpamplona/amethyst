@@ -367,6 +367,10 @@ object MarmotDevicesCommands {
         return withDevices(dataDir) { ctx, devices ->
             devices.start(announce = true)
             pass(ctx, devices, timeoutMs)
+            // A run ends long before the first scheduled sign-in check (5 to 45 s after start), so
+            // sync asks for one, as MDK's host does: the first run takes the baseline, later ones
+            // list what signed in since.
+            devices.checkSignInsNow()
             Output.emit(render(devices.state.value))
             0
         } ?: disabled()

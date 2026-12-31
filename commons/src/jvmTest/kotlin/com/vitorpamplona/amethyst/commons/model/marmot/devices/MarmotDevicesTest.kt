@@ -820,6 +820,43 @@ class MarmotDevicesTest {
             )
         }
 
+    /**
+     * A front end that runs a process per command (`amy marmot devices sync`) never lives past the
+     * first check's 5 to 45 s startup delay, so it asks for the check, as MDK's host does
+     * (`check_sign_ins_now`): each run's check takes the baseline or lists what appeared since.
+     */
+    @Test
+    fun aCheckTheHostAsksForRunsAtOnceInEachShortRun() =
+        runBlocking<Unit> {
+            clock = TimeUtils.now()
+            val (existing, fresh) = linked()
+            // One short run: no time passes, the scheduled check is not due yet.
+            existing.devices.tick()
+            assertTrue(existing.devices.checkSignInsNow())
+            pump()
+            assertTrue(
+                existing.devices.state.value.signIns
+                    .isEmpty(),
+            )
+
+            // A third device of the account signs in between two runs.
+            val third = Device(KeyPair(fresh.signer.keyPair.privKey), folder.newFolder())
+            third.manager.restoreAll()
+            val kp = third.manager.generateKeyPackageEvent(emptyList())
+            existing.keyPackages[kp.id] = kp
+
+            // The next short run, a few seconds later, lists it as new: still inside the startup delay.
+            clock += 10
+            existing.devices.tick()
+            assertTrue(existing.devices.checkSignInsNow())
+            pump()
+            val signIn =
+                existing.devices.state.value.signIns
+                    .single()
+            assertEquals(kp.dTag(), signIn.slot)
+            assertEquals(MarmotDeviceGroupManager.SignInClass.NEW_SIGN_IN, signIn.kind)
+        }
+
     /** Past any sign-in check's wait, jitter included. */
     private val signInInterval = SignInCheckSchedule.INTERVAL_SECS + SignInCheckSchedule.INTERVAL_JITTER_SECS + 1
 

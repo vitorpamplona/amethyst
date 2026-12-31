@@ -1061,6 +1061,29 @@ class MarmotDevices(
      */
     suspend fun nudgeSignInCheck() = mutex.withLock { signInSchedule.nudge(clock()) }
 
+    /**
+     * Reads the account's KeyPackages for sign-ins now, because the front end asks (MDK
+     * `check_sign_ins_now`), and restarts [signInSchedule] from this check. For a front end that
+     * runs a process per command (`amy`): it never lives past the first check's 5 to 45 s startup
+     * delay, so without this it would never take its baseline or list a new sign-in. False when
+     * no relay answered the read (the schedule is left alone, as MDK does) or the check could not
+     * run (not started, or this device is unlinked).
+     */
+    suspend fun checkSignInsNow(): Boolean {
+        val runnable = mutex.withLock { started && !groups.trust().unlinked }
+        if (!runnable) return false
+        val read = transport.ownKeyPackageRead() ?: return false
+        return locked {
+            var ok = false
+            runStep("sign-ins") {
+                recordSignIns(read)
+                ok = true
+            }
+            refreshState()
+            ok
+        }
+    }
+
     private suspend fun recordSignIns(read: DeviceGroupSignIns.Read) {
         val now = clock()
         // This device's own publications on the relays date its last KeyPackage refresh ([keyRefreshOverdue]).
