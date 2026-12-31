@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.ShippingUpdateEvent
@@ -83,10 +84,16 @@ class OrderDesk(
     /** What the seller last said about the package, to start the next update from. */
     fun shippingOf(key: OrderKey): ShippingUpdateEvent? = book[key]?.shipping
 
+    /** The seller follows this one of the order's versions. */
+    fun chooseVersion(
+        key: OrderKey,
+        version: HexKey,
+    ) = start(key, OrderAction.ACKNOWLEDGE) { actions.chooseVersion(key, version) }
+
     fun cancel(
         key: OrderKey,
         message: String = "",
-    ) = start(key, OrderAction.CANCEL) { actions.cancel(key, message) }
+    ) = start(key, OrderAction.CANCEL) { actions.cancel(key, message).orFail() }
 
     fun setStatus(
         key: OrderKey,
@@ -101,7 +108,7 @@ class OrderDesk(
                 OrderStatus.COMPLETED -> OrderAction.COMPLETE
                 OrderStatus.CANCELLED -> OrderAction.CANCEL
             }
-        return start(key, action) { actions.setStatus(key, status, message) }
+        return start(key, action) { actions.setStatus(key, status, message).orFail() }
     }
 
     fun updateShipping(
@@ -112,7 +119,7 @@ class OrderDesk(
         eta: Long? = null,
         message: String = "",
     ) = start(key, OrderAction.UPDATE_SHIPPING) {
-        actions.updateShipping(key, status, tracking?.trim()?.ifEmpty { null }, carrier?.trim()?.ifEmpty { null }, eta, message)
+        actions.updateShipping(key, status, tracking?.trim()?.ifEmpty { null }, carrier?.trim()?.ifEmpty { null }, eta, message).orFail()
     }
 
     /** Asks for [sats] with an invoice from [source] that can be paid for [expirySeconds]. */
@@ -125,7 +132,7 @@ class OrderDesk(
     ) = start(key, OrderAction.REQUEST_PAYMENT) {
         val expiresAt = now() + expirySeconds
         val invoice = invoices.invoice(source, sats, expirySeconds)
-        actions.requestPayment(key, sats, listOf(PaymentOptionTag(PaymentMedium.LIGHTNING, invoice)), expiresAt, message)
+        actions.requestPayment(key, sats, listOf(PaymentOptionTag(PaymentMedium.LIGHTNING, invoice)), expiresAt, message).orFail()
     }
 
     /** The buyer paid [payment] in another wallet. */
@@ -137,6 +144,11 @@ class OrderDesk(
     /** Tells the seller about a payment that went through before its receipt could be sent. */
     fun sendReceipt(key: OrderKey) = start(key, OrderAction.MARK_AS_PAID) { payments.sendReceipt(key).orFail() }
 
+    // Only queued is not sent: it stays with a way to send the same message again.
+    private fun OrderSent.orFail() {
+        if (!isAccepted) throw UserNoticeException(MarketNotice.NotConfirmedByRelay)
+    }
+
     // The payment keeps its own record of the receipt, and sends the one it has again.
     private fun OrderPaymentOutcome?.orFail() {
         if (this is OrderPaymentOutcome.Paid && !receiptSent) throw UserNoticeException(notice ?: MarketNotice.ReceiptNotSent)
@@ -147,7 +159,7 @@ class OrderDesk(
         val failed = moves.value[key]?.takeIf { !it.isSending } ?: return
         val unsent = failed.unsent
         val again: suspend () -> Unit = {
-            if (unsent != null) actions.resend(unsent) else failed.run()
+            if (unsent != null) actions.resend(unsent).orFail() else failed.run()
         }
         begin(key, OrderMove(failed.action, null, unsent, again), replaces = failed)
     }

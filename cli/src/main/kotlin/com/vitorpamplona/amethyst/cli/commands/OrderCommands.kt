@@ -28,11 +28,11 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.SecureFileIO
+import com.vitorpamplona.amethyst.cli.commands.cashu.CashuSpendLock
 import com.vitorpamplona.amethyst.cli.invoiceResolver
 import com.vitorpamplona.amethyst.cli.lnurlTransport
 import com.vitorpamplona.amethyst.commons.chats.privateDM.history.DmInboxReader
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17DmSender
-import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17SendPort
 import com.vitorpamplona.amethyst.commons.model.payments.PayerFailure
 import com.vitorpamplona.amethyst.commons.model.payments.describe
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.AccountCheckoutSource
@@ -60,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderWallet
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.PaymentRequestCheck
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.ReceiptCheck
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.RequestWarning
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.outcomeOf
 import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
 import com.vitorpamplona.amethyst.commons.notices.InvoicePaymentNotice
 import com.vitorpamplona.amethyst.commons.notices.MarketNotice
@@ -70,6 +71,7 @@ import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
 import com.vitorpamplona.amethyst.commons.service.nwc.NwcResult
 import com.vitorpamplona.amethyst.commons.service.nwc.NwcWalletService
 import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
+import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderCreationEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
@@ -119,7 +121,8 @@ object OrderCommands {
         |        [--bitcoin ADDRESS] [--ecash CREQ]
         |        [--expire WHEN] [--message T]
         |  order pay ORDER [--request ID]              (buyer) pay with your NWC wallet and send the
-        |        [--option N] [--wallet W] [--yes]       receipt; --yes accepts a changed total.
+        |        [--option N] [--wallet W]             receipt. --yes accepts a changed total, and needs
+        |        [--amount SATS] [--yes] [--again]       --request or --amount; --again pays a second time.
         |        [--receipt-only]                        --receipt-only sends one that failed. Exit 124
         |        [--wallet-checked]                    when it may have paid: it never pays twice.
         |                                              --wallet-checked pays an order whose saved
@@ -129,6 +132,8 @@ object OrderCommands {
         |        [--message T]
         |  order status ORDER $STATUSES
         |        [--message T]                         (seller) `confirmed` says you checked the payment
+        |  order choose ORDER VERSION                  (seller) follow one of the versions a buyer sent
+        |                                              under the same order id (`versions` in show)
         |  order ship ORDER $SHIPPING
         |        [--tracking T] [--carrier C]          (seller)
         |        [--eta WHEN] [--message T]
@@ -136,7 +141,7 @@ object OrderCommands {
         |  All take [--timeout SECS]; those that send take [--strict] (see `amy dm --help`).
         """.trimMargin()
 
-    private val BOOLEANS = setOf("strict", "yes", "receipt-only", "wallet-checked")
+    private val BOOLEANS = setOf("strict", "yes", "again", "receipt-only", "wallet-checked")
 
     suspend fun dispatch(
         dataDir: DataDir,
@@ -145,22 +150,32 @@ object OrderCommands {
         route(
             "order",
             tail,
-            "order <quote|place|list|show|request|pay|receipt|status|ship|cancel> …",
+            "order <quote|place|list|show|request|pay|receipt|status|ship|cancel|choose> …",
             help = USAGE,
             routes =
                 mapOf(
                     "quote" to { rest -> quote(dataDir, rest) },
-                    "place" to { rest -> place(dataDir, rest) },
+                    "place" to { rest -> alone(dataDir) { place(dataDir, rest) } },
                     "list" to { rest -> list(dataDir, rest) },
                     "show" to { rest -> show(dataDir, rest) },
-                    "request" to { rest -> request(dataDir, rest) },
-                    "pay" to { rest -> pay(dataDir, rest) },
-                    "receipt" to { rest -> receipt(dataDir, rest) },
-                    "status" to { rest -> status(dataDir, rest) },
-                    "ship" to { rest -> ship(dataDir, rest) },
-                    "cancel" to { rest -> cancel(dataDir, rest) },
+                    "request" to { rest -> alone(dataDir) { request(dataDir, rest) } },
+                    "pay" to { rest -> alone(dataDir) { pay(dataDir, rest) } },
+                    "receipt" to { rest -> alone(dataDir) { receipt(dataDir, rest) } },
+                    "status" to { rest -> alone(dataDir) { status(dataDir, rest) } },
+                    "ship" to { rest -> alone(dataDir) { ship(dataDir, rest) } },
+                    "cancel" to { rest -> alone(dataDir) { cancel(dataDir, rest) } },
+                    "choose" to { rest -> alone(dataDir) { choose(dataDir, rest) } },
                 ),
         )
+
+    /**
+     * One run at a time per account for all that write `market.json`: two payments of one order started
+     * together would both find it unpaid, and either could write over what the other noted.
+     */
+    private suspend fun alone(
+        dataDir: DataDir,
+        block: suspend () -> Int,
+    ): Int = CashuSpendLock.withLock(File(dataDir.root, "market.lock"), block)
 
     // ── Reading ──────────────────────────────────────────────────────────
 
@@ -172,11 +187,15 @@ object OrderCommands {
     /** Every order in the inbox, after asking its relays what is new. */
     private suspend fun load(
         ctx: Context,
+        dataDir: DataDir,
         timeoutMs: Long,
     ): Loaded {
         val sync = DmInbox.sync(ctx, DmInbox.relays(ctx), timeoutMs)
         sync.warnIfStale()
         val book = OrderBook(ctx.signer.pubKey)
+        // The inbox is on disk already: list all of it.
+        book.isKnown = { true }
+        book.settle(store(dataDir).versions())
         book.addAll(DmInboxReader(ctx.signer).newest(DmInbox.storedWraps(ctx)) { it is OrderMessageEvent }.mapNotNull { it.rumor as? OrderMessageEvent })
         return Loaded(book, sync.stale)
     }
@@ -212,7 +231,7 @@ object OrderCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val other = with?.let { ctx.requireUserHex(it) }
-            val loaded = load(ctx, timeoutMs)
+            val loaded = load(ctx, dataDir, timeoutMs)
             val orders =
                 loaded.book
                     .newestFirst()
@@ -233,7 +252,7 @@ object OrderCommands {
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val loaded = load(ctx, timeoutMs)
+            val loaded = load(ctx, dataDir, timeoutMs)
             val order = find(loaded.book, which)
             Output.emit(
                 describe(order) +
@@ -273,6 +292,16 @@ object OrderCommands {
             "cancelled_by" to order.cancellation?.let { if (it.by == OrderRole.MERCHANT) "seller" else "buyer" },
             "cancelled_after_payment" to order.cancellation?.afterPayment,
             "shipping" to order.shipping?.let { mapOf("status" to it.statusCode(), "tracking" to it.tracking(), "carrier" to it.carrier(), "eta" to it.eta()) },
+            "versions" to
+                order.versions.map { version ->
+                    mapOf(
+                        "id" to version.id,
+                        "items" to version.items().map { mapOf("listing" to it.address.toValue(), "quantity" to it.quantity) },
+                        "proposed_sats" to version.amountInSats(),
+                        "address" to (version.address()?.toOneLine() ?: version.freeFormAddress()),
+                        "note" to version.content.ifBlank { null },
+                    )
+                },
             "next_step" to order.nextStep().name.lowercase(),
             "actions" to order.actions().map { it.name.lowercase() },
             "created_at" to order.createdAt,
@@ -483,7 +512,7 @@ object OrderCommands {
                     notes = note,
                 )
             val key = OrderKey(ctx.signer.pubKey, draft.merchant, draft.orderId)
-            return send(ctx, OrderBook(ctx.signer.pubKey), key, strict, mapOf("amount_sats" to total)) { it.place(draft) }
+            return send(ctx, dataDir, OrderBook(ctx.signer.pubKey), key, strict, mapOf("amount_sats" to total)) { it.place(draft) }
         }
     }
 
@@ -502,14 +531,15 @@ object OrderCommands {
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val book = load(ctx, timeoutMs).book
+            val book = load(ctx, dataDir, timeoutMs).book
             val key = find(book, which).key
-            return send(ctx, book, key, strict, extra) { move(it, key) }
+            return send(ctx, dataDir, book, key, strict, extra) { move(it, key) }
         }
     }
 
     private suspend fun send(
         ctx: Context,
+        dataDir: DataDir,
         book: OrderBook,
         key: OrderKey,
         strict: Boolean,
@@ -519,7 +549,7 @@ object OrderCommands {
         val sender = sender(ctx, key, strict)
         return try {
             sender.run(mapOf("order" to key.toValue(), "order_id" to key.orderId) + extra) { port ->
-                val sent = move(OrderActions(ctx.signer.pubKey, book, Nip17DmSender(port)))
+                val sent = move(OrderActions(ctx.signer.pubKey, book, Nip17DmSender(port), store(dataDir)::keepVersion))
                 NIP17Factory.Result(sent.message, sent.wraps)
             }
         } catch (e: UserNoticeException) {
@@ -601,6 +631,31 @@ object OrderCommands {
         return move(dataDir, args, mapOf("status" to status.code)) { actions, key -> actions.updateShipping(key, status, tracking, carrier, eta, message) }
     }
 
+    /** The seller settles an order the buyer sent in two versions. Sends nothing. */
+    private suspend fun choose(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest, booleanFlags = BOOLEANS)
+        val which = args.positional(0, "order")
+        val version = args.positional(1, "version")
+        val timeoutMs = args.timeoutMs(DEFAULT_TIMEOUT_SECS)
+        args.rejectUnknown()
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val book = load(ctx, dataDir, timeoutMs).book
+            val order = find(book, which)
+            val sender = sender(ctx, order.key, strict = false)
+            try {
+                OrderActions(ctx.signer.pubKey, book, Nip17DmSender(sender.port()), store(dataDir)::keepVersion).chooseVersion(order.key, version)
+            } catch (e: UserNoticeException) {
+                return refused(e.notice, order)
+            }
+            Output.emit(describe(book[order.key] ?: order))
+            return 0
+        }
+    }
+
     private suspend fun cancel(
         dataDir: DataDir,
         rest: Array<String>,
@@ -631,9 +686,6 @@ object OrderCommands {
         return MarketDeviceStore(state) { SecureFileIO.writeTextAtomic(file, state.value.encode()) }
     }
 
-    /** The receipt reached no relay: for the payments engine that is a send to try again. */
-    private class NotDelivered : Exception("no relay took the message")
-
     private suspend fun pay(
         dataDir: DataDir,
         rest: Array<String>,
@@ -644,46 +696,45 @@ object OrderCommands {
         val optionIndex = args.intFlagOrNull("option", min = 0)
         val walletName = args.flag("wallet")
         val yes = args.bool("yes")
+        val amount = args.longFlagOrNull("amount", min = 1)
+        val again = args.bool("again")
         val receiptOnly = args.bool("receipt-only")
         val walletChecked = args.bool("wallet-checked")
         val strict = args.bool("strict")
         val timeoutMs = args.timeoutMs(WALLET_TIMEOUT_SECS)
         args.rejectUnknown()
+        if (yes && requestId == null && amount == null) return Output.error("bad_args", "--yes needs what you say yes to: --request ID or --amount SATS")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val book = load(ctx, DEFAULT_TIMEOUT_SECS * 1000).book
+            val book = load(ctx, dataDir, DEFAULT_TIMEOUT_SECS * 1000).book
             val order = find(book, which)
             val sender = sender(ctx, order.key, strict)
             val port = sender.port()
             if (!port.nip17Enabled()) return sender.nip17Off()
-            val checked =
-                object : Nip17SendPort by port {
-                    override suspend fun deliver(result: NIP17Factory.Result) {
-                        port.deliver(result)
-                        val accepted =
-                            sender.delivered
-                                ?.acks
-                                .orEmpty()
-                                .any { ack -> ack.values.any { it.accepted } }
-                        if (!accepted) throw NotDelivered()
-                    }
-                }
-            val payments = OrderPayments(book, OrderActions(ctx.signer.pubKey, book, Nip17DmSender(checked)), store(dataDir), NwcOrderWallet(ctx, dataDir, walletName, timeoutMs))
+            val payments = OrderPayments(book, OrderActions(ctx.signer.pubKey, book, Nip17DmSender(port)), store(dataDir), NwcOrderWallet(ctx, dataDir, walletName, timeoutMs))
             val outcome =
                 try {
                     if (receiptOnly) {
                         payments.sendReceipt(order.key) ?: return Output.error("not_found", "no payment of this order is waiting for its receipt")
                     } else {
+                        payments.checkAgain(order.key)?.let { return report(order.key, it) }
                         val request = (if (requestId != null) order.requests.firstOrNull { it.id == requestId } else order.liveRequests().firstOrNull() ?: order.requests.firstOrNull()) ?: return Output.error("not_found", "the seller has not asked for a payment yet")
-                        val check = PaymentRequestCheck.of(request, order)
+                        val check = payments.check(order.key, request)
+                        if (amount != null && check.amountInSats != amount) return Output.error("amount_differs", "the seller asks for ${check.amountInSats} sats, not $amount", describe(check))
                         val option =
                             if (optionIndex != null) {
                                 check.options.getOrNull(optionIndex) ?: return Output.error("bad_args", "the request has ${check.options.size} options, numbered from 0")
                             } else {
                                 check.options.firstOrNull { it.isPayable && it.medium == PaymentMedium.LIGHTNING } ?: check.options.firstOrNull() ?: return Output.error("not_payable", "the request names no way to pay", describe(check))
                             }
-                        payments.pay(order.key, request, option.option, accepted = (if (yes) check.warnings else emptySet()) + (if (walletChecked) setOf(RequestWarning.SAVED_PAYMENTS_LOST) else emptySet()))
+                        val accepted =
+                            buildSet {
+                                if (yes) addAll(check.warnings - OWN_FLAG)
+                                if (again) add(RequestWarning.PAID_BEFORE)
+                                if (walletChecked) add(RequestWarning.SAVED_PAYMENTS_LOST)
+                            }
+                        payments.pay(order.key, request, option.option, accepted = accepted)
                     }
                 } catch (e: UserNoticeException) {
                     return refused(e.notice, order)
@@ -724,8 +775,10 @@ object OrderCommands {
                 val problem =
                     if (RequestWarning.SAVED_PAYMENTS_LOST in outcome.check.warnings) {
                         "the payments saved here were damaged, so this order may already be paid; check your wallet and pass --wallet-checked"
+                    } else if (RequestWarning.PAID_BEFORE in outcome.check.warnings) {
+                        "you already paid this order once; to pay this request too, pass --again"
                     } else {
-                        "the request differs from the order; check it and pass --yes"
+                        "the request differs from the order; check it and pass --yes with --request ID or --amount SATS"
                     }
                 Output.error("needs_confirmation", problem, fields + describe(outcome.check))
             }
@@ -760,13 +813,32 @@ object OrderCommands {
         override suspend fun payInvoice(
             bolt11: String,
             payer: String?,
+            onTry: suspend (payer: String) -> Unit,
         ): InvoiceOutcome {
-            val result = service.pay(NwcCommands.entry(dataDir, name).uri, bolt11)
+            val entry = NwcCommands.entry(dataDir, payer ?: name)
+            onTry(entry.id)
+            return pay(entry.uri, bolt11)
+        }
+
+        private suspend fun pay(
+            wallet: Nip47WalletConnect.Nip47URINorm,
+            bolt11: String,
+        ): InvoiceOutcome {
+            val result = service.pay(wallet, bolt11)
             return when {
                 result is NwcResult.Ok -> InvoiceOutcome.Paid(result.value.preimage)
                 result.isUnconfirmedPayment -> InvoiceOutcome.Unclear(PayerFailure.Unexpected(NwcCommands.describeFailure(result)))
                 else -> InvoiceOutcome.Refused(PayerFailure.Unexpected(NwcCommands.describeFailure(result)))
             }
+        }
+
+        override suspend fun checkInvoice(
+            bolt11: String,
+            payer: String,
+        ): InvoiceOutcome? {
+            AmyNwcStore(dataDir).find(payer) ?: return null
+            val entry = NwcCommands.entry(dataDir, payer)
+            return service.outcomeOf(entry.uri, bolt11) { pay(entry.uri, bolt11) }
         }
 
         override suspend fun invoiceFor(
@@ -789,6 +861,9 @@ object OrderCommands {
 
         private fun noEcash(): Nothing = throw UserNoticeException(MarketNotice.EcashRequestUnsupported(MarketNotice.EcashRequestUnsupported.Reason.NO_WALLET))
     }
+
+    /** What `--yes` never accepts: each has a flag that names it. */
+    private val OWN_FLAG = setOf(RequestWarning.PAID_BEFORE, RequestWarning.SAVED_PAYMENTS_LOST)
 
     private const val DEFAULT_TIMEOUT_SECS = 8L
 

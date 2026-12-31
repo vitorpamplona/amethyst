@@ -136,4 +136,61 @@ class OrderBookTest {
         assertEquals(emptySet(), book.otherUsesOf(identity, receipt.id))
         assertEquals(setOf(receipt.id), book.otherUsesOf(identity, "another"))
     }
+
+    @Test
+    fun aStrangerCannotFillTheBook() {
+        val book = OrderBook(MERCHANT) { T0 + 5_000 }
+        book.addAll((1..2_000).map { order(at = T0 + it, orderId = "flood$it") })
+        assertTrue(book.orders.value.size <= 20, "${book.orders.value.size} orders of one stranger")
+        assertNotNull(book[OrderKey(BUYER, MERCHANT, "flood2000")], "the newest stay")
+    }
+
+    @Test
+    fun ordersIPlacedOrAnsweredAndThoseOfPeopleIKnowStay() {
+        val mine = OrderBook(BUYER) { T0 + 5_000 }
+        mine.addAll((1..40).map { order(at = T0 + it, orderId = "mine$it") })
+        assertEquals(40, mine.orders.value.size)
+
+        val book = OrderBook(MERCHANT) { T0 + 5_000 }
+        book.isKnown = { it == STRANGER }
+        book.addAll((1..40).map { order(at = T0 + it, orderId = "known$it", author = STRANGER) })
+        book.add(order())
+        book.add(status(OrderStatus.PENDING, T0 + 1))
+        book.addAll((1..100).map { order(at = T0 + 10 + it, orderId = "flood$it") })
+        assertEquals(40 + 1 + 10, book.orders.value.size)
+        assertNotNull(book[KEY])
+        assertFalse(book.add(order(at = T0 + 5, orderId = "old")), "dropped right away")
+    }
+
+    @Test
+    fun manyStrangersTogetherAreLimitedToo() {
+        val book = OrderBook(MERCHANT) { T0 + 5_000 }
+        book.addAll((1..1_000).map { order(at = T0 + it, author = it.toString(16).padStart(64, '0')) })
+        assertEquals(300, book.orders.value.size)
+    }
+
+    @Test
+    fun theVersionThatWasAnsweredStays() {
+        val real = order()
+        val swap = order(at = T0 - 100, items = 9)
+        listOf(listOf(real, swap), listOf(swap, real)).forEach { arrival ->
+            val book = OrderBook(MERCHANT)
+            book.settle(mapOf(KEY to real.id))
+            arrival.forEach { book.add(it) }
+            assertEquals(real.id, book[KEY]?.creation?.id)
+            assertEquals(false, book[KEY]?.hasConflict)
+            assertEquals(IgnoredReason.REPEATED_ORDER, book[KEY]?.timeline?.first()?.ignored)
+        }
+        val book = OrderBook(MERCHANT)
+        book.settle(mapOf(KEY to real.id))
+        book.add(swap)
+        assertEquals(OrderStep.CHOOSE_VERSION, book[KEY]?.nextStep(T0), "the one I answered isn't here: this may be another")
+    }
+
+    @Test
+    fun theSameOrderSentTwiceIsNoConflict() {
+        val book = OrderBook(MERCHANT)
+        book.addAll(listOf(order(), order(at = T0 + 5)))
+        assertEquals(false, book[KEY]?.hasConflict)
+    }
 }

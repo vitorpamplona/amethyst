@@ -64,6 +64,15 @@ sealed interface MarketNotice : UserNotice {
     /** The payment went through, but the seller was not told yet. Sending the receipt again never pays again. */
     data object ReceiptNotSent : MarketNotice
 
+    /** The order or the message was handed over, but no relay said it has it: the other person may not get it. */
+    data object NotConfirmedByRelay : MarketNotice
+
+    /** The account isn't saved on this device, so a payment is forgotten when the app closes. The buyer can pay anyway. */
+    data object PaymentNotKept : MarketNotice
+
+    /** The ecash of this order is going back into the wallet: it can't pay the seller any more. */
+    data object EcashGoingBack : MarketNotice
+
     /** This order has a payment that may have gone through: paying again could pay twice. */
     data object PaymentUnclear : MarketNotice
 

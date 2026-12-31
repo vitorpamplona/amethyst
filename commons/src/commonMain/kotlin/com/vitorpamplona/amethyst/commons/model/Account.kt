@@ -467,6 +467,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.flow.sample
@@ -496,6 +497,9 @@ private const val DIRECT_INVITE_SWEEP_EVERY_MS = 15 * 60_000L
 
 /** The log tag of `Account.lookUpOwnReplaceable`, whichever kind it looks up. */
 private const val OWN_EVENT_LOOKUP_TAG = "OwnEventLookup"
+
+/** How long an order message waits for a relay to say it has it. */
+private const val ORDER_ANSWER_TIMEOUT_MS = 15_000L
 
 @OptIn(DelicateCoroutinesApi::class)
 @Stable
@@ -1415,7 +1419,7 @@ class Account(
 
     /** Delivery details and order payments kept on this device. A change is on disk when it returns. */
     val marketStore =
-        MarketDeviceStore(settings.marketState) {
+        MarketDeviceStore(settings.marketState, outlivesSession = !settings.transientAccount) {
             saveSettings(settings)
             check(!settings.secretsNotSaved) { "The marketplace state could not be written" }
         }
@@ -3954,6 +3958,11 @@ class Account(
 
             override suspend fun deliver(result: NIP17Factory.Result) = broadcastPrivately(result)
 
+            override suspend fun isAccepted(result: NIP17Factory.Result): Boolean =
+                withTimeoutOrNull(ORDER_ANSWER_TIMEOUT_MS) {
+                    chatDeliveryTracker.deliveryFlow(result.msg.id).mapNotNull { it?.isTakenByOthers }.first()
+                } == true
+
             // The bubble stays, marked failed, with the retry registered by showLocally.
             override fun markFailed(rumor: BaseDMGroupEvent) = chatDeliveryTracker.markFailed(rumor.id)
         }
@@ -3961,7 +3970,12 @@ class Account(
     private val nip17Sender = Nip17DmSender(nip17Port)
 
     /** Places, answers and follows Open Markets orders; [orderBook] has their state. */
-    val orderActions = OrderActions(signer.pubKey, orderBook, nip17Sender)
+    val orderActions = OrderActions(signer.pubKey, orderBook, nip17Sender, marketStore::keepVersion)
+
+    init {
+        orderBook.settle(marketStore.versions())
+        orderBook.isKnown = { it in followingKeySet() || chatroomList.hasSentMessagesTo(ChatroomKey(setOf(it))) }
+    }
 
     override suspend fun sendNip17EncryptedFile(template: EventTemplate<ChatMessageEncryptedFileHeaderEvent>) {
         if (!isWriteable()) return

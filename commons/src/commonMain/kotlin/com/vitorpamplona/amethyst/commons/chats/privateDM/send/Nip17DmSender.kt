@@ -91,6 +91,12 @@ interface Nip17SendPort {
     /** Publishes [result]'s wraps, each to the relays [com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelays] picks for its recipient. */
     suspend fun deliver(result: NIP17Factory.Result)
 
+    /**
+     * Waits until a relay the other person reads said it has their wrap of [result], which [deliver]
+     * only handed over. False when none did in time, or for a port that can't tell.
+     */
+    suspend fun isAccepted(result: NIP17Factory.Result): Boolean = false
+
     /** The send of [rumor] threw: its bubble shows the failure. */
     fun markFailed(rumor: BaseDMGroupEvent) {}
 }
@@ -174,29 +180,45 @@ class Nip17DmSender(
      * Sends an Open Markets order message, shown under its final id like a chat message. Its rumor is
      * never signed: a signature would turn a kind 16 or 17 into a public repost or reaction. Its wraps
      * are mined here even when the port has a queue: a checkout has to know that the order went out.
-     * Returns null when NIP-17 is off.
+     * Returns null when NIP-17 is off. [onSending] runs once it is signed, right before a relay can get
+     * it, and stops the send by throwing.
      */
-    suspend fun <T : OrderMessageEvent> sendOrder(template: EventTemplate<T>): NIP17Factory.Result? {
+    suspend fun <T : OrderMessageEvent> sendOrder(
+        template: EventTemplate<T>,
+        onSending: suspend () -> Unit = {},
+    ): NIP17Factory.Result? {
         port.signer.refuseSecretKey(template)
         val rumor: OrderMessageEvent = RumorAssembler.assembleRumor(port.signer, template)
-        return sendOrder(rumor)
+        return sendOrder(rumor, onSending)
     }
 
     /** [sendOrder] for a [rumor] already assembled: the retry of a send that failed. */
-    suspend fun sendOrder(rumor: OrderMessageEvent): NIP17Factory.Result? = port.holding(rumor.groupMembers()) { sendHeldOrder(rumor) }
+    suspend fun sendOrder(
+        rumor: OrderMessageEvent,
+        onSending: suspend () -> Unit = {},
+    ): NIP17Factory.Result? = port.holding(rumor.groupMembers()) { sendHeldOrder(rumor, onSending) }
 
-    private suspend fun sendHeldOrder(rumor: OrderMessageEvent): NIP17Factory.Result? {
+    /** [Nip17SendPort.isAccepted]. */
+    suspend fun isAccepted(result: NIP17Factory.Result): Boolean = port.isAccepted(result)
+
+    private suspend fun sendHeldOrder(
+        rumor: OrderMessageEvent,
+        onSending: suspend () -> Unit,
+    ): NIP17Factory.Result? {
         if (!port.nip17Enabled()) return null
         // It holds a home address or spendable proofs: one person reads it, never a group.
         requireNotNull(rumor.recipient()) { "An order message goes to exactly one user" }
-        port.showLocally(rumor) { sendOrder(rumor) }
+        port.showLocally(rumor) { sendOrder(rumor, onSending) }
         return try {
             val difficulty = port.wrapPowDifficulty()
             if (difficulty != null) {
                 NIP17Factory.Result(rumor, mineWrapsCancellably(PrivateWraps.seal(rumor, rumor.groupMembers(), port.signer), difficulty))
             } else {
                 NIP17Factory().wrapOrderNIP17(rumor, port.signer.withoutClientTag())
-            }.also { port.deliver(it) }
+            }.also {
+                onSending()
+                port.deliver(it)
+            }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             port.markFailed(rumor)

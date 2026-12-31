@@ -24,7 +24,9 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderMessageSu
 import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.market_no_invoice_title
+import com.vitorpamplona.amethyst.commons.resources.market_not_confirmed_title
 import com.vitorpamplona.amethyst.commons.resources.market_nothing_changed
+import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_going_back
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_locked
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_no_funds
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_no_wallet
@@ -36,11 +38,13 @@ import com.vitorpamplona.amethyst.commons.resources.market_notice_invoice_expire
 import com.vitorpamplona.amethyst.commons.resources.market_notice_invoice_other_amount
 import com.vitorpamplona.amethyst.commons.resources.market_notice_invoice_unusable
 import com.vitorpamplona.amethyst.commons.resources.market_notice_messages_off
+import com.vitorpamplona.amethyst.commons.resources.market_notice_not_confirmed
 import com.vitorpamplona.amethyst.commons.resources.market_notice_not_possible_now
 import com.vitorpamplona.amethyst.commons.resources.market_notice_order_not_found
 import com.vitorpamplona.amethyst.commons.resources.market_notice_order_not_sent
 import com.vitorpamplona.amethyst.commons.resources.market_notice_own_listing
 import com.vitorpamplona.amethyst.commons.resources.market_notice_payment_changed
+import com.vitorpamplona.amethyst.commons.resources.market_notice_payment_not_kept
 import com.vitorpamplona.amethyst.commons.resources.market_notice_payment_unclear
 import com.vitorpamplona.amethyst.commons.resources.market_notice_payments_lost
 import com.vitorpamplona.amethyst.commons.resources.market_notice_proof_does_not_match
@@ -65,6 +69,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_order_message_process
 import com.vitorpamplona.amethyst.commons.resources.market_order_message_shipped
 import com.vitorpamplona.amethyst.commons.resources.market_order_message_unsupported
 import com.vitorpamplona.amethyst.commons.resources.market_payment_error_title
+import com.vitorpamplona.amethyst.commons.resources.market_payment_not_kept_title
 import com.vitorpamplona.amethyst.commons.resources.market_payments_lost_title
 import com.vitorpamplona.amethyst.commons.resources.market_receipt_not_sent_title
 import com.vitorpamplona.amethyst.commons.resources.market_shop_unreachable
@@ -92,6 +97,9 @@ internal fun MarketNotice.marketText(): NoticeText =
         MarketNotice.TotalChanged -> notice(Res.string.market_total_changed_title, Res.string.market_notice_total_changed)
         is MarketNotice.InvoiceDoesNotFit -> notice(Res.string.market_payment_error_title, invoiceProblem(problems))
         MarketNotice.ReceiptNotSent -> notice(Res.string.market_receipt_not_sent_title, Res.string.market_notice_receipt_not_sent)
+        MarketNotice.NotConfirmedByRelay -> notice(Res.string.market_not_confirmed_title, Res.string.market_notice_not_confirmed)
+        MarketNotice.PaymentNotKept -> notice(Res.string.market_payment_not_kept_title, Res.string.market_notice_payment_not_kept)
+        MarketNotice.EcashGoingBack -> notice(Res.string.market_payment_error_title, Res.string.market_notice_ecash_going_back)
         MarketNotice.PaymentUnclear -> notice(Res.string.payment_not_confirmed, Res.string.market_notice_payment_unclear)
         MarketNotice.EcashUnclear -> notice(Res.string.payment_not_confirmed, Res.string.market_notice_ecash_unclear)
         MarketNotice.SavedPaymentsLost -> notice(Res.string.market_payments_lost_title, Res.string.market_notice_payments_lost)
