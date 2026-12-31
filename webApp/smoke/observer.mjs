@@ -135,6 +135,18 @@ async function visit(name, page) {
             await tab.mouse.click(box.x + box.width / 2, box.y + box.height / 2 + below, { delay: 60 })
             await tab.waitForTimeout(600)
         },
+        /** [text] is what the page shows at its place: not under the paper's frame, which takes clicks there. */
+        async isOnTop(text) {
+            const box = await node(text).boundingBox()
+            const top = await tab.evaluate(([x, y]) => {
+                const hit = document.elementFromPoint(x, y)
+                return hit ? hit.tagName + (hit.querySelector('iframe') || hit.tagName === 'IFRAME' ? ' (the frame)' : '') : 'nothing'
+            }, [box.x + box.width / 2, box.y + box.height / 2])
+            if (top.includes('(the frame)')) {
+                await tab.screenshot({ path: `${screenshots}/${name}-covered.png` })
+                throw new Error(`${name}: "${text}" is under the paper's frame`)
+            }
+        },
         /** The last [text] on screen: a sheet's button over the screen's own. */
         async pressLast(text) {
             const all = tab.getByText(text, { exact: true }).or(tab.getByLabel(text, { exact: true }))
@@ -163,10 +175,11 @@ async function loggedIn(name, page) {
     return visitor
 }
 
+let visitor = null
 try {
     // What the provider writes: a clean page first, then one an injection would write.
     let written = paper('')
-    const visitor = await loggedIn('observer', () => written)
+    visitor = await loggedIn('observer', () => written)
     await visitor.screenshot('feed')
 
     console.log('observer: the front page offers its setup, not "unavailable"')
@@ -208,6 +221,19 @@ try {
     if (!calls.some(call => call.endsWith('/chat/completions'))) throw new Error('The writer was never called')
     console.log(`  provider calls: ${calls.join(', ')}`)
 
+    // The first paper asks whether to publish it, over the paper's foot: drawn on top of the
+    // paper's frame, which it would hide if the frame didn't leave a hole for it.
+    const publishPrompt = 'Publish to your public Observer site?'
+    await visitor.sees(publishPrompt)
+    await visitor.page.waitForTimeout(1_000)
+    await visitor.screenshot('publish-prompt')
+    await visitor.isOnTop('Not now')
+    await visitor.press('Not now')
+    await visitor.page.getByText(publishPrompt, { exact: true }).waitFor({ state: 'detached', timeout: SHOWN }).catch(async () => {
+        await visitor.screenshot('publish-prompt-stayed')
+        throw new Error('"Not now" left the publish prompt up')
+    })
+
     console.log('observer: a page that loads from elsewhere and runs script is refused, and never shown')
     written = paper(`<h2>${HOSTILE}</h2><img src="https://evil.example/pixel.png" alt=""><script>parent.postMessage('got in', '*')</script>`)
     const before = calls.length
@@ -217,7 +243,9 @@ try {
     await visitor.page.waitForTimeout(1_000)
     await visitor.pressLast('Print again')
     await visitor.sees("The page didn't pass the check", PRINTED)
+    await visitor.page.waitForTimeout(1_000)
     await visitor.screenshot('refused')
+    await visitor.isOnTop("The page didn't pass the check")
     const rounds = calls.slice(before).filter(call => call.endsWith('/chat/completions')).length
     // The plan, the page and its three repairs: every round refused.
     if (rounds < 2) throw new Error(`The writer was called ${rounds} times for the refused print`)
@@ -229,5 +257,7 @@ try {
     if (problems.length) throw new Error(problems.join('\n'))
     console.log('Passed')
 } finally {
+    // The browser keeps the process alive until it closes.
+    await visitor?.context.close()
     site.close()
 }

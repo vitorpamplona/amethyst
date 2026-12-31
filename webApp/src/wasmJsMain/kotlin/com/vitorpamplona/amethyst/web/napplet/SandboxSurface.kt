@@ -158,6 +158,10 @@ private class SandboxPlacement(
     private var coveredTop = 0.0
     private var coveredBottom = 0.0
 
+    // What floats over it without touching an edge (a card over the foot of a page), as an SVG path
+    // of rectangles in the frame's pixels; empty for none.
+    private var holes = ""
+
     private var zoom = 1.0
     private var up = false
     private var wanted = alwaysUp
@@ -222,6 +226,7 @@ private class SandboxPlacement(
             clipRight = (left + width - seenRight).coerceAtLeast(0.0),
             clipBottom = (top + height - seenBottom + coveredBottom).coerceAtLeast(0.0),
             zoom = zoom,
+            holes = holes,
         )
     }
 
@@ -240,9 +245,13 @@ private class SandboxPlacement(
         if (reaches(x, middle)) {
             val newTop = coveredFrom(x, seenTop + EDGE, middle)
             val newBottom = coveredFrom(x, seenBottom - EDGE, middle)
-            val changed = newTop != coveredTop || newBottom != coveredBottom || !up
+            val newHoles =
+                floatingOver(x, from = seenTop + newTop, middle) +
+                    floatingOver(x, from = seenBottom - newBottom, middle)
+            val changed = newTop != coveredTop || newBottom != coveredBottom || newHoles != holes || !up
             coveredTop = newTop
             coveredBottom = newBottom
+            holes = newHoles
             if (changed) place()
             if (!up) {
                 up = true
@@ -270,6 +279,65 @@ private class SandboxPlacement(
         return abs(free - edge) + EDGE
     }
 
+    /**
+     * The first thing drawn over the frame on the way from [from], where a bar ends or the edge is,
+     * to [middle], which nothing covers: a card floating over the foot of a page, with a gap under it
+     * the probe at the edge falls through. Looked for down the middle only, in steps of [STEP], so a
+     * thing narrower than that, or off to a side, still goes under the frame. Its rectangle, as the
+     * SVG path of a hole in the frame's own pixels, or empty.
+     */
+    private fun floatingOver(
+        x: Double,
+        from: Double,
+        middle: Double,
+    ): String {
+        val toward = if (middle > from) 1.0 else -1.0
+        var free = from
+        var y = from + toward * STEP
+        while ((middle - y) * toward > STEP / 2) {
+            if (!reaches(x, y)) {
+                val near = boundary(covered = y, free = free) { reaches(x, it) }
+                val far = boundary(covered = y, free = middle) { reaches(x, it) }
+                val row = (near + far) / 2
+                val west = if (reaches(seenLeft + EDGE, row)) boundary(covered = x, free = seenLeft + EDGE) { reaches(it, row) } else seenLeft
+                val east = if (reaches(seenRight - EDGE, row)) boundary(covered = x, free = seenRight - EDGE) { reaches(it, row) } else seenRight
+                return hole(minOf(west, east), minOf(near, far), maxOf(west, east), maxOf(near, far))
+            }
+            free = y
+            y += toward * STEP
+        }
+        return ""
+    }
+
+    /** Where, between [covered] and [free], the cover ends, to a pixel. */
+    private fun boundary(
+        covered: Double,
+        free: Double,
+        reachesAt: (Double) -> Boolean,
+    ): Double {
+        var inside = covered
+        var outside = free
+        while (abs(outside - inside) > 1) {
+            val at = (inside + outside) / 2
+            if (reachesAt(at)) outside = at else inside = at
+        }
+        return outside
+    }
+
+    /** A rectangle of the page, a pixel wider all round, as a closed SVG path in the frame's pixels. */
+    private fun hole(
+        l: Double,
+        t: Double,
+        r: Double,
+        b: Double,
+    ): String {
+        val x0 = (l - left - 1).coerceAtLeast(0.0)
+        val y0 = (t - top - 1).coerceAtLeast(0.0)
+        val x1 = (r - left + 1).coerceAtMost(width)
+        val y1 = (b - top + 1).coerceAtMost(height)
+        return "M$x0 ${y0}H${x1}V${y1}H${x0}Z"
+    }
+
     private fun reaches(
         x: Double,
         y: Double,
@@ -286,6 +354,7 @@ private class SandboxPlacement(
         up = false
         coveredTop = 0.0
         coveredBottom = 0.0
+        holes = ""
         canvasPointer.takeKeyboard()
         frame.raise(false)
         place()
@@ -297,7 +366,8 @@ private class SandboxPlacement(
         pass: PointerEventPass,
     ) {
         if (probing) {
-            if (pass == PointerEventPass.Initial) reached = true
+            // An Exit is the pointer leaving the hole for something drawn over it: it didn't reach it.
+            if (pass == PointerEventPass.Initial && event.type != PointerEventType.Exit) reached = true
             return
         }
         if (pass != PointerEventPass.Main || !enabled) return
@@ -341,6 +411,9 @@ private class SandboxPlacement(
     private companion object {
         /** From the edge of the frame to where it is asked for, in CSS pixels. */
         const val EDGE = 2.0
+
+        /** How far apart, in CSS pixels, the middle of the frame is asked for what floats over it. */
+        const val STEP = 24.0
     }
 }
 

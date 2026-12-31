@@ -49,7 +49,10 @@ internal external interface SandboxFrame : JsAny {
     /** One step back in the app's own history. */
     fun back()
 
-    /** Puts the frame at these CSS pixels of the page, showing only the part inside the clip. */
+    /**
+     * Puts the frame at these CSS pixels of the page, showing only the part inside the clip, less
+     * [holes]: an SVG path of the rectangles the app draws over it, in the frame's own pixels.
+     */
     fun place(
         left: Double,
         top: Double,
@@ -60,6 +63,7 @@ internal external interface SandboxFrame : JsAny {
         clipRight: Double,
         clipBottom: Double,
         zoom: Double,
+        holes: String,
     )
 
     /** Over the canvas, where it takes the pointer and the keyboard, or under it, where it only shows. */
@@ -160,12 +164,15 @@ internal fun openSandboxFrame(
                     say(app(), { amyTop: 'file', id: id, status: status, type: type, bytes: buffer }, [buffer])
                 },
                 back: () => say(app(), { amyTop: 'back' }),
-                place: (left, top, width, height, clipLeft, clipTop, clipRight, clipBottom, zoom) => {
+                place: (left, top, width, height, clipLeft, clipTop, clipRight, clipBottom, zoom, holes) => {
                     holder.style.transform = 'translate(' + left + 'px,' + top + 'px)'
                     holder.style.width = width + 'px'
                     holder.style.height = height + 'px'
                     // The rounding: Chromium skips what an opaque box hides, and with it the rest of the canvas.
-                    holder.style.clipPath = 'inset(' + clipTop + 'px ' + clipRight + 'px ' + clipBottom + 'px ' + clipLeft + 'px round 1px)'
+                    // A hole cut out of the clip, evenodd, shows the canvas there and gives it the pointer.
+                    holder.style.clipPath = holes
+                        ? "path(evenodd, '" + 'M' + clipLeft + ' ' + clipTop + 'H' + (width - clipRight) + 'V' + (height - clipBottom) + 'H' + clipLeft + 'Z' + holes + "')"
+                        : 'inset(' + clipTop + 'px ' + clipRight + 'px ' + clipBottom + 'px ' + clipLeft + 'px round 1px)'
                     holder.style.visibility = 'visible'
                     frame.style.width = (width / zoom) + 'px'
                     frame.style.height = (height / zoom) + 'px'
