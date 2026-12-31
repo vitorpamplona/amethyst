@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.shownImages
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.MarketThumbnail
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -112,8 +113,8 @@ fun OrderedProduct(
         val image =
             when {
                 address.pubKeyHex != seller || isRemoteMediaHeld() -> null
-                listing is ClassifiedsEvent -> listing.images().firstOrNull()
-                listing is InactiveClassifiedsEvent -> listing.listing().images().firstOrNull()
+                listing is ClassifiedsEvent -> listing.shownImages().firstOrNull()
+                listing is InactiveClassifiedsEvent -> listing.listing().shownImages().firstOrNull()
                 else -> null
             }
         content(title?.ifBlank { null } ?: stringRes(if (listing == null) Res.string.market_product_not_loaded else Res.string.market_unnamed_product), image)

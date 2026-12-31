@@ -58,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.MyShopViewModel
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.ShopProduct
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.shippingCost
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.shownImages
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingStatusBadge
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.NewProductButton
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.shippingCostText
@@ -225,7 +226,7 @@ private fun ProductRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        MarketThumbnail(listing.images().firstOrNull(), 52.dp)
+        MarketThumbnail(listing.shownImages().firstOrNull(), 52.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val price = listing.price()?.let { shippingCost(it, null, null) }?.let { shippingCostText(it) }

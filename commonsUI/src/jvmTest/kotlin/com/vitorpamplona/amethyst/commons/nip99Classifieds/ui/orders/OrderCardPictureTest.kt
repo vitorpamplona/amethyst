@@ -92,6 +92,11 @@ class OrderCardPictureTest {
     }
 
     @Test
+    fun aPictureOnTheReadersOwnMachineIsNotAskedFor() {
+        assertEquals(emptySet(), picturesOf(me, "http://localhost:4173/d.png", RemoteMediaGate.OPEN))
+    }
+
+    @Test
     fun aListingOfSomebodyElseLoadsNothing() {
         assertEquals(emptySet(), picturesOf(stranger, "https://stranger.example/c.png", RemoteMediaGate.OPEN))
     }

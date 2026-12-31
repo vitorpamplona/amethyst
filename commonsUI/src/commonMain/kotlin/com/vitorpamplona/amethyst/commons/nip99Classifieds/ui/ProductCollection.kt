@@ -61,8 +61,10 @@ import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketKindLabel
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketTitle
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.MarketTopics
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.rememberMarketImages
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.isPublicPicture
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.normalized
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.shownImages
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.shows
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -126,7 +128,7 @@ private class CollectionCardState(
                         .trim()
                         .ifEmpty { null }
                         ?.takeIf { it != summary },
-                images = event.image()?.let { persistentListOf(it) } ?: persistentListOf(),
+                images = event.image()?.takeIf(::isPublicPicture)?.let { persistentListOf(it) } ?: persistentListOf(),
                 location = event.location()?.trim()?.ifEmpty { null },
                 topics = event.categories().distinct().toImmutableList(),
                 products =
@@ -350,7 +352,7 @@ private class ProductTile(
             val title = listing.title()?.trim()?.ifEmpty { null } ?: return null
             return ProductTile(
                 title = title,
-                image = listing.image(),
+                image = listing.shownImages().firstOrNull(),
                 price = listing.price(),
             )
         }

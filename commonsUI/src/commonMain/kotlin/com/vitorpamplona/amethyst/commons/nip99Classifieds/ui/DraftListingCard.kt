@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingLinkIn
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.shownImages
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.MarketThumbnail
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.withoutListingLink
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
@@ -68,7 +69,7 @@ fun DraftListingCard(
     val product = listing ?: return
     Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MarketThumbnail(remember(product) { product.imageMetas().firstOrNull()?.url }, 40.dp)
+            MarketThumbnail(remember(product) { product.shownImages().firstOrNull() }, 40.dp)
             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                 Text(product.title().orEmpty(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val price = product.price()?.let { listingPriceText(it) }

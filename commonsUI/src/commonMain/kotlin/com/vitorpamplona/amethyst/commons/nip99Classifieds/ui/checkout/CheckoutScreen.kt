@@ -89,6 +89,7 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ShippingChar
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ShippingRefusal
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.UncheckedLimit
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.DeliveryDetails
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.shownImages
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.toShippingDuration
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingPrice
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.listingPriceText
@@ -318,7 +319,7 @@ private fun CheckoutLines(
         FormCard {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MarketThumbnail(remember(product) { (product.imageMetas().ifEmpty { state.listing.imageMetas() }).firstOrNull()?.url }, 64.dp)
+                    MarketThumbnail(remember(product) { product.shownImages().ifEmpty { state.listing.shownImages() }.firstOrNull() }, 64.dp)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(product.title().orEmpty(), style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         variantLabel(product)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
