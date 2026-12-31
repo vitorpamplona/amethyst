@@ -44,17 +44,9 @@ fun ClassifiedsEvent.knownCondition(): ConditionTag.CONDITION? = condition()?.tr
 
 /**
  * Where the listing is, as text to show. Open Markets lets the tag point at a collection to take
- * its location ([locationCollection]) instead: that address is never something to read.
+ * its location ([ClassifiedsEvent.locationCollection]) instead: that address is never something to read.
  */
 fun ClassifiedsEvent.locationText(): String? = location()?.trim()?.ifEmpty { null }?.takeIf { Address.parse(it) == null }
-
-/** The collection whose location the listing takes, when its `location` is that collection's address. */
-fun ClassifiedsEvent.locationCollection(): Address? =
-    location()
-        ?.trim()
-        ?.let { Address.parse(it) }
-        ?.takeIf { it.kind == ProductCollectionEvent.KIND }
-        ?.normalized()
 
 /** The collection's own location as text; an address there is not followed any further. */
 fun ProductCollectionEvent.locationText(): String? = location()?.trim()?.ifEmpty { null }?.takeIf { Address.parse(it) == null }
