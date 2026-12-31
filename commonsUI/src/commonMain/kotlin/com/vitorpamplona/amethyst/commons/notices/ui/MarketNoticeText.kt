@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.notices.ui
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderMessageSummary
 import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.market_no_invoice_title
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_locked
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_no_funds
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_no_wallet
@@ -41,6 +42,8 @@ import com.vitorpamplona.amethyst.commons.resources.market_notice_payment_unclea
 import com.vitorpamplona.amethyst.commons.resources.market_notice_proof_does_not_match
 import com.vitorpamplona.amethyst.commons.resources.market_notice_receipt_not_sent
 import com.vitorpamplona.amethyst.commons.resources.market_notice_total_changed
+import com.vitorpamplona.amethyst.commons.resources.market_notice_update_not_sent
+import com.vitorpamplona.amethyst.commons.resources.market_notice_wallet_gone
 import com.vitorpamplona.amethyst.commons.resources.market_order_error_title
 import com.vitorpamplona.amethyst.commons.resources.market_order_message_cancelled
 import com.vitorpamplona.amethyst.commons.resources.market_order_message_completed
@@ -74,6 +77,8 @@ internal fun MarketNotice.marketText(): NoticeText =
         MarketNotice.OwnListing -> notice(Res.string.market_order_error_title, Res.string.market_notice_own_listing)
         MarketNotice.MessagesOff -> notice(Res.string.market_order_error_title, Res.string.market_notice_messages_off)
         MarketNotice.OrderNotSent -> notice(Res.string.market_order_error_title, Res.string.market_notice_order_not_sent)
+        MarketNotice.OrderUpdateNotSent -> notice(Res.string.market_order_error_title, Res.string.market_notice_update_not_sent)
+        is MarketNotice.NoInvoiceFromWallet -> NoticeText(Res.string.market_no_invoice_title, failure?.txt() ?: NoticeTxt.Str(Res.string.market_notice_wallet_gone))
         MarketNotice.OrderNotFound -> notice(Res.string.market_order_error_title, Res.string.market_notice_order_not_found)
         MarketNotice.NotPossibleNow -> notice(Res.string.market_order_error_title, Res.string.market_notice_not_possible_now)
         MarketNotice.TotalChanged -> notice(Res.string.market_total_changed_title, Res.string.market_notice_total_changed)
