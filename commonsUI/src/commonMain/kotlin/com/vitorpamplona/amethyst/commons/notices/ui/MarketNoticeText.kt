@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_going_ba
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_locked
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_no_funds
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_no_wallet
+import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_not_saved
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_other_amount
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_other_unit
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_unclear
@@ -99,6 +100,7 @@ internal fun MarketNotice.marketText(): NoticeText =
         MarketNotice.ReceiptNotSent -> notice(Res.string.market_receipt_not_sent_title, Res.string.market_notice_receipt_not_sent)
         MarketNotice.NotConfirmedByRelay -> notice(Res.string.market_not_confirmed_title, Res.string.market_notice_not_confirmed)
         MarketNotice.PaymentNotKept -> notice(Res.string.market_payment_not_kept_title, Res.string.market_notice_payment_not_kept)
+        MarketNotice.EcashNotSaved -> notice(Res.string.market_payment_error_title, Res.string.market_notice_ecash_not_saved)
         MarketNotice.EcashGoingBack -> notice(Res.string.market_payment_error_title, Res.string.market_notice_ecash_going_back)
         MarketNotice.PaymentUnclear -> notice(Res.string.payment_not_confirmed, Res.string.market_notice_payment_unclear)
         MarketNotice.EcashUnclear -> notice(Res.string.payment_not_confirmed, Res.string.market_notice_ecash_unclear)

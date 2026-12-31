@@ -54,22 +54,28 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PayOrderViewModelTest {
-    private class Shop {
+    private class Shop(
+        isSaved: Boolean = true,
+    ) {
         val buyer = NostrSignerInternal(KeyPair())
         val merchant = NostrSignerInternal(KeyPair())
         val key = OrderKey(buyer.pubKey, merchant.pubKey, "o1")
         var isOffline = false
+
+        /** Whether a relay says it has what it is sent. */
+        var takes = true
         val port =
             object : Nip17SendPort {
                 override val signer: NostrSigner = buyer
 
                 override fun nip17Enabled() = true
 
-                override suspend fun isAccepted(result: NIP17Factory.Result) = true
+                override suspend fun isAccepted(result: NIP17Factory.Result) = takes
 
                 override suspend fun deliver(result: NIP17Factory.Result) {
                     if (isOffline) throw IllegalStateException("offline")
@@ -129,7 +135,8 @@ class PayOrderViewModelTest {
         val book = OrderBook(buyer.pubKey)
         var time = T0 + 20
         val disk = MutableStateFlow(MarketDeviceState())
-        val payments = OrderPayments(book, OrderActions(buyer.pubKey, book, Nip17DmSender(port)) { time }, MarketDeviceStore(disk), wallet) { time }
+        val actions = OrderActions(buyer.pubKey, book, Nip17DmSender(port)) { time }
+        val payments = OrderPayments(book, actions, MarketDeviceStore(disk, isSaved), wallet) { time }
 
         init {
             val draft = OrderTestKit.draft().let { OrderDraft(merchant.pubKey, it.items.map { item -> item.copy(address = item.address.copy(pubKeyHex = merchant.pubKey)) }, 21_000, orderId = "o1") }
@@ -146,7 +153,7 @@ class PayOrderViewModelTest {
             scope: TestScope,
             requestId: String? = null,
             direct: DirectPayment? = null,
-        ) = PayOrderViewModel(key, requestId, direct, book, payments, { listOf(FIRST, SECOND) }, UnconfinedTestDispatcher(scope.testScheduler)) { time }
+        ) = PayOrderViewModel(key, requestId, direct, book, payments, actions, { listOf(FIRST, SECOND) }, UnconfinedTestDispatcher(scope.testScheduler)) { time }
     }
 
     private fun PayOrderViewModel.stage() = state.value.stage
@@ -367,6 +374,44 @@ class PayOrderViewModelTest {
             assertEquals(21_000, assertIs<PayOrderStage.ChooseDirect>(pay.stage()).amountInSats)
             pay.openNewer()
             assertEquals(100_000, assertIs<PayOrderStage.Choose>(pay.stage()).check.amountInSats)
+        }
+
+    @Test
+    fun anAccountThatIsNotSavedAsksBeforeItPays() =
+        runTest {
+            for (direct in listOf(null, DirectPayment.ToLightningAddress("shop@example.com"), DirectPayment.WithEcash(MINTS))) {
+                val shop = Shop(isSaved = false)
+                if (direct == null) shop.request()
+                val pay = shop.open(this, direct = direct)
+                assertFalse(pay.state.value.canPay)
+                pay.pay()
+                assertEquals(0, shop.paid.size + shop.taken)
+                pay.acceptForgetting(true)
+                pay.pay()
+                assertIs<PayOrderStage.Paid>(pay.stage())
+                assertEquals(1, shop.paid.size + shop.taken)
+            }
+        }
+
+    @Test
+    fun anOrderNoRelayHasIsNotPaid() =
+        runTest {
+            val shop = Shop()
+            shop.takes = false
+            val pay = shop.open(this, direct = DirectPayment.ToLightningAddress("shop@example.com"))
+            pay.pay()
+            assertFalse(pay.state.value.canPay)
+            assertNull(pay.state.value.offer)
+            assertEquals(PayOrderStage.NotPlaced, pay.stage())
+            pay.sendOrderAgain()
+            assertEquals(PayOrderStage.NotPlaced, pay.stage())
+            assertEquals(MarketNotice.NotConfirmedByRelay, pay.state.value.notice)
+            shop.takes = true
+            pay.sendOrderAgain()
+            assertIs<PayOrderStage.ChooseDirect>(pay.stage())
+            assertTrue(shop.paid.isEmpty())
+            pay.pay()
+            assertIs<PayOrderStage.Paid>(pay.stage())
         }
 
     @Test

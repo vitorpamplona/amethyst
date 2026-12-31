@@ -1419,7 +1419,7 @@ class Account(
 
     /** Delivery details and order payments kept on this device. A change is on disk when it returns. */
     val marketStore =
-        MarketDeviceStore(settings.marketState, outlivesSession = !settings.transientAccount) {
+        MarketDeviceStore(settings.marketState, outlivesSession = !settings.transientAccount, account = signer.pubKey) {
             saveSettings(settings)
             check(!settings.secretsNotSaved) { "The marketplace state could not be written" }
         }

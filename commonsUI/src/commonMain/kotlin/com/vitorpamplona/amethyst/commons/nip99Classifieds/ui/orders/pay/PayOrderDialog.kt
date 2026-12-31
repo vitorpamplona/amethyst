@@ -85,7 +85,10 @@ import com.vitorpamplona.amethyst.commons.resources.cashu_settings_title
 import com.vitorpamplona.amethyst.commons.resources.close
 import com.vitorpamplona.amethyst.commons.resources.copied_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.copy_to_clipboard
+import com.vitorpamplona.amethyst.commons.resources.market_checkout_send_again
+import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_going_back
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_unclear
+import com.vitorpamplona.amethyst.commons.resources.market_notice_payment_not_kept
 import com.vitorpamplona.amethyst.commons.resources.market_notice_payments_lost
 import com.vitorpamplona.amethyst.commons.resources.market_pay_accept
 import com.vitorpamplona.amethyst.commons.resources.market_pay_amount
@@ -102,7 +105,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_pay_cancellation
 import com.vitorpamplona.amethyst.commons.resources.market_pay_changed
 import com.vitorpamplona.amethyst.commons.resources.market_pay_changed_unknown
 import com.vitorpamplona.amethyst.commons.resources.market_pay_check_again
-import com.vitorpamplona.amethyst.commons.resources.market_pay_check_again_help
+import com.vitorpamplona.amethyst.commons.resources.market_pay_check_again_one_wallet
 import com.vitorpamplona.amethyst.commons.resources.market_pay_checked_not_paid
 import com.vitorpamplona.amethyst.commons.resources.market_pay_done
 import com.vitorpamplona.amethyst.commons.resources.market_pay_done_help
@@ -115,6 +118,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_pay_from_another
 import com.vitorpamplona.amethyst.commons.resources.market_pay_from_another_help
 import com.vitorpamplona.amethyst.commons.resources.market_pay_from_ecash
 import com.vitorpamplona.amethyst.commons.resources.market_pay_from_order_help
+import com.vitorpamplona.amethyst.commons.resources.market_pay_going_back
 import com.vitorpamplona.amethyst.commons.resources.market_pay_how
 import com.vitorpamplona.amethyst.commons.resources.market_pay_i_did_not_pay
 import com.vitorpamplona.amethyst.commons.resources.market_pay_i_paid
@@ -126,6 +130,8 @@ import com.vitorpamplona.amethyst.commons.resources.market_pay_new_request
 import com.vitorpamplona.amethyst.commons.resources.market_pay_new_request_no_amount
 import com.vitorpamplona.amethyst.commons.resources.market_pay_new_request_open
 import com.vitorpamplona.amethyst.commons.resources.market_pay_no_order
+import com.vitorpamplona.amethyst.commons.resources.market_pay_not_placed
+import com.vitorpamplona.amethyst.commons.resources.market_pay_not_placed_help
 import com.vitorpamplona.amethyst.commons.resources.market_pay_nothing
 import com.vitorpamplona.amethyst.commons.resources.market_pay_open_wallet
 import com.vitorpamplona.amethyst.commons.resources.market_pay_option_amount
@@ -139,13 +145,19 @@ import com.vitorpamplona.amethyst.commons.resources.market_pay_qr
 import com.vitorpamplona.amethyst.commons.resources.market_pay_receipt_failed
 import com.vitorpamplona.amethyst.commons.resources.market_pay_receipt_failed_help
 import com.vitorpamplona.amethyst.commons.resources.market_pay_receipt_send
+import com.vitorpamplona.amethyst.commons.resources.market_pay_receipt_send_again
 import com.vitorpamplona.amethyst.commons.resources.market_pay_requests_differ
 import com.vitorpamplona.amethyst.commons.resources.market_pay_show
 import com.vitorpamplona.amethyst.commons.resources.market_pay_take_back
 import com.vitorpamplona.amethyst.commons.resources.market_pay_title
 import com.vitorpamplona.amethyst.commons.resources.market_pay_to
 import com.vitorpamplona.amethyst.commons.resources.market_pay_unclear
+import com.vitorpamplona.amethyst.commons.resources.market_pay_unclear_elsewhere
 import com.vitorpamplona.amethyst.commons.resources.market_pay_unclear_help
+import com.vitorpamplona.amethyst.commons.resources.market_pay_unclear_in_wallet
+import com.vitorpamplona.amethyst.commons.resources.market_pay_unclear_wallet_gone
+import com.vitorpamplona.amethyst.commons.resources.market_pay_without_record
+import com.vitorpamplona.amethyst.commons.resources.market_pay_working
 import com.vitorpamplona.amethyst.commons.resources.market_paying
 import com.vitorpamplona.amethyst.commons.resources.market_paying_help
 import com.vitorpamplona.amethyst.commons.resources.market_wallet_checked_pay
@@ -242,6 +254,20 @@ internal fun PayOrderContent(
                 CloseButton(onDismiss)
             }
 
+            PayOrderStage.Working -> {
+                MarketBusyRow(stringRes(Res.string.market_pay_working))
+                CloseButton(onDismiss)
+            }
+
+            PayOrderStage.NotPlaced -> {
+                Headline(MaterialSymbols.Warning, stringRes(Res.string.market_pay_not_placed), isWarning = true)
+                Help(stringRes(Res.string.market_pay_not_placed_help))
+                // The words above say the same as this notice.
+                if (state.notice != MarketNotice.NotConfirmedByRelay) Notice(state)
+                MainButton(stringRes(Res.string.market_checkout_send_again), onClick = payment::sendOrderAgain)
+                CloseButton(onDismiss)
+            }
+
             is PayOrderStage.Choose -> {
                 Recipient(state, accountViewModel, nav)
                 Request(stage, state, payment)
@@ -270,14 +296,33 @@ internal fun PayOrderContent(
                         nav.nav(Route.CashuWalletSettings)
                     }
                 } else {
-                    Help(stringRes(Res.string.market_pay_unclear_help, satsText(stage.record.amountInSats)))
+                    val amount = satsText(stage.record.amountInSats)
+                    val payer = stage.payer
+                    Help(
+                        when {
+                            payer != null -> stringRes(Res.string.market_pay_unclear_in_wallet, payerText(payer), amount)
+                            stage.record.payer != null -> stringRes(Res.string.market_pay_unclear_wallet_gone, amount)
+                            else -> stringRes(Res.string.market_pay_unclear_help, amount)
+                        },
+                    )
+                    if (stage.record.openedElsewhere) Help(stringRes(Res.string.market_pay_unclear_elsewhere))
                     Notice(state)
-                }
-                if (stage.record.isLightning) {
-                    MainButton(stringRes(Res.string.market_pay_check_again), onClick = payment::checkAgain)
-                    Help(stringRes(Res.string.market_pay_check_again_help))
+                    // The Cashu wallet can't be asked about an invoice: the buyer looks.
+                    if (payer != null && payer !is PaymentSource.Cashu) {
+                        MainButton(stringRes(Res.string.market_pay_check_again), onClick = payment::checkAgain)
+                        Help(stringRes(Res.string.market_pay_check_again_one_wallet))
+                    }
                 }
                 OtherButton(stringRes(Res.string.market_pay_checked_not_paid), payment::iDidNotPay)
+                CloseButton(onDismiss)
+            }
+
+            is PayOrderStage.ReceiptNotSent if (stage.record.returning) -> {
+                Headline(MaterialSymbols.Warning, stringRes(Res.string.market_pay_going_back), isWarning = true)
+                Text(satsText(stage.record.amountInSats), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Help(stringRes(Res.string.market_notice_ecash_going_back))
+                if (state.notice != MarketNotice.EcashGoingBack) Notice(state)
+                MainButton(stringRes(Res.string.market_pay_take_back), onClick = payment::takeBack)
                 CloseButton(onDismiss)
             }
 
@@ -298,6 +343,7 @@ internal fun PayOrderContent(
                 if (state.order?.isConfirmed != true) Help(stringRes(Res.string.market_pay_done_help))
                 Notice(state)
                 MainButton(stringRes(Res.string.close), onClick = onDismiss)
+                if (stage.canSendAgain) OtherButton(stringRes(Res.string.market_pay_receipt_send_again), payment::sendReceipt)
             }
 
             is PayOrderStage.Blocked -> {
@@ -410,6 +456,10 @@ private fun PayControls(
     if (state.asksWalletCheck) {
         MarketNoteCard(stringRes(Res.string.market_notice_payments_lost), isWarning = true)
         FormCard { FormCheckboxRow(stringRes(Res.string.market_wallet_checked_pay), state.walletChecked, payment::checkedWallet) }
+    }
+    if (state.isForgotten) {
+        MarketNoteCard(stringRes(Res.string.market_notice_payment_not_kept), isWarning = true)
+        FormCard { FormCheckboxRow(stringRes(Res.string.market_pay_without_record), state.acceptsForgetting, payment::acceptForgetting) }
     }
     Notice(state)
     val amount = state.amountInSats ?: return

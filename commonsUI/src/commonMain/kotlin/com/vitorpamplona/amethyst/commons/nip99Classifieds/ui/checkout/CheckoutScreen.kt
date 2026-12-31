@@ -142,6 +142,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_checkout_remember
 import com.vitorpamplona.amethyst.commons.resources.market_checkout_remember_help
 import com.vitorpamplona.amethyst.commons.resources.market_checkout_required
 import com.vitorpamplona.amethyst.commons.resources.market_checkout_see_order
+import com.vitorpamplona.amethyst.commons.resources.market_checkout_send_again
 import com.vitorpamplona.amethyst.commons.resources.market_checkout_sending
 import com.vitorpamplona.amethyst.commons.resources.market_checkout_shipping
 import com.vitorpamplona.amethyst.commons.resources.market_checkout_shipping_by_seller
@@ -326,7 +327,7 @@ private fun CheckoutLines(
                 }
                 CheckoutVariants(state, checkout)
                 if (state.selected != null) {
-                    QuantityStepper(state.quantity, line?.stock?.takeIf { it > 0 }, checkout::setQuantity, enabled = state.step == CheckoutStep.FILLING)
+                    QuantityStepper(state.quantity, line?.stock?.takeIf { it > 0 }, checkout::setQuantity, enabled = state.canChange)
                 }
                 line?.problems?.firstOrNull()?.let { Text(lineProblemText(it, line), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                 if (line?.recurrence != null) {
@@ -346,7 +347,7 @@ private fun CheckoutVariants(
     state: CheckoutState,
     checkout: CheckoutViewModel,
 ) {
-    if (state.variations.isEmpty()) return
+    if (state.variations.isEmpty() || !state.canChange) return
     val variants = remember(state.listing, state.variations) { ListingVariants(state.listing, state.variations) }
     var picks by remember(variants) { mutableStateOf(state.selected?.let { variants.picksOf(it) } ?: variants.initialPicks()) }
     LaunchedEffect(variants) { if (state.selected == null) checkout.selectVariation(variants.find(picks)) }
@@ -382,7 +383,7 @@ private fun CheckoutForm(
     modifier: Modifier = Modifier,
     top: (@Composable () -> Unit)? = null,
 ) {
-    val isEnabled = state.step == CheckoutStep.FILLING
+    val isEnabled = state.canChange
     Column(
         modifier.fillMaxWidth().keyboardVerticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -707,7 +708,15 @@ private fun PlaceOrder(
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(8.dp))
             }
-            Text(stringRes(if (isSending) Res.string.market_checkout_sending else Res.string.market_checkout_place))
+            Text(
+                stringRes(
+                    when {
+                        isSending -> Res.string.market_checkout_sending
+                        state.order != null -> Res.string.market_checkout_send_again
+                        else -> Res.string.market_checkout_place
+                    },
+                ),
+            )
         }
         Text(
             stringRes(Res.string.market_checkout_nothing_paid),
