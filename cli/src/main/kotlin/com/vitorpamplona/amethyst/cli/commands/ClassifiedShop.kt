@@ -132,6 +132,6 @@ internal object ClassifiedShop {
             Output.emit(report)
             return 0
         }
-        return Output.error("partial", "the listing was published, but not all of its variations, removals and collections: run it again", extra = report + mapOf("failed" to result.failed))
+        return Output.error("partial", "not all of the listing, its variations, removals and collections went out: run it again", extra = report + mapOf("failed" to result.failed))
     }
 }

@@ -61,7 +61,10 @@ class AccountShopPublisher(
  * Publishing the same form again sends only what is missing, since every variation kept its `d`.
  */
 class PublishResult(
-    /** Null when the product itself failed, and then nothing after it was tried. */
+    /**
+     * The product as it is out now: as it was before while its edit waits for a variation that
+     * failed. Null when nothing went out: without a new product, nothing after it is tried.
+     */
     val listing: ClassifiedsEvent?,
     val published: List<String>,
     val failed: List<String>,
@@ -94,15 +97,17 @@ class SellerActions(
     private val publisher: ShopPublisher,
 ) {
     /**
-     * Sends every event of [plan]: the product first, since its variations point at it, then the
-     * variations, the removals and the collections. [current] is the product when it doesn't change.
+     * Sends every event of [plan], then the removals and the collections. A new product goes first,
+     * since its variations point at it. The edit of [current] goes after its variations, and only
+     * when all of them went out: what a variation still lacks is told by comparing it with the
+     * product, so publishing again from any device, or after a restart, finishes the edit.
      */
     suspend fun publish(
         plan: ListingPlan,
         current: ClassifiedsEvent? = null,
     ): PublishResult {
         val sent = ArrayList<Event>()
-        val listing = if (plan.listing == null) current else attempt { publisher.send(plan.listing) }?.also(sent::add)
+        var listing = current ?: plan.listing?.let { attempt { publisher.send(it) } }?.also(sent::add)
         if (listing == null) return PublishResult(null, emptyList(), plan.variations.map { it.label }, 0, 0, false, sent)
 
         val published = ArrayList<String>()
@@ -112,10 +117,14 @@ class SellerActions(
             if (event == null) failed.add(variation.label) else published.add(variation.label)
             event?.let(sent::add)
         }
+        if (current != null && plan.listing != null) {
+            if (failed.isEmpty()) attempt { publisher.send(plan.listing) }?.also(sent::add)?.let { listing = it } ?: failed.add(current.title().orEmpty())
+        }
         val deleted = plan.removed.isEmpty() || attempt { publisher.delete(plan.removed) } != null
         val collectionsFailed = plan.collections.count { collection -> attempt { publisher.send(collection).also(sent::add) } == null }
+        val isNothingOut = sent.isEmpty() && (plan.removed.isEmpty() || !deleted)
         return PublishResult(
-            listing = listing,
+            listing = listing.takeUnless { failed.isNotEmpty() && isNothingOut },
             published = published,
             failed = failed,
             removed = if (deleted) plan.removed.size else 0,
