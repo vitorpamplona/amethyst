@@ -18,21 +18,21 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.desktop.service.frontpage
+package com.vitorpamplona.amethyst.commons.frontpage
 
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class DesktopFrontPageSchedulerTest {
+class InAppFrontPageSchedulerTest {
     @Test
     fun aSleepingLaptopStillPrintsOnTimeAfterItWakes() =
         runTest {
             var wall = 1_000L
             val pauses = mutableListOf<Long>()
             // Eight hours to the morning edition; the lid closes for seven of them during the first slice.
-            DesktopFrontPageScheduler.untilWallClock(
+            InAppFrontPageScheduler.untilWallClock(
                 atSeconds = wall + 8 * 3600,
                 now = { wall },
                 pause = { ms ->
@@ -49,7 +49,7 @@ class DesktopFrontPageSchedulerTest {
     fun aTimeAlreadyPastReturnsAtOnce() =
         runTest {
             var paused = false
-            DesktopFrontPageScheduler.untilWallClock(atSeconds = 10, now = { 20 }, pause = { paused = true })
+            InAppFrontPageScheduler.untilWallClock(atSeconds = 10, now = { 20 }, pause = { paused = true })
             assertTrue(!paused)
         }
 }

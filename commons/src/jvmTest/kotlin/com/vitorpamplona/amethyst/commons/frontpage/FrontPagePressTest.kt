@@ -89,7 +89,7 @@ class FrontPagePressTest {
     ) = FrontPagePress(
         client = client,
         relay = relay,
-        boundary = JsoupPaperBoundary,
+        boundary = HtmlPaperBoundary,
         write = { call, onEvent ->
             calls.add(call)
             if (call.purpose == WriteCall.Purpose.PLAN) {
