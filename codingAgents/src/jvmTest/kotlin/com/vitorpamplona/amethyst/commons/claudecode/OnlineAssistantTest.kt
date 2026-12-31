@@ -21,6 +21,9 @@
 package com.vitorpamplona.amethyst.commons.claudecode
 
 import com.vitorpamplona.agents.AgentEvent
+import com.vitorpamplona.agents.HostTool
+import com.vitorpamplona.agents.HostToolResult
+import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.agents.ImageInput
 import com.vitorpamplona.agents.fromImage
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
@@ -31,17 +34,23 @@ import com.vitorpamplona.claudecode.process.ClaudeCodeStarter
 import com.vitorpamplona.claudecode.session.ClaudeSessionStore
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nipFAAgentKeys.tags.AgentKeyTag
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import okio.Path.Companion.toOkioPath
 import java.awt.image.BufferedImage
@@ -111,6 +120,22 @@ class OnlineAssistantTest {
             assistantDir = File(root, "assistant"),
             online = OnlineAgentBackend(OnlineSessionStore(File(root, "online").toOkioPath())),
         )
+
+    private fun connectionInMemory(
+        api: ChatCompletionsApi,
+        tools: List<HostToolServer>,
+    ) = OnlineAgentConnection(
+        session = OnlineSession("s1", null, root.path, 0L, "vendor/claude-sonnet-9", emptyList()),
+        key = key,
+        api = api,
+        store = OnlineSessionStore(File(root, "online").toOkioPath()),
+        tools = tools,
+        preApproved = emptySet(),
+        instructions = null,
+        models = emptyList(),
+        persist = false,
+        scope = scope,
+    )
 
     private suspend fun waitFor(condition: () -> Boolean) =
         withTimeout(10_000) {
@@ -277,6 +302,73 @@ class OnlineAssistantTest {
             )
         }
 
+    /** The tool [postCall] calls: it has to be asked about first. */
+    private object PostTool : HostToolServer {
+        override val name = "amethyst-account"
+        override val tools = emptyList<HostTool>()
+
+        override suspend fun call(
+            tool: String,
+            arguments: JsonObject,
+        ) = HostToolResult("Posted.")
+    }
+
+    /** Stops a turn that waits for an approval and sends the next message as it ends: whether that one is answered. */
+    private suspend fun isAnsweredAfterAStop(): Boolean {
+        val requests = AtomicInteger(0)
+        val provider =
+            object : ChatCompletionsApi {
+                override suspend fun models(key: AgentKeyTag) = emptyList<String>()
+
+                override suspend fun complete(
+                    key: AgentKeyTag,
+                    body: String,
+                ): String {
+                    if (requests.incrementAndGet() == 1) return postCall
+                    // Long enough for a stop that comes late to still find it.
+                    delay(2)
+                    return done
+                }
+            }
+        val connection = connectionInMemory(provider, listOf(PostTool))
+        val asked = CompletableDeferred<Unit>()
+        val ends = Channel<AgentEvent.TurnEnded>(Channel.UNLIMITED)
+        // Unconfined: the next message goes out on the thread that ends the turn, as soon as it can.
+        val events =
+            scope.launch(Dispatchers.Unconfined) {
+                var ended = 0
+                connection.events.collect {
+                    if (it is AgentEvent.ApprovalRequested) asked.complete(Unit)
+                    if (it is AgentEvent.TurnEnded) {
+                        if (ended++ == 0) connection.send("never mind", emptyList())
+                        ends.send(it)
+                    }
+                }
+            }
+        try {
+            connection.send("post gm", emptyList())
+            withTimeout(10_000) { asked.await() }
+            connection.interrupt()
+            return withTimeoutOrNull(10_000) {
+                ends.receive()
+                !ends.receive().interrupted
+            } ?: false
+        } finally {
+            events.cancel()
+        }
+    }
+
+    /**
+     * Stop used to take the message sent right after it down too: it ended the turn first and looked
+     * up what to cancel second. The gap is short, so it takes many tries (about 1 in 150 fell in it).
+     */
+    @Test
+    fun aMessageSentAsTheStoppedTurnEndsIsAnswered() =
+        runBlocking(Dispatchers.Default) {
+            val answered = List(30) { List(50) { async { isAnsweredAfterAStop() } }.awaitAll() }.flatten()
+            assertEquals(0, answered.count { !it }, "messages lost, of ${answered.size}")
+        }
+
     /**
      * A new chat names its session as the first turn starts: the rename runs on another thread
      * while the turn appends the model's reply, and must not put back the history it read (CI once
@@ -287,20 +379,8 @@ class OnlineAssistantTest {
         runBlocking {
             val turns = 200
             val provider = ScriptedProvider(*Array(turns) { done })
-            val connection =
-                OnlineAgentConnection(
-                    session = OnlineSession("s1", null, root.path, 0L, "vendor/claude-sonnet-9", emptyList()),
-                    key = key,
-                    api = provider,
-                    store = OnlineSessionStore(File(root, "online").toOkioPath()),
-                    tools = emptyList(),
-                    preApproved = emptySet(),
-                    instructions = null,
-                    models = emptyList(),
-                    // In memory only: a rename then is a bare read-copy-write, as fast as it can race.
-                    persist = false,
-                    scope = scope,
-                )
+            // In memory only: a rename then is a bare read-copy-write, as fast as it can race.
+            val connection = connectionInMemory(provider, emptyList())
             val ended = AtomicInteger(0)
             val events = scope.launch { connection.events.collect { if (it is AgentEvent.TurnEnded) ended.incrementAndGet() } }
             val renaming =

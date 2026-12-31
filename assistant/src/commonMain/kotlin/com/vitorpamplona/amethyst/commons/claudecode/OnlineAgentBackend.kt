@@ -691,9 +691,11 @@ class OnlineAgentConnection(
     }
 
     override suspend fun interrupt() {
+        // Before the answers: they end the turn, and the next message may be sent as soon as it has.
+        val stopped = jobs.snapshot()
         val pending = answersLock.withLock { answers.values.toList().also { answers.clear() } }
         pending.forEach { it.complete(PermissionDecision.Deny("Stopped by the user.", interrupt = true)) }
-        jobs.snapshot().forEach { it.cancel() }
+        stopped.forEach { it.cancel() }
     }
 
     override suspend fun setPermissionMode(mode: PermissionMode) {}
