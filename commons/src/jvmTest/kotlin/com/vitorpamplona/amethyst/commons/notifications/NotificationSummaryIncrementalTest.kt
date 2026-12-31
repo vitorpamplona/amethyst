@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.notifications
 
+import com.vitorpamplona.amethyst.commons.feeds.AdditiveFeedFilter
+import com.vitorpamplona.amethyst.commons.feeds.CardFeedState
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
@@ -39,7 +41,12 @@ import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import java.util.UUID
 import kotlin.random.Random
@@ -180,4 +187,81 @@ class NotificationSummaryIncrementalTest {
             state.removeFromStatsSuspend(setOf(notes))
             assertEquals(before, state.shown())
         }
+
+    @Test
+    fun theTotalsMoveWithTheClock() =
+        runBlocking {
+            var clock = now
+            val account = mockk<Account>().also { every { it.userProfile() } returns User(me, UserContext { AddressableNote(it) }) }
+            val candidates = mockk<CandidateSet>().also { every { it.snapshot() } returns setOf(note(ReactionEvent(hex64(), them, now, arrayOf(arrayOf("p", me)), "+", sig))) }
+            val state = NotificationSummaryState(account, candidates, now = { clock }, ticks = flowOf(Unit))
+            state.initializeSuspend()
+            assertEquals("1", state.summaryReactionCount.first())
+            assertEquals(
+                1f,
+                state.chart
+                    .first()!!
+                    .reactions
+                    .last(),
+            )
+
+            // A day later, and nothing arrived.
+            clock = now + 25L * TimeUtils.ONE_HOUR
+            assertEquals("0", state.summaryReactionCount.first())
+            assertEquals(
+                0f,
+                state.chart
+                    .first()!!
+                    .reactions
+                    .last(),
+            )
+            assertEquals(
+                1f,
+                state.chart
+                    .first()!!
+                    .reactions
+                    .sum(),
+            )
+
+            clock = now + 8L * TimeUtils.ONE_DAY
+            state.setSummaryPeriod(NotificationSummaryPeriod.LAST_7D)
+            assertEquals("0", state.summaryReactionCount.first())
+        }
+
+    @Test
+    fun aNotificationWhoseDeletionCameFirstMakesNoCard() {
+        val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+        try {
+            val sender = hex64()
+            val shown = consume(TextNoteEvent(hex64(), sender, now, arrayOf(arrayOf("p", me)), "shown", sig))
+            val late = consume(TextNoteEvent(hex64(), sender, now, arrayOf(arrayOf("p", me)), "late", sig))
+            val filter =
+                object : AdditiveFeedFilter<Note>() {
+                    override fun feedKey(): Any = "cards"
+
+                    override fun feed(): List<Note> = emptyList()
+
+                    override fun applyFilter(newItems: Set<Note>): Set<Note> = newItems
+
+                    override fun sort(items: Set<Note>): List<Note> = items.toList()
+                }
+            val cards = CardFeedContentState(filter, scope)
+            cards.invalidateData()
+            waitUntil { cards.feedContent.value is CardFeedState.Empty }
+
+            consume(DeletionRequestEvent(hex64(), sender, now + 1, arrayOf(arrayOf("e", late.idHex)), "", sig))
+            cards.deleteFromFeed(setOf(late))
+            cards.updateFeedWith(setOf(late, shown))
+            waitUntil { cards.visibleNotes().isNotEmpty() }
+            assertEquals(listOf(shown.idHex), cards.visibleNotes().map { it.id() })
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    private fun waitUntil(condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 5_000
+        while (!condition() && System.currentTimeMillis() < deadline) Thread.sleep(20)
+        assertTrue(condition(), "timed out")
+    }
 }

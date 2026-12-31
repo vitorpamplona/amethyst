@@ -53,10 +53,10 @@ class UserProfileReportFeedViewModel(
         user
             .reports()
             .reportsNamingUser
+            .sampleOnChange(500)
             .map {
                 it.values.flatten().sortedWith(sortingModel)
-            }.sampleOnChange(500)
-            .flowOn(Dispatchers.IO)
+            }.flowOn(Dispatchers.IO)
             .stateIn(
                 viewModelScope,
                 initialValue = emptyList(),

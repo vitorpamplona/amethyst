@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.calendars.actions.CalendarTemplates
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.calendar_add_to_calendar_none
 import com.vitorpamplona.amethyst.commons.resources.calendar_add_to_calendar_title
@@ -148,10 +149,8 @@ fun AddToCalendarSheet(
 
 private fun ownCalendars(myPubKey: String): List<CalendarCollectionEvent> =
     LocalCache.addressables
-        .filterIntoSet { _, note ->
-            val e = note.event
-            e is CalendarCollectionEvent && e.pubKey == myPubKey
-        }.mapNotNull { it.event as? CalendarCollectionEvent }
+        .filterIntoSet(CalendarCollectionEvent.KIND, myPubKey)
+        .mapNotNull { it.event as? CalendarCollectionEvent }
         .sortedBy { it.title()?.lowercase() ?: "" }
 
 private fun toggleMembership(

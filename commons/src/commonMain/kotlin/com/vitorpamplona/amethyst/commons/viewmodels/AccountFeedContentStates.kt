@@ -870,8 +870,17 @@ class AccountFeedContentStates(
         homeLive.invalidateData()
         cursorHolders.forEach { feed ->
             when (feed) {
-                is FeedContentState -> if (feed.isActive()) feed.invalidateData()
-                is CardFeedContentState -> if (feed.isActive()) feed.invalidateData()
+                is FeedContentState -> {
+                    if (feed.isActive()) feed.invalidateData()
+                }
+
+                is CardFeedContentState -> {
+                    if (feed.isActive()) {
+                        // From scratch: a card feed only adds to what it shows, and deletions were missed too.
+                        feed.clear()
+                        feed.invalidateData()
+                    }
+                }
             }
         }
     }
@@ -969,8 +978,8 @@ class AccountFeedContentStates(
         homeReplies.deleteFromFeed(newNotes)
         homeEverything.deleteFromFeed(newNotes)
 
-        dmKnown.updateFeedWith(newNotes)
-        dmNew.updateFeedWith(newNotes)
+        dmKnown.deleteFromFeed(newNotes)
+        dmNew.deleteFromFeed(newNotes)
 
         videoFeed.deleteFromFeed(newNotes)
 

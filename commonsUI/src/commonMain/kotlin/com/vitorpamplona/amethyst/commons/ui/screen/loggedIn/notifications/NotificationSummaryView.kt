@@ -204,7 +204,7 @@ fun SummaryBar(
 
 @Composable
 private fun ObserveAndShowChart(state: NotificationSummaryState) {
-    val chartData by state.chartData.collectAsStateWithLifecycle()
+    val chartData by state.chart.collectAsStateWithLifecycle(state.chartData.value)
 
     chartData?.let {
         val chartModel = remember(it) { it.toChartModel(state) }

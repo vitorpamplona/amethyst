@@ -220,4 +220,16 @@ class ConcordQuietCommunitiesFeedTest {
         assertEquals(rebuilt.communityId, updated.communityId)
         assertEquals(rebuilt.createdAt(), updated.createdAt())
     }
+
+    @Test
+    fun aThreadReplyIsNeverTheCommunitysLastMessage() {
+        val communityE = "88".repeat(32)
+        val account = buildAccount(listOf(fakeSession(communityE, listOf(generalChannel))))
+        lastReadByRoute[concordChannelLastReadRoute(communityE, generalChannel)] = 1_700_000_000L
+        val channel = LocalCache.getOrCreateConcordChannel(ConcordChannelId(communityE, generalChannel))
+        val reply = Note("99".repeat(32)).apply { event = EventFactory.create("99".repeat(32), authorHex, 1_700_000_500L, 1111, arrayOf(), "in a thread", "22".repeat(64)) }
+        channel.addNote(reply)
+
+        assertTrue(ChatroomListKnownFeedFilter(account).updateListWith(emptyList(), setOf(reply)).isEmpty())
+    }
 }

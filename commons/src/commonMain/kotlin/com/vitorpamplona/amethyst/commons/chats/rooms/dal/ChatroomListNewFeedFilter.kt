@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.chats.rooms.dal
 
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.concord.newestTimelineNote
 import com.vitorpamplona.amethyst.commons.feeds.AdditiveFeedFilter
+import com.vitorpamplona.amethyst.commons.feeds.NewestPerRoomFilter
 import com.vitorpamplona.amethyst.commons.feeds.sortedByDefaultFeedOrder
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
@@ -34,7 +35,10 @@ import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
 
 class ChatroomListNewFeedFilter(
     val account: Account,
-) : AdditiveFeedFilter<Note>() {
+) : AdditiveFeedFilter<Note>(),
+    NewestPerRoomFilter {
+    override fun messageOf(row: Note): Note? = (row as? ConcordServerRoomNote)?.newestMessage
+
     override fun feedKey(): String = account.userProfile().pubkeyHex
 
     private fun isEnabled(type: ChatFeedType): Boolean = account.chatFeedToggles.isEnabled(type)

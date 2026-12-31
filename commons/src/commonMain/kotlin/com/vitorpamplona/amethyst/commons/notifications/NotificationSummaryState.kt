@@ -55,10 +55,13 @@ import com.vitorpamplona.quartz.utils.toDoubleValue
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentHashSetOf
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -91,6 +94,9 @@ class NotificationSummaryState(
      * tab can show ([NOTIFICATION_KINDS]) is counted, there and as notes arrive.
      */
     private val notificationCandidates: CandidateSet? = null,
+    private val now: () -> Long = TimeUtils::now,
+    /** Emits when collected and as time passes: "the last 24 hours" moves with no new notification. */
+    private val ticks: Flow<Unit> = everyQuarterHour(now),
 ) {
     val user: User = account.userProfile()
 
@@ -115,6 +121,9 @@ class NotificationSummaryState(
     private var _chartData = MutableStateFlow<NotificationChart?>(null)
     val chartData = _chartData.asStateFlow()
 
+    /** [chartData], moving on to the next day by itself. */
+    val chart: Flow<NotificationChart?> = combine(_chartData, ticks) { shown, _ -> shown?.let { buildChart() } }.distinctUntilChanged()
+
     // Persistent: it holds every notification counted, and a bundle adds a few to it.
     // Under [counting].
     private var takenIntoAccount: PersistentSet<HexKey> = persistentHashSetOf()
@@ -125,23 +134,23 @@ class NotificationSummaryState(
     val todaysZapAmount = zaps.map { showAmountInteger(it[today()]) }.distinctUntilChanged()
 
     val summaryReplyCount =
-        combine(summaryPeriod, hourlyReplies, replies) { period, hourly, daily ->
-            showCount(sumCountForPeriod(period, hourly, daily)).ifEmpty { "0" }
+        combine(summaryPeriod, hourlyReplies, replies, ticks) { period, hourly, daily, _ ->
+            showCount(sumCountForPeriod(period, hourly, daily, now(), localDay())).ifEmpty { "0" }
         }.distinctUntilChanged()
 
     val summaryBoostCount =
-        combine(summaryPeriod, hourlyBoosts, boosts) { period, hourly, daily ->
-            showCount(sumCountForPeriod(period, hourly, daily)).ifEmpty { "0" }
+        combine(summaryPeriod, hourlyBoosts, boosts, ticks) { period, hourly, daily, _ ->
+            showCount(sumCountForPeriod(period, hourly, daily, now(), localDay())).ifEmpty { "0" }
         }.distinctUntilChanged()
 
     val summaryReactionCount =
-        combine(summaryPeriod, hourlyReactions, reactions) { period, hourly, daily ->
-            showCount(sumCountForPeriod(period, hourly, daily)).ifEmpty { "0" }
+        combine(summaryPeriod, hourlyReactions, reactions, ticks) { period, hourly, daily, _ ->
+            showCount(sumCountForPeriod(period, hourly, daily, now(), localDay())).ifEmpty { "0" }
         }.distinctUntilChanged()
 
     val summaryZapAmount =
-        combine(summaryPeriod, hourlyZaps, zaps) { period, hourly, daily ->
-            showAmountIntegerWithZero(sumAmountForPeriod(period, hourly, daily))
+        combine(summaryPeriod, hourlyZaps, zaps, ticks) { period, hourly, daily, _ ->
+            showAmountIntegerWithZero(sumAmountForPeriod(period, hourly, daily, now(), localDay()))
         }.distinctUntilChanged()
 
     // Buckets are local calendar days, keyed yyyy-MM-dd. [days] is built once per pass: it reads
@@ -151,7 +160,9 @@ class NotificationSummaryState(
         days: EpochDayCounter,
     ): String = SearchDate.civilFromDays(days.epochDay(createAt)).ymd()
 
-    fun today(): String = LocalClock.today().ymd()
+    private fun localDay(): SearchDate = SearchDate.civilFromDays(LocalClock.epochDayCounter().epochDay(now()))
+
+    fun today(): String = localDay().ymd()
 
     /** Which count a notification goes to. */
     private enum class Stat { REACTION, BOOST, ZAP, REPLY }
@@ -321,7 +332,7 @@ class NotificationSummaryState(
 
     private suspend fun countAll() {
         val me = user.pubkeyHex
-        val tally = Tally(hourlyCutoff = TimeUtils.now() - HOURLY_RETENTION_SECONDS)
+        val tally = Tally(hourlyCutoff = now() - HOURLY_RETENTION_SECONDS)
 
         // From the account's notification candidates, which hold every note that can reach it,
         // once their first walk is done; else a walk over the cache.
@@ -371,7 +382,7 @@ class NotificationSummaryState(
 
     /** Copies of what is shown, to change and publish. */
     private fun tallyOfShown(): Tally {
-        val hourlyCutoff = TimeUtils.now() - HOURLY_RETENTION_SECONDS
+        val hourlyCutoff = now() - HOURLY_RETENTION_SECONDS
         val minRetainedHour = hourlyCutoff / TimeUtils.ONE_HOUR
         return Tally(
             reactions = reactions.value.toMutableMap(),
@@ -387,26 +398,35 @@ class NotificationSummaryState(
         )
     }
 
-    private suspend fun refreshChartModel() {
-        val today = LocalClock.today()
+    private suspend fun refreshChartModel() = _chartData.emit(buildChart())
 
-        val dataAxisLabelIndexes = LAST_SEVEN_DAY_OFFSETS
-        val dataAxisLabels = dataAxisLabelIndexes.map { today.plusDays(it).ymd() }
+    private fun buildChart(): NotificationChart {
+        val today = localDay()
+        val days = LAST_SEVEN_DAY_OFFSETS.map { today.plusDays(it).ymd() }
 
-        this._chartData.emit(
-            NotificationChart(
-                days = dataAxisLabelIndexes,
-                replies = dataAxisLabels.map { replies.value[it]?.toFloat() ?: 0f },
-                boosts = dataAxisLabels.map { boosts.value[it]?.toFloat() ?: 0f },
-                reactions = dataAxisLabels.map { reactions.value[it]?.toFloat() ?: 0f },
-                zaps = dataAxisLabels.map { zaps.value[it]?.toDoubleValue()?.toFloat() ?: 0f },
-            ),
+        return NotificationChart(
+            days = LAST_SEVEN_DAY_OFFSETS,
+            replies = days.map { replies.value[it]?.toFloat() ?: 0f },
+            boosts = days.map { boosts.value[it]?.toFloat() ?: 0f },
+            reactions = days.map { reactions.value[it]?.toFloat() ?: 0f },
+            zaps = days.map { zaps.value[it]?.toDoubleValue()?.toFloat() ?: 0f },
         )
     }
 
     companion object {
         private const val HOURLY_RETENTION_SECONDS = 2 * TimeUtils.ONE_DAY
         private val LAST_SEVEN_DAY_OFFSETS = listOf(-6, -5, -4, -3, -2, -1, 0)
+
+        // Every hour and every midnight, wherever the zone puts it, falls on one of these.
+        private const val QUARTER_HOUR_SECONDS = 15L * 60
+
+        private fun everyQuarterHour(now: () -> Long): Flow<Unit> =
+            flow {
+                while (true) {
+                    emit(Unit)
+                    delay((QUARTER_HOUR_SECONDS - now() % QUARTER_HOUR_SECONDS) * 1000)
+                }
+            }
 
         internal fun sumCountForPeriod(
             period: NotificationSummaryPeriod,

@@ -25,6 +25,10 @@ import coil3.intercept.Interceptor
 import coil3.memory.MemoryCache
 import coil3.request.ImageRequest
 import coil3.request.ImageResult
+import coil3.request.SuccessResult
+import com.vitorpamplona.amethyst.commons.ui.components.ProfilePictureUrl
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -49,9 +53,23 @@ class OneDecodeAtATimeInterceptor(
     // Completed with whether the request ran to its end, as opposed to being cancelled.
     private val inFlight = ConcurrentMap<String, CompletableDeferred<Boolean>>()
 
+    // Pictures one request can't share with another (Android's animated ones): never kept in memory,
+    // so waiting for one would only delay the decode the second request needs anyway.
+    private val unshareable = LinkedHashSet<String>()
+    private val unshareableLock = KmpLock()
+
+    private fun isUnshareable(key: String) = unshareableLock.withLock { key in unshareable }
+
+    private fun rememberUnshareable(key: String) =
+        unshareableLock.withLock {
+            unshareable.add(key)
+            if (unshareable.size > MAX_UNSHAREABLE) unshareable.remove(unshareable.first())
+        }
+
     override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
         val key = sharedKey(chain.request) ?: return chain.proceed()
         val cache = memoryCache() ?: return chain.proceed()
+        if (isUnshareable(key)) return chain.proceed()
 
         while (true) {
             if (cache[MemoryCache.Key(key)] != null) return chain.proceed()
@@ -61,7 +79,7 @@ class OneDecodeAtATimeInterceptor(
             if (first == null) {
                 var cancelled = false
                 try {
-                    return chain.proceed()
+                    return chain.proceed().also { if (it is SuccessResult && !it.image.shareable) rememberUnshareable(key) }
                 } catch (e: CancellationException) {
                     cancelled = true
                     throw e
@@ -73,6 +91,10 @@ class OneDecodeAtATimeInterceptor(
             if (first.await()) return chain.proceed()
         }
     }
+
+    private companion object {
+        const val MAX_UNSHAREABLE = 500
+    }
 }
 
 /** The memory cache key of a picture that comes from the network, null when the result would not land there. */
@@ -83,6 +105,7 @@ private fun sharedKey(request: ImageRequest): String? {
         when (val data = request.data) {
             is String -> data
             is Uri -> data.toString()
+            is ProfilePictureUrl -> return request.memoryCacheKey ?: data.thumbnailMemoryKey
             else -> return null
         }
     if (!url.startsWith("http", ignoreCase = true) && !url.startsWith("blossom:", ignoreCase = true)) return null

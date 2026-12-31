@@ -28,6 +28,7 @@ import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.calendars.actions.CalendarTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.cache.filter
 import com.vitorpamplona.amethyst.commons.model.composer.EditedEvent
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -139,11 +140,9 @@ class NewCalendarCollectionViewModel : ViewModel() {
     private fun loadOwnedAppointments(): List<OwnedAppointmentSummary> {
         val mePubKey = account.userProfile().pubkeyHex
         val results =
-            LocalCache.notes
-                .filterIntoSet { _, note ->
-                    val e = note.event
-                    (e is CalendarTimeSlotEvent || e is CalendarDateSlotEvent) && e.pubKey == mePubKey
-                }.mapNotNull { note ->
+            LocalCache.addressables
+                .filter(listOf(CalendarTimeSlotEvent.KIND, CalendarDateSlotEvent.KIND), mePubKey)
+                .mapNotNull { note ->
                     when (val e = note.event) {
                         is CalendarTimeSlotEvent -> {
                             OwnedAppointmentSummary(

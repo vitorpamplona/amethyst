@@ -40,7 +40,10 @@ import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
  */
 data class ProfilePictureUrl(
     val url: String,
-)
+) {
+    /** Where Coil keeps the thumbnail in memory: the keyer and what looks it up must agree on it. */
+    val thumbnailMemoryKey: String get() = "profilepic_thumb_$url"
+}
 
 /**
  * True when the host's Coil pipeline registers a `Fetcher.Factory<ProfilePictureUrl>` (the

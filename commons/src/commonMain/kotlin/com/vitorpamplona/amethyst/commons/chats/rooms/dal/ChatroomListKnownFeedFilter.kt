@@ -20,10 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.chats.rooms.dal
 
+import com.vitorpamplona.amethyst.commons.chats.publicChannels.concord.isConcordTimelineMessage
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.concord.newestTimelineNote
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.isRelayGroupTimelineMessage
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.newestTimelineNote
 import com.vitorpamplona.amethyst.commons.feeds.AdditiveFeedFilter
+import com.vitorpamplona.amethyst.commons.feeds.NewestPerRoomFilter
 import com.vitorpamplona.amethyst.commons.feeds.newestByDefaultFeedOrder
 import com.vitorpamplona.amethyst.commons.feeds.sortedByDefaultFeedOrder
 import com.vitorpamplona.amethyst.commons.model.Account
@@ -62,7 +64,15 @@ import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
 
 class ChatroomListKnownFeedFilter(
     val account: Account,
-) : AdditiveFeedFilter<Note>() {
+) : AdditiveFeedFilter<Note>(),
+    NewestPerRoomFilter {
+    override fun messageOf(row: Note): Note? =
+        when (row) {
+            is ConcordServerRoomNote -> row.newestMessage
+            is RelayGroupServerRoomNote -> row.newestMessage
+            else -> null
+        }
+
     override fun feedKey(): String = account.userProfile().pubkeyHex
 
     private fun isEnabled(type: ChatFeedType): Boolean = account.chatFeedToggles.isEnabled(type)
@@ -465,9 +475,10 @@ class ChatroomListKnownFeedFilter(
         val newestPerKey = mutableMapOf<String, Note>()
         newItems.forEach { newNote ->
             val channel = newNote.roomGatherers().firstNotNullOfOrNull { it as? ConcordChannel } ?: return@forEach
-            if (newNote.event == null || !account.isAcceptable(newNote)) return@forEach
             val communityId = channel.channelId.communityId
             if (communityId in hiddenCommunities || communityId in quietCommunities) return@forEach
+            // As in [feed]: a thread reply or a timer notice is never a room's last message.
+            if (!isConcordTimelineMessage(newNote, account)) return@forEach
             val key = if (grouped) communityId else channel.channelId.toKey()
             val last = newestPerKey[key]
             if (last == null || (newNote.createdAt() ?: 0L) > (last.createdAt() ?: 0L)) newestPerKey[key] = newNote

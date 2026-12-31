@@ -30,7 +30,6 @@ import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHolder
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursors
 import com.vitorpamplona.amethyst.commons.util.IO
-import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.amethyst.commons.wot.sortedByFollowsThenTrust
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -68,8 +67,9 @@ class UserProfileFollowersUserFeedViewModel(
     // Authors only: keeping the follow lists themselves filled the heap (#5032).
     private val followerKeys =
         account.cache
-            .observeAuthors(followerFilter)
-            .sampleOnChange(500)
+            .observeAuthors(followerFilter, sampleMs = 500)
+            // Building the set walks every follower: not on the main thread, where shareIn collects.
+            .flowOn(Dispatchers.IO)
             .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000), replay = 1)
 
     val followersFlow: StateFlow<List<User>> =

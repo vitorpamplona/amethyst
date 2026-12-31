@@ -306,4 +306,14 @@ class VideoIndexPrefetchTest {
     ) {
         for (k in 0 until 8) b[at + k] = (v shr (8 * (7 - k))).toByte()
     }
+
+    /** Any text can be a video link in a note, and the card asks for its codec from the composition. */
+    @Test
+    fun aLinkThatIsNoUrlIsLeftAlone() =
+        runBlocking {
+            for (link in listOf("https://h:99999/v.mp4", "https://exa mple.com/v.mp4", "https://")) {
+                ChromiumVideoRoute.checkCodec(link)
+                assertFalse(ChromiumVideoRoute.isUndecodable(link))
+            }
+        }
 }

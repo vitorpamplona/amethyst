@@ -54,8 +54,9 @@ import kotlin.test.assertTrue
 /** A picture asked for twice at once is decoded once, and nothing waits for what it could draw now. */
 class OneDecodeAtATimeInterceptorTest {
     private val loads = AtomicInteger()
-    private val gate = CompletableDeferred<Unit>()
+    private var gate = CompletableDeferred<Unit>()
     private var fail = false
+    private var shareable = true
 
     /** Stands for the fetch and the decode: a picture of the size asked for, once [gate] opens. */
     private val loader =
@@ -77,7 +78,7 @@ class OneDecodeAtATimeInterceptorTest {
                                 if (fail) throw IOException("no such picture")
                                 val side = (options.size.width as Dimension.Pixels).px
                                 val bitmap = Bitmap().apply { allocN32Pixels(side, side) }
-                                ImageFetchResult(bitmap.asImage(), isSampled = true, dataSource = DataSource.NETWORK)
+                                ImageFetchResult(bitmap.asImage(shareable), isSampled = true, dataSource = DataSource.NETWORK)
                             }
                         },
                     )
@@ -194,5 +195,26 @@ class OneDecodeAtATimeInterceptorTest {
             untilLoads(3)
             gate.complete(Unit)
             all.awaitAll().forEach { assertIs<SuccessResult>(it) }
+        }
+
+    @Test
+    fun picturesThatCannotBeSharedWaitForEachOtherOnlyOnce() =
+        runBlocking {
+            // Android's animated ones: never in the memory cache.
+            shareable = false
+            val gif = request(100, "https://example.com/a.gif")
+            val first = List(2) { async { loader.execute(gif) } }
+            untilLoads(1)
+            delay(50)
+            assertEquals(1, loads.get())
+            gate.complete(Unit)
+            first.awaitAll().forEach { assertIs<SuccessResult>(it) }
+            assertEquals(2, loads.get())
+
+            gate = CompletableDeferred<Unit>()
+            val again = List(2) { async { loader.execute(gif) } }
+            untilLoads(4)
+            gate.complete(Unit)
+            again.awaitAll().forEach { assertIs<SuccessResult>(it) }
         }
 }

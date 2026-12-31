@@ -62,6 +62,9 @@ internal object CefShutdown {
             app.dispose()
         } else {
             SwingUtilities.invokeAndWait {
+                // jcefmaven's exit hook runs beside ours, and may have queued its shutdown since the check above.
+                if (CefApp.getState() >= CefAppState.SHUTTING_DOWN) return@invokeAndWait
+                setState.invoke(null, CefAppState.SHUTTING_DOWN)
                 nativeShutdown.invoke(app)
                 // In the same event: CefMessagePump goes by it, and must not call into Chromium again.
                 setState.invoke(null, CefAppState.TERMINATED)

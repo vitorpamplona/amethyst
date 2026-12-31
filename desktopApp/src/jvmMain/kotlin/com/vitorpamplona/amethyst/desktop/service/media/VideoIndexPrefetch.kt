@@ -26,6 +26,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -69,7 +70,8 @@ internal object VideoIndexPrefetch {
 
     /** Returns once [url]'s index is on disk, or it is clear it won't be. */
     suspend fun prefetch(url: String) {
-        if (!VideoDiskCache.cacheable(url)) return
+        // A note can hold any text as a link: OkHttp throws for one it can't parse.
+        if (!VideoDiskCache.cacheable(url) || url.toHttpUrlOrNull() == null) return
         val job =
             synchronized(inFlight) {
                 inFlight.getOrPut(url) {

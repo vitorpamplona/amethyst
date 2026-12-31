@@ -55,7 +55,26 @@ internal class ClaudeSessionIndex(
         val files: List<Entry>,
     )
 
-    fun load(): Map<String, Entry> =
+    fun load(): Map<String, Entry> {
+        deleteAbandonedParts()
+        return read()
+    }
+
+    /** What [save] was writing when the app was killed: it holds prompts too, and nothing else removes it. */
+    private fun deleteAbandonedParts() {
+        val old = System.currentTimeMillis() - ABANDONED_AFTER_MS
+        file.absoluteFile.parentFile
+            ?.listFiles { it.name.startsWith(file.name) && it.name.endsWith(PART) && it.lastModified() < old }
+            ?.forEach { part ->
+                try {
+                    Files.deleteIfExists(part.toPath())
+                } catch (_: IOException) {
+                    // Another run tries again.
+                }
+            }
+    }
+
+    private fun read(): Map<String, Entry> =
         try {
             if (!file.isFile) {
                 emptyMap()
@@ -75,7 +94,7 @@ internal class ClaudeSessionIndex(
         try {
             Files.createDirectories(folder.toPath())
             // Made readable by its owner alone, everywhere but on Windows, where the profile is.
-            val part = Files.createTempFile(folder.toPath(), file.name, ".part")
+            val part = Files.createTempFile(folder.toPath(), file.name, PART)
             try {
                 Files.newOutputStream(part).buffered().use { json.encodeToStream(Saved(VERSION, entries), it) }
                 Files.move(part, file.toPath(), StandardCopyOption.REPLACE_EXISTING)
@@ -90,6 +109,11 @@ internal class ClaudeSessionIndex(
     private companion object {
         /** Goes up when what a scan keeps of a line changes, so older answers aren't served. */
         const val VERSION = 1
+
+        const val PART = ".part"
+
+        // Longer than any write takes: another running app may be writing one now.
+        const val ABANDONED_AFTER_MS = 60L * 60 * 1000
 
         val json = Json { ignoreUnknownKeys = true }
     }

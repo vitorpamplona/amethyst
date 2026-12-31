@@ -203,9 +203,12 @@ class DrssState(
         if (mine.isNotEmpty()) pinned.update { it + mine }
     }
 
+    /** False once the record was deleted: its address then has no note, or a new one. */
+    private fun isInCache(note: AddressableNote) = cache.getAddressableNoteIfExists(note.address) === note
+
     /** Reads the user's records and lists from the cache again. */
     fun forceRefresh() {
-        pinned.update { it + pinnedInCache() }
+        pinned.update { held -> held.filterTo(mutableSetOf(), ::isInCache) + pinnedInCache() }
         versions.update { it + 1 }
         progressVersions.update { it + 1 }
     }
@@ -239,6 +242,10 @@ class DrssState(
 
     fun deletedNotes(deletedNotes: Set<Note>) {
         if (hasItemInNoteList(deletedNotes)) versions.update { it + 1 }
+        if (deletedNotes.any { it in pinned.value }) {
+            pinned.update { held -> held.filterTo(mutableSetOf(), ::isInCache) }
+            progressVersions.update { it + 1 }
+        }
     }
 
     // ---- listening progress ----

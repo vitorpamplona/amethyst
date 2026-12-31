@@ -379,4 +379,17 @@ class ClaudeSessionStoreTest {
             other.deleteRecursively()
         }
     }
+
+    @Test
+    fun whatAKilledRunWasWritingIsDeleted() {
+        val index = File(config, "index/sessions.json")
+        index.parentFile.mkdirs()
+        val abandoned = File(index.parentFile, "sessions.json123.part").apply { writeText("prompts") }
+        assertTrue(abandoned.setLastModified(1_000_000))
+        val beingWritten = File(index.parentFile, "sessions.json456.part").apply { writeText("prompts") }
+
+        ClaudeSessionStore(config, index).listSessions()
+        assertFalse(abandoned.exists())
+        assertTrue(beingWritten.exists())
+    }
 }

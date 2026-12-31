@@ -75,6 +75,7 @@ import com.vitorpamplona.amethyst.commons.service.nwc.NwcPaymentTracker
 import com.vitorpamplona.amethyst.commons.service.zaps.ZapReceiptCheck
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.sampleOnChange
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.buzz.aeEngrams.EngramEvent
 import com.vitorpamplona.quartz.buzz.agentProfiles.AgentProfileEvent
@@ -906,9 +907,13 @@ open class EventCache :
      * wrote them. Holds no note or event, so the matches stay as collectable as the cache leaves
      * them; prefer it whenever the authors are all the caller reads. A profile's followers are
      * thousands of follow lists of up to thousands of tags each, and listing them filled the heap
-     * (#5032). The [filter] must have no limit.
+     * (#5032). The [filter] must have no limit. With [sampleMs], at most one set per that long is
+     * built while matches stream in.
      */
-    fun observeAuthors(filter: Filter): Flow<Set<HexKey>> =
+    fun observeAuthors(
+        filter: Filter,
+        sampleMs: Long? = null,
+    ): Flow<Set<HexKey>> =
         callbackFlow {
             val authors =
                 AuthorSetMatchingFilter(filter, this@EventCache::filter) {
@@ -922,6 +927,7 @@ open class EventCache :
             }
         }.buffer(CoroutineChannel.CONFLATED)
             .flowOn(observerScanContext)
+            .let { if (sampleMs != null) it.sampleOnChange(sampleMs) else it }
             // After the conflation: only the maps a collector takes become sets, not one per insert.
             .map { it.values.toSet() }
 
