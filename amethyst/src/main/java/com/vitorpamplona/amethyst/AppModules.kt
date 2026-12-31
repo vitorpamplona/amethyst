@@ -742,6 +742,7 @@ class AppModules(
             scope = applicationIOScope,
             dns = surgeDns,
             onionCache = onionLocationCache,
+            sessionBypass = torManager.sessionBypass,
         )
 
     // Drops pooled connections once per real Tor route change. When the user switches

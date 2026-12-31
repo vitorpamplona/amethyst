@@ -360,6 +360,7 @@ class DesktopAppModules(
             scope = applicationIOScope,
             dns = surgeDns,
             onionCache = onionLocationCache,
+            sessionBypass = torManager.sessionBypass,
             // Each open relay socket holds a dispatcher thread for its reader loop: make
             // those virtual so hundreds of relays don't hold hundreds of platform threads.
             dispatcherExecutor = Executors.newVirtualThreadPerTaskExecutor(),
