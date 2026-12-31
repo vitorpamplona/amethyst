@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.state
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,20 +33,22 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.sun.management.ThreadMXBean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import java.lang.management.ManagementFactory
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as androidxCollectAsStateWithLifecycle
 
@@ -190,39 +193,27 @@ class CollectAsStateWithLifecycleTest {
         }
 
     /**
-     * What a card pays for each flow it observes, from scrolling in to scrolling out. Not compared
-     * with AndroidX here: the test's `Dispatchers.Main` makes a Throwable each time it is read, and
-     * only AndroidX reads it. `CardScrollBenchmark` compares them on real cards.
+     * Why this exists: the flow is collected by one coroutine, a child of the composition as a
+     * `LaunchedEffect` is. AndroidX nests three. `CardScrollBenchmark` measures what that saves; a
+     * limit in bytes here would depend on what else ran in this JVM.
      */
     @Test
-    fun aCollectedFlowIsCheap() {
-        val threads = ManagementFactory.getThreadMXBean() as ThreadMXBean
-        val flows = List(200) { MutableStateFlow(it) }
-        val owner = Owner(Lifecycle.State.RESUMED)
-        var shown by mutableStateOf(false)
-        val scene =
-            ImageComposeScene(10, 10, Density(1f)) {
-                CompositionLocalProvider(LocalLifecycleOwner provides owner) {
-                    if (shown) flows.forEach { it.collectAsStateWithLifecycle().value }
+    fun oneCoroutineCollectsTheFlow() =
+        onBoth { collect, _, scene ->
+            var effectParent: Job? = null
+            var collectorParent: Job? = null
+            val flow =
+                flow {
+                    collectorParent = currentCoroutineContext()[Job]?.parent
+                    emit(1)
                 }
-            }
-        try {
-            scene.settle()
-            var bytes = 0L
-            repeat(12) { round ->
-                val before = threads.currentThreadAllocatedBytes
-                shown = true
-                scene.settle()
-                shown = false
-                scene.settle()
-                // The first rounds load classes.
-                if (round >= 2) bytes += threads.currentThreadAllocatedBytes - before
-            }
-            val perFlow = bytes / 10 / flows.size
-            println("a collected flow allocates $perFlow bytes")
-            assertTrue(perFlow < 8_000, "$perFlow bytes")
-        } finally {
-            scene.close()
+            val s =
+                scene {
+                    LaunchedEffect(Unit) { effectParent = coroutineContext[Job]?.parent }
+                    collect.initial(flow, 0).value
+                }
+            s.settle()
+            assertNotNull(effectParent)
+            assertEquals(collect === ours, collectorParent === effectParent, collect.name)
         }
-    }
 }
