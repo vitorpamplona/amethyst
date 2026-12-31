@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.chats.privateDM.history
 
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.openCheckingOrders
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
@@ -70,7 +69,7 @@ class DmInboxReader(
             while (next < end) {
                 val wrap = pending[next++]
                 // Quartz forces the rumor's author to the seal's, so NIP-17's impersonation check is done.
-                val rumor = wrap.openCheckingOrders(signer) ?: continue
+                val rumor = wrap.unwrapAndUnsealOrNull(signer) ?: continue
                 if (rumor.id in opened) continue
                 opened[rumor.id] = OpenedDm(rumor, wrap)
                 if (fits(rumor)) candidates++

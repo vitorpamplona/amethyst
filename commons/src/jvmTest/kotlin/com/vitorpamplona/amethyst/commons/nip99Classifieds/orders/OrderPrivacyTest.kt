@@ -133,7 +133,9 @@ class OrderPrivacyTest {
             account.newNotesPreProcessor.consume(LocalCache.getOrCreateNote(wrap.id))
             assertEquals(seal.id, wrap.innerEventId, "it was opened")
             assertNull(LocalCache.getNoteIfExists(RumorAssembler.assembleRumor(other.pubKey, template).id)?.event)
-            assertNull(wrap.openCheckingOrders(account.signer))
+            // The copy left behind has nothing to decrypt, so opening it again costs the signer nothing.
+            assertEquals("", LocalCache.getNoteIfExists(seal.id)?.event?.content)
+            assertNull(wrap.unwrapAndUnsealOrNull(account.signer))
             assertEquals(emptyMap(), account.orderBook.orders.value)
             assertTrue(room().messages.isEmpty())
         }

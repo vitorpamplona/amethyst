@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.nip99Classifieds.orders
 
 import androidx.compose.runtime.Immutable
-import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip99Classifieds.orders.PaymentProblem
 import com.vitorpamplona.quartz.nip99Classifieds.orders.PaymentReceiptEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.PaymentRequestEvent
@@ -81,7 +80,7 @@ data class ReceiptCheck(
     val best: ProofVerdict get() = proofs.minByOrNull { it.verdict.ordinal }?.verdict ?: ProofVerdict.DOES_NOT_PROVE_IT
 
     companion object {
-        /** [otherUsesOf] says which other receipts carry a proof, by its identity: [OrderBook.otherUsesOf]. */
+        /** [otherUsesOf] says which other receipts carry a proof, by any of its names: [OrderBook.otherUsesOf]. */
         fun of(
             receipt: PaymentReceiptEvent,
             order: MarketOrder,
@@ -94,30 +93,25 @@ data class ReceiptCheck(
             order: MarketOrder,
             otherUsesOf: (identity: String) -> Set<String>,
         ): ProofCheck {
-            val problems = OrderMoneyChecks.ofProof(receipt, proof)
-            val doubts = LinkedHashSet<ProofDoubt>()
-            val uses = otherUsesOf(proof.identity()) + order.receipts.filter { other -> other.paymentProofs().any { it.identity() == proof.identity() } }.map { it.id }
-            if (uses.any { it != receipt.id }) doubts.add(ProofDoubt.ALREADY_USED)
-
             val request = order.requests.firstOrNull { proof.medium == PaymentMedium.LIGHTNING && it.asksForInvoice(proof.reference) }
-            if (proof.medium == PaymentMedium.LIGHTNING) {
-                if (request == null) {
-                    doubts.add(ProofDoubt.NOT_MY_INVOICE)
-                } else if (request.amountInSats() != receipt.amountInSats()) {
-                    doubts.add(ProofDoubt.AMOUNT_IS_NOT_THE_REQUESTED)
-                }
-                val invoice = LnInvoiceUtil.parseInvoice(proof.reference.withoutLightningScheme())
-                if (invoice != null && invoice.amountMsat == null) doubts.add(ProofDoubt.INVOICE_WITHOUT_AMOUNT)
-            } else {
-                if (proof.medium == PaymentMedium.ECASH || proof.medium == PaymentMedium.LNURLCASH) doubts.add(ProofDoubt.NOT_REDEEMED)
-                if (order.requests.none { it.amountInSats() == receipt.amountInSats() }) doubts.add(ProofDoubt.AMOUNT_IS_NOT_THE_REQUESTED)
-            }
+            // Paid along with the order there is no request: then the order's own total is what was due.
+            val due = request?.amountInSats() ?: order.requestedSats ?: order.proposedSats
+            val problems = OrderMoneyChecks.ofProof(receipt, proof, due)
+
+            val doubts = LinkedHashSet<ProofDoubt>()
+            val names = OrderMoneyChecks.identitiesOf(proof)
+            val here = order.receipts.filter { other -> other.paymentProofs().any { theirs -> OrderMoneyChecks.identitiesOf(theirs).any { it in names } } }.map { it.id }
+            if ((names.flatMap(otherUsesOf) + here).any { it != receipt.id }) doubts.add(ProofDoubt.ALREADY_USED)
+            if (receipt.amountInSats() != due) doubts.add(ProofDoubt.AMOUNT_IS_NOT_THE_REQUESTED)
+            if (PaymentProblem.AMOUNT_NOT_PROVEN in problems) doubts.add(ProofDoubt.INVOICE_WITHOUT_AMOUNT)
+            if (proof.medium == PaymentMedium.LIGHTNING && request == null) doubts.add(ProofDoubt.NOT_MY_INVOICE)
+            if (proof.medium == PaymentMedium.ECASH || proof.medium == PaymentMedium.LNURLCASH) doubts.add(ProofDoubt.NOT_REDEEMED)
 
             val verdict =
                 when {
-                    problems.isNotEmpty() && !OrderMoneyChecks.leaveOpen(problems) -> ProofVerdict.DOES_NOT_PROVE_IT
-                    doubts.isEmpty() && OrderMoneyChecks.provesPayment(receipt, proof, request?.amountInSats()) -> ProofVerdict.MATCHES_MY_INVOICE
-                    else -> ProofVerdict.CHECK_YOURSELF
+                    request != null && problems.isEmpty() && doubts.isEmpty() -> ProofVerdict.MATCHES_MY_INVOICE
+                    problems.isEmpty() || OrderMoneyChecks.leaveOpen(problems) -> ProofVerdict.CHECK_YOURSELF
+                    else -> ProofVerdict.DOES_NOT_PROVE_IT
                 }
             return ProofCheck(proof, verdict, problems, doubts)
         }

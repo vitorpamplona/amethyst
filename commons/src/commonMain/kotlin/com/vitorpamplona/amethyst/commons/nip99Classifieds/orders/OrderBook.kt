@@ -117,7 +117,7 @@ class OrderBook(
         held.keys = keys
         keys.forEach { key ->
             val order = OrderReducer.reduce(key, messages, me)
-            order.receipts.forEach { receipt -> receipt.paymentProofs().forEach { proofUses.getOrPut(it.identity()) { HashSet() }.add(receipt.id) } }
+            order.receipts.forEach { receipt -> receipt.paymentProofs().flatMap(OrderMoneyChecks::identitiesOf).forEach { proofUses.getOrPut(it) { HashSet() }.add(receipt.id) } }
             next = next.putting(key, order)
         }
         return next

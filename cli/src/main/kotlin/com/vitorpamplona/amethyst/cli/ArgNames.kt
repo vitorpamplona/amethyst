@@ -215,6 +215,7 @@ object ArgNames {
             "read",
             "read-only",
             "rebase",
+            "receipt-only",
             "redownload",
             "references",
             "refresh",
@@ -295,7 +296,6 @@ object ArgNames {
     /** Names some verb reads as a list, so a repeat is not an error before that verb has read them. */
     val LISTS: Set<String> =
         setOf(
-            "unsure",
             "accept-from",
             "add-admin",
             "add-maintainer",
@@ -313,6 +313,7 @@ object ArgNames {
             "authorized-keys",
             "authorized-secrets",
             "ban",
+            "bitcoin",
             "caches",
             "categories",
             "channel",
@@ -322,6 +323,7 @@ object ArgNames {
             "community-relays",
             "delete-branch",
             "delete-tag",
+            "ecash",
             "emoji",
             "events",
             "exclude-author",
@@ -342,6 +344,7 @@ object ArgNames {
             "kinds",
             "kp-ref",
             "label",
+            "lightning",
             "link",
             "log-relay",
             "maintainer",
@@ -382,6 +385,7 @@ object ArgNames {
             "track",
             "tracks",
             "type",
+            "unsure",
             "url",
             "web",
             "website",
