@@ -372,9 +372,10 @@ test_86_agent_items_both_ways() {
 
 # ---------------------------------------------------------------------------
 # Test 82: a large group, both ways. N amy accounts (default 20) join at once.
-# wn: B founds with the first half and then adds the second half in ONE
-# add-members (one Commit carrying N/2 Adds, one Welcome); every member must
-# join, read B's message and see N+1 members. amy: A adds all N plus B in one
+# wn: B founds with one member, points the group's blobs at the loopback Blossom,
+# then adds the first half and the second half in one add-members each (one per
+# Commit when MDK's size cap refuses the batch); every member must join, read B's
+# message and see N+1 members. amy: A adds all N plus B in one
 # Commit; B must list N+2 members and read the newest member's message.
 #
 # Test 100 probes a size-limited group relay: MDK sizes a *durable invite
@@ -440,30 +441,35 @@ test_82_large_group_both_ways() {
   local why="" half=$(( LARGE_N / 2 ))
   local -a npubs=(); local line; while IFS= read -r line; do npubs+=("$line"); done < <(_large_npubs)  # no mapfile: macOS ships bash 3.2
 
-  # (a) wn → amy: B founds with the first half, then adds the rest in one Commit.
+  # (a) wn → amy: B founds with one member, points the group's blobs at the loopback Blossom, then
+  # adds the first half and then the rest. A founding Welcome for many 0x0020 members carries its
+  # tree by reference (MDK >= 0.24), and before set-endpoints that tree goes to the deployment's
+  # public Blossom servers, which this offline run cannot reach: every founding member then fails
+  # with "the referenced ratchet tree is unavailable at every locator". wn has no flag to name the
+  # endpoint at create, so the group starts small.
   local name_a="Interop-Large-82" out mls_gid
-  out=$(wn_b --json groups create "$name_a" "${npubs[@]:0:$half}" 2>>"$LOG_FILE") || {
+  out=$(wn_b --json groups create "$name_a" "${npubs[0]}" 2>>"$LOG_FILE") || {
     printf 'B groups create failed: %s\n' "$out" >>"$LOG_FILE"
-    record_result "$id" fail "wn groups create with $half members failed: $(printf '%s' "$out" | jq -r '.error.message // empty' 2>/dev/null | head -c 300)"; return; }
+    record_result "$id" fail "wn groups create failed: $(printf '%s' "$out" | jq -r '.error.message // empty' 2>/dev/null | head -c 300)"; return; }
   mls_gid=$(printf '%s' "$out" | jq_group_id)
-  # A Commit this large goes by reference on MDK >= 0.24: the tree goes to the group's blob
-  # endpoint, else to the deployment's public Blossom servers, which this offline run cannot reach.
   [[ -n "${BLOSSOM_PID:-}" ]] && { wn_b media set-endpoints "$mls_gid" "$BLOSSOM_URL" >>"$LOG_FILE" 2>&1 || warn "wn media set-endpoints failed"; }
-  local split_note="" npub
-  out=$(wn_b --json groups add-members "$mls_gid" "${npubs[@]:$half}" 2>>"$LOG_FILE") || {
+  local split_note="" npub msg batch
+  for batch in "1:$(( half - 1 ))" "$half:$(( LARGE_N - half ))"; do
+    local from="${batch%%:*}" count="${batch##*:}"
+    out=$(wn_b --json groups add-members "$mls_gid" "${npubs[@]:$from:$count}" 2>>"$LOG_FILE") && continue
     printf 'B add-members failed: %s\n' "$out" >>"$LOG_FILE"
-    local msg; msg=$(printf '%s' "$out" | jq -r '.error.message // empty' 2>/dev/null | head -c 300)
+    msg=$(printf '%s' "$out" | jq -r '.error.message // empty' 2>/dev/null | head -c 300)
     # MDK caps a Commit at 64 KiB on a relay that states no limit (mdk#2332, strfry's default),
-    # and wn's CLI does not split an invite (test 100): ten Adds in one Commit may not fit, ten
-    # 0x0020 KeyPackages (about 14 KiB each) never do. A tree by reference shrinks the Welcome,
-    # not the Commit. wn then adds the rest one per Commit, so the group is still large.
-    [[ "$msg" == "event too large: commit"* ]] || { record_result "$id" fail "wn add-members of $(( LARGE_N - half )) failed: $msg"; return; }
-    for npub in "${npubs[@]:$half}"; do
+    # and wn's CLI does not split an invite (test 100): several Adds in one Commit may not fit,
+    # several 0x0020 KeyPackages (about 14 KiB each) never do. A tree by reference shrinks the
+    # Welcome, not the Commit. wn then adds them one per Commit, so the group is still large.
+    [[ "$msg" == "event too large: commit"* ]] || { record_result "$id" fail "wn add-members of $count failed: $msg"; return; }
+    for npub in "${npubs[@]:$from:$count}"; do
       wn_b --json groups add-members "$mls_gid" "$npub" >>"$LOG_FILE" 2>&1 \
-        || { record_result "$id" fail "wn refused one $(( LARGE_N - half ))-Add Commit ($msg), then a single add failed"; return; }
+        || { record_result "$id" fail "wn refused a $count-Add Commit ($msg), then a single add failed"; return; }
     done
-    split_note=" (wn refused one $(( LARGE_N - half ))-Add Commit, $msg, under MDK's 64 KiB cap for a relay that states no limit, so it added them one per Commit)"
-  }
+    split_note=" (wn refused a multi-Add Commit, $msg, under MDK's 64 KiB cap for a relay that states no limit, so it added members one per Commit)"
+  done
   sleep 3
   wn_b messages send "$mls_gid" "large-from-wn-82" >>"$LOG_FILE" 2>&1 || why="wn send to the large group failed"
   local joined
@@ -478,7 +484,7 @@ test_82_large_group_both_ways() {
     epoch=$(printf '%s' "$view" | jq -r '.epoch')
     [[ "$n_seen" == $(( LARGE_N + 1 )) ]] || why="${why:+$why; }member $LARGE_N sees $n_seen members, not $(( LARGE_N + 1 ))"
   fi
-  info "wn's group: founded with $half, then $(( LARGE_N - half )) in one add-members; $joined/$LARGE_N joined (member $LARGE_N: epoch ${epoch:-?}, ${n_seen:-?} members)"
+  info "wn's group: founded with one, then the rest; $joined/$LARGE_N joined (member $LARGE_N: epoch ${epoch:-?}, ${n_seen:-?} members)"
 
   # (b) amy → wn: A adds the same N accounts (fresh KeyPackages) and B, in one Commit.
   local i pids=()
@@ -560,7 +566,7 @@ test_82_large_group_both_ways() {
     wn_b messages send "$mls_b" "large-from-wn-82" >>"$LOG_FILE" 2>&1 || why="wn send failed"
     amy_json marmot await message "$gid" --match "large-from-wn-82" --timeout 90 >/dev/null || why="${why:+$why; }amy never read B's message in the large group"
   fi
-  [[ -z "$why" ]] && record_result "$id" pass "wn founded with $half and added $(( LARGE_N - half ))${split_note:- in one Commit}, all $LARGE_N joined; amy founded alone, added $((LARGE_N + 1)) in one Commit, and amy and B read each other in a $((LARGE_N + 2))-member group" \
+  [[ -z "$why" ]] && record_result "$id" pass "wn founded with one and added the other $(( LARGE_N - 1 ))${split_note:- in two Commits}, all $LARGE_N joined; amy founded alone, added $((LARGE_N + 1)) in one Commit, and amy and B read each other in a $((LARGE_N + 2))-member group" \
     || record_result "$id" fail "$why$split_note"
 }
 
