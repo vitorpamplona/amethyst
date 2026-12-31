@@ -103,6 +103,7 @@ import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotImportedHis
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettings
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupChatroom
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupList
+import com.vitorpamplona.amethyst.commons.model.marmotGroups.marmotRooms
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.syncMetadataTo
 import com.vitorpamplona.amethyst.commons.model.navigation.BottomBarEntry
 import com.vitorpamplona.amethyst.commons.model.navigation.NavBarItem
@@ -1591,6 +1592,7 @@ class Account(
                 historyBlobs = marmotBlobs,
                 backupLedger = marmotLocalBlobs,
                 deviceGroupFetched = { marmotDevices?.deviceGroupFetchedFromRelays() ?: false },
+                chatListOrder = { marmotRooms(manager.activeGroupIds()).map { it.nostrGroupId } },
             )
         }
 

@@ -150,6 +150,13 @@ class MarmotDevices(
      * syncs before it ticks).
      */
     private val deviceGroupFetched: (suspend () -> Boolean)? = null,
+    /**
+     * This account's chats in the order its chat list shows them (pinned first, then by newest
+     * message): the order a device this one approved is added to them in, so the chats the user
+     * sees first get the new device first (MDK `linked_device_chats.rs`). Null adds them in the
+     * library's own order.
+     */
+    private val chatListOrder: (suspend () -> List<HexKey>)? = null,
     /** The sign-in schedule's jitter ([SignInCheckSchedule]); tests fix it. */
     signInRandom: Random = Random.Default,
     /** Random seconds in a range, for the departures' jitter; tests fix it. */
@@ -990,10 +997,21 @@ class MarmotDevices(
     /** For every device this one approved whose link is made: add it to the chats, and report what it can expect. */
     private suspend fun addNewDeviceToChatsAndReport(now: Long) {
         val t = groups.trust()
+        var order: List<HexKey>? = null
         for (approval in t.approvals) {
             if (approval.outcome != DeviceGroupTrust.Outcome.MADE) continue
+            val chats =
+                order ?: (
+                    try {
+                        chatListOrder?.invoke()
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        Log.w(TAG, "could not read the chat list's order", e)
+                        null
+                    } ?: emptyList()
+                ).also { order = it }
             // One Add per pass, MDK #4459's cooldown between them ([nextTickDelayMs] comes back for the next).
-            groups.pacedAddNewDeviceToChats(approval.slot, now).forEach { publishSiblingAdd(it, now) }
+            groups.pacedAddNewDeviceToChats(approval.slot, now, chats).forEach { publishSiblingAdd(it, now) }
         }
         // The chat inventory each new device can expect, again when it changes or after a backoff.
         publishAll(groups.inventoriesDue(now))

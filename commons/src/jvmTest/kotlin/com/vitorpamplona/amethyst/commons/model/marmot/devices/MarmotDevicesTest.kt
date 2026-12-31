@@ -188,6 +188,12 @@ class MarmotDevicesTest {
 
         /** Pin, mute and archive as this device's app holds them, fed from the device group. */
         val chatSettings = MarmotChatSettings(null)
+
+        /** This device's chat list, in the order it shows them; null leaves the order to marmot-kmp. */
+        var chatOrder: List<HexKey>? = null
+
+        /** The chats a sibling added this device to, in the order it joined them. */
+        val joined = ArrayList<HexKey>()
         val signer = NostrSignerInternal(keys)
         lateinit var peer: Device
         val keyPackages = HashMap<HexKey, KeyPackageEvent>()
@@ -272,6 +278,8 @@ class MarmotDevicesTest {
                 },
                 onHistoryImported = { imported.addAll(it) },
                 importedReads = importedReads,
+                chatListOrder = { chatOrder.orEmpty() },
+                onChatsJoined = { joined.addAll(it) },
                 // No jitter: the first check comes STARTUP_MIN_SECS after start, each later one exactly on its period.
                 signInRandom = NoJitter,
             )
@@ -607,6 +615,37 @@ class MarmotDevicesTest {
         existing.manager.buildTextMessage(earlierChat, "before the link")
         pump()
     }
+
+    /** The approver adds a device it linked to its chats in the order its chat list shows them (MDK `linked_device_chats.rs`). */
+    @Test
+    fun aLinkedDeviceIsAddedToTheChatsInTheChatListsOrder() =
+        runBlocking<Unit> {
+            val second = "ca".repeat(32)
+            val (existing, fresh) =
+                linked(beforeLink = { e, _ ->
+                    chatBeforeTheLink(e)
+                    val other = MarmotManager(NostrSignerInternal(KeyPair()), InMemoryMlsGroupStateStore(), null, null, MarmotPublisher { _, _ -> true })
+                    val kp = other.generateKeyPackageEvent(relays = emptyList())
+                    e.manager.createCurrentProfileGroup(second, listOf("wss://relay.invalid"), null)
+                    e.manager.addMemberInvites(second, listOf(MarmotManager.MemberInvite(other.signer.pubKey, Base64.decode(kp.content), kp.id)), emptyList())
+                    pump()
+                    // The chat list's order is the reverse of the library's own.
+                    e.chatOrder =
+                        e.manager
+                            .activeGroupIds()
+                            .filter { it == earlierChat || it == second }
+                            .reversed()
+                })
+            val order = checkNotNull(existing.chatOrder)
+            repeat(4) {
+                existing.devices.tick()
+                pump()
+                fresh.devices.tick()
+                pump()
+            }
+            val first = fresh.joined.firstOrNull { it in order }
+            assertEquals("the chat the user sees first gets the new device first", order.first(), first)
+        }
 
     /** Runs both devices' timers until the new device holds [earlierChat]. */
     private suspend fun untilTheChatReaches(
