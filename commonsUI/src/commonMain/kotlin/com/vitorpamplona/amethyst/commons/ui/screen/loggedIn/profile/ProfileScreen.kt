@@ -347,7 +347,9 @@ fun ProfileScreen(
     // zaps and the full follower list wait for their own screens (ProfileSectionScreen).
     val myFollows by accountViewModel.account.kind3FollowList.flow
         .collectAsStateWithLifecycle()
-    val knownFollowers = if (accountViewModel.isLoggedUser(baseUser)) emptySet() else myFollows.authors
+    // Off with the followers feed, as the full list was before it (a setting for metered links).
+    val showFollowers by ui.showProfileFollowersFeed.collectAsStateWithLifecycle()
+    val knownFollowers = if (!showFollowers || accountViewModel.isLoggedUser(baseUser)) emptySet() else myFollows.authors
 
     UserProfileFilterAssemblerSubscription(
         user = baseUser,
@@ -363,6 +365,8 @@ fun ProfileScreen(
             ),
         loadMedia = false,
         knownFollowers = knownFollowers,
+        // Their cursors outlive a new key, so following someone asks only for that person's list.
+        followersHeldBy = followersFeedViewModel,
     )
 
     val feeds =
@@ -670,14 +674,9 @@ private fun ProfileStats(
     val followCount by feeds.follows.followCount.collectAsStateWithLifecycle()
     val assertedFollowers by observeUserAssertionsFollowerCount(baseUser, accountViewModel)
     val zapAmount by observeUserAssertionsZapAmount(baseUser, accountViewModel)
-    // Only the follows' lists are asked for on this screen, so these are the followers the account knows.
-    val allFollowers by feeds.followers.followersFlow.collectAsStateWithLifecycle()
+    val known by feeds.followers.knownFollowersFlow.collectAsStateWithLifecycle()
 
     val followers = assertedFollowers.takeIf { it != "--" }
-    val known =
-        remember(allFollowers) {
-            allFollowers.filter { it != baseUser && !accountViewModel.isLoggedUser(it) && accountViewModel.account.isFollowing(it) }
-        }
 
     FlowRow(
         modifier = Modifier.padding(top = 4.dp),

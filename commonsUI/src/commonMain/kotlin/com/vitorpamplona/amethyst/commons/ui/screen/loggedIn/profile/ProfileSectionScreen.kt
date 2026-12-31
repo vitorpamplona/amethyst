@@ -34,7 +34,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -180,8 +179,7 @@ private fun SectionContent(
 
         ProfileSection.Followers -> {
             val vm: UserProfileFollowersUserFeedViewModel = rememberViewModel(key, UserProfileFollowersUserFeedViewModel.Factory(user, account))
-            // The follows' lists come first, as the profile's "Followed by" already had them.
-            val follows by account.kind3FollowList.flow.collectAsStateWithLifecycle()
+            // The follows' lists come first: the profile's "Followed by" already has them in memory.
             UserProfileFilterAssemblerSubscription(
                 user,
                 loadFollowers = true,
@@ -189,7 +187,7 @@ private fun SectionContent(
                 assembler = assembler,
                 loadPosts = false,
                 loadMedia = false,
-                knownFollowers = follows.authors,
+                followersHeldBy = vm,
             )
             TabFollowers(vm, accountViewModel, nav)
         }
@@ -203,14 +201,14 @@ private fun SectionContent(
         ProfileSection.Apps -> {
             val vm: UserProfileAppsFeedViewModel = rememberViewModel(key, UserProfileAppsFeedViewModel.Factory(user, account))
             WatchLifecycleAndUpdateModel(vm)
-            UserProfileFilterAssemblerSubscription(user, false, false, assembler, listOf(vm.feedState), loadMedia = false)
+            UserProfileFilterAssemblerSubscription(user, false, false, assembler, listOf(vm.feedState), loadPosts = false, loadMedia = false, loadApps = true)
             TabApps(vm, accountViewModel, nav)
         }
 
         ProfileSection.GitRepos -> {
             val vm: UserProfileGitReposFeedViewModel = rememberViewModel(key, UserProfileGitReposFeedViewModel.Factory(user, account))
             WatchLifecycleAndUpdateModel(vm)
-            UserProfileFilterAssemblerSubscription(user, false, false, assembler, listOf(vm.feedState), loadMedia = false)
+            UserProfileFilterAssemblerSubscription(user, false, false, assembler, listOf(vm.feedState), loadPosts = false, loadMedia = false, loadApps = true)
             TabGitRepos(vm, accountViewModel, nav)
         }
 

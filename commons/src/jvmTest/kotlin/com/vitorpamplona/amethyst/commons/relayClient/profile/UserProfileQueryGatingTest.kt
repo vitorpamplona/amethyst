@@ -21,6 +21,10 @@
 package com.vitorpamplona.amethyst.commons.relayClient.profile
 
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
+import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.CursorPlanner
+import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.FilterShape
+import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHolder
+import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursors
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -94,5 +98,57 @@ class UserProfileQueryGatingTest {
 
         keys.remove(main)
         assertTrue(posts.updateFilter(zapsScreen, null).orEmpty().isEmpty(), "alone, the zaps screen asks for no notes")
+    }
+
+    @Test
+    fun theAppsAndReposScreensAskForNoNotes() {
+        val apps = UserProfileQueryState(user, loadFollowers = false, loadZapsReceived = false, loadPosts = false, loadMedia = false, loadApps = true).also { keys.add(it) }
+
+        val asked = posts.updateFilter(apps, null).orEmpty()
+
+        assertTrue(asked.isNotEmpty())
+        asked.forEach { assertEquals(UserProfileAppKinds, it.filter.kinds, "only the apps and repos") }
+    }
+
+    @Test
+    fun thousandsOfFollowsAreSplitIntoFiltersRelaysAccept() {
+        val many = List(1200) { NostrSignerSync(KeyPair()).pubKey }.toSet()
+        val key = UserProfileQueryState(user, loadFollowers = false, loadZapsReceived = false, knownFollowers = many).also { keys.add(it) }
+
+        val asked = followers.updateFilter(key, null).orEmpty()
+
+        assertEquals(3, asked.size)
+        asked.forEach { assertTrue(it.filter.authors!!.size <= 500) }
+        assertEquals(many, asked.flatMapTo(mutableSetOf()) { it.filter.authors!! })
+    }
+
+    @Test
+    fun followingSomeoneAsksOnlyForThatPersonsList() {
+        val holder =
+            object : RelayCursorHolder {
+                override val relayCursors = RelayCursors()
+            }
+        val before = UserProfileQueryState(user, loadFollowers = false, loadZapsReceived = false, knownFollowers = friends, followersHeldBy = holder)
+        keys.add(before)
+        val sent = followers.updateFilter(before, null).orEmpty()
+        assertEquals(listOf(holder), followers.cursorHoldersOf(before), "the holder, not the key, keeps the cursors")
+        holder.relayCursors.newEose(relay, sent.map { FilterShape.of(it.filter) }, time = 1000)
+
+        // The account follows one more person: a new key, the same holder.
+        val newFriend = NostrSignerSync(KeyPair()).pubKey
+        val after = UserProfileQueryState(user, loadFollowers = false, loadZapsReceived = false, knownFollowers = friends + newFriend, followersHeldBy = holder)
+        keys.remove(before)
+        keys.add(after)
+        val windowed = CursorPlanner.window(followers.updateFilter(after, null).orEmpty(), followers.cursorHoldersOf(after).map { it.relayCursors })
+
+        val fromScratch = windowed.filter { it.filter.since == null }
+        assertEquals(listOf(listOf(newFriend)), fromScratch.map { it.filter.authors }, "only the new follow from scratch")
+        assertEquals(
+            friends.sorted(),
+            windowed
+                .single { it.filter.since == 1000L }
+                .filter.authors
+                ?.sorted(),
+        )
     }
 }

@@ -47,6 +47,14 @@ class UserProfileQueryState(
      * without the full follower list, which is one event per follower. Usually the account's follows.
      */
     val knownFollowers: Set<HexKey> = emptySet(),
+    /** The user's apps and repos alone, without the notes: on with [loadPosts] anyway. */
+    val loadApps: Boolean = false,
+    /**
+     * Who holds the follower lists this loads, so their cursors outlive this key: a new key (the
+     * account follows one more person) then asks only for what is new instead of everything again.
+     * This key holds them when null.
+     */
+    val followersHeldBy: RelayCursorHolder? = null,
 ) : RelayCursorHolder {
     /** The followers and zaps, which the profile screen's view models hold; the tab feeds keep their own. */
     override val relayCursors = RelayCursors()

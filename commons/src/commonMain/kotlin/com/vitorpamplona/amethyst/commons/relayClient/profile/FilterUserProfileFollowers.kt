@@ -72,18 +72,24 @@ fun filterUserProfileKnownFollowers(
             ?: user.allUsedRelaysOrNull()
             ?: cache.relayHints.hintsForKey(user.pubkeyHex)
 
-    val sortedAuthors = authors.sorted()
-    return relays.map {
-        RelayBasedFilter(
-            relay = it,
-            filter =
-                ExplainedFilter(
-                    purpose = SubPurpose.USER_PROFILE,
-                    kinds = UserProfileFollowersKinds,
-                    authors = sortedAuthors,
-                    tags = mapOf("p" to listOf(user.pubkeyHex)),
-                    since = since?.get(it)?.time,
-                ),
-        )
+    // Relays refuse filters past a few hundred values, and an account can follow thousands.
+    val chunks = authors.sorted().chunked(KNOWN_FOLLOWERS_PER_FILTER)
+    return relays.flatMap { relay ->
+        chunks.map { chunk ->
+            RelayBasedFilter(
+                relay = relay,
+                filter =
+                    ExplainedFilter(
+                        purpose = SubPurpose.USER_PROFILE,
+                        kinds = UserProfileFollowersKinds,
+                        authors = chunk,
+                        tags = mapOf("p" to listOf(user.pubkeyHex)),
+                        since = since?.get(relay)?.time,
+                    ),
+            )
+        }
     }
 }
+
+/** Matches what the app's other author lists send per filter (`MAX_FILTER_VALUES`). */
+private const val KNOWN_FOLLOWERS_PER_FILTER = 500

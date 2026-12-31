@@ -49,5 +49,5 @@ class UserProfileFollowersFilterSubAssembler(
     override fun user(key: UserProfileQueryState) = key.user
 
     /** The followers view model holds the follow lists, for as long as the profile screen. */
-    override fun cursorHoldersOf(key: UserProfileQueryState): List<RelayCursorHolder> = listOf(key)
+    public override fun cursorHoldersOf(key: UserProfileQueryState): List<RelayCursorHolder> = listOf(key.followersHeldBy ?: key)
 }

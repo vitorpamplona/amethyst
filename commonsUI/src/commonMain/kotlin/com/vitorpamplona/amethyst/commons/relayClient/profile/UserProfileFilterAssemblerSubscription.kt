@@ -41,12 +41,16 @@ fun UserProfileFilterAssemblerSubscription(
     loadMedia: Boolean = true,
     /** Whose follow lists to ask for, to say who of them follows [user], without loading every follower. */
     knownFollowers: Set<HexKey> = emptySet(),
+    /** The user's apps and repos, without the notes. */
+    loadApps: Boolean = false,
+    /** Who holds the follower lists, so their cursors outlive a new key: the followers view model. */
+    followersHeldBy: RelayCursorHolder? = null,
 ) {
     // different screens get different states
     // even if they are tracking the same tag.
     val state =
-        remember(user, loadFollowers, loadZapsReceived, feeds, loadPosts, loadMedia, knownFollowers) {
-            UserProfileQueryState(user, loadFollowers, loadZapsReceived, feeds, loadPosts, loadMedia, knownFollowers)
+        remember(user, loadFollowers, loadZapsReceived, feeds, loadPosts, loadMedia, knownFollowers, loadApps, followersHeldBy) {
+            UserProfileQueryState(user, loadFollowers, loadZapsReceived, feeds, loadPosts, loadMedia, knownFollowers, loadApps, followersHeldBy)
         }
 
     LifecycleAwareKeyDataSourceSubscription(state, assembler)
