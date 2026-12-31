@@ -59,14 +59,19 @@ fun ClassifiedsEvent.locationCollection(): Address? =
 /** The collection's own location as text; an address there is not followed any further. */
 fun ProductCollectionEvent.locationText(): String? = location()?.trim()?.ifEmpty { null }?.takeIf { Address.parse(it) == null }
 
+/** How far down a description its summary still reads as said twice, in characters. */
+private const val DESCRIPTION_TOP = 200
+
 /**
  * The summary a listing's page shows above its description, or null when it says nothing the page
- * does not: a third of the listings in the wild fill it with the title or the description's start.
+ * does not: a third of the listings in the wild fill it with the title or the top of the description.
  */
 fun ClassifiedsEvent.summaryBesideDescription(): String? {
     val summary = summary()?.trim()?.ifEmpty { null } ?: return null
     val opening = summary.comparable().trimEnd('.', '\u2026', ' ')
-    if (opening.isEmpty() || content.comparable().startsWith(opening) || title()?.comparable() == opening) return null
+    if (opening.isEmpty() || title()?.comparable() == opening) return null
+    // Anywhere near the top: many descriptions open with the title, then say the summary.
+    if (opening in content.comparable().take(opening.length + DESCRIPTION_TOP)) return null
     return summary
 }
 

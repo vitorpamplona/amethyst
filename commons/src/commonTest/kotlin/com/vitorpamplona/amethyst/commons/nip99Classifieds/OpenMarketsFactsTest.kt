@@ -190,6 +190,7 @@ class OpenMarketsFactsTest {
         assertNull(product("Warm wool socks", "Warm wool socks").summaryBesideDescription())
         assertNull(product("Warm wool\u2026", "**Warm**  wool socks, made by hand").summaryBesideDescription())
         assertNull(product("Warm wool...", "# Warm wool socks").summaryBesideDescription())
+        assertNull(product("Made by hand.", "Socks\n\nMade by hand. Pay in BTC.").summaryBesideDescription())
         assertNull(product("socks", "Made by hand").summaryBesideDescription())
         assertEquals("Made by hand", product("Made by hand", "Warm wool socks").summaryBesideDescription())
     }
