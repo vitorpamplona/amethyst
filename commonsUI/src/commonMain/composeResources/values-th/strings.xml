@@ -4502,6 +4502,21 @@
         <item quantity="other">%1$d จาก %2$d รีเลย์</item>
     </plurals>
     <string name="relay_settings_connected_explainer">นอกจากรีเลย์ในรายการของคุณ แอปยังเชื่อมต่อกับรีเลย์ที่คนที่คุณติดตามใช้โพสต์ด้วย</string>
+    <string name="connection_limit_brave_title">Brave Shields กำลังจำกัดรีเลย์ของคุณ</string>
+    <string name="connection_limit_browser_title">เบราว์เซอร์ของคุณกำลังจำกัดรีเลย์ของคุณ</string>
+    <string name="connection_limit_effect">บางโพสต์อาจมาช้าหรือหายไป</string>
+    <string name="connection_limit_how_to_fix">วิธีแก้ไข</string>
+    <string name="connection_limit_brave_step_lion">คลิกสิงโตสีส้มในแถบที่อยู่</string>
+    <string name="connection_limit_brave_step_options">เปิด “ตัวเลือกขั้นสูง”</string>
+    <string name="connection_limit_brave_step_fingerprinting">ปิด “บล็อกการพิมพ์ลายนิ้วมือ”</string>
+    <string name="connection_limit_brave_note">หน้านี้จะโหลดใหม่เอง การบล็อกโฆษณาจะยังเปิดอยู่</string>
+    <string name="connection_limit_firefox_step_open">เปิดหน้านี้ในแท็บใหม่:</string>
+    <string name="connection_limit_firefox_step_raise">เพิ่มค่านี้ เช่น เป็น 1000:</string>
+    <string name="connection_limit_firefox_step_reload">กลับมาที่นี่แล้วโหลดหน้าใหม่</string>
+    <string name="connection_limit_other_fix">Amethyst สำหรับ Android และสำหรับคอมพิวเตอร์เชื่อมต่อกับรีเลย์ได้มากกว่านี้</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="other">%1$d รีเลย์กำลังรอคิวเชื่อมต่อ</item>
+    </plurals>
     <string name="relay_settings_board_relay">รีเลย์</string>
     <string name="relay_settings_board_hint">คลิกช่องเพื่อกำหนดหรือยกเลิกหน้าที่ของรีเลย์ ช่องที่มีกรอบคือค่าเริ่มต้นของแอป</string>
     <string name="assistant_card_sync_between">เฉพาะeventตั้งแต่ %1$s ถึง %2$s</string>
@@ -12662,7 +12677,6 @@
     <string name="composer_option_pow">Proof of work</string>
     <string name="zap_split_you">คุณ</string>
     <string name="zap_split_keep_share">เก็บส่วนแบ่งไว้เอง</string>
-    <string name="zap_split_keep_share_subtitle">ปิด: ทุก Zap จะไปยังคนในรายการ</string>
     <string name="zap_split_add_mentioned">เพิ่มทุกคนที่กล่าวถึงในข้อความ</string>
     <string name="zap_split_summary_empty">เพิ่มผู้รับ Zap</string>
     <string name="zap_split_summary_you">คุณ %1$s</string>

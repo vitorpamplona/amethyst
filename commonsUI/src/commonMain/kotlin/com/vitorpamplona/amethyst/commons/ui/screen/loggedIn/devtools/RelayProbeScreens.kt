@@ -100,7 +100,7 @@ fun EventFinderScreen(
 ) {
     val viewModel =
         rememberViewModel(key = "EventFinder-$eventId") {
-            RelayProbeViewModel.forEvent(eventId, devToolsSeedRelays(accountViewModel), accountViewModel::buildCrawlClient, accountViewModel.host.websocketBuilder::canConnect)
+            RelayProbeViewModel.forEvent(eventId, devToolsSeedRelays(accountViewModel), accountViewModel::buildCrawlClient, accountViewModel.host.websocketBuilder::canConnect, accountViewModel::crawlRelaysAtOnce)
         }
     Scaffold(
         topBar = { TopBarWithBackButton(stringRes(Res.string.devtools_event_finder_title), nav) },

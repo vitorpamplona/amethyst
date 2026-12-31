@@ -57,7 +57,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.decentralizedLists.DListFact
 import com.vitorpamplona.amethyst.commons.decentralizedLists.DListHeaderView
 import com.vitorpamplona.amethyst.commons.decentralizedLists.DListImageShape
@@ -115,6 +114,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.platform.LocationPreviewMap
 import com.vitorpamplona.amethyst.commons.ui.note.platform.ZoomableContentView
 import com.vitorpamplona.amethyst.commons.ui.note.types.trust.TonalChip
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.state.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.experimental.decentralizedLists.assistant.publicDListAssistant

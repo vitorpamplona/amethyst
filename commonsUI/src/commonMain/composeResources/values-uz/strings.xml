@@ -4571,6 +4571,22 @@
         <item quantity="other">%2$d ta relaydan %1$d tasi</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Ilova o'z ro'yxatlaringizdan tashqari siz kuzatayotgan odamlar post qiladigan relaylarga ham ulanadi.</string>
+    <string name="connection_limit_brave_title">Brave Shields relaylaringizni cheklamoqda</string>
+    <string name="connection_limit_browser_title">Brauzeringiz relaylaringizni cheklamoqda</string>
+    <string name="connection_limit_effect">Ba'zi postlar kechikishi yoki ko'rinmasligi mumkin.</string>
+    <string name="connection_limit_how_to_fix">Qanday tuzatish mumkin</string>
+    <string name="connection_limit_brave_step_lion">Manzil satridagi to'q sariq sherni bosing.</string>
+    <string name="connection_limit_brave_step_options">“Kengaytirilgan optsiyalar”ni oching.</string>
+    <string name="connection_limit_brave_step_fingerprinting">“Barmoq izini bloklash”ni o'chiring.</string>
+    <string name="connection_limit_brave_note">Sahifa o'zi qayta yuklanadi. Reklamani bloklash yoniq qoladi.</string>
+    <string name="connection_limit_firefox_step_open">Bu sahifani yangi varaqda oching:</string>
+    <string name="connection_limit_firefox_step_raise">Bu sozlamani oshiring, masalan, 1000 gacha:</string>
+    <string name="connection_limit_firefox_step_reload">Shu yerga qaytib, sahifani qayta yuklang.</string>
+    <string name="connection_limit_other_fix">Android va kompyuterlar uchun Amethyst ko'proq relaylarga ulana oladi.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d ta relay ulanish uchun navbatini kutmoqda.</item>
+        <item quantity="other">%1$d ta relay ulanish uchun navbatini kutmoqda.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Relayga vazifa berish yoki uni qaytarib olish uchun katakni bosing. Hoshiyali kataklar ilova standartlaridir.</string>
     <string name="assistant_card_sync_between">Faqat %1$s dan %2$s gacha bo'lgan voqealar</string>
@@ -13192,7 +13208,6 @@
     <string name="composer_option_pow">Ish isboti</string>
     <string name="zap_split_you">Siz</string>
     <string name="zap_split_keep_share">O'zingizga ulush qoldiring</string>
-    <string name="zap_split_keep_share_subtitle">O'chiq: har bir zap ro'yxatdagi odamlarga boradi</string>
     <string name="zap_split_add_mentioned">Matnda tilga olingan hammani qo'shish</string>
     <string name="zap_split_summary_empty">Zaplar kimga borishini qo'shing</string>
     <string name="zap_split_summary_you">Siz %1$s</string>

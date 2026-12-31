@@ -275,6 +275,11 @@ jobs:
   test-geode:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Starts this job's Gradle cache afresh. On 2026-12-30 GitHub had evicted the saved jars but not the
+    # Gradle state that expects them, so every run failed with "Could not find ...jar", and the first one
+    # saved what was left. If it happens again, change the prefix (or delete the job's caches).
+    env:
+      GRADLE_BUILD_ACTION_CACHE_KEY_PREFIX: geode-2-
     steps:
       - name: Checkout code
         uses: actions/checkout@v7

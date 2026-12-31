@@ -4967,6 +4967,24 @@
         <item quantity="other">%1$d із %2$d relay-сервера</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Окрім relay-серверів із ваших списків, застосунок підключається до тих, де публікують люди з ваших підписок.</string>
+    <string name="connection_limit_brave_title">Brave Shields обмежує ваші relay-сервери</string>
+    <string name="connection_limit_browser_title">Ваш браузер обмежує ваші relay-сервери</string>
+    <string name="connection_limit_effect">Деякі дописи можуть запізнюватися або бути відсутніми.</string>
+    <string name="connection_limit_how_to_fix">Як виправити</string>
+    <string name="connection_limit_brave_step_lion">Натисніть помаранчевого лева в адресному рядку.</string>
+    <string name="connection_limit_brave_step_options">Відкрийте «Додаткові налаштування».</string>
+    <string name="connection_limit_brave_step_fingerprinting">Вимкніть «Блокування цифрових слідів».</string>
+    <string name="connection_limit_brave_note">Сторінка перезавантажиться сама. Блокування реклами залишиться ввімкненим.</string>
+    <string name="connection_limit_firefox_step_open">Відкрийте цю сторінку в новій вкладці:</string>
+    <string name="connection_limit_firefox_step_raise">Збільште цей параметр, наприклад до 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Поверніться сюди й перезавантажте сторінку.</string>
+    <string name="connection_limit_other_fix">Amethyst для Android і для комп'ютерів може підключатися до більшої кількості relay-серверів.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay-сервер чекає своєї черги на підключення.</item>
+        <item quantity="few">%1$d relay-сервери чекають своєї черги на підключення.</item>
+        <item quantity="many">%1$d relay-серверів чекають своєї черги на підключення.</item>
+        <item quantity="other">%1$d relay-сервера чекають своєї черги на підключення.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Натисніть клітинку, щоб призначити relay-серверу завдання або зняти його. Клітинки з рамкою — стандартні налаштування застосунку.</string>
     <string name="assistant_card_sync_between">Лише події з %1$s до %2$s</string>
@@ -14252,7 +14270,6 @@
     <string name="composer_option_pow">Доказ роботи</string>
     <string name="zap_split_you">Ви</string>
     <string name="zap_split_keep_share">Залишити частку собі</string>
-    <string name="zap_split_keep_share_subtitle">Вимк.: кожен зап іде вказаним людям</string>
     <string name="zap_split_add_mentioned">Додати всіх згаданих у тексті</string>
     <string name="zap_split_summary_empty">Додайте, кому підуть запи</string>
     <string name="zap_split_summary_you">Ви %1$s</string>

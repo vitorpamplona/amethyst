@@ -53,7 +53,8 @@ class FfmpegProcessesTest {
     fun exitAndStderrAreForwarded() =
         runBlocking {
             val out = mutableListOf<String>()
-            val outcome = FfmpegProcesses.run(shell("echo out; echo err 1>&2; exit 3"), { out += it }, 5_000)
+            // Not about stalling: a loaded Windows runner took over 5 s to print the first line.
+            val outcome = FfmpegProcesses.run(shell("echo out; echo err 1>&2; exit 3"), { out += it }, 60_000)
             assertEquals(3, outcome.exitCode)
             assertEquals("err", outcome.stderrTail.trim())
             assertEquals(listOf("out"), out.map { it.trim() })

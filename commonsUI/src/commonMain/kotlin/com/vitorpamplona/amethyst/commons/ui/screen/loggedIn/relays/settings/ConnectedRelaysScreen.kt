@@ -49,6 +49,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.BasicRelaySetupInfoDialog
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.ConnectionLimitCard
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.connected.ConnectedRelayListViewModel
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.HorzHalfVertPadding
@@ -73,6 +74,8 @@ fun ConnectedRelaysScreen(
         .connectedRelaysFlow()
         .collectAsStateWithLifecycle()
 
+    val connectionLimit by accountViewModel.host.connectionLimit.collectAsStateWithLifecycle()
+
     Scaffold(
         topBar = { TopBarWithBackButton(caption = stringRes(Res.string.relay_settings_connected_now), nav = nav) },
     ) { pad ->
@@ -82,6 +85,7 @@ fun ConnectedRelaysScreen(
         ) {
             item {
                 Column(Modifier.padding(horizontal = 8.dp)) {
+                    ConnectionLimitCard(connectionLimit, Modifier.padding(bottom = 16.dp))
                     Column(Modifier.padding(horizontal = 12.dp)) {
                         Text(
                             text = pluralStringRes(Res.plurals.relay_settings_connected_count, wanted.size, connected.size, wanted.size),

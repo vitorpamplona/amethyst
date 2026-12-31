@@ -12801,6 +12801,24 @@
         <item quantity="other">%1$d z %2$d transmitera</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Oprócz transmiterów z twoich list aplikacja łączy się z tymi, na których publikują obserwowane przez ciebie osoby.</string>
+    <string name="connection_limit_brave_title">Brave Shields ogranicza Twoje transmitery</string>
+    <string name="connection_limit_browser_title">Twoja przeglądarka ogranicza Twoje transmitery</string>
+    <string name="connection_limit_effect">Niektóre wpisy mogą się opóźniać lub nie pojawić się wcale.</string>
+    <string name="connection_limit_how_to_fix">Jak to naprawić</string>
+    <string name="connection_limit_brave_step_lion">Kliknij pomarańczowego lwa w pasku adresu.</string>
+    <string name="connection_limit_brave_step_options">Otwórz „Opcje zaawansowane”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Wyłącz opcję „Zablokuj zdejmowanie odcisków palca”.</string>
+    <string name="connection_limit_brave_note">Strona odświeży się sama. Blokowanie reklam pozostanie włączone.</string>
+    <string name="connection_limit_firefox_step_open">Otwórz tę stronę w nowej karcie:</string>
+    <string name="connection_limit_firefox_step_raise">Zwiększ to ustawienie, na przykład do 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Wróć tutaj i odśwież stronę.</string>
+    <string name="connection_limit_other_fix">Amethyst na Androida i na komputery może łączyć się z większą liczbą transmiterów.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d transmiter czeka na swoją kolej, aby się połączyć.</item>
+        <item quantity="few">%1$d transmitery czekają na swoją kolej, aby się połączyć.</item>
+        <item quantity="many">%1$d transmiterów czeka na swoją kolej, aby się połączyć.</item>
+        <item quantity="other">%1$d transmitera czeka na swoją kolej, aby się połączyć.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Transmiter</string>
     <string name="relay_settings_board_hint">Kliknij komórkę, aby przydzielić transmiterowi zadanie lub je odebrać. Komórki z obramowaniem to ustawienia domyślne aplikacji.</string>
     <string name="assistant_card_sync_between">Tylko wydarzenia od %1$s do %2$s</string>
@@ -14252,7 +14270,6 @@
     <string name="composer_option_pow">Dowód pracy</string>
     <string name="zap_split_you">Ty</string>
     <string name="zap_split_keep_share">Zachowaj część dla siebie</string>
-    <string name="zap_split_keep_share_subtitle">Wyłączone: każdy zap trafia do osób z listy</string>
     <string name="zap_split_add_mentioned">Dodaj wszystkich wspomnianych w tekście</string>
     <string name="zap_split_summary_empty">Dodaj, do kogo trafiają zapy</string>
     <string name="zap_split_summary_you">Ty %1$s</string>

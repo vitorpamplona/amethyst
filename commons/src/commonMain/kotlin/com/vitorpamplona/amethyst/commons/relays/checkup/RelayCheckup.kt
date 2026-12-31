@@ -170,7 +170,7 @@ class RelayCheckup(
                     var signFailed = false
                     try {
                         engine.newRun().use { run ->
-                            val permits = Semaphore(RelayCheckupEngine.PARALLEL_RELAYS)
+                            val permits = Semaphore(engine.relaysAtOnce())
                             coroutineScope {
                                 tested.forEach { (relay, rs) ->
                                     launch { permits.withPermit { engine.checkRelay(run, relay, rs) { publish(merged(relay, it)) } } }
@@ -375,7 +375,7 @@ class RelayCheckup(
     ): Flow<RelayResult> =
         channelFlow {
             engine.newRun(reuseRecent = true).use { run ->
-                val permits = Semaphore(RelayCheckupEngine.PARALLEL_RELAYS)
+                val permits = Semaphore(engine.relaysAtOnce())
                 coroutineScope {
                     relays.collect { relay ->
                         permits.acquire()

@@ -4502,6 +4502,21 @@
         <item quantity="other">%1$d dari %2$d relay</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Selain daftar Anda sendiri, aplikasi terhubung ke relay tempat orang yang Anda ikuti memposting.</string>
+    <string name="connection_limit_brave_title">Brave Shields membatasi relay Anda</string>
+    <string name="connection_limit_browser_title">Browser Anda membatasi relay Anda</string>
+    <string name="connection_limit_effect">Sebagian postingan mungkin terlambat atau tidak muncul.</string>
+    <string name="connection_limit_how_to_fix">Cara memperbaiki</string>
+    <string name="connection_limit_brave_step_lion">Klik singa oranye di bilah alamat.</string>
+    <string name="connection_limit_brave_step_options">Buka “Opsi lanjutan”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Matikan “Memblokir penyidikjarian”.</string>
+    <string name="connection_limit_brave_note">Halaman dimuat ulang sendiri. Pemblokiran iklan tetap aktif.</string>
+    <string name="connection_limit_firefox_step_open">Buka halaman ini di tab baru:</string>
+    <string name="connection_limit_firefox_step_raise">Naikkan setelan ini, misalnya menjadi 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Kembali ke sini dan muat ulang halaman.</string>
+    <string name="connection_limit_other_fix">Amethyst untuk Android dan untuk komputer desktop dapat terhubung ke lebih banyak relay.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="other">%1$d relay menunggu giliran untuk terhubung.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Klik sel untuk memberi relay tugas atau mencabutnya. Sel bergaris tepi adalah default aplikasi.</string>
     <string name="assistant_card_sync_between">Hanya acara dari %1$s sampai %2$s</string>
@@ -12662,7 +12677,6 @@
     <string name="composer_option_pow">Proof of work</string>
     <string name="zap_split_you">Anda</string>
     <string name="zap_split_keep_share">Simpan bagian untuk diri sendiri</string>
-    <string name="zap_split_keep_share_subtitle">Mati: setiap zap masuk ke orang yang tercantum</string>
     <string name="zap_split_add_mentioned">Tambahkan semua yang disebut dalam teks</string>
     <string name="zap_split_summary_empty">Tambahkan penerima zap</string>
     <string name="zap_split_summary_you">Anda %1$s</string>

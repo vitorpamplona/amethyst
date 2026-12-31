@@ -12066,6 +12066,23 @@
         <item quantity="other">%1$d de %2$d relés</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Además de tus propias listas, la app se conecta a los relés donde publican las personas que sigues.</string>
+    <string name="connection_limit_brave_title">Brave Shields limita tus relés</string>
+    <string name="connection_limit_browser_title">Tu navegador limita tus relés</string>
+    <string name="connection_limit_effect">Algunas publicaciones pueden llegar tarde o faltar.</string>
+    <string name="connection_limit_how_to_fix">Cómo solucionarlo</string>
+    <string name="connection_limit_brave_step_lion">Haz clic en el león naranja de la barra de direcciones.</string>
+    <string name="connection_limit_brave_step_options">Abre “Opciones avanzadas”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Desactiva “Bloquear huellas digitales”.</string>
+    <string name="connection_limit_brave_note">La página se recarga sola. El bloqueo de anuncios sigue activo.</string>
+    <string name="connection_limit_firefox_step_open">Abre esta página en una pestaña nueva:</string>
+    <string name="connection_limit_firefox_step_raise">Aumenta este ajuste, por ejemplo a 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Vuelve aquí y recarga la página.</string>
+    <string name="connection_limit_other_fix">Amethyst para Android y para computadoras de escritorio puede conectarse a más relés.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relé está esperando su turno para conectarse.</item>
+        <item quantity="many">%1$d de relés están esperando su turno para conectarse.</item>
+        <item quantity="other">%1$d relés están esperando su turno para conectarse.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relé</string>
     <string name="relay_settings_board_hint">Haz clic en una celda para darle una función a un relé o quitársela. Las celdas con contorno son los valores predeterminados de la app.</string>
     <string name="assistant_card_sync_between">Solo eventos del %1$s al %2$s</string>
@@ -13208,7 +13225,6 @@
     <string name="composer_option_pow">Prueba de trabajo</string>
     <string name="zap_split_you">Tú</string>
     <string name="zap_split_keep_share">Quedarte con una parte</string>
-    <string name="zap_split_keep_share_subtitle">Desactivado: cada zap va a las personas de la lista</string>
     <string name="zap_split_add_mentioned">Agregar a todos los mencionados en el texto</string>
     <string name="zap_split_summary_empty">Agrega a quién van los zaps</string>
     <string name="zap_split_summary_you">Tú %1$s</string>

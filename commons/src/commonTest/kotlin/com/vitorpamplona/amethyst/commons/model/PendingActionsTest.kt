@@ -30,6 +30,21 @@ class PendingActionsTest {
     private val like = PendingActions.Key.React("a".repeat(64))
 
     @Test
+    fun whatTheButtonsReadFollowsEveryStep() {
+        val pending = PendingActions()
+        assertNull(pending.entryShown(like))
+
+        val entry = pending.begin(like, "+")!!
+        assertEquals(entry, pending.entryShown(like))
+
+        val finished = pending.succeeded(like, entry)!!
+        assertEquals(finished, pending.entryShown(like))
+
+        pending.forget(like, finished)
+        assertNull(pending.entryShown(like))
+    }
+
+    @Test
     fun theTapShowsBeforeTheCacheKnows() {
         val pending = PendingActions()
         pending.begin(like, "+")

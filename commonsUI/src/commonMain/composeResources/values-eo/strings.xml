@@ -4657,6 +4657,22 @@
         <item quantity="other">%1$d el %2$d relay-oj</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Krom al viaj propraj listoj, la aplikaĵo konektiĝas al la relay-oj, kie afiŝas homoj, kiujn vi sekvas.</string>
+    <string name="connection_limit_brave_title">Brave Shields limigas viajn relay-ojn</string>
+    <string name="connection_limit_browser_title">Via retumilo limigas viajn relay-ojn</string>
+    <string name="connection_limit_effect">Kelkaj afiŝoj eble malfruos aŭ mankos.</string>
+    <string name="connection_limit_how_to_fix">Kiel ripari tion</string>
+    <string name="connection_limit_brave_step_lion">Alklaku la oranĝan leonon en la adresbreto.</string>
+    <string name="connection_limit_brave_step_options">Malfermu “Advanced options”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Malŝaltu “Block fingerprinting”.</string>
+    <string name="connection_limit_brave_note">La paĝo mem reŝargiĝas. La blokado de reklamoj restas ŝaltita.</string>
+    <string name="connection_limit_firefox_step_open">Malfermu ĉi tiun paĝon en nova langeto:</string>
+    <string name="connection_limit_firefox_step_raise">Altigu ĉi tiun agordon, ekzemple al 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Revenu ĉi tien kaj reŝargu la paĝon.</string>
+    <string name="connection_limit_other_fix">Amethyst por Android kaj por komputiloj povas konektiĝi al pli da relay-oj.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay-o atendas sian vicon por konektiĝi.</item>
+        <item quantity="other">%1$d relay-oj atendas sian vicon por konektiĝi.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay-o</string>
     <string name="relay_settings_board_hint">Alklaku ĉelon por doni taskon al relay-o aŭ forpreni ĝin. Konturitaj ĉeloj estas la defaŭltoj de la aplikaĵo.</string>
     <string name="assistant_card_sync_between">Nur eventoj de %1$s ĝis %2$s</string>
@@ -13192,7 +13208,6 @@
     <string name="composer_option_pow">Laborpruvo</string>
     <string name="zap_split_you">Vi</string>
     <string name="zap_split_keep_share">Konservi parton por vi</string>
-    <string name="zap_split_keep_share_subtitle">Malŝaltite: ĉiu zapo iras al la listigitaj homoj</string>
     <string name="zap_split_add_mentioned">Aldoni ĉiujn menciitajn en la teksto</string>
     <string name="zap_split_summary_empty">Aldonu, al kiu iras la zapoj</string>
     <string name="zap_split_summary_you">Vi %1$s</string>

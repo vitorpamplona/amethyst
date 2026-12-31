@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.composer.SplitBuilder
@@ -48,7 +49,6 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.remove
 import com.vitorpamplona.amethyst.commons.resources.zap_split_add_mentioned
 import com.vitorpamplona.amethyst.commons.resources.zap_split_keep_share
-import com.vitorpamplona.amethyst.commons.resources.zap_split_keep_share_subtitle
 import com.vitorpamplona.amethyst.commons.resources.zap_split_search_and_add_user_placeholder
 import com.vitorpamplona.amethyst.commons.resources.zap_split_summary_empty
 import com.vitorpamplona.amethyst.commons.resources.zap_split_summary_others
@@ -56,11 +56,10 @@ import com.vitorpamplona.amethyst.commons.resources.zap_split_summary_you
 import com.vitorpamplona.amethyst.commons.resources.zap_split_summary_you_and_others
 import com.vitorpamplona.amethyst.commons.resources.zap_split_you
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
+import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.note.BaseUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
-import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerActionTile
-import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerSwitchTile
 import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTextTile
 import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerTileShape
 import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.composerTileColor
@@ -91,8 +90,9 @@ fun zapSplitSummary(
 
 /**
  * Who the zaps on this post go to: a tile per recipient (avatar, name, share and its slider,
- * remove), your own share first, a switch to keep one, and a search tile that adds people through
- * the composer's user suggestions ([IZapField.onForwardZapTextChanged]).
+ * remove), your own share first, and a search tile that adds people through the composer's user
+ * suggestions ([IZapField.onForwardZapTextChanged]), with shortcuts to add the post's mentions and
+ * yourself while it is empty.
  */
 @Composable
 fun ZapSplitTiles(
@@ -136,24 +136,49 @@ fun ZapSplitTiles(
         leadingIcon = MaterialSymbols.PersonAdd,
         inputTransformation = MentionPreservingInputTransformation,
         outputTransformation = rememberUrlUserTagOutputTransformation(),
+        // The shortcuts make way for the name once the user starts typing one.
+        trailingContent =
+            if (model.forwardZapToEditting.text.isEmpty()) {
+                {
+                    ZapSplitShortcuts(
+                        showAddMe = myIndex < 0,
+                        onAddMentioned = model::updateZapFromText,
+                        onAddMe = { split.addItem(me) },
+                    )
+                }
+            } else {
+                null
+            },
     )
+}
 
-    ComposerActionTile(
-        label = stringRes(Res.string.zap_split_add_mentioned),
-        icon = MaterialSymbols.AlternateEmail,
-        onClick = model::updateZapFromText,
-    )
+/**
+ * The search tile's shortcuts: add everyone mentioned in the post and, while you aren't on the
+ * list, add yourself back (your own tile's remove takes you off).
+ */
+@Composable
+private fun ZapSplitShortcuts(
+    showAddMe: Boolean,
+    onAddMentioned: () -> Unit,
+    onAddMe: () -> Unit,
+) {
+    Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        ZapSplitShortcut(MaterialSymbols.AlternateEmail, stringRes(Res.string.zap_split_add_mentioned), onAddMentioned)
+        if (showAddMe) {
+            ZapSplitShortcut(MaterialSymbols.Person, stringRes(Res.string.zap_split_keep_share), onAddMe)
+        }
+    }
+}
 
-    ComposerSwitchTile(
-        title = stringRes(Res.string.zap_split_keep_share),
-        subtitle = if (myIndex < 0) stringRes(Res.string.zap_split_keep_share_subtitle) else null,
-        checked = myIndex >= 0,
-        icon = MaterialSymbols.Person,
-    ) { keep ->
-        if (keep) {
-            split.addItem(me)
-        } else {
-            split.removeRecipient(split.items.indexOfFirst { it.key.pubkeyHex == me.pubkeyHex })
+@Composable
+private fun ZapSplitShortcut(
+    icon: MaterialSymbol,
+    label: String,
+    onClick: () -> Unit,
+) {
+    HoverTooltip(label) {
+        IconButton(onClick = onClick) {
+            Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
         }
     }
 }
