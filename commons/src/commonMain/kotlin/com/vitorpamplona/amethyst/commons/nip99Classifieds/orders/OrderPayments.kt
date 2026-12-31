@@ -209,6 +209,9 @@ class OrderPayments(
 ) {
     val state: StateFlow<MarketDeviceState> get() = store.flow
 
+    /** False for an account that isn't saved: every payment needs the buyer's yes to that, `withoutRecord`. */
+    val keepsRecords: Boolean get() = store.outlivesSession
+
     /** The last payment made for the order, settled or not. */
     fun paymentOf(key: OrderKey): OrderPaymentRecord? = store.paymentOf(key)
 

@@ -14194,6 +14194,7 @@
     <string name="market_checkout_recurring">%1$s. This order pays only the first period.</string>
     <string name="market_checkout_try_again">Try again</string>
     <string name="market_checkout_place">Place order</string>
+    <string name="market_checkout_send_again">Send again</string>
     <string name="market_checkout_sending">Sending the order…</string>
     <string name="market_checkout_nothing_paid">You don't pay yet.</string>
     <string name="market_checkout_fix">Fill in what is marked above.</string>
@@ -14241,7 +14242,16 @@
     <string name="market_pay_unclear">We don't know if it was paid</string>
     <string name="market_pay_unclear_help">The wallet didn't answer about these %1$s. Look at its history before you pay again.</string>
     <string name="market_pay_check_again">Check again</string>
-    <string name="market_pay_check_again_help">Checking asks the wallet to pay the same invoice, which can be paid only once.</string>
+    <string name="market_pay_check_again_one_wallet">Checking asks only that wallet, about the same invoice, which can be paid only once.</string>
+    <string name="market_pay_unclear_in_wallet">%1$s didn't say if these %2$s were paid. Look at its history before you pay again.</string>
+    <string name="market_pay_unclear_wallet_gone">The wallet that may have paid these %1$s isn't connected here any more. Look at its history before you pay again.</string>
+    <string name="market_pay_unclear_elsewhere">You also opened this payment in another wallet. Look there too.</string>
+    <string name="market_pay_working">One moment…</string>
+    <string name="market_pay_not_placed">The order isn't confirmed yet</string>
+    <string name="market_pay_not_placed_help">No relay has confirmed the order, so the seller may not have it. Nothing was paid. Send it again before you pay. It won't count twice.</string>
+    <string name="market_pay_going_back">This eCash goes back to you</string>
+    <string name="market_pay_receipt_send_again">Send the receipt again</string>
+    <string name="market_pay_without_record">I understand, pay anyway</string>
     <string name="market_pay_checked_not_paid">I checked: it was not paid</string>
     <string name="market_pay_receipt_failed">Paid, but the seller doesn't know yet</string>
     <string name="market_pay_receipt_failed_help">You paid %1$s. The receipt did not go out. Sending it again costs nothing.</string>
