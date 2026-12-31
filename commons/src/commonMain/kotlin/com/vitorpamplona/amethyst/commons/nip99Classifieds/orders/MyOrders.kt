@@ -50,7 +50,7 @@ data class OrderGroups(
             orders: Collection<MarketOrder>,
             now: Long,
         ): OrderGroups {
-            val sorted = orders.sortedWith(compareByDescending<MarketOrder> { it.lastActivityAt }.thenBy { it.key.orderId })
+            val sorted = orders.sortedWith(NewestOrderFirst)
             val (closed, open) = sorted.partition { it.isClosed }
             val (mine, others) = open.partition { it.needsMe(now) }
             return OrderGroups(mine, others, closed)

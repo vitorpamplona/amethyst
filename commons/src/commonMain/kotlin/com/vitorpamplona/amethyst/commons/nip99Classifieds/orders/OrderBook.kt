@@ -70,6 +70,10 @@ class OrderBook(
 
     private val lock = KmpLock()
     private val conversations = HashMap<Conversation, Messages>()
+
+    /** The conversations that count against the limits, and the same by person. */
+    private val strangers = LinkedHashSet<Conversation>()
+    private val strangersOf = HashMap<HexKey, LinkedHashSet<Conversation>>()
     private val chosen = HashMap<OrderKey, HexKey>()
     private val proofUses = HashMap<String, MutableSet<HexKey>>()
 
@@ -114,25 +118,33 @@ class OrderBook(
     fun addAll(messages: Collection<OrderMessageEvent>): Int =
         lock.withLock {
             val added = LinkedHashMap<Conversation, Int>()
-            var isCrowded = false
+            val newPeople = HashSet<HexKey>()
+            val limit = now()
             messages.forEach { message ->
                 val conversation = conversationOf(message) ?: return@forEach
                 val held =
                     conversations.getOrPut(conversation) {
-                        isCrowded = true
+                        if (!isKnown(conversation.counterpart)) {
+                            list(conversation)
+                            newPeople.add(conversation.counterpart)
+                        }
                         Messages()
                     }
                 if (message.id in held.byId) return@forEach
                 // Only theirs count against the limit: a flood must not hide what I said.
                 if (message.pubKey != me && held.byId.size >= MAX_STRANGER_MESSAGES && held.byId.size >= maxMessages(conversation, held)) return@forEach
                 held.byId[message.id] = message
-                if (message.pubKey == me) held.hasMine = true
-                held.lastActivity = maxOf(held.lastActivity, message.createdAt)
+                if (message.pubKey == me) {
+                    held.hasMine = true
+                    unlist(conversation)
+                }
+                // A date in the future counts as when it came, or it would look new for ever.
+                held.lastActivity = maxOf(held.lastActivity, minOf(message.createdAt, limit))
                 added[conversation] = (added[conversation] ?: 0) + 1
             }
             if (added.isNotEmpty()) {
                 var next = mutableOrders.value
-                if (isCrowded) crowdedOut().forEach { next = drop(it, next) }
+                if (newPeople.isNotEmpty()) crowdedOut(newPeople).forEach { next = drop(it, next) }
                 added.keys.retainAll(conversations.keys)
                 added.keys.forEach { next = reread(it, next) }
                 mutableOrders.value = next
@@ -151,32 +163,52 @@ class OrderBook(
     ) = if (isKept(conversation, held)) MAX_MESSAGES else MAX_STRANGER_MESSAGES
 
     /**
-     * Orders of strangers I never answered that are too many, the longest quiet first. A stranger has only
-     * a few, so one can't push out the others; a date in the future counts as now.
+     * Orders of strangers I never answered that are too many, the longest quiet first, after some of
+     * [people] came in. A stranger has only a few, so one can't push out the others. Only the strangers'
+     * orders are looked at, never the whole book: this runs for each new one.
      */
-    private fun crowdedOut(): List<Conversation> {
-        val strangers = conversations.entries.filterNot { (conversation, held) -> isKept(conversation, held) }
-        if (strangers.size <= MAX_ORDERS_OF_A_STRANGER) return emptyList()
-        val limit = now()
-        val perPerson = HashMap<HexKey, Int>()
-        var total = 0
-        return strangers
-            .sortedByDescending { (_, held) -> minOf(held.lastActivity, limit) }
-            .filterNot { (conversation, _) ->
-                val theirs = perPerson[conversation.counterpart] ?: 0
-                val stays = theirs < MAX_ORDERS_OF_A_STRANGER && total < MAX_ORDERS_OF_STRANGERS
-                if (stays) {
-                    perPerson[conversation.counterpart] = theirs + 1
-                    total++
-                }
-                stays
-            }.map { it.key }
+    private fun crowdedOut(people: Set<HexKey>): List<Conversation> {
+        val out = ArrayList<Conversation>()
+
+        fun leave(conversation: Conversation) {
+            val held = conversations[conversation]
+            unlist(conversation)
+            // Somebody followed or answered since stays for good.
+            if (held != null && !isKept(conversation, held)) out.add(conversation)
+        }
+        people.forEach { person ->
+            val theirs = strangersOf[person] ?: return@forEach
+            if (theirs.size > MAX_ORDERS_OF_A_STRANGER) quietest(theirs, theirs.size - MAX_ORDERS_OF_A_STRANGER).forEach(::leave)
+        }
+        if (strangers.size > MAX_ORDERS_OF_STRANGERS) quietest(strangers, strangers.size - MAX_ORDERS_OF_STRANGERS).forEach(::leave)
+        return out
+    }
+
+    private fun quietest(
+        among: Collection<Conversation>,
+        count: Int,
+    ): List<Conversation> {
+        fun activity(conversation: Conversation) = conversations[conversation]?.lastActivity ?: 0L
+        return if (count == 1) listOf(among.minBy(::activity)) else among.sortedBy(::activity).take(count)
+    }
+
+    private fun list(conversation: Conversation) {
+        strangers.add(conversation)
+        strangersOf.getOrPut(conversation.counterpart) { LinkedHashSet() }.add(conversation)
+    }
+
+    private fun unlist(conversation: Conversation) {
+        if (!strangers.remove(conversation)) return
+        val theirs = strangersOf[conversation.counterpart] ?: return
+        theirs.remove(conversation)
+        if (theirs.isEmpty()) strangersOf.remove(conversation.counterpart)
     }
 
     private fun drop(
         conversation: Conversation,
         orders: PersistentMap<OrderKey, MarketOrder>,
     ): PersistentMap<OrderKey, MarketOrder> {
+        unlist(conversation)
         val held = conversations.remove(conversation) ?: return orders
         var next = orders
         held.keys.forEach { key ->
@@ -189,9 +221,9 @@ class OrderBook(
     /** Drops a message of mine that never went out and never will. */
     fun forget(message: OrderMessageEvent) =
         lock.withLock {
-            val (conversation, held) = conversations.entries.firstOrNull { message.id in it.value.byId } ?: return@withLock
             if (message.pubKey != me) return@withLock
-            held.byId.remove(message.id)
+            val conversation = conversationOf(message) ?: return@withLock
+            if (conversations[conversation]?.byId?.remove(message.id) == null) return@withLock
             if (message is PaymentReceiptEvent) forgetProofs(message)
             mutableOrders.value = reread(conversation, mutableOrders.value)
         }
@@ -245,7 +277,7 @@ class OrderBook(
         receiptId: HexKey,
     ): Set<HexKey> = lock.withLock { proofUses[identity]?.filterTo(HashSet()) { it != receiptId } ?: emptySet() }
 
-    private fun Collection<MarketOrder>.newestFirst() = sortedWith(compareByDescending<MarketOrder> { it.lastActivityAt }.thenBy { it.key.orderId })
+    private fun Collection<MarketOrder>.newestFirst() = sortedWith(NewestOrderFirst)
 
     companion object {
         /** More messages than a real order has: a flood on one order would otherwise be re-read whole each time. */
