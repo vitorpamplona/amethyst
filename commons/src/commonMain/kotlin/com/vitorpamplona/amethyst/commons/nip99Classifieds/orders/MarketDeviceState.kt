@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.nip99Classifieds.orders
 
 import androidx.compose.runtime.Immutable
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.browse.MarketRelayChoice
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.OrderAddress
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentMedium
@@ -130,6 +131,8 @@ data class MarketDeviceState(
     val paymentsLostAt: Long? = null,
     /** Whether the buyer has seen that. */
     val toldOfLoss: Boolean = false,
+    /** Whether the marketplace also asks the marketplace relays. */
+    val relays: MarketRelayChoice = MarketRelayChoice.UNASKED,
 ) {
     fun encode(): String = JSON.encodeToString(serializer(), this)
 

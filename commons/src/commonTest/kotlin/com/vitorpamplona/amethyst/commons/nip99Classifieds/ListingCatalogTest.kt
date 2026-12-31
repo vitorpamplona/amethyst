@@ -111,12 +111,29 @@ class ListingCatalogTest {
     }
 
     @Test
-    fun oneSellersOwnRepeatsAndDistantCopiesStay() {
+    fun oneSellersOwnRepeatsStayAndDistantCopiesGo() {
         val ranks = mapOf(seller to 80, copycat to 3)
         val mug = listing("mug-1", title = "Mug", at = 10)
         assertEquals(2, arrange(mug, listing("mug-2", title = "Mug", at = 11), ranks = ranks).size)
         val apart = arrange(mug, listing("lamp", at = 11), listing("mug-3", pubKey = copycat, title = "Mug", at = 12), ranks = ranks)
-        assertEquals(listOf("mug-3", "lamp", "mug-1"), ds(apart))
+        assertEquals(listOf("lamp", "mug-1"), ds(apart))
+    }
+
+    @Test
+    fun theSamePictureFromManyStrangersIsOneTileThatKeepsTheOthers() {
+        fun chair(
+            n: Int,
+            picture: String = "https://example.com/chair.jpg",
+        ) = listing("chair-$n", arrayOf("image", picture), pubKey = n.toString().repeat(64), title = "Chair", at = n.toLong())
+
+        val burst = listOf(chair(1), chair(2), chair(3), chair(4, "https://example.com/mine.jpg"))
+        val groups = copiesAside(burst) { null }.associate { (it.shown.event as ClassifiedsEvent).dTag() to ds(it.copies) }
+        // The fourth has a picture of its own: it may be another chair.
+        assertEquals(mapOf("chair-3" to listOf("chair-1", "chair-2"), "chair-4" to emptyList()), groups)
+
+        val ranked = copiesAside(burst) { if (it == "1".repeat(64)) 50 else null }.single()
+        assertEquals("chair-1", (ranked.shown.event as ClassifiedsEvent).dTag())
+        assertEquals(3, ranked.copies.size)
     }
 
     @Test

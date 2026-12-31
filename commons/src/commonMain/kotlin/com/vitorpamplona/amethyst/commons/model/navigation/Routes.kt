@@ -386,6 +386,14 @@ sealed class Route {
     /** The user's own shop: their listings, collections, shipping options and how they are paid. */
     @Serializable object MyShop : Route()
 
+    /** The products among the user's bookmarks. */
+    @Serializable object SavedProducts : Route()
+
+    /** The review form for [subject]: a product's address, or `p:<merchant>`. */
+    @Serializable data class WriteProductReview(
+        val subject: String,
+    ) : Route()
+
     /** The orders the user's shop received. */
     @Serializable object ShopOrders : Route()
 

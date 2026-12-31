@@ -69,20 +69,20 @@ class ProductsFeedFilterTest {
     private fun Event.dTag() = tags.first { it[0] == "d" }[1]
 
     @Test
-    fun aListingWithoutAPictureShowsAndASoldOneDoesNot() {
-        val held = listOf(list("mug", 1_700_000_001L), list("lamp", 1_700_000_002L, arrayOf("status", "sold")))
-        assertEquals(2, held.size)
-        assertEquals(listOf("mug"), mine(filter.feed()))
+    fun aListingWithoutAPictureAndASoldOneAreLoadedAndAHiddenOneIsNot() {
+        val held = listOf(list("mug", 1_700_000_001L), list("lamp", 1_700_000_002L, arrayOf("status", "sold")), list("vase", 1_700_000_003L, arrayOf("visibility", "hidden")))
+        assertEquals(3, held.size)
+        assertEquals(listOf("lamp", "mug"), mine(filter.feed()))
     }
 
     @Test
-    fun aListingSoldWhileOnScreenLeaves() {
+    fun aListingHiddenWhileOnScreenLeaves() {
         val chair = list("chair", 1_700_000_001L)
         val table = list("table", 1_700_000_002L)
         val shown = filter.updateListWith(emptyList(), setOf(chair, table))
         assertEquals(listOf("table", "chair"), mine(shown))
 
-        list("table", 1_700_000_003L, arrayOf("status", "sold"))
+        list("table", 1_700_000_003L, arrayOf("visibility", "hidden"))
         assertEquals(listOf("chair"), mine(filter.updateListWith(shown, setOf(table))))
     }
 }

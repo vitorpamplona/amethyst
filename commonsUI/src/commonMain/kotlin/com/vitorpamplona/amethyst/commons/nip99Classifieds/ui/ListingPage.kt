@@ -60,6 +60,8 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.locationText
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.messageToSeller
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.normalized
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.summaryBesideDescription
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.browse.SameProductElsewhere
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.browse.SaveListingButton
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.OwnListingActions
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
@@ -159,6 +161,9 @@ fun ListingPageHeader(
         price?.let { ListingPrice(it, Modifier.padding(top = 5.dp), MaterialTheme.typography.titleLarge, maxLines = 3) }
 
         ListingLocation(event, accountViewModel, Modifier.padding(top = 5.dp))
+
+        SaveListingButton(note, accountViewModel, Modifier.padding(top = 5.dp))
+        SameProductElsewhere(event, note, accountViewModel, nav)
 
         summary?.let {
             Text(

@@ -21,33 +21,71 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.products
 
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.browse.MarketFilters
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.browse.MarketRelayChoice
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.browse.MarketView
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingFeedEmpty
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingGridCells
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.browse.MarketFilterBar
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.browse.MarketFilterSheet
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.browse.MarketGrid
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.browse.MarketGridActions
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
 import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
-import com.vitorpamplona.amethyst.commons.ui.feeds.PrefetchLoadedFeedMedia
-import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
+import com.vitorpamplona.amethyst.commons.ui.feeds.PrefetchFeedMedia
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.ChannelCardCompose
 import com.vitorpamplona.amethyst.commons.ui.theme.FeedPadding
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.drop
+
+/** The marketplace's search, filters and saved list, under its top bar. */
+@Composable
+fun MarketplaceFilters(
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    val marketplace = accountViewModel.feedStates.marketplace
+    val filters by marketplace.filters.collectAsStateWithLifecycle()
+    val view by marketplace.view.collectAsStateWithLifecycle()
+    var isOpen by rememberSaveable { mutableStateOf(false) }
+
+    MarketFilterBar(filters, view, marketplace::update, onOpenFilters = { isOpen = true }, onOpenSaved = { nav.nav(Route.SavedProducts) })
+
+    if (isOpen) {
+        val device by accountViewModel.account.marketStore.flow
+            .collectAsStateWithLifecycle()
+        MarketFilterSheet(
+            filters = filters,
+            view = view,
+            usesMarketRelays = device.relays == MarketRelayChoice.ON,
+            onChange = marketplace::update,
+            onUseMarketRelays = accountViewModel::useMarketRelays,
+            onDismiss = { isOpen = false },
+        )
+    }
+}
+
+private fun AccountViewModel.useMarketRelays(yes: Boolean) {
+    launchSigner { account.marketStore.update { it.copy(relays = if (yes) MarketRelayChoice.ON else MarketRelayChoice.OFF) } }
+}
 
 @Composable
 fun RenderProductsFeed(
@@ -56,6 +94,10 @@ fun RenderProductsFeed(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
+    val marketplace = accountViewModel.feedStates.marketplace
+    LaunchedEffect(marketplace) { marketplace.keepFilled() }
+    LaunchedEffect(marketplace) { marketplace.keepShippingKnown() }
+
     val feedState by feedContentState.feedContent.collectAsStateWithLifecycle()
 
     CrossfadeIfEnabled(
@@ -64,67 +106,78 @@ fun RenderProductsFeed(
         label = "RenderProductsFeed",
     ) { state ->
         when (state) {
-            is FeedState.Empty -> {
-                val filter by accountViewModel.account.settings.defaultProductsFollowList
-                    .collectAsStateWithLifecycle()
-                ListingFeedEmpty(
-                    filter = filter,
-                    onShowAll = { accountViewModel.account.settings.changeDefaultProductsFollowList(TopFilter.Global) },
-                    onRefresh = feedContentState::invalidateData,
-                )
-            }
-
-            is FeedState.FeedError -> {
-                FeedError(state.errorMessage, feedContentState::invalidateData)
-            }
-
-            is FeedState.Loaded -> {
-                ProductsFeedColumnsLoaded(
-                    state,
-                    gridState,
-                    accountViewModel,
-                    nav,
-                )
-            }
-
-            is FeedState.Loading -> {
-                LoadingFeed()
-            }
+            is FeedState.Empty -> Marketplace(feedContentState, gridState, accountViewModel, nav)
+            is FeedState.FeedError -> FeedError(state.errorMessage, feedContentState::invalidateData)
+            is FeedState.Loaded -> Marketplace(feedContentState, gridState, accountViewModel, nav)
+            is FeedState.Loading -> LoadingFeed()
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ProductsFeedColumnsLoaded(
-    loaded: FeedState.Loaded,
-    listState: LazyGridState,
+private fun Marketplace(
+    feedContentState: FeedContentState,
+    gridState: LazyGridState,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    val items by loaded.feed.collectAsStateWithLifecycle()
-
-    PrefetchLoadedFeedMedia(loaded, listState, accountViewModel)
-
-    val itemAnimations = rememberFeedItemAnimations(listState)
-
-    LazyVerticalGrid(
-        modifier = Modifier.keyboardScrollable(listState),
-        columns = ListingGridCells,
-        contentPadding = rememberFeedContentPadding(FeedPadding),
-        state = listState,
-    ) {
-        itemsIndexed(items.list, key = { _, item -> item.idHex }) { _, item ->
-            Row(Modifier.fillMaxWidth().animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
-                ChannelCardCompose(
-                    baseNote = item,
-                    routeForLastRead = "ProductsFeed",
-                    modifier = Modifier,
-                    forceEventKind = ClassifiedsEvent.KIND,
-                    accountViewModel = accountViewModel,
-                    nav = nav,
-                )
-            }
+    val account = accountViewModel.account
+    val marketplace = accountViewModel.feedStates.marketplace
+    val view by marketplace.view.collectAsStateWithLifecycle()
+    val paging by marketplace.paging.collectAsStateWithLifecycle()
+    val device by account.marketStore.flow.collectAsStateWithLifecycle()
+    val isUnasked = device.relays == MarketRelayChoice.UNASKED
+    PrefetchFeedMedia(gridState, remember(view.tiles) { view.tiles.map { it.note }.toImmutableList() }, accountViewModel)
+    val actions =
+        remember(marketplace, accountViewModel, isUnasked) {
+            MarketGridActions(
+                onChange = marketplace::update,
+                onLookFurther = marketplace::lookFurther,
+                onScrolledTo = marketplace::scrolledTo,
+                onMarketRelays = if (isUnasked) accountViewModel::useMarketRelays else null,
+            )
         }
+    StartAtTop(marketplace.filters.collectAsStateWithLifecycle().value, view, gridState)
+    MarketGrid(
+        view = view,
+        paging = paging,
+        actions = actions,
+        accountViewModel = accountViewModel,
+        nav = nav,
+        state = gridState,
+        contentPadding = rememberFeedContentPadding(FeedPadding),
+        modifier = Modifier.keyboardScrollable(gridState),
+    ) {
+        val filter by account.settings.defaultProductsFollowList.collectAsStateWithLifecycle()
+        ListingFeedEmpty(
+            filter = filter,
+            onShowAll = { account.settings.changeDefaultProductsFollowList(TopFilter.Global) },
+            onRefresh = feedContentState::invalidateData,
+        )
+    }
+}
+
+/**
+ * A changed filter or search is read from its first result. Results load one relay at a time and the
+ * grid holds on to the tile it shows, so better ones would land above the fold unseen: the top is
+ * kept until the reader scrolls.
+ */
+@Composable
+private fun StartAtTop(
+    filters: MarketFilters,
+    view: MarketView,
+    state: LazyGridState,
+) {
+    var shown by remember(state) { mutableStateOf(filters) }
+    var staysAtTop by remember(state) { mutableStateOf(!state.canScrollBackward) }
+    LaunchedEffect(state) {
+        snapshotFlow { state.isScrollInProgress }.drop(1).collect { isScrolling -> staysAtTop = !isScrolling && !state.canScrollBackward }
+    }
+    LaunchedEffect(filters, view, state) {
+        if (shown != filters) {
+            shown = filters
+            staysAtTop = true
+        }
+        if (staysAtTop) state.requestScrollToItem(0)
     }
 }
