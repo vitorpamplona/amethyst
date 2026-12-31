@@ -49,6 +49,9 @@ interface CheckoutSource {
     /** The variations of a `variable` listing, all its seller's own. Empty for any other. */
     suspend fun variationsOf(product: ClassifiedsEvent): List<ClassifiedsEvent>
 
+    /** The `variable` listing [product] is a variation of, when the same seller has it. */
+    suspend fun parentOf(product: ClassifiedsEvent): ClassifiedsEvent? = null
+
     suspend fun shippingFor(products: List<ClassifiedsEvent>): ShippingCatalog
 }
 
@@ -125,6 +128,11 @@ class AccountCheckoutSource(
             .filter { it.pubKey == product.pubKey && it.parentProduct()?.normalized() == self }
             .distinctBy { it.address() }
             .sortedWith(compareBy({ it.title() ?: "" }, { it.dTag() }))
+    }
+
+    override suspend fun parentOf(product: ClassifiedsEvent): ClassifiedsEvent? {
+        val address = product.parentProduct()?.normalized()?.takeIf { it.pubKeyHex == product.pubKey } ?: return null
+        return load<ClassifiedsEvent>(listOf(address))[address]?.takeIf { it.productType()?.isVariable() == true }
     }
 
     override suspend fun shippingFor(products: List<ClassifiedsEvent>): ShippingCatalog {

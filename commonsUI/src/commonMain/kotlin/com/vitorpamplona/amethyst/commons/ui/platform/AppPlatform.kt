@@ -92,6 +92,13 @@ interface AppPlatform {
      */
     val offersInAppWallets: Boolean get() = true
 
+    /**
+     * Whether digital products can be bought in the app. The App Store wants every digital good an
+     * app sells to go through its own payments (guideline 3.1.1), so iOS sends the shopper to the
+     * seller instead. Physical goods are not affected.
+     */
+    val sellsDigitalGoods: Boolean get() = true
+
     /** Whether this build can cast media to a TV (the Play flavour's Cast SDK). */
     val isCastingAvailable: Boolean get() = false
 

@@ -102,7 +102,10 @@ class OrderDeskTest {
     private class NoWallet : OrderWallet {
         override fun canPayInvoices() = false
 
-        override suspend fun payInvoice(bolt11: String): InvoiceOutcome = error("nothing may be paid here")
+        override suspend fun payInvoice(
+            bolt11: String,
+            payer: String?,
+        ): InvoiceOutcome = error("nothing may be paid here")
 
         override suspend fun invoiceFor(
             lightningAddress: String,
