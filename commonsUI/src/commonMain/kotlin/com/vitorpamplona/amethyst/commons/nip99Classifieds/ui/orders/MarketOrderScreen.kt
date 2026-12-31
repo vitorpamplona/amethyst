@@ -137,6 +137,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_order_not_here_help
 import com.vitorpamplona.amethyst.commons.resources.market_order_not_yours
 import com.vitorpamplona.amethyst.commons.resources.market_order_without_items
 import com.vitorpamplona.amethyst.commons.resources.market_pay_going_back
+import com.vitorpamplona.amethyst.commons.resources.market_paying
 import com.vitorpamplona.amethyst.commons.resources.market_payment_open
 import com.vitorpamplona.amethyst.commons.resources.market_payment_open_title
 import com.vitorpamplona.amethyst.commons.resources.market_problem_draft
@@ -351,7 +352,13 @@ fun OrderContent(
             FailedMove(move, onRetry = { desk.retry(key) }, onDismiss = { desk.dismiss(key) })
         }
         if (!order.isUnconfirmed) NotDeliveredYet(order, accountViewModel)
-        if (move == null) UnsettledPayment(payment, onSendReceipt = { desk.sendReceipt(key) }, onOpenPayment = { dialog = OrderDialog.Pay })
+        val running by accountViewModel.orderPayments.running.collectAsStateWithLifecycle()
+        if (running == key) {
+            // How it stands is only known once it ends.
+            OrderNote(stringRes(Res.string.market_paying), MaterialSymbols.HourglassEmpty, modifier = Modifier.padding(horizontal = 16.dp).semantics { liveRegion = LiveRegionMode.Polite })
+        } else if (move == null) {
+            UnsettledPayment(payment, onSendReceipt = { desk.sendReceipt(key) }, onOpenPayment = { dialog = OrderDialog.Pay })
+        }
 
         CounterpartCard(order, accountViewModel, nav)
         if (order.hasConflict) {

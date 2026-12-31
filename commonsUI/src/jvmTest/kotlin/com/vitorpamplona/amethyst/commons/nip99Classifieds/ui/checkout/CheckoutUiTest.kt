@@ -46,6 +46,7 @@ import com.vitorpamplona.amethyst.commons.model.payments.PayerFailure
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.DeliveryDetails
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MarketDeviceState
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MyOrders
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderPaymentState
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.PayOrderViewModel
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.DraftListingCard
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.WriteToSeller
@@ -64,6 +65,7 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
@@ -167,6 +169,45 @@ class CheckoutUiTest {
         compose.waitForIdle()
         compose.onNodeWithText("Pay 45,000 sats").assertIsEnabled()
         assertTrue(kit.paid.isEmpty())
+    }
+
+    @Test
+    fun aPaymentAnotherScreenBeganIsPayingUntilItEnds() {
+        kit.askForPayment()
+        val gate = CompletableDeferred<Unit>().also { kit.gate = it }
+        kit.payment().pay()
+        showPayment(kit.payment())
+        compose.onNodeWithText("Paying…").assertExists()
+        compose.onNodeWithText("I checked: it was not paid").assertDoesNotExist()
+        compose.onNodeWithText("Pay 42,000 sats").assertDoesNotExist()
+        gate.complete(Unit)
+        compose.waitForIdle()
+        compose.onNodeWithText("Paying…").assertDoesNotExist()
+        compose.onNodeWithText("Send the receipt again").assertExists()
+        assertEquals(1, kit.paid.size)
+    }
+
+    @Test
+    fun sayingItWasNotPaidWhileItRunsClearsNothing() {
+        kit.askForPayment()
+        val gate = CompletableDeferred<Unit>().also { kit.gate = it }
+        kit.payment().pay()
+        val payment = kit.payment()
+        showPayment(payment)
+        // A tap that lands just after another screen began to pay.
+        payment.iDidNotPay()
+        compose.waitForIdle()
+        compose.onNodeWithText("This payment is still going through", substring = true).assertExists()
+        assertEquals(
+            OrderPaymentState.PAYING,
+            kit.disk.value.payments
+                .single()
+                .state,
+        )
+        gate.complete(Unit)
+        compose.waitForIdle()
+        compose.onNodeWithText("This payment is still going through", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Send the receipt again").assertExists()
     }
 
     @Test

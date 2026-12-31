@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.badges.actions.BadgeTemplates
 import com.vitorpamplona.amethyst.commons.badges.actions.ProfileBadges
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17DmSender
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17SendPort
+import com.vitorpamplona.amethyst.commons.chats.privateDM.send.fetchMessageInboxes
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.privateDeletion
 import com.vitorpamplona.amethyst.commons.communities.actions.CommunityTemplates
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.InMemoryNip46ClientStore
@@ -1424,7 +1425,7 @@ class Account(
 
     /** Delivery details and order payments kept on this device. A change is on disk when it returns. */
     val marketStore =
-        MarketDeviceStore(settings.marketState, outlivesSession = !settings.transientAccount) {
+        MarketDeviceStore(settings.marketState, outlivesSession = !settings.transientAccount, account = signer.pubKey) {
             saveSettings(settings)
             check(!settings.secretsNotSaved) { "The marketplace state could not be written" }
         }
@@ -3959,6 +3960,14 @@ class Account(
                 // read marker now.
                 markDmRoomAsRead(message.msg)
                 return true
+            }
+
+            override suspend fun findInboxes(people: Set<HexKey>) {
+                val unknown = people.filterTo(HashSet()) { it != signer.pubKey && cache.getUserIfExists(it)?.dmInboxRelayList() == null }
+                if (unknown.isEmpty()) return
+                val relays = indexRelays() + outboxHomeRelays()
+                client.forgiveDials(relays, dialParking)
+                client.fetchMessageInboxes(unknown, relays) { event, relay -> cache.justConsume(event, relay, wasVerified = false) }
             }
 
             override fun forgiveDials(result: NIP17Factory.Result) = client.forgiveDials(result.wraps.flatMapTo(HashSet(), ::computeRelayListToBroadcast), dialParking)

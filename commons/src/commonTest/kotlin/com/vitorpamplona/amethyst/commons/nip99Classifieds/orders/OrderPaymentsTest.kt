@@ -146,6 +146,7 @@ class OrderPaymentsTest {
 
         var beforeKeep: () -> Unit = {}
         var afterKeep: () -> Unit = {}
+        var whenKeepFails: () -> Unit = {}
         val returned = ArrayList<String>()
         var whenReturned: () -> Unit = {}
 
@@ -161,7 +162,12 @@ class OrderPaymentsTest {
         ): String {
             ecash++
             beforeKeep()
-            keep("cashuBtoken")
+            try {
+                keep("cashuBtoken")
+            } catch (e: IllegalStateException) {
+                whenKeepFails()
+                throw e
+            }
             afterKeep()
             return "cashuBtoken"
         }
@@ -592,6 +598,129 @@ class OrderPaymentsTest {
             other.wallet.beforeKeep = { throw IllegalStateException("no answer") }
             assertIs<OrderPaymentOutcome.Unclear>(other.payments.payDirectlyWithEcash(other.key, mints))
             assertEquals(OrderPaymentState.UNCLEAR, other.state())
+        }
+
+    /** The disk is full while the token is written down: the wallet has to hear it, and the buyer too. */
+    @Test
+    fun theWalletKeepsEcashThatCannotBeWrittenDown() =
+        runTest {
+            val shop = shop()
+            var isFull = false
+            shop.persist = { if (isFull) throw IllegalStateException("disk full") }
+            shop.wallet.beforeKeep = { isFull = true }
+            assertIs<OrderPaymentOutcome.Unclear>(shop.payments.payDirectlyWithEcash(shop.key, mints), "a wallet that can't tell")
+            assertNull(shop.payments.paymentOf(shop.key)?.proof)
+            assertEquals(0, shop.port.sent.count { it.msg is PaymentReceiptEvent })
+
+            val other = shop()
+            isFull = false
+            other.persist = { if (isFull) throw IllegalStateException("disk full") }
+            other.wallet.beforeKeep = { isFull = true }
+            other.wallet.whenKeepFails = { throw UserNoticeException(MarketNotice.NotPossibleNow) }
+            val outcome = assertIs<OrderPaymentOutcome.NotPaid>(other.payments.payDirectlyWithEcash(other.key, mints), "one that put it back")
+            assertEquals(MarketNotice.EcashNotSaved, outcome.notice)
+            assertNull(other.state())
+            assertEquals(0, other.port.sent.count { it.msg is PaymentReceiptEvent })
+        }
+
+    /** Without that on disk a restart could take ecash back that the seller has. */
+    @Test
+    fun theReceiptOfEcashWaitsForTheDisk() =
+        runTest {
+            val shop = shop()
+            var isFull = false
+            shop.persist = { if (isFull) throw IllegalStateException("disk full") }
+            shop.wallet.afterKeep = { isFull = true }
+            assertEquals(MarketNotice.ReceiptNotSent, assertIs<OrderPaymentOutcome.Paid>(shop.payments.payDirectlyWithEcash(shop.key, mints)).notice)
+            assertEquals(0, shop.port.sent.count { it.msg is PaymentReceiptEvent })
+            isFull = false
+            assertTrue(assertIs<OrderPaymentOutcome.Paid>(shop.payments.sendReceipt(shop.key)).receiptSent)
+            assertEquals(1, shop.wallet.ecash)
+        }
+
+    /** A Lightning payment can't be undone: it is told, remembered while the app runs, and written with the next change. */
+    @Test
+    fun aPaidInvoiceSurvivesAFullDisk() =
+        runTest {
+            val shop = shop()
+            var isFull = false
+            var saved = MarketDeviceState()
+            shop.persist = {
+                if (isFull) throw IllegalStateException("disk full")
+                saved = shop.disk.value
+            }
+            shop.wallet.answer = {
+                isFull = true
+                InvoiceOutcome.Paid(preimage().toHexKey())
+            }
+            val request = shop.request()
+            assertTrue(assertIs<OrderPaymentOutcome.Paid>(shop.pay(request)).receiptSent)
+            assertEquals(OrderPaymentState.RECEIPT_SENT, shop.state())
+            assertEquals(OrderPaymentState.PAYING, saved.payments.single().state, "after a crash it blocks another payment")
+            isFull = false
+            assertIs<OrderPaymentOutcome.Paid>(shop.pay(request))
+            assertIs<OrderPaymentOutcome.Paid>(shop.payments.sendReceipt(shop.key))
+            assertEquals(OrderPaymentState.RECEIPT_SENT, saved.payments.single().state)
+            assertEquals(1, shop.wallet.paid.size)
+        }
+
+    @Test
+    fun whatTheBuyerPaidElsewhereIsNotForgottenByAFullDisk() =
+        runTest {
+            val shop = shop()
+            val payment = PaymentElsewhere(shop.key, null, PaymentMedium.LIGHTNING.code, invoice(), 21_000)
+            shop.payments.startedElsewhere(payment)
+            shop.port.fails = true
+            shop.persist = { throw IllegalStateException("disk full") }
+            assertIs<OrderPaymentOutcome.Paid>(shop.payments.markAsPaid(payment))
+            assertEquals(OrderPaymentState.PAID, shop.state())
+        }
+
+    @Test
+    fun aPaymentThatStillRunsCannotBeGivenUp() =
+        runTest {
+            val shop = shop()
+            val answer = CompletableDeferred<InvoiceOutcome>()
+            shop.wallet.answer = { answer.await() }
+            val request = shop.request()
+            val paying = async { shop.pay(request) }
+            runCurrent()
+            assertEquals(shop.key, shop.payments.running.value)
+            assertEquals(false, shop.payments.giveUp(shop.key), "refused at once")
+            answer.complete(InvoiceOutcome.Unclear(PayerFailure.Unexpected("timeout")))
+            assertIs<OrderPaymentOutcome.Unclear>(paying.await())
+            assertEquals(OrderPaymentState.UNCLEAR, shop.state())
+            assertNull(shop.payments.running.value)
+            assertTrue(shop.payments.giveUp(shop.key))
+            assertNull(shop.state())
+        }
+
+    /** Logged out in the middle of a payment and in again: another store, with settings of its own. */
+    @Test
+    fun twoStoresOfOneAccountPayOnce() =
+        runTest {
+            val shop = shop()
+
+            fun login() = OrderPayments(shop.book, shop.actions, MarketDeviceStore(MutableStateFlow(MarketDeviceState()), account = shop.buyer.pubKey), shop.wallet) { T0 + 20 }
+            val answer = CompletableDeferred<InvoiceOutcome>()
+            shop.wallet.answer = { answer.await() }
+            val request = shop.request()
+            val before = login()
+            val first = async { shop.pay(request, with = before) }
+            runCurrent()
+            val after = login()
+            val second = async { shop.pay(request, with = after) }
+            runCurrent()
+            answer.complete(InvoiceOutcome.Unclear(PayerFailure.Unexpected("timeout")))
+            assertIs<OrderPaymentOutcome.Unclear>(first.await())
+            assertIs<OrderPaymentOutcome.Unclear>(second.await())
+            assertEquals(1, shop.wallet.paid.size)
+
+            assertTrue(after.giveUp(shop.key))
+            shop.wallet.answer = { InvoiceOutcome.Paid(preimage().toHexKey()) }
+            assertIs<OrderPaymentOutcome.Paid>(shop.pay(request, with = before), "given up in the other one")
+            assertIs<OrderPaymentOutcome.Paid>(shop.pay(request, with = after))
+            assertEquals(2, shop.wallet.paid.size)
         }
 
     @Test

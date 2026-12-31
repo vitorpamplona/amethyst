@@ -173,7 +173,8 @@ class MarketBrowser(
 
     /** The first tile on screen: nothing before it moves, and at the top everything may. */
     fun scrolledTo(firstVisible: Int) {
-        scrolledPast = firstVisible
+        // Below zero it would end the grid's flow, which then never shows another filter.
+        scrolledPast = firstVisible.coerceAtLeast(0)
     }
 
     /** Some of [notes] may be a new version of a listing on the grid. */

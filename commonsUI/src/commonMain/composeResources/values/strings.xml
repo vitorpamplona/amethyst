@@ -13930,6 +13930,7 @@
     <string name="market_notice_not_confirmed">No relay has confirmed this message, so the other person may not have it. Check your connection and try again. It won't count twice.</string>
     <string name="market_payment_not_kept_title">This payment won't be remembered</string>
     <string name="market_notice_payment_not_kept">This account isn't saved on this device. If the app closes before the seller hears about the payment, nothing here will show that you paid.</string>
+    <string name="market_notice_ecash_not_saved">This device couldn't save the payment, so nothing was paid and the eCash is still in your wallet. Free up some storage, then try again.</string>
     <string name="market_notice_ecash_going_back">The eCash for this order is going back to your wallet, so it can't pay the seller. Put it back in your wallet, then pay again.</string>
     <string name="market_stand_versions">This order came in different versions</string>
     <string name="market_stand_seller_versions_help">The buyer sent them under the same order number. Check which one was paid for, then choose the one to follow.</string>
@@ -14259,6 +14260,7 @@
     <string name="market_pay_receipt_failed_help">You paid %1$s. The receipt did not go out. Sending it again costs nothing.</string>
     <string name="market_pay_receipt_send">Send the receipt</string>
     <string name="market_pay_ecash_not_sent_help">%1$s of ecash left your wallet, but the seller didn't get it. Send it now, or put it back.</string>
+    <string name="market_notice_payment_running">This payment is still going through, so it wasn't cleared. Wait until it ends, then check your wallet again.</string>
     <string name="market_notice_payment_changed">Something about this payment has changed. Nothing was paid. Read it again before you pay.</string>
     <string name="market_pay_new_request">The seller sent a new request for %1$s.</string>
     <string name="market_pay_new_request_no_amount">The seller sent a new request.</string>

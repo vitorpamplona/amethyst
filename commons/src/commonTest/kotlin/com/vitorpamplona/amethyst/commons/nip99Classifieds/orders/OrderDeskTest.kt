@@ -73,13 +73,21 @@ class OrderDeskTest {
         val forgiven = ArrayList<String>()
         val late = MutableStateFlow(false)
 
+        /** False while nobody knows where the other side reads: what is sent then reaches no one. */
+        var knowsInbox = true
+
+        override suspend fun findInboxes(people: Set<HexKey>) {
+            assertEquals(2, people.size)
+            knowsInbox = true
+        }
+
         override fun forgiveDials(result: NIP17Factory.Result) {
             forgiven += result.msg.id
         }
 
         override fun acceptance(message: HexKey) = late
 
-        override suspend fun isAccepted(result: NIP17Factory.Result) = takes
+        override suspend fun isAccepted(result: NIP17Factory.Result) = takes && knowsInbox
 
         override fun showLocally(
             rumor: BaseDMGroupEvent,
@@ -220,6 +228,19 @@ class OrderDeskTest {
             assertEquals(OrderStep.REQUEST_PAYMENT, shop.order().nextStep())
             assertEquals(setOf(id), shop.port.sent.mapTo(HashSet()) { it.msg.id })
             assertTrue(shop.store.unconfirmed().isEmpty())
+        }
+
+    @Test
+    fun sendingAgainFirstFindsWhereTheSellerReads() =
+        runTest {
+            val shop = queuedOrder()
+            // As after a restart with no connection.
+            shop.port.takes = true
+            shop.port.knowsInbox = false
+            shop.desk.sendAgain(shop.key)
+            runCurrent()
+            assertNull(shop.desk.moveOf(shop.key))
+            assertFalse(shop.order().isUnconfirmed)
         }
 
     @Test

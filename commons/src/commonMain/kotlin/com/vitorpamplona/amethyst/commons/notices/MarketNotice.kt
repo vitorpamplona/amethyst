@@ -70,8 +70,14 @@ sealed interface MarketNotice : UserNotice {
     /** The account isn't saved on this device, so a payment is forgotten when the app closes. The buyer can pay anyway. */
     data object PaymentNotKept : MarketNotice
 
+    /** The ecash could not be written down on this device, so the wallet kept it: nothing was paid. */
+    data object EcashNotSaved : MarketNotice
+
     /** The ecash of this order is going back into the wallet: it can't pay the seller any more. */
     data object EcashGoingBack : MarketNotice
+
+    /** The payment the buyer says did not go through is still under way: it was not cleared. */
+    data object PaymentStillRunning : MarketNotice
 
     /** This order has a payment that may have gone through: paying again could pay twice. */
     data object PaymentUnclear : MarketNotice

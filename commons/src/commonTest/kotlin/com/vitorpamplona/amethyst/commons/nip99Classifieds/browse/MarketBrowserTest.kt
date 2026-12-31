@@ -143,6 +143,22 @@ class MarketBrowserTest {
         }
 
     @Test
+    fun aGridWithNothingOnScreenYetStillFollowsTheFilters() =
+        runTest {
+            val source = Source()
+            val (browser, _) = browser(source, stored = 0)
+            source.add(listing(1))
+            advanceTimeBy(100)
+            browser.scrolledTo(-1)
+            source.add(listing(2))
+            advanceTimeBy(100)
+            browser.update { cheap }
+            advanceTimeBy(100)
+            assertEquals(cheap, browser.view.value.filters)
+            assertEquals(2, browser.view.value.tiles.size)
+        }
+
+    @Test
     fun whatNobodyAnsweredIsAskedAgain() =
         runTest {
             val asked = AskedOnce()

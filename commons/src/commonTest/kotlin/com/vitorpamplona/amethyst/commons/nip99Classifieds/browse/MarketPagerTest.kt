@@ -96,6 +96,37 @@ class MarketPagerTest {
         }
 
     @Test
+    fun aSecondWithMoreListingsThanAPageIsReadWhole() =
+        runTest {
+            fun many(
+                n: Int,
+                at: Long,
+            ) = ClassifiedsEvent(n.toString(16).padStart(64, '0'), "aa".repeat(32), at, arrayOf(arrayOf("d", "$n")), "", "22".repeat(64))
+
+            val stored = (1..30).map { many(it, 2_000) } + (31..280).map { many(it, 1_000) } + (281..300).map { many(it, 500) }
+            val seen = HashSet<String>()
+            val pager = MarketPager(Relays(backgroundScope, mapOf(big to stored), cap = 500)) { event, _ -> seen.add(event.id) }
+            var isMore = true
+            while (isMore) isMore = pager.loadMore(listOf(question(big)))
+            assertEquals(300, seen.size)
+        }
+
+    @Test
+    fun anAnswerToOneQuestionDoesNotMoveTheOther() =
+        runTest {
+            val friend = "bb".repeat(32)
+            val art = arrayOf("t", "art")
+            val old = (1..90).map { ClassifiedsEvent(it.toString(16).padStart(64, '0'), friend, it.toLong(), arrayOf(arrayOf("d", "$it"), art), "", "22".repeat(64)) }
+            val new = (1_001..1_300).map { ClassifiedsEvent(it.toString(16).padStart(64, '0'), "aa".repeat(32), it.toLong(), arrayOf(arrayOf("d", "$it"), art), "", "22".repeat(64)) }
+            val seen = HashSet<String>()
+            val pager = MarketPager(Relays(backgroundScope, mapOf(big to old + new))) { event, _ -> seen.add(event.id) }
+            val questions = listOf(Filter(authors = listOf(friend)), Filter(tags = mapOf("t" to listOf("art")))).map { RelayBasedFilter(big, it) }
+            var isMore = true
+            while (isMore) isMore = pager.loadMore(questions)
+            assertEquals(390, seen.size)
+        }
+
+    @Test
     fun aRelayThatNeverAnswersDoesNotKeepTheScreenWaiting() =
         runTest {
             val client = Relays(backgroundScope, mapOf(small to listOf(listing(1))))

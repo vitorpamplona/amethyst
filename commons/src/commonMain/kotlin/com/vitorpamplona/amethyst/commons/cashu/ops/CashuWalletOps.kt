@@ -1018,7 +1018,8 @@ class CashuWalletOps(
      *
      * [onToken] gets the token before any event lets go of the proofs it replaced: a caller that must
      * not lose it writes it down there. Between the mint's answer and that call only the wallet's seed
-     * gets it back, which [unsaved] notes.
+     * gets it back, which [unsaved] notes. When [onToken] throws, the wallet keeps all of it, the token's
+     * ecash too, and this throws the same.
      */
     suspend fun sendAsToken(
         mintUrl: String,
@@ -1048,7 +1049,14 @@ class CashuWalletOps(
         val swap = withFreshOutputs(mintUrl) { it.swap(inputs, targetSplit = amountSats) }
 
         val tokenString = V4Encoder.encode(mintUrl, swap.send, memo = memo)
-        onToken(tokenString)
+        try {
+            onToken(tokenString)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            keepWhole(mintUrl, selected, swap.send + swap.keep)
+            throw e
+        }
 
         val newKeepEvent =
             if (swap.keep.isNotEmpty()) {
@@ -1087,6 +1095,21 @@ class CashuWalletOps(
             keepEvent = newKeepEvent,
             historyEvent = historyEvent,
         )
+    }
+
+    /** Puts [proofs], swapped for a token nobody got, in the place of [spent]. When that fails the claim stays noted for the seed. */
+    private suspend fun keepWhole(
+        mintUrl: String,
+        spent: List<TokenEntry>,
+        proofs: List<CashuProof>,
+    ) = try {
+        publish(signToken(TokenContent(mint = mintUrl, proofs = proofs, del = spent.map { it.event.id })))
+        unsaved.leaves(0L)
+        publish(signer.sign(DeletionRequestEvent.build(spent.map { it.event })))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("CashuWalletOps", "Could not put back the ecash of a token nobody got", e)
     }
 
     /**

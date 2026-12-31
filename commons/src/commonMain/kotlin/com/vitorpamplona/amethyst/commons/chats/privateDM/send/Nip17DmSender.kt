@@ -90,6 +90,12 @@ interface Nip17SendPort {
         block: suspend () -> T,
     ): T = block()
 
+    /**
+     * The user sends a message to [people] again: finds the relays they read at, when those aren't known.
+     * They may not be after a restart with no connection, and without them it reaches no one.
+     */
+    suspend fun findInboxes(people: Set<HexKey>) {}
+
     /** The user sends [result] again: the relays its wraps go to are dialed at once, however often they failed. */
     fun forgiveDials(result: NIP17Factory.Result) {}
 
@@ -222,6 +228,7 @@ class Nip17DmSender(
         requireNotNull(rumor.recipient()) { "An order message goes to exactly one user" }
         port.showLocally(rumor) { sendOrder(rumor, onSending) }
         return try {
+            if (isRetry) port.findInboxes(rumor.groupMembers())
             val difficulty = port.wrapPowDifficulty()
             if (difficulty != null) {
                 NIP17Factory.Result(rumor, mineWrapsCancellably(PrivateWraps.seal(rumor, rumor.groupMembers(), port.signer), difficulty))

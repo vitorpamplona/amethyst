@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.MarketCategory
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ShippingCatalog
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
@@ -281,6 +282,21 @@ class MarketViewTest {
         val tiles = view(context = context(trusted = setOf(friend))).tiles
         assertEquals(3, tiles.size)
         assertEquals(listOf(0, 0, 0), tiles.map { it.otherSellers })
+    }
+
+    @Test
+    fun aListingDeletedOrReplacedMeanwhileIsShownAsItWas() {
+        val first = listing("first", at = 1)
+        val second = listing("second", at = 2)
+        val meanwhile: (Address) -> Note? = {
+            // Asked in the middle of the arrangement.
+            cache.removeLocally(first)
+            put(ClassifiedsEvent(nextId(), seller, 9, arrayOf(arrayOf("d", "second")), "", "22".repeat(64)))
+            null
+        }
+        val third = listing("third", arrayOf("type", "variation"), arrayOf("a", "30402:$seller:gone"), at = 3)
+        val tiles = MarketView.of(listOf(first, second, third), MarketFilters(sort = MarketSort.NEWEST), MarketContext(meanwhile, { null }, { false })).tiles
+        assertEquals(listOf(third, second, first), tiles.map { it.note })
     }
 
     @Test

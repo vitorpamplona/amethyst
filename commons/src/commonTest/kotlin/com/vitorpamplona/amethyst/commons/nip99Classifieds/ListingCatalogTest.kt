@@ -71,6 +71,11 @@ class ListingCatalogTest {
         parentNote: (Address) -> Note? = cache::getAddressableNoteIfExists,
     ) = arrangeCatalog(notes.toSet(), parentNote) { it in trusted }
 
+    private fun groups(
+        items: List<Note>,
+        parentNote: (Address) -> Note?,
+    ) = productGroups(items.mapNotNull(ListedProduct::of), parentNote)
+
     private fun ds(notes: List<Note>) = notes.map { (it.event as ClassifiedsEvent).dTag() }
 
     @Test
@@ -85,6 +90,14 @@ class ListingCatalogTest {
     @Test
     fun oneVariationStandsForAProductNotLoaded() {
         assertEquals(listOf("red"), ds(arrange(variation("blue", at = 1), variation("red", at = 3), variation("green", at = 2))))
+    }
+
+    @Test
+    fun aProductWithoutATitleOrAPriceDoesNotStandForItsVariations() {
+        cache.justConsume(ClassifiedsEvent("e".repeat(64), seller, 1, arrayOf(arrayOf("d", "shirt")), "", "22".repeat(64)), null, true)
+        val bare = cache.getOrCreateAddressableNote(Address(ClassifiedsEvent.KIND, seller, "shirt"))
+        assertEquals("shirt", bare.event?.let { (it as ClassifiedsEvent).dTag() })
+        assertEquals(listOf("red"), ds(arrange(variation("blue", at = 1), variation("red", at = 3))))
     }
 
     @Test
@@ -105,13 +118,13 @@ class ListingCatalogTest {
         val blue = variation("blue", at = 2)
         val large = variation("large", parent = "blue", at = 3)
         for (items in listOf(listOf(blue, large), listOf(large, blue))) {
-            val groups = productGroups(items, cache::getAddressableNoteIfExists)
+            val groups = groups(items, cache::getAddressableNoteIfExists)
             assertEquals(listOf(blue), groups.map { it.tile })
             assertEquals(listOf<Note>(large), groups.single().variations)
         }
         // Another colour is newer, so it stands for the shirt, and nothing is listed twice.
         val red = variation("red", at = 9)
-        val group = productGroups(listOf(blue, large, red), cache::getAddressableNoteIfExists).single()
+        val group = groups(listOf(blue, large, red), cache::getAddressableNoteIfExists).single()
         assertEquals(red, group.tile)
         assertEquals(setOf<Note>(blue, large), group.variations.toSet())
     }
@@ -122,7 +135,7 @@ class ListingCatalogTest {
         val b = variation("b", parent = "a", at = 3)
         val self = variation("self", parent = "self")
         val tail = variation("tail", parent = "a")
-        val groups = productGroups(listOf(tail, a, b, self), cache::getAddressableNoteIfExists)
+        val groups = groups(listOf(tail, a, b, self), cache::getAddressableNoteIfExists)
         assertEquals(2, groups.size)
         assertEquals(setOf<Note>(tail, a, b, self), groups.flatMapTo(HashSet()) { it.variations + it.tile })
         assertEquals(4, groups.sumOf { it.variations.size + 1 })
