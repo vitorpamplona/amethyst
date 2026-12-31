@@ -125,10 +125,11 @@ object DirectMessageNotification {
             }
 
         val accountNpub = NotificationRoutes.accountNpub(account)
-        // The room, not the message: a rumor's nevent cites the gift wrap that delivered it,
+        // The room (or the order), not the message: a rumor's nevent cites the gift wrap that delivered it,
         // which is gone from LocalCache as soon as the process dies and is unfetchable from
         // any relay. See [NotificationRoutes.chatroomUri].
-        val uri = NotificationRoutes.chatroomUri(chatRoom, accountNpub)
+        val order = (chatNote.event as? OrderMessageEvent)?.let { account.orderBook.keyOf(it) }
+        val uri = if (order != null) NotificationRoutes.orderUri(order, accountNpub) else NotificationRoutes.chatroomUri(chatRoom, accountNpub)
 
         // Names the chat for the shade's Conversations section. Withheld when the account has
         // turned message content off, because publishing it puts the counterparty's name and

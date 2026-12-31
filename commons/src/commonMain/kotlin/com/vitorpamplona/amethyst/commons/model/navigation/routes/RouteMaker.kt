@@ -79,6 +79,7 @@ import com.vitorpamplona.quartz.nip84Highlights.HighlightEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
 import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import com.vitorpamplona.quartz.nipA4PublicMessages.PublicMessageEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.curation.GeocacheCurationListEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
@@ -278,10 +279,12 @@ fun routeForInner(
             }
         }
 
+        is OrderMessageEvent -> {
+            Route.MarketOrder(loggedIn.orderBook.keyOf(noteEvent)?.toValue() ?: return routeToConversation(noteEvent, loggedIn))
+        }
+
         is ChatroomKeyable -> {
-            val room = noteEvent.chatroomKey(loggedIn.userProfile().pubkeyHex)
-            loggedIn.chatroomList.getOrCreatePrivateChatroom(room)
-            Route.Room(room)
+            routeToConversation(noteEvent, loggedIn)
         }
 
         is CommunityDefinitionEvent -> {
@@ -343,6 +346,15 @@ fun routeForInner(
             Route.Note(noteEvent.id)
         }
     }
+
+private fun routeToConversation(
+    message: ChatroomKeyable,
+    loggedIn: Account,
+): Route {
+    val room = message.chatroomKey(loggedIn.userProfile().pubkeyHex)
+    loggedIn.chatroomList.getOrCreatePrivateChatroom(room)
+    return Route.Room(room)
+}
 
 fun routeToMessage(
     user: HexKey,
