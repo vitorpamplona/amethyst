@@ -70,6 +70,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_product_not_loaded
 import com.vitorpamplona.amethyst.commons.resources.market_tracking
 import com.vitorpamplona.amethyst.commons.resources.market_unnamed_product
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.isRemoteMediaHeld
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
@@ -80,6 +81,7 @@ import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.InactiveClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.ShippingUpdateEvent
@@ -87,10 +89,15 @@ import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.OrderItemTag
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.launch
 
-/** The product of an order's line, loaded from relays when it isn't here. */
+/**
+ * The product of an order's line, loaded from relays when it isn't here. Its picture shows only for a
+ * listing of [seller], the order's own, and never while the reader holds a stranger's media back: an
+ * order could name any listing, and fetching the picture tells its host the reader's address.
+ */
 @Composable
 fun OrderedProduct(
     address: Address,
+    seller: HexKey?,
     accountViewModel: AccountViewModel,
     content: @Composable (title: String, imageUrl: String?) -> Unit,
 ) {
@@ -103,9 +110,10 @@ fun OrderedProduct(
                 else -> null
             }
         val image =
-            when (listing) {
-                is ClassifiedsEvent -> listing.images().firstOrNull()
-                is InactiveClassifiedsEvent -> listing.listing().images().firstOrNull()
+            when {
+                address.pubKeyHex != seller || isRemoteMediaHeld() -> null
+                listing is ClassifiedsEvent -> listing.images().firstOrNull()
+                listing is InactiveClassifiedsEvent -> listing.listing().images().firstOrNull()
                 else -> null
             }
         content(title?.ifBlank { null } ?: stringRes(if (listing == null) Res.string.market_product_not_loaded else Res.string.market_unnamed_product), image)
@@ -116,6 +124,7 @@ fun OrderedProduct(
 @Composable
 fun OrderHeadline(
     items: List<OrderItemTag>,
+    seller: HexKey?,
     accountViewModel: AccountViewModel,
     pictureSize: Dp,
     below: @Composable ColumnScope.() -> Unit,
@@ -129,7 +138,7 @@ fun OrderHeadline(
                 below()
             }
         } else {
-            OrderedProduct(first.address, accountViewModel) { title, image ->
+            OrderedProduct(first.address, seller, accountViewModel) { title, image ->
                 MarketThumbnail(image, pictureSize)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     val quantity = if (first.quantity > 1) stringRes(Res.string.market_item_quantity, formatGrouped(first.quantity), title) else title

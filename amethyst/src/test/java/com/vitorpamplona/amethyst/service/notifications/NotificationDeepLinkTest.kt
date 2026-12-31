@@ -46,6 +46,8 @@ import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.PaymentRequestEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentMedium
+import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentOptionTag
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -251,7 +253,7 @@ class NotificationDeepLinkTest {
         every { account.userProfile().pubkeyHex } returns alice
         every { account.orderBook } returns OrderBook(alice)
 
-        val request = RumorAssembler.assembleRumor(bob, PaymentRequestEvent.build(PTag(alice), "o1", 21_000, emptyList(), null, ""))
+        val request = RumorAssembler.assembleRumor(bob, PaymentRequestEvent.build(PTag(alice), "o1", 21_000, listOf(PaymentOptionTag(PaymentMedium.ECASH, "a token")), null, ""))
         assertEquals(Route.MarketOrder(OrderKey(alice, bob, "o1").toValue()), routeFor(request, account))
     }
 }

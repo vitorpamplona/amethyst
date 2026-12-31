@@ -599,7 +599,7 @@ private fun ItemsSection(
             if (order.items.isEmpty()) Text(stringRes(Res.string.market_order_without_items), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
             order.items.forEachIndexed { index, item ->
                 if (index > 0) FormDivider()
-                OrderedProduct(item.address, accountViewModel) { title, image ->
+                OrderedProduct(item.address, order.key.merchant, accountViewModel) { title, image ->
                     Row(
                         Modifier.fillMaxWidth().clickable(role = Role.Button) { nav.nav(Route.Note(item.address.toValue())) }.padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
