@@ -44,7 +44,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -88,10 +87,10 @@ import com.vitorpamplona.amethyst.commons.relays.ui.draggableRelayItem
 import com.vitorpamplona.amethyst.commons.relays.ui.relayDragHandle
 import com.vitorpamplona.amethyst.commons.relays.ui.rememberRelayDragState
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.add
 import com.vitorpamplona.amethyst.commons.resources.edit_emoji_pack
 import com.vitorpamplona.amethyst.commons.resources.emoji_import_done
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_actions_dialog_title
-import com.vitorpamplona.amethyst.commons.resources.emoji_pack_add
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_emoji_count
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_yours
 import com.vitorpamplona.amethyst.commons.resources.emoji_packs_discover
@@ -584,27 +583,33 @@ private fun EmojiPackCard(
                         )
                         PackSubtitle(packNote, owned != null, emojiUrls.size, accountViewModel)
                     }
+                    // Only a pack that is not in use asks for a tap; the section says the rest are.
+                    if (!inUse) {
+                        Spacer(Modifier.width(8.dp))
+                        AddPackChip { onToggle(packNote, true) }
+                    }
                     EmojiPackOptionsButton(
                         onRemove = if (inUse) ({ onToggle(packNote, false) }) else null,
                         onEdit = owned?.let { { onEdit(it) } },
                         onDelete = owned?.let { { onDelete(it) } },
                     )
                 }
-
-                // Only a pack that is not in use asks for a tap; the section says the rest are.
-                if (!inUse) {
-                    FilledTonalButton(
-                        onClick = { onToggle(packNote, true) },
-                        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-                        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 6.dp, top = 4.dp),
-                    ) {
-                        Icon(MaterialSymbols.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringRes(Res.string.emoji_pack_add))
-                    }
-                }
             }
         }
+    }
+}
+
+/** "+ Add": the card's one call to action, sized to sit beside the title instead of under it. */
+@Composable
+private fun AddPackChip(onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(start = 10.dp, end = 14.dp),
+        modifier = Modifier.height(32.dp),
+    ) {
+        Icon(MaterialSymbols.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(stringRes(Res.string.add), style = MaterialTheme.typography.labelLarge)
     }
 }
 
