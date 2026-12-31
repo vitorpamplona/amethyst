@@ -34,6 +34,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okio.Path.Companion.toOkioPath
@@ -82,10 +84,12 @@ class LocalSignerServerStateTest {
                     state.setEnabled(true)
                     state.setEnabled(false)
                 }
-                withTimeout(5_000) {
-                    while (state.status.value !is LocalSignerServerState.Status.Off || Files.exists(socket)) delay(20)
+                // Waits for the toggles themselves: the status is also off, with no socket, before the first one runs.
+                withTimeout(30_000) {
+                    scope.coroutineContext.job.children
+                        .toList()
+                        .joinAll()
                 }
-                delay(300) // any toggle still in flight would bring the socket back
                 assertIs<LocalSignerServerState.Status.Off>(state.status.value)
                 assertEquals(false, Files.exists(socket), "the socket stays down")
                 assertEquals(false, store.data.first()[booleanPreferencesKey("nip5f.signer.enabled")])

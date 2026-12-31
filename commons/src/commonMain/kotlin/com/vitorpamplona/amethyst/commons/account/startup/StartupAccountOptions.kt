@@ -50,6 +50,11 @@ data class StartupAccountOptions(
      * HTTP request, and the internal Tor engine stays off (it dials the Tor network by itself).
      */
     val localOnly: Boolean = false,
+    /**
+     * The relay the front page reads its desks from, in place of Brainstorm's search relay: a test
+     * run's own relay, so a print needs nothing public. A local-only run may reach it.
+     */
+    val pressRelay: String? = null,
 ) {
     val isEmpty: Boolean get() = this == StartupAccountOptions()
 
@@ -58,7 +63,9 @@ data class StartupAccountOptions(
     val normalizedReachableRelays: List<NormalizedRelayUrl> by lazy { normalize(reachableRelays, "reachable") }
 
     /** What a local-only run may reach: [normalizedLocalRelays], then [normalizedReachableRelays]. */
-    val localOnlyRelays: List<NormalizedRelayUrl> by lazy { (normalizedLocalRelays + normalizedReachableRelays).distinct() }
+    val localOnlyRelays: List<NormalizedRelayUrl> by lazy { (normalizedLocalRelays + normalizedReachableRelays + listOfNotNull(normalizedPressRelay)).distinct() }
+
+    val normalizedPressRelay: NormalizedRelayUrl? by lazy { pressRelay?.let { normalize(listOf(it), "press").firstOrNull() } }
 
     /**
      * What a sign-up gives the new account: [signUpRelays], or on a local-only run [localRelays], so
@@ -72,7 +79,7 @@ data class StartupAccountOptions(
     /** Without the key: what can be written to a log or a config file. */
     override fun toString(): String =
         "StartupAccountOptions(login=${if (loginKey != null) "<key>" else "none"}, signUp=$signUpName, " +
-            "localRelays=$localRelays, reachableRelays=$reachableRelays, signUpRelays=$signUpRelays, localOnly=$localOnly)"
+            "localRelays=$localRelays, reachableRelays=$reachableRelays, signUpRelays=$signUpRelays, localOnly=$localOnly, pressRelay=$pressRelay)"
 
     companion object {
         private const val TAG = "StartupAccountOptions"
@@ -92,6 +99,8 @@ data class StartupAccountOptions(
         const val SIGNUP_RELAYS_KEY = "amethyst.signupRelays"
         const val LOCAL_ONLY_ENV = "AMETHYST_LOCAL_ONLY"
         const val LOCAL_ONLY_KEY = "amethyst.localOnly"
+        const val PRESS_RELAY_ENV = "AMETHYST_PRESS_RELAY"
+        const val PRESS_RELAY_KEY = "amethyst.pressRelay"
 
         /**
          * Reads the options through [setting], which answers a setting by its environment name and
@@ -121,6 +130,7 @@ data class StartupAccountOptions(
                 reachableRelays = splitList(setting(REACHABLE_RELAYS_ENV, REACHABLE_RELAYS_KEY)),
                 signUpRelays = splitList(setting(SIGNUP_RELAYS_ENV, SIGNUP_RELAYS_KEY)),
                 localOnly = parseFlag(setting(LOCAL_ONLY_ENV, LOCAL_ONLY_KEY)),
+                pressRelay = setting(PRESS_RELAY_ENV, PRESS_RELAY_KEY)?.trim()?.ifEmpty { null },
             )
         }
 

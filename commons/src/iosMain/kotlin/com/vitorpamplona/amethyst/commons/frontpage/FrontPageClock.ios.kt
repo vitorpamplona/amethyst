@@ -18,54 +18,45 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
 package com.vitorpamplona.amethyst.commons.frontpage
 
+import com.vitorpamplona.amethyst.commons.search.calendar.ZoneOffsets
 import com.vitorpamplona.quartz.nipFBScheduledTasks.CronZone
+import platform.Foundation.NSDate
+import platform.Foundation.NSTimeZone
+import platform.Foundation.dateWithTimeIntervalSince1970
+import platform.Foundation.localTimeZone
+import platform.Foundation.timeZoneWithName
 
-/*
- * iOS prints no front page yet (there is no HTML boundary there), so its clock is UTC days:
- * enough for the shared code to compile and for a stored edition to have a day.
+private fun offsetsOf(zone: () -> NSTimeZone): ZoneOffsets = ZoneOffsets { zone().secondsFromGMTForDate(NSDate.dateWithTimeIntervalSince1970(it.toDouble())) }
+
+/**
+ * The reader's clock from Foundation. `localTimeZone` is the auto-updating zone, so a device that
+ * crosses one answers in the zone it is in now; the day arithmetic is [OffsetFrontPageClock]'s.
  */
 actual object FrontPageClock {
-    private const val DAY = 86_400L
+    private val local = OffsetFrontPageClock(offsetsOf { NSTimeZone.localTimeZone })
 
-    actual fun dayKey(epochSec: Long): String {
-        val days = (epochSec).floorDiv(DAY)
-        // Civil-from-days (Howard Hinnant), so no date library is needed for one string.
-        val z = days + 719_468
-        val era = (z).floorDiv(146_097)
-        val doe = z - era * 146_097
-        val yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365
-        val doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
-        val mp = (5 * doy + 2) / 153
-        val d = doy - (153 * mp + 2) / 5 + 1
-        val m = if (mp < 10) mp + 3 else mp - 9
-        val y = yoe + era * 400 + if (m <= 2) 1 else 0
-        return "$y-${m.toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}"
-    }
+    actual fun dayKey(epochSec: Long): String = local.dayKey(epochSec)
 
     actual fun nextRun(
         nowEpochSec: Long,
         hour: Int,
         minute: Int,
-    ): Long {
-        val today = todayAt(nowEpochSec, hour, minute)
-        return if (today > nowEpochSec) today else today + DAY
-    }
+    ): Long = local.nextRun(nowEpochSec, hour, minute)
 
     actual fun todayAt(
         nowEpochSec: Long,
         hour: Int,
         minute: Int,
-    ): Long = (nowEpochSec).floorDiv(DAY) * DAY + hour.coerceIn(0, 23) * 3_600L + minute.coerceIn(0, 59) * 60L
+    ): Long = local.todayAt(nowEpochSec, hour, minute)
 
-    /**
-     * Not known here yet: this clock reads UTC days, and writing a schedule as UTC would move the
-     * reader's mornings by their offset. So iOS shows the schedule and changes nothing that needs
-     * a zone (its time, a new schedule).
-     */
-    actual fun localZone(): String? = null
+    actual fun localZone(): String? = NSTimeZone.localTimeZone.name.takeIf { cronZone(it) != null }
 
-    /** Only UTC is known without a zone database; any other zone's schedule is shown, never computed. */
-    actual fun cronZone(zone: String?): CronZone? = if (zone == "UTC") CronZone.UTC else null
+    actual fun cronZone(zone: String?): CronZone? =
+        OffsetFrontPageClock.cronZone(zone) { name ->
+            NSTimeZone.timeZoneWithName(name.trim())?.let { known -> offsetsOf { known } }
+        }
 }

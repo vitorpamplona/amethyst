@@ -22,8 +22,14 @@ package com.vitorpamplona.amethyst.commons.frontpage
 
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
+import com.vitorpamplona.amethyst.commons.service.http.uploadHttpPort
+import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 
+/** The Observer site over Ktor (iOS, the web): the same reads and BUD-02 uploads, on the uploads role. */
 actual fun observerSiteIO(
     account: Account,
     http: IRoleBasedHttpClientBuilder,
-): ObserverSiteIO? = null
+): ObserverSiteIO? {
+    val port = uploadHttpPort { url -> http.ktorClientForUploads(url) }
+    return AccountObserverSiteIO(account) { BlossomClient(port) }
+}

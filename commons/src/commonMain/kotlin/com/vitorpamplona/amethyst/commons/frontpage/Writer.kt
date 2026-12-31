@@ -141,10 +141,18 @@ class ChatMessage(
     val role: String,
     val content: String,
     val prefix: String? = null,
+    /** Pictures sent after the text, each under a line of its own ([lookMessage]). */
+    val images: List<ChatImage>? = null,
 ) {
     /** The whole text, as a provider without caching reads it. */
     val text: String get() = if (prefix == null) content else prefix + content
 }
+
+/** A picture the model is shown, by its address, and the line above it. */
+class ChatImage(
+    val label: String,
+    val url: String,
+)
 
 class Usage(
     val promptTokens: Long?,
@@ -264,7 +272,18 @@ fun chatRequestBody(
                     add(
                         buildJsonObject {
                             put("role", message.role)
-                            if (marks && message.prefix != null) {
+                            if (message.images != null) {
+                                put(
+                                    "content",
+                                    buildJsonArray {
+                                        add(textPart(message.text))
+                                        message.images.forEach {
+                                            add(textPart(it.label))
+                                            add(imagePart(it.url))
+                                        }
+                                    },
+                                )
+                            } else if (marks && message.prefix != null) {
                                 // OpenRouter's explicit breakpoint: everything through this block is the cached prefix.
                                 put(
                                     "content",
@@ -320,6 +339,25 @@ fun chatRequestBody(
             }
         }
     }.toString()
+
+private fun textPart(text: String) =
+    buildJsonObject {
+        put("type", "text")
+        put("text", text)
+    }
+
+/** Low detail: enough to tell a photograph from a joke, and the cheapest look where a provider reads it. */
+private fun imagePart(url: String) =
+    buildJsonObject {
+        put("type", "image_url")
+        put(
+            "image_url",
+            buildJsonObject {
+                put("url", url)
+                put("detail", "low")
+            },
+        )
+    }
 
 private val lenient = Json { ignoreUnknownKeys = true }
 
@@ -534,6 +572,8 @@ class AgentModel(
     val maxOutputTokens: Long? = null,
     /** Its context window, prompt and answer together: `context_length` (OpenRouter, Routstr). */
     val contextLength: Long? = null,
+    /** Whether it takes pictures, by the endpoint's list of what it reads: OpenRouter's `architecture.input_modalities`. Null when it doesn't say. */
+    val seesPictures: Boolean? = null,
 ) {
     val priced get() = promptPerToken != null && completionPerToken != null
 
@@ -578,6 +618,7 @@ fun readModels(body: String): List<AgentModel> {
                         RoutstrJson.satsPricing(entry["sats_pricing"])?.takeIf { sats -> sats.priced || sats.maxCost != null },
                         maxOutputTokens = count(topProvider, "max_completion_tokens") ?: count(entry, "max_tokens"),
                         contextLength = count(entry, "context_length") ?: count(topProvider, "context_length"),
+                        seesPictures = ((entry["architecture"] as? JsonObject)?.get("input_modalities") as? JsonArray)?.let { reads -> reads.any { (it as? JsonPrimitive)?.content == "image" } },
                     )
                 }
             }
@@ -592,13 +633,19 @@ fun readModels(body: String): List<AgentModel> {
 // --- cost --------------------------------------------------------------------
 
 /** What a page usually takes to write: a full HTML document. A repair round is not counted. */
-const val EXPECTED_OUTPUT_TOKENS = 14_000
+const val EXPECTED_OUTPUT_TOKENS = 19_000
 
 /** What the posts in full usually come to, for the estimate: half the block's cap. */
 const val EXPECTED_FULL_CHARS = FULL_BLOCK_CHARS / 2
 
 /** What Deep adds to each of the two calls, for the estimate: the reasoning, billed as output. */
 const val DEEP_REASONING_TOKENS = 12_000
+
+/** The look at the pictures for the top ([lookMessage]), for the estimate: up to eight pictures. */
+const val LOOK_INPUT_TOKENS = 16_000
+
+/** The look's short answer, for the estimate. */
+const val LOOK_OUTPUT_TOKENS = 1_000
 
 /** A rough token count: about four characters a token, for English-heavy text. */
 fun approxTokens(chars: Int): Long = (chars + 3L) / 4
@@ -611,7 +658,8 @@ class EditionTokens(
 
 /**
  * One print, two passes: the plan reads the brief and the digest and writes about
- * [PLAN_OUTPUT_TOKENS]; the page reads them again with the posts in full and writes a page. Deep
+ * [PLAN_OUTPUT_TOKENS]; the page reads them again with the posts in full and writes a page; a look at the pictures
+ * for the top comes between them. Deep
  * adds [DEEP_REASONING_TOKENS] of reasoning to each.
  */
 fun editionTokens(
@@ -622,8 +670,8 @@ fun editionTokens(
     val prompt = approxTokens(digestChars + briefChars)
     val reasoning = if (effort == WritingEffort.DEEP) 2L * DEEP_REASONING_TOKENS else 0L
     return EditionTokens(
-        input = prompt + prompt + approxTokens(EXPECTED_FULL_CHARS),
-        output = PLAN_OUTPUT_TOKENS + EXPECTED_OUTPUT_TOKENS + reasoning,
+        input = LOOK_INPUT_TOKENS + prompt + prompt + approxTokens(EXPECTED_FULL_CHARS),
+        output = LOOK_OUTPUT_TOKENS + PLAN_OUTPUT_TOKENS + EXPECTED_OUTPUT_TOKENS + reasoning,
     )
 }
 

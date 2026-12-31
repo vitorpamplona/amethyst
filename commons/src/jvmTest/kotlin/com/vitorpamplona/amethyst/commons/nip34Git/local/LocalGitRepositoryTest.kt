@@ -23,12 +23,16 @@ package com.vitorpamplona.amethyst.commons.nip34Git.local
 import com.sun.net.httpserver.HttpServer
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.nio.file.Files
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -312,6 +316,32 @@ class LocalGitRepositoryTest {
             val fetched = runBlocking { target.fetchAll(listOf(silent), patience = GitPatience(tryNextMillis = 100, giveUpMillis = 1_000)) }
             assertEquals("sent nothing for 1s", fetched.single().error)
         }
+    }
+
+    /** Windows deletes no folder a program still runs in, so whoever cleans up after a fetch needs git gone, not going. */
+    @Test
+    fun aGitGivenUpOnIsGoneWhenTheFetchReturns() {
+        val target = LocalGitRepository(direct, repository("target").dir)
+        val before = ProcessHandle.current().descendants().toList()
+        val started = ConcurrentHashMap.newKeySet<ProcessHandle>()
+        withSilentServer { silent ->
+            runBlocking(Dispatchers.IO) {
+                val watching =
+                    launch {
+                        while (true) {
+                            started += ProcessHandle.current().descendants().toList() - before
+                            delay(5)
+                        }
+                    }
+                // More than once: a killed git is often, not always, still there right after.
+                repeat(3) {
+                    target.fetchAll(listOf(silent), patience = GitPatience(tryNextMillis = 100, giveUpMillis = 500))
+                    assertEquals(emptyList(), started.filter { it.isAlive })
+                }
+                watching.cancel()
+            }
+        }
+        assertTrue(started.isNotEmpty())
     }
 
     /** The first server that works is enough: the next one isn't bothered. */

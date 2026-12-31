@@ -99,6 +99,7 @@ actual suspend fun IRoleBasedHttpClientBuilder.chatComplete(
             val body = if (plain) chatRequestBody(key.url, model, messages, stream) else chatRequestBody(key.url, model, messages, stream, maxTokens, effort)
             post(body.toRequestBody(JSON)).auth(key)
         }
+        val pictures = messages.any { it.images != null }
         // What a provider might refuse that the request before them didn't carry.
         val extras = (maxTokens != null && !isAnthropic(key.url)) || effort != WritingEffort.STANDARD
 
@@ -121,7 +122,7 @@ actual suspend fun IRoleBasedHttpClientBuilder.chatComplete(
                     }
 
                     // A provider that refuses streaming says so with one of these; try once without.
-                    response.code !in setOf(400, 415, 422) -> {
+                    pictures || response.code !in setOf(400, 415, 422) -> {
                         throw failure(response)
                     }
                 }

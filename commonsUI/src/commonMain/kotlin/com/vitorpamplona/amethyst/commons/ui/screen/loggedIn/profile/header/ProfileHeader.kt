@@ -80,6 +80,7 @@ fun ProfileHeader(
     externalIdentities: UserExternalIdentitiesViewModel,
     nav: INav,
     accountViewModel: AccountViewModel,
+    stats: @Composable () -> Unit = {},
 ) {
     Box {
         DrawBanner(baseUser, accountViewModel)
@@ -112,7 +113,7 @@ fun ProfileHeader(
                 }
             }
 
-            DrawAdditionalInfo(baseUser, appRecommendations, externalIdentities, accountViewModel, nav)
+            DrawAdditionalInfo(baseUser, appRecommendations, externalIdentities, accountViewModel, nav, stats)
 
             HorizontalDivider(modifier = Modifier.padding(top = 6.dp))
         }

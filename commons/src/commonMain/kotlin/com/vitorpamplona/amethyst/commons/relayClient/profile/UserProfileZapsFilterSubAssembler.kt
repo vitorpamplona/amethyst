@@ -36,7 +36,7 @@ class UserProfileZapsFilterSubAssembler(
         key: UserProfileQueryState,
         since: SincePerRelayMap?,
     ): List<RelayBasedFilter> =
-        if (key.loadZapsReceived) {
+        if (allKeys().anyFor(key.user) { it.loadZapsReceived }) {
             listOfNotNull(
                 filterUserProfileZapsReceived(cache, user(key), since),
             ).flatten()

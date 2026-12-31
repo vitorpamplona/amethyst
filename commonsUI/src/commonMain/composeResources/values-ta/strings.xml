@@ -6438,6 +6438,22 @@
     <string name="git_repo_push_first_get_ngit">ngit-ஐப் பெறு</string>
     <string name="profile_tab_repos">களஞ்சியங்கள்</string>
     <string name="profile_tab_lists">பட்டியல்கள்</string>
+    <string name="profile_tab_more">மேலும்</string>
+    <string name="profile_stat_zapped">%1$s ஜாப்</string>
+    <string name="profile_followed_by_one">%1$s பின்தொடர்கிறார்</string>
+    <string name="profile_followed_by_two">%1$s, %2$s பின்தொடர்கின்றனர்</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">%1$s, %2$s மற்றும் நீங்கள் பின்தொடரும் %3$d பேர் பின்தொடர்கின்றனர்</item>
+        <item quantity="other">%1$s, %2$s மற்றும் நீங்கள் பின்தொடரும் %3$d பேர் பின்தொடர்கின்றனர்</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">%1$s மற்றும் நீங்கள் பின்தொடரும் %2$d பேர் பின்தொடர்கின்றனர்</item>
+        <item quantity="other">%1$s மற்றும் நீங்கள் பின்தொடரும் %2$d பேர் பின்தொடர்கின்றனர்</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">நீங்கள் பின்தொடரும் %1$d நபர் பின்தொடர்கிறார்</item>
+        <item quantity="other">நீங்கள் பின்தொடரும் %1$d பேர் பின்தொடர்கின்றனர்</item>
+    </plurals>
     <string name="draft">வரைவு</string>
     <string name="bounty_label">வெகுமதி</string>
     <string name="add_follow_set_to_favorites">பின்தொடர் தொகுப்பை விருப்ப ஊட்டங்களில் சேர்</string>

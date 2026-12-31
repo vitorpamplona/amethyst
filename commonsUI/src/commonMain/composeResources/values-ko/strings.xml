@@ -6200,6 +6200,19 @@
     <string name="git_repo_push_first_get_ngit">ngit 받기</string>
     <string name="profile_tab_repos">저장소</string>
     <string name="profile_tab_lists">목록</string>
+    <string name="profile_tab_more">더 보기</string>
+    <string name="profile_stat_zapped">%1$s 잽</string>
+    <string name="profile_followed_by_one">%1$s님이 팔로우함</string>
+    <string name="profile_followed_by_two">%1$s님과 %2$s님이 팔로우함</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="other">%1$s님, %2$s님 외 내가 팔로우하는 %3$d명이 팔로우함</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="other">%1$s님 외 내가 팔로우하는 %2$d명이 팔로우함</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="other">내가 팔로우하는 %1$d명이 팔로우함</item>
+    </plurals>
     <string name="draft">임시 저장</string>
     <string name="bounty_label">현상금</string>
     <string name="add_follow_set_to_favorites">즐겨찾는 피드에 팔로우 세트 추가</string>

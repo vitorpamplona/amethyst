@@ -26,6 +26,8 @@ import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46ClientStore
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionStore
 import com.vitorpamplona.amethyst.commons.cordn.BlossomCordnBlobStore
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppsRegistry
+import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinters
+import com.vitorpamplona.amethyst.commons.frontpage.FrontPageScheduler
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
 import com.vitorpamplona.amethyst.commons.model.location.PlaceHit
@@ -99,6 +101,10 @@ class WebAppServices(
     override val blossomServerFinder: BlossomServerFinder = ResolvingBlossomServerFinder { modules.blossomResolver }
 
     override val routstr: RoutstrService get() = modules.routstr
+
+    override val frontPagePrinters: FrontPagePrinters get() = modules.frontPagePrinters
+
+    override val frontPageScheduler: FrontPageScheduler get() = modules.frontPageScheduler
 
     override fun cordnBlobStore(servers: List<String>): CordnBlobStore = BlossomCordnBlobStore(servers) { modules.blossom }
 
