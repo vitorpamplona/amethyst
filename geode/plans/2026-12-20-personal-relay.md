@@ -203,7 +203,8 @@ minimum rank comes the same way.
     marker the shutdown hook removes; one found at start means the last run was killed, dated by
     its heartbeat). Owner-only `health [since]` returns samples and events, merged to 300 worst-of
     samples for a long look; `stats.health` is the latest. It records only: the app decides what is
-    too little. Test: `PersonalHealthTest`.
+    too little. In a container with limits of its own it records those (`ContainerLimits`, cgroup v1 or
+    v2) instead of the host's memory, and no load. Test: `PersonalHealthTest`.
 14. **The owner's own domain.** *Done:* owner-only `setdomain ["name"|null]` keeps it in
     `data_dir/domain`; from then on the relays' NIP-42 and NIP-98 checks and Blossom's tokens
     take either the IP or the domain (quartz's `Nip86HttpHandler` and `BlossomAuthVerifier` take

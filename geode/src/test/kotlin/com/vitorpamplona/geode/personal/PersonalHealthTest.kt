@@ -25,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
@@ -42,6 +43,7 @@ import kotlin.test.assertTrue
 class PersonalHealthTest {
     private val dir = Files.createTempDirectory("health").toFile()
     private val proc = File(dir, "proc").apply { mkdirs() }
+    private val cgroup = File(dir, "cgroup").apply { mkdirs() }
     private val data = File(dir, "data").apply { mkdirs() }
     private var clock = 1_000_000L
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
@@ -64,7 +66,7 @@ class PersonalHealthTest {
         File(proc, "loadavg").writeText("$load 1/123 4567\n")
     }
 
-    private fun health() = PersonalHealth(data, proc, intervalSeconds = 3_600, now = { clock })
+    private fun health() = PersonalHealth(data, proc, cgroup, intervalSeconds = 3_600, now = { clock })
 
     private fun JsonObject.events() = this["events"]!!.jsonArray.map { it.jsonObject["event"]!!.jsonPrimitive.content to it.jsonObject["at"]!!.jsonPrimitive.long }
 
@@ -117,6 +119,48 @@ class PersonalHealthTest {
     }
 
     @Test
+    fun aContainerWithItsOwnLimitsReportsThemAndNotTheHost() {
+        File(cgroup, "memory.max").writeText("1073741824\n")
+        File(cgroup, "memory.current").writeText("900000000\n")
+        File(cgroup, "memory.stat").writeText("anon 500000000\nfile 400000000\ninactive_file 300000000\nactive_file 50000000\n")
+        File(cgroup, "cpu.max").writeText("50000 100000\n")
+        val sample = health().sample()
+        assertEquals(1_073_741_824L, sample["mem_total"]!!.jsonPrimitive.long)
+        assertEquals(523_741_824L, sample["mem_available"]!!.jsonPrimitive.long)
+        // The host's swap and load say nothing about this container.
+        listOf("swap_total", "swap_free", "load1", "load5").forEach { assertEquals(JsonNull, sample[it], it) }
+    }
+
+    @Test
+    fun aContainerOnTheFirstCgroupVersionReportsItsLimitToo() {
+        File(cgroup, "memory").mkdirs()
+        File(cgroup, "memory/memory.limit_in_bytes").writeText("536870912\n")
+        File(cgroup, "memory/memory.usage_in_bytes").writeText("400000000\n")
+        File(cgroup, "memory/memory.stat").writeText("inactive_file 1\ntotal_inactive_file 100000000\ntotal_active_file 0\n")
+        File(cgroup, "cpu").mkdirs()
+        File(cgroup, "cpu/cpu.cfs_quota_us").writeText("50000\n")
+        val sample = health().sample()
+        assertEquals(536_870_912L, sample["mem_total"]!!.jsonPrimitive.long)
+        assertEquals(236_870_912L, sample["mem_available"]!!.jsonPrimitive.long)
+        assertEquals(JsonNull, sample["load5"])
+    }
+
+    @Test
+    fun aContainerWithoutLimitsReportsTheMachine() {
+        // v2 says "max"; v1, a number larger than any machine.
+        File(cgroup, "memory.max").writeText("max\n")
+        File(cgroup, "memory.current").writeText("900000000\n")
+        File(cgroup, "cpu.max").writeText("max 100000\n")
+        File(cgroup, "memory").mkdirs()
+        File(cgroup, "memory/memory.limit_in_bytes").writeText("9223372036854771712\n")
+        File(cgroup, "memory/memory.usage_in_bytes").writeText("900000000\n")
+        val sample = health().sample()
+        assertEquals(2_000_000L * 1024, sample["mem_total"]!!.jsonPrimitive.long)
+        assertEquals(1_500_000L * 1024, sample["mem_available"]!!.jsonPrimitive.long)
+        assertEquals("0.4", sample["load5"]!!.jsonPrimitive.content)
+    }
+
+    @Test
     fun aLongLookComesBackMergedAndKeepsThePeaks() {
         val health = health()
         health.start(scope)
@@ -138,7 +182,7 @@ class PersonalHealthTest {
 
     @Test
     fun oldLinesGoAfterAWeek() {
-        val health = PersonalHealth(data, proc, intervalSeconds = 3_600, keepSeconds = 3_000, now = { clock })
+        val health = PersonalHealth(data, proc, cgroup, intervalSeconds = 3_600, keepSeconds = 3_000, now = { clock })
         health.start(scope)
         repeat(PersonalHealth.MAX_LINES + PersonalHealth.MAX_LINES / 10 + 5) {
             clock += 300
