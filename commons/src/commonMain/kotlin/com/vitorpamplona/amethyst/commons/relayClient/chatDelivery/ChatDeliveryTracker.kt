@@ -326,8 +326,19 @@ class ChatDeliveryTracker(
             deliveries[noteId]?.value
         }
 
+    /**
+     * Suspends until [noteId] is fully accepted. A note to self has no other recipient, so
+     * [ChatDelivery.isFullyAccepted] never turns true for it; its own copy is then the whole
+     * delivery.
+     */
     suspend fun awaitFullyAccepted(noteId: HexKey) {
-        deliveryFlow(noteId).first { it?.isFullyAccepted == true }
+        deliveryFlow(noteId).first { it != null && (it.isFullyAccepted || it.isSelfOnlyDelivered()) }
+    }
+
+    private fun ChatDelivery.isSelfOnlyDelivered(): Boolean {
+        if (sendState != ChatSendState.SENT) return false
+        val all = recipients ?: return false
+        return all.isNotEmpty() && all.all { it.isSelf && it.isDelivered }
     }
 
     fun destroy() {

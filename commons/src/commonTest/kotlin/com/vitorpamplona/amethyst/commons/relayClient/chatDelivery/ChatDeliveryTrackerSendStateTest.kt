@@ -151,6 +151,25 @@ class ChatDeliveryTrackerSendStateTest {
         }
 
     @Test
+    fun awaitFullyAcceptedCompletesANoteToSelfOnceItsOwnCopyIsAccepted() =
+        runTest {
+            // A chat with only yourself has no other recipient: the self-copy is the whole delivery.
+            val tracker = tracker()
+            tracker.markSending(noteId) { }
+            tracker.trackWrap(noteId, "3".repeat(64), wrapId, setOf(relay), isSelf = true)
+            tracker.markSent(noteId)
+
+            val waiting = backgroundScope.launch { tracker.awaitFullyAccepted(noteId) }
+            runCurrent()
+            assertFalse(waiting.isCompleted, "nothing was accepted yet")
+
+            tracker.onAccepted(wrapId, relay)
+            runCurrent()
+            assertTrue(waiting.isCompleted, "a note to self never completed, so its draft is never deleted")
+            tracker.destroy()
+        }
+
+    @Test
     fun aFastRelayOkCannotCompleteAPartiallyRegisteredRecipientSet() =
         runTest {
             val tracker = tracker()
