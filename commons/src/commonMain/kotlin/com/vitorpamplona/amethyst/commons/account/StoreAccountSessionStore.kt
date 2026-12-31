@@ -343,7 +343,7 @@ class StoreAccountSessionStore(
             keyPair = keyPair,
             externalSignerPackageName = records.identity.externalSignerPackageName,
             stores = records,
-            secrets = (secretsStores.loadSecrets(npub)?.also { savedSecrets[npub] = it }) ?: AccountSecrets(),
+            secrets = (secretsStores.loadSecrets(npub)?.also { savedSecrets[npub] = it }) ?: AccountSecrets(marketState = secretsStores.loadMarketState(npub)),
             pendingAttestationsJson = state[pendingAttestationsKey],
             lastReadPerRouteJson = state[lastReadPerRouteKey],
             cashuCounters = cashuCounters(npub),

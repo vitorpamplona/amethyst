@@ -46,7 +46,6 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.MempoolExcha
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ShippingCharge
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ShippingQuote
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.DeliveryDetails
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.EcashSent
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MarketDeviceState
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MarketDeviceStore
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MarketOrder
@@ -60,6 +59,7 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderSent
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderWallet
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.PaymentRequestCheck
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.ReceiptCheck
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.RequestWarning
 import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
 import com.vitorpamplona.amethyst.commons.notices.InvoicePaymentNotice
 import com.vitorpamplona.amethyst.commons.notices.MarketNotice
@@ -88,6 +88,7 @@ import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.ShippingStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import java.io.File
+import java.nio.file.Files
 
 /**
  * `amy order …`: Open Markets orders over the app's own code. The orders are read out of the DM
@@ -120,7 +121,9 @@ object OrderCommands {
         |  order pay ORDER [--request ID]              (buyer) pay with your NWC wallet and send the
         |        [--option N] [--wallet W] [--yes]       receipt; --yes accepts a changed total.
         |        [--receipt-only]                        --receipt-only sends one that failed. Exit 124
-        |                                              when it may have paid: it never pays twice
+        |        [--wallet-checked]                    when it may have paid: it never pays twice.
+        |                                              --wallet-checked pays an order whose saved
+        |                                              payments were damaged: look in your wallet first
         |  order receipt ORDER --amount SATS           (buyer) say you paid some other way
         |        --medium M --reference R [--proof P]    (medium: lightning, bitcoin, ecash, fiat…)
         |        [--message T]
@@ -133,7 +136,7 @@ object OrderCommands {
         |  All take [--timeout SECS]; those that send take [--strict] (see `amy dm --help`).
         """.trimMargin()
 
-    private val BOOLEANS = setOf("strict", "yes", "receipt-only")
+    private val BOOLEANS = setOf("strict", "yes", "receipt-only", "wallet-checked")
 
     suspend fun dispatch(
         dataDir: DataDir,
@@ -610,15 +613,20 @@ object OrderCommands {
     // ── Paying ───────────────────────────────────────────────────────────
 
     /** What this machine paid, in `<account>/market.json`: written before the money moves. */
-    private fun store(dataDir: DataDir): MarketDeviceStore {
-        val file = File(dataDir.root, "market.json")
-        // A file that can't be read may hold a payment under way: paying as if there were none could pay twice.
-        val saved =
-            if (file.exists()) {
-                MarketDeviceState.decode(file.readText()) ?: throw CliFailure("bad_state", "can't read ${file.path}, which holds the order payments made from here")
-            } else {
-                MarketDeviceState()
-            }
+    private fun store(dataDir: DataDir): MarketDeviceStore = marketStore(File(dataDir.root, "market.json"))
+
+    /**
+     * A file that can't be read may hold a payment under way, so it is renamed, never written over, and
+     * the new one says that payments were lost: older orders are then paid only with `--wallet-checked`.
+     */
+    internal fun marketStore(file: File): MarketDeviceStore {
+        val saved = MarketDeviceState.restore(if (file.exists()) file.readText() else null)
+        if (file.exists() && MarketDeviceState.decode(file.readText()) == null) {
+            val aside = generateSequence(1) { it + 1 }.map { File(file.path + ".damaged$it") }.first { !it.exists() }
+            Files.move(file.toPath(), aside.toPath())
+            SecureFileIO.writeTextAtomic(file, saved.encode())
+            System.err.println("[order] can't read the order payments saved here; the file is now ${aside.path}. Orders placed before may already be paid: check your wallet before paying one")
+        }
         val state = MutableStateFlow(saved)
         return MarketDeviceStore(state) { SecureFileIO.writeTextAtomic(file, state.value.encode()) }
     }
@@ -637,6 +645,7 @@ object OrderCommands {
         val walletName = args.flag("wallet")
         val yes = args.bool("yes")
         val receiptOnly = args.bool("receipt-only")
+        val walletChecked = args.bool("wallet-checked")
         val strict = args.bool("strict")
         val timeoutMs = args.timeoutMs(WALLET_TIMEOUT_SECS)
         args.rejectUnknown()
@@ -674,7 +683,7 @@ object OrderCommands {
                             } else {
                                 check.options.firstOrNull { it.isPayable && it.medium == PaymentMedium.LIGHTNING } ?: check.options.firstOrNull() ?: return Output.error("not_payable", "the request names no way to pay", describe(check))
                             }
-                        payments.pay(order.key, request, option.option, accepted = if (yes) check.warnings else emptySet())
+                        payments.pay(order.key, request, option.option, accepted = (if (yes) check.warnings else emptySet()) + (if (walletChecked) setOf(RequestWarning.SAVED_PAYMENTS_LOST) else emptySet()))
                     }
                 } catch (e: UserNoticeException) {
                     return refused(e.notice, order)
@@ -712,7 +721,13 @@ object OrderCommands {
             }
 
             is OrderPaymentOutcome.NeedsConfirmation -> {
-                Output.error("needs_confirmation", "the request differs from the order; check it and pass --yes", fields + describe(outcome.check))
+                val problem =
+                    if (RequestWarning.SAVED_PAYMENTS_LOST in outcome.check.warnings) {
+                        "the payments saved here were damaged, so this order may already be paid; check your wallet and pass --wallet-checked"
+                    } else {
+                        "the request differs from the order; check it and pass --yes"
+                    }
+                Output.error("needs_confirmation", problem, fields + describe(outcome.check))
             }
 
             is OrderPaymentOutcome.Blocked -> {
@@ -756,10 +771,20 @@ object OrderCommands {
             sats: Long,
         ): String = ctx.invoiceResolver().lnAddressInvoice(lnAddress = lightningAddress, milliSats = sats * 1000, message = "", onProgress = {})
 
-        override suspend fun takeEcash(
+        override suspend fun ecashMint(
             mints: List<String>,
             sats: Long,
-        ): EcashSent = throw UserNoticeException(MarketNotice.EcashRequestUnsupported(MarketNotice.EcashRequestUnsupported.Reason.NO_WALLET))
+        ): String = noEcash()
+
+        override suspend fun takeEcash(
+            mint: String,
+            sats: Long,
+            keep: suspend (String) -> Unit,
+        ): String = noEcash()
+
+        override suspend fun returnEcash(token: String) = noEcash()
+
+        private fun noEcash(): Nothing = throw UserNoticeException(MarketNotice.EcashRequestUnsupported(MarketNotice.EcashRequestUnsupported.Reason.NO_WALLET))
     }
 
     private const val DEFAULT_TIMEOUT_SECS = 8L

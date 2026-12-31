@@ -20,8 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.model.preferences
 
+import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import kotlinx.coroutines.CoroutineScope
@@ -32,8 +34,16 @@ internal object PreferencesFiles {
     fun open(
         scope: CoroutineScope,
         migrations: List<DataMigration<Preferences>> = emptyList(),
+        /** What replaces a file that can't be parsed. Without it, every read and write of that file fails. */
+        onCorruption: ((CorruptionException) -> Preferences)? = null,
         produceFile: () -> Path,
-    ): DataStore<Preferences> = createPreferencesDataStore(scope, migrations, produceFile)
+    ): DataStore<Preferences> = createPreferencesDataStore(scope, migrations, onCorruption?.let { ReplaceFileCorruptionHandler(it) }, produceFile)
+
+    /** Copies [file] to [aside]. Fails if it can't. */
+    fun copy(
+        file: Path,
+        aside: Path,
+    ) = platformFileSystem.copy(file, aside)
 
     fun exists(file: Path): Boolean = platformFileSystem.exists(file)
 
@@ -51,5 +61,6 @@ internal object PreferencesFiles {
 internal expect fun createPreferencesDataStore(
     scope: CoroutineScope,
     migrations: List<DataMigration<Preferences>>,
+    corruptionHandler: ReplaceFileCorruptionHandler<Preferences>?,
     produceFile: () -> Path,
 ): DataStore<Preferences>

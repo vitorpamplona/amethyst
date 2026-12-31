@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_no_funds
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_no_wallet
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_other_amount
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_other_unit
+import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_unclear
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_unreadable
 import com.vitorpamplona.amethyst.commons.resources.market_notice_invoice_expired
 import com.vitorpamplona.amethyst.commons.resources.market_notice_invoice_other_amount
@@ -38,6 +39,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_notice_order_not_foun
 import com.vitorpamplona.amethyst.commons.resources.market_notice_order_not_sent
 import com.vitorpamplona.amethyst.commons.resources.market_notice_own_listing
 import com.vitorpamplona.amethyst.commons.resources.market_notice_payment_unclear
+import com.vitorpamplona.amethyst.commons.resources.market_notice_payments_lost
 import com.vitorpamplona.amethyst.commons.resources.market_notice_proof_does_not_match
 import com.vitorpamplona.amethyst.commons.resources.market_notice_receipt_not_sent
 import com.vitorpamplona.amethyst.commons.resources.market_notice_total_changed
@@ -58,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_order_message_process
 import com.vitorpamplona.amethyst.commons.resources.market_order_message_shipped
 import com.vitorpamplona.amethyst.commons.resources.market_order_message_unsupported
 import com.vitorpamplona.amethyst.commons.resources.market_payment_error_title
+import com.vitorpamplona.amethyst.commons.resources.market_payments_lost_title
 import com.vitorpamplona.amethyst.commons.resources.market_receipt_not_sent_title
 import com.vitorpamplona.amethyst.commons.resources.market_total_changed_title
 import com.vitorpamplona.amethyst.commons.resources.payment_not_confirmed
@@ -80,6 +83,8 @@ internal fun MarketNotice.marketText(): NoticeText =
         is MarketNotice.InvoiceDoesNotFit -> notice(Res.string.market_payment_error_title, invoiceProblem(problems))
         MarketNotice.ReceiptNotSent -> notice(Res.string.market_receipt_not_sent_title, Res.string.market_notice_receipt_not_sent)
         MarketNotice.PaymentUnclear -> notice(Res.string.payment_not_confirmed, Res.string.market_notice_payment_unclear)
+        MarketNotice.EcashUnclear -> notice(Res.string.payment_not_confirmed, Res.string.market_notice_ecash_unclear)
+        MarketNotice.SavedPaymentsLost -> notice(Res.string.market_payments_lost_title, Res.string.market_notice_payments_lost)
         is MarketNotice.EcashRequestUnsupported -> notice(Res.string.market_payment_error_title, ecashProblem(reason))
         MarketNotice.ProofDoesNotMatch -> notice(Res.string.market_payment_error_title, Res.string.market_notice_proof_does_not_match)
     }

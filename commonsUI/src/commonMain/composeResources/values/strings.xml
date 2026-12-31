@@ -13525,6 +13525,10 @@
     <string name="market_receipt_not_sent_title">Paid, but the seller doesn't know yet</string>
     <string name="market_notice_receipt_not_sent">Send the receipt again. You won't be charged again.</string>
     <string name="market_notice_payment_unclear">This payment may have gone through. Check your wallet before paying again.</string>
+    <string name="market_notice_ecash_unclear">The payment stopped before the seller got any ecash. If your ecash balance went down, use "Recover from seed" in the Cashu wallet settings.</string>
+    <string name="market_payments_lost_title">Saved payments can't be read</string>
+    <string name="market_notice_payments_lost">Orders you placed before may already be paid. Check your wallet before you pay one of them.</string>
+    <string name="market_wallet_checked_pay">I checked my wallet, pay anyway</string>
     <string name="market_notice_ecash_unreadable">The seller's ecash request can't be read. Pay another way.</string>
     <string name="market_notice_ecash_other_amount">The seller's ecash request is for a different amount. Pay another way.</string>
     <string name="market_notice_ecash_other_unit">The seller's ecash request isn't in sats. Pay another way.</string>

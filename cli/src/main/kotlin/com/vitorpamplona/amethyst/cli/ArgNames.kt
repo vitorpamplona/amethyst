@@ -257,6 +257,7 @@ object ArgNames {
             "upcoming",
             "update",
             "visible",
+            "wallet-checked",
             "with-edits",
             "with-inbox",
             "worn",

@@ -111,13 +111,27 @@ class EncryptedDataStore(
      * written with its own migration marker and never be seen half-applied.
      */
     suspend fun edit(block: Editor.() -> Unit) {
-        store.edit { prefs -> Editor(prefs, ::encrypt).block() }
+        store.edit { prefs -> Editor(prefs, ::encrypt, ::decrypt).block() }
     }
 
     class Editor internal constructor(
         private val prefs: MutablePreferences,
         private val encrypt: (String) -> String,
+        private val decrypt: (String) -> String?,
     ) {
+        /** The value stored now. Throws when it can't be decrypted. */
+        operator fun get(key: Preferences.Key<String>): String? = prefs[key]?.let(decrypt)
+
+        operator fun contains(key: Preferences.Key<String>): Boolean = key in prefs
+
+        /** Keeps the value of [key] under [aside] too, as it is stored: also one that can't be decrypted. */
+        fun copy(
+            key: Preferences.Key<String>,
+            aside: Preferences.Key<String>,
+        ) {
+            prefs[key]?.let { prefs[aside] = it }
+        }
+
         fun put(
             key: Preferences.Key<String>,
             value: String,

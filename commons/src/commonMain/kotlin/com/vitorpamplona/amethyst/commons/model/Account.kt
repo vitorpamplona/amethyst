@@ -1414,7 +1414,11 @@ class Account(
     val invoicePayments by lazy { InvoicePayments(this) }
 
     /** Delivery details and order payments kept on this device. A change is on disk when it returns. */
-    val marketStore = MarketDeviceStore(settings.marketState) { saveSettings(settings) }
+    val marketStore =
+        MarketDeviceStore(settings.marketState) {
+            saveSettings(settings)
+            check(!settings.secretsNotSaved) { "The marketplace state could not be written" }
+        }
 
     /** Pays orders and sends their receipts; [lnurl] is the app's HTTP for Lightning addresses. */
     fun orderPayments(lnurl: LnurlHttpTransport) = OrderPayments(orderBook, orderActions, marketStore, AccountOrderWallet(this, lnurl))
