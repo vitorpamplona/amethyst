@@ -832,6 +832,8 @@ class AppModules(
             // subscription or relay (14-57% of frames in production measurements). Debug builds
             // also warn, once per producer, about any REQ/COUNT whose filters carry no purpose:
             // those keep relays connected that the always-on notification cannot explain.
+            override fun canDialRelay(url: NormalizedRelayUrl) = websocketBuilder.canConnect(url)
+
             override fun baseRelayClient(): INostrClient =
                 NostrClient(parkingWebsocketBuilder, applicationIOScope, relayFrameDecoder())
                     .also { it.expectsAuthChallenge = { relay -> nip11Cache.promisesAuthChallenge(relay) } }

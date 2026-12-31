@@ -110,6 +110,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.RelayOfflineTracker
 import com.vitorpamplona.quartz.nip01Core.relay.client.auth.IAuthStatus
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
 import kotlinx.coroutines.CoroutineScope
@@ -120,6 +121,8 @@ class RelaySubscriptionsCoordinator(
     authenticator: IAuthStatus,
     failureTracker: RelayOfflineTracker,
     scope: CoroutineScope,
+    /** Whether a relay may be dialed now: false while it waits for Tor. */
+    canDial: (NormalizedRelayUrl) -> Boolean = { true },
 ) {
     // main one: notifications, dms and account settings (always-on while logged in)
     val account = AccountFilterAssembler(client)
@@ -154,7 +157,7 @@ class RelaySubscriptionsCoordinator(
     // loaders of content that is not yet in the device.
     // they are active when looking at events, users, channels.
     val channelFinder = ChannelFinderFilterAssemblyGroup(client)
-    val userFinder = UserFinderFilterAssembler(client, cache, failureTracker)
+    val userFinder = UserFinderFilterAssembler(client, cache, failureTracker, canDial)
     val eventFinder = EventFinderFilterAssembler(client, cache, userFinder)
 
     // active when searching or tagging users.

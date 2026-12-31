@@ -555,6 +555,8 @@ internal class IosAppModules(
             override val filesDir get() = filesPath
             override val sharedSettingsStore get() = this@IosAppModules.sharedSettingsStore
 
+            override fun canDialRelay(url: NormalizedRelayUrl) = websocketBuilder.canConnect(url)
+
             override fun baseRelayClient(): INostrClient =
                 NostrClient(parkingWebsocketBuilder, applicationIOScope, relayFrameDecoder())
                     .also { it.expectsAuthChallenge = { relay -> nip11Cache.promisesAuthChallenge(relay) } }
