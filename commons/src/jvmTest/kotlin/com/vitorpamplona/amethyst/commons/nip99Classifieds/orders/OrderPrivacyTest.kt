@@ -59,7 +59,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -124,20 +126,28 @@ class OrderPrivacyTest {
     @Test
     fun anOrderSealedByAnotherKeyIsDropped() =
         runBlocking<Unit> {
-            // Written as by a third person, sealed by the stranger: opening it would make it the stranger's.
-            val template = OrderTemplates.order(draft(me), now)
-            val rumor = RumorAssembler.assembleRumor(NostrSignerInternal(KeyPair()).pubKey, template)
-            val seal = SealEvent.create(rumor, me, other)
-            val wrap = GiftWrapEvent.create(seal, me)
-            LocalCache.justConsume(wrap, null, true)
-            account.newNotesPreProcessor.consume(LocalCache.getOrCreateNote(wrap.id))
-            assertEquals(seal.id, wrap.innerEventId, "it was opened")
-            assertNull(LocalCache.getNoteIfExists(RumorAssembler.assembleRumor(other.pubKey, template).id)?.event)
-            // The copy left behind has nothing to decrypt, so opening it again costs the signer nothing.
-            assertEquals("", LocalCache.getNoteIfExists(seal.id)?.event?.content)
-            assertNull(wrap.unwrapAndUnsealOrNull(account.signer))
-            assertEquals(emptyMap(), account.orderBook.orders.value)
-            assertTrue(room().messages.isEmpty())
+            repeat(20) { round ->
+                // Written as by a third person, sealed by the stranger: opening it would make it the stranger's.
+                val template = OrderTemplates.order(draft(me), now)
+                val rumor = RumorAssembler.assembleRumor(NostrSignerInternal(KeyPair()).pubKey, template)
+                val seal = SealEvent.create(rumor, me, other)
+                val wrap = GiftWrapEvent.create(seal, me)
+                // Held here: the cache lets go of a note nobody holds.
+                val sealNote = LocalCache.getOrCreateNote(seal.id)
+                LocalCache.justConsume(wrap, null, true)
+                account.newNotesPreProcessor.consume(LocalCache.getOrCreateNote(wrap.id))
+                assertEquals(seal.id, wrap.innerEventId, "it was opened")
+                // The copy left behind has nothing to decrypt, so opening it again costs the signer nothing.
+                // The account's own reader may be the one that opens it: this one then returns before it is done.
+                assertNotNull(
+                    withTimeoutOrNull(5_000) { while (sealNote.event?.content != "") delay(5) },
+                    "round $round: the seal still holds its content",
+                )
+                assertNull(LocalCache.getNoteIfExists(RumorAssembler.assembleRumor(other.pubKey, template).id)?.event)
+                assertNull(wrap.unwrapAndUnsealOrNull(account.signer))
+                assertEquals(emptyMap(), account.orderBook.orders.value)
+                assertTrue(room().messages.isEmpty())
+            }
         }
 
     @Test

@@ -94,7 +94,9 @@ import com.vitorpamplona.amethyst.commons.resources.market_stand_seller_ship
 import com.vitorpamplona.amethyst.commons.resources.market_stand_seller_ship_help
 import com.vitorpamplona.amethyst.commons.resources.market_stand_seller_verify
 import com.vitorpamplona.amethyst.commons.resources.market_stand_seller_verify_help
+import com.vitorpamplona.amethyst.commons.resources.market_stand_seller_versions_help
 import com.vitorpamplona.amethyst.commons.resources.market_stand_unusable_request
+import com.vitorpamplona.amethyst.commons.resources.market_stand_versions
 import com.vitorpamplona.amethyst.commons.resources.market_turn_buyer
 import com.vitorpamplona.amethyst.commons.resources.market_turn_seller
 import com.vitorpamplona.amethyst.commons.resources.market_turn_yours
@@ -156,6 +158,7 @@ class OrderStanding(
             when (step) {
                 OrderStep.ORDER_NOT_SEEN -> Triple(Res.string.market_stand_not_seen, Res.string.market_stand_not_seen_help, MaterialSymbols.HourglassEmpty)
                 OrderStep.REQUEST_PAYMENT -> Triple(Res.string.market_stand_buyer_sent, Res.string.market_stand_buyer_sent_help, MaterialSymbols.Schedule)
+                OrderStep.CHOOSE_VERSION -> Triple(Res.string.market_stand_versions, Res.string.market_stand_seller_versions_help, MaterialSymbols.Warning)
                 OrderStep.RENEW_REQUEST -> Triple(renewTitle(order, now), Res.string.market_stand_buyer_renew_help, MaterialSymbols.Schedule)
                 OrderStep.PAY -> Triple(Res.string.market_stand_buyer_pay, Res.string.market_stand_buyer_pay_help, MaterialSymbols.Payment)
                 OrderStep.VERIFY_PAYMENT -> Triple(Res.string.market_stand_buyer_verify, Res.string.market_stand_buyer_verify_help, MaterialSymbols.HourglassEmpty)
@@ -173,6 +176,7 @@ class OrderStanding(
             when (step) {
                 OrderStep.ORDER_NOT_SEEN -> Triple(Res.string.market_stand_not_seen, Res.string.market_stand_not_seen_help, MaterialSymbols.HourglassEmpty)
                 OrderStep.REQUEST_PAYMENT -> Triple(Res.string.market_stand_seller_new, Res.string.market_stand_seller_new_help, MaterialSymbols.MoveToInbox)
+                OrderStep.CHOOSE_VERSION -> Triple(Res.string.market_stand_versions, Res.string.market_stand_seller_versions_help, MaterialSymbols.Warning)
                 OrderStep.RENEW_REQUEST -> Triple(renewTitle(order, now), Res.string.market_stand_seller_renew_help, MaterialSymbols.Schedule)
                 OrderStep.PAY -> Triple(Res.string.market_stand_seller_pay, Res.string.market_stand_seller_pay_help, MaterialSymbols.HourglassEmpty)
                 OrderStep.VERIFY_PAYMENT -> Triple(Res.string.market_stand_seller_verify, Res.string.market_stand_seller_verify_help, MaterialSymbols.Payment)

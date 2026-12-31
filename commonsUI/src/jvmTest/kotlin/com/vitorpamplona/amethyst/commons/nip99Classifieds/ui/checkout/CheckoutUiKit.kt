@@ -87,10 +87,16 @@ class CheckoutUiKit {
             override suspend fun payInvoice(
                 bolt11: String,
                 payer: String?,
+                onTry: suspend (payer: String) -> Unit,
             ): InvoiceOutcome {
                 paid += bolt11
                 return answer
             }
+
+            override suspend fun checkInvoice(
+                bolt11: String,
+                payer: String,
+            ): InvoiceOutcome? = null
 
             override suspend fun invoiceFor(
                 lightningAddress: String,

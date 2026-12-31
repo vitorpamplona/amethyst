@@ -30,13 +30,17 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.p
 import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
+import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
+import com.vitorpamplona.quartz.nip17Dm.base.BaseDMGroupEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.PaymentReceiptEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.PaymentRequestEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.OrderStatus
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentMedium
@@ -59,13 +63,35 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class OrderPaymentsTest {
     private class Port(
-        override val signer: NostrSigner,
+        private val key: NostrSigner,
     ) : Nip17SendPort {
         val sent = ArrayList<NIP17Factory.Result>()
+
+        /** The user says no to the signer's prompt. */
+        var refuses = false
+        override val signer: NostrSigner get() = if (refuses) NostrSignerInternal(KeyPair(pubKey = key.pubKey.hexToByteArray())) else key
+
+        /** With it, like the app's port: a message is in the book before it is signed. */
+        var book: OrderBook? = null
+        var retry: (suspend () -> Unit)? = null
+
+        override fun showLocally(
+            rumor: BaseDMGroupEvent,
+            retry: suspend () -> Unit,
+        ) {
+            this.retry = retry
+            book?.add(rumor as OrderMessageEvent)
+        }
+
         var fails = false
         var on = true
 
+        /** Whether a relay answers OK; without it the message is only queued. */
+        var takes = true
+
         override fun nip17Enabled() = on
+
+        override suspend fun isAccepted(result: NIP17Factory.Result) = takes
 
         override suspend fun deliver(result: NIP17Factory.Result) {
             if (fails) throw IllegalStateException("no relay")
@@ -80,16 +106,37 @@ class OrderPaymentsTest {
         var connected = true
         var fetched: String = invoice()
         var ecash = 0
+        var wallets = listOf("first")
+        var byWallet: (suspend (String) -> InvoiceOutcome)? = null
+        val tried = ArrayList<String>()
+        val asked = ArrayList<String>()
+        var known: () -> InvoiceOutcome? = { null }
 
         override fun canPayInvoices() = connected
 
         override suspend fun payInvoice(
             bolt11: String,
             payer: String?,
+            onTry: suspend (payer: String) -> Unit,
         ): InvoiceOutcome {
-            paid += bolt11
-            payers += payer
-            return answer(bolt11)
+            var last: InvoiceOutcome = InvoiceOutcome.Refused(null)
+            for (wallet in wallets) {
+                onTry(wallet)
+                tried += wallet
+                paid += bolt11
+                payers += payer
+                last = byWallet?.invoke(wallet) ?: answer(bolt11)
+                if (last !is InvoiceOutcome.Refused) break
+            }
+            return last
+        }
+
+        override suspend fun checkInvoice(
+            bolt11: String,
+            payer: String,
+        ): InvoiceOutcome? {
+            asked += payer
+            return known()
         }
 
         override suspend fun invoiceFor(
@@ -100,6 +147,7 @@ class OrderPaymentsTest {
         var beforeKeep: () -> Unit = {}
         var afterKeep: () -> Unit = {}
         val returned = ArrayList<String>()
+        var whenReturned: () -> Unit = {}
 
         override suspend fun ecashMint(
             mints: List<String>,
@@ -119,6 +167,7 @@ class OrderPaymentsTest {
         }
 
         override suspend fun returnEcash(token: String) {
+            whenReturned()
             returned += token
         }
     }
@@ -220,7 +269,9 @@ class OrderPaymentsTest {
             assertEquals(1, shop.wallet.paid.size)
             assertEquals(1, shop.port.sent.size)
             assertEquals(OrderPaymentState.RECEIPT_SENT, shop.state())
-            assertNull(shop.payments.sendReceipt(shop.key))
+            assertIs<OrderPaymentOutcome.Paid>(shop.payments.sendReceipt(shop.key), "the seller says it never came: the same one again")
+            assertEquals(1, shop.book[shop.key]!!.receipts.size)
+            assertEquals(1, shop.disk.value.payments.size)
         }
 
     @Test
@@ -236,12 +287,84 @@ class OrderPaymentsTest {
             assertIs<OrderPaymentOutcome.Unclear>(shop.payments.payDirectly(shop.key, "shop@example.com"))
             assertEquals(1, shop.wallet.paid.size)
 
-            // A refusal of the same invoice may mean it was paid the first time.
-            shop.wallet.answer = { InvoiceOutcome.Refused(PayerFailure.Unexpected("already paid")) }
+            shop.wallet.known = { null }
             assertIs<OrderPaymentOutcome.Unclear>(shop.payments.checkAgain(shop.key))
-            shop.wallet.answer = { InvoiceOutcome.Paid(preimage().toHexKey()) }
+            shop.wallet.known = { InvoiceOutcome.Paid(preimage().toHexKey()) }
             assertIs<OrderPaymentOutcome.Paid>(shop.payments.checkAgain(shop.key))
-            assertEquals(setOf(invoice()), shop.wallet.paid.toSet(), "only ever the same invoice")
+            assertEquals(1, shop.wallet.paid.size, "asking pays nothing")
+        }
+
+    @Test
+    fun onlyTheWalletThatMayHavePaidIsAskedAgain() =
+        runTest {
+            val shop = shop()
+            shop.wallet.wallets = listOf("poor", "slow", "rich")
+            shop.wallet.byWallet = { if (it == "poor") InvoiceOutcome.Refused(PayerFailure.Unexpected("no balance")) else InvoiceOutcome.Unclear(PayerFailure.Unexpected("timeout")) }
+            shop.pay(shop.request())
+            assertEquals("slow", shop.payments.paymentOf(shop.key)?.payer)
+            assertEquals(listOf("poor", "slow"), shop.wallet.tried)
+
+            val restarted = shop.restart()
+            shop.wallet.known = { null }
+            assertIs<OrderPaymentOutcome.Unclear>(restarted.checkAgain(shop.key))
+            assertEquals(listOf("slow"), shop.wallet.asked)
+            assertEquals(listOf("poor", "slow"), shop.wallet.tried, "no other wallet pays")
+
+            shop.wallet.known = { InvoiceOutcome.Refused(null) }
+            assertIs<OrderPaymentOutcome.NotPaid>(restarted.checkAgain(shop.key))
+            assertNull(restarted.paymentOf(shop.key))
+        }
+
+    @Test
+    fun aWalletThatCannotBeWrittenDownIsNotAsked() =
+        runTest {
+            val shop = shop()
+            var writes = 0
+            shop.persist = { if (++writes == 2) throw IllegalStateException("disk full") }
+            assertFailsWith<IllegalStateException> { shop.pay(shop.request()) }
+            assertEquals(0, shop.wallet.paid.size)
+            assertNull(shop.state())
+        }
+
+    @Test
+    fun aReceiptThatIsOnlyQueuedIsNotSent() =
+        runTest {
+            val shop = shop()
+            shop.port.takes = false
+            val first = assertIs<OrderPaymentOutcome.Paid>(shop.payments.pay(shop.key, shop.request(), lightning(invoice())))
+            assertEquals(false, first.receiptSent)
+            assertEquals(OrderPaymentState.PAID, shop.state())
+            // The app dies offline: what was queued is gone, the record isn't.
+            shop.port.takes = true
+            assertTrue(assertIs<OrderPaymentOutcome.Paid>(shop.restart().sendReceipt(shop.key)).receiptSent)
+            assertEquals(1, shop.wallet.paid.size)
+        }
+
+    @Test
+    fun anOrderNoRelayTookIsNotPaid() =
+        runTest {
+            val shop = Shop()
+            shop.port.takes = false
+            val draft = OrderTestKit.draft().let { OrderDraft(shop.merchant.pubKey, it.items.map { item -> item.copy(address = item.address.copy(pubKeyHex = shop.merchant.pubKey)) }, it.amountInSats, orderId = "o1") }
+            assertEquals(false, shop.actions.place(draft).isAccepted)
+            assertEquals(MarketNotice.NotConfirmedByRelay, assertIs<OrderPaymentOutcome.NotPaid>(shop.payments.payDirectly(shop.key, "shop@example.com")).notice)
+            assertEquals(MarketNotice.NotConfirmedByRelay, assertIs<OrderPaymentOutcome.NotPaid>(shop.payments.payDirectlyWithEcash(shop.key, mints)).notice)
+            assertEquals(0, shop.wallet.paid.size + shop.wallet.ecash)
+            shop.port.takes = true
+            assertIs<OrderPaymentOutcome.Paid>(shop.payments.payDirectlyWithEcash(shop.key, mints))
+        }
+
+    @Test
+    fun anAccountThatIsNotSavedSaysSoBeforePaying() =
+        runTest {
+            val shop = shop()
+            val request = shop.request()
+            val payments = OrderPayments(shop.book, shop.actions, MarketDeviceStore(shop.disk, outlivesSession = false), shop.wallet) { T0 + 20 }
+            assertEquals(MarketNotice.PaymentNotKept, assertIs<OrderPaymentOutcome.NotPaid>(shop.pay(request, with = payments)).notice)
+            assertEquals(MarketNotice.PaymentNotKept, assertIs<OrderPaymentOutcome.NotPaid>(payments.payDirectly(shop.key, "shop@example.com")).notice)
+            assertEquals(MarketNotice.PaymentNotKept, assertIs<OrderPaymentOutcome.NotPaid>(payments.payDirectlyWithEcash(shop.key, mints)).notice)
+            assertEquals(0, shop.wallet.paid.size + shop.wallet.ecash)
+            assertIs<OrderPaymentOutcome.Paid>(payments.pay(shop.key, request, request.paymentOptions().first(), withoutRecord = true))
         }
 
     @Test
@@ -331,6 +454,7 @@ class OrderPaymentsTest {
     fun ecashGoesInTheReceipt() =
         runTest {
             val shop = shop()
+            assertTrue(shop.actions.isPlaced(shop.key))
             shop.port.fails = true
             val paid = assertIs<OrderPaymentOutcome.Paid>(shop.payments.payDirectlyWithEcash(shop.key, listOf("https://mint.example")))
             assertEquals("cashuBtoken", paid.record.proof)
@@ -389,10 +513,52 @@ class OrderPaymentsTest {
     fun ecashTheSellerMayHaveDoesNotGoBack() =
         runTest {
             val shop = shop()
+            assertTrue(shop.actions.isPlaced(shop.key))
             shop.port.fails = true
             assertIs<OrderPaymentOutcome.Paid>(shop.payments.payDirectlyWithEcash(shop.key, mints))
             assertFailsWith<UserNoticeException> { shop.restart().takeBack(shop.key) }
             assertTrue(shop.wallet.returned.isEmpty())
+        }
+
+    @Test
+    fun aReceiptTheSignerRefusedLeavesTheEcashFree() =
+        runTest {
+            val shop = shop()
+            val payments = OrderPayments(shop.book, shop.actions, MarketDeviceStore(shop.disk), shop.wallet) { T0 + 20 }
+            assertTrue(shop.actions.isPlaced(shop.key))
+            shop.port.book = shop.book
+            shop.port.refuses = true
+            assertEquals(false, assertIs<OrderPaymentOutcome.Paid>(payments.payDirectlyWithEcash(shop.key, mints)).receiptSent)
+            assertEquals(1, shop.book[shop.key]!!.receipts.size, "written, like the app's port does before signing")
+            assertTrue(payments.takeBack(shop.key))
+            assertTrue(shop.book[shop.key]!!.receipts.isEmpty(), "nothing says it is paid any more")
+
+            // The failed chat bubble still holds the receipt: its token is spent.
+            shop.port.refuses = false
+            val before = shop.port.sent.size
+            assertFailsWith<UserNoticeException> { shop.port.retry!!() }
+            assertEquals(before, shop.port.sent.size)
+        }
+
+    @Test
+    fun ecashGoingBackIsNeverSentToTheSeller() =
+        runTest {
+            val shop = shop()
+            shop.wallet.afterKeep = { throw Killed() }
+            assertFailsWith<Killed> { shop.payments.payDirectlyWithEcash(shop.key, mints) }
+            shop.wallet.afterKeep = {}
+            shop.wallet.whenReturned = { throw Killed() }
+            assertFailsWith<Killed> { shop.payments.takeBack(shop.key) }
+
+            val restarted = shop.restart()
+            val receipts = shop.port.sent.count { it.msg is PaymentReceiptEvent }
+            assertEquals(MarketNotice.EcashGoingBack, assertIs<OrderPaymentOutcome.Unclear>(restarted.sendReceipt(shop.key)).notice)
+            assertIs<OrderPaymentOutcome.Unclear>(restarted.payDirectlyWithEcash(shop.key, mints))
+            assertEquals(receipts, shop.port.sent.count { it.msg is PaymentReceiptEvent })
+            assertEquals(1, shop.wallet.ecash)
+            shop.wallet.whenReturned = {}
+            assertTrue(restarted.takeBack(shop.key))
+            assertNull(restarted.paymentOf(shop.key))
         }
 
     @Test
@@ -522,6 +688,31 @@ class OrderPaymentsTest {
             shop.port.on = false
             assertEquals(MarketNotice.MessagesOff, assertFailsWith<UserNoticeException> { shop.actions.cancel(shop.key) }.notice)
             assertNull(shop.book[shop.key]!!.cancellation)
+        }
+
+    @Test
+    fun anAnsweredOrderIsNotReplacedAfterARestart() =
+        runTest {
+            val shop = shop()
+            val real = shop.book[shop.key]!!.creation!!
+            val store = MarketDeviceStore(shop.disk)
+            val book = OrderBook(shop.merchant.pubKey).also { it.add(real) }
+            OrderActions(shop.merchant.pubKey, book, Nip17DmSender(Port(shop.merchant)), store::keepVersion) { T0 }.setStatus(shop.key, OrderStatus.PENDING)
+
+            val swap = RumorAssembler.assembleRumor(shop.buyer.pubKey, OrderTemplates.order(OrderDraft(shop.merchant.pubKey, shop.book[shop.key]!!.items.map { it.copy(quantity = 9) }, 21_000, orderId = "o1"), T0 - 500))
+            val restarted = OrderBook(shop.merchant.pubKey)
+            restarted.settle(MarketDeviceStore(MutableStateFlow(MarketDeviceState.decode(shop.disk.value.encode())!!)).versions())
+            restarted.addAll(listOf(swap, real))
+            assertEquals(real.id, restarted[shop.key]?.creation?.id)
+
+            // On a device that never answered it, the seller chooses.
+            val fresh = OrderBook(shop.merchant.pubKey).also { it.addAll(listOf(swap, real)) }
+            val actions = OrderActions(shop.merchant.pubKey, fresh, Nip17DmSender(Port(shop.merchant))) { T0 }
+            assertFailsWith<UserNoticeException> { actions.setStatus(shop.key, OrderStatus.CONFIRMED) }
+            assertFailsWith<UserNoticeException> { actions.chooseVersion(shop.key, "00") }
+            actions.chooseVersion(shop.key, real.id)
+            assertEquals(false, fresh[shop.key]?.hasConflict)
+            actions.setStatus(shop.key, OrderStatus.CONFIRMED)
         }
 
     @Test

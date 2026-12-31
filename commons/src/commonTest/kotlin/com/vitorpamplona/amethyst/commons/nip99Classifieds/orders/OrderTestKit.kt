@@ -81,14 +81,16 @@ object OrderTestKit {
     fun draft(
         sats: Long = 21_000,
         orderId: String = KEY.orderId,
-    ) = OrderDraft(MERCHANT, listOf(OrderItemTag(Address(ClassifiedsEvent.KIND, MERCHANT, "mug"), 2)), sats, orderId = orderId)
+        items: Long = 2,
+    ) = OrderDraft(MERCHANT, listOf(OrderItemTag(Address(ClassifiedsEvent.KIND, MERCHANT, "mug"), items)), sats, orderId = orderId)
 
     fun order(
         at: Long = T0,
         sats: Long = 21_000,
         author: String = BUYER,
         orderId: String = KEY.orderId,
-    ) = rumor(author, OrderTemplates.order(draft(sats, orderId), at))
+        items: Long = 2,
+    ) = rumor(author, OrderTemplates.order(draft(sats, orderId, items), at))
 
     fun request(
         at: Long = T0 + 10,

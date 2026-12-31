@@ -561,6 +561,8 @@ object DmCommands {
                 override suspend fun deliver(result: NIP17Factory.Result) {
                     delivered = deliverAll(result)
                 }
+
+                override suspend fun isAccepted(result: NIP17Factory.Result) = delivered?.acks.orEmpty().any { ack -> ack.values.any { it.accepted } }
             }
         }
 
