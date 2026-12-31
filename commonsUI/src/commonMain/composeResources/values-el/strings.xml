@@ -633,7 +633,6 @@
     <string name="zap_privacy_section">Απορρήτο Zap</string>
     <string name="zap_type_section_explainer">Ελέγχει πώς εμφανίζεται η ταυτότητά σας όταν στέλνετε ένα zap.</string>
     <string name="wallet_connect_connect_app">Σύνδεση πορτοφολιού</string>
-    <string name="see_relay_feed">Προβολή ροής relay</string>
     <string name="pledge_amount_in_sats">Νέο ποσό σε Sats</string>
     <string name="poll_zap_value_min">Ελάχιστο Zap</string>
     <string name="poll_zap_value_max">Μέγιστο Zap</string>
@@ -1663,7 +1662,6 @@
     <string name="relay_management_relay_name">Όνομα Relay</string>
     <string name="relay_management_relay_description">Περιγραφή Relay</string>
     <string name="relay_management_relay_icon_url">URL Εικονιδίου Relay</string>
-    <string name="manage">Διαχείριση</string>
     <string name="relay_members">Μέλη</string>
     <string name="relay_members_title">Μέλη του %1$s</string>
     <plurals name="relay_members_count">
@@ -4514,8 +4512,17 @@
     <string name="relay_settings_stat_connections">Επιτυχείς συνδέσεις</string>
     <string name="relay_settings_state_not_connected">Χωρίς σύνδεση</string>
     <string name="relay_settings_copy_address">Αντιγραφή διεύθυνσης</string>
-    <string name="relay_settings_about_relay">Σχετικά με αυτό το relay</string>
     <string name="relay_settings_last_check">Προβολή του τελευταίου ελέγχου</string>
+    <string name="relay_settings_open_relay_page">Σελίδα relay</string>
+    <string name="relay_page_tab_about">Σχετικά</string>
+    <string name="relay_page_use_relay">Χρήση αυτού του relay</string>
+    <string name="relay_page_your_settings">Οι ρυθμίσεις σας</string>
+    <string name="relay_page_diagnostics">Διαγνωστικά</string>
+    <string name="relay_page_manage">Διαχείριση relay</string>
+    <string name="relay_diagnostics_title">Διαγνωστικά: %1$s</string>
+    <string name="relay_diagnostics_open_console">Άνοιγμα στην Κονσόλα relay</string>
+    <string name="relay_diagnostics_no_subscriptions">Η εφαρμογή δεν διατηρεί αυτή τη στιγμή συνδρομές ή μη απεσταλμένα συμβάντα με αυτό το relay.</string>
+    <string name="relay_diagnostics_no_log">Αυτό το relay δεν έχει στείλει σφάλματα ή ειδοποιήσεις από το άνοιγμα της εφαρμογής.</string>
     <string name="relay_settings_move_data">Μεταφορά των δεδομένων μου αλλού</string>
     <string name="relay_settings_block">Αποκλεισμός relay</string>
     <string name="relay_settings_unblock">Άρση αποκλεισμού relay</string>

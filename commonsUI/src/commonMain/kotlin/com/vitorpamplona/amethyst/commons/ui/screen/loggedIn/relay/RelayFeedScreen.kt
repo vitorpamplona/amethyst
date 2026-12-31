@@ -20,118 +20,19 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relay
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
-import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.profile.ui.FollowButton
 import com.vitorpamplona.amethyst.commons.profile.ui.UnfollowButton
-import com.vitorpamplona.amethyst.commons.relay.dal.SingleRelayFeedViewModel
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserIsFollowingRelay
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_follow
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_unfollow
 import com.vitorpamplona.amethyst.commons.resources.read_only_user
-import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
-import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
-import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
-import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.FabBottomBarPadded
-import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
-import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
-import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.LocalInlineFeedComposer
-import com.vitorpamplona.amethyst.commons.ui.screen.RefresheableFeedView
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.rememberInlineNoteComposer
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relay.datasource.RelayFeedFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 
-@Composable
-fun RelayFeedScreen(
-    tag: Route.RelayFeed,
-    accountViewModel: AccountViewModel,
-    nav: INav,
-) {
-    if (tag.url.isEmpty()) return
-
-    val normalizedUrl = RelayUrlNormalizer.normalizeOrNull(tag.url) ?: return
-
-    PrepareViewModelsRelayFeedScreen(tag, normalizedUrl, accountViewModel, nav)
-}
-
-@Suppress("StateFlowValueCalledInComposition")
-@Composable
-fun PrepareViewModelsRelayFeedScreen(
-    tag: Route.RelayFeed,
-    normalizedUrl: NormalizedRelayUrl,
-    accountViewModel: AccountViewModel,
-    nav: INav,
-) {
-    val feedViewModel: SingleRelayFeedViewModel =
-        rememberViewModel(
-            key = normalizedUrl.url + "SingleRelayFeedViewModel",
-            factory =
-                SingleRelayFeedViewModel.Factory(
-                    normalizedUrl,
-                    accountViewModel.account,
-                ),
-        )
-
-    RelayFeedScreen(tag, normalizedUrl, feedViewModel, accountViewModel, nav)
-}
-
-@Composable
-fun RelayFeedScreen(
-    tag: Route.RelayFeed,
-    normalizedUrl: NormalizedRelayUrl,
-    feedViewModel: SingleRelayFeedViewModel,
-    accountViewModel: AccountViewModel,
-    nav: INav,
-) {
-    WatchLifecycleAndUpdateModel(feedViewModel)
-    RelayFeedFilterAssemblerSubscription(tag, accountViewModel, feeds = listOf(feedViewModel.feedState))
-
-    val inlineComposer = LocalInlineFeedComposer.current
-    // Made here, outside the feed, so it outlives the feed item that draws it.
-    val composer = if (inlineComposer) rememberInlineNoteComposer(accountViewModel, nav, key = "inlineRelayComposer:${normalizedUrl.url}") else null
-    DisappearingScaffold(
-        isInvertedLayout = false,
-        topBar = {
-            TopBarExtensibleWithBackButton(
-                title = {
-                    Text(normalizedUrl.displayUrl(), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    RelayFeedActionOptions(normalizedUrl, accountViewModel)
-                },
-                nav = nav,
-            )
-        },
-        // Beside the docked drawer the feed opens with its composer instead.
-        floatingButton =
-            if (inlineComposer) {
-                null
-            } else {
-                {
-                    FabBottomBarPadded(nav) {
-                        NewRelayNoteButton(accountViewModel, nav)
-                    }
-                }
-            },
-        accountViewModel = accountViewModel,
-    ) {
-        RefresheableFeedView(
-            feedViewModel,
-            null,
-            accountViewModel = accountViewModel,
-            nav = nav,
-            // A note, as the relay feed's button writes.
-            header = composer,
-        )
-    }
-}
-
+/** Follow or unfollow [relayUrl]'s feed: the "Relay feeds" job of the relay settings. */
 @Composable
 fun RelayFeedActionOptions(
     relayUrl: NormalizedRelayUrl,

@@ -1440,7 +1440,6 @@
     <string name="zap_privacy_section">Zap-sekretess</string>
     <string name="zap_type_section_explainer">Styr hur din identitet visas när du skickar ett Zap.</string>
     <string name="wallet_connect_connect_app">Anslut plånbok</string>
-    <string name="see_relay_feed">Visa relä-flöde</string>
     <string name="pledge_amount_in_sats">Pantbelopp i Sats</string>
     <string name="poll_zap_value_min">Minsta Zap</string>
     <string name="poll_zap_value_max">Maximal Zap</string>
@@ -3094,7 +3093,6 @@
     <string name="relay_management_relay_name">Relänamn</string>
     <string name="relay_management_relay_description">Relä beskrivning</string>
     <string name="relay_management_relay_icon_url">URL för reläikon</string>
-    <string name="manage">Hantera</string>
     <string name="relay_members">Medlemmar</string>
     <string name="relay_members_title">Medlemmar i %1$s</string>
     <plurals name="relay_members_count">
@@ -12976,8 +12974,17 @@
     <string name="relay_settings_stat_connections">Lyckade anslutningar</string>
     <string name="relay_settings_state_not_connected">Inte anslutet</string>
     <string name="relay_settings_copy_address">Kopiera adress</string>
-    <string name="relay_settings_about_relay">Om det här reläet</string>
     <string name="relay_settings_last_check">Visa senaste kontrollen</string>
+    <string name="relay_settings_open_relay_page">Relä-sida</string>
+    <string name="relay_page_tab_about">Om</string>
+    <string name="relay_page_use_relay">Använd detta relä</string>
+    <string name="relay_page_your_settings">Dina inställningar</string>
+    <string name="relay_page_diagnostics">Diagnostik</string>
+    <string name="relay_page_manage">Hantera relä</string>
+    <string name="relay_diagnostics_title">Diagnostik: %1$s</string>
+    <string name="relay_diagnostics_open_console">Öppna i Reläkonsol</string>
+    <string name="relay_diagnostics_no_subscriptions">Appen har just nu inga prenumerationer eller oskickade händelser hos detta relä.</string>
+    <string name="relay_diagnostics_no_log">Detta relä har inte skickat några fel eller meddelanden sedan appen öppnades.</string>
     <string name="relay_settings_move_data">Flytta mina data någon annanstans</string>
     <string name="relay_settings_block">Blockera relä</string>
     <string name="relay_settings_unblock">Avblockera relä</string>

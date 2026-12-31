@@ -1440,7 +1440,6 @@
     <string name="zap_privacy_section">Zap-Datenschutz</string>
     <string name="zap_type_section_explainer">Legt fest, wie deine Identität beim Senden eines Zaps angezeigt wird.</string>
     <string name="wallet_connect_connect_app">Wallet verbinden</string>
-    <string name="see_relay_feed">Relay-Feed anzeigen</string>
     <string name="pledge_amount_in_sats">Spendenbetrag in Sats</string>
     <string name="poll_zap_value_min">Mindest-Zap-Betrag</string>
     <string name="poll_zap_value_max">Maximaler Zap-Betrag</string>
@@ -3094,7 +3093,6 @@
     <string name="relay_management_relay_name">Relay-Name</string>
     <string name="relay_management_relay_description">Relay-Beschreibung</string>
     <string name="relay_management_relay_icon_url">Relay-Symbol-URL</string>
-    <string name="manage">Verwalten</string>
     <string name="relay_members">Mitglieder</string>
     <string name="relay_members_title">Mitglieder von %1$s</string>
     <plurals name="relay_members_count">
@@ -13015,8 +13013,17 @@
     <string name="relay_settings_stat_connections">Erfolgreiche Verbindungen</string>
     <string name="relay_settings_state_not_connected">Nicht verbunden</string>
     <string name="relay_settings_copy_address">Adresse kopieren</string>
-    <string name="relay_settings_about_relay">Über dieses Relay</string>
     <string name="relay_settings_last_check">Letzte Prüfung ansehen</string>
+    <string name="relay_settings_open_relay_page">Relay-Seite</string>
+    <string name="relay_page_tab_about">Über</string>
+    <string name="relay_page_use_relay">Dieses Relay verwenden</string>
+    <string name="relay_page_your_settings">Deine Einstellungen</string>
+    <string name="relay_page_diagnostics">Diagnose</string>
+    <string name="relay_page_manage">Relay verwalten</string>
+    <string name="relay_diagnostics_title">Diagnose: %1$s</string>
+    <string name="relay_diagnostics_open_console">In der Relay-Konsole öffnen</string>
+    <string name="relay_diagnostics_no_subscriptions">Die App hält gerade keine Abonnements oder ungesendeten Events mit diesem Relay.</string>
+    <string name="relay_diagnostics_no_log">Dieses Relay hat seit dem Öffnen der App keine Fehler oder Hinweise gesendet.</string>
     <string name="relay_settings_move_data">Meine Daten woandershin verschieben</string>
     <string name="relay_settings_block">Relay blockieren</string>
     <string name="relay_settings_unblock">Blockierung des Relays aufheben</string>

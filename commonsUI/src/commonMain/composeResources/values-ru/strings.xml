@@ -647,7 +647,6 @@
     <string name="zap_privacy_section">Конфиденциальность запов</string>
     <string name="zap_type_section_explainer">Определяет, как отображается ваша личность, когда вы отправляете зап.</string>
     <string name="wallet_connect_connect_app">Подключить кошелек</string>
-    <string name="see_relay_feed">Смотреть ленту relay</string>
     <string name="pledge_amount_in_sats">Сумма взноса в sat</string>
     <string name="poll_zap_value_min">Минимальный зап</string>
     <string name="poll_zap_value_max">Максимальный зап</string>
@@ -1728,7 +1727,6 @@
     <string name="relay_management_relay_name">Название relay</string>
     <string name="relay_management_relay_description">Описание relay</string>
     <string name="relay_management_relay_icon_url">URL значка relay</string>
-    <string name="manage">Управление</string>
     <string name="relay_members">Участники</string>
     <string name="relay_members_title">Участники %1$s</string>
     <plurals name="relay_members_count">
@@ -12788,8 +12786,17 @@
     <string name="relay_settings_stat_connections">Успешные подключения</string>
     <string name="relay_settings_state_not_connected">Не подключён</string>
     <string name="relay_settings_copy_address">Копировать адрес</string>
-    <string name="relay_settings_about_relay">Об этом relay</string>
     <string name="relay_settings_last_check">Посмотреть последнюю проверку</string>
+    <string name="relay_settings_open_relay_page">Страница relay</string>
+    <string name="relay_page_tab_about">О relay</string>
+    <string name="relay_page_use_relay">Использовать этот relay</string>
+    <string name="relay_page_your_settings">Ваши настройки</string>
+    <string name="relay_page_diagnostics">Диагностика</string>
+    <string name="relay_page_manage">Управление relay</string>
+    <string name="relay_diagnostics_title">Диагностика: %1$s</string>
+    <string name="relay_diagnostics_open_console">Открыть в консоли relay</string>
+    <string name="relay_diagnostics_no_subscriptions">Сейчас у приложения нет подписок или неотправленных событий с этим relay.</string>
+    <string name="relay_diagnostics_no_log">С момента запуска приложения этот relay не присылал ни ошибок, ни уведомлений.</string>
     <string name="relay_settings_move_data">Перенести мои данные в другое место</string>
     <string name="relay_settings_block">Заблокировать relay</string>
     <string name="relay_settings_unblock">Разблокировать relay</string>

@@ -635,7 +635,6 @@
     <string name="zap_privacy_section">Zap Maxfiyligi</string>
     <string name="zap_type_section_explainer">Zap yuborganingizda shaxsingizning qanday ko'rsatilishini boshqaradi.</string>
     <string name="wallet_connect_connect_app">Hamyonni Ulash</string>
-    <string name="see_relay_feed">relay Ozuqasini Ko'rish</string>
     <string name="pledge_amount_in_sats">Sats da Majburiyat Miqdori</string>
     <string name="poll_zap_value_min">Zap minimumi</string>
     <string name="poll_zap_value_max">Zap maksimumi</string>
@@ -1676,7 +1675,6 @@
     <string name="relay_management_relay_name">Relay nomi</string>
     <string name="relay_management_relay_description">Relay tavsifi</string>
     <string name="relay_management_relay_icon_url">Relay belgisi URL si</string>
-    <string name="manage">Boshqarish</string>
     <string name="relay_members">A'zolar</string>
     <string name="relay_members_title">%1$s a'zolari</string>
     <plurals name="relay_members_count">
@@ -4560,8 +4558,17 @@
     <string name="relay_settings_stat_connections">Muvaffaqiyatli ulanishlar</string>
     <string name="relay_settings_state_not_connected">Ulanmagan</string>
     <string name="relay_settings_copy_address">Manzilni nusxalash</string>
-    <string name="relay_settings_about_relay">Bu relay haqida</string>
     <string name="relay_settings_last_check">Oxirgi tekshiruvni ko'rish</string>
+    <string name="relay_settings_open_relay_page">Relay sahifasi</string>
+    <string name="relay_page_tab_about">Haqida</string>
+    <string name="relay_page_use_relay">Ushbu relaydan foydalanish</string>
+    <string name="relay_page_your_settings">Sozlamalaringiz</string>
+    <string name="relay_page_diagnostics">Diagnostika</string>
+    <string name="relay_page_manage">Relayni boshqarish</string>
+    <string name="relay_diagnostics_title">Diagnostika: %1$s</string>
+    <string name="relay_diagnostics_open_console">Relay konsolida ochish</string>
+    <string name="relay_diagnostics_no_subscriptions">Ilovada hozir bu relay bilan hech qanday obuna yoki yuborilmagan hodisa yo'q.</string>
+    <string name="relay_diagnostics_no_log">Ilova ochilganidan beri bu relay hech qanday xato yoki bildirishnoma yubormadi.</string>
     <string name="relay_settings_move_data">Ma'lumotlarimni boshqa joyga ko'chirish</string>
     <string name="relay_settings_block">Relayni bloklash</string>
     <string name="relay_settings_unblock">Relayni blokdan chiqarish</string>

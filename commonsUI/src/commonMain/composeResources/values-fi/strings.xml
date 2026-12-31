@@ -631,7 +631,6 @@
     <string name="zap_privacy_section">Zap-tietosuoja</string>
     <string name="zap_type_section_explainer">Hallitsee, miten henkilöllisyytesi näytetään zap-lähetyksen yhteydessä.</string>
     <string name="wallet_connect_connect_app">Yhdistä lompakko</string>
-    <string name="see_relay_feed">Näytä relay-syöte</string>
     <string name="pledge_amount_in_sats">Luvattu määrä satseissa</string>
     <string name="poll_zap_value_min">Vähimmäiszap</string>
     <string name="poll_zap_value_max">Enimmäiszap</string>
@@ -1676,7 +1675,6 @@
     <string name="relay_management_relay_name">Relayn nimi</string>
     <string name="relay_management_relay_description">Relayn kuvaus</string>
     <string name="relay_management_relay_icon_url">Relayn kuvakkeen URL</string>
-    <string name="manage">Hallinnoi</string>
     <string name="relay_members">Jäsenet</string>
     <string name="relay_members_title">Relayn %1$s jäsenet</string>
     <plurals name="relay_members_count">
@@ -4553,8 +4551,17 @@
     <string name="relay_settings_stat_connections">Onnistuneet yhteydet</string>
     <string name="relay_settings_state_not_connected">Ei yhteyttä</string>
     <string name="relay_settings_copy_address">Kopioi osoite</string>
-    <string name="relay_settings_about_relay">Tietoja tästä relaysta</string>
     <string name="relay_settings_last_check">Näytä viimeisin tarkistus</string>
+    <string name="relay_settings_open_relay_page">Relay-sivu</string>
+    <string name="relay_page_tab_about">Tietoja</string>
+    <string name="relay_page_use_relay">Käytä tätä relayta</string>
+    <string name="relay_page_your_settings">Omat asetuksesi</string>
+    <string name="relay_page_diagnostics">Diagnostiikka</string>
+    <string name="relay_page_manage">Hallinnoi relayta</string>
+    <string name="relay_diagnostics_title">Diagnostiikka: %1$s</string>
+    <string name="relay_diagnostics_open_console">Avaa Relay-konsolissa</string>
+    <string name="relay_diagnostics_no_subscriptions">Sovelluksella ei ole juuri nyt tilauksia tai lähettämättömiä tapahtumia tämän relayn kanssa.</string>
+    <string name="relay_diagnostics_no_log">Tämä relay ei ole lähettänyt virheitä tai ilmoituksia sovelluksen avaamisen jälkeen.</string>
     <string name="relay_settings_move_data">Siirrä tietoni muualle</string>
     <string name="relay_settings_block">Estä relay</string>
     <string name="relay_settings_unblock">Poista relayn esto</string>

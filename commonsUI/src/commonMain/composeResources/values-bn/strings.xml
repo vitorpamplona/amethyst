@@ -636,7 +636,6 @@
     <string name="zap_privacy_section">Zap গোপনীয়তা</string>
     <string name="zap_type_section_explainer">Zap পাঠানোর সময় আপনার পরিচয় কীভাবে দেখানো হবে তা নিয়ন্ত্রণ করে।</string>
     <string name="wallet_connect_connect_app">ওয়ালেট সংযুক্ত করুন</string>
-    <string name="see_relay_feed">Relay ফিড দেখুন</string>
     <string name="pledge_amount_in_sats">প্রতিশ্রুত পরিমাণ স্যাট দ্বারা জানান</string>
     <string name="poll_zap_value_min">ন্যূনতম জ্যাপ</string>
     <string name="poll_zap_value_max">সর্বোচ্চ জ্যাপ</string>
@@ -1676,7 +1675,6 @@
     <string name="relay_management_relay_name">Relay নাম</string>
     <string name="relay_management_relay_description">Relay বিবরণ</string>
     <string name="relay_management_relay_icon_url">Relay আইকন URL</string>
-    <string name="manage">পরিচালনা করুন</string>
     <string name="relay_members">সদস্যরা</string>
     <string name="relay_members_title">%1$s-এর সদস্যরা</string>
     <plurals name="relay_members_count">
@@ -4571,8 +4569,17 @@
     <string name="relay_settings_stat_connections">সফল সংযোগ</string>
     <string name="relay_settings_state_not_connected">সংযুক্ত নয়</string>
     <string name="relay_settings_copy_address">ঠিকানা কপি করুন</string>
-    <string name="relay_settings_about_relay">এই relay সম্পর্কে</string>
     <string name="relay_settings_last_check">শেষ পরীক্ষাটি দেখুন</string>
+    <string name="relay_settings_open_relay_page">Relay পেজ</string>
+    <string name="relay_page_tab_about">সম্পর্কে</string>
+    <string name="relay_page_use_relay">এই relay ব্যবহার করুন</string>
+    <string name="relay_page_your_settings">আপনার সেটিংস</string>
+    <string name="relay_page_diagnostics">ডায়াগনস্টিক্স</string>
+    <string name="relay_page_manage">Relay পরিচালনা করুন</string>
+    <string name="relay_diagnostics_title">ডায়াগনস্টিক্স: %1$s</string>
+    <string name="relay_diagnostics_open_console">Relay কনসোলে খুলুন</string>
+    <string name="relay_diagnostics_no_subscriptions">অ্যাপটি এই মুহূর্তে এই relay-এর সাথে কোনো সাবস্ক্রিপশন বা না-পাঠানো ইভেন্ট রাখছে না।</string>
+    <string name="relay_diagnostics_no_log">অ্যাপ খোলার পর থেকে এই relay কোনো ত্রুটি বা নোটিশ পাঠায়নি।</string>
     <string name="relay_settings_move_data">আমার ডেটা অন্য কোথাও সরান</string>
     <string name="relay_settings_block">Relay ব্লক করুন</string>
     <string name="relay_settings_unblock">Relay আনব্লক করুন</string>

@@ -663,7 +663,6 @@
     <string name="zap_privacy_section">خصوصية الـ Zap</string>
     <string name="zap_type_section_explainer">يتحكم في كيفية عرض هويتك عند إرسال Zap.</string>
     <string name="wallet_connect_connect_app">ربط المحفظة</string>
-    <string name="see_relay_feed">عرض موجز relay</string>
     <string name="pledge_amount_in_sats">مبلغ التعهد بالـ Sats</string>
     <string name="poll_zap_value_min">الحد الأدنى</string>
     <string name="poll_zap_value_max">الحد الاقصى</string>
@@ -1774,7 +1773,6 @@
     <string name="relay_management_relay_name">اسم الـ Relay</string>
     <string name="relay_management_relay_description">وصف الـ Relay</string>
     <string name="relay_management_relay_icon_url">رابط أيقونة الـ Relay</string>
-    <string name="manage">إدارة</string>
     <string name="relay_members">الأعضاء</string>
     <string name="relay_members_title">أعضاء %1$s</string>
     <plurals name="relay_members_count">
@@ -5178,8 +5176,17 @@
     <string name="relay_settings_stat_connections">الاتصالات الناجحة</string>
     <string name="relay_settings_state_not_connected">غير متصل</string>
     <string name="relay_settings_copy_address">نسخ العنوان</string>
-    <string name="relay_settings_about_relay">حول هذا المرحّل</string>
     <string name="relay_settings_last_check">عرض آخر فحص</string>
+    <string name="relay_settings_open_relay_page">صفحة المرحّل</string>
+    <string name="relay_page_tab_about">حول</string>
+    <string name="relay_page_use_relay">استخدام هذا المرحّل</string>
+    <string name="relay_page_your_settings">إعداداتك</string>
+    <string name="relay_page_diagnostics">التشخيصات</string>
+    <string name="relay_page_manage">إدارة المرحّل</string>
+    <string name="relay_diagnostics_title">التشخيصات: %1$s</string>
+    <string name="relay_diagnostics_open_console">فتح في وحدة تحكم المرحّل</string>
+    <string name="relay_diagnostics_no_subscriptions">لا يحتفظ التطبيق حاليًا بأي اشتراكات أو أحداث غير مرسلة مع هذا المرحّل.</string>
+    <string name="relay_diagnostics_no_log">لم يرسل هذا المرحّل أي أخطاء أو إشعارات منذ فتح التطبيق.</string>
     <string name="relay_settings_move_data">نقل بياناتي إلى مكان آخر</string>
     <string name="relay_settings_block">حظر المرحّل</string>
     <string name="relay_settings_unblock">رفع حظر المرحّل</string>

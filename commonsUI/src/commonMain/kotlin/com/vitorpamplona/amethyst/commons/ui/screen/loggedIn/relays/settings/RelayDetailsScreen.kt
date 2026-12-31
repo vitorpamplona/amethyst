@@ -70,13 +70,14 @@ import com.vitorpamplona.amethyst.commons.resources.relay_latency_first_result
 import com.vitorpamplona.amethyst.commons.resources.relay_latency_post
 import com.vitorpamplona.amethyst.commons.resources.relay_latency_query
 import com.vitorpamplona.amethyst.commons.resources.relay_monitor_ms
-import com.vitorpamplona.amethyst.commons.resources.relay_settings_about_relay
+import com.vitorpamplona.amethyst.commons.resources.relay_page_diagnostics
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_block
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_copy_address
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_group_special
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_last_check
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_move_data
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_no_job
+import com.vitorpamplona.amethyst.commons.resources.relay_settings_open_relay_page
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_reason_default
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_relay_jobs
 import com.vitorpamplona.amethyst.commons.resources.relay_settings_since_open
@@ -172,16 +173,7 @@ private fun RelayIdentity(
     accountViewModel: AccountViewModel,
     large: Boolean,
 ) {
-    val connected by accountViewModel.account.client
-        .connectedRelaysFlow()
-        .collectAsStateWithLifecycle()
-    val (live, color) =
-        when {
-            relay in state.relays(RelayJob.BLOCKED) -> stringRes(Res.string.relay_checkup_reach_blocked) to CheckStatus.BAD.color()
-            relay in connected -> stringRes(Res.string.relay_status_connected) to CheckStatus.GOOD.color()
-            isWaitingForTor(relay, accountViewModel.host) -> stringRes(Res.string.tor_waiting) to MaterialTheme.colorScheme.grayText
-            else -> stringRes(Res.string.relay_settings_state_not_connected) to MaterialTheme.colorScheme.grayText
-        }
+    val (live, color) = rememberRelayLiveStatus(relay, state, accountViewModel)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         RelayFace(relay, if (large) 60.dp else 48.dp)
         Column(Modifier.weight(1f, fill = false)) {
@@ -194,6 +186,24 @@ private fun RelayIdentity(
             Text(live, style = MaterialTheme.typography.bodyMedium, color = color)
         }
         CopyIconButton(relay.url, stringRes(Res.string.relay_settings_copy_address))
+    }
+}
+
+/** Whether the app is talking to [relay] now, in words and in the colour to draw them with. */
+@Composable
+internal fun rememberRelayLiveStatus(
+    relay: NormalizedRelayUrl,
+    state: RelaySettingsUiState,
+    accountViewModel: AccountViewModel,
+): Pair<String, Color> {
+    val connected by accountViewModel.account.client
+        .connectedRelaysFlow()
+        .collectAsStateWithLifecycle()
+    return when {
+        relay in state.relays(RelayJob.BLOCKED) -> stringRes(Res.string.relay_checkup_reach_blocked) to CheckStatus.BAD.color()
+        relay in connected -> stringRes(Res.string.relay_status_connected) to CheckStatus.GOOD.color()
+        isWaitingForTor(relay, accountViewModel.host) -> stringRes(Res.string.tor_waiting) to MaterialTheme.colorScheme.grayText
+        else -> stringRes(Res.string.relay_settings_state_not_connected) to MaterialTheme.colorScheme.grayText
     }
 }
 
@@ -318,7 +328,8 @@ private fun RelayWaysOut(
     val blocked = relay in state.relays(RelayJob.BLOCKED)
     val hasMovableData = RelayJob.entries.any { it.role in RelayMove.MOVABLE_ROLES && relay in state.relays(it) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        TextButton(onClick = { actions.checkup.openInfo(relay) }) { Text(stringRes(Res.string.relay_settings_about_relay)) }
+        TextButton(onClick = { actions.checkup.openInfo(relay) }) { Text(stringRes(Res.string.relay_settings_open_relay_page)) }
+        TextButton(onClick = { actions.openDiagnostics(relay) }) { Text(stringRes(Res.string.relay_page_diagnostics)) }
         if (state.checkup.relays[relay] != null) {
             TextButton(onClick = { actions.checkup.openReport(relay) }) { Text(stringRes(Res.string.relay_settings_last_check)) }
         }

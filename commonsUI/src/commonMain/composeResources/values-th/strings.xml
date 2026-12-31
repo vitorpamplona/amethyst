@@ -625,7 +625,6 @@
     <string name="zap_privacy_section">ความเป็นส่วนตัวของ Zap</string>
     <string name="zap_type_section_explainer">ควบคุมวิธีแสดงตัวตนของคุณเมื่อส่ง zap</string>
     <string name="wallet_connect_connect_app">เชื่อมต่อกระเป๋าเงิน</string>
-    <string name="see_relay_feed">ดูฟีด relay</string>
     <string name="pledge_amount_in_sats">จำนวนเงินที่นำเข้าในหน่วย sat</string>
     <string name="poll_zap_value_min">Zap ขั้นต่ำ</string>
     <string name="poll_zap_value_max">Zap สูงสุด</string>
@@ -1635,7 +1634,6 @@
     <string name="relay_management_relay_name">ชื่อ Relay</string>
     <string name="relay_management_relay_description">คำอธิบาย Relay</string>
     <string name="relay_management_relay_icon_url">URL ไอคอน Relay</string>
-    <string name="manage">จัดการ</string>
     <string name="relay_members">สมาชิก</string>
     <string name="relay_members_title">สมาชิกของ %1$s</string>
     <plurals name="relay_members_count">
@@ -4492,8 +4490,17 @@
     <string name="relay_settings_stat_connections">เชื่อมต่อสำเร็จ</string>
     <string name="relay_settings_state_not_connected">ไม่ได้เชื่อมต่อ</string>
     <string name="relay_settings_copy_address">คัดลอกที่อยู่</string>
-    <string name="relay_settings_about_relay">เกี่ยวกับรีเลย์นี้</string>
     <string name="relay_settings_last_check">ดูผลการตรวจสอบล่าสุด</string>
+    <string name="relay_settings_open_relay_page">หน้ารีเลย์</string>
+    <string name="relay_page_tab_about">เกี่ยวกับ</string>
+    <string name="relay_page_use_relay">ใช้รีเลย์นี้</string>
+    <string name="relay_page_your_settings">การตั้งค่าของคุณ</string>
+    <string name="relay_page_diagnostics">การวินิจฉัย</string>
+    <string name="relay_page_manage">จัดการรีเลย์</string>
+    <string name="relay_diagnostics_title">การวินิจฉัย: %1$s</string>
+    <string name="relay_diagnostics_open_console">เปิดในคอนโซลรีเลย์</string>
+    <string name="relay_diagnostics_no_subscriptions">ขณะนี้แอปไม่มีการสมัครสมาชิกหรือกิจกรรมที่ยังไม่ได้ส่งกับรีเลย์นี้</string>
+    <string name="relay_diagnostics_no_log">รีเลย์นี้ไม่ได้ส่งข้อผิดพลาดหรือการแจ้งเตือนใดๆ ตั้งแต่เปิดแอป</string>
     <string name="relay_settings_move_data">ย้ายข้อมูลของฉันไปที่อื่น</string>
     <string name="relay_settings_block">บล็อกรีเลย์</string>
     <string name="relay_settings_unblock">เลิกบล็อกรีเลย์</string>

@@ -642,7 +642,6 @@
     <string name="zap_privacy_section">حریم خصوصی Zap</string>
     <string name="zap_type_section_explainer">کنترل می‌کند که هویت شما هنگام ارسال zap چگونه نمایش داده شود.</string>
     <string name="wallet_connect_connect_app">اتصال کیف پول</string>
-    <string name="see_relay_feed">مشاهده فید relay</string>
     <string name="pledge_amount_in_sats">مبلغ وثیقه به ساتوشی</string>
     <string name="poll_zap_value_min">حداقل زپ</string>
     <string name="poll_zap_value_max">حداکثر زپ</string>
@@ -1690,7 +1689,6 @@
     <string name="relay_management_relay_name">نام relay</string>
     <string name="relay_management_relay_description">توضیحات relay</string>
     <string name="relay_management_relay_icon_url">URL آیکون relay</string>
-    <string name="manage">مدیریت</string>
     <string name="relay_members">اعضا</string>
     <string name="relay_members_title">اعضای %1$s</string>
     <plurals name="relay_members_count">
@@ -4646,8 +4644,17 @@
     <string name="relay_settings_stat_connections">اتصال\u200Cهای موفق</string>
     <string name="relay_settings_state_not_connected">متصل نیست</string>
     <string name="relay_settings_copy_address">کپی آدرس</string>
-    <string name="relay_settings_about_relay">درباره این رله</string>
     <string name="relay_settings_last_check">دیدن آخرین بررسی</string>
+    <string name="relay_settings_open_relay_page">صفحهٔ رله</string>
+    <string name="relay_page_tab_about">درباره</string>
+    <string name="relay_page_use_relay">استفاده از این رله</string>
+    <string name="relay_page_your_settings">تنظیمات شما</string>
+    <string name="relay_page_diagnostics">تشخیص عیب</string>
+    <string name="relay_page_manage">مدیریت رله</string>
+    <string name="relay_diagnostics_title">تشخیص عیب: %1$s</string>
+    <string name="relay_diagnostics_open_console">باز کردن در کنسول رله</string>
+    <string name="relay_diagnostics_no_subscriptions">برنامه در حال حاضر هیچ اشتراک یا رویداد ارسال‌نشده‌ای با این رله ندارد.</string>
+    <string name="relay_diagnostics_no_log">این رله از زمان باز شدن برنامه هیچ خطا یا هشداری نفرستاده است.</string>
     <string name="relay_settings_move_data">انتقال داده\u200Cهای من به جای دیگر</string>
     <string name="relay_settings_block">مسدود کردن رله</string>
     <string name="relay_settings_unblock">رفع مسدودی رله</string>

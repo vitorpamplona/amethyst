@@ -646,7 +646,6 @@
     <string name="zap_privacy_section">Zap privātums</string>
     <string name="zap_type_section_explainer">Nosaka, kā tiek rādīta jūsu identitāte, sūtot Zap.</string>
     <string name="wallet_connect_connect_app">Pievienot maku</string>
-    <string name="see_relay_feed">Skatīt relay plūsmu</string>
     <string name="pledge_amount_in_sats">Solījuma summa sats</string>
     <string name="poll_zap_value_min">Zap minimums</string>
     <string name="poll_zap_value_max">Zap maksimums</string>
@@ -1707,7 +1706,6 @@
     <string name="relay_management_relay_name">Relay nosaukums</string>
     <string name="relay_management_relay_description">Relay apraksts</string>
     <string name="relay_management_relay_icon_url">Relay ikonas URL</string>
-    <string name="manage">Pārvaldīt</string>
     <string name="relay_members">Dalībnieki</string>
     <string name="relay_members_title">%1$s dalībnieki</string>
     <plurals name="relay_members_count">
@@ -4718,8 +4716,17 @@
     <string name="relay_settings_stat_connections">Izdevušies savienojumi</string>
     <string name="relay_settings_state_not_connected">Nav savienojuma</string>
     <string name="relay_settings_copy_address">Kopēt adresi</string>
-    <string name="relay_settings_about_relay">Par šo relay</string>
     <string name="relay_settings_last_check">Skatīt pēdējo pārbaudi</string>
+    <string name="relay_settings_open_relay_page">Relay lapa</string>
+    <string name="relay_page_tab_about">Par</string>
+    <string name="relay_page_use_relay">Izmantot šo relay</string>
+    <string name="relay_page_your_settings">Jūsu iestatījumi</string>
+    <string name="relay_page_diagnostics">Diagnostika</string>
+    <string name="relay_page_manage">Pārvaldīt relay</string>
+    <string name="relay_diagnostics_title">Diagnostika: %1$s</string>
+    <string name="relay_diagnostics_open_console">Atvērt Relay konsolē</string>
+    <string name="relay_diagnostics_no_subscriptions">Lietotnei pašlaik nav abonementu vai nenosūtītu notikumu ar šo relay.</string>
+    <string name="relay_diagnostics_no_log">Šis relay kopš lietotnes atvēršanas nav sūtījis kļūdas vai paziņojumus.</string>
     <string name="relay_settings_move_data">Pārvietot manus datus citur</string>
     <string name="relay_settings_block">Bloķēt relay</string>
     <string name="relay_settings_unblock">Atbloķēt relay</string>

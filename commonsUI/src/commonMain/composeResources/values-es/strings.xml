@@ -633,7 +633,6 @@
     <string name="zap_privacy_section">Privacidad de zaps</string>
     <string name="zap_type_section_explainer">Controla cómo se muestra tu identidad al enviar un zap.</string>
     <string name="wallet_connect_connect_app">Conectar billetera</string>
-    <string name="see_relay_feed">Ver fuente de relés</string>
     <string name="pledge_amount_in_sats">Destinar cantidad en sats</string>
     <string name="poll_zap_value_min">Zap mínimo</string>
     <string name="poll_zap_value_max">Zap máximo</string>
@@ -1677,7 +1676,6 @@
     <string name="relay_management_relay_name">Nombre del relay</string>
     <string name="relay_management_relay_description">Descripción del relay</string>
     <string name="relay_management_relay_icon_url">URL del icono del relay</string>
-    <string name="manage">Gestionar</string>
     <string name="relay_members">Miembros</string>
     <string name="relay_members_title">Miembros de %1$s</string>
     <plurals name="relay_members_count">
@@ -12054,8 +12052,17 @@
     <string name="relay_settings_stat_connections">Conexiones exitosas</string>
     <string name="relay_settings_state_not_connected">No conectado</string>
     <string name="relay_settings_copy_address">Copiar dirección</string>
-    <string name="relay_settings_about_relay">Acerca de este relé</string>
     <string name="relay_settings_last_check">Ver la última comprobación</string>
+    <string name="relay_settings_open_relay_page">Página del relé</string>
+    <string name="relay_page_tab_about">Acerca de</string>
+    <string name="relay_page_use_relay">Usar este relé</string>
+    <string name="relay_page_your_settings">Tu configuración</string>
+    <string name="relay_page_diagnostics">Diagnósticos</string>
+    <string name="relay_page_manage">Gestionar relé</string>
+    <string name="relay_diagnostics_title">Diagnósticos: %1$s</string>
+    <string name="relay_diagnostics_open_console">Abrir en la Consola de relés</string>
+    <string name="relay_diagnostics_no_subscriptions">La app no mantiene ahora ninguna suscripción ni eventos sin enviar con este relé.</string>
+    <string name="relay_diagnostics_no_log">Este relé no ha enviado errores ni avisos desde que se abrió la app.</string>
     <string name="relay_settings_move_data">Mover mis datos a otro lugar</string>
     <string name="relay_settings_block">Bloquear relé</string>
     <string name="relay_settings_unblock">Desbloquear relé</string>

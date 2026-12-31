@@ -635,7 +635,6 @@
     <string name="zap_privacy_section">Zapのプライバシー</string>
     <string name="zap_type_section_explainer">Zapを送信する際にあなたのIDがどのように表示されるかを制御します。</string>
     <string name="wallet_connect_connect_app">ウォレットを接続</string>
-    <string name="see_relay_feed">relayフィードを見る</string>
     <string name="pledge_amount_in_sats">誓約額 (sats)</string>
     <string name="poll_zap_value_min">最小ザップ額</string>
     <string name="poll_zap_value_max">最大ザップ額</string>
@@ -1658,7 +1657,6 @@
     <string name="relay_management_relay_name">Relay 名</string>
     <string name="relay_management_relay_description">Relay の説明</string>
     <string name="relay_management_relay_icon_url">Relay アイコン URL</string>
-    <string name="manage">管理</string>
     <string name="relay_members">メンバー</string>
     <string name="relay_members_title">%1$s のメンバー</string>
     <plurals name="relay_members_count">
@@ -11346,8 +11344,17 @@
     <string name="relay_settings_stat_connections">接続成功率</string>
     <string name="relay_settings_state_not_connected">未接続</string>
     <string name="relay_settings_copy_address">アドレスをコピー</string>
-    <string name="relay_settings_about_relay">この relay について</string>
     <string name="relay_settings_last_check">前回の確認結果を見る</string>
+    <string name="relay_settings_open_relay_page">Relay ページ</string>
+    <string name="relay_page_tab_about">概要</string>
+    <string name="relay_page_use_relay">この relay を使う</string>
+    <string name="relay_page_your_settings">あなたの設定</string>
+    <string name="relay_page_diagnostics">診断</string>
+    <string name="relay_page_manage">relay を管理</string>
+    <string name="relay_diagnostics_title">診断: %1$s</string>
+    <string name="relay_diagnostics_open_console">Relay コンソールで開く</string>
+    <string name="relay_diagnostics_no_subscriptions">現在、アプリはこの relay とのサブスクリプションや未送信のイベントを保持していません。</string>
+    <string name="relay_diagnostics_no_log">アプリを開いてから、この relay はエラーや通知を送信していません。</string>
     <string name="relay_settings_move_data">自分のデータをほかへ移す</string>
     <string name="relay_settings_block">relay をブロック</string>
     <string name="relay_settings_unblock">relay のブロックを解除</string>

@@ -245,12 +245,13 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.payment.Sen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.publicChats.PublicChatsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.ShowQRScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.redirect.LoadRedirectScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relay.RelayFeedScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relay.RelayPageTab
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relay.RelayScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relayList.RelayListMembersScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relayauth.RelayAuthSettingsScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.RelayInformationScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.RelayCheckupReportScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.RelayCheckupScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.diagnostics.RelayDiagnosticsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.eventsync.EventSyncScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.finder.RelayFinderScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.local.LocalRelaySyncScreen
@@ -616,9 +617,10 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEndArgs<Route.Hashtag> { HashtagScreen(it, accountViewModel, nav) }
     composableFromEndArgs<Route.Geohash> { GeoHashScreen(it, accountViewModel, nav) }
     composableFromEndArgs<Route.Url> { UrlScreen(it, accountViewModel, nav) }
-    composableFromEndArgs<Route.RelayFeed> { RelayFeedScreen(it, accountViewModel, nav) }
+    composableFromEndArgs<Route.RelayFeed> { RelayScreen(it.url, RelayPageTab.FEED, accountViewModel, nav) }
     composableFromEndArgs<Route.ChessGame>(capWidth = false) { ChessGameScreen(it.gameId, accountViewModel, nav) }
-    composableFromEndArgs<Route.RelayInfo> { RelayInformationScreen(it.url, accountViewModel, nav) }
+    composableFromEndArgs<Route.RelayInfo> { RelayScreen(it.url, RelayPageTab.ABOUT, accountViewModel, nav) }
+    composableFromEndArgs<Route.RelayDiagnostics> { RelayDiagnosticsScreen(it.url, accountViewModel, nav) }
     composableFromEndArgs<Route.BackupConflictReview> { BackupConflictReviewScreen(it.slot, accountViewModel, nav) }
     composableFromEndArgs<Route.RelayManagement> { RelayManagementScreen(it.url, accountViewModel, nav) }
     composableFromEndArgs<Route.RelayMembers> { RelayMembersScreen(it.url, accountViewModel, nav) }

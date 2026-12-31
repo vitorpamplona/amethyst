@@ -1930,7 +1930,6 @@
     <string name="zap_privacy_section">Zap Privacy</string>
     <string name="zap_type_section_explainer">Controls how your identity is shown when you send a zap.</string>
     <string name="wallet_connect_connect_app">Connect Wallet</string>
-    <string name="see_relay_feed">See Relay Feed</string>
     <string name="pledge_amount_in_sats">Pledge Amount in Sats</string>
     <string name="poll_zap_value_min">Zap minimum</string>
     <string name="poll_zap_value_max">Zap maximum</string>
@@ -4017,7 +4016,6 @@
     <string name="relay_management_relay_name">Relay Name</string>
     <string name="relay_management_relay_description">Relay Description</string>
     <string name="relay_management_relay_icon_url">Relay Icon URL</string>
-    <string name="manage">Manage</string>
     <string name="relay_members">Members</string>
     <string name="relay_members_title">Members of %1$s</string>
     <plurals name="relay_members_count">
@@ -13136,8 +13134,17 @@
     <string name="relay_settings_stat_connections">Connections made</string>
     <string name="relay_settings_state_not_connected">Not connected</string>
     <string name="relay_settings_copy_address">Copy address</string>
-    <string name="relay_settings_about_relay">About this relay</string>
     <string name="relay_settings_last_check">See the last check</string>
+    <string name="relay_settings_open_relay_page">Relay page</string>
+    <string name="relay_page_tab_about">About</string>
+    <string name="relay_page_use_relay">Use this relay</string>
+    <string name="relay_page_your_settings">Your settings</string>
+    <string name="relay_page_diagnostics">Diagnostics</string>
+    <string name="relay_page_manage">Manage relay</string>
+    <string name="relay_diagnostics_title">Diagnostics: %1$s</string>
+    <string name="relay_diagnostics_open_console">Open in Relay Console</string>
+    <string name="relay_diagnostics_no_subscriptions">The app holds no subscriptions or unsent events with this relay right now.</string>
+    <string name="relay_diagnostics_no_log">This relay has sent no errors or notices since the app opened.</string>
     <string name="relay_settings_move_data">Move my data elsewhere</string>
     <string name="relay_settings_block">Block relay</string>
     <string name="relay_settings_unblock">Unblock relay</string>

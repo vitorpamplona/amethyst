@@ -1443,7 +1443,6 @@
     <string name="zap_privacy_section">ज्साप गोपनीयता</string>
     <string name="zap_type_section_explainer">नियन्त्रण करता है कि आपका परिचय कैसे दिखाया जाता है ज्साप भेजने पर।</string>
     <string name="wallet_connect_connect_app">संयोजन धनकोष</string>
-    <string name="see_relay_feed">पुनःप्रसारक सूचनावली देखें</string>
     <string name="pledge_amount_in_sats">प्रतिज्ञा मात्रा साट्स में</string>
     <string name="poll_zap_value_min">ज्साप न्यूनतम</string>
     <string name="poll_zap_value_max">ज्साप अधिकतम</string>
@@ -3110,7 +3109,6 @@
     <string name="relay_management_relay_name">पुनःप्रसारक नाम</string>
     <string name="relay_management_relay_description">पुनःप्रसारक विवरण</string>
     <string name="relay_management_relay_icon_url">पनःप्रसारक चिह्न जालपता</string>
-    <string name="manage">प्रबन्धन</string>
     <string name="relay_members">सदस्य सूची</string>
     <string name="relay_members_title">%1$s के सदस्य</string>
     <plurals name="relay_members_count">
@@ -11826,8 +11824,17 @@
     <string name="relay_settings_stat_connections">सफल संयोजन</string>
     <string name="relay_settings_state_not_connected">असंयोजित</string>
     <string name="relay_settings_copy_address">पता अनुकृति</string>
-    <string name="relay_settings_about_relay">इस पुनःप्रसारक के विषय में</string>
     <string name="relay_settings_last_check">पिछली जाँच देखें</string>
+    <string name="relay_settings_open_relay_page">पुनःप्रसारक पृष्ठ</string>
+    <string name="relay_page_tab_about">जानकारी</string>
+    <string name="relay_page_use_relay">यह पुनःप्रसारक उपयोग करें</string>
+    <string name="relay_page_your_settings">आपके स्थापना विकल्प</string>
+    <string name="relay_page_diagnostics">निदानतन्त्र</string>
+    <string name="relay_page_manage">पुनःप्रसारक प्रबन्धन</string>
+    <string name="relay_diagnostics_title">निदानतन्त्र: %1$s</string>
+    <string name="relay_diagnostics_open_console">पुनःप्रसारक नियन्त्रणकोष्ठक में खोलें</string>
+    <string name="relay_diagnostics_no_subscriptions">इस समय ऐप के पास इस पुनःप्रसारक के साथ कोई ग्राहकता या न भेजी गई घटना नहीं है।</string>
+    <string name="relay_diagnostics_no_log">ऐप खुलने के बाद से इस पुनःप्रसारक ने कोई अपक्रम या सूचना नहीं भेजी है।</string>
     <string name="relay_settings_move_data">मेरी सामग्री अन्यत्र ले जाएँ</string>
     <string name="relay_settings_block">पुनःप्रसारक बाधित करें</string>
     <string name="relay_settings_unblock">पुनःप्रसारक की बाधा हटाएँ</string>

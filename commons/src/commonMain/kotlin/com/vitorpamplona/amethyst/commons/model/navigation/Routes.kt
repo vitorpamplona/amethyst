@@ -1257,6 +1257,7 @@ sealed class Route {
         val slot: String,
     ) : Route()
 
+    /** A relay's page on its About tab; [RelayFeed] is the same page on its Feed tab. */
     @Serializable data class RelayInfo(
         val url: String,
     ) : Route()
@@ -1270,6 +1271,11 @@ sealed class Route {
     ) : Route()
 
     @Serializable data class RelayFeed(
+        val url: String,
+    ) : Route()
+
+    /** What the app is doing with one relay right now: its subscriptions, outbox, timings and log. */
+    @Serializable data class RelayDiagnostics(
         val url: String,
     ) : Route()
 

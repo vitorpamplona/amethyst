@@ -1480,7 +1480,6 @@
     <string name="zap_privacy_section">Soukromí Zap</string>
     <string name="zap_type_section_explainer">Určuje, jak je zobrazena vaše identita při odesílání zapsu.</string>
     <string name="wallet_connect_connect_app">Připojit peněženku</string>
-    <string name="see_relay_feed">Zobrazit kanál relé</string>
     <string name="pledge_amount_in_sats">Částka záruky v sats</string>
     <string name="poll_zap_value_min">Minimální zaps</string>
     <string name="poll_zap_value_max">Maximální zaps</string>
@@ -3182,7 +3181,6 @@
     <string name="relay_management_relay_name">Název relé</string>
     <string name="relay_management_relay_description">Popis relé</string>
     <string name="relay_management_relay_icon_url">URL ikony relé</string>
-    <string name="manage">Spravovat</string>
     <string name="relay_members">Členové</string>
     <string name="relay_members_title">Členové %1$s</string>
     <plurals name="relay_members_count">
@@ -14026,8 +14024,17 @@
     <string name="relay_settings_stat_connections">Úspěšná připojení</string>
     <string name="relay_settings_state_not_connected">Nepřipojeno</string>
     <string name="relay_settings_copy_address">Kopírovat adresu</string>
-    <string name="relay_settings_about_relay">O tomto relé</string>
     <string name="relay_settings_last_check">Zobrazit poslední kontrolu</string>
+    <string name="relay_settings_open_relay_page">Stránka relé</string>
+    <string name="relay_page_tab_about">O relé</string>
+    <string name="relay_page_use_relay">Použít toto relé</string>
+    <string name="relay_page_your_settings">Vaše nastavení</string>
+    <string name="relay_page_diagnostics">Diagnostika</string>
+    <string name="relay_page_manage">Spravovat relé</string>
+    <string name="relay_diagnostics_title">Diagnostika: %1$s</string>
+    <string name="relay_diagnostics_open_console">Otevřít v konzoli relaye</string>
+    <string name="relay_diagnostics_no_subscriptions">Aplikace teď s tímto relé nedrží žádné odběry ani neodeslané události.</string>
+    <string name="relay_diagnostics_no_log">Toto relé od otevření aplikace neposlalo žádné chyby ani oznámení.</string>
     <string name="relay_settings_move_data">Přesunout moje data jinam</string>
     <string name="relay_settings_block">Zablokovat relé</string>
     <string name="relay_settings_unblock">Odblokovat relé</string>

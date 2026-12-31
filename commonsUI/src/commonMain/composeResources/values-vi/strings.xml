@@ -629,7 +629,6 @@
     <string name="zap_privacy_section">Quyền riêng tư Zap</string>
     <string name="zap_type_section_explainer">Kiểm soát cách hiển thị danh tính của bạn khi gửi zap.</string>
     <string name="wallet_connect_connect_app">Kết nối Ví</string>
-    <string name="see_relay_feed">Xem nguồn cấp Relay</string>
     <string name="pledge_amount_in_sats">Số tiền cam kết (Sats)</string>
     <string name="poll_zap_value_min">Zap tối thiểu</string>
     <string name="poll_zap_value_max">Zap tối đa</string>
@@ -1644,7 +1643,6 @@
     <string name="relay_management_relay_name">Tên relay</string>
     <string name="relay_management_relay_description">Mô tả relay</string>
     <string name="relay_management_relay_icon_url">URL biểu tượng relay</string>
-    <string name="manage">Quản lý</string>
     <string name="relay_members">Thành viên</string>
     <string name="relay_members_title">Thành viên của %1$s</string>
     <plurals name="relay_members_count">
@@ -4464,8 +4462,17 @@
     <string name="relay_settings_stat_connections">Kết nối thành công</string>
     <string name="relay_settings_state_not_connected">Chưa kết nối</string>
     <string name="relay_settings_copy_address">Sao chép địa chỉ</string>
-    <string name="relay_settings_about_relay">Về relay này</string>
     <string name="relay_settings_last_check">Xem lần kiểm tra gần nhất</string>
+    <string name="relay_settings_open_relay_page">Trang relay</string>
+    <string name="relay_page_tab_about">Giới thiệu</string>
+    <string name="relay_page_use_relay">Dùng relay này</string>
+    <string name="relay_page_your_settings">Cài đặt của bạn</string>
+    <string name="relay_page_diagnostics">Chẩn đoán</string>
+    <string name="relay_page_manage">Quản lý relay</string>
+    <string name="relay_diagnostics_title">Chẩn đoán: %1$s</string>
+    <string name="relay_diagnostics_open_console">Mở trong Bảng điều khiển relay</string>
+    <string name="relay_diagnostics_no_subscriptions">Hiện ứng dụng không có đăng ký hay sự kiện chưa gửi nào với relay này.</string>
+    <string name="relay_diagnostics_no_log">Relay này chưa gửi lỗi hay thông báo nào kể từ khi ứng dụng được mở.</string>
     <string name="relay_settings_move_data">Chuyển dữ liệu của tôi sang nơi khác</string>
     <string name="relay_settings_block">Chặn relay</string>
     <string name="relay_settings_unblock">Bỏ chặn relay</string>

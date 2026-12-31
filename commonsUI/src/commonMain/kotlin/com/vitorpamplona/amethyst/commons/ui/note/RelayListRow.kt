@@ -151,7 +151,7 @@ fun RenderRelay(
                             clipboardManager.setText(relay.url)
                         }
                     },
-                    onClick = { nav.nav(Route.RelayInfo(relay.url)) },
+                    onClick = { nav.nav(Route.RelayFeed(relay.url)) },
                 )
         }
 

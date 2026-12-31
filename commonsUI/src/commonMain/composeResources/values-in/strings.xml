@@ -623,7 +623,6 @@
     <string name="zap_privacy_section">Privasi Zap</string>
     <string name="zap_type_section_explainer">Mengontrol bagaimana identitas Anda ditampilkan saat mengirim zap.</string>
     <string name="wallet_connect_connect_app">Hubungkan Dompet</string>
-    <string name="see_relay_feed">Lihat Feed Relay</string>
     <string name="pledge_amount_in_sats">Jumlah Ikrar dalam Sat</string>
     <string name="poll_zap_value_min">Minimum Zap</string>
     <string name="poll_zap_value_max">Maximum Zap</string>
@@ -1636,7 +1635,6 @@
     <string name="relay_management_relay_name">Nama Relay</string>
     <string name="relay_management_relay_description">Deskripsi Relay</string>
     <string name="relay_management_relay_icon_url">URL Ikon Relay</string>
-    <string name="manage">Kelola</string>
     <string name="relay_members">Anggota</string>
     <string name="relay_members_title">Anggota dari %1$s</string>
     <plurals name="relay_members_count">
@@ -4492,8 +4490,17 @@
     <string name="relay_settings_stat_connections">Koneksi berhasil</string>
     <string name="relay_settings_state_not_connected">Tidak terhubung</string>
     <string name="relay_settings_copy_address">Salin alamat</string>
-    <string name="relay_settings_about_relay">Tentang relay ini</string>
     <string name="relay_settings_last_check">Lihat pemeriksaan terakhir</string>
+    <string name="relay_settings_open_relay_page">Halaman relay</string>
+    <string name="relay_page_tab_about">Tentang</string>
+    <string name="relay_page_use_relay">Gunakan relay ini</string>
+    <string name="relay_page_your_settings">Pengaturan Anda</string>
+    <string name="relay_page_diagnostics">Diagnostik</string>
+    <string name="relay_page_manage">Kelola relay</string>
+    <string name="relay_diagnostics_title">Diagnostik: %1$s</string>
+    <string name="relay_diagnostics_open_console">Buka di Konsol Relay</string>
+    <string name="relay_diagnostics_no_subscriptions">Aplikasi saat ini tidak memiliki langganan atau peristiwa yang belum terkirim dengan relay ini.</string>
+    <string name="relay_diagnostics_no_log">Relay ini belum mengirim kesalahan atau pemberitahuan sejak aplikasi dibuka.</string>
     <string name="relay_settings_move_data">Pindahkan data saya ke tempat lain</string>
     <string name="relay_settings_block">Blokir relay</string>
     <string name="relay_settings_unblock">Buka blokir relay</string>

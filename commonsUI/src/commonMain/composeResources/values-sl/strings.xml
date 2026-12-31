@@ -1483,7 +1483,6 @@
     <string name="zap_privacy_section">Zasebnost zapov</string>
     <string name="zap_type_section_explainer">Določa, kako je prikazana vaša identiteta, ko pošljete zap.</string>
     <string name="wallet_connect_connect_app">Poveži denarnico</string>
-    <string name="see_relay_feed">Pogled rele vira vsebin</string>
     <string name="pledge_amount_in_sats">Prispevaj vsoto v sat</string>
     <string name="poll_zap_value_min">Zap minimum</string>
     <string name="poll_zap_value_max">Zap maksimum</string>
@@ -3202,7 +3201,6 @@
     <string name="relay_management_relay_name">Ime releja</string>
     <string name="relay_management_relay_description">Opis releja</string>
     <string name="relay_management_relay_icon_url">URL ikone releja</string>
-    <string name="manage">Upravljanje</string>
     <string name="relay_members">Člani</string>
     <string name="relay_members_title">Člani %1$s</string>
     <plurals name="relay_members_count">
@@ -12788,8 +12786,17 @@
     <string name="relay_settings_stat_connections">Uspešne povezave</string>
     <string name="relay_settings_state_not_connected">Ni povezan</string>
     <string name="relay_settings_copy_address">Kopiraj naslov</string>
-    <string name="relay_settings_about_relay">O tem releju</string>
     <string name="relay_settings_last_check">Oglej si zadnji pregled</string>
+    <string name="relay_settings_open_relay_page">Stran releja</string>
+    <string name="relay_page_tab_about">O releju</string>
+    <string name="relay_page_use_relay">Uporabi ta rele</string>
+    <string name="relay_page_your_settings">Tvoje nastavitve</string>
+    <string name="relay_page_diagnostics">Diagnostika</string>
+    <string name="relay_page_manage">Upravljaj rele</string>
+    <string name="relay_diagnostics_title">Diagnostika: %1$s</string>
+    <string name="relay_diagnostics_open_console">Odpri v konzoli releja</string>
+    <string name="relay_diagnostics_no_subscriptions">Aplikacija trenutno nima nobenih naročnin ali neposlanih dogodkov s tem relejem.</string>
+    <string name="relay_diagnostics_no_log">Ta rele od zagona aplikacije ni poslal nobenih napak ali obvestil.</string>
     <string name="relay_settings_move_data">Prenesi moje podatke drugam</string>
     <string name="relay_settings_block">Blokiraj rele</string>
     <string name="relay_settings_unblock">Odblokiraj rele</string>

@@ -640,7 +640,6 @@
     <string name="zap_privacy_section">Zap-privateco</string>
     <string name="zap_type_section_explainer">Regas kiel via identeco estas montrata kiam vi sendas Zap-on.</string>
     <string name="wallet_connect_connect_app">Konekti monujon</string>
-    <string name="see_relay_feed">Vidi relay-fluon</string>
     <string name="pledge_amount_in_sats">Promesi Kvanton en Satoj</string>
     <string name="poll_zap_value_min">Minimumo de Zapoj</string>
     <string name="poll_zap_value_max">Maksimumo de Zapoj</string>
@@ -1690,7 +1689,6 @@
     <string name="relay_management_relay_name">Nomo de relay</string>
     <string name="relay_management_relay_description">Priskribo de relay</string>
     <string name="relay_management_relay_icon_url">URL de relay-ikono</string>
-    <string name="manage">Administri</string>
     <string name="relay_members">Membroj</string>
     <string name="relay_members_title">Membroj de %1$s</string>
     <plurals name="relay_members_count">
@@ -4646,8 +4644,17 @@
     <string name="relay_settings_stat_connections">Sukcesaj konektoj</string>
     <string name="relay_settings_state_not_connected">Ne konektita</string>
     <string name="relay_settings_copy_address">Kopii adreson</string>
-    <string name="relay_settings_about_relay">Pri ĉi tiu relay-o</string>
     <string name="relay_settings_last_check">Vidi la lastan kontrolon</string>
+    <string name="relay_settings_open_relay_page">Relay-paĝo</string>
+    <string name="relay_page_tab_about">Pri</string>
+    <string name="relay_page_use_relay">Uzi ĉi tiun relay-on</string>
+    <string name="relay_page_your_settings">Viaj agordoj</string>
+    <string name="relay_page_diagnostics">Diagnozo</string>
+    <string name="relay_page_manage">Administri relay-on</string>
+    <string name="relay_diagnostics_title">Diagnozo: %1$s</string>
+    <string name="relay_diagnostics_open_console">Malfermi en Relay-konzolo</string>
+    <string name="relay_diagnostics_no_subscriptions">La aplikaĵo nun tenas neniujn abonamentojn aŭ nesenditajn eventojn kun ĉi tiu relay.</string>
+    <string name="relay_diagnostics_no_log">Ĉi tiu relay sendis neniujn erarojn aŭ avizojn de kiam la aplikaĵo malfermiĝis.</string>
     <string name="relay_settings_move_data">Movi miajn datumojn aliloken</string>
     <string name="relay_settings_block">Bloki relay-on</string>
     <string name="relay_settings_unblock">Malbloki relay-on</string>

@@ -693,7 +693,6 @@
     <string name="zap_privacy_section">Confidentialité des Zaps</string>
     <string name="zap_type_section_explainer">Contrôle comment votre identité est affichée lorsque vous envoyez un zap.</string>
     <string name="wallet_connect_connect_app">Connecter le portefeuille</string>
-    <string name="see_relay_feed">Voir le fil du relais</string>
     <string name="pledge_amount_in_sats">Montant engagé en Sats</string>
     <string name="looking_for_event">Recherche de l'Événement %1$s</string>
     <string name="send_zap">Envoyer Zap</string>
@@ -1793,7 +1792,6 @@
     <string name="relay_management_relay_name">Nom du relais</string>
     <string name="relay_management_relay_description">Description du relais</string>
     <string name="relay_management_relay_icon_url">URL de l'icône du relais</string>
-    <string name="manage">Gérer</string>
     <string name="relay_members">Membres</string>
     <string name="relay_members_title">Membres de %1$s</string>
     <plurals name="relay_members_count">
@@ -11836,8 +11834,17 @@
     <string name="relay_settings_stat_connections">Connexions réussies</string>
     <string name="relay_settings_state_not_connected">Non connecté</string>
     <string name="relay_settings_copy_address">Copier l'adresse</string>
-    <string name="relay_settings_about_relay">À propos de ce relais</string>
     <string name="relay_settings_last_check">Voir la dernière vérification</string>
+    <string name="relay_settings_open_relay_page">Page du relais</string>
+    <string name="relay_page_tab_about">À propos</string>
+    <string name="relay_page_use_relay">Utiliser ce relais</string>
+    <string name="relay_page_your_settings">Vos paramètres</string>
+    <string name="relay_page_diagnostics">Diagnostics</string>
+    <string name="relay_page_manage">Gérer le relais</string>
+    <string name="relay_diagnostics_title">Diagnostics : %1$s</string>
+    <string name="relay_diagnostics_open_console">Ouvrir dans la console de relais</string>
+    <string name="relay_diagnostics_no_subscriptions">L'application n'a actuellement aucun abonnement ni événement non envoyé avec ce relais.</string>
+    <string name="relay_diagnostics_no_log">Ce relais n'a envoyé aucune erreur ni notification depuis l'ouverture de l'application.</string>
     <string name="relay_settings_move_data">Déplacer mes données ailleurs</string>
     <string name="relay_settings_block">Bloquer le relais</string>
     <string name="relay_settings_unblock">Débloquer le relais</string>

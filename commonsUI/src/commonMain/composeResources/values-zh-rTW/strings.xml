@@ -634,7 +634,6 @@
     <string name="zap_privacy_section">Zap 隱私</string>
     <string name="zap_type_section_explainer">控制傳送 zap 時顯示您身份的方式。</string>
     <string name="wallet_connect_connect_app">連接錢包</string>
-    <string name="see_relay_feed">查看 relay 動態</string>
     <string name="pledge_amount_in_sats">承諾聰金額</string>
     <string name="poll_zap_value_min">打閃最低金額</string>
     <string name="poll_zap_value_max">打閃最高金額</string>
@@ -1661,7 +1660,6 @@
     <string name="relay_management_relay_name">Relay 名稱</string>
     <string name="relay_management_relay_description">Relay 描述</string>
     <string name="relay_management_relay_icon_url">Relay 圖示 URL</string>
-    <string name="manage">管理</string>
     <string name="relay_members">成員</string>
     <string name="relay_members_title">%1$s 的成員</string>
     <plurals name="relay_members_count">
@@ -4422,8 +4420,17 @@
     <string name="relay_settings_stat_connections">連線成功率</string>
     <string name="relay_settings_state_not_connected">未連線</string>
     <string name="relay_settings_copy_address">複製位址</string>
-    <string name="relay_settings_about_relay">關於此中繼</string>
     <string name="relay_settings_last_check">查看上次檢查結果</string>
+    <string name="relay_settings_open_relay_page">中繼頁面</string>
+    <string name="relay_page_tab_about">關於</string>
+    <string name="relay_page_use_relay">使用此中繼</string>
+    <string name="relay_page_your_settings">你的設置</string>
+    <string name="relay_page_diagnostics">診斷</string>
+    <string name="relay_page_manage">管理中繼</string>
+    <string name="relay_diagnostics_title">診斷：%1$s</string>
+    <string name="relay_diagnostics_open_console">在中繼主控台中開啟</string>
+    <string name="relay_diagnostics_no_subscriptions">應用程式目前與此中繼之間沒有訂閱或未送出的事件。</string>
+    <string name="relay_diagnostics_no_log">自應用程式開啟以來，此中繼沒有傳送任何錯誤或通知。</string>
     <string name="relay_settings_move_data">將我的資料遷移到別處</string>
     <string name="relay_settings_block">封鎖中繼</string>
     <string name="relay_settings_unblock">解除封鎖中繼</string>

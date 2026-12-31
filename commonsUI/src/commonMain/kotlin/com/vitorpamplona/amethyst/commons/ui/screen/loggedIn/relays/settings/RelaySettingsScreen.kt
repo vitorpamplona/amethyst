@@ -193,6 +193,7 @@ internal fun rememberRelaySettingsActions(
             openJob = { nav.nav(Route.RelayJobSettings(it)) },
             openRelay = { nav.nav(Route.RelayDetails(it.url)) },
             openConnected = { nav.nav(Route.ConnectedRelays) },
+            openDiagnostics = { nav.nav(Route.RelayDiagnostics(it.url)) },
             check = { jobs ->
                 // The Checkup reads the account's lists: what is still waiting goes out first.
                 scope.launch {

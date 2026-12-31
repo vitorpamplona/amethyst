@@ -626,7 +626,6 @@
     <string name="zap_privacy_section">Privacy zap</string>
     <string name="zap_type_section_explainer">Controlla come viene mostrata la tua identità quando invii uno zap.</string>
     <string name="wallet_connect_connect_app">Collega portafoglio</string>
-    <string name="see_relay_feed">Visualizza feed relay</string>
     <string name="pledge_amount_in_sats">Importo in pegno in sats</string>
     <string name="poll_zap_value_min">Zap minimo</string>
     <string name="poll_zap_value_max">Zap massimo</string>
@@ -1654,7 +1653,6 @@
     <string name="relay_management_relay_name">Nome Relay</string>
     <string name="relay_management_relay_description">Descrizione Relay</string>
     <string name="relay_management_relay_icon_url">URL Icona Relay</string>
-    <string name="manage">Gestisci</string>
     <string name="relay_members">Membri</string>
     <string name="relay_members_title">Membri di %1$s</string>
     <plurals name="relay_members_count">
@@ -4533,8 +4531,17 @@
     <string name="relay_settings_stat_connections">Connessioni riuscite</string>
     <string name="relay_settings_state_not_connected">Non connesso</string>
     <string name="relay_settings_copy_address">Copia indirizzo</string>
-    <string name="relay_settings_about_relay">Informazioni su questo relay</string>
     <string name="relay_settings_last_check">Vedi l'ultimo controllo</string>
+    <string name="relay_settings_open_relay_page">Pagina del relay</string>
+    <string name="relay_page_tab_about">Informazioni</string>
+    <string name="relay_page_use_relay">Usa questo relay</string>
+    <string name="relay_page_your_settings">Le tue impostazioni</string>
+    <string name="relay_page_diagnostics">Diagnostica</string>
+    <string name="relay_page_manage">Gestisci relay</string>
+    <string name="relay_diagnostics_title">Diagnostica: %1$s</string>
+    <string name="relay_diagnostics_open_console">Apri nella Console relay</string>
+    <string name="relay_diagnostics_no_subscriptions">Al momento l'app non ha sottoscrizioni né eventi non inviati con questo relay.</string>
+    <string name="relay_diagnostics_no_log">Questo relay non ha inviato errori o avvisi da quando l'app è stata aperta.</string>
     <string name="relay_settings_move_data">Sposta i miei dati altrove</string>
     <string name="relay_settings_block">Blocca relay</string>
     <string name="relay_settings_unblock">Sblocca relay</string>

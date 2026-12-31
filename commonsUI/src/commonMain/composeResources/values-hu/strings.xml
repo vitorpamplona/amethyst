@@ -1443,7 +1443,6 @@
     <string name="zap_privacy_section">Zap adatvédelem</string>
     <string name="zap_type_section_explainer">Állítsa be, hogy hogyan jelenjen meg a személyazonossága a zap elküldésekor.</string>
     <string name="wallet_connect_connect_app">Pénztárca társítása</string>
-    <string name="see_relay_feed">Átjátszó hírfolyamának megtekintése</string>
     <string name="pledge_amount_in_sats">Hozzájárulás összege satoshiban</string>
     <string name="poll_zap_value_min">Minimum Zap</string>
     <string name="poll_zap_value_max">Maximum Zap</string>
@@ -3110,7 +3109,6 @@
     <string name="relay_management_relay_name">Átjátszó neve</string>
     <string name="relay_management_relay_description">Átjátszó leírása</string>
     <string name="relay_management_relay_icon_url">Átjátszó ikonjának webcíme</string>
-    <string name="manage">Kezelés</string>
     <string name="relay_members">Tagok</string>
     <string name="relay_members_title">A(z) %1$s tagjai</string>
     <plurals name="relay_members_count">
@@ -11826,8 +11824,17 @@
     <string name="relay_settings_stat_connections">Sikeres kapcsolódások</string>
     <string name="relay_settings_state_not_connected">Nincs kapcsolódva</string>
     <string name="relay_settings_copy_address">Cím másolása</string>
-    <string name="relay_settings_about_relay">Az átjátszóról</string>
     <string name="relay_settings_last_check">Legutóbbi ellenőrzés megtekintése</string>
+    <string name="relay_settings_open_relay_page">Átjátszó oldala</string>
+    <string name="relay_page_tab_about">Névjegy</string>
+    <string name="relay_page_use_relay">Átjátszó használata</string>
+    <string name="relay_page_your_settings">Saját beállítások</string>
+    <string name="relay_page_diagnostics">Diagnosztika</string>
+    <string name="relay_page_manage">Átjátszó kezelése</string>
+    <string name="relay_diagnostics_title">Diagnosztika: %1$s</string>
+    <string name="relay_diagnostics_open_console">Megnyitás az átjátszókonzolban</string>
+    <string name="relay_diagnostics_no_subscriptions">Az alkalmazásnak jelenleg nincs előfizetése vagy el nem küldött eseménye ezzel az átjátszóval.</string>
+    <string name="relay_diagnostics_no_log">Ez az átjátszó az alkalmazás megnyitása óta nem küldött hibát vagy megjegyzést.</string>
     <string name="relay_settings_move_data">Adataim áthelyezése máshová</string>
     <string name="relay_settings_block">Átjátszó letiltása</string>
     <string name="relay_settings_unblock">Átjátszó letiltásának feloldása</string>
