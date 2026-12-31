@@ -28,10 +28,13 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithH
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.concurrent.Volatile
@@ -57,6 +60,10 @@ class MarketPager(
     private class Cursor(
         /** Null before the first page. */
         var until: Long? = null,
+        /** [until] is a second with more listings than a page holds: it is asked for alone. */
+        var isCrowded: Boolean = false,
+        /** The most one page has brought, which tells a full page from the last of a second. */
+        var fullest: Int = 0,
         var isDone: Boolean = false,
         var failures: Int = 0,
     )
@@ -106,37 +113,26 @@ class MarketPager(
      * replaced. False when there is nothing left to ask.
      */
     suspend fun loadMore(questions: List<RelayBasedFilter>): Boolean {
-        val keys = questions.map { it.key() }
-        current = keys.toSet()
+        val asked = questions.associateBy { it.key() }
+        val keys = asked.keys
+        current = keys
         return loading.withLock {
             val asOf = generation
             val known = cursors + keys.filter { it !in cursors }.associateWith { Cursor() }
             cursors = known
             val pages =
-                questions.mapIndexedNotNull { index, question ->
-                    val cursor = known.getValue(keys[index])
-                    if (cursor.isDone) null else Page(question.relay, question.filter.copy(since = null, until = cursor.until, limit = PAGE_SIZE), cursor)
+                asked.mapNotNull { (key, question) ->
+                    val cursor = known.getValue(key)
+                    if (cursor.isDone) null else Page(question.relay, cursor.pageOf(question.filter), cursor)
                 }
             if (pages.isEmpty()) {
-                if (current == keys.toSet()) mutableState.update { it.copy(isExhausted = questions.isNotEmpty() || it.isExhausted) }
+                if (current == keys) mutableState.update { it.copy(isExhausted = questions.isNotEmpty() || it.isExhausted) }
                 return@withLock false
             }
             mutableState.update { it.copy(isLoading = true) }
             try {
-                val found =
-                    client.fetchAllWithHooks(pages.groupBy({ it.relay }, { it.filter }), idleTimeoutMs = IDLE_TIMEOUT_MS) { relay, event ->
-                        consume(event, relay)
-                        true
-                    }
-                val byRelay = found.events.groupBy({ it.first }, { it.second })
-                pages.forEach { page ->
-                    if (found.doneReasons[page.relay] == DONE_REASON_EOSE) {
-                        page.advance(byRelay[page.relay].orEmpty())
-                    } else if (++page.cursor.failures >= MAX_FAILURES) {
-                        page.cursor.isDone = true
-                    }
-                }
-                if (asOf == generation && current == keys.toSet()) {
+                coroutineScope { inLanes(pages).map { lane -> launch { load(lane) } }.joinAll() }
+                if (asOf == generation && current == keys) {
                     val silent = pages.filter { it.cursor.failures > 0 }.mapTo(HashSet()) { it.relay }
                     mutableState.update { state -> state.copy(silent = silent, isExhausted = pages.all { it.cursor.isDone }) }
                 }
@@ -147,6 +143,29 @@ class MarketPager(
         }
     }
 
+    /**
+     * [pages] with each relay at most once in a lane. A relay doesn't say which question an event
+     * answers, and one that fits two would move the wrong one's place, so each has its own request.
+     */
+    private fun inLanes(pages: List<Page>): List<List<Page>> {
+        val perRelay = pages.groupBy { it.relay }.values
+        return List(perRelay.maxOf { it.size }) { lane -> perRelay.mapNotNull { it.getOrNull(lane) } }
+    }
+
+    private suspend fun load(lane: List<Page>) {
+        val found =
+            client.fetchAllWithHooks(lane.associate { it.relay to listOf(it.filter) }, idleTimeoutMs = IDLE_TIMEOUT_MS) { relay, event ->
+                consume(event, relay)
+                true
+            }
+        val byRelay = found.events.groupBy({ it.first }, { it.second })
+        lane.forEach { page ->
+            if (found.doneReasons[page.relay] == DONE_REASON_EOSE) page.advance(byRelay[page.relay].orEmpty()) else page.fail()
+        }
+    }
+
+    private fun Cursor.pageOf(question: Filter) = if (isCrowded) question.copy(since = until, until = until, limit = CROWD_SIZE) else question.copy(since = null, until = until, limit = PAGE_SIZE)
+
     private fun RelayBasedFilter.key() = relay.url + filter.copy(since = null, until = null, limit = null).toJson()
 
     private class Page(
@@ -156,19 +175,47 @@ class MarketPager(
     ) {
         fun advance(answered: List<Event>) {
             cursor.failures = 0
+            // All a relay will give of a second; what is beyond its own limit can't be asked for.
+            if (cursor.isCrowded) return cursor.leaveSecond()
             val oldest = answered.filter { filter.match(it) }.minOfOrNull { it.createdAt }
             // Search answers are the best matches, not a stretch of time: there is no next page.
             if (oldest == null || filter.search != null) {
                 cursor.isDone = true
                 return
             }
-            // `until` includes its own second, which the page may have cut in the middle.
-            cursor.until = if (oldest == cursor.until) oldest - 1 else oldest
+            val isFull = answered.size >= cursor.fullest
+            cursor.fullest = maxOf(cursor.fullest, answered.size)
+            if (oldest != cursor.until) {
+                // `until` includes its own second, which this page may have cut in the middle.
+                cursor.until = oldest
+            } else if (isFull) {
+                // Nothing but that second, and maybe not all of it.
+                cursor.isCrowded = true
+            } else {
+                cursor.until = oldest - 1
+            }
+        }
+
+        fun fail() {
+            // Asking for that much at once is what it may refuse, so what it gave has to do.
+            if (cursor.isCrowded) {
+                cursor.leaveSecond()
+            } else if (++cursor.failures >= MAX_FAILURES) {
+                cursor.isDone = true
+            }
+        }
+
+        private fun Cursor.leaveSecond() {
+            isCrowded = false
+            until = until?.minus(1)
         }
     }
 
     private companion object {
         const val PAGE_SIZE = 100
+
+        /** More than any relay gives at once: one seller's tool can post hundreds of listings in a second. */
+        const val CROWD_SIZE = 5_000
         const val IDLE_TIMEOUT_MS = 6_000L
         const val MAX_FAILURES = 2
     }

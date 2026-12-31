@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.nip99Classifieds.browse
 
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ListedProduct
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.MarketCategory
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.MarketMoney
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ShippingCatalog
@@ -31,7 +32,6 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.isListable
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.productGroups
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.utils.compareToValue
 
 /** One product on the marketplace grid. */
@@ -84,7 +84,8 @@ class MarketView(
             context: MarketContext,
             keepFirst: List<Note> = emptyList(),
         ): MarketView {
-            val groups = productGroups(items.filter { (it.event as? ClassifiedsEvent)?.isListable() == true }, context.parentNote)
+            // Each listing is read once, here: another thread may replace or delete it meanwhile.
+            val groups = productGroups(items.mapNotNull { note -> ListedProduct.of(note)?.takeIf { it.event.isListable() } }, context.parentNote)
             var unanswered = 0
             val currencies = HashMap<String, Int>()
             val categories = HashMap<MarketCategory, Int>()
@@ -92,12 +93,12 @@ class MarketView(
 
             val matching =
                 groups.mapNotNull { group ->
-                    val product = group.tile.event as? ClassifiedsEvent ?: return@mapNotNull null
+                    val product = group.product.event
                     marketCurrencyOf(product.price()?.currency)?.let { currencies[it] = (currencies[it] ?: 0) + 1 }
                     product.marketCategories().forEach { categories[it] = (categories[it] ?: 0) + 1 }
 
                     // A product with choices matches when it does, or when one it sells does.
-                    val matches = listOf(product) + group.variations.mapNotNull { it.event as? ClassifiedsEvent }
+                    val matches = listOf(product) + group.sold.map { it.event }
                     if (!filters.showSold && !product.isInCatalog()) return@mapNotNull null
                     val found = matches.filter { filters.matches(it) }
                     if (found.isEmpty()) return@mapNotNull null
@@ -113,14 +114,14 @@ class MarketView(
                         }
                         shipping[group.tile] = answer
                     }
-                    group.tile
+                    group.product
                 }
 
-            val tiles = copiesAside(matching, context.isTrusted).map { MarketTile(it.shown, it.alike, shipping[it.shown]) }
+            val tiles = copiesAside(matching, context.isTrusted).map { Row(it.shown, MarketTile(it.shown.note, it.alike, shipping[it.shown.note])) }
             return MarketView(
                 filters = filters,
-                tiles = keepingFirst(tiles.sortedAs(filters, context), keepFirst),
-                loaded = groups.count { filters.showSold || (it.tile.event as? ClassifiedsEvent)?.isInCatalog() == true },
+                tiles = keepingFirst(tiles.sortedAs(filters, context).map { it.tile }, keepFirst),
+                loaded = groups.count { filters.showSold || it.product.event.isInCatalog() },
                 withoutShippingAnswer = unanswered,
                 currencies = currencies.byUse(),
                 categories = categories.byUse(),
@@ -150,11 +151,17 @@ class MarketView(
     }
 }
 
-private fun List<MarketTile>.sortedAs(
+/** A tile on its way to the grid, with the listing it was made from. */
+private class Row(
+    val listed: ListedProduct,
+    val tile: MarketTile,
+)
+
+private fun List<Row>.sortedAs(
     filters: MarketFilters,
     context: MarketContext,
-): List<MarketTile> {
-    val newest = sortedWith(compareByDescending<MarketTile> { it.note.createdAt() ?: 0L }.thenBy { it.note.idHex })
+): List<Row> {
+    val newest = sortedWith(compareBy(ListedProduct.NEWEST_FIRST) { it.listed })
     return when (filters.sort) {
         MarketSort.NEWEST -> newest
         MarketSort.RECOMMENDED -> newest.recommended(context)
@@ -163,8 +170,8 @@ private fun List<MarketTile>.sortedAs(
     }
 }
 
-private fun List<MarketTile>.byPrice(order: Comparator<MarketMoney>): List<MarketTile> =
-    map { it to (it.note.event as? ClassifiedsEvent)?.comparablePrice() }
+private fun List<Row>.byPrice(order: Comparator<MarketMoney>): List<Row> =
+    map { it to it.listed.event.comparablePrice() }
         .sortedWith { a, b ->
             val first = a.second
             val second = b.second
@@ -175,7 +182,7 @@ private fun List<MarketTile>.byPrice(order: Comparator<MarketMoney>): List<Marke
 private const val PER_SELLER = 3
 
 private class Standing(
-    val tile: MarketTile,
+    val row: Row,
     val hasPhoto: Boolean,
     val trust: Int,
     val isDigital: Boolean,
@@ -187,14 +194,14 @@ private class Standing(
  * reader trusts, best ranked first in broad steps), things before files and services, and the
  * newest. A seller's listings come [PER_SELLER] at a time, so one who posts thousands leaves room.
  */
-private fun List<MarketTile>.recommended(context: MarketContext): List<MarketTile> {
+private fun List<Row>.recommended(context: MarketContext): List<Row> {
     val seen = HashMap<HexKey, Int>()
-    return map { tile ->
-        val listing = tile.note.event as ClassifiedsEvent
+    return map { row ->
+        val listing = row.listed.event
         val count = seen[listing.pubKey] ?: 0
         seen[listing.pubKey] = count + 1
         val trust = if (context.isTrusted(listing.pubKey)) 1 + (context.rankOf(listing.pubKey) ?: 0) / 25 else 0
-        Standing(tile, !listing.image().isNullOrBlank(), trust, listing.listingKind() == ListingKind.DIGITAL, count / PER_SELLER)
+        Standing(row, !listing.image().isNullOrBlank(), trust, listing.listingKind() == ListingKind.DIGITAL, count / PER_SELLER)
     }.sortedWith(
         // Stable, so the newest stay first inside each step.
         compareByDescending<Standing> { it.hasPhoto }
@@ -202,5 +209,5 @@ private fun List<MarketTile>.recommended(context: MarketContext): List<MarketTil
             .thenBy { it.isDigital }
             .thenBy { it.round }
             .thenByDescending { it.trust },
-    ).map { it.tile }
+    ).map { it.row }
 }
