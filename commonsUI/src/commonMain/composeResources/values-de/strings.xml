@@ -3173,7 +3173,7 @@
     <string name="my_emoji_list_explainer">Emoji-Pakete, die du zu deiner Auswahl hinzugefügt hast (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Du hast deiner Liste noch keine Emoji-Pakete hinzugefügt</string>
     <string name="emoji_packs_in_use">In Verwendung</string>
-    <string name="emoji_packs_in_use_explainer">Erscheinen in deinen Reaktionen und in der :-Autovervollständigung, oberste zuerst. Zum Sortieren ziehen.</string>
+    <string name="emoji_packs_in_use_explainer">Bereit in deinen Reaktionen und beim Tippen von :</string>
     <string name="emoji_packs_not_in_use">Nicht in Verwendung</string>
     <string name="emoji_packs_not_in_use_explainer">Deine Packs und Packs, die du gerade ausgeschaltet hast</string>
     <string name="emoji_pack_yours">Deins</string>

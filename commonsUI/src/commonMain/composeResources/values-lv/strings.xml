@@ -1766,7 +1766,7 @@
     <string name="my_emoji_list_explainer">Emoji pakotnes, ko esat pievienojis savai izvēlei (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Jūs vēl neesat pievienojis nevienu emoji pakotni savam sarakstam</string>
     <string name="emoji_packs_in_use">Lietošanā</string>
-    <string name="emoji_packs_in_use_explainer">Redzamas tavās reakcijās un : automātiskajā pabeigšanā, augšējā vispirms. Velc, lai pārkārtotu.</string>
+    <string name="emoji_packs_in_use_explainer">Gatavas tavās reakcijās un, rakstot :</string>
     <string name="emoji_packs_not_in_use">Netiek lietotas</string>
     <string name="emoji_packs_not_in_use_explainer">Tavas pakas un pakas, kuras tikko izslēdzi</string>
     <string name="emoji_pack_yours">Tava</string>

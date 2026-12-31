@@ -3189,7 +3189,7 @@
     <string name="my_emoji_list_explainer">Emojipakketten die je aan je selectie hebt toegevoegd (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Je hebt nog geen emojipakketten aan je lijst toegevoegd</string>
     <string name="emoji_packs_in_use">In gebruik</string>
-    <string name="emoji_packs_in_use_explainer">Verschijnen in je reacties en bij : aanvullen, de bovenste eerst. Sleep om te herschikken.</string>
+    <string name="emoji_packs_in_use_explainer">Klaar in je reacties en bij het typen van :</string>
     <string name="emoji_packs_not_in_use">Niet in gebruik</string>
     <string name="emoji_packs_not_in_use_explainer">Je eigen pakketten en pakketten die je net hebt uitgezet</string>
     <string name="emoji_pack_yours">Van jou</string>

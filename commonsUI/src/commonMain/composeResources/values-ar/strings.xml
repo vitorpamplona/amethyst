@@ -1846,7 +1846,7 @@
     <string name="my_emoji_list_explainer">حزم الإيموجي التي أضفتها إلى اختيارك (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">لم تضف أي حزم إيموجي إلى قائمتك بعد</string>
     <string name="emoji_packs_in_use">قيد الاستخدام</string>
-    <string name="emoji_packs_in_use_explainer">تظهر في تفاعلاتك وفي الإكمال التلقائي بعد :، الأعلى أولًا. اسحب لإعادة الترتيب.</string>
+    <string name="emoji_packs_in_use_explainer">جاهزة في تفاعلاتك وعند كتابة :</string>
     <string name="emoji_packs_not_in_use">غير مستخدمة</string>
     <string name="emoji_packs_not_in_use_explainer">حزمك، والحزم التي أوقفتها للتو</string>
     <string name="emoji_pack_yours">لك</string>

@@ -1746,7 +1746,7 @@
     <string name="my_emoji_list_explainer">بسته‌های ایموجی که به انتخاب خود افزوده‌اید (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">هنوز هیچ بسته ایموجی‌ای به فهرست خود اضافه نکرده‌اید</string>
     <string name="emoji_packs_in_use">در حال استفاده</string>
-    <string name="emoji_packs_in_use_explainer">در واکنش\u200cهای شما و تکمیل خودکار : نمایش داده می\u200cشوند، بالایی اول. برای تغییر ترتیب بکشید.</string>
+    <string name="emoji_packs_in_use_explainer">آماده در واکنش\u200cهای شما و هنگام تایپ :</string>
     <string name="emoji_packs_not_in_use">بدون استفاده</string>
     <string name="emoji_packs_not_in_use_explainer">بسته\u200cهای شما و بسته\u200cهایی که همین حالا خاموش کردید</string>
     <string name="emoji_pack_yours">مال شما</string>

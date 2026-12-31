@@ -1739,7 +1739,7 @@
     <string name="my_emoji_list_explainer">Seçiminize eklediğiniz emoji paketleri (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Henüz listenize hiç emoji paketi eklemediniz</string>
     <string name="emoji_packs_in_use">Kullanımda</string>
-    <string name="emoji_packs_in_use_explainer">Tepkilerinde ve : otomatik tamamlamasında, en üstteki önce görünür. Sıralamak için sürükle.</string>
+    <string name="emoji_packs_in_use_explainer">Tepkilerinde ve : yazdığında hazır</string>
     <string name="emoji_packs_not_in_use">Kullanımda değil</string>
     <string name="emoji_packs_not_in_use_explainer">Paketlerin ve az önce kapattığın paketler</string>
     <string name="emoji_pack_yours">Senin</string>

@@ -1709,7 +1709,7 @@
     <string name="my_emoji_list_explainer">Pacchetti emoji aggiunti alla tua selezione (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">Non hai ancora aggiunto nessun pacchetto emoji alla tua lista</string>
     <string name="emoji_packs_in_use">In uso</string>
-    <string name="emoji_packs_in_use_explainer">Compaiono nelle tue reazioni e nel completamento con :, prima quello in alto. Trascina per riordinare.</string>
+    <string name="emoji_packs_in_use_explainer">Pronti nelle tue reazioni e quando digiti :</string>
     <string name="emoji_packs_not_in_use">Non in uso</string>
     <string name="emoji_packs_not_in_use_explainer">I tuoi pacchetti e quelli che hai appena disattivato</string>
     <string name="emoji_pack_yours">Tuo</string>

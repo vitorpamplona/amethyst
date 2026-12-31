@@ -1710,7 +1710,7 @@
     <string name="my_emoji_list_explainer">選択に追加した絵文字パック（NIP-51 kind 10030）</string>
     <string name="my_emoji_list_empty">まだ絵文字パックをリストに追加していません</string>
     <string name="emoji_packs_in_use">使用中</string>
-    <string name="emoji_packs_in_use_explainer">リアクションと「:」の入力補完に、上から順に表示されます。ドラッグで並べ替えできます。</string>
+    <string name="emoji_packs_in_use_explainer">リアクションと「:」入力ですぐに使えます</string>
     <string name="emoji_packs_not_in_use">未使用</string>
     <string name="emoji_packs_not_in_use_explainer">あなたのパックと、いまオフにしたパック</string>
     <string name="emoji_pack_yours">自分</string>

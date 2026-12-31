@@ -4113,7 +4113,7 @@
     <string name="my_emoji_list_explainer">Emoji packs you've added to your selection (NIP-51 kind 10030)</string>
     <string name="my_emoji_list_empty">You haven't added any emoji packs to your list yet</string>
     <string name="emoji_packs_in_use">In use</string>
-    <string name="emoji_packs_in_use_explainer">Shown in your reactions and : autocomplete, top first. Drag to reorder.</string>
+    <string name="emoji_packs_in_use_explainer">Ready in your reactions and when you type :</string>
     <string name="emoji_packs_not_in_use">Not in use</string>
     <string name="emoji_packs_not_in_use_explainer">Your packs, and packs you just turned off</string>
     <string name="emoji_pack_yours">Yours</string>
