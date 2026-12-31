@@ -121,7 +121,7 @@ private fun FilterVisual(
     nav: INav,
 ) {
     // Which authors the filter asks for, opened from its authors chip.
-    var showAuthors by rememberSaveable(filter) { mutableStateOf(false) }
+    var showAuthors by rememberSaveable { mutableStateOf(false) }
 
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
@@ -320,6 +320,8 @@ private fun AuthorChip(
 internal fun SubscriptionCard(
     subId: String,
     filters: List<Filter>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
@@ -330,11 +332,10 @@ internal fun SubscriptionCard(
             subId
         }
 
-    // Collapsed by default: one subscription can hold a dozen filters, and the list is for finding one.
-    var expanded by rememberSaveable(subId) { mutableStateOf(false) }
-
+    // Collapsed by default (the screen holds which are open): one subscription can hold a dozen
+    // filters, and the list is for finding one.
     OutlinedCard(
-        onClick = { expanded = !expanded },
+        onClick = onToggle,
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
     ) {

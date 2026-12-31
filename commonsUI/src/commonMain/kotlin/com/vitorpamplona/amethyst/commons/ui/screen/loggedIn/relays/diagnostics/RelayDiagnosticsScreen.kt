@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -97,7 +98,9 @@ fun RelayDiagnosticsScreen(
     nav: INav,
 ) {
     val relay = remember(url) { RelayUrlNormalizer.normalizeOrNull(url) } ?: return
-    val activity by rememberRelayActivity(relay, accountViewModel)
+    // Cards the user opened. While any is open the list holds still, so what they read and tap stays put.
+    val openCards = remember(relay) { mutableStateListOf<String>() }
+    val activity by rememberRelayActivity(relay, accountViewModel, paused = openCards.isNotEmpty())
 
     val healthStore = accountViewModel.host.relayHealth
     val latency =
@@ -141,11 +144,31 @@ fun RelayDiagnosticsScreen(
             }
             if (activity.reqs.isNotEmpty()) {
                 item { GroupLabel(stringRes(Res.string.relay_req_subscriptions, activity.reqs.size), MaterialTheme.colorScheme.primary) }
-                items(activity.reqs, key = { "req_${it.first}" }) { (subId, filters) -> SubscriptionCard(subId, filters, accountViewModel, nav) }
+                items(activity.reqs, key = { "req_${it.first}" }) { (subId, filters) ->
+                    val key = "req_$subId"
+                    SubscriptionCard(
+                        subId = subId,
+                        filters = filters,
+                        expanded = key in openCards,
+                        onToggle = { if (!openCards.remove(key)) openCards.add(key) },
+                        accountViewModel = accountViewModel,
+                        nav = nav,
+                    )
+                }
             }
             if (activity.counts.isNotEmpty()) {
                 item { GroupLabel(stringRes(Res.string.relay_count_subscriptions, activity.counts.size), MaterialTheme.colorScheme.secondary) }
-                items(activity.counts, key = { "count_${it.first}" }) { (subId, filters) -> SubscriptionCard(subId, filters, accountViewModel, nav) }
+                items(activity.counts, key = { "count_${it.first}" }) { (subId, filters) ->
+                    val key = "count_$subId"
+                    SubscriptionCard(
+                        subId = subId,
+                        filters = filters,
+                        expanded = key in openCards,
+                        onToggle = { if (!openCards.remove(key)) openCards.add(key) },
+                        accountViewModel = accountViewModel,
+                        nav = nav,
+                    )
+                }
             }
             if (activity.outbox.isNotEmpty()) {
                 item { GroupLabel(stringRes(Res.string.relay_outbox_events, activity.outbox.size), MaterialTheme.colorScheme.tertiary) }
@@ -165,14 +188,24 @@ fun RelayDiagnosticsScreen(
 private fun rememberRelayActivity(
     relay: NormalizedRelayUrl,
     accountViewModel: AccountViewModel,
+    paused: Boolean,
 ): State<RelayActivity> {
     val client = accountViewModel.account.client
     val stats = accountViewModel.host.relayStats
 
+    // The order each subscription first showed up in: a new one goes to the bottom instead of
+    // pushing the others down under the user's finger.
+    val firstSeen = remember(relay) { mutableMapOf<String, Int>() }
+
+    fun <T> Map<String, T>.inSeenOrder(): List<Pair<String, T>> =
+        entries
+            .map { it.key to it.value }
+            .sortedBy { (subId, _) -> firstSeen.getOrPut(subId) { firstSeen.size } }
+
     fun read() =
         RelayActivity(
-            reqs = client.activeRequests(relay).entries.map { it.key to it.value },
-            counts = client.activeCounts(relay).entries.map { it.key to it.value },
+            reqs = client.activeRequests(relay).inSeenOrder(),
+            counts = client.activeCounts(relay).inSeenOrder(),
             outbox = client.activeOutboxCache(relay),
             messages =
                 stats
@@ -182,7 +215,9 @@ private fun rememberRelayActivity(
                     .values
                     .sortedByDescending { it.time },
         )
-    return produceState(initialValue = remember(relay) { read() }, relay) {
+    return produceState(initialValue = remember(relay) { read() }, relay, paused) {
+        if (paused) return@produceState
+        value = read()
         while (true) {
             delay(REFRESH_MS)
             value = read()

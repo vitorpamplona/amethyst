@@ -42,7 +42,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -141,7 +140,7 @@ enum class RelayPageTab {
  * A relay's page, the one place every relay link leads: who the relay is and what it means to the
  * user on top, then its feed and its About tab. Taps on content (a note's relays, a relay in a
  * post or in search) open it on [RelayPageTab.FEED]; settings, the Checkup and the finder open it on
- * [RelayPageTab.ABOUT]. What the user does with the relay lives one tap away in its settings
+ * [RelayPageTab.ABOUT]. What the user does with the relay lives in its menu, under its settings
  * ([Route.RelayDetails]); what the app is doing with it, in [Route.RelayDiagnostics].
  */
 @Composable
@@ -191,7 +190,7 @@ private fun RelayScreen(
             TopBarExtensibleWithBackButton(
                 title = {
                     Text(relay.displayUrl(), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    RelayPageMenu(relay, relayInfo, nav)
+                    RelayPageMenu(relay, relayInfo, accountViewModel, nav)
                 },
                 nav = nav,
             )
@@ -345,11 +344,6 @@ private fun RelayPageHeader(
         }
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            FilledTonalButton(onClick = { nav.nav(Route.RelayDetails(relay.url)) }) {
-                Icon(MaterialSymbols.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringRes(if (jobs.isEmpty()) Res.string.relay_page_use_relay else Res.string.relay_page_your_settings), maxLines = 1)
-            }
             RelayFeedActionOptions(relay, accountViewModel)
             if (supportsNip29(relayInfo.supported_nips)) {
                 HeaderLink(MaterialSymbols.Groups, Res.string.relay_groups_button) { nav.nav(Route.RelayGroupServer(relay.url)) }
@@ -391,6 +385,7 @@ private fun HeaderLink(
 private fun RelayPageMenu(
     relay: NormalizedRelayUrl,
     relayInfo: Nip11RelayInformation,
+    accountViewModel: AccountViewModel,
     nav: INav,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
@@ -402,8 +397,19 @@ private fun RelayPageMenu(
             Icon(MaterialSymbols.MoreVert, contentDescription = stringRes(Res.string.more_options))
         }
         if (open) {
+            val state by rememberRelaySettingsState(accountViewModel)
+            val inUse = RelayJob.entries.any { it != RelayJob.BLOCKED && relay in state.relays(it) }
             RoundedDropdownMenu(expanded = true, onDismissRequest = { open = false }) {
                 RoundedMenuSection {
+                    DropdownMenuItem(
+                        text = { Text(stringRes(if (inUse) Res.string.relay_page_your_settings else Res.string.relay_page_use_relay)) },
+                        leadingIcon = { Icon(MaterialSymbols.Tune, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                        onClick = {
+                            open = false
+                            nav.nav(Route.RelayDetails(relay.url))
+                        },
+                        modifier = RoundedMenuItemModifier,
+                    )
                     DropdownMenuItem(
                         text = { Text(stringRes(Res.string.relay_settings_copy_address)) },
                         leadingIcon = { Icon(MaterialSymbols.ContentCopy, contentDescription = null, modifier = Modifier.size(20.dp)) },
