@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.nip99Classifieds.sell
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.MarketCategory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class PriceInputTest {
@@ -50,6 +51,16 @@ class PriceInputTest {
         assertNull(PriceInput.problem("10.0", "SAT"))
         assertNull(PriceInput.problem("0.00001", "BTC"))
         assertNull(PriceInput.problem("0", "USD"))
+    }
+
+    @Test
+    fun aThousandsSeparatorIsNotReadAsADecimalPoint() {
+        listOf("1.000" to "SATS", "1.000" to "sat", "12.500" to "EUR", "1.250" to "USD").forEach { (typed, currency) ->
+            assertNotNull(PriceInput.problem(typed, currency), "$typed $currency")
+        }
+        listOf("1.250" to "BTC", "1.250" to "KWD", "1.250" to "bhd", "0.125" to "USD", "1.2500" to "USD", "1000.00" to "EUR").forEach { (typed, currency) ->
+            assertNull(PriceInput.problem(typed, currency), "$typed $currency")
+        }
     }
 
     @Test

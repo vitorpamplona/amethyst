@@ -103,6 +103,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_frequency_year
 import com.vitorpamplona.amethyst.commons.resources.market_group_collapse
 import com.vitorpamplona.amethyst.commons.resources.market_group_expand
 import com.vitorpamplona.amethyst.commons.resources.market_price_fraction_of_a_sat
+import com.vitorpamplona.amethyst.commons.resources.market_price_maybe_thousands
 import com.vitorpamplona.amethyst.commons.resources.market_price_missing
 import com.vitorpamplona.amethyst.commons.resources.market_price_negative
 import com.vitorpamplona.amethyst.commons.resources.market_price_not_a_number
@@ -270,6 +271,7 @@ private fun AmountProblem.text(): StringResource =
         AmountProblem.NOT_A_NUMBER -> Res.string.market_price_not_a_number
         AmountProblem.NEGATIVE -> Res.string.market_price_negative
         AmountProblem.FRACTION_OF_A_SAT -> Res.string.market_price_fraction_of_a_sat
+        AmountProblem.MAYBE_THOUSANDS -> Res.string.market_price_maybe_thousands
     }
 
 /** Picks one of [options], or none: the first entry clears it. */

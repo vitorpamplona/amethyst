@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderMessageSu
 import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.market_no_invoice_title
+import com.vitorpamplona.amethyst.commons.resources.market_nothing_changed
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_locked
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_no_funds
 import com.vitorpamplona.amethyst.commons.resources.market_notice_ecash_no_wallet
@@ -66,6 +67,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_order_message_unsuppo
 import com.vitorpamplona.amethyst.commons.resources.market_payment_error_title
 import com.vitorpamplona.amethyst.commons.resources.market_payments_lost_title
 import com.vitorpamplona.amethyst.commons.resources.market_receipt_not_sent_title
+import com.vitorpamplona.amethyst.commons.resources.market_shop_unreachable
 import com.vitorpamplona.amethyst.commons.resources.market_total_changed_title
 import com.vitorpamplona.amethyst.commons.resources.payment_not_confirmed
 import com.vitorpamplona.amethyst.commons.util.formatGrouped
@@ -83,6 +85,7 @@ internal fun MarketNotice.marketText(): NoticeText =
         MarketNotice.OrderNotSent -> notice(Res.string.market_order_error_title, Res.string.market_notice_order_not_sent)
         MarketNotice.OrderUpdateNotSent -> notice(Res.string.market_order_error_title, Res.string.market_notice_update_not_sent)
         is MarketNotice.NoInvoiceFromWallet -> NoticeText(Res.string.market_no_invoice_title, failure?.txt() ?: NoticeTxt.Str(Res.string.market_notice_wallet_gone))
+        MarketNotice.ShopUnreachable -> notice(Res.string.market_nothing_changed, Res.string.market_shop_unreachable)
         MarketNotice.OrderNotFound -> notice(Res.string.market_order_error_title, Res.string.market_notice_order_not_found)
         MarketNotice.PaymentChanged -> notice(Res.string.market_order_error_title, Res.string.market_notice_payment_changed)
         MarketNotice.NotPossibleNow -> notice(Res.string.market_order_error_title, Res.string.market_notice_not_possible_now)

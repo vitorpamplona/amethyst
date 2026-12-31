@@ -41,6 +41,9 @@ sealed interface MarketNotice : UserNotice {
         val failure: NwcFailure?,
     ) : MarketNotice
 
+    /** None of the seller's relays answered: changing a product now could miss its newest version or its variations. */
+    data object ShopUnreachable : MarketNotice
+
     /** The order isn't here: it never arrived, or the user is not part of it. */
     data object OrderNotFound : MarketNotice
 

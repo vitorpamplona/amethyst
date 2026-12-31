@@ -23,6 +23,8 @@ package com.vitorpamplona.amethyst.commons.nip99Classifieds.sell
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.MarketCategory
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.actions.ClassifiedTemplates
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.actions.CollectionTemplates
+import com.vitorpamplona.amethyst.commons.notices.MarketNotice
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -41,6 +43,7 @@ import com.vitorpamplona.quartz.nip99Classifieds.tags.VisibilityTag
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -77,7 +80,7 @@ class ListingPlannerTest {
             shipping = listOf(ShippingChoice(Address(30406, seller, "post"), "1.50")),
         )
 
-    private fun withRows(vararg options: VariantOption) = shirt.copy(options = options.toList(), variants = VariantMatrix.rows(options.toList(), emptyList()))
+    private fun withRows(vararg options: VariantOption) = shirt.copy(options = options.toList(), variants = VariantMatrix.rows(options.toList()))
 
     /** What the relays hold after [plan] went out. */
     private fun published(plan: ListingPlan) = PublishedListing(signed(plan.listing!!), plan.variations.map { signed(it.template) })
@@ -210,21 +213,22 @@ class ListingPlannerTest {
     fun aNewValueAddsAListingAndADroppedOneRemovesIts() {
         val before = published(ListingPlanner.plan(withRows(size), seller))
         val options = listOf(VariantOption("Size", listOf("M", "L")))
-        val rows = VariantMatrix.rows(options, before.form.variants)
+        val changed = VariantMatrix.change(before.form.options, options, before.form.variants)!!
+        val rows = changed.rows
         assertEquals(before.form.variants[1].dTag, rows[0].dTag)
         val plan = ListingPlanner.plan(before.form.copy(options = options, variants = rows), seller, before)
         assertEquals(listOf("L"), plan.variations.map { it.label })
         assertEquals(listOf("S"), plan.removed.map { it.specs().last().value })
 
         // Typed again, it is the same listing.
-        val again = VariantMatrix.rows(listOf(size), before.form.variants + rows)
+        val again = VariantMatrix.change(options, listOf(size), rows, changed.dropped)!!.rows
         assertEquals(before.form.variants.map { it.dTag }, again.map { it.dTag })
     }
 
     @Test
     fun anAddedOptionMovesThePublishedRowsInsteadOfReplacingThem() {
         val before = published(ListingPlanner.plan(withRows(size), seller))
-        val rows = VariantMatrix.rows(listOf(size, color), before.form.variants)
+        val rows = VariantMatrix.change(listOf(size), listOf(size, color), before.form.variants)!!.rows
         assertEquals(4, rows.size)
         assertEquals(before.form.variants.map { it.dTag }, listOf(rows[0].dTag, rows[2].dTag))
         assertEquals(4, rows.map { it.dTag }.toSet().size)
@@ -448,7 +452,7 @@ class ListingPlannerTest {
             val shown = ShopCatalog.products(emptyList(), listOf(copy)).single()
             assertTrue(shown.isInactive)
             assertFalse(shown.isPublished)
-            assertTrue(SellerActions(relay).activate(emptyList(), listOf(copy)).isComplete)
+            assertTrue(SellerActions(relay).activate(emptyList(), listOf(copy), fromCopies = true).isComplete)
             assertTrue(relay.listings().single().isPurchasable())
             assertEquals(emptyList(), relay.copies())
         }
@@ -520,4 +524,143 @@ class ListingPlannerTest {
         assertNull(products.first { it.listing.title() == "Mug" }.stock())
         assertEquals(2, ShopCatalog.products(shop.variations).size)
     }
+
+    @Test
+    fun aPictureListedTwiceIsOnePicture() {
+        val one = arrayOf("image", "https://x/1.png")
+        val form = ListingForm.of(event(arrayOf(arrayOf("d", "x"), arrayOf("title", "Mug"), arrayOf("price", "5", "EUR"), one, arrayOf("image", "https://x/2.png"), one)))
+        assertEquals(listOf("https://x/1.png", "https://x/2.png"), form.pictures.map { it.url })
+    }
+
+    @Test
+    fun anOldCopyIsNotPublishedOverAListingThatWasNotFound() =
+        runTest {
+            val template = ClassifiedTemplates.listing(shirt.toListing())
+            val copy = InactiveClassifiedsEvent("e".repeat(64), seller, 100, template.tags, template.content, "0".repeat(128))
+            val relay = FakeRelay(copy)
+            val result = SellerActions(relay).activate(emptyList(), listOf(copy))
+            assertFalse(result.isComplete)
+            assertEquals(listOf("Shirt"), result.notFound)
+            assertEquals(emptyList(), relay.listings())
+            assertEquals(listOf(copy), relay.copies())
+        }
+
+    /** Every size in every color, but the medium blue one. */
+    private fun sparse() = withRows(size, color).let { it.copy(variants = it.variants.dropLast(1)) }
+
+    private fun ListingForm.labels() = variants.map { it.label() }
+
+    private fun ListingForm.withOptions(vararg options: VariantOption) = copy(options = options.toList(), variants = VariantMatrix.change(this.options, options.toList(), variants)!!.rows)
+
+    @Test
+    fun aRenameKeepsEveryRowAndAddsNone() {
+        val before = published(ListingPlanner.plan(sparse(), seller))
+        val form = before.form.copy(variants = before.form.variants.map { it.copy(stock = "2", price = "9") })
+        listOf(
+            form.withOptions(size.copy(name = "Sizes"), color),
+            form.withOptions(size.copy(name = ""), color).withOptions(size.copy(name = "Sizes"), color),
+            form.withOptions(size, color.copy(values = listOf("Crimson", "Blue"))),
+        ).forEach { renamed ->
+            assertEquals(form.variants.map { listOf(it.dTag, it.stock, it.price) }, renamed.variants.map { listOf(it.dTag, it.stock, it.price) })
+        }
+        val renamed = before.form.withOptions(size.copy(name = "Sizes"), color)
+        val plan = ListingPlanner.plan(renamed, seller, before)
+        assertEquals(emptyList(), plan.removed)
+        assertEquals(before.variations.map { it.dTag() }.toSet(), plan.variations.map { it.dTag }.toSet())
+        assertTrue(plan.variations.all { child -> signed(child.template).specs().let { specs -> specs.any { it.key == "Sizes" } && specs.none { it.key == "Size" } } })
+    }
+
+    @Test
+    fun aNewValueMakesOnlyItsOwnCombinations() {
+        val form = sparse()
+        assertEquals(listOf("S / Red", "S / Blue", "M / Red", "L / Red", "L / Blue"), form.withOptions(size.copy(values = listOf("S", "M", "L")), color).labels())
+        assertEquals(listOf("S / Red", "S / Blue", "M / Red"), form.withOptions(size, color, VariantOption("Fit")).labels())
+        assertEquals(listOf("S / Red / Slim", "S / Blue / Slim", "M / Red / Slim"), form.withOptions(size, color, VariantOption("Fit", listOf("Slim"))).labels())
+        // The order of the options is no change of name.
+        assertEquals(
+            form.variants.map { it.dTag }.toSet(),
+            form
+                .withOptions(color, size)
+                .variants
+                .map { it.dTag }
+                .toSet(),
+        )
+        // Another option altogether is not a rename.
+        assertTrue(withRows(size).let { it.withOptions(color).variants.none { row -> it.variants.any { old -> old.dTag == row.dTag && old.label() == "M" } } })
+    }
+
+    @Test
+    fun optionsNeedNamesOfTheirOwn() {
+        assertTrue(ListingProblem.BAD_OPTION_NAME in withRows(size.copy(name = "")).problems())
+        assertTrue(ListingProblem.BAD_OPTION_NAME in withRows(size, color.copy(name = "size ")).problems())
+        assertTrue(withRows(size, color).isPublishable())
+        assertNull(VariantMatrix.change(emptyList(), List(6) { index -> VariantOption("$index", List(9) { "$it" }) }, emptyList()))
+    }
+
+    @Test
+    fun aDraftOfAnEditKnowsWhatItWasStartedFrom() {
+        val before = published(ListingPlanner.plan(withRows(size), seller))
+        val template = ClassifiedTemplates.listing(before.form.toListing())
+        val base = assertNotNull(EditBase.of(event(template.tags + VariantMatrix.draftTags(before.form, EditBase.of(before)), template.content)))
+        assertFalse(base.isOutdated(before))
+        assertNull(EditBase.of(event(template.tags + VariantMatrix.draftTags(before.form), template.content)))
+
+        // Meanwhile another device added a size: the draft neither hides that nor deletes it.
+        val more = ListingPlanner.plan(before.form.withOptions(size.copy(values = listOf("S", "M", "L"))), seller, before)
+        val now = PublishedListing(before.event, before.variations + signed(more.variations.single().template))
+        assertTrue(base.isOutdated(now))
+        val merged = base.withAdded(before.form.copy(title = "Tee"), now)
+        assertEquals(listOf("S", "M", "L"), merged.labels())
+        assertEquals(listOf("S", "M", "L"), merged.options.single().values)
+        assertEquals(emptyList(), ListingPlanner.plan(merged, seller, now).removed)
+    }
+
+    private fun FakeRelay.products(answers: Boolean = true) = OwnProducts(SellerActions(this)) { if (answers) ShopSnapshot(listings(), copies()) else null }
+
+    @Test
+    fun aProductOpenedByLinkIsChangedWithItsVariations() =
+        runTest {
+            val (product, relay) = shop()
+            // What the screen shows is older than what the relay has.
+            val newer = signed(ClassifiedTemplates.edit(product, ClassifiedTemplates.Changes(title = "Linen shirt"), product.createdAt + 50))
+            relay.held[ClassifiedsEvent.KIND to product.dTag()] = newer
+
+            assertTrue(relay.products().setStatus(product, StatusTag.STATUS.SOLD).isComplete)
+            assertEquals(List(3) { "sold" }, relay.listings().map { it.status() })
+            assertEquals("Linen shirt", relay.listings().single { it.dTag() == product.dTag() }.title())
+
+            val small = relay.listings().first { it.dTag() != product.dTag() }
+            relay.products().setStock(product, mapOf(small.dTag() to 7))
+            assertEquals(7, relay.listings().single { it.dTag() == small.dTag() }.stock())
+
+            assertTrue(relay.products().takeOffSale(product).isComplete)
+            assertEquals(3, relay.copies().size)
+            assertTrue(relay.products().putOnSale(product.address()).isComplete)
+            assertEquals(3, relay.products().delete(product).size)
+            assertEquals(emptyList(), relay.listings())
+        }
+
+    @Test
+    fun nothingChangesWhileNoRelayAnswers() =
+        runTest {
+            val (product, relay) = shop()
+            val before =
+                relay.held.values
+                    .map { it.id }
+                    .toSet()
+            val offline = relay.products(answers = false)
+            listOf<suspend () -> Any>(
+                { offline.setStatus(product, StatusTag.STATUS.SOLD) },
+                { offline.takeOffSale(product) },
+                { offline.putOnSale(product.address()) },
+                { offline.setStock(product, mapOf(product.dTag() to 1)) },
+                { offline.delete(product) },
+            ).forEach { change -> assertEquals(MarketNotice.ShopUnreachable, assertFailsWith<UserNoticeException> { change() }.notice) }
+            assertEquals(
+                before,
+                relay.held.values
+                    .map { it.id }
+                    .toSet(),
+            )
+        }
 }

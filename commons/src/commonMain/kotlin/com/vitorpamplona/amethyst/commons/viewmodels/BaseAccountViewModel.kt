@@ -83,13 +83,12 @@ import com.vitorpamplona.amethyst.commons.model.unwrapToNote
 import com.vitorpamplona.amethyst.commons.model.zapraiserStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ExchangeRates
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.MempoolExchangeRates
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.normalized
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.AccountInvoiceMaker
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MyOrders
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderDesk
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderPayments
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.myOrders
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.SellerActions
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.OwnProducts
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.ShopCatalog
 import com.vitorpamplona.amethyst.commons.notices.Bolt12OfferNotice
 import com.vitorpamplona.amethyst.commons.notices.CashuRedeemNotice
@@ -644,13 +643,8 @@ open class BaseAccountViewModel(
 
     /** Deletes an own listing with its variations, which are listings of their own, and unfiles it from the collections. */
     fun deleteProduct(listing: ClassifiedsEvent) {
-        val variations = ShopCatalog.variationsOf(listing)
-        val notes = (listOf(listing) + variations).map { LocalCache.getOrCreateNote(it) }
-        launchHidingDeleted(notes) {
-            val holding = ShopCatalog.holding(ShopCatalog.collections(listing.pubKey), listing.address().normalized())
-            SellerActions.of(account).delete(listing, variations, holding, ShopCatalog.inactive(listing.pubKey))
-            notes
-        }
+        val shown = (listOf(listing) + ShopCatalog.variationsOf(listing)).map { LocalCache.getOrCreateNote(it) }
+        launchHidingDeleted(shown) { shown + OwnProducts.of(account).delete(listing).map { LocalCache.getOrCreateNote(it) } }
     }
 
     /**

@@ -34,6 +34,9 @@ enum class AmountProblem {
 
     /** A sat doesn't divide. */
     FRACTION_OF_A_SAT,
+
+    /** "1.000" is one to some sellers and a thousand to others. */
+    MAYBE_THOUSANDS,
 }
 
 /**
@@ -64,12 +67,18 @@ object PriceInput {
         if (NEGATIVE.matches(typed)) return AmountProblem.NEGATIVE
         val amount = decimal(typed) ?: return AmountProblem.NOT_A_NUMBER
         val fraction = amount.substringAfter('.', "")
+        if (fraction.length == 3 && !hasThousandths(currency) && amount.substringBefore('.').any { it != '0' }) return AmountProblem.MAYBE_THOUSANDS
         if (isSats(currency) && fraction.any { it != '0' }) return AmountProblem.FRACTION_OF_A_SAT
         return null
     }
 
     /** A count of items: whole, never negative. */
     fun count(text: String): Long? = text.trim().takeIf { WHOLE.matches(it) }?.toLongOrNull()
+
+    /** Currencies where three decimals are an amount somebody means. */
+    private fun hasThousandths(currency: String) = currency.trim().uppercase() in THREE_DECIMALS
+
+    private val THREE_DECIMALS = setOf("BTC", "BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND")
 
     fun isSats(currency: String): Boolean = currency.trim().uppercase().let { it == "SAT" || it == "SATS" }
 }

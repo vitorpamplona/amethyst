@@ -55,11 +55,12 @@ internal fun Args.measure(name: String): Measure? =
 /** `--price N` as a plain decimal in [currency]. */
 internal fun Args.marketPrice(
     name: String,
-    currency: String,
+    /** Null when it isn't known yet. Then the most permissive one judges here, and the form's own check follows. */
+    currency: String?,
 ): String? =
     flag(name)?.let { raw ->
-        val problem = PriceInput.problem(raw, currency)
-        require(problem == null) { "--$name expects a plain amount in $currency (12.50), got '$raw': ${problem!!.name.lowercase().replace('_', ' ')}" }
+        val problem = PriceInput.problem(raw, currency ?: "BTC")
+        require(problem == null) { "--$name expects a plain amount${currency?.let { " in $it" }.orEmpty()} (12.50), got '$raw': ${problem!!.name.lowercase().replace('_', ' ')}" }
         PriceInput.decimal(raw)
     }
 
@@ -88,7 +89,7 @@ internal class ClassifiedFlags(
     val currency = args.marketCurrency()
 
     // The listing's own currency is not known yet in an edit; ListingForm.problems() checks again then.
-    val price = args.marketPrice("price", currency ?: knownCurrency ?: "USD")
+    val price = args.marketPrice("price", currency ?: knownCurrency)
     private val frequency = args.flag("frequency")?.trim()
     private val summary = args.flag("summary")
     private val stock =
@@ -102,7 +103,12 @@ internal class ClassifiedFlags(
         args.flag("condition")?.let { raw ->
             requireNotNull(ConditionTag.CONDITION.entries.firstOrNull { it.code == raw.lowercase() }) { "--condition expects $CONDITIONS, got '$raw'" }
         }
-    private val images = args.urlListFlag("image").takeIf { args.given("image") }?.map { ProductImageMeta(url = it) }
+    private val images =
+        args
+            .urlListFlag("image")
+            .takeIf { args.given("image") }
+            ?.distinct()
+            ?.map { ProductImageMeta(url = it) }
     private val format =
         args.flag("type")?.let { raw ->
             requireNotNull(ProductFormat.entries.firstOrNull { it.name.equals(raw.trim(), ignoreCase = true) }) { "--type expects physical|digital, got '$raw'" }
@@ -174,8 +180,7 @@ internal class ClassifiedFlags(
         val sides = size?.sides()
         val known = form.variants
         val newOptions = options ?: form.options
-        require(!VariantMatrix.isTooMany(newOptions)) { "the options make more than ${VariantMatrix.MAX_ROWS} variations" }
-        var rows = if (options == null) known else VariantMatrix.rows(options, known)
+        var rows = if (options == null) known else requireNotNull(VariantMatrix.change(form.options, options, known)?.rows) { "the options make more than ${VariantMatrix.MAX_ROWS} variations" }
         variants.forEach { flag ->
             val index = rows.indexOfFirst { it.label().replace(" / ", "/").equals(flag.label, ignoreCase = true) || it.dTag == flag.label }
             require(index >= 0) { "--variant '${flag.label}' is not one of: ${rows.joinToString { it.label().replace(" / ", "/") }}" }
@@ -236,6 +241,7 @@ internal class ClassifiedFlags(
                     ListingProblem.PRICE_MISSING -> "the listing has no price yet: give --price"
                     ListingProblem.PRICE_NOT_A_NUMBER, ListingProblem.PRICE_NEGATIVE -> "'${form.price}' is not a price buyers can read: give --price as a plain number"
                     ListingProblem.PRICE_FRACTION_OF_A_SAT -> "'${form.price}' is a fraction of a sat"
+                    ListingProblem.PRICE_MAYBE_THOUSANDS -> "'${form.price}' may be thousands: give --price without a separator (1000), or with two decimals (1.00)"
                     ListingProblem.BAD_CURRENCY -> if (form.currency.isBlank()) "the price has no currency: give --currency" else "'${form.currency}' is not a currency code"
                     ListingProblem.BAD_STOCK -> "'${form.stock}' is not a stock"
                     ListingProblem.BAD_WEIGHT -> "'${form.weight}' is not a weight"
@@ -245,6 +251,7 @@ internal class ClassifiedFlags(
                     ListingProblem.BAD_VARIANT_PRICE -> "--variant LABEL=PRICE,STOCK,IMAGE takes a plain price in ${form.currency}"
                     ListingProblem.BAD_VARIANT_STOCK -> "--variant LABEL=PRICE,STOCK,IMAGE takes a whole stock"
                     ListingProblem.NO_VARIANTS -> "--option expects NAME=VALUE,VALUE"
+                    ListingProblem.BAD_OPTION_NAME -> "two options have the same name"
                 }
             }
         }

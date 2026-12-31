@@ -25,6 +25,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -460,6 +461,8 @@ fun ChipsInputField(
     placeholder: String? = null,
     leadingIcon: MaterialSymbol? = null,
     chipLabel: (String) -> String = { it },
+    /** When given, a tap on a chip edits it and only its × removes it. */
+    onEdit: ((String) -> Unit)? = null,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (items.isNotEmpty()) {
@@ -468,9 +471,12 @@ fun ChipsInputField(
                     val remove = removeDescription(item)
                     InputChip(
                         selected = true,
-                        onClick = { onRemove(item) },
+                        onClick = { if (onEdit == null) onRemove(item) else onEdit(item) },
                         label = { Text(chipLabel(item)) },
-                        trailingIcon = { Icon(MaterialSymbols.Close, contentDescription = remove, modifier = Modifier.size(16.dp)) },
+                        trailingIcon = {
+                            val tap = if (onEdit == null) Modifier else Modifier.clickable(role = Role.Button) { onRemove(item) }
+                            Icon(MaterialSymbols.Close, contentDescription = remove, modifier = tap.size(16.dp))
+                        },
                         shape = RoundedCornerShape(50),
                     )
                 }

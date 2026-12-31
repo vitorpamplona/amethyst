@@ -233,7 +233,7 @@ internal object ClassifiedShippingCommand {
     ) {
         private val title = args.flag("title")
         private val currency = args.marketCurrency()
-        private val price = args.marketPrice("price", currency ?: "USD")
+        private val price = args.marketPrice("price", currency)
         private val countries = args.listFlagOrNull("country")?.map { it.uppercase() }
         private val service =
             args.flag("service")?.let { raw ->
@@ -257,19 +257,14 @@ internal object ClassifiedShippingCommand {
         private val place = args.flag("place")
 
         init {
-            // One unit covers the limits and the rate, as in the app's form.
-            require(listOfNotNull(minWeight, maxWeight, rate).map { it.unit }.distinct().size <= 1) { "the weights must share one unit" }
             require(countries == null || countries.all { Regex("^[A-Z]{2}$").matches(it) }) { "--country expects two-letter codes such as PT,ES" }
         }
 
         val anyGiven =
             listOf(title, currency, price, countries, service, carrier, description, duration, regions, minWeight, maxWeight, rate, place).any { it != null } || clearMin || clearMax || clearRate
 
-        fun applyTo(form: ShippingForm): ShippingForm {
-            val unit = (minWeight ?: maxWeight ?: rate)?.unit
-            val hasOther = (minWeight == null && form.minWeight.isNotEmpty() && !clearMin) || (maxWeight == null && form.maxWeight.isNotEmpty() && !clearMax) || (rate == null && form.pricePerWeight.isNotEmpty() && !clearRate)
-            require(unit == null || !hasOther || unit == form.weightUnit) { "the option's other weights are in ${form.weightUnit}: use it here too, or give them all" }
-            return form.copy(
+        fun applyTo(form: ShippingForm): ShippingForm =
+            form.copy(
                 title = title ?: form.title,
                 price = price ?: form.price,
                 priceToFix = form.priceToFix.takeIf { price == null },
@@ -284,11 +279,12 @@ internal object ClassifiedShippingCommand {
                 regions = regions ?: form.regions,
                 minWeight = if (clearMin) "" else minWeight?.value ?: form.minWeight,
                 maxWeight = if (clearMax) "" else maxWeight?.value ?: form.maxWeight,
-                weightUnit = unit ?: form.weightUnit,
+                minWeightUnit = minWeight?.unit ?: form.minWeightUnit,
+                maxWeightUnit = maxWeight?.unit ?: form.maxWeightUnit,
+                rateUnit = rate?.unit ?: form.rateUnit,
                 pricePerWeight = if (clearRate) "" else rate?.value ?: form.pricePerWeight,
                 pickupPlace = place ?: form.pickupPlace,
             )
-        }
     }
 
     private fun check(form: ShippingForm): ShippingForm {

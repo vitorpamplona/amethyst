@@ -60,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_has_options
 import com.vitorpamplona.amethyst.commons.resources.market_has_options_help
 import com.vitorpamplona.amethyst.commons.resources.market_option_name
 import com.vitorpamplona.amethyst.commons.resources.market_option_name_example
+import com.vitorpamplona.amethyst.commons.resources.market_option_needs_name
 import com.vitorpamplona.amethyst.commons.resources.market_option_values
 import com.vitorpamplona.amethyst.commons.resources.market_option_values_example
 import com.vitorpamplona.amethyst.commons.resources.market_option_values_help
@@ -110,6 +111,7 @@ fun VariantsGroup(vm: NewProductViewModel) {
             form.options.forEachIndexed { index, option ->
                 OptionFields(
                     option = option,
+                    isUnnamed = option.values.isNotEmpty() && (option.name.isBlank() || form.options.count { it.name.trim().equals(option.name.trim(), ignoreCase = true) } > 1),
                     onChange = { changed -> vm.editOptions(form.options.toMutableList().also { it[index] = changed }) },
                     onRemove = { vm.editOptions(form.options.filterIndexed { at, _ -> at != index }) },
                 )
@@ -124,16 +126,24 @@ fun VariantsGroup(vm: NewProductViewModel) {
 @Composable
 private fun OptionFields(
     option: VariantOption,
+    isUnnamed: Boolean,
     onChange: (VariantOption) -> Unit,
     onRemove: () -> Unit,
 ) {
     var draft by rememberSaveable { mutableStateOf("") }
 
+    // The value being renamed: its row keeps its price, stock and listing.
+    var renaming by rememberSaveable { mutableStateOf<String?>(null) }
+
     // A comma ends a value as Enter does, so "S, M, L" can be typed or pasted in one go.
     fun commit(text: String) {
         val added = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        val renamed = renaming
         draft = ""
-        if (added.isNotEmpty()) onChange(option.copy(values = (option.values + added).distinctBy { it.lowercase() }))
+        renaming = null
+        if (added.isEmpty()) return
+        val values = if (renamed in option.values) option.values.map { if (it == renamed) added.first() else it } + added.drop(1) else option.values + added
+        onChange(option.copy(values = values.distinctBy { it.lowercase() }))
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
@@ -143,6 +153,7 @@ private fun OptionFields(
                 onValueChange = { onChange(option.copy(name = it)) },
                 modifier = Modifier.weight(1f),
                 placeholder = stringRes(Res.string.market_option_name_example),
+                error = if (isUnnamed) stringRes(Res.string.market_option_needs_name) else null,
             )
             IconButton(onClick = onRemove) {
                 Icon(MaterialSymbols.Close, contentDescription = stringRes(Res.string.market_remove_option), modifier = Modifier.size(20.dp))
@@ -154,7 +165,14 @@ private fun OptionFields(
                 draft = draft,
                 onDraftChange = { if (it.contains(',')) commit(it) else draft = it },
                 onCommit = { commit(draft) },
-                onRemove = { value -> onChange(option.copy(values = option.values - value)) },
+                onRemove = { value ->
+                    if (renaming == value) renaming = null
+                    onChange(option.copy(values = option.values - value))
+                },
+                onEdit = {
+                    renaming = it
+                    draft = it
+                },
                 removeDescription = { stringRes(Res.string.market_remove_value, it) },
                 placeholder = stringRes(Res.string.market_option_values_example),
             )
@@ -202,10 +220,8 @@ private fun VariantFields(
                 )
             }
         }
-        if (row.choices.isEmpty()) {
-            IconButton(onClick = { vm.edit { copy(variants = variants - row) } }) {
-                Icon(MaterialSymbols.Close, contentDescription = stringRes(Res.string.market_remove_value, row.label()), modifier = Modifier.size(20.dp))
-            }
+        IconButton(onClick = { vm.removeVariant(row) }) {
+            Icon(MaterialSymbols.Close, contentDescription = stringRes(Res.string.market_remove_value, row.label()), modifier = Modifier.size(20.dp))
         }
     }
     if (isPicking) {

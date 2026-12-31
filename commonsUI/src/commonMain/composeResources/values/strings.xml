@@ -13567,6 +13567,7 @@
     <string name="market_price_not_a_number">Use only numbers, like 12.50</string>
     <string name="market_price_negative">A price can’t be below zero</string>
     <string name="market_price_fraction_of_a_sat">Sats have no decimals</string>
+    <string name="market_price_maybe_thousands">Is that a thousand? Write it without a separator, like 1000 or 1.00</string>
     <string name="market_price_shared">For options without a price of their own</string>
     <string name="market_frequency">Billing</string>
     <string name="market_frequency_once">One-time price</string>
@@ -13617,6 +13618,7 @@
     <string name="market_remove_option">Remove this option</string>
     <string name="market_option_name">Option</string>
     <string name="market_option_name_example">Size</string>
+    <string name="market_option_needs_name">Give each option its own name</string>
     <string name="market_option_values">Values</string>
     <string name="market_option_values_help">Separate values with a comma</string>
     <string name="market_option_values_example">S, M, L</string>
@@ -13662,6 +13664,10 @@
     <string name="market_delete_product_body">This asks relays to delete the product and all its options. You can take it off sale instead.</string>
     <string name="market_unnamed_product">Unnamed product</string>
     <string name="market_product_not_found">This product was not found on your relays, so it can’t be edited now. Check your connection and try again.</string>
+    <string name="market_edit_offline">None of your relays answered, so this may not be the latest version of the product. You can publish once one does.</string>
+    <string name="market_draft_outdated">This product was changed after you started this draft. Publishing puts the draft over those changes, so check it first.</string>
+    <string name="market_nothing_changed">Nothing was changed</string>
+    <string name="market_shop_unreachable">None of your relays answered, so your product could not be checked first. Check your connection and try again.</string>
     <string name="market_publish_failed">Not published</string>
     <string name="market_publish_failed_body">Nothing was sent. Your changes are still here, so you can try again.</string>
     <string name="market_publish_partly">Partly published</string>
@@ -13725,6 +13731,8 @@
     <string name="market_still_on_sale_body">These are still on sale: %1$s. Try again.</string>
     <string name="market_still_off_sale">Still off sale</string>
     <string name="market_still_off_sale_body">These are still off sale: %1$s. Try again.</string>
+    <string name="market_still_off_sale_not_found">Your relays did not send these listings, only old copies of them: %1$s. Check your connection and try again.</string>
+    <string name="market_only_copy_found">Your relays sent only the copy that was kept when this product went off sale. Changes you made since then would be lost. Put that copy on sale?</string>
     <string name="market_inactive_copy_left">Back on sale</string>
     <string name="market_inactive_copy_left_body">The product is on sale, but its inactive copy could not be deleted. Some apps may show both.</string>
     <string name="market_needs_fix">Needs a fix</string>

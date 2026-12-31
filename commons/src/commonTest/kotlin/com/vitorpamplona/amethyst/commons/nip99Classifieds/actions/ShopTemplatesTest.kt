@@ -147,4 +147,34 @@ class ShopTemplatesTest {
         assertEquals(setOf(ShippingProblem.BAD_PRICE), form.problems())
         assertEquals(emptySet(), form.copy(price = "10").problems())
     }
+
+    @Test
+    fun aShippingEditWritesOnlyWhatTheSellerChanged() {
+        val foreign =
+            arrayOf(
+                arrayOf("d", "x"),
+                arrayOf("title", "Post"),
+                arrayOf("price", "4.50", "EUR"),
+                arrayOf("country", "PT"),
+                arrayOf("service", "standard"),
+                arrayOf("duration", "1", "2", "M"),
+                arrayOf("weight-min", "100", "g"),
+                arrayOf("weight-max", "2", "kg"),
+                arrayOf("price-weight", "0.75", "USD", "lb"),
+            )
+        val option = ShippingOptionEvent(id, seller, 100, foreign, "", sig)
+        val form = ShippingForm.of(option)
+        assertEquals(emptySet(), form.problems())
+        val edited = ShippingTemplates.edit(option, form.copy(title = "Parcel").toDetails(), 200)
+        assertEquals(names(foreign) - setOf(listOf("title", "Post")) + setOf(listOf("title", "Parcel")), names(edited.tags))
+    }
+
+    @Test
+    fun eachWeightHasItsOwnUnit() {
+        val form = post.copy(minWeight = "500", minWeightUnit = "g", rateUnit = "lb")
+        assertEquals(emptySet(), form.problems())
+        assertEquals(setOf(ShippingProblem.BAD_WEIGHT_LIMIT), form.copy(minWeight = "2500").problems())
+        val tags = names(ShippingTemplates.create(form.toDetails(), "post", 100).tags)
+        assertTrue(tags.containsAll(listOf(listOf("weight-min", "500", "g"), listOf("weight-max", "2", "kg"), listOf("price-weight", "0.75", "EUR", "lb"))))
+    }
 }

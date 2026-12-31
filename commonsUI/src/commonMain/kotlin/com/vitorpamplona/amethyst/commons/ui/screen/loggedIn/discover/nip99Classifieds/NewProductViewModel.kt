@@ -51,12 +51,14 @@ import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestio
 import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.actions.ClassifiedTemplates
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.DescriptionExtras
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.EditBase
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.ListingForm
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.ListingPlanner
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.PublishResult
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.PublishedListing
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.SellerActions
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.ShopCatalog
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.ShopSnapshot
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.VariantMatrix
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.VariantOption
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.VariantRow
@@ -108,9 +110,11 @@ import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Stable
 open class NewProductViewModel :
@@ -153,6 +157,9 @@ open class NewProductViewModel :
     /** What is being edited, as it was opened; null for a new product. */
     private var published: PublishedListing? = null
 
+    /** What the edit was started from, which its draft keeps. */
+    private var editBase: EditBase? = null
+
     /** The screen as it was filled: what the seller didn't change is neither saved nor drafted. */
     private var filledWith: Snapshot? = null
 
@@ -167,6 +174,14 @@ open class NewProductViewModel :
 
     /** The listing to edit wasn't found: saving would write a second one over it. */
     var isMissing by mutableStateOf(false)
+        private set
+
+    /** No relay answered: the listing here may be old, or miss variations, and saving would undo them. */
+    var isOffline by mutableStateOf(false)
+        private set
+
+    /** The listing is not what this draft was started from: saving puts the draft over newer changes. */
+    var hasChangedSince by mutableStateOf(false)
         private set
 
     var isPublishing by mutableStateOf(false)
@@ -211,14 +226,27 @@ open class NewProductViewModel :
     var hasTooManyVariants by mutableStateOf(false)
         private set
 
-    /** Every row this form has held, so an option value typed again is the same listing. */
-    private var knownRows: List<VariantRow> = emptyList()
+    /** Rows taken out of the form, so a value typed again is the same listing. */
+    private var droppedRows: List<VariantRow> = emptyList()
 
     fun editOptions(options: List<VariantOption>) {
-        hasTooManyVariants = VariantMatrix.isTooMany(options)
-        if (hasTooManyVariants) return
-        knownRows = knownRows.filter { known -> form.variants.none { it.dTag == known.dTag } } + form.variants
-        edit { copy(options = options, variants = if (options.isEmpty()) emptyList() else VariantMatrix.rows(options, knownRows)) }
+        if (options.isEmpty()) {
+            hasTooManyVariants = false
+            droppedRows = droppedRows + form.variants
+            edit { copy(options = emptyList(), variants = emptyList()) }
+            return
+        }
+        val now = VariantMatrix.change(form.options, options, form.variants, droppedRows)
+        hasTooManyVariants = now == null
+        if (now == null) return
+        droppedRows = now.dropped
+        edit { copy(options = options, variants = now.rows) }
+    }
+
+    /** One combination the seller doesn't have. */
+    fun removeVariant(row: VariantRow) {
+        droppedRows = droppedRows + row
+        edit { copy(variants = variants.filter { it.dTag != row.dTag }) }
     }
 
     fun editVariant(
@@ -226,7 +254,7 @@ open class NewProductViewModel :
         change: VariantRow.() -> VariantRow,
     ) = edit { copy(variants = variants.map { if (it.dTag == dTag) it.change() else it }) }
 
-    private fun addPicture(picture: ProductImageMeta) = edit { copy(pictures = pictures + picture) }
+    private fun addPicture(picture: ProductImageMeta) = edit { copy(pictures = (pictures + picture).distinctBy { it.url }) }
 
     // Invoices
     override var canAddInvoice by mutableStateOf(false)
@@ -324,22 +352,43 @@ open class NewProductViewModel :
 
     private suspend fun loadFromDraft(draft: Note) {
         val draftEvent = draft.event as? ClassifiedsEvent ?: return
-        val original = if (VariantMatrix.isDraftOfAnEdit(draftEvent)) find(Address(ClassifiedsEvent.KIND, account.signer.pubKey, draftEvent.dTag())) else null
+        val base = EditBase.of(draftEvent)
+        val filled = ListingForm.of(draftEvent)
         onUiThread {
-            if (VariantMatrix.isDraftOfAnEdit(draftEvent)) {
+            if (base != null) {
                 isEditing = true
-                isMissing = original == null
-                published = original
                 // The draft's options may differ from the listing's: publishing writes them all.
                 extrasChanged = true
+                reload = { resumeDraft(filled.dTag, base) }
             }
-            fill(draftEvent, ListingForm.of(draftEvent))
+            fill(draftEvent, filled)
+        }
+        if (base != null) resumeDraft(filled.dTag, base)
+    }
+
+    /** Finds what the draft of an edit changes. Until the relays answered, it can't be published. */
+    private suspend fun resumeDraft(
+        dTag: String,
+        base: EditBase,
+    ) {
+        onUiThread { isLoading = true }
+        val found = find(Address(ClassifiedsEvent.KIND, account.signer.pubKey, dTag))
+        onUiThread {
+            isLoading = false
+            isOffline = found.isOffline
+            isMissing = found.listing == null && !found.isOffline
+            val listing = found.listing?.takeUnless { found.isOffline } ?: return@onUiThread
+            published = listing
+            hasChangedSince = base.isOutdated(listing)
+            editBase = base.including(listing)
+            form = base.withAdded(form, listing)
         }
     }
 
     /**
      * Opens the seller's own listing at [address], or a copy of it as a new product. One the cache
-     * holds shows at once, unless it is sold in variations: those are asked of the relays first.
+     * holds shows at once, unless it is sold in variations; the relays are asked either way, since
+     * a save goes over the newest version.
      */
     fun open(
         address: Address,
@@ -348,25 +397,75 @@ open class NewProductViewModel :
         if (published != null || isLoading || filledWith != null) return
         isEditing = !duplicate
         isLoading = true
-        viewModelScope.launch(Dispatchers.IO) {
-            val found = find(address)
-            onUiThread {
-                isLoading = false
-                isMissing = found == null
-                if (found != null) {
-                    published = found.takeIf { !duplicate }
-                    fill(found.event, if (duplicate) SellerActions.duplicate(found.form) else found.form)
+        reload = { openNow(address, duplicate) }
+        tryAgain()
+    }
+
+    private suspend fun openNow(
+        address: Address,
+        duplicate: Boolean,
+    ) {
+        onUiThread { isLoading = true }
+        ShopCatalog
+            .listing(address)
+            ?.takeIf { it.productType()?.type != ProductType.VARIABLE }
+            ?.let { held -> onUiThread { if (filledWith == null) show(publishedAs(held), duplicate) } }
+        val found = find(address)
+        onUiThread {
+            isLoading = false
+            isOffline = found.isOffline
+            isMissing = found.listing == null && !found.isOffline
+            if (found.listing != null && (filledWith == null || !hasChanges())) {
+                show(found.listing, duplicate)
+            } else if (!found.isOffline && published != null) {
+                // The seller is typing already: their changes go over what the relays have.
+                published?.let { opened ->
+                    val now = opened.over(found.listing)
+                    form = EditBase.of(opened).withAdded(form, now)
+                    published = now
+                    editBase = EditBase.of(now)
                 }
             }
         }
     }
 
-    private suspend fun find(address: Address): PublishedListing? {
-        val held = ShopCatalog.listing(address)
-        if (held == null || held.productType()?.type == ProductType.VARIABLE) runCatchingCancellable { ShopCatalog.load(account) }
-        val listing = ShopCatalog.listing(address) ?: held ?: return null
-        return publishedAs(listing)
+    private fun show(
+        found: PublishedListing,
+        duplicate: Boolean,
+    ) {
+        published = found.takeIf { !duplicate }
+        editBase = published?.let { EditBase.of(it) }
+        fill(found.event, if (duplicate) SellerActions.duplicate(found.form) else found.form)
     }
+
+    private var reload: (suspend () -> Unit)? = null
+
+    /** Asks the relays again for the listing being edited. */
+    fun tryAgain() {
+        val again = reload ?: return
+        viewModelScope.launch(Dispatchers.IO) { again() }
+    }
+
+    private class Found(
+        val listing: PublishedListing?,
+        val isOffline: Boolean,
+    )
+
+    /** Asks the account's relays what it sells; null when none answered. */
+    internal var askRelays: suspend () -> ShopSnapshot? = { ShopCatalog.fetch(account) }
+
+    /** The listing as the relays have it, or as the cache does while none answers. */
+    private suspend fun find(address: Address): Found {
+        val shop = runCatchingCancellable { askRelays() }.getOrNull() ?: return Found(ShopCatalog.listing(address)?.let { publishedAs(it) }, isOffline = true)
+        val listing = shop.listing(address) ?: return Found(null, isOffline = false)
+        return Found(PublishedListing(listing, shop.variationsOf(listing)) { newest(it, shop) }, isOffline = false)
+    }
+
+    /** The cache may have let go of what [shop] still holds. */
+    private fun newest(
+        event: ClassifiedsEvent,
+        shop: ShopSnapshot,
+    ) = listOfNotNull(shop.listing(event.address()), ShopCatalog.listing(event.address())).maxByOrNull { it.createdAt }
 
     private fun publishedAs(
         listing: ClassifiedsEvent,
@@ -440,17 +539,22 @@ open class NewProductViewModel :
      * publishing again sends only the rest.
      */
     suspend fun publish(): PublishResult? {
-        if (isPublishing) return null
+        if (!canPost()) return null
         isPublishing = true
+        // What was on screen at the press: writing the description takes a while, and the form can change meanwhile.
+        val sent = snapshot()
+        val sentExtras = extras()
+        val original = published
+        val draftToDelete = draftNote
+        var result: PublishResult? = null
         try {
-            val description = describe()
-            val original = published
+            val description = describe(sent.message, original)
             val plan =
                 ListingPlanner.plan(
-                    form = form.copy(description = description.text),
+                    form = sent.form.copy(description = description.text),
                     seller = account.signer.pubKey,
                     published = original,
-                    extras = extras().takeIf { original == null || extrasChanged || filledWith?.extras != extrasState() },
+                    extras = sentExtras.takeIf { original == null || extrasChanged || filledWith?.extras != sent.extras },
                     description = description.extras,
                     myCollections = ShopCatalog.collections(account.signer.pubKey),
                 )
@@ -458,10 +562,9 @@ open class NewProductViewModel :
             plan.listing?.let { account.signer.refuseSecretKey(it) }
             plan.variations.forEach { account.signer.refuseSecretKey(it.template) }
 
-            val result = SellerActions.of(account).publish(plan, original?.event)
+            result = SellerActions.of(account).publish(plan, original?.event)
             if (result.isComplete) {
-                val draftToDelete = draftNote
-                onUiThread { cancel() }
+                onUiThread { reset() }
                 account.deleteDraftInBackground(draftToDelete)
             } else {
                 result.listing?.let { listing ->
@@ -469,19 +572,36 @@ open class NewProductViewModel :
                     val now = publishedAs(listing, original?.form?.collections.orEmpty())
                     onUiThread {
                         published = now
+                        editBase = EditBase.of(now)
                         isEditing = true
-                        filledWith = Snapshot(form, message.text.toString(), extrasState())
+                        filledWith = sent
                     }
                 }
             }
             return result
         } finally {
             isPublishing = false
+            if (hasLeft && result?.isComplete != true) leave()
+        }
+    }
+
+    /** The seller left the screen while it was publishing, so there is no screen to close after. */
+    var hasLeft = false
+        private set
+
+    /** The seller goes back: what they typed is kept as a draft. A publish on its way finishes first. */
+    suspend fun leave() {
+        hasLeft = true
+        if (isPublishing) return
+        withContext(NonCancellable) {
+            sendDraftSync()
+            onUiThread { cancel() }
         }
     }
 
     suspend fun sendDraftSync() {
-        if (isLoading || isMissing || isPublishing) return
+        // Offline, the form of an edit may miss variations: a draft would forget them.
+        if (isLoading || isMissing || isPublishing || (isEditing && isOffline)) return
         if (form.isBlank() && message.text.isBlank()) {
             account.deleteDraftIgnoreErrors(draftNote)
         } else if (accountViewModel.settings.automaticallyCreateDrafts() && hasChanges()) {
@@ -491,12 +611,15 @@ open class NewProductViewModel :
 
     /** The whole form in one private event: the listing as typed, and the rows of its variations. */
     private suspend fun draftTemplate(): EventTemplate<ClassifiedsEvent> {
-        val description = describe()
+        val typed = form
+        val typedExtras = extras()
+        val base = editBase.takeIf { isEditing }
+        val description = describe(message.text.toString(), published)
         val listing =
             ClassifiedTemplates.listing(
-                form.copy(description = description.text).toListing(extras()).copy(emojis = description.extras.emojis, imetas = description.extras.imetas),
+                typed.copy(description = description.text).toListing(typedExtras).copy(emojis = description.extras.emojis, imetas = description.extras.imetas),
             )
-        return EventTemplate(listing.createdAt, listing.kind, listing.tags + VariantMatrix.draftTags(form, isAnEdit = isEditing), listing.content)
+        return EventTemplate(listing.createdAt, listing.kind, listing.tags + VariantMatrix.draftTags(typed, base), listing.content)
     }
 
     private class Description(
@@ -504,11 +627,13 @@ open class NewProductViewModel :
         val extras: DescriptionExtras,
     )
 
-    private suspend fun describe(): Description {
-        val typed = message.text.toString()
+    private suspend fun describe(
+        typed: String,
+        original: PublishedListing?,
+    ): Description {
         // An untouched description is published as it was written, not as this app would tag it.
         val text =
-            if (typed == published?.event?.content) {
+            if (typed == original?.event?.content) {
                 typed
             } else {
                 NewMessageTagger(message = typed, dao = accountViewModel).also { it.run() }.message
@@ -603,7 +728,12 @@ open class NewProductViewModel :
         }
     }
 
+    /** Empties the form. Not while it is being published: that ends with its own reset. */
     open fun cancel() {
+        if (!isPublishing) reset()
+    }
+
+    private fun reset() {
         draftTag.rotate()
 
         message.setTextAndPlaceCursorAtEnd("")
@@ -616,13 +746,17 @@ open class NewProductViewModel :
         zapRaiserAmount.value = null
 
         form = ListingForm()
-        knownRows = emptyList()
+        droppedRows = emptyList()
         hasTooManyVariants = false
         published = null
         filledWith = null
+        editBase = null
         extrasChanged = false
+        reload = null
         isEditing = false
         isMissing = false
+        isOffline = false
+        hasChangedSince = false
 
         wantsForwardZapTo = false
         wantsToMarkAsSensitive = false
@@ -728,6 +862,7 @@ open class NewProductViewModel :
     fun canPost(): Boolean =
         !isLoading &&
             !isMissing &&
+            !isOffline &&
             !isPublishing &&
             !mediaUploadTracker.isUploading &&
             !wantsInvoice &&
