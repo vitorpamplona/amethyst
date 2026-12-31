@@ -42,7 +42,7 @@ class MarketPagerTest {
     private val dead = NormalizedRelayUrl("wss://dead.test/")
 
     /** Relays that serve [stored] newest first, at most [cap] a filter; one that isn't stored never answers. */
-    private class Relays(
+    internal class Relays(
         private val scope: CoroutineScope,
         private val stored: Map<NormalizedRelayUrl, List<Event>>,
         private val cap: Int = 100,

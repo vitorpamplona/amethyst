@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.browse
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,10 +32,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -110,17 +111,21 @@ fun SaveListingIcon(
     val saved = isSaved(note, accountViewModel)
     IconButton(
         onClick = { toggleSaved(note, saved, accountViewModel) },
-        // Its own background: it lies on a photo of any colour.
-        colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)),
-        modifier = modifier.padding(6.dp).size(36.dp),
+        modifier = modifier.size(48.dp),
     ) {
-        Icon(
-            symbol = if (saved) MaterialSymbols.Favorite else MaterialSymbols.FavoriteBorder,
-            contentDescription = stringRes(if (saved) Res.string.market_unsave_product else Res.string.market_save_product, title),
-            tint = if (saved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            filled = saved,
-            modifier = Modifier.size(20.dp),
-        )
+        // Smaller than what a finger hits, on its own background: it lies on a photo of any colour.
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(36.dp).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.75f), CircleShape),
+        ) {
+            Icon(
+                symbol = if (saved) MaterialSymbols.Favorite else MaterialSymbols.FavoriteBorder,
+                contentDescription = stringRes(if (saved) Res.string.market_unsave_product else Res.string.market_save_product, title),
+                tint = if (saved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                filled = saved,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 

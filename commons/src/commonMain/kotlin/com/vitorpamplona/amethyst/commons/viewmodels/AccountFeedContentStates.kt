@@ -254,9 +254,10 @@ class AccountFeedContentStates(
     val relayGroupsDiscoveryFeed = FeedContentState(RelayGroupDiscoveryFeedFilter(account), scope, LocalCache, lazy = true)
     val calendarAppointmentsFeed = FeedContentState(CalendarAppointmentsFeedFilter(account), scope, LocalCache, lazy = true)
     val calendarCollectionsFeed = FeedContentState(CalendarCollectionsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
-    val productsFeed = FeedContentState(ProductsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
+    private val productsFilter = ProductsFeedFilter(account)
+    val productsFeed = FeedContentState(productsFilter, scope, LocalCache, lazy = true, refreshOnResume = false)
 
-    private val lazyMarketplace = lazy { MarketBrowser.of(account, productsFeed, scope) }
+    private val lazyMarketplace = lazy { MarketBrowser.of(account, productsFeed, productsFilter, scope).also { productsFilter.isWanted = it::isWanted } }
 
     /** The marketplace over [productsFeed], as the shopper last filtered it. */
     val marketplace by lazyMarketplace

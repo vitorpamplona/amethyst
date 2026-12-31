@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.concurrent.Volatile
 
 /**
  * Goes back in time through the marketplace, a page from every relay at once. The live
@@ -64,11 +65,39 @@ class MarketPager(
     val state: StateFlow<State> = mutableState.asStateFlow()
 
     private val loading = Mutex()
-    private var cursors = HashMap<String, Cursor>()
 
-    /** Starts over: what was loaded is no longer held, or another question is being asked. */
+    /** Replaced whole, never changed: it is read while a page loads. */
+    @Volatile
+    private var cursors: Map<String, Cursor> = emptyMap()
+
+    /** Goes up at every [reset], for a page that was asked for before it. */
+    @Volatile
+    private var generation = 0
+
+    /** What [state] is about: a page of anything else says nothing about its end. */
+    @Volatile
+    private var current: Set<String> = emptySet()
+
+    /**
+     * From here on [state] is about [questions], of which some may already have been read to the
+     * end. With none, nothing is known until the next page.
+     */
+    fun turnTo(questions: List<RelayBasedFilter>) {
+        val known = cursors
+        val asked = questions.associate { it.key() to it.relay }
+        current = asked.keys
+        mutableState.update { state ->
+            state.copy(
+                isExhausted = asked.isNotEmpty() && asked.keys.all { known[it]?.isDone == true },
+                silent = asked.filterKeys { (known[it]?.failures ?: 0) > 0 }.values.toSet(),
+            )
+        }
+    }
+
+    /** Starts over: what was loaded is no longer held. */
     fun reset() {
-        cursors = HashMap()
+        generation++
+        cursors = emptyMap()
         mutableState.update { it.copy(isExhausted = false, silent = emptySet()) }
     }
 
@@ -76,16 +105,20 @@ class MarketPager(
      * The next page of every one of [questions], whose own `since`, `until` and `limit` are
      * replaced. False when there is nothing left to ask.
      */
-    suspend fun loadMore(questions: List<RelayBasedFilter>): Boolean =
-        loading.withLock {
-            val known = cursors
+    suspend fun loadMore(questions: List<RelayBasedFilter>): Boolean {
+        val keys = questions.map { it.key() }
+        current = keys.toSet()
+        return loading.withLock {
+            val asOf = generation
+            val known = cursors + keys.filter { it !in cursors }.associateWith { Cursor() }
+            cursors = known
             val pages =
-                questions.mapNotNull { question ->
-                    val cursor = known.getOrPut(question.relay.url + question.filter.copy(since = null, until = null, limit = null).toJson()) { Cursor() }
+                questions.mapIndexedNotNull { index, question ->
+                    val cursor = known.getValue(keys[index])
                     if (cursor.isDone) null else Page(question.relay, question.filter.copy(since = null, until = cursor.until, limit = PAGE_SIZE), cursor)
                 }
             if (pages.isEmpty()) {
-                mutableState.update { it.copy(isExhausted = questions.isNotEmpty() || it.isExhausted) }
+                if (current == keys.toSet()) mutableState.update { it.copy(isExhausted = questions.isNotEmpty() || it.isExhausted) }
                 return@withLock false
             }
             mutableState.update { it.copy(isLoading = true) }
@@ -103,7 +136,7 @@ class MarketPager(
                         page.cursor.isDone = true
                     }
                 }
-                if (known === cursors) {
+                if (asOf == generation && current == keys.toSet()) {
                     val silent = pages.filter { it.cursor.failures > 0 }.mapTo(HashSet()) { it.relay }
                     mutableState.update { state -> state.copy(silent = silent, isExhausted = pages.all { it.cursor.isDone }) }
                 }
@@ -112,6 +145,9 @@ class MarketPager(
                 mutableState.update { it.copy(isLoading = false) }
             }
         }
+    }
+
+    private fun RelayBasedFilter.key() = relay.url + filter.copy(since = null, until = null, limit = null).toJson()
 
     private class Page(
         val relay: NormalizedRelayUrl,

@@ -41,11 +41,13 @@ import com.vitorpamplona.quartz.nip99Classifieds.review.ReviewSubject
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -58,21 +60,33 @@ object ReviewLoader {
     fun filter(subjects: List<ReviewSubject>) = Filter(kinds = listOf(ProductReviewEvent.KIND), tags = mapOf("d" to subjects.map { it.toDTag() }), limit = MAX_REVIEWS)
 
     /**
+     * One each, so none takes the others' room: a busy seller has more reviews than fit, and the
+     * product's own few would be left out.
+     */
+    fun filters(
+        subject: ReviewSubject,
+        earlier: List<ReviewSubject>,
+        merchant: ReviewSubject,
+    ): List<Filter> = listOf(listOf(subject), earlier, listOf(merchant)).filter { it.isNotEmpty() }.distinct().map(::filter)
+
+    /**
      * Reviews are looked for where a reviewer sends them: the seller's inbox, the relays the
      * product was found on, and the reader's own. False when none of them answered.
      */
     suspend fun load(
         account: Account,
-        subjects: List<ReviewSubject>,
+        subject: ReviewSubject,
+        earlier: List<ReviewSubject>,
+        merchant: ReviewSubject,
     ): Boolean {
-        if (subjects.isEmpty()) return true
-        val seller = LocalCache.getOrCreateUser(subjects.first().seller())
-        val product = (subjects.first() as? ReviewSubject.Product)?.address?.let { LocalCache.getOrCreateAddressableNote(it) }
+        val seller = LocalCache.getOrCreateUser(subject.seller())
+        val product = (subject as? ReviewSubject.Product)?.address?.let { LocalCache.getOrCreateAddressableNote(it) }
         val relays: Set<NormalizedRelayUrl> =
             account.followPlusAllMineWithSearch.flow.value + seller.inboxRelays().orEmpty() + seller.outboxRelays().orEmpty() +
                 product?.let { potentialRelaysToFindAddress(LocalCache, it) + it.relays }.orEmpty()
+        val questions = filters(subject, earlier, merchant)
         val found =
-            account.client.fetchAllWithHooks(relays.associateWith { listOf(filter(subjects)) }, idleTimeoutMs = TIMEOUT_MS) { relay, event ->
+            account.client.fetchAllWithHooks(relays.associateWith { questions }, idleTimeoutMs = TIMEOUT_MS) { relay, event ->
                 LocalCache.justConsume(event, relay, false)
                 true
             }
@@ -129,8 +143,7 @@ class ReviewsViewModel(
         isLoading = true
         viewModelScope.launch(Dispatchers.Default) {
             findEarlier()
-            val subjects = listOf(subject) + earlier.value.map { ReviewSubject.Product(it) } + merchant
-            isOffline = !runCatchingCancellable { ReviewLoader.load(account, subjects.distinct()) }.getOrDefault(false)
+            isOffline = !runCatchingCancellable { ReviewLoader.load(account, subject, earlier.value.map { ReviewSubject.Product(it) }, merchant) }.getOrDefault(false)
             isLoading = false
         }
     }
@@ -142,20 +155,22 @@ class ReviewsViewModel(
 
     private fun listing(address: Address): ClassifiedsEvent? = LocalCache.getAddressableNoteIfExists(address)?.event as? ClassifiedsEvent
 
+    private fun observe(subjects: List<ReviewSubject>): Flow<List<ProductReviewEvent>> = if (subjects.isEmpty()) flowOf(emptyList()) else LocalCache.observeEvents(ReviewLoader.filter(subjects))
+
     private fun boardOf(
         about: ReviewSubject,
         older: StateFlow<List<Address>>,
     ): StateFlow<ReviewBoard> =
         older
             .flatMapLatest { versions ->
-                val subjects = listOf(about) + versions.map { ReviewSubject.Product(it) }
                 combine(
-                    LocalCache.observeEvents<ProductReviewEvent>(ReviewLoader.filter(subjects)),
+                    observe(listOf(about)),
+                    observe(versions.map { ReviewSubject.Product(it) }),
                     account.marketTrust(),
                     account.hiddenUsers.flow,
-                ) { events, trust, hidden ->
+                ) { current, earlier, trust, hidden ->
                     val me: HexKey = account.signer.pubKey
-                    ReviewBoard.of(events, about, versions, isTrusted = trust.isTrusted, isHidden = hidden::isUserHidden, reader = me)
+                    ReviewBoard.of(current + earlier, about, versions, isTrusted = trust.isTrusted, isHidden = hidden::isUserHidden, reader = me)
                 }
             }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReviewBoard.EMPTY)

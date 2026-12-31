@@ -69,6 +69,19 @@ class ReviewBoardTest {
     ) = ReviewBoard.of(events.toList(), subject, earlier, { it == friend }, { it in hidden })
 
     @Test
+    fun aBusySellersReviewsLeaveRoomForTheProducts() {
+        val merchant = ReviewSubject.Merchant(seller)
+        val events =
+            List(300) { raw(it.toString(16).padStart(64, '0'), "p:$seller", 1_000L + it, arrayOf("rating", "1", "thumb")) } +
+                List(300) { review(it.toString(16).padStart(64, '0'), "1", oldMug, at = 500L + it) } +
+                review(friend, "1", at = 1)
+        // What a relay sends: the newest of each filter.
+        val sent = ReviewLoader.filters(subject, listOf(ReviewSubject.Product(oldMug)), merchant).flatMapTo(HashSet()) { filter -> events.filter { filter.copy(limit = null).match(it) }.sortedByDescending { it.createdAt }.take(filter.limit!!) }
+        assertEquals(1, ReviewBoard.of(sent, subject, isTrusted = { false }).everyone?.count)
+        assertTrue(ReviewBoard.of(sent, merchant, isTrusted = { false }).reviews.isNotEmpty())
+    }
+
+    @Test
     fun peopleTheReaderTrustsAreAveragedApartAndComeFirst() {
         val board = board(review(stranger, "0", at = 900), review(friend, "1", at = 100, tags = arrayOf(arrayOf("rating", "0.6", "quality"))))
         assertEquals(listOf(friend, stranger), board.reviews.map { it.event.pubKey })
