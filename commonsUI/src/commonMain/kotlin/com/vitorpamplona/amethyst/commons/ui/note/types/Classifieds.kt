@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ListingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingStatusBadge
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
@@ -73,6 +74,7 @@ fun RenderClassifieds(
     note: Note,
     accountViewModel: AccountViewModel,
     nav: INav,
+    status: ListingStatus? = remember(noteEvent) { noteEvent.listingStatus() },
 ) {
     val imageSet: ImmutableList<MediaUrlImage>? =
         remember(noteEvent) {
@@ -99,7 +101,6 @@ fun RenderClassifieds(
         }
     val price = remember(noteEvent) { noteEvent.price() }
     val location = remember(noteEvent) { noteEvent.location()?.ifBlank { null } }
-    val status = remember(noteEvent) { noteEvent.listingStatus() }
 
     Row(
         modifier =
