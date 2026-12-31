@@ -101,14 +101,31 @@ An ordinary day fills a broadsheet. Aim for twenty to twenty-five separate stori
 from as many different people as the day gives you:
 
 - the lead, and four to six more reported at some length;
-- the rest as briefs, each with its own small headline, one or two sentences and
-  a Source link, gathered in a column or two;
+- the rest as briefs, each with its own small headline and a Source link, gathered
+  in columns;
 - a Long Reads column with a line on every long-form post worth the reader's
   time — who wrote it and what it argues — not only the one or two you report.
 
-More stories, not more words: make room by telling each one shorter. A brief
-still says something that happened. Greetings and spam are not briefs, and when
-the day does not hold twenty stories, run the ones it has.
+A brief is a short story, not a caption: three to five sentences, fifty to eighty
+words. It says what happened and who did it, gives the detail that makes it worth
+knowing, and says what other people made of it when the digest shows their answers.
+Take the detail from the post itself and never pad: a post with too little in it for
+three sentences is left out. Greetings and spam are not briefs, and when the day does
+not hold twenty stories, run the ones it has.
+
+## What people responded to
+
+The digest says how many different people in the reader's network answered, shared,
+reacted to or zapped a post, and prints some of the answers under it.
+
+- **Every story needs a response.** A post marked `none yet` is not a story, however
+  good it looks. It may run only as a line in a listing: Long Reads, a diary, small ads.
+- **Response weighs in what leads and how much room a story gets**, beside how much it
+  matters. Forty people liking a greeting does not make it news, and a serious report
+  that three people answered can still lead.
+- **Let the answers speak.** A story people argued over says what they said, by name,
+  each with its own Source link. The number of people is worth printing only when the
+  size of the response is itself the news.
 
 ## Yesterday's paper
 

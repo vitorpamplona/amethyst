@@ -24,6 +24,7 @@ import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -77,6 +78,8 @@ class Corpus(
     val context: Map<HexKey, Event> = emptyMap(),
     /** How the notes desk was picked from what was read ([selectNotes]). */
     val picked: PickedNotes? = null,
+    /** How many people responded to each post, by its id. Null when it couldn't be read. */
+    val responses: Map<HexKey, Responses>? = null,
 ) {
     /** Every desk event, never the control run: that measures the network, it is not the paper. */
     val events: List<Event> by lazy { desks.values.flatten() }
@@ -103,6 +106,7 @@ class PickedNotes(
     /** The ids of every ranked note read: what the overlap with the control run is counted on. */
     val read: Set<HexKey>,
     val shortReplies: Int,
+    val noResponse: Int,
     val overLimit: Int,
 )
 
@@ -135,30 +139,187 @@ fun repliesTo(event: Event): HexKey? {
     return (tags.firstOrNull { it.second == "reply" } ?: tags.firstOrNull { it.second == "root" } ?: tags.lastOrNull())?.first
 }
 
+/** Bytes, not characters: 40 characters of Japanese is a sentence. */
+private fun isShort(event: Event) = ownWords(event).encodeToByteArray().size < SHORT_REPLY_BYTES
+
+/** A reply too short to be a story: "GM", "Haha". A short post of its own is not one. */
+fun isShortReply(event: Event): Boolean = repliesTo(event) != null && isShort(event)
+
 /**
- * The notes worth the writer's reading, of [ranked] (best first): no short replies, and at most
- * [NOTES_PER_AUTHOR] of anyone's. A short post of its own is kept. Bytes, not characters: 40
- * characters of Japanese is a sentence.
+ * The notes worth the writer's reading, of [ranked] (best first): no short replies, none that
+ * nobody responded to, and at most [NOTES_PER_AUTHOR] of anyone's. Those the most people responded
+ * to come first, and the relay's ranking orders the rest. Without [responses] (they couldn't be
+ * read) nothing is dropped for having none, and the ranking stands.
  */
-fun selectNotes(ranked: List<Event>): PickedNotes {
+fun selectNotes(
+    ranked: List<Event>,
+    responses: Map<HexKey, Responses>? = null,
+): PickedNotes {
+    val long = ranked.filterNot(::isShortReply)
+
+    fun people(event: Event) = responses?.get(event.id)?.people ?: 0
+    val answered = if (responses == null) long else long.filter { people(it) > 0 }.sortedByDescending(::people)
     val perAuthor = HashMap<HexKey, Int>()
-    val kept = mutableListOf<Event>()
-    var shortReplies = 0
-    var overLimit = 0
-    for (event in ranked) {
-        if (repliesTo(event) != null && ownWords(event).encodeToByteArray().size < SHORT_REPLY_BYTES) {
-            shortReplies++
-            continue
+    val kept =
+        answered.filter { event ->
+            val count = (perAuthor[event.pubKey] ?: 0) + 1
+            perAuthor[event.pubKey] = count
+            count <= NOTES_PER_AUTHOR
         }
-        val count = perAuthor[event.pubKey] ?: 0
-        if (count >= NOTES_PER_AUTHOR) {
-            overLimit++
-            continue
-        }
-        perAuthor[event.pubKey] = count + 1
-        kept.add(event)
+    return PickedNotes(
+        kept = kept,
+        read = ranked.mapTo(HashSet()) { it.id },
+        shortReplies = ranked.size - long.size,
+        noResponse = long.size - answered.size,
+        overLimit = answered.size - kept.size,
+    )
+}
+
+// --- who responded ---------------------------------------------------------
+
+/** How many different people responded to a post, in all and how. Its author is never one of them. */
+data class Responses(
+    val people: Int,
+    val replied: Int = 0,
+    val shared: Int = 0,
+    val reacted: Int = 0,
+    val zapped: Int = 0,
+)
+
+/** Replies and comments, reposts, reactions and zaps. */
+private val RESPONSE_KINDS = listOf(1, 1111, 6, 16, 7, 9735)
+
+/** Room for a busy day: 2,700 responses to 830 posts, measured 2026-12-31. */
+private const val RESPONSE_LIMIT = 20_000
+
+/** The desks whose posts are stories or nothing: one that nobody responded to is dropped. */
+internal val NEEDS_RESPONSE = setOf("notes", "pictures", "polls", "videos", "shorts", "highlights")
+
+/** The desks that also have a listing to run in. Their posts are kept, marked as having no response. */
+private val LISTED_ANYWAY = setOf("articles", "wiki", "apps", "files", "git")
+
+internal fun showsResponse(desk: String) = desk in NEEDS_RESPONSE || desk in LISTED_ANYWAY
+
+/** The desk of replies shown under the post they answer. In `desks`, so they can be quoted and cited. */
+const val ANSWERS_DESK = "answers"
+
+/** The most replies shown under one post: the best-ranked that say something. */
+const val ANSWERS_PER_POST = 3
+
+private fun addressIn(event: Event): String? = if (event.kind in 30_000..39_999) recipeAddress(event) else null
+
+/**
+ * The reads for everything said about [posts]. Through the reader's ranking and floor, so a crowd
+ * of bots is nobody. A zap receipt is signed by the wallet that took the payment, so there the
+ * floor is on the wallet: one nobody trusts can't invent a zap.
+ */
+fun responseFilters(
+    posts: List<Event>,
+    observer: HexKey,
+    floor: Int,
+): List<Filter> {
+    val search = "observer:$observer sort:rank filter:rank:gte:$floor"
+    val ids = posts.map { it.id }
+    val addresses = posts.mapNotNull(::addressIn)
+
+    fun ask(
+        kinds: List<Int>,
+        tag: String,
+        values: List<String>,
+    ) = if (values.isEmpty()) null else Filter(kinds = kinds, tags = mapOf(tag to values), limit = RESPONSE_LIMIT, search = search)
+    return listOfNotNull(ask(RESPONSE_KINDS, "e", ids), ask(listOf(1), "q", ids), ask(RESPONSE_KINDS, "a", addresses))
+}
+
+/** Who a response is from: for a zap, whoever paid it. */
+private fun responder(event: Event): HexKey? {
+    if (event.kind != 9735) return event.pubKey
+    event.firstTagValue("P")?.let { return it.lowercase() }
+    return try {
+        val request = Json.parseToJsonElement(event.firstTagValue("description").orEmpty()) as? JsonObject
+        (request?.get("pubkey") as? JsonPrimitive)?.content
+    } catch (_: IllegalArgumentException) {
+        null
     }
-    return PickedNotes(kept, ranked.mapTo(HashSet()) { it.id }, shortReplies, overLimit)
+}
+
+/**
+ * How many different people responded to each of [posts], by post id. People, not events, so nobody
+ * counts twice for reacting and replying. A post nobody responded to has no entry.
+ */
+fun countResponses(
+    posts: List<Event>,
+    responses: List<Event>,
+): Map<HexKey, Responses> {
+    val byId = posts.associateBy { it.id }
+    val byAddress = posts.mapNotNull { post -> addressIn(post)?.let { it to post } }.toMap()
+    val found = LinkedHashMap<HexKey, HashMap<String, HashSet<HexKey>>>()
+    for (event in responses.distinctBy { it.id }) {
+        val who = responder(event) ?: continue
+        for (tag in event.tags) {
+            if (tag.size < 2) continue
+            val post =
+                when (tag[0]) {
+                    "e", "q" -> byId[tag[1]]
+                    "a" -> byAddress[tag[1]]
+                    else -> null
+                }
+            if (post == null || post.pubKey == who || post.id == event.id) continue
+            val how =
+                when {
+                    event.kind == 7 -> "reacted"
+                    event.kind == 9735 -> "zapped"
+                    event.kind == 6 || event.kind == 16 || tag[0] == "q" || tag.getOrNull(3) == "mention" -> "shared"
+                    else -> "replied"
+                }
+            found.getOrPut(post.id) { HashMap() }.getOrPut(how) { HashSet() }.add(who)
+        }
+    }
+    return found.mapValues { (_, by) ->
+        fun of(how: String) = by[how]?.size ?: 0
+        Responses(
+            by.values
+                .flatten()
+                .distinct()
+                .size,
+            of("replied"),
+            of("shared"),
+            of("reacted"),
+            of("zapped"),
+        )
+    }
+}
+
+/**
+ * The replies shown under [posts]: at most [ANSWERS_PER_POST] each, best-ranked first, straight
+ * answers only (one deeper in the thread answers somebody else), long enough to say something, and
+ * by neither the post's author nor the reader. [held] are the posts the paper has already.
+ */
+fun pickAnswers(
+    posts: List<Event>,
+    responses: List<Event>,
+    observer: HexKey,
+    held: Set<HexKey>,
+): List<Event> {
+    val byId = posts.associateBy { it.id }
+    val counts = HashMap<HexKey, Int>()
+    return responses.distinctBy { it.id }.filter { event ->
+        if ((event.kind != 1 && event.kind != 1111) || event.id in held || event.pubKey == observer || isShort(event)) return@filter false
+        val post = repliesTo(event)?.let { byId[it] } ?: return@filter false
+        val count = counts[post.id] ?: 0
+        if (post.pubKey == event.pubKey || count >= ANSWERS_PER_POST) return@filter false
+        counts[post.id] = count + 1
+        true
+    }
+}
+
+/** "12 people (5 replied, 3 shared, 8 reacted, 2 zapped)", or "none yet". */
+private fun responseLine(counts: Responses?): String {
+    if (counts == null) return "none yet"
+    val how =
+        listOf("replied" to counts.replied, "shared" to counts.shared, "reacted" to counts.reacted, "zapped" to counts.zapped)
+            .filter { it.second > 0 }
+            .joinToString { "${it.second} ${it.first}" }
+    return "${counts.people} ${if (counts.people == 1) "person" else "people"} ($how)"
 }
 
 /** The post a short note answers or quotes, without which it may not make sense, or null. */
@@ -328,7 +489,7 @@ internal fun utc(ts: Long): String =
  * the reader's own AI budget: a flat 700-character excerpt once made a 335,000 character
  * digest. Long-form needs least of it; the whole text is in the corpus.
  */
-private val EXCERPT = mapOf("notes" to 500, "articles" to 400, "wiki" to 300, "classifieds" to 300, "files" to 200, "git" to 200, "apps" to 200, "kitchen" to KITCHEN_TEXT_CHARS)
+private val EXCERPT = mapOf("notes" to 500, ANSWERS_DESK to 300, "articles" to 400, "wiki" to 300, "classifieds" to 300, "files" to 200, "git" to 200, "apps" to 200, "kitchen" to KITCHEN_TEXT_CHARS)
 
 /** A recipe is given whole, ingredients and steps: it is short, and the writer needs all of it. */
 private const val KITCHEN_TEXT_CHARS = 20_000
@@ -336,14 +497,13 @@ private const val DEFAULT_EXCERPT = 500
 
 /**
  * Characters of digest to aim for, roughly a quarter of it in tokens. Stops a runaway window. An
- * ordinary day reaches it, and gives up its lowest-ranked notes (450 of 619 kept, measured
- * 2026-12-31). Much more and the
- * brief, the digest and the posts in full leave a 128k-context model no room for the page.
+ * ordinary day reaches it, and gives up its least discussed notes (345 of 427 kept, measured
+ * 2026-12-31). Much more and the brief, the digest and the posts in full leave a 128k-context model no room for the page.
  */
 const val DEFAULT_DIGEST_BUDGET = 260_000
 
 /** What a desk keeps when the budget bites: trimming by size alone punishes the notes, the spine. */
-private val FLOOR = mapOf("notes" to 400)
+private val FLOOR = mapOf("notes" to 300)
 private const val DEFAULT_FLOOR = 20
 
 private fun excerptOf(key: String) = EXCERPT[key] ?: DEFAULT_EXCERPT
@@ -385,22 +545,32 @@ fun fit(
     fun cost(
         key: String,
         events: List<Event>,
-    ) = events.sumOf { minOf(it.content.length, excerptOf(key)) + 120 + around(key, it) }
+    ) = events.sumOf { minOf(it.content.length, excerptOf(key)) + 160 + around(key, it) }
 
     val kept = LinkedHashMap(desks.mapValues { it.value.toList() })
     val trimmed = LinkedHashMap<String, Int>()
 
+    // An answer is printed under its post, so it goes when that goes.
+    fun dropOrphans() {
+        val answers = kept[ANSWERS_DESK] ?: return
+        val posts = kept.filterKeys { it != ANSWERS_DESK }.values.flatMapTo(HashSet()) { list -> list.map { it.id } }
+        kept[ANSWERS_DESK] = answers.filter { repliesTo(it) in posts }
+    }
+    dropOrphans()
+
     fun total() = kept.entries.sumOf { cost(it.key, it.value) }
     var size = total()
     while (size > budget) {
-        // The desk costing the most gives up its tail first: best-ranked first, so the lowest-ranked goes.
-        val trimmable = kept.entries.filter { it.value.size > floorOf(it.key) }
+        // The desk costing the most gives up its tail first: the notes the
+        // fewest people responded to, and the lowest-ranked of any other desk.
+        val trimmable = kept.entries.filter { it.key != ANSWERS_DESK && it.value.size > floorOf(it.key) }
         if (trimmable.isEmpty()) break
         val key = trimmable.maxBy { cost(it.key, it.value) }.key
         val list = kept.getValue(key)
         val drop = minOf(maxOf(1, (list.size + 9) / 10), list.size - floorOf(key))
         kept[key] = list.dropLast(drop)
         trimmed[key] = (trimmed[key] ?: 0) + drop
+        dropOrphans()
         size = total()
     }
     return Fitted(kept, trimmed, size)
@@ -469,7 +639,8 @@ fun digest(
         p("against, so nothing here limits what you may quote.")
         p()
         for ((key, n) in fitted.trimmed) {
-            p("- $key: showing ${fitted.kept[key]?.size ?: 0} of ${corpus.desks[key]?.size ?: 0} (the $n lowest-ranked held back)")
+            val which = if (key == "notes" && corpus.responses != null) "with the least response" else "lowest-ranked"
+            p("- $key: showing ${fitted.kept[key]?.size ?: 0} of ${corpus.desks[key]?.size ?: 0} (the $n $which held back)")
         }
         p()
     }
@@ -477,6 +648,17 @@ fun digest(
     // What a short note answers, from the corpus itself or read for it alone.
     val inCorpus = corpus.events.associateBy { it.id }
     val printed = fitted.kept.values.flatMapTo(HashSet()) { list -> list.map { it.id } }
+    val answers = fitted.kept[ANSWERS_DESK].orEmpty().groupBy { repliesTo(it) }
+
+    if (corpus.responses != null) {
+        p("## Response")
+        p()
+        p("\"response\" is how many different people in the reader's web of trust answered,")
+        p("shared, reacted to or zapped a post. \"answer\" lines are what some of them said:")
+        p("quote and cite those like any post, by their own id. A post with \"none yet\" is not a")
+        p("story: it may run only as a line in a listing, such as Long Reads.")
+        p()
+    }
 
     for (desk in DESKS) {
         val events = fitted.kept[desk.key].orEmpty()
@@ -485,7 +667,12 @@ fun digest(
         p()
         if (desk.key == "notes" && corpus.picked != null) {
             val picked = corpus.picked
-            p("Picked from the ${picked.read.size} best-ranked: ${picked.shortReplies} very short replies left out, and ${picked.overLimit} beyond any one person's best $NOTES_PER_AUTHOR.")
+            p("Picked from the ${picked.read.size} best-ranked: left out are ${picked.shortReplies} very short replies, ${picked.noResponse} posts nobody responded to, and ${picked.overLimit} beyond any one person's best $NOTES_PER_AUTHOR.")
+            if (corpus.responses != null) {
+                p("Those the most people responded to come first.")
+            } else {
+                p("The responses to these posts could not be read, so none was left out for having none.")
+            }
             p("\"replying to\" and \"quoting\" lines are there only so a short note makes sense. Never")
             p("quote or cite the post on such a line, or build a story on it: the note under it is the source.")
             p()
@@ -500,6 +687,7 @@ fun digest(
             val author = corpus.profiles[event.pubKey]?.name ?: shortNpub(event.pubKey)
             p("- [${event.id}] kind ${event.kind} · $author · ${clock.stamp(event.createdAt)}")
             if (!title.isNullOrEmpty()) p("  title: $title")
+            if (corpus.responses != null && showsResponse(desk.key)) p("  response: ${responseLine(corpus.responses[event.id])}")
             val about = if (desk.key == "notes") contextOf(event) else null
             if (about != null) {
                 val post = corpus.context[about.id] ?: inCorpus[about.id]
@@ -521,6 +709,9 @@ fun digest(
             // A highlight's text is its EXCERPT, already above.
             val text = if (desk.key == "highlights") "" else body(event, excerptOf(desk.key))
             if (text.isNotEmpty()) p("  $text")
+            for (answer in answers[event.id].orEmpty()) {
+                p("  answer [${answer.id}] ${corpus.profiles[answer.pubKey]?.name ?: shortNpub(answer.pubKey)}: ${body(answer, excerptOf(ANSWERS_DESK))}")
+            }
         }
         p()
     }
@@ -555,6 +746,7 @@ fun assemble(
     links: PaperLinkSet = PaperLinkSet.JUMBLE,
     context: Map<HexKey, Event> = emptyMap(),
     picked: PickedNotes? = null,
+    responses: Map<HexKey, Responses>? = null,
 ): Corpus {
     // Every ranked note read, not only the ones picked: the overlap measures the lens.
     val rankedNoteIds = picked?.read ?: desks["notes"].orEmpty().mapTo(HashSet()) { it.id }
@@ -574,6 +766,7 @@ fun assemble(
         links = links,
         context = context,
         picked = picked,
+        responses = responses,
     )
 }
 

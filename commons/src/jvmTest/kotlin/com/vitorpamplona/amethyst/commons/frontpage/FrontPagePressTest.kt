@@ -125,7 +125,16 @@ class FrontPagePressTest {
             val writing = steps.indexOfFirst { it is PrintStep.Write && it.phase != WritePhase.PLANNING }
             assertTrue(planning in 0 until writing)
             // Every ranked desk carries the floor; the control and names say include:spam.
-            assertTrue(client.filters.filter { it.search!!.startsWith("observer:") && it.search!!.contains("gte") }.size == DESKS.size)
+            assertTrue(
+                client.filters
+                    .filter {
+                        it.search!!.startsWith("observer:") && it.search!!.contains("gte") &&
+                            it.tags
+                                ?.keys
+                                .orEmpty()
+                                .none { tag -> tag in setOf("e", "q") }
+                    }.size == DESKS.size,
+            )
             assertTrue(client.filters.any { it.kinds == listOf(0) && it.search == INCLUDE_SPAM })
         }
 
@@ -153,6 +162,44 @@ class FrontPagePressTest {
             val byId = client.filters.single { it.ids != null }
             assertEquals(listOf(parent.id), byId.ids)
             assertEquals("observer:$OBSERVER filter:rank:gte:20", byId.search)
+        }
+
+    @Test
+    fun thePullDropsWhatNobodyRespondedToAndKeepsTheAnswers() =
+        runBlocking {
+            val long = "Said at enough length that it stands up in a newspaper column by itself, with nothing around it at all."
+            val quiet = event(1, content = long)
+            val liked = event(2, content = long)
+            val argued = event(3, content = long)
+            val answer = event(4, content = long, pubkey = "4".repeat(64), tags = arrayOf(arrayOf("e", argued.id, "", "root")))
+            val said =
+                listOf(
+                    answer,
+                    event(5, 7, content = "+", pubkey = "5".repeat(64), tags = arrayOf(arrayOf("e", argued.id))),
+                    event(6, 7, content = "+", pubkey = "5".repeat(64), tags = arrayOf(arrayOf("e", liked.id))),
+                )
+
+            suspend fun pulled(responses: List<Event>) =
+                press(
+                    ScriptedRelay(
+                        ranked = {
+                            when {
+                                it.tags?.containsKey("e") == true -> responses
+                                it.tags != null -> emptyList()
+                                it.kinds == listOf(1) -> listOf(quiet, liked, argued)
+                                else -> emptyList()
+                            }
+                        },
+                        anonymous = { emptyList() },
+                    ),
+                    mutableListOf(),
+                ).pull(OBSERVER, 1_794_268_800L)
+            val corpus = pulled(said)
+            assertEquals(listOf(argued, liked), corpus.desks["notes"])
+            assertEquals(listOf(answer), corpus.desks[ANSWERS_DESK])
+            assertEquals(2, corpus.responses?.get(argued.id)?.people)
+            // Nobody at all is a read that failed, not a day without a story.
+            assertEquals(listOf(quiet, liked, argued), pulled(emptyList()).desks["notes"])
         }
 
     @Test

@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.frontpage
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.FetchAllResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -154,12 +155,14 @@ class FrontPagePress(
     private suspend fun ask(
         filter: Filter,
         idleMs: Long = deskIdleMs,
-    ): List<Event> {
+    ): List<Event> = read(filter, idleMs).events.map { it.second }
+
+    private suspend fun read(
+        filter: Filter,
+        idleMs: Long,
+    ): FetchAllResult {
         val seen = HashSet<HexKey>()
-        return client
-            .fetchAllWithHooks(mapOf(relay to listOf(filter)), idleMs) { _, event -> seen.add(event.id) }
-            .events
-            .map { it.second }
+        return client.fetchAllWithHooks(mapOf(relay to listOf(filter)), idleMs) { _, event -> seen.add(event.id) }
     }
 
     /**
@@ -220,8 +223,23 @@ class FrontPagePress(
                         }
                     }.awaitAll()
                     .toMap()
-            val picked = selectNotes(read["notes"].orEmpty())
-            val desks = read + ("notes" to picked.kept)
+            // Who responded to what. Through the reader's ranking like all else, over any time since.
+            // A read that fails or finds nobody says nothing about the posts, so then none is
+            // dropped for having no response.
+            val asked = read["notes"].orEmpty().filterNot(::isShortReply) + read.filterKeys { it != "notes" && showsResponse(it) }.values.flatten()
+            val reads = responseFilters(asked, observer, floor).map { async { gate.withPermit { read(it, deskIdleMs) } } }.awaitAll()
+            val said = reads.flatMap { it.events }.map { it.second }
+            val responses = countResponses(asked, said).takeIf { it.isNotEmpty() && reads.all { r -> r.anyRelayServed } }
+
+            val picked = selectNotes(read["notes"].orEmpty(), responses)
+            val answered = read.mapValues { (key, list) -> if (responses != null && key in NEEDS_RESPONSE) list.filter { it.id in responses } else list } + ("notes" to picked.kept)
+            val answers =
+                if (responses == null) {
+                    emptyList()
+                } else {
+                    pickAnswers(answered.filterKeys(::showsResponse).values.flatten(), said, observer, answered.values.flatten().mapTo(HashSet()) { it.id })
+                }
+            val desks = if (answers.isEmpty()) answered else answered + (ANSWERS_DESK to answers)
 
             // The posts short notes answer. Through the reader's ranking and its floor like all
             // else, so nobody outside the web of trust gets words in by being replied to, but from
@@ -255,7 +273,7 @@ class FrontPagePress(
                     .awaitAll()
                     .flatten()
 
-            assemble(observer, relay.url, floor, since, until, desks, control.await(), profilesFrom(profiles), links, context, picked)
+            assemble(observer, relay.url, floor, since, until, desks, control.await(), profilesFrom(profiles), links, context, picked, responses)
         }
 
     suspend fun print(
