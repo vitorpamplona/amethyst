@@ -79,6 +79,9 @@ class OrderBook(
     /** The order [message] belongs to, whichever side wrote it. */
     fun orderOf(message: OrderMessageEvent): MarketOrder? = message.orderKeys().firstNotNullOfOrNull { this[it] }
 
+    /** The key of the order [message] is about, also when the order itself isn't here. Null when it names none of mine. */
+    fun keyOf(message: OrderMessageEvent): OrderKey? = (orderOf(message)?.key ?: message.orderKey())?.takeIf { it.roleOf(me) != null }
+
     /** Adds [message]. False when it was here already, is not between me and one other person, or names no order. */
     fun add(message: OrderMessageEvent): Boolean = addAll(listOf(message)) > 0
 

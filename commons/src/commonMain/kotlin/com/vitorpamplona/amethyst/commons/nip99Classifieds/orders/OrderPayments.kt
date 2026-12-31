@@ -115,6 +115,15 @@ data class PaymentElsewhere(
     }
 }
 
+/** The payment the merchant last asked for, for a buyer who made it in another wallet. An ended request counts: it may have been paid in time. */
+fun MarketOrder.askedPayment(): PaymentElsewhere? {
+    val request = requests.firstOrNull() ?: return null
+    val amount = request.amountInSats() ?: return null
+    val options = request.paymentOptions()
+    val option = options.firstOrNull { it.bolt11() != null } ?: options.firstOrNull() ?: return null
+    return PaymentElsewhere(key, request.id, option.mediumCode, option.bolt11() ?: option.request.trim(), amount)
+}
+
 sealed interface OrderPaymentOutcome {
     /** The money moved. With [receiptSent] false the seller doesn't know yet: [OrderPayments.sendReceipt] tries again. */
     data class Paid(

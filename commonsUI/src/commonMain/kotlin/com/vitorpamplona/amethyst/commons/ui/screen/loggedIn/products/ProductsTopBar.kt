@@ -31,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.MyOrdersButton
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.market_my_shop
 import com.vitorpamplona.amethyst.commons.resources.select_list_to_filter
@@ -64,6 +65,7 @@ fun ProductsTopBar(
         nav,
         seed,
         actions = {
+            MyOrdersButton(accountViewModel, nav)
             IconButton(onClick = { nav.nav(Route.MyShop) }) {
                 Icon(
                     MaterialSymbols.Storefront,

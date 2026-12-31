@@ -29,8 +29,10 @@ import com.vitorpamplona.amethyst.commons.model.navigation.uri.chatroomRoute
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.findQueryParameterValue
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.isChatroomRoute
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.isPrivateNoteRoute
+import com.vitorpamplona.amethyst.commons.model.navigation.uri.orderRoute
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.privateNoteRoute
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.uriToRoute
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderBook
 import com.vitorpamplona.amethyst.commons.notifications.NotificationRoutes
 import com.vitorpamplona.amethyst.ui.navigation.findParameterValue
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -40,7 +42,10 @@ import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
 import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
+import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
+import com.vitorpamplona.quartz.nip99Classifieds.orders.PaymentRequestEvent
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -215,5 +220,38 @@ class NotificationDeepLinkTest {
         // one bad member poisons the whole key — a room is the exact set or nothing
         assertNull(chatroomRoute("chatroom?id=$alice,nope&account=$npub"))
         assertNull(chatroomRoute("chatroom?id=&account=$npub"))
+    }
+
+    /** The order id is the buyer's text: whatever is in it, the link opens that order. */
+    @Test
+    fun anOrderNotificationOpensItsOrder() {
+        val account = mockk<Account>(relaxed = true)
+        for (orderId in listOf("0f".repeat(16), "a&account=x#b?c=d %25:é/+")) {
+            val key = OrderKey(alice, bob, orderId)
+            val uri = NotificationRoutes.orderUri(key, npub)
+
+            assertEquals(Route.MarketOrder(key.toValue()), uriToRoute(uri, account))
+            assertEquals(npub, uri.findQueryParameterValue("account"))
+        }
+        verify(exactly = 0) { account.orderBook }
+    }
+
+    @Test
+    fun anOrderLinkWithoutAWholeKeyIsNotARoute() {
+        assertNull(orderRoute("marketorder?id=nope&account=$npub"))
+        assertNull(orderRoute("marketorder?id=$alice:$bob&account=$npub"))
+        assertNull(orderRoute("marketorder?id=$alice:nope:o1&account=$npub"))
+        assertNull(orderRoute("marketorder?id=&account=$npub"))
+    }
+
+    /** An order message opens its order from the notification list, also before the order itself is here. */
+    @Test
+    fun anOrderMessageOpensItsOrder() {
+        val account = mockk<Account>(relaxed = true)
+        every { account.userProfile().pubkeyHex } returns alice
+        every { account.orderBook } returns OrderBook(alice)
+
+        val request = RumorAssembler.assembleRumor(bob, PaymentRequestEvent.build(PTag(alice), "o1", 21_000, emptyList(), null, ""))
+        assertEquals(Route.MarketOrder(OrderKey(alice, bob, "o1").toValue()), routeFor(request, account))
     }
 }

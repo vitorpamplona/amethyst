@@ -95,6 +95,7 @@ import com.vitorpamplona.amethyst.commons.nip69P2pOrderEvents.ui.RenderMostroInf
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderProductCollection
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderProductReview
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderShippingOption
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.OrderMessageCard
 import com.vitorpamplona.amethyst.commons.nipC0CodeSnippets.ui.RenderCodeSnippetEvent
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeCommunityApprovalNeedStatus
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
@@ -984,6 +985,7 @@ import com.vitorpamplona.quartz.nip98HttpAuth.HTTPAuthorizationEvent
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.UnrecognizedKind30405Event
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import com.vitorpamplona.quartz.nip99Classifieds.review.ProductReviewEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.UnrecognizedKind30406Event
@@ -2223,6 +2225,10 @@ internal fun RenderNoteRow(
                         nav,
                     )
                 }
+            }
+
+            is OrderMessageEvent -> {
+                OrderMessageCard(noteEvent, makeItShort, accountViewModel, nav)
             }
 
             is ChatMessageEncryptedFileHeaderEvent -> {

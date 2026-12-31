@@ -20,11 +20,13 @@
  */
 package com.vitorpamplona.amethyst.commons.notifications
 
+import com.vitorpamplona.amethyst.commons.decentralizedLists.percentEncode
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
 
 /** Deep-link URIs consumed by the app's `uriToRoute` when a notification is tapped. */
 object NotificationRoutes {
@@ -94,6 +96,15 @@ object NotificationRoutes {
         room: ChatroomKey,
         accountNpub: String,
     ): String = "chatroom?id=${room.users.joinToString(",")}&account=$accountNpub"
+
+    /**
+     * Opens a marketplace order. Like [chatroomUri], it names the order and not the message about it,
+     * which nothing can fetch again. The id is whatever the buyer's app wrote, so it is escaped.
+     */
+    fun orderUri(
+        order: OrderKey,
+        accountNpub: String,
+    ): String = "marketorder?id=${percentEncode(order.toValue())}&account=$accountNpub"
 
     // ---------------------------------------------------------------------
     // Conversation shortcut ids

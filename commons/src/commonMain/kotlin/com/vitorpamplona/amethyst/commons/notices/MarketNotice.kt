@@ -33,6 +33,14 @@ sealed interface MarketNotice : UserNotice {
     /** Building or sending the order failed. Trying again sends the same order, never a second one. */
     data object OrderNotSent : MarketNotice
 
+    /** A change to an order (a status, a request, a cancellation) did not go out. Trying again sends the same one. */
+    data object OrderUpdateNotSent : MarketNotice
+
+    /** The merchant's wallet made no invoice for a payment request. Null when the wallet is gone. */
+    data class NoInvoiceFromWallet(
+        val failure: NwcFailure?,
+    ) : MarketNotice
+
     /** The order isn't here: it never arrived, or the user is not part of it. */
     data object OrderNotFound : MarketNotice
 

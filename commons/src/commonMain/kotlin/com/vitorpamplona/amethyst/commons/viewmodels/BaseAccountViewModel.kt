@@ -84,7 +84,11 @@ import com.vitorpamplona.amethyst.commons.model.zapraiserStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ExchangeRates
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.MempoolExchangeRates
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.normalized
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.AccountInvoiceMaker
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MyOrders
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderDesk
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderPayments
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.myOrders
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.SellerActions
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.ShopCatalog
 import com.vitorpamplona.amethyst.commons.notices.Bolt12OfferNotice
@@ -168,6 +172,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
@@ -254,6 +259,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -3581,6 +3587,33 @@ open class BaseAccountViewModel(
 
     /** Pays marketplace orders and sends their receipts. */
     val orderPayments: OrderPayments by lazy { account.orderPayments(host.lnurlTransport) }
+
+    /** Sends what the user does to their orders. On the account's scope: a send outlives its screen. */
+    val orderDesk: OrderDesk by lazy {
+        OrderDesk(account.orderBook, account.orderActions, orderPayments, AccountInvoiceMaker(account, host.lnurlTransport), account.scope + Dispatchers.Default)
+    }
+
+    /** The user's orders, without those of people they blocked. */
+    val myOrders: StateFlow<MyOrders> by lazy {
+        account.orderBook
+            .myOrders(account.hiddenUsers.flow.map { it.hiddenUsers })
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MyOrders())
+    }
+
+    /** How many orders wait for the user. */
+    val ordersNeedingMe: StateFlow<Int> by lazy {
+        myOrders.map { it.needsMe }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+    }
+
+    /** Whether the user has something for sale, so that the seller's side is worth showing. */
+    val sellsSomething: StateFlow<Boolean> by lazy {
+        LocalCache
+            .observeEvents<ClassifiedsEvent>(Filter(kinds = listOf(ClassifiedsEvent.KIND), authors = listOf(account.signer.pubKey)))
+            .map { it.isNotEmpty() }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    }
 
     /**
      * Pays [bolt11] through the payment order ([InvoicePayments]), or through [only] alone when

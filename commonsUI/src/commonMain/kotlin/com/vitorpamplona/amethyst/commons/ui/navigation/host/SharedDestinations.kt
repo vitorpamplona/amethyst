@@ -26,11 +26,12 @@ import com.vitorpamplona.amethyst.commons.llamagarden.ui.AddTorrentScreen
 import com.vitorpamplona.amethyst.commons.llamagarden.ui.RequestModelScreen
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.browse.SavedProductsScreen
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.MarketOrderScreen
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.MyOrdersScreen
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.reviews.WriteReviewScreen
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.MyShopScreen
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.ProductCollectionEditorScreen
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.ShippingOptionEditorScreen
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.ShopOrdersScreen
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.EventKindScreen
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.NipsScreen
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.OfficialNipScreen
@@ -419,7 +420,9 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.MyShop> { MyShopScreen(accountViewModel, nav) }
     composableFromEnd<Route.SavedProducts> { SavedProductsScreen(accountViewModel, nav) }
     composerArgs<Route.WriteProductReview>(ComposerSize.FORM) { WriteReviewScreen(it.subject, accountViewModel, nav) }
-    composableFromEnd<Route.ShopOrders> { ShopOrdersScreen(nav) }
+    composableFromEnd<Route.MyOrders> { MyOrdersScreen(openSelling = false, accountViewModel, nav) }
+    composableFromEnd<Route.ShopOrders> { MyOrdersScreen(openSelling = true, accountViewModel, nav) }
+    composableFromEndArgs<Route.MarketOrder> { MarketOrderScreen(it.orderKey, accountViewModel, nav) }
     composerArgs<Route.EditProduct>(ComposerSize.FORM) {
         EditProductScreen(Address(it.kind, it.pubKeyHex, it.dTag), it.duplicate, accountViewModel, nav)
     }
