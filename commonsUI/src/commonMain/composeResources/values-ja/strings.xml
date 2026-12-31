@@ -12230,7 +12230,7 @@
     <string name="marmot_link_offer_title">この端末をリンクしますか？</string>
     <string name="marmot_link_offer_body">あなたのアカウントはすでに別の端末でサインインしています。この端末をその端末にリンクすると、暗号化されたチャットをここでも利用できます。</string>
     <string name="marmot_link_offer_link">端末をリンク</string>
-    <string name="marmot_devices_sign_in_signed_out">サインインしていません</string>
+    <string name="marmot_devices_sign_in_signed_out">もうサインインしていません</string>
     <string name="marmot_devices_sign_in_linked_elsewhere">あなたの別の端末からリンク済み</string>
     <string name="marmot_devices_sign_in_rejected_elsewhere">別の端末で自分ではないと報告済み</string>
     <string name="marmot_devices_sign_in_previously_linked">この端末が以前リンクしました</string>

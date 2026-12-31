@@ -12196,7 +12196,7 @@
     <string name="marmot_link_offer_title">เชื่อมอุปกรณ์นี้หรือไม่?</string>
     <string name="marmot_link_offer_body">บัญชีของคุณลงชื่อเข้าใช้บนอุปกรณ์อื่นอยู่แล้ว เชื่อมอุปกรณ์นี้เข้ากับอุปกรณ์นั้นเพื่อรับแชทที่เข้ารหัสของคุณที่นี่ด้วย</string>
     <string name="marmot_link_offer_link">เชื่อมอุปกรณ์</string>
-    <string name="marmot_devices_sign_in_signed_out">ไม่ได้ลงชื่อเข้าใช้อยู่แล้ว</string>
+    <string name="marmot_devices_sign_in_signed_out">ไม่ได้ลงชื่อเข้าใช้แล้ว</string>
     <string name="marmot_devices_sign_in_linked_elsewhere">เชื่อมจากอุปกรณ์อื่นของคุณ</string>
     <string name="marmot_devices_sign_in_rejected_elsewhere">ทำเครื่องหมายว่าไม่ใช่คุณบนอุปกรณ์อื่น</string>
     <string name="marmot_devices_sign_in_previously_linked">อุปกรณ์นี้เคยเชื่อมไว้ก่อนแล้ว</string>

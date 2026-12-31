@@ -775,6 +775,51 @@ class MarmotDevicesTest {
             assertTrue(DeviceGroupAttention.of(restarted.devices.state.value, emptySet(), emptySet(), false, false).signIn?.slot != signIn.slot)
         }
 
+    /**
+     * A Welcome for another device of the account (here a sign-in no device linked, invited by a
+     * person) brings the sign-in check forward, as MDK's nudge does (`sync.rs` `ingest_delivery`):
+     * the device reads the account's KeyPackages a minute after its last check instead of six hours.
+     */
+    @Test
+    fun aWelcomeForAnotherDeviceOfTheAccountBringsTheSignInCheckForward() =
+        runBlocking<Unit> {
+            clock = TimeUtils.now()
+            val (existing, fresh) = linked()
+            clock += SignInCheckSchedule.STARTUP_MAX_SECS + 1
+            existing.devices.tick()
+            pump()
+            assertTrue(
+                existing.devices.state.value.signIns
+                    .isEmpty(),
+            )
+
+            // A third device of the account signs in; a person invites the account and reaches only it.
+            val third = Device(KeyPair(fresh.signer.keyPair.privKey), folder.newFolder())
+            third.manager.restoreAll()
+            val kp = third.manager.generateKeyPackageEvent(emptyList())
+            existing.keyPackages[kp.id] = kp
+            val person = MarmotManager(NostrSignerInternal(KeyPair()), InMemoryMlsGroupStateStore(), null, null, MarmotPublisher { _, _ -> true })
+            val chat = "cb".repeat(32)
+            person.createCurrentProfileGroup(chat, listOf("wss://relay.invalid"), null)
+            val welcome =
+                person
+                    .addMemberInvites(chat, listOf(MarmotManager.MemberInvite(third.signer.pubKey, Base64.decode(kp.content), kp.id)), emptyList())
+                    .second
+                    .single()
+            existing.receive(welcome.giftWrapEvent)
+
+            // Not the six-hour period: the next check is a minute after the last one.
+            clock += SignInCheckSchedule.NUDGE_MIN_SECS
+            existing.devices.tick()
+            pump()
+            assertEquals(
+                MarmotDeviceGroupManager.SignInClass.NEW_SIGN_IN,
+                existing.devices.state.value.signIns
+                    .single()
+                    .kind,
+            )
+        }
+
     /** Past any sign-in check's wait, jitter included. */
     private val signInInterval = SignInCheckSchedule.INTERVAL_SECS + SignInCheckSchedule.INTERVAL_JITTER_SECS + 1
 

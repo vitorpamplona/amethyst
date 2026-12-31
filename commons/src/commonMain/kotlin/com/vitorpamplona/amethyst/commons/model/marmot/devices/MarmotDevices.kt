@@ -77,6 +77,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.Volatile
 import kotlin.io.encoding.Base64
 import kotlin.random.Random
 
@@ -233,6 +234,27 @@ class MarmotDevices(
 
     /** When the account's KeyPackages are read for sign-ins (5 to 45 s after start, then about every six hours). */
     private val signInSchedule = SignInCheckSchedule(signInRandom)
+
+    /**
+     * A Welcome delivery named a KeyPackage of this account that this device never held: one for
+     * another of its devices, perhaps a new sign-in (MDK `sync.rs` `ingest_delivery`, mdk#2628). Set
+     * by marmot-kmp from inside an ingest, which may run under [mutex], so it only raises this flag;
+     * the next locked step turns it into a nudge of [signInSchedule], and the next [tick] (at most a
+     * minute away) reads the account's KeyPackages.
+     */
+    @Volatile
+    private var welcomeForAnotherDevice = false
+
+    init {
+        manager.onWelcomeNotAddressedToThisDevice = { welcomeForAnotherDevice = true }
+    }
+
+    /** Turns a pending [welcomeForAnotherDevice] into a nudge. Under [mutex]. */
+    private fun takeWelcomeNudge() {
+        if (!welcomeForAnotherDevice) return
+        welcomeForAnotherDevice = false
+        signInSchedule.nudge(clock())
+    }
 
     /** Sign-ins, their answers and the compromise warning, kept across restarts in [signInAnswers]. */
     val signIns: DeviceGroupSignIns = DeviceGroupSignIns(manager, SignInBookBlobStore(signInAnswers))
@@ -1727,7 +1749,10 @@ class MarmotDevices(
     private suspend fun <T> locked(block: suspend () -> T): T {
         val (result, queued) =
             mutex.withLock {
+                takeWelcomeNudge()
                 val result = block()
+                // An ingest inside [block] may have raised it.
+                takeWelcomeNudge()
                 result to sends.toList().also { sends.clear() }
             }
         queued.forEach { send -> runStep("send") { send() } }
