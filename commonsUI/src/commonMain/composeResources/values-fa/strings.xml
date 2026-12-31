@@ -6438,6 +6438,22 @@
     <string name="git_repo_push_first_get_ngit">دریافت ngit</string>
     <string name="profile_tab_repos">مخزن\u200Cها</string>
     <string name="profile_tab_lists">فهرست\u200Cها</string>
+    <string name="profile_tab_more">بیشتر</string>
+    <string name="profile_stat_zapped">%1$s زپ</string>
+    <string name="profile_followed_by_one">دنبال‌شده توسط %1$s</string>
+    <string name="profile_followed_by_two">دنبال‌شده توسط %1$s و %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">دنبال‌شده توسط %1$s، %2$s و %3$d نفر دیگر که دنبال می‌کنید</item>
+        <item quantity="other">دنبال‌شده توسط %1$s، %2$s و %3$d نفر دیگر که دنبال می‌کنید</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">دنبال‌شده توسط %1$s و %2$d نفر دیگر که دنبال می‌کنید</item>
+        <item quantity="other">دنبال‌شده توسط %1$s و %2$d نفر دیگر که دنبال می‌کنید</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">دنبال‌شده توسط %1$d نفر که دنبال می‌کنید</item>
+        <item quantity="other">دنبال‌شده توسط %1$d نفر که دنبال می‌کنید</item>
+    </plurals>
     <string name="draft">پیش\u200Cنویس</string>
     <string name="bounty_label">جایزه</string>
     <string name="add_follow_set_to_favorites">افزودن مجموعهٔ دنبال\u200Cکردن به فیدهای دلخواه</string>

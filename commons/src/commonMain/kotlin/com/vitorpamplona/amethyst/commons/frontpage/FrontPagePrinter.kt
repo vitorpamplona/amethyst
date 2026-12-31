@@ -193,7 +193,16 @@ internal fun publishable(kept: List<SavedEdition>): List<SavedEdition> = kept.fi
  * the relay or the writer anything, instead of planning a public relay (and paying a writer for
  * an empty corpus).
  */
-internal fun pressRelay(): NormalizedRelayUrl = Constants.brainstormIfReachable.firstOrNull() ?: throw WriterException(WriterFailure.UNREACHABLE)
+internal fun pressRelay(): NormalizedRelayUrl = PressRelayOverride.relay ?: Constants.brainstormIfReachable.firstOrNull() ?: throw WriterException(WriterFailure.UNREACHABLE)
+
+/**
+ * A test run's press relay ([com.vitorpamplona.amethyst.commons.account.startup.StartupAccountOptions.pressRelay]),
+ * set once at launch by a debug build so a print reads its own relay; null everywhere else.
+ */
+object PressRelayOverride {
+    @Volatile
+    var relay: NormalizedRelayUrl? = null
+}
 
 /**
  * One account's front page, owned by the account rather than a screen: a print runs on the
@@ -214,7 +223,7 @@ class FrontPagePrinter(
     val morning: FrontPageMorning? = null,
     private val observerIO: ObserverSiteIO? = observerSiteIO(account, http),
     private val press: (AgentKeyTag, AgentModel, WritingEffort, PaperBoundary) -> FrontPagePress = { key, model, effort, boundary ->
-        FrontPagePress(account.client, pressRelay(), boundary, { call, onEvent -> http.chatComplete(key, model.id, call.messages, outputLimitFor(model, call), effort, onEvent) })
+        FrontPagePress(account.client, pressRelay(), boundary, { call, onEvent -> http.chatComplete(key, model.id, call.messages, outputLimitFor(model, call), call.effort(effort), onEvent) }, seesPictures = model.seesPictures != false)
     },
     /** What the platform does around a manual print (Android: a foreground service). */
     private val host: FrontPagePrintHost = FrontPagePrintHost.None,
@@ -1249,13 +1258,14 @@ class FrontPagePrinter(
     }
 }
 
-/** A call's output limit for [model]: the plan's ([planTokenLimit]) or the page's ([outputTokenLimit]). */
+/** A call's output limit for [model]: the plan's ([planTokenLimit]), the look's ([LOOK_MAX_TOKENS]) or the page's ([outputTokenLimit]). */
 fun outputLimitFor(
     model: AgentModel,
     call: WriteCall,
 ): Int =
     when (call.purpose) {
         WriteCall.Purpose.PLAN -> planTokenLimit(model)
+        WriteCall.Purpose.LOOK -> minOf(planTokenLimit(model), LOOK_MAX_TOKENS)
         WriteCall.Purpose.PAGE -> outputTokenLimit(model, approxTokens(call.messages.sumOf { it.text.length }))
     }
 

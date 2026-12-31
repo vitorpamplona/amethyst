@@ -39,6 +39,12 @@ import com.vitorpamplona.amethyst.commons.connectedApps.DataStoreNostrSignerPerm
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.DataStoreNip46ClientStore
 import com.vitorpamplona.amethyst.commons.cordn.SecretEncryptionCordnBlobCipher
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppsRegistry
+import com.vitorpamplona.amethyst.commons.frontpage.DataStoreFrontPageInstallStore
+import com.vitorpamplona.amethyst.commons.frontpage.DataStoreFrontPageModelMemory
+import com.vitorpamplona.amethyst.commons.frontpage.DataStoreFrontPageScheduleStore
+import com.vitorpamplona.amethyst.commons.frontpage.FrontPageEditionStore
+import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinters
+import com.vitorpamplona.amethyst.commons.frontpage.PressRelayOverride
 import com.vitorpamplona.amethyst.commons.graph.AppGraph
 import com.vitorpamplona.amethyst.commons.graph.PlatformFactories
 import com.vitorpamplona.amethyst.commons.hosting.HostingSecrets
@@ -125,6 +131,7 @@ import com.vitorpamplona.amethyst.commons.tor.torRelayDemand
 import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageFetcher
 import com.vitorpamplona.amethyst.commons.ui.components.animated.DecryptingAnimatedImageFetcher
 import com.vitorpamplona.amethyst.commons.ui.connectedApps.consent.QueuedNip46Consent
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.frontpage.FrontPageSystemNotifier
 import com.vitorpamplona.amethyst.commons.util.isDebug
 import com.vitorpamplona.amethyst.commons.viewmodels.NestNetworkChangeBus
 import com.vitorpamplona.amethyst.commons.wot.network.checkPeriodically
@@ -245,6 +252,7 @@ internal class IosAppModules(
 
     init {
         if (startupOptions.localOnly) LocalOnlyNetwork.restrictTo(startupOptions.localOnlyRelays)
+        startupOptions.normalizedPressRelay?.let { PressRelayOverride.relay = it }
     }
 
     /** Application Support: kept across launches and in backups, hidden from the Files app. */
@@ -906,6 +914,8 @@ internal class IosAppModules(
             powPublishQueue.cancelForOwner(pubkey)
             powJobStore.removeForAccount(pubkey)
             IosNotificationSubjects.dismiss(NotificationDismissal.OfAccount(pubkey))
+            // Even when nothing printed this run: its papers and schedule are on disk.
+            frontPagePrinters.forget(pubkey)
             FileCopyCheckpoints.ofAccount(filesPath, pubkey).clear()
             if (nappletHostLazy.isInitialized()) {
                 nappletHost.removeAccount(pubkey)
@@ -940,6 +950,25 @@ internal class IosAppModules(
             messagesLocked = { privacyLockSettings.lockMessages.value || privacyLockSettings.lockApp.value },
             scope = applicationIOScope,
         ).also { it.start() }
+
+    /**
+     * The Observer: each account's front page, printed by hand while the app is in use. No install
+     * info, so this device never takes a morning edition: iOS suspends a backgrounded app long
+     * before a page is written.
+     */
+    val frontPagePrinters by
+        lazy {
+            FrontPagePrinters(
+                http = roleBasedHttpClientBuilder,
+                memory = DataStoreFrontPageModelMemory(appStores),
+                store = FrontPageEditionStore(filesPath / FrontPageEditionStore.FOLDER),
+                schedules = DataStoreFrontPageScheduleStore(appStores),
+                notifier = FrontPageSystemNotifier(notifications.settings) { notifications.dispatcher },
+                installs = DataStoreFrontPageInstallStore(appStores),
+                installInfo = null,
+                host = IosFrontPagePrintHost,
+            )
+        }
 
     private val trimmingService = MemoryTrimmingService(cache)
 

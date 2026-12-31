@@ -11532,6 +11532,19 @@
         <item quantity="other">%1$d 件のコミットとして適用済み</item>
     </plurals>
     <string name="profile_tab_lists">リスト</string>
+    <string name="profile_tab_more">その他</string>
+    <string name="profile_stat_zapped">%1$s Zap</string>
+    <string name="profile_followed_by_one">%1$sさんがフォロー中</string>
+    <string name="profile_followed_by_two">%1$sさんと%2$sさんがフォロー中</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="other">%1$sさん、%2$sさん、ほか%3$d人のフォロー中の人がフォロー中</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="other">%1$sさん、ほか%2$d人のフォロー中の人がフォロー中</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="other">フォロー中の%1$d人がフォロー中</item>
+    </plurals>
     <string name="local_network_permission_title">ローカルネットワークへのアクセスを許可しますか？</string>
     <string name="local_network_permission_message">%1$s はローカルネットワーク上にあります。Amethyst がネットワーク上のデバイスに接続することを許可するまで、Android が接続をブロックします。</string>
     <string name="local_network_permission_allow">許可</string>

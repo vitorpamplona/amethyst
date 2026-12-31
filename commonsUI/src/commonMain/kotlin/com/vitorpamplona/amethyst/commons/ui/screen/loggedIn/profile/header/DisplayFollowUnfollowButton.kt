@@ -35,6 +35,11 @@ import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.ui.note.observeShownFollowOf
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
+/**
+ * Follow, Follow back, or Unfollow, each doing what it says on the first tap, as in every row of
+ * people (`ShowFollowingOrUnfollowingButton`). It is the left half of one pill whose right half is
+ * the lists button: the follow list is one of the user's lists, so the two read as one control.
+ */
 @Composable
 fun DisplayFollowUnfollowButton(
     baseUser: User,
@@ -55,27 +60,15 @@ fun DisplayFollowUnfollowButton(
             }
         }
     } else {
-        if (isUserFollowingLoggedIn) {
-            FollowButton(Res.string.follow_back, isInProfileActions = true) {
-                if (!accountViewModel.isWriteable()) {
-                    accountViewModel.toastManager.toast(
-                        Res.string.read_only_user,
-                        Res.string.login_with_a_private_key_to_be_able_to_follow,
-                    )
-                } else {
-                    accountViewModel.follow(baseUser)
-                }
-            }
-        } else {
-            FollowButton(Res.string.follow, isInProfileActions = true) {
-                if (!accountViewModel.isWriteable()) {
-                    accountViewModel.toastManager.toast(
-                        Res.string.read_only_user,
-                        Res.string.login_with_a_private_key_to_be_able_to_follow,
-                    )
-                } else {
-                    accountViewModel.follow(baseUser)
-                }
+        val label = if (isUserFollowingLoggedIn) Res.string.follow_back else Res.string.follow
+        FollowButton(label, isInProfileActions = true) {
+            if (!accountViewModel.isWriteable()) {
+                accountViewModel.toastManager.toast(
+                    Res.string.read_only_user,
+                    Res.string.login_with_a_private_key_to_be_able_to_follow,
+                )
+            } else {
+                accountViewModel.follow(baseUser)
             }
         }
     }

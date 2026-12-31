@@ -12017,6 +12017,22 @@
         <item quantity="other">Toegepast als %1$d commits</item>
     </plurals>
     <string name="profile_tab_lists">Lijsten</string>
+    <string name="profile_tab_more">Meer</string>
+    <string name="profile_stat_zapped">%1$s gezapt</string>
+    <string name="profile_followed_by_one">Gevolgd door %1$s</string>
+    <string name="profile_followed_by_two">Gevolgd door %1$s en %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Gevolgd door %1$s, %2$s en %3$d ander die je volgt</item>
+        <item quantity="other">Gevolgd door %1$s, %2$s en %3$d anderen die je volgt</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Gevolgd door %1$s en %2$d ander die je volgt</item>
+        <item quantity="other">Gevolgd door %1$s en %2$d anderen die je volgt</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Gevolgd door %1$d persoon die je volgt</item>
+        <item quantity="other">Gevolgd door %1$d personen die je volgt</item>
+    </plurals>
     <string name="local_network_permission_title">Toegang tot het lokale netwerk toestaan?</string>
     <string name="local_network_permission_message">%1$s staat op je lokale netwerk. Android blokkeert de verbinding totdat je Amethyst toestaat apparaten op je netwerk te bereiken.</string>
     <string name="local_network_permission_allow">Toestaan</string>

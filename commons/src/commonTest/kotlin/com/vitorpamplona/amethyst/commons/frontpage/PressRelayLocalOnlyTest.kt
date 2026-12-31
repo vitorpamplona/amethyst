@@ -33,7 +33,17 @@ class PressRelayLocalOnlyTest {
     private val lab = RelayUrlNormalizer.normalize("ws://relay.interop-lab.test:7777")
 
     @AfterTest
-    fun liftGate() = LocalOnlyNetwork.lift()
+    fun liftGate() {
+        LocalOnlyNetwork.lift()
+        PressRelayOverride.relay = null
+    }
+
+    @Test
+    fun aTestRunsPressRelayIsReadInsteadEvenLocalOnly() {
+        LocalOnlyNetwork.restrictTo(listOf(lab))
+        PressRelayOverride.relay = lab
+        assertEquals(lab, pressRelay())
+    }
 
     @Test
     fun thePressReadsBrainstormWithNoGate() {

@@ -71,6 +71,10 @@ browser's console.
   sees as no answer. Ollama and LM Studio must be told to let the page's origin in, and Safari lets
   no https page call `http://localhost`. "Connect with OpenRouter" comes back through
   `openrouter.html`, which hands the answer to the app's tab.
+- **The Observer** (the front page) prints here on the same key and providers as the assistant,
+  through `commons`' Ktor writer and the paper boundary every platform shares (`HtmlPaperBoundary`,
+  on Ksoup). A print, and the morning edition when "Print from this device" is on, runs only while
+  the tab is open (`InAppFrontPageScheduler`, as on desktop): closing the tab stops it.
 - **The browser limits the relays.** Brave stops a site at 30 WebSockets while its Shields block
   fingerprinting (a user can turn that off for the site), Firefox at 200 (`network.websocket.max-connections`),
   Chromium at 255. It never says so: a refused socket fails like one to a dead relay. `RelaySocketBudget`

@@ -11569,6 +11569,19 @@
         <item quantity="other">已应用为 %1$d 个提交</item>
     </plurals>
     <string name="profile_tab_lists">列表</string>
+    <string name="profile_tab_more">更多</string>
+    <string name="profile_stat_zapped">已打赏 %1$s</string>
+    <string name="profile_followed_by_one">%1$s 关注了</string>
+    <string name="profile_followed_by_two">%1$s 和 %2$s 关注了</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="other">%1$s、%2$s 和你关注的另外 %3$d 人关注了</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="other">%1$s 和你关注的另外 %2$d 人关注了</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="other">你关注的 %1$d 人关注了</item>
+    </plurals>
     <string name="local_network_permission_title">允许访问本地网络？</string>
     <string name="local_network_permission_message">%1$s 位于您的本地网络中。在您允许 Amethyst 访问网络中的设备之前，Android 会阻止该连接。</string>
     <string name="local_network_permission_allow">允许</string>

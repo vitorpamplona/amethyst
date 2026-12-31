@@ -20,11 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -32,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -42,81 +48,73 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.resources.search_button
 import com.vitorpamplona.amethyst.commons.search.SearchSeed
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ShorterTopAppBar
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.searchRouteFor
 import com.vitorpamplona.amethyst.commons.ui.note.ArrowBackIcon
+import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
+import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
-import com.vitorpamplona.amethyst.commons.ui.theme.ZeroPadding
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
+/** Behind the bar's buttons while they float over the banner, which can be any image. */
+private val OverBannerContainer = Color.Black.copy(alpha = 0.45f)
+
+/**
+ * The profile's bar. Over the banner it is transparent, its buttons dark discs that read on any
+ * image. Once the header scrolls under it ([solid]) it fills with the page's color and names
+ * whose profile this is, so the tab row pinned below it never shows the header through it.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileTopBar(
     baseUser: User,
+    solid: Boolean,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
+    val containerColor by animateColorAsState(
+        if (solid) MaterialTheme.colorScheme.background else Color.Transparent,
+        label = "ProfileTopBarContainer",
+    )
+
     ShorterTopAppBar(
-        title = {},
+        title = {
+            AnimatedVisibility(visible = solid, enter = fadeIn(), exit = fadeOut()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ClickableUserPicture(baseUser, 30.dp, accountViewModel)
+                    Spacer(Modifier.width(10.dp))
+                    UsernameDisplay(baseUser, Modifier.weight(1f, fill = false), accountViewModel = accountViewModel)
+                }
+            }
+        },
         colors =
             TopAppBarDefaults.topAppBarColors(
-                containerColor = Color.Transparent,
-                scrolledContainerColor = Color.Transparent,
+                containerColor = containerColor,
+                scrolledContainerColor = containerColor,
             ),
         navigationIcon = {
             if (nav.canPop()) {
-                Button(
-                    modifier = Modifier.padding(start = 10.dp).size(30.dp),
-                    onClick = nav::popBack,
-                    shape = ButtonBorder,
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.background,
-                        ),
-                    contentPadding = ZeroPadding,
-                ) {
-                    ArrowBackIcon(tint = MaterialTheme.colorScheme.placeholderText)
+                ProfileBarButton(solid, nav::popBack, Modifier.padding(start = 4.dp)) { tint ->
+                    ArrowBackIcon(tint = tint)
                 }
             }
         },
         actions = {
             var popupExpanded by remember { mutableStateOf(false) }
 
-            // Search this person's posts. Styled as the other floating buttons here rather than a
-            // plain icon: this bar sits over the profile banner, where a bare icon can land on an
-            // image and disappear.
-            Button(
-                modifier = Modifier.padding(end = 10.dp).size(30.dp),
-                onClick = { nav.nav(searchRouteFor(SearchSeed.byAuthor(baseUser.pubkeyHex))) },
-                shape = ButtonBorder,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
-                contentPadding = ZeroPadding,
-            ) {
+            ProfileBarButton(solid, { nav.nav(searchRouteFor(SearchSeed.byAuthor(baseUser.pubkeyHex))) }) { tint ->
                 Icon(
-                    tint = MaterialTheme.colorScheme.placeholderText,
+                    tint = tint,
                     symbol = MaterialSymbols.Search,
                     contentDescription = stringRes(Res.string.search_button),
                 )
             }
 
-            Button(
-                modifier = Modifier.padding(end = 10.dp).size(30.dp),
-                onClick = { popupExpanded = true },
-                shape = ButtonBorder,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
-                contentPadding = ZeroPadding,
-            ) {
+            ProfileBarButton(solid, { popupExpanded = true }, Modifier.padding(end = 4.dp)) { tint ->
                 Icon(
-                    tint = MaterialTheme.colorScheme.placeholderText,
+                    tint = tint,
                     symbol = MaterialSymbols.MoreVert,
                     contentDescription = stringRes(Res.string.more_options),
                 )
@@ -126,8 +124,28 @@ fun ProfileTopBar(
                     popupExpanded,
                     { popupExpanded = false },
                     accountViewModel,
+                    nav,
                 )
             }
         },
     )
+}
+
+@Composable
+private fun ProfileBarButton(
+    solid: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: @Composable (tint: Color) -> Unit,
+) {
+    val container by animateColorAsState(if (solid) Color.Transparent else OverBannerContainer, label = "ProfileBarButton")
+    val tint = if (solid) MaterialTheme.colorScheme.onSurface else Color.White
+
+    IconButton(
+        onClick = onClick,
+        modifier = modifier,
+        colors = IconButtonDefaults.iconButtonColors(containerColor = container),
+    ) {
+        icon(tint)
+    }
 }

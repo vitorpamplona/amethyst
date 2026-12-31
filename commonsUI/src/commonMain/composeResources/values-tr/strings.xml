@@ -6439,6 +6439,22 @@
     <string name="git_repo_push_first_get_ngit">ngit'i edinin</string>
     <string name="profile_tab_repos">Depolar</string>
     <string name="profile_tab_lists">Listeler</string>
+    <string name="profile_tab_more">Daha fazla</string>
+    <string name="profile_stat_zapped">%1$s zaplendi</string>
+    <string name="profile_followed_by_one">%1$s takip ediyor</string>
+    <string name="profile_followed_by_two">%1$s ve %2$s takip ediyor</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">%1$s, %2$s ve takip ettiğin %3$d kişi daha takip ediyor</item>
+        <item quantity="other">%1$s, %2$s ve takip ettiğin %3$d kişi daha takip ediyor</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">%1$s ve takip ettiğin %2$d kişi daha takip ediyor</item>
+        <item quantity="other">%1$s ve takip ettiğin %2$d kişi daha takip ediyor</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Takip ettiğin %1$d kişi takip ediyor</item>
+        <item quantity="other">Takip ettiğin %1$d kişi takip ediyor</item>
+    </plurals>
     <string name="draft">Taslak</string>
     <string name="bounty_label">Ödül</string>
     <string name="add_follow_set_to_favorites">Takip setini favori akışlara ekle</string>

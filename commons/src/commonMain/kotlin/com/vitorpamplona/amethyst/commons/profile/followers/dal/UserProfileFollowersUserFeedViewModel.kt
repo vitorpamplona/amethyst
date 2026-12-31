@@ -27,6 +27,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.User
+import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHolder
+import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursors
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.wot.sortedByFollowsThenTrust
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -35,9 +37,11 @@ import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.sample
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlin.reflect.KClass
 
@@ -45,7 +49,14 @@ import kotlin.reflect.KClass
 class UserProfileFollowersUserFeedViewModel(
     val user: User,
     val account: Account,
-) : ViewModel() {
+) : ViewModel(),
+    RelayCursorHolder {
+    /**
+     * The follow lists naming [user] that this screen has asked the relays for: they live as long
+     * as it does, so a new subscription key (the account followed someone) only asks for what is new.
+     */
+    override val relayCursors = RelayCursors()
+
     val followerFilter =
         Filter(
             kinds = listOf(ContactListEvent.KIND),
@@ -56,13 +67,35 @@ class UserProfileFollowersUserFeedViewModel(
 
     // Authors only: keeping the follow lists themselves filled the heap (#5032).
     @OptIn(kotlinx.coroutines.FlowPreview::class)
-    val followersFlow: StateFlow<List<User>> =
+    private val followerKeys =
         account.cache
             .observeAuthors(followerFilter)
             .sample(500)
+            .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000), replay = 1)
+
+    val followersFlow: StateFlow<List<User>> =
+        followerKeys
             .map { followerKeys ->
                 followerKeys.toNonHiddenUsers().sortedByFollowsThenTrust(account, then = compareBy { it.pubkeyHex })
             }.flowOn(Dispatchers.IO)
+            .stateIn(
+                viewModelScope,
+                initialValue = emptyList(),
+                started = SharingStarted.Lazily,
+            )
+
+    /**
+     * The followers the account follows, not counting [user] or the account itself: "Followed by".
+     * Picked out here, off the main thread, so a screen showing a handful never walks the whole list.
+     */
+    val knownFollowersFlow: StateFlow<List<User>> =
+        combine(followerKeys, account.kind3FollowList.flow) { followerKeys, follows ->
+            followerKeys
+                .filter { it in follows.authors && it != user.pubkeyHex && it != account.pubKey }
+                .toSet()
+                .toNonHiddenUsers()
+                .sortedByFollowsThenTrust(account, then = compareBy { it.pubkeyHex })
+        }.flowOn(Dispatchers.IO)
             .stateIn(
                 viewModelScope,
                 initialValue = emptyList(),
