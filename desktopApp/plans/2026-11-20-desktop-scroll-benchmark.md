@@ -751,6 +751,33 @@ running for the first time (those two boots without the trained cache ran at 42 
 106 to 120 ms, against 60 fps and 42 to 47 with it), and the feed itself (the image that ran 31 to 49 fps
 in the morning ran 59 to 61 that evening).
 
+## What a card allocates
+
+`CardScrollBenchmark` (warm pass, 250 notes of a fixed corpus of 826) now counts bytes as well as time:
+
+| KB a note | UI thread | every thread | collections |
+|---|---|---|---|
+| before | 885 | 1,162 | 11, 114 ms |
+| one coroutine for each observed flow | 748 | 987 | 9, 99 ms |
+| and no ripple until a press, one shared cancellation | 677 | 898 | 9, 85 ms |
+
+The bytes repeat within 1%; the collections are single runs. Both are shared code, so Android and iOS
+allocate less too, but only the desktop was measured.
+
+- **Observed flows.** Coroutines were 29% of the UI thread's garbage. A card observes about 25 flows, and
+  AndroidX's `collectAsStateWithLifecycle` runs three nested coroutines and a mutex for each.
+  `commons.ui.state.collectAsStateWithLifecycle` runs one, with the same behaviour
+  (`CollectAsStateWithLifecycleTest` checks it against AndroidX). Cards, feeds and chats use it;
+  a screen that observes a handful of flows has no reason to.
+- **Ripples.** `clickable` makes its ripple on the first press only if it gets `interactionSource = null`.
+  `ClickableBox` and the reaction row passed a remembered one, so every button attached a ripple node and a
+  coroutine listening for presses.
+
+What is left is mostly Compose's own: the runtime 28%, coroutines 20%, layout nodes 11%, text 10%.
+Candidates, by share: the crossfades around names, icons and link previews (2.6%), the robohash painter
+built for every avatar although a cached picture replaces it (about 2%), the closed speed menu of each
+video (0.8%).
+
 ## Next
 
 1. **Count first loads apart from misses** in the summary: `img_mem_pct` mixes them, which is what

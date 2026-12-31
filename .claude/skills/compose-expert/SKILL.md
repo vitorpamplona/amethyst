@@ -143,6 +143,12 @@ when a trace shows composition is the cost. Profile a release-like build (the `b
 build type in `amethyst/build.gradle.kts` is minified and profileable) before you apply them, and
 measure again afterwards.
 
+Two habits keep a card's garbage down (measured in
+`desktopApp/plans/2026-11-20-desktop-scroll-benchmark.md`, "What a card allocates"): in anything a feed
+or chat row composes, import `collectAsStateWithLifecycle` from `commons.ui.state`, not
+`androidx.lifecycle.compose`; and pass `clickable`/`combinedClickable` `interactionSource = null` unless
+something reads the source.
+
 Compose compiler reports are configured only for `:amethyst` (`composeCompiler { reportsDestination
 ... }` near line 551 of `amethyst/build.gradle.kts`, written to `amethyst/build/compose_compiler/`).
 They cover only composables compiled in that module. Shared composables are compiled in

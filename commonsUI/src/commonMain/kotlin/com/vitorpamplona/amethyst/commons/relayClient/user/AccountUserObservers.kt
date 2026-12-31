@@ -23,7 +23,6 @@ package com.vitorpamplona.amethyst.commons.relayClient.user
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.NoteState
@@ -37,6 +36,7 @@ import com.vitorpamplona.amethyst.commons.model.nip85TrustedAssertions.Nickname
 import com.vitorpamplona.amethyst.commons.relayClient.userFinderOf
 import com.vitorpamplona.amethyst.commons.ui.note.shownNow
 import com.vitorpamplona.amethyst.commons.ui.note.shownWithPending
+import com.vitorpamplona.amethyst.commons.ui.state.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.util.throttleLatest
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel

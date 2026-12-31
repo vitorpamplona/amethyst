@@ -339,7 +339,10 @@ recording permission for the screenshots, and the report is written without them
 The live feed's posts differ from boot to boot, by more than most changes gain. `CardScrollBenchmark`
 (`desktopApp/src/jvmTest/.../service/bench/`) scrolls the real home feed over a fixed set of notes in
 an off-screen scene, 60 notes with the code cold and 250 more with it warm, and writes each frame's UI
-work, the prefetch in it and the time the list took (`list_ms`: composing and measuring what scrolled in):
+work, the prefetch in it, the time the list took (`list_ms`: composing and measuring what scrolled in)
+and what the UI thread allocated (`alloc_kb`). Its log gives the KB allocated a note and the collections
+of each pass, steadier than the times (within 1% between runs), so use them for a change that is about
+garbage:
 
 ```bash
 amy --json fetch --kind 1,6 --author <hex,...> --limit 450 --relay wss://nos.lol | jq -c '.events[]' > /tmp/notes.jsonl
@@ -350,6 +353,10 @@ AMETHYST_CARD_BENCH=/tmp/notes.jsonl AMETHYST_CARD_BENCH_OUT=/tmp/cards AMETHYST
 Add the kind 0 of the authors and the notes quoted, or the cards show less than the app's. Run a
 build against itself first. With five runs of one build against five more of it, the medians of the
 first pass differed by 15% (p90) and 87% (p99) at 60 Hz, and by 5% and 3% at 160 Hz.
+
+To see who allocates, add `-XX:StartFlightRecording` with `jdk.ObjectAllocationSample` on and
+`-XX:TLABSize=16k -XX:-ResizeTLAB`, plus `-XX:-StackTraceInThrowable`: the test's `Dispatchers.Main`
+makes a Throwable each time it is read, which was a fifth of the first profile. The app's doesn't.
 
 ## Automated alternative
 
