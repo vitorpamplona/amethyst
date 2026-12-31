@@ -4655,6 +4655,11 @@
     <string name="relay_diagnostics_open_console">Malfermi en Relay-konzolo</string>
     <string name="relay_diagnostics_no_subscriptions">La aplikaĵo nun tenas neniujn abonamentojn aŭ nesenditajn eventojn kun ĉi tiu relay.</string>
     <string name="relay_diagnostics_no_log">Ĉi tiu relay sendis neniujn erarojn aŭ avizojn de kiam la aplikaĵo malfermiĝis.</string>
+    <string name="resume">Daŭrigi</string>
+    <string name="relay_diagnostics_tab_overview">Superrigardo</string>
+    <string name="relay_diagnostics_tab_traffic">Trafiko</string>
+    <string name="relay_diagnostics_traffic_empty">Mesaĝoj inter la aplikaĵo kaj ĉi tiu relajso aperas ĉi tie dum ĉi tiu paĝo estas malfermita.</string>
+    <string name="relay_diagnostics_traffic_paused">Paŭzita: novaj mesaĝoj ne estas registrataj.</string>
     <string name="relay_settings_move_data">Movi miajn datumojn aliloken</string>
     <string name="relay_settings_block">Bloki relay-on</string>
     <string name="relay_settings_unblock">Malbloki relay-on</string>

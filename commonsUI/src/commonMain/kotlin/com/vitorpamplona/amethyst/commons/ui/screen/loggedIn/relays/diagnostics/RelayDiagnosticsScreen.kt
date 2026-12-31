@@ -21,46 +21,63 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.diagnostics
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.devtools.RelayTrafficLog
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.devtools_console_clear
+import com.vitorpamplona.amethyst.commons.resources.pause
 import com.vitorpamplona.amethyst.commons.resources.relay_active_subscriptions
 import com.vitorpamplona.amethyst.commons.resources.relay_count_subscriptions
 import com.vitorpamplona.amethyst.commons.resources.relay_diagnostics_no_log
 import com.vitorpamplona.amethyst.commons.resources.relay_diagnostics_no_subscriptions
 import com.vitorpamplona.amethyst.commons.resources.relay_diagnostics_open_console
+import com.vitorpamplona.amethyst.commons.resources.relay_diagnostics_tab_overview
+import com.vitorpamplona.amethyst.commons.resources.relay_diagnostics_tab_traffic
 import com.vitorpamplona.amethyst.commons.resources.relay_diagnostics_title
+import com.vitorpamplona.amethyst.commons.resources.relay_diagnostics_traffic_empty
+import com.vitorpamplona.amethyst.commons.resources.relay_diagnostics_traffic_paused
 import com.vitorpamplona.amethyst.commons.resources.relay_error_messages
 import com.vitorpamplona.amethyst.commons.resources.relay_latency_title
 import com.vitorpamplona.amethyst.commons.resources.relay_outbox_events
 import com.vitorpamplona.amethyst.commons.resources.relay_req_subscriptions
+import com.vitorpamplona.amethyst.commons.resources.resume
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.devtools.FrameRow
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.SectionHeader
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayLatencyCard
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -73,6 +90,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.StringResource
 
 /** How often the screen reads the client again: subscriptions open and close by the second. */
 private const val REFRESH_MS = 2_000L
@@ -89,7 +107,8 @@ private class RelayActivity(
 /**
  * What the app is doing with one relay right now: how fast it answers, the subscriptions and
  * unsent events it holds there, and what the relay said back. For people chasing a problem; the
- * relay's page and its settings stay free of it. Reads the client again every [REFRESH_MS].
+ * relay's page and its settings stay free of it. Overview reads the client again every
+ * [REFRESH_MS]; Traffic shows every frame exchanged with the relay while the page is open.
  */
 @Composable
 fun RelayDiagnosticsScreen(
@@ -98,6 +117,80 @@ fun RelayDiagnosticsScreen(
     nav: INav,
 ) {
     val relay = remember(url) { RelayUrlNormalizer.normalizeOrNull(url) } ?: return
+
+    // Every frame the app's pool exchanges with this relay, recorded from the moment the page
+    // opens until it closes; the Traffic tab shows it.
+    val traffic = remember(relay) { RelayTrafficLog(relay) }
+    val client = accountViewModel.account.client
+    DisposableEffect(traffic, client) {
+        traffic.start(client)
+        onDispose { traffic.stop() }
+    }
+    val trafficPaused by traffic.paused.collectAsStateWithLifecycle()
+
+    var tab by rememberSaveable { mutableIntStateOf(DiagnosticsTab.OVERVIEW.ordinal) }
+
+    Scaffold(
+        topBar = {
+            TopBarWithBackButton(
+                caption = stringRes(Res.string.relay_diagnostics_title, relay.displayUrl()),
+                nav = nav,
+                actions = {
+                    if (tab == DiagnosticsTab.TRAFFIC.ordinal) {
+                        IconButton(onClick = { traffic.setPaused(!trafficPaused) }) {
+                            if (trafficPaused) {
+                                Icon(MaterialSymbols.PlayArrow, contentDescription = stringRes(Res.string.resume))
+                            } else {
+                                Icon(MaterialSymbols.Pause, contentDescription = stringRes(Res.string.pause))
+                            }
+                        }
+                        IconButton(onClick = traffic::clear) {
+                            Icon(MaterialSymbols.DeleteSweep, contentDescription = stringRes(Res.string.devtools_console_clear))
+                        }
+                    }
+                    IconButton(onClick = { nav.nav(Route.DevToolsRelayConsole(relay.url)) }) {
+                        Icon(MaterialSymbols.Terminal, contentDescription = stringRes(Res.string.relay_diagnostics_open_console))
+                    }
+                },
+            )
+        },
+    ) { pad ->
+        Column(Modifier.padding(pad).consumeWindowInsets(pad).fillMaxSize()) {
+            SecondaryTabRow(
+                selectedTabIndex = tab,
+                containerColor = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onBackground,
+            ) {
+                DiagnosticsTab.entries.forEach { entry ->
+                    Tab(
+                        selected = tab == entry.ordinal,
+                        onClick = { tab = entry.ordinal },
+                        text = { Text(stringRes(entry.label)) },
+                    )
+                }
+            }
+            when (DiagnosticsTab.entries[tab]) {
+                DiagnosticsTab.OVERVIEW -> OverviewTab(relay, accountViewModel, nav)
+                DiagnosticsTab.TRAFFIC -> TrafficTab(traffic, trafficPaused)
+            }
+        }
+    }
+}
+
+private enum class DiagnosticsTab(
+    val label: StringResource,
+) {
+    OVERVIEW(Res.string.relay_diagnostics_tab_overview),
+    TRAFFIC(Res.string.relay_diagnostics_tab_traffic),
+}
+
+/** Response times, what the app holds open there, and what the relay complained about. */
+@Composable
+private fun OverviewTab(
+    relay: NormalizedRelayUrl,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
     // Cards the user opened. While any is open the list holds still, so what they read and tap stays put.
     val openCards = remember(relay) { mutableStateListOf<String>() }
     val activity by rememberRelayActivity(relay, accountViewModel, paused = openCards.isNotEmpty())
@@ -117,72 +210,100 @@ fun RelayDiagnosticsScreen(
             ?.value
             ?.get(relay)
 
-    Scaffold(
-        topBar = { TopBarWithBackButton(caption = stringRes(Res.string.relay_diagnostics_title, relay.displayUrl()), nav = nav) },
-    ) { pad ->
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (latency != null) {
+            item { SectionHeader(stringRes(Res.string.relay_latency_title)) }
+            item { RelayLatencyCard(latency, slow) }
+        }
+
+        item { SectionHeader(stringRes(Res.string.relay_active_subscriptions)) }
+        if (activity.reqs.isEmpty() && activity.counts.isEmpty() && activity.outbox.isEmpty()) {
+            item { Quiet(stringRes(Res.string.relay_diagnostics_no_subscriptions)) }
+        }
+        if (activity.reqs.isNotEmpty()) {
+            item { GroupLabel(stringRes(Res.string.relay_req_subscriptions, activity.reqs.size), MaterialTheme.colorScheme.primary) }
+            items(activity.reqs, key = { "req_${it.first}" }) { (subId, filters) ->
+                val key = "req_$subId"
+                SubscriptionCard(
+                    subId = subId,
+                    filters = filters,
+                    expanded = key in openCards,
+                    onToggle = { if (!openCards.remove(key)) openCards.add(key) },
+                    accountViewModel = accountViewModel,
+                    nav = nav,
+                )
+            }
+        }
+        if (activity.counts.isNotEmpty()) {
+            item { GroupLabel(stringRes(Res.string.relay_count_subscriptions, activity.counts.size), MaterialTheme.colorScheme.secondary) }
+            items(activity.counts, key = { "count_${it.first}" }) { (subId, filters) ->
+                val key = "count_$subId"
+                SubscriptionCard(
+                    subId = subId,
+                    filters = filters,
+                    expanded = key in openCards,
+                    onToggle = { if (!openCards.remove(key)) openCards.add(key) },
+                    accountViewModel = accountViewModel,
+                    nav = nav,
+                )
+            }
+        }
+        if (activity.outbox.isNotEmpty()) {
+            item { GroupLabel(stringRes(Res.string.relay_outbox_events, activity.outbox.size), MaterialTheme.colorScheme.tertiary) }
+            item { OutboxEventsCard(activity.outbox) }
+        }
+
+        item { SectionHeader(stringRes(Res.string.relay_error_messages)) }
+        if (activity.messages.isEmpty()) {
+            item { Quiet(stringRes(Res.string.relay_diagnostics_no_log)) }
+        }
+        items(activity.messages) { RenderDebugMessage(it) }
+    }
+}
+
+/**
+ * The app's frames with this relay as they happen, oldest on top like the Relay Console. Follows
+ * new frames only while the reader is at the bottom, so scrolling up to read one holds still.
+ */
+@Composable
+private fun TrafficTab(
+    traffic: RelayTrafficLog,
+    paused: Boolean,
+) {
+    val frames by traffic.frames.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
+    val atBottom by remember {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            (info.visibleItemsInfo.lastOrNull()?.index ?: -1) >= info.totalItemsCount - FOLLOW_SLACK
+        }
+    }
+    LaunchedEffect(frames.lastOrNull()?.id) {
+        if (frames.isNotEmpty() && atBottom) listState.scrollToItem(frames.lastIndex)
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        if (paused) {
+            Quiet(stringRes(Res.string.relay_diagnostics_traffic_paused), Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+        }
+        if (frames.isEmpty()) {
+            Quiet(stringRes(Res.string.relay_diagnostics_traffic_empty), Modifier.padding(16.dp))
+        }
         LazyColumn(
-            modifier = Modifier.padding(pad).consumeWindowInsets(pad).fillMaxSize(),
-            contentPadding = PaddingValues(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            state = listState,
+            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp).keyboardScrollable(listState),
         ) {
-            item {
-                OutlinedButton(onClick = { nav.nav(Route.DevToolsRelayConsole(relay.url)) }) {
-                    Icon(MaterialSymbols.Terminal, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringRes(Res.string.relay_diagnostics_open_console))
-                }
-            }
-
-            if (latency != null) {
-                item { SectionHeader(stringRes(Res.string.relay_latency_title)) }
-                item { RelayLatencyCard(latency, slow) }
-            }
-
-            item { SectionHeader(stringRes(Res.string.relay_active_subscriptions)) }
-            if (activity.reqs.isEmpty() && activity.counts.isEmpty() && activity.outbox.isEmpty()) {
-                item { Quiet(stringRes(Res.string.relay_diagnostics_no_subscriptions)) }
-            }
-            if (activity.reqs.isNotEmpty()) {
-                item { GroupLabel(stringRes(Res.string.relay_req_subscriptions, activity.reqs.size), MaterialTheme.colorScheme.primary) }
-                items(activity.reqs, key = { "req_${it.first}" }) { (subId, filters) ->
-                    val key = "req_$subId"
-                    SubscriptionCard(
-                        subId = subId,
-                        filters = filters,
-                        expanded = key in openCards,
-                        onToggle = { if (!openCards.remove(key)) openCards.add(key) },
-                        accountViewModel = accountViewModel,
-                        nav = nav,
-                    )
-                }
-            }
-            if (activity.counts.isNotEmpty()) {
-                item { GroupLabel(stringRes(Res.string.relay_count_subscriptions, activity.counts.size), MaterialTheme.colorScheme.secondary) }
-                items(activity.counts, key = { "count_${it.first}" }) { (subId, filters) ->
-                    val key = "count_$subId"
-                    SubscriptionCard(
-                        subId = subId,
-                        filters = filters,
-                        expanded = key in openCards,
-                        onToggle = { if (!openCards.remove(key)) openCards.add(key) },
-                        accountViewModel = accountViewModel,
-                        nav = nav,
-                    )
-                }
-            }
-            if (activity.outbox.isNotEmpty()) {
-                item { GroupLabel(stringRes(Res.string.relay_outbox_events, activity.outbox.size), MaterialTheme.colorScheme.tertiary) }
-                item { OutboxEventsCard(activity.outbox) }
-            }
-
-            item { SectionHeader(stringRes(Res.string.relay_error_messages)) }
-            if (activity.messages.isEmpty()) {
-                item { Quiet(stringRes(Res.string.relay_diagnostics_no_log)) }
-            }
-            items(activity.messages) { RenderDebugMessage(it) }
+            items(frames, key = { it.id }) { FrameRow(it) }
         }
     }
 }
+
+/** How many frames behind the end still counts as "at the bottom": a burst lands several at once. */
+private const val FOLLOW_SLACK = 4
 
 @Composable
 private fun rememberRelayActivity(
@@ -234,10 +355,13 @@ private fun GroupLabel(
 }
 
 @Composable
-private fun Quiet(text: String) {
+private fun Quiet(
+    text: String,
+    modifier: Modifier = Modifier.padding(horizontal = 12.dp),
+) {
     Text(
         text = text,
-        modifier = Modifier.padding(horizontal = 12.dp),
+        modifier = modifier,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.grayText,
     )

@@ -11835,6 +11835,11 @@
     <string name="relay_diagnostics_open_console">Openen in Relayconsole</string>
     <string name="relay_diagnostics_no_subscriptions">De app heeft op dit moment geen abonnementen of onverzonden events bij deze relay.</string>
     <string name="relay_diagnostics_no_log">Deze relay heeft geen fouten of berichten gestuurd sinds de app werd geopend.</string>
+    <string name="resume">Hervatten</string>
+    <string name="relay_diagnostics_tab_overview">Overzicht</string>
+    <string name="relay_diagnostics_tab_traffic">Verkeer</string>
+    <string name="relay_diagnostics_traffic_empty">Berichten tussen de app en deze relay verschijnen hier zolang deze pagina open is.</string>
+    <string name="relay_diagnostics_traffic_paused">Gepauzeerd: nieuwe berichten worden niet vastgelegd.</string>
     <string name="relay_settings_move_data">Mijn gegevens elders onderbrengen</string>
     <string name="relay_settings_block">Relay blokkeren</string>
     <string name="relay_settings_unblock">Relay deblokkeren</string>

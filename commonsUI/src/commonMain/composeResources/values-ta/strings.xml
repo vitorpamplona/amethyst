@@ -4655,6 +4655,11 @@
     <string name="relay_diagnostics_open_console">ரிலே கன்சோலில் திற</string>
     <string name="relay_diagnostics_no_subscriptions">இந்த ரிலேவுடன் செயலியிடம் இப்போது சந்தாக்களோ அனுப்பப்படாத நிகழ்வுகளோ எதுவும் இல்லை.</string>
     <string name="relay_diagnostics_no_log">செயலி திறக்கப்பட்டதிலிருந்து இந்த ரிலே எந்தப் பிழைகளையோ அறிவிப்புகளையோ அனுப்பவில்லை.</string>
+    <string name="resume">தொடர்</string>
+    <string name="relay_diagnostics_tab_overview">கண்ணோட்டம்</string>
+    <string name="relay_diagnostics_tab_traffic">போக்குவரத்து</string>
+    <string name="relay_diagnostics_traffic_empty">இந்தப் பக்கம் திறந்திருக்கும்வரை, ஆப்புக்கும் இந்த ரிலேவுக்கும் இடையிலான செய்திகள் இங்கே தெரியும்.</string>
+    <string name="relay_diagnostics_traffic_paused">இடைநிறுத்தப்பட்டது: புதிய செய்திகள் பதிவு செய்யப்படவில்லை.</string>
     <string name="relay_settings_move_data">என் தரவை வேறிடத்திற்கு நகர்த்து</string>
     <string name="relay_settings_block">ரிலேயைத் தடு</string>
     <string name="relay_settings_unblock">ரிலேயின் தடையை நீக்கு</string>

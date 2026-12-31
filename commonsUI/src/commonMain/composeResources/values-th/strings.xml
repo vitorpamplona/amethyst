@@ -4501,6 +4501,11 @@
     <string name="relay_diagnostics_open_console">เปิดในคอนโซลรีเลย์</string>
     <string name="relay_diagnostics_no_subscriptions">ขณะนี้แอปไม่มีการสมัครสมาชิกหรือกิจกรรมที่ยังไม่ได้ส่งกับรีเลย์นี้</string>
     <string name="relay_diagnostics_no_log">รีเลย์นี้ไม่ได้ส่งข้อผิดพลาดหรือการแจ้งเตือนใดๆ ตั้งแต่เปิดแอป</string>
+    <string name="resume">ดำเนินการต่อ</string>
+    <string name="relay_diagnostics_tab_overview">ภาพรวม</string>
+    <string name="relay_diagnostics_tab_traffic">การรับส่ง</string>
+    <string name="relay_diagnostics_traffic_empty">ข้อความระหว่างแอปกับรีเลย์นี้จะแสดงที่นี่ขณะที่หน้านี้เปิดอยู่</string>
+    <string name="relay_diagnostics_traffic_paused">หยุดชั่วคราว: ไม่บันทึกข้อความใหม่</string>
     <string name="relay_settings_move_data">ย้ายข้อมูลของฉันไปที่อื่น</string>
     <string name="relay_settings_block">บล็อกรีเลย์</string>
     <string name="relay_settings_unblock">เลิกบล็อกรีเลย์</string>

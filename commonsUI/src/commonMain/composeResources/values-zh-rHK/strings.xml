@@ -4392,6 +4392,11 @@
     <string name="relay_diagnostics_open_console">在中繼主控台中開啟</string>
     <string name="relay_diagnostics_no_subscriptions">應用程式目前與此中繼之間沒有訂閱或未送出的事件。</string>
     <string name="relay_diagnostics_no_log">自應用程式開啟以來，此中繼未有傳送任何錯誤或通知。</string>
+    <string name="resume">繼續</string>
+    <string name="relay_diagnostics_tab_overview">概覽</string>
+    <string name="relay_diagnostics_tab_traffic">流量</string>
+    <string name="relay_diagnostics_traffic_empty">此頁面開啟期間，應用程式與此中繼之間的訊息會顯示在這裡。</string>
+    <string name="relay_diagnostics_traffic_paused">已暫停：不記錄新訊息。</string>
     <string name="relay_settings_move_data">將我的資料遷移到別處</string>
     <string name="relay_settings_block">封鎖中繼</string>
     <string name="relay_settings_unblock">解除封鎖中繼</string>

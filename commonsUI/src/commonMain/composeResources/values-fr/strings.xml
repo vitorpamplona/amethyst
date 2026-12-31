@@ -11845,6 +11845,11 @@
     <string name="relay_diagnostics_open_console">Ouvrir dans la console de relais</string>
     <string name="relay_diagnostics_no_subscriptions">L'application n'a actuellement aucun abonnement ni événement non envoyé avec ce relais.</string>
     <string name="relay_diagnostics_no_log">Ce relais n'a envoyé aucune erreur ni notification depuis l'ouverture de l'application.</string>
+    <string name="resume">Reprendre</string>
+    <string name="relay_diagnostics_tab_overview">Vue d'ensemble</string>
+    <string name="relay_diagnostics_tab_traffic">Trafic</string>
+    <string name="relay_diagnostics_traffic_empty">Les messages entre l'app et ce relais s'affichent ici tant que cette page est ouverte.</string>
+    <string name="relay_diagnostics_traffic_paused">En pause : les nouveaux messages ne sont pas enregistrés.</string>
     <string name="relay_settings_move_data">Déplacer mes données ailleurs</string>
     <string name="relay_settings_block">Bloquer le relais</string>
     <string name="relay_settings_unblock">Débloquer le relais</string>

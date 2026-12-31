@@ -14035,6 +14035,11 @@
     <string name="relay_diagnostics_open_console">Otevřít v konzoli relaye</string>
     <string name="relay_diagnostics_no_subscriptions">Aplikace teď s tímto relé nedrží žádné odběry ani neodeslané události.</string>
     <string name="relay_diagnostics_no_log">Toto relé od otevření aplikace neposlalo žádné chyby ani oznámení.</string>
+    <string name="resume">Pokračovat</string>
+    <string name="relay_diagnostics_tab_overview">Přehled</string>
+    <string name="relay_diagnostics_tab_traffic">Provoz</string>
+    <string name="relay_diagnostics_traffic_empty">Dokud je tato stránka otevřená, zobrazují se zde zprávy mezi aplikací a tímto relayem.</string>
+    <string name="relay_diagnostics_traffic_paused">Pozastaveno: nové zprávy se nezaznamenávají.</string>
     <string name="relay_settings_move_data">Přesunout moje data jinam</string>
     <string name="relay_settings_block">Zablokovat relé</string>
     <string name="relay_settings_unblock">Odblokovat relé</string>

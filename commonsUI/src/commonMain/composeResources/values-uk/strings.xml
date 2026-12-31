@@ -4963,6 +4963,11 @@
     <string name="relay_diagnostics_open_console">Відкрити в консолі relay</string>
     <string name="relay_diagnostics_no_subscriptions">Зараз застосунок не має підписок чи ненадісланих подій для цього relay.</string>
     <string name="relay_diagnostics_no_log">Відтоді як застосунок відкрито, цей relay не надсилав жодних помилок чи повідомлень.</string>
+    <string name="resume">Продовжити</string>
+    <string name="relay_diagnostics_tab_overview">Огляд</string>
+    <string name="relay_diagnostics_tab_traffic">Трафік</string>
+    <string name="relay_diagnostics_traffic_empty">Поки ця сторінка відкрита, тут показуються повідомлення між застосунком і цим релеєм.</string>
+    <string name="relay_diagnostics_traffic_paused">Пауза: нові повідомлення не записуються.</string>
     <string name="relay_settings_move_data">Перенести мої дані в інше місце</string>
     <string name="relay_settings_block">Заблокувати relay-сервер</string>
     <string name="relay_settings_unblock">Розблокувати relay-сервер</string>

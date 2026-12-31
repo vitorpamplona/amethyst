@@ -4473,6 +4473,11 @@
     <string name="relay_diagnostics_open_console">Mở trong Bảng điều khiển relay</string>
     <string name="relay_diagnostics_no_subscriptions">Hiện ứng dụng không có đăng ký hay sự kiện chưa gửi nào với relay này.</string>
     <string name="relay_diagnostics_no_log">Relay này chưa gửi lỗi hay thông báo nào kể từ khi ứng dụng được mở.</string>
+    <string name="resume">Tiếp tục</string>
+    <string name="relay_diagnostics_tab_overview">Tổng quan</string>
+    <string name="relay_diagnostics_tab_traffic">Lưu lượng</string>
+    <string name="relay_diagnostics_traffic_empty">Tin nhắn giữa ứng dụng và relay này hiện ở đây khi trang này đang mở.</string>
+    <string name="relay_diagnostics_traffic_paused">Đã tạm dừng: tin nhắn mới không được ghi lại.</string>
     <string name="relay_settings_move_data">Chuyển dữ liệu của tôi sang nơi khác</string>
     <string name="relay_settings_block">Chặn relay</string>
     <string name="relay_settings_unblock">Bỏ chặn relay</string>

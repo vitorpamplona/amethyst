@@ -4707,6 +4707,11 @@
     <string name="relay_diagnostics_open_console">Otvori u Relay konzoli</string>
     <string name="relay_diagnostics_no_subscriptions">Aplikacija trenutno nema pretplate ni neposlate događaje sa ovim relay-om.</string>
     <string name="relay_diagnostics_no_log">Ovaj relay nije poslao nijednu grešku ni obaveštenje otkako je aplikacija otvorena.</string>
+    <string name="resume">Настави</string>
+    <string name="relay_diagnostics_tab_overview">Преглед</string>
+    <string name="relay_diagnostics_tab_traffic">Саобраћај</string>
+    <string name="relay_diagnostics_traffic_empty">Док је ова страница отворена, овде се приказују поруке између апликације и овог релеја.</string>
+    <string name="relay_diagnostics_traffic_paused">Паузирано: нове поруке се не бележе.</string>
     <string name="relay_settings_move_data">Premesti moje podatke na drugo mesto</string>
     <string name="relay_settings_block">Blokiraj relay</string>
     <string name="relay_settings_unblock">Odblokiraj relay</string>

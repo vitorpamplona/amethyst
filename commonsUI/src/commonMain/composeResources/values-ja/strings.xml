@@ -11355,6 +11355,11 @@
     <string name="relay_diagnostics_open_console">Relay コンソールで開く</string>
     <string name="relay_diagnostics_no_subscriptions">現在、アプリはこの relay とのサブスクリプションや未送信のイベントを保持していません。</string>
     <string name="relay_diagnostics_no_log">アプリを開いてから、この relay はエラーや通知を送信していません。</string>
+    <string name="resume">再開</string>
+    <string name="relay_diagnostics_tab_overview">概要</string>
+    <string name="relay_diagnostics_tab_traffic">通信</string>
+    <string name="relay_diagnostics_traffic_empty">このページを開いている間、アプリとこのリレーの間のメッセージがここに表示されます。</string>
+    <string name="relay_diagnostics_traffic_paused">一時停止中：新しいメッセージは記録されません。</string>
     <string name="relay_settings_move_data">自分のデータをほかへ移す</string>
     <string name="relay_settings_block">relay をブロック</string>
     <string name="relay_settings_unblock">relay のブロックを解除</string>

@@ -13145,6 +13145,11 @@
     <string name="relay_diagnostics_open_console">Open in Relay Console</string>
     <string name="relay_diagnostics_no_subscriptions">The app holds no subscriptions or unsent events with this relay right now.</string>
     <string name="relay_diagnostics_no_log">This relay has sent no errors or notices since the app opened.</string>
+    <string name="resume">Resume</string>
+    <string name="relay_diagnostics_tab_overview">Overview</string>
+    <string name="relay_diagnostics_tab_traffic">Traffic</string>
+    <string name="relay_diagnostics_traffic_empty">Messages between the app and this relay show up here while this page is open.</string>
+    <string name="relay_diagnostics_traffic_paused">Paused: new messages aren't recorded.</string>
     <string name="relay_settings_move_data">Move my data elsewhere</string>
     <string name="relay_settings_block">Block relay</string>
     <string name="relay_settings_unblock">Unblock relay</string>

@@ -12985,6 +12985,11 @@
     <string name="relay_diagnostics_open_console">Öppna i Reläkonsol</string>
     <string name="relay_diagnostics_no_subscriptions">Appen har just nu inga prenumerationer eller oskickade händelser hos detta relä.</string>
     <string name="relay_diagnostics_no_log">Detta relä har inte skickat några fel eller meddelanden sedan appen öppnades.</string>
+    <string name="resume">Återuppta</string>
+    <string name="relay_diagnostics_tab_overview">Översikt</string>
+    <string name="relay_diagnostics_tab_traffic">Trafik</string>
+    <string name="relay_diagnostics_traffic_empty">Meddelanden mellan appen och det här reläet visas här medan sidan är öppen.</string>
+    <string name="relay_diagnostics_traffic_paused">Pausad: nya meddelanden sparas inte.</string>
     <string name="relay_settings_move_data">Flytta mina data någon annanstans</string>
     <string name="relay_settings_block">Blockera relä</string>
     <string name="relay_settings_unblock">Avblockera relä</string>

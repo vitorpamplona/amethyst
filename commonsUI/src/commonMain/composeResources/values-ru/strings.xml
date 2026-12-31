@@ -12797,6 +12797,11 @@
     <string name="relay_diagnostics_open_console">Открыть в консоли relay</string>
     <string name="relay_diagnostics_no_subscriptions">Сейчас у приложения нет подписок или неотправленных событий с этим relay.</string>
     <string name="relay_diagnostics_no_log">С момента запуска приложения этот relay не присылал ни ошибок, ни уведомлений.</string>
+    <string name="resume">Продолжить</string>
+    <string name="relay_diagnostics_tab_overview">Обзор</string>
+    <string name="relay_diagnostics_tab_traffic">Трафик</string>
+    <string name="relay_diagnostics_traffic_empty">Пока эта страница открыта, здесь показываются сообщения между приложением и этим релеем.</string>
+    <string name="relay_diagnostics_traffic_paused">Пауза: новые сообщения не записываются.</string>
     <string name="relay_settings_move_data">Перенести мои данные в другое место</string>
     <string name="relay_settings_block">Заблокировать relay</string>
     <string name="relay_settings_unblock">Разблокировать relay</string>

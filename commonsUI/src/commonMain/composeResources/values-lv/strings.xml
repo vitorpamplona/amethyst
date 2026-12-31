@@ -4727,6 +4727,11 @@
     <string name="relay_diagnostics_open_console">Atvērt Relay konsolē</string>
     <string name="relay_diagnostics_no_subscriptions">Lietotnei pašlaik nav abonementu vai nenosūtītu notikumu ar šo relay.</string>
     <string name="relay_diagnostics_no_log">Šis relay kopš lietotnes atvēršanas nav sūtījis kļūdas vai paziņojumus.</string>
+    <string name="resume">Turpināt</string>
+    <string name="relay_diagnostics_tab_overview">Pārskats</string>
+    <string name="relay_diagnostics_tab_traffic">Datplūsma</string>
+    <string name="relay_diagnostics_traffic_empty">Kamēr šī lapa ir atvērta, šeit redzami ziņojumi starp lietotni un šo releju.</string>
+    <string name="relay_diagnostics_traffic_paused">Pauzēts: jauni ziņojumi netiek ierakstīti.</string>
     <string name="relay_settings_move_data">Pārvietot manus datus citur</string>
     <string name="relay_settings_block">Bloķēt relay</string>
     <string name="relay_settings_unblock">Atbloķēt relay</string>

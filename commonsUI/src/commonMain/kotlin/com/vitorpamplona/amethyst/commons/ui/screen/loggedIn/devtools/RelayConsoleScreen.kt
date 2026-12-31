@@ -830,7 +830,7 @@ private fun AuthConfirmDialog(
 
 /** One frame; long ones show six lines until tapped. */
 @Composable
-private fun FrameRow(frame: ConsoleFrame) {
+internal fun FrameRow(frame: ConsoleFrame) {
     var expanded by rememberSaveable(frame.id) { mutableStateOf(false) }
 
     if (frame.direction == FrameDirection.SYSTEM) {

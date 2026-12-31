@@ -4655,6 +4655,11 @@
     <string name="relay_diagnostics_open_console">Relay Konsolu'nda aç</string>
     <string name="relay_diagnostics_no_subscriptions">Uygulamanın şu anda bu relay ile hiçbir aboneliği veya gönderilmemiş etkinliği yok.</string>
     <string name="relay_diagnostics_no_log">Bu relay, uygulama açıldığından beri hiçbir hata veya bildirim göndermedi.</string>
+    <string name="resume">Sürdür</string>
+    <string name="relay_diagnostics_tab_overview">Genel bakış</string>
+    <string name="relay_diagnostics_tab_traffic">Trafik</string>
+    <string name="relay_diagnostics_traffic_empty">Bu sayfa açıkken uygulama ile bu röle arasındaki mesajlar burada görünür.</string>
+    <string name="relay_diagnostics_traffic_paused">Duraklatıldı: yeni mesajlar kaydedilmiyor.</string>
     <string name="relay_settings_move_data">Verilerimi başka yere taşı</string>
     <string name="relay_settings_block">Relay'i engelle</string>
     <string name="relay_settings_unblock">Relay'in engelini kaldır</string>

@@ -4562,6 +4562,11 @@
     <string name="relay_diagnostics_open_console">Fungua katika Konsoli ya Relay</string>
     <string name="relay_diagnostics_no_subscriptions">Programu haina usajili wowote wala matukio ambayo hayajatumwa na relay hii kwa sasa.</string>
     <string name="relay_diagnostics_no_log">Relay hii haijatuma hitilafu wala ilani zozote tangu programu ilipofunguliwa.</string>
+    <string name="resume">Endelea</string>
+    <string name="relay_diagnostics_tab_overview">Muhtasari</string>
+    <string name="relay_diagnostics_tab_traffic">Trafiki</string>
+    <string name="relay_diagnostics_traffic_empty">Ujumbe kati ya programu na relay hii huonekana hapa wakati ukurasa huu uko wazi.</string>
+    <string name="relay_diagnostics_traffic_paused">Imesitishwa: ujumbe mpya haurekodiwi.</string>
     <string name="relay_settings_move_data">Hamishia data yangu kwingine</string>
     <string name="relay_settings_block">Zuia relay</string>
     <string name="relay_settings_unblock">Ondolea relay kizuizi</string>

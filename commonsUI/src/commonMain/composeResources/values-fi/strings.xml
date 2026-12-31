@@ -4562,6 +4562,11 @@
     <string name="relay_diagnostics_open_console">Avaa Relay-konsolissa</string>
     <string name="relay_diagnostics_no_subscriptions">Sovelluksella ei ole juuri nyt tilauksia tai lähettämättömiä tapahtumia tämän relayn kanssa.</string>
     <string name="relay_diagnostics_no_log">Tämä relay ei ole lähettänyt virheitä tai ilmoituksia sovelluksen avaamisen jälkeen.</string>
+    <string name="resume">Jatka</string>
+    <string name="relay_diagnostics_tab_overview">Yleiskatsaus</string>
+    <string name="relay_diagnostics_tab_traffic">Liikenne</string>
+    <string name="relay_diagnostics_traffic_empty">Sovelluksen ja tämän releen väliset viestit näkyvät tässä, kun tämä sivu on auki.</string>
+    <string name="relay_diagnostics_traffic_paused">Keskeytetty: uusia viestejä ei tallenneta.</string>
     <string name="relay_settings_move_data">Siirrä tietoni muualle</string>
     <string name="relay_settings_block">Estä relay</string>
     <string name="relay_settings_unblock">Poista relayn esto</string>

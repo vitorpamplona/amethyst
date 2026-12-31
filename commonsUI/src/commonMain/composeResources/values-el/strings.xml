@@ -4523,6 +4523,11 @@
     <string name="relay_diagnostics_open_console">Άνοιγμα στην Κονσόλα relay</string>
     <string name="relay_diagnostics_no_subscriptions">Η εφαρμογή δεν διατηρεί αυτή τη στιγμή συνδρομές ή μη απεσταλμένα συμβάντα με αυτό το relay.</string>
     <string name="relay_diagnostics_no_log">Αυτό το relay δεν έχει στείλει σφάλματα ή ειδοποιήσεις από το άνοιγμα της εφαρμογής.</string>
+    <string name="resume">Συνέχεια</string>
+    <string name="relay_diagnostics_tab_overview">Επισκόπηση</string>
+    <string name="relay_diagnostics_tab_traffic">Κίνηση</string>
+    <string name="relay_diagnostics_traffic_empty">Τα μηνύματα μεταξύ της εφαρμογής και αυτού του relay εμφανίζονται εδώ όσο αυτή η σελίδα είναι ανοιχτή.</string>
+    <string name="relay_diagnostics_traffic_paused">Σε παύση: τα νέα μηνύματα δεν καταγράφονται.</string>
     <string name="relay_settings_move_data">Μεταφορά των δεδομένων μου αλλού</string>
     <string name="relay_settings_block">Αποκλεισμός relay</string>
     <string name="relay_settings_unblock">Άρση αποκλεισμού relay</string>

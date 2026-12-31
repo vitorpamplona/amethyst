@@ -4655,6 +4655,11 @@
     <string name="relay_diagnostics_open_console">باز کردن در کنسول رله</string>
     <string name="relay_diagnostics_no_subscriptions">برنامه در حال حاضر هیچ اشتراک یا رویداد ارسال‌نشده‌ای با این رله ندارد.</string>
     <string name="relay_diagnostics_no_log">این رله از زمان باز شدن برنامه هیچ خطا یا هشداری نفرستاده است.</string>
+    <string name="resume">ادامه</string>
+    <string name="relay_diagnostics_tab_overview">نمای کلی</string>
+    <string name="relay_diagnostics_tab_traffic">ترافیک</string>
+    <string name="relay_diagnostics_traffic_empty">تا وقتی این صفحه باز است، پیام‌های میان برنامه و این رله اینجا نمایش داده می‌شوند.</string>
+    <string name="relay_diagnostics_traffic_paused">متوقف شده: پیام‌های جدید ثبت نمی‌شوند.</string>
     <string name="relay_settings_move_data">انتقال داده\u200Cهای من به جای دیگر</string>
     <string name="relay_settings_block">مسدود کردن رله</string>
     <string name="relay_settings_unblock">رفع مسدودی رله</string>

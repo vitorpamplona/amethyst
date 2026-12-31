@@ -4580,6 +4580,11 @@
     <string name="relay_diagnostics_open_console">Relay কনসোলে খুলুন</string>
     <string name="relay_diagnostics_no_subscriptions">অ্যাপটি এই মুহূর্তে এই relay-এর সাথে কোনো সাবস্ক্রিপশন বা না-পাঠানো ইভেন্ট রাখছে না।</string>
     <string name="relay_diagnostics_no_log">অ্যাপ খোলার পর থেকে এই relay কোনো ত্রুটি বা নোটিশ পাঠায়নি।</string>
+    <string name="resume">আবার শুরু</string>
+    <string name="relay_diagnostics_tab_overview">সংক্ষিপ্ত বিবরণ</string>
+    <string name="relay_diagnostics_tab_traffic">ট্রাফিক</string>
+    <string name="relay_diagnostics_traffic_empty">এই পেজ খোলা থাকা অবস্থায় অ্যাপ আর এই রিলের মধ্যে বার্তাগুলো এখানে দেখা যায়।</string>
+    <string name="relay_diagnostics_traffic_paused">বিরতি: নতুন বার্তা রেকর্ড হচ্ছে না।</string>
     <string name="relay_settings_move_data">আমার ডেটা অন্য কোথাও সরান</string>
     <string name="relay_settings_block">Relay ব্লক করুন</string>
     <string name="relay_settings_unblock">Relay আনব্লক করুন</string>

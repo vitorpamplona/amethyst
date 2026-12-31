@@ -11392,6 +11392,11 @@
     <string name="relay_diagnostics_open_console">在中继控制台中打开</string>
     <string name="relay_diagnostics_no_subscriptions">应用目前与此中继之间没有订阅或未发送的事件。</string>
     <string name="relay_diagnostics_no_log">自应用打开以来，此中继未发送任何错误或通知。</string>
+    <string name="resume">继续</string>
+    <string name="relay_diagnostics_tab_overview">概览</string>
+    <string name="relay_diagnostics_tab_traffic">流量</string>
+    <string name="relay_diagnostics_traffic_empty">此页面打开期间，应用与此中继之间的消息会显示在这里。</string>
+    <string name="relay_diagnostics_traffic_paused">已暂停：不记录新消息。</string>
     <string name="relay_settings_move_data">将我的数据迁移到别处</string>
     <string name="relay_settings_block">屏蔽中继</string>
     <string name="relay_settings_unblock">取消屏蔽中继</string>

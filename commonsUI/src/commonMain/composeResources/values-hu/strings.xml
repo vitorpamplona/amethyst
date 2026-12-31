@@ -11835,6 +11835,11 @@
     <string name="relay_diagnostics_open_console">Megnyitás az átjátszókonzolban</string>
     <string name="relay_diagnostics_no_subscriptions">Az alkalmazásnak jelenleg nincs előfizetése vagy el nem küldött eseménye ezzel az átjátszóval.</string>
     <string name="relay_diagnostics_no_log">Ez az átjátszó az alkalmazás megnyitása óta nem küldött hibát vagy megjegyzést.</string>
+    <string name="resume">Folytatás</string>
+    <string name="relay_diagnostics_tab_overview">Áttekintés</string>
+    <string name="relay_diagnostics_tab_traffic">Forgalom</string>
+    <string name="relay_diagnostics_traffic_empty">Amíg ez az oldal nyitva van, itt jelennek meg az alkalmazás és a relay közötti üzenetek.</string>
+    <string name="relay_diagnostics_traffic_paused">Szüneteltetve: az új üzenetek nem kerülnek rögzítésre.</string>
     <string name="relay_settings_move_data">Adataim áthelyezése máshová</string>
     <string name="relay_settings_block">Átjátszó letiltása</string>
     <string name="relay_settings_unblock">Átjátszó letiltásának feloldása</string>

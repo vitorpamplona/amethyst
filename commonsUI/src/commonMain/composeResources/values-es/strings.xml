@@ -12063,6 +12063,11 @@
     <string name="relay_diagnostics_open_console">Abrir en la Consola de relés</string>
     <string name="relay_diagnostics_no_subscriptions">La app no mantiene ahora ninguna suscripción ni eventos sin enviar con este relé.</string>
     <string name="relay_diagnostics_no_log">Este relé no ha enviado errores ni avisos desde que se abrió la app.</string>
+    <string name="resume">Reanudar</string>
+    <string name="relay_diagnostics_tab_overview">Resumen</string>
+    <string name="relay_diagnostics_tab_traffic">Tráfico</string>
+    <string name="relay_diagnostics_traffic_empty">Los mensajes entre la app y este relay aparecen aquí mientras esta página está abierta.</string>
+    <string name="relay_diagnostics_traffic_paused">En pausa: los mensajes nuevos no se registran.</string>
     <string name="relay_settings_move_data">Mover mis datos a otro lugar</string>
     <string name="relay_settings_block">Bloquear relé</string>
     <string name="relay_settings_unblock">Desbloquear relé</string>

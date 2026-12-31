@@ -4412,6 +4412,11 @@
     <string name="relay_diagnostics_open_console">Relay 콘솔에서 열기</string>
     <string name="relay_diagnostics_no_subscriptions">현재 앱은 이 relay와의 구독이나 전송되지 않은 이벤트가 없습니다.</string>
     <string name="relay_diagnostics_no_log">앱을 연 이후로 이 relay는 오류나 알림을 보내지 않았습니다.</string>
+    <string name="resume">다시 시작</string>
+    <string name="relay_diagnostics_tab_overview">개요</string>
+    <string name="relay_diagnostics_tab_traffic">트래픽</string>
+    <string name="relay_diagnostics_traffic_empty">이 페이지가 열려 있는 동안 앱과 이 릴레이 사이의 메시지가 여기에 표시됩니다.</string>
+    <string name="relay_diagnostics_traffic_paused">일시 중지됨: 새 메시지는 기록되지 않습니다.</string>
     <string name="relay_settings_move_data">내 데이터를 다른 곳으로 옮기기</string>
     <string name="relay_settings_block">relay 차단</string>
     <string name="relay_settings_unblock">relay 차단 해제</string>

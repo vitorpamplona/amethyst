@@ -12797,6 +12797,11 @@
     <string name="relay_diagnostics_open_console">Otwórz w konsoli transmitera</string>
     <string name="relay_diagnostics_no_subscriptions">Aplikacja nie ma obecnie żadnych subskrypcji ani niewysłanych wydarzeń z tym transmiterem.</string>
     <string name="relay_diagnostics_no_log">Ten transmiter nie wysłał żadnych błędów ani uwag od uruchomienia aplikacji.</string>
+    <string name="resume">Wznów</string>
+    <string name="relay_diagnostics_tab_overview">Przegląd</string>
+    <string name="relay_diagnostics_tab_traffic">Ruch</string>
+    <string name="relay_diagnostics_traffic_empty">Dopóki ta strona jest otwarta, pojawiają się tu wiadomości między aplikacją a tym przekaźnikiem.</string>
+    <string name="relay_diagnostics_traffic_paused">Wstrzymano: nowe wiadomości nie są zapisywane.</string>
     <string name="relay_settings_move_data">Przenieś moje dane gdzie indziej</string>
     <string name="relay_settings_block">Zablokuj transmiter</string>
     <string name="relay_settings_unblock">Odblokuj transmiter</string>

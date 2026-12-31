@@ -5187,6 +5187,11 @@
     <string name="relay_diagnostics_open_console">فتح في وحدة تحكم المرحّل</string>
     <string name="relay_diagnostics_no_subscriptions">لا يحتفظ التطبيق حاليًا بأي اشتراكات أو أحداث غير مرسلة مع هذا المرحّل.</string>
     <string name="relay_diagnostics_no_log">لم يرسل هذا المرحّل أي أخطاء أو إشعارات منذ فتح التطبيق.</string>
+    <string name="resume">استئناف</string>
+    <string name="relay_diagnostics_tab_overview">نظرة عامة</string>
+    <string name="relay_diagnostics_tab_traffic">الحركة</string>
+    <string name="relay_diagnostics_traffic_empty">تظهر هنا الرسائل بين التطبيق وهذا المرحّل ما دامت هذه الصفحة مفتوحة.</string>
+    <string name="relay_diagnostics_traffic_paused">متوقف مؤقتًا: لا تُسجَّل الرسائل الجديدة.</string>
     <string name="relay_settings_move_data">نقل بياناتي إلى مكان آخر</string>
     <string name="relay_settings_block">حظر المرحّل</string>
     <string name="relay_settings_unblock">رفع حظر المرحّل</string>

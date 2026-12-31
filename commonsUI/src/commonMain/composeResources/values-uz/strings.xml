@@ -4569,6 +4569,11 @@
     <string name="relay_diagnostics_open_console">Relay konsolida ochish</string>
     <string name="relay_diagnostics_no_subscriptions">Ilovada hozir bu relay bilan hech qanday obuna yoki yuborilmagan hodisa yo'q.</string>
     <string name="relay_diagnostics_no_log">Ilova ochilganidan beri bu relay hech qanday xato yoki bildirishnoma yubormadi.</string>
+    <string name="resume">Davom ettirish</string>
+    <string name="relay_diagnostics_tab_overview">Umumiy ko'rinish</string>
+    <string name="relay_diagnostics_tab_traffic">Trafik</string>
+    <string name="relay_diagnostics_traffic_empty">Bu sahifa ochiq turganda ilova va bu rele o'rtasidagi xabarlar shu yerda ko'rinadi.</string>
+    <string name="relay_diagnostics_traffic_paused">To'xtatildi: yangi xabarlar yozilmayapti.</string>
     <string name="relay_settings_move_data">Ma'lumotlarimni boshqa joyga ko'chirish</string>
     <string name="relay_settings_block">Relayni bloklash</string>
     <string name="relay_settings_unblock">Relayni blokdan chiqarish</string>

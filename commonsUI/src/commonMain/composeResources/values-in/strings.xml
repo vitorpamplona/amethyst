@@ -4501,6 +4501,11 @@
     <string name="relay_diagnostics_open_console">Buka di Konsol Relay</string>
     <string name="relay_diagnostics_no_subscriptions">Aplikasi saat ini tidak memiliki langganan atau peristiwa yang belum terkirim dengan relay ini.</string>
     <string name="relay_diagnostics_no_log">Relay ini belum mengirim kesalahan atau pemberitahuan sejak aplikasi dibuka.</string>
+    <string name="resume">Lanjutkan</string>
+    <string name="relay_diagnostics_tab_overview">Ringkasan</string>
+    <string name="relay_diagnostics_tab_traffic">Lalu lintas</string>
+    <string name="relay_diagnostics_traffic_empty">Pesan antara aplikasi dan relay ini muncul di sini selama halaman ini terbuka.</string>
+    <string name="relay_diagnostics_traffic_paused">Dijeda: pesan baru tidak direkam.</string>
     <string name="relay_settings_move_data">Pindahkan data saya ke tempat lain</string>
     <string name="relay_settings_block">Blokir relay</string>
     <string name="relay_settings_unblock">Buka blokir relay</string>

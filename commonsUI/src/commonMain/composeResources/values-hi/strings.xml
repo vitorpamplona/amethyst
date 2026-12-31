@@ -11835,6 +11835,11 @@
     <string name="relay_diagnostics_open_console">पुनःप्रसारक नियन्त्रणकोष्ठक में खोलें</string>
     <string name="relay_diagnostics_no_subscriptions">इस समय ऐप के पास इस पुनःप्रसारक के साथ कोई ग्राहकता या न भेजी गई घटना नहीं है।</string>
     <string name="relay_diagnostics_no_log">ऐप खुलने के बाद से इस पुनःप्रसारक ने कोई अपक्रम या सूचना नहीं भेजी है।</string>
+    <string name="resume">फिर से शुरू करें</string>
+    <string name="relay_diagnostics_tab_overview">अवलोकन</string>
+    <string name="relay_diagnostics_tab_traffic">ट्रैफ़िक</string>
+    <string name="relay_diagnostics_traffic_empty">यह पेज खुला रहने तक ऐप और इस रिले के बीच के संदेश यहाँ दिखते हैं।</string>
+    <string name="relay_diagnostics_traffic_paused">रुका हुआ: नए संदेश दर्ज नहीं हो रहे।</string>
     <string name="relay_settings_move_data">मेरी सामग्री अन्यत्र ले जाएँ</string>
     <string name="relay_settings_block">पुनःप्रसारक बाधित करें</string>
     <string name="relay_settings_unblock">पुनःप्रसारक की बाधा हटाएँ</string>

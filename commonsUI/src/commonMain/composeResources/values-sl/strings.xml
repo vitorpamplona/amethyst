@@ -12797,6 +12797,11 @@
     <string name="relay_diagnostics_open_console">Odpri v konzoli releja</string>
     <string name="relay_diagnostics_no_subscriptions">Aplikacija trenutno nima nobenih naročnin ali neposlanih dogodkov s tem relejem.</string>
     <string name="relay_diagnostics_no_log">Ta rele od zagona aplikacije ni poslal nobenih napak ali obvestil.</string>
+    <string name="resume">Nadaljuj</string>
+    <string name="relay_diagnostics_tab_overview">Pregled</string>
+    <string name="relay_diagnostics_tab_traffic">Promet</string>
+    <string name="relay_diagnostics_traffic_empty">Dokler je ta stran odprta, so tukaj prikazana sporočila med aplikacijo in tem relejem.</string>
+    <string name="relay_diagnostics_traffic_paused">Začasno ustavljeno: nova sporočila se ne beležijo.</string>
     <string name="relay_settings_move_data">Prenesi moje podatke drugam</string>
     <string name="relay_settings_block">Blokiraj rele</string>
     <string name="relay_settings_unblock">Odblokiraj rele</string>
