@@ -80,6 +80,8 @@ class Corpus(
     val picked: PickedNotes? = null,
     /** How many people responded to each post, by its id. Null when it couldn't be read. */
     val responses: Map<HexKey, Responses>? = null,
+    /** Everything read for the paper, kept or not. The control run measures the network, so it isn't in it. */
+    val read: DayRead = dayRead(desks.values.flatten()),
 ) {
     /** Every desk event, never the control run: that measures the network, it is not the paper. */
     val events: List<Event> by lazy { desks.values.flatten() }
@@ -240,6 +242,18 @@ private fun responder(event: Event): HexKey? {
     } catch (_: IllegalArgumentException) {
         null
     }
+}
+
+/** The size of a day: how many different events were read for the paper, and the people behind them. */
+data class DayRead(
+    val events: Int,
+    val voices: Int,
+)
+
+/** Counts [events], everything the relay sent for the paper, before anything is dropped or picked. */
+fun dayRead(events: List<Event>): DayRead {
+    val unique = events.distinctBy { it.id }
+    return DayRead(unique.size, unique.mapNotNullTo(HashSet(), ::responder).size)
 }
 
 /**
@@ -747,6 +761,7 @@ fun assemble(
     context: Map<HexKey, Event> = emptyMap(),
     picked: PickedNotes? = null,
     responses: Map<HexKey, Responses>? = null,
+    read: DayRead = dayRead(desks.values.flatten()),
 ): Corpus {
     // Every ranked note read, not only the ones picked: the overlap measures the lens.
     val rankedNoteIds = picked?.read ?: desks["notes"].orEmpty().mapTo(HashSet()) { it.id }
@@ -767,6 +782,7 @@ fun assemble(
         context = context,
         picked = picked,
         responses = responses,
+        read = read,
     )
 }
 

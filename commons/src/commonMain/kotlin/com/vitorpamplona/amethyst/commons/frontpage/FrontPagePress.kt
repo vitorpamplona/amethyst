@@ -212,17 +212,18 @@ class FrontPagePress(
                     // The same window, no ranking, NO FLOOR.
                     gate.withPermit { ask(deskFilter(listOf(1), since, until, 400, null, floor)) }.also { report(0) }
                 }
-            val read =
+            val pulled =
                 DESKS
                     .map { desk ->
                         async {
-                            val read = gate.withPermit { desk.belongs(observer, ask(deskFilter(desk.kinds, until - desk.lookbackSeconds, until, desk.limit, observer, floor, desk.tags))) }
+                            val arrived = gate.withPermit { ask(deskFilter(desk.kinds, until - desk.lookbackSeconds, until, desk.limit, observer, floor, desk.tags)) }
+                            val read = desk.belongs(observer, arrived)
                             val kept = if (desk.key == "kitchen") listOfNotNull(pickRecipe(read, recentRecipes)) else read
                             report(kept.size)
-                            desk.key to kept
+                            Triple(desk.key, kept, arrived)
                         }
                     }.awaitAll()
-                    .toMap()
+            val read = pulled.associate { (key, kept) -> key to kept }
             // Who responded to what. Through the reader's ranking like all else, over any time since.
             // A read that fails or finds nobody says nothing about the posts, so then none is
             // dropped for having no response.
@@ -250,14 +251,13 @@ class FrontPagePress(
                     .mapNotNull { contextOf(it)?.id }
                     .filter { it !in held }
                     .distinct()
-            val context =
+            val parents =
                 if (wanted.isEmpty()) {
-                    emptyMap()
+                    emptyList()
                 } else {
                     ask(Filter(ids = wanted, limit = wanted.size, search = "observer:$observer filter:rank:gte:$floor"))
-                        .filter { it.id in wanted }
-                        .associateBy { it.id }
                 }
+            val context = parents.filter { it.id in wanted }.associateBy { it.id }
 
             // Bylines, chunked: one REQ with every author of a busy day is the largest frame
             // this builds, and the relay DROPS an oversized frame in silence.
@@ -273,7 +273,7 @@ class FrontPagePress(
                     .awaitAll()
                     .flatten()
 
-            assemble(observer, relay.url, floor, since, until, desks, control.await(), profilesFrom(profiles), links, context, picked, responses)
+            assemble(observer, relay.url, floor, since, until, desks, control.await(), profilesFrom(profiles), links, context, picked, responses, dayRead(pulled.flatMap { it.third } + said + parents))
         }
 
     suspend fun print(
@@ -291,11 +291,11 @@ class FrontPagePress(
         if (verdict != ProbeVerdict.READY) return PrintResult.NotReady(verdict).also { log.add(PrintLogKind.NOT_READY) }
 
         val corpus = pull(observer, until, onStep, context.recentRecipes)
-        log.add(PrintLogKind.READ, numbers = listOf(DESKS.size, corpus.events.size))
+        log.add(PrintLogKind.READ, numbers = listOf(DESKS.size, corpus.read.events))
         // Fetched while the relays were read; whatever came by now, or nothing.
         val weather = context.weather?.await()
         val digest = digest(corpus, clock = context.clock, weather = weather)
-        val size = DaySize(corpus.events.size, corpus.events.mapTo(HashSet()) { it.pubKey }.size, keptInDigest(corpus))
+        val size = DaySize(corpus.read.events, corpus.read.voices, keptInDigest(corpus))
         // The system brief and this prefix are first, and the same, in every call of the print.
         val prefix = corpusPrefix(digest, editionHeader(readerName, language, context, corpus, size))
         val system = ChatMessage("system", systemPrompt())

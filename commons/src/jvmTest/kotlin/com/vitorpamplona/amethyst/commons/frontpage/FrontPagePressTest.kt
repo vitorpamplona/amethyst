@@ -198,6 +198,8 @@ class FrontPagePressTest {
             assertEquals(listOf(argued, liked), corpus.desks["notes"])
             assertEquals(listOf(answer), corpus.desks[ANSWERS_DESK])
             assertEquals(2, corpus.responses?.get(argued.id)?.people)
+            // Everything read counts, kept or not: three notes and three responses.
+            assertEquals(6, corpus.read.events)
             // Nobody at all is a read that failed, not a day without a story.
             assertEquals(listOf(quiet, liked, argued), pulled(emptyList()).desks["notes"])
         }
