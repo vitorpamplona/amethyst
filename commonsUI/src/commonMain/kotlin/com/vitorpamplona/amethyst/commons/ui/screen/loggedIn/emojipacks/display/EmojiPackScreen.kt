@@ -51,6 +51,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -86,7 +87,6 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.EmojiPackUseButton
 import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.EmojiPreviewDialog
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
-import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteReplyCount
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserName
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add_emoji_fab
@@ -105,7 +105,6 @@ import com.vitorpamplona.amethyst.commons.resources.emoji_remove_dialog_title
 import com.vitorpamplona.amethyst.commons.resources.kind_emoji_packs
 import com.vitorpamplona.amethyst.commons.resources.my_emoji_list_by_author
 import com.vitorpamplona.amethyst.commons.resources.quick_action_delete
-import com.vitorpamplona.amethyst.commons.resources.quick_action_share
 import com.vitorpamplona.amethyst.commons.resources.remove
 import com.vitorpamplona.amethyst.commons.resources.replies
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
@@ -122,8 +121,8 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.CommentIcon
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
+import com.vitorpamplona.amethyst.commons.ui.note.ReactionsRow
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
-import com.vitorpamplona.amethyst.commons.ui.note.elements.ShareDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.listTitle
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.richtext.CreateTextWithEmoji
@@ -426,7 +425,7 @@ private fun OwnEmojiPackView(
 
 /**
  * The top of the pack: its cover, title, author and size, its description, then the actions.
- * Everyone gets Use / In use, Replies and Share; the owner also gets Edit and, unless the empty
+ * Everyone gets Use / In use, Replies and the note's reactions row; the owner also gets Edit and, unless the empty
  * pack's body already offers it ([onImport] null), Import.
  */
 @Composable
@@ -497,7 +496,7 @@ private fun EmojiPackHeader(
         ) {
             if (note != null) {
                 EmojiPackUseButton(note, accountViewModel)
-                RepliesButton(note, accountViewModel, nav)
+                RepliesButton(note, nav)
             }
             // The owner's tools stay icons so the row fits a phone: Add emoji is the FAB, and an
             // empty pack offers Import in its body as well.
@@ -507,8 +506,21 @@ private fun EmojiPackHeader(
             if (onImport != null) {
                 PackIconButton(MaterialSymbols.Upload, stringRes(Res.string.emoji_import_title), onImport)
             }
-            if (note != null) {
-                ShareButton(note, accountViewModel, nav)
+        }
+
+        // Likes, zaps, boosts, replies and Share, as on every other note: the pack is a post.
+        if (note != null) {
+            Column {
+                HorizontalDivider()
+                ReactionsRow(
+                    baseNote = note,
+                    showReactionDetail = true,
+                    addPadding = false,
+                    editState = null,
+                    accountViewModel = accountViewModel,
+                    nav = nav,
+                )
+                HorizontalDivider()
             }
         }
     }
@@ -550,34 +562,19 @@ private fun PackByline(
     }
 }
 
-/** Opens the pack's thread, where people talk about it, with how many replies are there. */
+/**
+ * Opens the pack's thread to read what people said. The reactions row below counts the replies,
+ * and its reply button writes one; this is the way to read them.
+ */
 @Composable
 private fun RepliesButton(
     note: AddressableNote,
-    accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    val count by observeNoteReplyCount(note, accountViewModel)
     OutlinedButton(onClick = { nav.nav(Route.Note(note.idHex)) }, modifier = Modifier.height(36.dp)) {
         CommentIcon(Modifier.size(18.dp), LocalContentColor.current)
         Spacer(Modifier.width(8.dp))
-        val label = stringRes(Res.string.replies)
-        Text(count?.takeIf { it > 0 }?.let { "$label · $it" } ?: label)
-    }
-}
-
-@Composable
-private fun ShareButton(
-    note: AddressableNote,
-    accountViewModel: AccountViewModel,
-    nav: INav,
-) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        PackIconButton(MaterialSymbols.Share, stringRes(Res.string.quick_action_share)) { open = true }
-        if (open) {
-            ShareDropdownMenu(note, accountViewModel, nav) { open = false }
-        }
+        Text(stringRes(Res.string.replies))
     }
 }
 
