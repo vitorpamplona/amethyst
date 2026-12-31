@@ -40,20 +40,20 @@ class FrontPageUnattendedTest {
 
     @Test
     fun `an nsec login prints unattended, through the account's signer wrapper`() {
-        assertNull(unattendedBlocker(nsecLogin, JsoupPaperBoundary, busy = false))
+        assertNull(unattendedBlocker(nsecLogin, HtmlPaperBoundary, busy = false))
     }
 
     @Test
     fun `an external or remote signer skips the print and asks for the reader`() {
         val amber = mockk<NostrSigner> { every { pubKey } returns keyPair.pubKey.toHexKey() }
         val wrapped = NostrSignerWithClientTag(inner = amber, clientName = "Amethyst")
-        assertEquals(ScheduledOutcome.NEEDS_SIGNER, unattendedBlocker(wrapped, JsoupPaperBoundary, busy = false))
+        assertEquals(ScheduledOutcome.NEEDS_SIGNER, unattendedBlocker(wrapped, HtmlPaperBoundary, busy = false))
     }
 
     @Test
     fun `a read-only login has no key to decrypt with`() {
         val readOnly = NostrSignerInternal(KeyPair(pubKey = keyPair.pubKey))
-        assertEquals(ScheduledOutcome.NEEDS_SIGNER, unattendedBlocker(readOnly, JsoupPaperBoundary, busy = false))
+        assertEquals(ScheduledOutcome.NEEDS_SIGNER, unattendedBlocker(readOnly, HtmlPaperBoundary, busy = false))
     }
 
     @Test
@@ -63,6 +63,6 @@ class FrontPageUnattendedTest {
 
     @Test
     fun `a print already running is left alone`() {
-        assertEquals(ScheduledOutcome.BUSY, unattendedBlocker(nsecLogin, JsoupPaperBoundary, busy = true))
+        assertEquals(ScheduledOutcome.BUSY, unattendedBlocker(nsecLogin, HtmlPaperBoundary, busy = true))
     }
 }

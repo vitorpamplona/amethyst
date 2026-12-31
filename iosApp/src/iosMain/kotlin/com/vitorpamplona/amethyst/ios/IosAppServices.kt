@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46ClientStore
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionStore
 import com.vitorpamplona.amethyst.commons.cordn.BlossomCordnBlobStore
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppsRegistry
+import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinters
 import com.vitorpamplona.amethyst.commons.hosting.HostingHttp
 import com.vitorpamplona.amethyst.commons.hosting.HostingSecrets
 import com.vitorpamplona.amethyst.commons.hosting.KtorHostingHttp
@@ -131,6 +132,8 @@ internal class IosAppServices(
     override val hostingHttp: HostingHttp by lazy { KtorHostingHttp(modules.roleBasedHttpClientBuilder::ktorClientForNip05) }
 
     override val hostingSecrets: HostingSecrets get() = modules.hostingSecrets
+
+    override val frontPagePrinters: FrontPagePrinters get() = modules.frontPagePrinters
 
     // The report the last run's crash left (IosCrashReports), offered to the user at start.
     override suspend fun takeCrashReport(): String? = withContext(Dispatchers.IO) { IosCrashReports.takeReport() }

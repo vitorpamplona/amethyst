@@ -35,6 +35,14 @@ import com.vitorpamplona.amethyst.commons.connectedApps.DataStoreNostrSignerPerm
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.DataStoreNip46ClientStore
 import com.vitorpamplona.amethyst.commons.cordn.SecretEncryptionCordnBlobCipher
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppsRegistry
+import com.vitorpamplona.amethyst.commons.frontpage.DataStoreFrontPageInstallStore
+import com.vitorpamplona.amethyst.commons.frontpage.DataStoreFrontPageModelMemory
+import com.vitorpamplona.amethyst.commons.frontpage.DataStoreFrontPageScheduleStore
+import com.vitorpamplona.amethyst.commons.frontpage.FrontPageEditionStore
+import com.vitorpamplona.amethyst.commons.frontpage.FrontPageInstallInfo
+import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinters
+import com.vitorpamplona.amethyst.commons.frontpage.InAppFrontPageScheduler
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.frontpage.FrontPageSystemNotifier
 import com.vitorpamplona.amethyst.commons.graph.AppGraph
 import com.vitorpamplona.amethyst.commons.graph.PlatformFactories
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStorageController
@@ -535,6 +543,27 @@ class WebAppModules private constructor(
 
     val routstr = webRoutstr(this).also { it.start(accountsCache.accounts) }
 
+    /** The Observer: each account's front page, printed here while the tab is open, as on desktop. */
+    val frontPagePrinters by lazy {
+        FrontPagePrinters(
+            http = roleBasedHttpClientBuilder,
+            memory = DataStoreFrontPageModelMemory(appStores),
+            store = FrontPageEditionStore(filesPath / FrontPageEditionStore.FOLDER),
+            schedules = DataStoreFrontPageScheduleStore(appStores),
+            notifier = FrontPageSystemNotifier(notifications.settings) { notifications.dispatcher.also { it.refreshPermission() } },
+            installs = DataStoreFrontPageInstallStore(appStores),
+            // How this browser appears in the reader's synced schedule ("Web (Firefox)").
+            installInfo = FrontPageInstallInfo(name = webInstallName(), app = "amethyst-web"),
+        )
+    }
+
+    /** The morning edition: a timer per account while the tab is open, nothing once it closes. */
+    val frontPageScheduler by lazy { InAppFrontPageScheduler(frontPagePrinters, accountsCache.accounts, applicationIOScope) }
+
+    init {
+        frontPageScheduler.start()
+    }
+
     init {
         applicationIOScope.launch { powJobRestorer.restoreAsAccountsLoad(accountsCache.accounts) }
     }
@@ -568,6 +597,8 @@ class WebAppModules private constructor(
             powPublishQueue.cancelForOwner(pubkey)
             powJobStore.removeForAccount(pubkey)
             routstr.forget(pubkey)
+            frontPageScheduler.forget(pubkey)
+            frontPagePrinters.forget(pubkey)
             nappletHost.removeAccount(pubkey)
             notifications.dispatcher.dismiss(NotificationDismissal.OfAccount(pubkey))
             FileCopyCheckpoints.ofAccount(filesPath, pubkey).clear()
