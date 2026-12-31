@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderCreationEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.OrderItemTag
 import com.vitorpamplona.quartz.utils.TimeUtils
 import io.mockk.mockk
@@ -106,7 +107,12 @@ class OrderCardPictureTest {
         val tags = arrayOf(arrayOf("d", address.dTag), arrayOf("title", "Lamp"), arrayOf("image", image), arrayOf("price", "21000", "SATS"))
         val id = image.hashCode().toUInt().toString(16)
         LocalCache.justConsume(ClassifiedsEvent(id.padStart(64, '0'), lister, TimeUtils.now(), tags, "", "22".repeat(64)), null, true)
-        val order = RumorAssembler.assembleRumor(stranger, OrderTemplates.order(OrderDraft(me, listOf(OrderItemTag(address, 1)), 21_000, orderId = "p1"), TimeUtils.now()))
+        // Quartz writes no order for somebody else's product, but nothing stops a stranger from sending one.
+        val honest = OrderTemplates.order(OrderDraft(me, listOf(OrderItemTag(Address(address.kind, me, address.dTag), 1)), 21_000, orderId = "p1"), TimeUtils.now())
+        val forged = honest.tags.map { tag -> tag.map { it.replace(":$me:", ":$lister:") }.toTypedArray() }.toTypedArray()
+        val order = RumorAssembler.assembleRumor<OrderCreationEvent>(stranger, honest.createdAt, honest.kind, forged, honest.content)
+
+        assertEquals(address, order.items().single().address)
 
         val nav = mockk<INav>(relaxed = true)
         val scene =
