@@ -641,7 +641,13 @@ class OnlineAgentConnection(
                     ),
                 ),
             )
-            when (val decision = answer.await()) {
+            val decision =
+                try {
+                    answer.await()
+                } finally {
+                    answersLock.withLock { answers.remove(id) }
+                }
+            when (decision) {
                 is PermissionDecision.Allow -> {
                     decision.updatedInput?.let { arguments = it }
                 }
@@ -691,11 +697,9 @@ class OnlineAgentConnection(
     }
 
     override suspend fun interrupt() {
-        // Before the answers: they end the turn, and the next message may be sent as soon as it has.
-        val stopped = jobs.snapshot()
-        val pending = answersLock.withLock { answers.values.toList().also { answers.clear() } }
-        pending.forEach { it.complete(PermissionDecision.Deny("Stopped by the user.", interrupt = true)) }
-        stopped.forEach { it.cancel() }
+        // Cancelling ends a turn that waits for an approval too. Nothing may end one before the snapshot:
+        // the next message can be sent as soon as a turn has ended, and would be cancelled with it.
+        jobs.snapshot().forEach { it.cancel() }
     }
 
     override suspend fun setPermissionMode(mode: PermissionMode) {}
