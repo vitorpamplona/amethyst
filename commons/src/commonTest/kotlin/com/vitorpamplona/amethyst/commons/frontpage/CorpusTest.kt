@@ -104,6 +104,65 @@ class CorpusTest {
         assertFalse(text.contains("Art shortlist"))
     }
 
+    private val longText = "A post with something in it, said at enough length that it would stand up in a newspaper column....."
+
+    @Test
+    fun shortRepliesAreDroppedAndShortPostsKept() {
+        fun reply(
+            n: Int,
+            text: String,
+            vararg tags: Array<String>,
+        ) = event(n, content = text, pubkey = id(1000 + n), tags = arrayOf(*tags))
+        val picked =
+            selectNotes(
+                listOf(
+                    reply(1, "GM"),
+                    reply(2, "Haha", arrayOf("e", id(90), "", "root")),
+                    reply(3, "nostr:nevent1${"q".repeat(120)} https://img.example/${"x".repeat(120)}.jpg", arrayOf("e", id(90))),
+                    reply(4, longText, arrayOf("e", id(90), "", "reply")),
+                    reply(5, "This one.", arrayOf("q", id(91)), arrayOf("e", id(91))),
+                    reply(6, "See this", arrayOf("e", id(92), "", "mention")),
+                    reply(7, "中継サーバーが止まった理由は電源ではなく設定の誤りだったと運営者が説明しています", arrayOf("e", id(90))),
+                ),
+            )
+        assertEquals(listOf(1, 4, 5, 6, 7).map(::id), picked.kept.map { it.id })
+        assertEquals(2, picked.shortReplies)
+        assertEquals(7, picked.read.size)
+    }
+
+    @Test
+    fun onePersonHasTheirBestRankedFive() {
+        val ranked = (1..8).map { event(it, content = longText) }
+        val picked = selectNotes(ranked)
+        assertEquals(ranked.take(NOTES_PER_AUTHOR), picked.kept)
+        assertEquals(3, picked.overLimit)
+    }
+
+    @Test
+    fun aShortNoteIsPrintedWithWhatItAnswersAndNoIdToCite() {
+        val parent = event(90, content = "nostr:npub1qqqq Is the relay down\nfor anyone else?")
+        val own = event(2, content = longText, pubkey = Fixtures.BOB)
+        val picked =
+            selectNotes(
+                listOf(
+                    event(1, content = longText, tags = arrayOf(arrayOf("e", parent.id, "", "reply"))),
+                    own,
+                    event(3, content = longText, tags = arrayOf(arrayOf("e", own.id, "", "root"))),
+                    event(4, content = "GM", tags = arrayOf(arrayOf("e", own.id))),
+                ),
+            )
+        val corpus =
+            assemble(OBSERVER, "r", 20, 0, 1, mapOf("notes" to picked.kept), listOf(event(4)), mapOf(ALICE to Profile("Alice Moreira", null)), context = mapOf(parent.id to parent), picked = picked)
+        // The lens is measured on every note read, not on what was picked.
+        assertEquals(1, corpus.overlap)
+        assertFalse(corpus.events.any { it.id == parent.id })
+        val text = digest(corpus)
+        assertTrue(text.contains("  replying to Alice Moreira: Is the relay down for anyone else?"))
+        assertFalse(text.contains(parent.id))
+        assertTrue(text.contains("  replying to [${own.id}], in this digest"))
+        assertTrue(text.contains("Picked from the 4 best-ranked: 1 very short replies left out"))
+    }
+
     @Test
     fun neventsCarryTheIdOnly() {
         val nevent = toNevent(id(5))

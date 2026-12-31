@@ -73,9 +73,105 @@ class Corpus(
     val art: List<Art>,
     /** Where this app's citations and bylines point: what resolve writes and the boundary accepts. */
     val links: PaperLinkSet = PaperLinkSet.JUMBLE,
+    /** The posts short notes answer or quote, by id: for understanding them only. Not in [desks], so never quotable. */
+    val context: Map<HexKey, Event> = emptyMap(),
+    /** How the notes desk was picked from what was read ([selectNotes]). */
+    val picked: PickedNotes? = null,
 ) {
     /** Every desk event, never the control run: that measures the network, it is not the paper. */
     val events: List<Event> by lazy { desks.values.flatten() }
+}
+
+// --- which notes -----------------------------------------------------------
+
+/** A reply with fewer bytes of its own words than this is left out: "GM", "Haha". */
+const val SHORT_REPLY_BYTES = 100
+
+/** The most notes one person has in the paper's reading: their best-ranked. */
+const val NOTES_PER_AUTHOR = 5
+
+/** A note with fewer characters of its own words than this is printed with the post it answers. */
+private const val NEEDS_CONTEXT_CHARS = 280
+
+/** How much of that post is printed. */
+private const val CONTEXT_CHARS = 200
+
+private val NOT_OWN_WORDS = Regex("nostr:[0-9a-z]+|https?://\\S+", RegexOption.IGNORE_CASE)
+
+class PickedNotes(
+    val kept: List<Event>,
+    /** The ids of every ranked note read: what the overlap with the control run is counted on. */
+    val read: Set<HexKey>,
+    val shortReplies: Int,
+    val overLimit: Int,
+)
+
+/** A post another one answers or quotes. */
+class NoteContext(
+    val id: HexKey,
+    val how: String,
+)
+
+/** A note's own words: no links, no nostr: references. */
+private fun ownWords(event: Event): String =
+    event.content
+        .replace(NOT_OWN_WORDS, "")
+        .replace(WHITESPACE, " ")
+        .trim()
+
+private fun idsQuoted(event: Event): List<HexKey> = event.tagsNamed("q").mapNotNull { it.getOrNull(1)?.lowercase() }.filter(::isEventIdHex)
+
+/**
+ * The post [event] replies to, or null: NIP-10's `reply`, else its `root`, else the last unmarked
+ * `e`. An `e` that only mentions or quotes is not a reply.
+ */
+fun repliesTo(event: Event): HexKey? {
+    val quoted = idsQuoted(event)
+    val tags =
+        event
+            .tagsNamed("e")
+            .map { it.getOrNull(1).orEmpty().lowercase() to it.getOrNull(3) }
+            .filter { (id, marker) -> isEventIdHex(id) && marker != "mention" && id !in quoted }
+    return (tags.firstOrNull { it.second == "reply" } ?: tags.firstOrNull { it.second == "root" } ?: tags.lastOrNull())?.first
+}
+
+/**
+ * The notes worth the writer's reading, of [ranked] (best first): no short replies, and at most
+ * [NOTES_PER_AUTHOR] of anyone's. A short post of its own is kept. Bytes, not characters: 40
+ * characters of Japanese is a sentence.
+ */
+fun selectNotes(ranked: List<Event>): PickedNotes {
+    val perAuthor = HashMap<HexKey, Int>()
+    val kept = mutableListOf<Event>()
+    var shortReplies = 0
+    var overLimit = 0
+    for (event in ranked) {
+        if (repliesTo(event) != null && ownWords(event).encodeToByteArray().size < SHORT_REPLY_BYTES) {
+            shortReplies++
+            continue
+        }
+        val count = perAuthor[event.pubKey] ?: 0
+        if (count >= NOTES_PER_AUTHOR) {
+            overLimit++
+            continue
+        }
+        perAuthor[event.pubKey] = count + 1
+        kept.add(event)
+    }
+    return PickedNotes(kept, ranked.mapTo(HashSet()) { it.id }, shortReplies, overLimit)
+}
+
+/** The post a short note answers or quotes, without which it may not make sense, or null. */
+fun contextOf(event: Event): NoteContext? {
+    if (event.kind != 1 || ownWords(event).length >= NEEDS_CONTEXT_CHARS) return null
+    repliesTo(event)?.let { return NoteContext(it, "replying to") }
+    return idsQuoted(event).firstOrNull()?.let { NoteContext(it, "quoting") }
+}
+
+/** The start of a post's own words; empty for one that is only a picture or a link. */
+private fun snippet(event: Event): String {
+    val text = ownWords(event)
+    return if (text.length <= CONTEXT_CHARS) text else text.take(CONTEXT_CHARS) + " […]"
 }
 
 // --- art -------------------------------------------------------------------
@@ -232,7 +328,7 @@ internal fun utc(ts: Long): String =
  * the reader's own AI budget: a flat 700-character excerpt once made a 335,000 character
  * digest. Long-form needs least of it; the whole text is in the corpus.
  */
-private val EXCERPT = mapOf("notes" to 700, "articles" to 400, "wiki" to 300, "classifieds" to 300, "files" to 200, "git" to 200, "apps" to 200, "kitchen" to KITCHEN_TEXT_CHARS)
+private val EXCERPT = mapOf("notes" to 500, "articles" to 400, "wiki" to 300, "classifieds" to 300, "files" to 200, "git" to 200, "apps" to 200, "kitchen" to KITCHEN_TEXT_CHARS)
 
 /** A recipe is given whole, ingredients and steps: it is short, and the writer needs all of it. */
 private const val KITCHEN_TEXT_CHARS = 20_000
@@ -240,7 +336,8 @@ private const val DEFAULT_EXCERPT = 500
 
 /**
  * Characters of digest to aim for, roughly a quarter of it in tokens. Stops a runaway window. An
- * ordinary day with 600 notes comes to about 253,000 (measured 2026-12-30). Much more and the
+ * ordinary day reaches it, and gives up its lowest-ranked notes (450 of 619 kept, measured
+ * 2026-12-31). Much more and the
  * brief, the digest and the posts in full leave a 128k-context model no room for the page.
  */
 const val DEFAULT_DIGEST_BUDGET = 260_000
@@ -274,11 +371,21 @@ class Fitted(
 fun fit(
     desks: Map<String, List<Event>>,
     budget: Int = DEFAULT_DIGEST_BUDGET,
+    context: Map<HexKey, Event> = emptyMap(),
 ): Fitted {
+    // A context line is its post's text and about 40 characters of "replying to …".
+    fun around(
+        key: String,
+        event: Event,
+    ): Int {
+        val post = if (key == "notes") contextOf(event)?.let { context[it.id] } else null
+        return if (post == null) 0 else minOf(post.content.length, CONTEXT_CHARS) + 40
+    }
+
     fun cost(
         key: String,
         events: List<Event>,
-    ) = events.sumOf { minOf(it.content.length, excerptOf(key)) + 120 }
+    ) = events.sumOf { minOf(it.content.length, excerptOf(key)) + 120 + around(key, it) }
 
     val kept = LinkedHashMap(desks.mapValues { it.value.toList() })
     val trimmed = LinkedHashMap<String, Int>()
@@ -286,7 +393,7 @@ fun fit(
     fun total() = kept.entries.sumOf { cost(it.key, it.value) }
     var size = total()
     while (size > budget) {
-        // The desk costing the most gives up its tail first: newest-first, so the oldest goes.
+        // The desk costing the most gives up its tail first: best-ranked first, so the lowest-ranked goes.
         val trimmable = kept.entries.filter { it.value.size > floorOf(it.key) }
         if (trimmable.isEmpty()) break
         val key = trimmable.maxBy { cost(it.key, it.value) }.key
@@ -314,7 +421,7 @@ private fun recipeLines(content: String): List<String> =
 fun keptInDigest(
     corpus: Corpus,
     budget: Int = DEFAULT_DIGEST_BUDGET,
-): Int = fit(corpus.desks, budget).kept.values.sumOf { it.size }
+): Int = fit(corpus.desks, budget, corpus.context).kept.values.sumOf { it.size }
 
 /**
  * The digest the writer reads. Times are on [clock], the reader's ([EditionClock]); the default,
@@ -327,7 +434,7 @@ fun digest(
     /** The Weather desk ([ObserverWeather.desk]): the app's own, so it comes before the data notice. */
     weather: WeatherReport? = null,
 ): String {
-    val fitted = fit(corpus.desks, budget)
+    val fitted = fit(corpus.desks, budget, corpus.context)
     val out = StringBuilder()
 
     fun p(s: String = "") = out.append(s).append('\n')
@@ -351,7 +458,7 @@ fun digest(
     p("## Instrument")
     p()
     p("The same window read WITHOUT the lens returned ${corpus.control.size} notes.")
-    p("Of those, ${corpus.overlap} also appear in the ${corpus.desks["notes"]?.size ?: 0} ranked notes.")
+    p("Of those, ${corpus.overlap} also appear in the ${corpus.picked?.read?.size ?: corpus.desks["notes"]?.size ?: 0} ranked notes.")
     p("That overlap is the measurement: a low number means the lens is doing the work.")
     p()
 
@@ -362,16 +469,27 @@ fun digest(
         p("against, so nothing here limits what you may quote.")
         p()
         for ((key, n) in fitted.trimmed) {
-            p("- $key: showing ${fitted.kept[key]?.size ?: 0} of ${corpus.desks[key]?.size ?: 0} ($n older ones held back)")
+            p("- $key: showing ${fitted.kept[key]?.size ?: 0} of ${corpus.desks[key]?.size ?: 0} (the $n lowest-ranked held back)")
         }
         p()
     }
+
+    // What a short note answers, from the corpus itself or read for it alone.
+    val inCorpus = corpus.events.associateBy { it.id }
+    val printed = fitted.kept.values.flatMapTo(HashSet()) { list -> list.map { it.id } }
 
     for (desk in DESKS) {
         val events = fitted.kept[desk.key].orEmpty()
         if (events.isEmpty()) continue
         p("## ${desk.label} (${events.size})")
         p()
+        if (desk.key == "notes" && corpus.picked != null) {
+            val picked = corpus.picked
+            p("Picked from the ${picked.read.size} best-ranked: ${picked.shortReplies} very short replies left out, and ${picked.overLimit} beyond any one person's best $NOTES_PER_AUTHOR.")
+            p("\"replying to\" and \"quoting\" lines are there only so a short note makes sense. Never")
+            p("quote or cite the post on such a line, or build a story on it: the note under it is the source.")
+            p()
+        }
         // The one desk that bends the 24-hour window ([KITCHEN_LOOKBACK_SECONDS]).
         if (desk.lookbackSeconds != FRONT_PAGE_WINDOW_SECONDS) {
             p("Read over the last ${desk.lookbackSeconds / 86_400} days, not 24 hours: the best-ranked recipe this paper hasn't run lately, in full.")
@@ -382,6 +500,15 @@ fun digest(
             val author = corpus.profiles[event.pubKey]?.name ?: shortNpub(event.pubKey)
             p("- [${event.id}] kind ${event.kind} · $author · ${clock.stamp(event.createdAt)}")
             if (!title.isNullOrEmpty()) p("  title: $title")
+            val about = if (desk.key == "notes") contextOf(event) else null
+            if (about != null) {
+                val post = corpus.context[about.id] ?: inCorpus[about.id]
+                if (about.id in printed) {
+                    p("  ${about.how} [${about.id}], in this digest")
+                } else if (post != null && snippet(post).isNotEmpty()) {
+                    p("  ${about.how} ${corpus.profiles[post.pubKey]?.name ?: shortNpub(post.pubKey)}: ${snippet(post)}")
+                }
+            }
             val facts = tagFacts(desk.key, event, corpus.profiles, excerptOf(desk.key))
             facts.forEach { p("  $it") }
             if (desk.key == "kitchen") corpus.art.firstOrNull { it.eventId == event.id }?.let { p("  picture: ${it.id}") }
@@ -426,8 +553,11 @@ fun assemble(
     control: List<Event>,
     profiles: Map<HexKey, Profile>,
     links: PaperLinkSet = PaperLinkSet.JUMBLE,
+    context: Map<HexKey, Event> = emptyMap(),
+    picked: PickedNotes? = null,
 ): Corpus {
-    val rankedNoteIds = desks["notes"].orEmpty().mapTo(HashSet()) { it.id }
+    // Every ranked note read, not only the ones picked: the overlap measures the lens.
+    val rankedNoteIds = picked?.read ?: desks["notes"].orEmpty().mapTo(HashSet()) { it.id }
     return Corpus(
         observer = observer,
         observerNpub = npubOf(observer),
@@ -442,6 +572,8 @@ fun assemble(
         profiles = profiles,
         art = shortlist(desks, profiles),
         links = links,
+        context = context,
+        picked = picked,
     )
 }
 

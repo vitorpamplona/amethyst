@@ -130,6 +130,32 @@ class FrontPagePressTest {
         }
 
     @Test
+    fun thePullKeepsTheRelaysRankingAndReadsWhatANoteAnswers() =
+        runBlocking {
+            val long = "Said at enough length that it stands up in a newspaper column by itself, with nothing around it at all."
+            val parent = event(90, content = "Is it down?")
+            // Best-ranked first, which is oldest first here: sorting by time would turn it around.
+            val ranked = listOf(event(1, content = long, tags = arrayOf(arrayOf("e", parent.id, "", "reply"))), event(2, content = long), event(3, content = long))
+            val client =
+                ScriptedRelay(
+                    ranked = {
+                        when {
+                            it.ids != null -> listOf(parent)
+                            it.kinds == listOf(1) -> ranked
+                            else -> emptyList()
+                        }
+                    },
+                    anonymous = { emptyList() },
+                )
+            val corpus = press(client, mutableListOf()).pull(OBSERVER, 1_794_268_800L)
+            assertEquals(ranked, corpus.desks["notes"])
+            assertEquals(mapOf(parent.id to parent), corpus.context)
+            val byId = client.filters.single { it.ids != null }
+            assertEquals(listOf(parent.id), byId.ids)
+            assertEquals("observer:$OBSERVER filter:rank:gte:20", byId.search)
+        }
+
+    @Test
     fun theWriteCallReadsThePostsInFullAndThePlanAfterTheSamePrefix() =
         runBlocking {
             val calls = mutableListOf<WriteCall>()
