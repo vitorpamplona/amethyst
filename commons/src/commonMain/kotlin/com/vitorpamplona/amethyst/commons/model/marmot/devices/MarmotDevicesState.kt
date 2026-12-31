@@ -391,6 +391,8 @@ data class MarmotDevicesSnapshot(
     val keyRefreshOverdue: Boolean = false,
     /** The post-quantum account key's transfer; null when this device is in no device group. */
     val pqKeyShare: AccountPqKeyShare? = null,
+    /** The account's backups; null when this front end carries none. */
+    val backups: MarmotBackupsSnapshot? = null,
     /**
      * The open compromise warning: rejections and foreign KeyPackages this device's user has not
      * seen. Empty when none is open.

@@ -25,10 +25,14 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.BackupEnableResult
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupSwitch
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevicesSnapshot
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.RecoveryWordsSetup
 import com.vitorpamplona.amethyst.commons.util.IO
+import com.vitorpamplona.marmot.features.accountSync.BackupRestoreOutcome
+import com.vitorpamplona.marmot.features.accountSync.BackupWriteOutcome
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
@@ -55,6 +59,22 @@ enum class DeviceActionFailure {
     CLEAR_WORK,
     SETTINGS,
     RESET,
+
+    /** Turning backups on or off, or writing one, did not go through. */
+    BACKUP,
+}
+
+/** What a backup action ended with, for a notice the UI words. */
+enum class BackupNotice {
+    /** The typed words were not the ones asked for; the words stay on screen. */
+    MISMATCH,
+    RESTORED,
+
+    /** Some of the history could not be fetched or opened; trying again may get the rest. */
+    RESTORED_PARTLY,
+
+    /** The words are not recovery words, or no backup opens with them. */
+    NO_BACKUP,
 }
 
 /**
@@ -157,6 +177,89 @@ class MarmotDevicesViewModel(
 
     /** "Start over" on an unreadable device-group work record ([MarmotDevicesSnapshot.workUnreadable]). */
     fun clearUnreadableWork() = run(DeviceActionFailure.CLEAR_WORK) { check(it.clearUnreadableWork()) { "Could not clear the work record" } }
+
+    private val _backupSetup = MutableStateFlow<RecoveryWordsSetup?>(null)
+
+    /** The recovery words being shown to turn backups on or replace them; null once confirmed or cancelled. */
+    val backupSetup: StateFlow<RecoveryWordsSetup?> = _backupSetup.asStateFlow()
+
+    private val _backupNotice = MutableStateFlow<BackupNotice?>(null)
+    val backupNotice: StateFlow<BackupNotice?> = _backupNotice.asStateFlow()
+
+    private val _backupBusy = MutableStateFlow(false)
+
+    /** A restore or a backup is running. */
+    val backupBusy: StateFlow<Boolean> = _backupBusy.asStateFlow()
+
+    /** Step 1 of turning backups on (or replacing the words): new words to write down. */
+    fun startBackupSetup() {
+        if (devices?.backups == null) return
+        _backupNotice.value = null
+        _backupSetup.value = RecoveryWordsSetup.fresh()
+    }
+
+    /** Forgets the words on screen without changing anything. */
+    fun cancelBackupSetup() {
+        _backupSetup.value = null
+        if (_backupNotice.value == BackupNotice.MISMATCH) _backupNotice.value = null
+    }
+
+    /** Steps 2 to 4: [typed] are the words at the setup's positions; on a match the recovery key is saved. */
+    fun confirmBackupSetup(typed: List<String>) {
+        val setup = _backupSetup.value ?: return
+        run(DeviceActionFailure.BACKUP) {
+            when (it.enableBackups(setup, typed)) {
+                BackupEnableResult.MISMATCH -> {
+                    _backupNotice.value = BackupNotice.MISMATCH
+                }
+
+                BackupEnableResult.ENABLED -> {
+                    _backupNotice.value = null
+                    _backupSetup.value = null
+                }
+
+                BackupEnableResult.CHANGED, BackupEnableResult.NOT_CONFIRMED -> {
+                    _backupSetup.value = null
+                    error("The recovery key was not saved")
+                }
+            }
+        }
+    }
+
+    fun backupNow() =
+        busy(DeviceActionFailure.BACKUP) {
+            val outcome = it.backupNow()
+            check(outcome is BackupWriteOutcome.Written || outcome is BackupWriteOutcome.NothingToBackUp) { "No backup was written" }
+        }
+
+    fun disableBackups() = run(DeviceActionFailure.BACKUP) { check(it.disableBackups()) { "No relay confirmed turning backups off" } }
+
+    /** Restores the history of this device's chats from the backups [words] open. */
+    fun restoreFromBackup(words: String) =
+        busy(DeviceActionFailure.BACKUP) {
+            _backupNotice.value =
+                when (val outcome = it.restoreFromBackup(words)) {
+                    is BackupRestoreOutcome.Restored -> if (outcome.complete) BackupNotice.RESTORED else BackupNotice.RESTORED_PARTLY
+                    BackupRestoreOutcome.InvalidWords, BackupRestoreOutcome.NoBackup -> BackupNotice.NO_BACKUP
+                    BackupRestoreOutcome.PointerUnavailable -> error("No relay answered for the backup pointer")
+                }
+        }
+
+    fun clearBackupNotice() {
+        _backupNotice.value = null
+    }
+
+    private fun busy(
+        failure: DeviceActionFailure,
+        block: suspend (MarmotDevices) -> Unit,
+    ) = run(failure) {
+        _backupBusy.value = true
+        try {
+            block(it)
+        } finally {
+            _backupBusy.value = false
+        }
+    }
 
     fun clearFailure() {
         _failure.value = null

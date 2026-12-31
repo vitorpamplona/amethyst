@@ -43,6 +43,19 @@ interface MarmotHistoryBlobs {
         url: String,
         maxBytes: Long,
     ): ByteArray?
+
+    /**
+     * A backup blob (`account-sync.md` "Writing backups"): uploaded to one of the account's servers
+     * with a BUD-11 token the account signs, so a later backup writer of the account can delete it.
+     * The base URL of the server that holds it, or null when none took it.
+     */
+    suspend fun uploadAsAccount(bytes: ByteArray): String? = null
+
+    /** Deletes a backup blob the account uploaded, with a token the account signs; true once the server no longer holds it. */
+    suspend fun deleteAsAccount(
+        server: String,
+        sha256: String,
+    ): Boolean = false
 }
 
 /** The platform's [MarmotHistoryBlobs] over the account's HTTP routes, or null where there is no Blossom client. */

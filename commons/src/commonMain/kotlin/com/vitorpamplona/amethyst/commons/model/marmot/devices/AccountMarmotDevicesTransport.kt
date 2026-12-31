@@ -23,6 +23,8 @@ package com.vitorpamplona.amethyst.commons.model.marmot.devices
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.marmot.OutboundGroupEvent
 import com.vitorpamplona.marmot.WelcomeDelivery
+import com.vitorpamplona.marmot.features.accountSync.BackupPointerTransport
+import com.vitorpamplona.marmot.features.accountSync.NostrBackupPointerTransport
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupSignIns
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -34,6 +36,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
+import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.withoutClientTag
 
 /** [MarmotDevicesTransport] over an [Account]'s relay client and relay lists. */
 class AccountMarmotDevicesTransport(
@@ -99,6 +102,9 @@ class AccountMarmotDevicesTransport(
     }
 
     override suspend fun publishOwnEvent(event: Event): Boolean = account.client.publishAndConfirm(event, account.outboxRelays.flow.value + keyPackageRelays())
+
+    // `transports/nostr.md` "Backup pointer": exactly one tag, `d`, so the app's client tag stays off it.
+    override val backupPointers: BackupPointerTransport = NostrBackupPointerTransport(account.client, account.signer.withoutClientTag(), { account.outboxRelays.flow.value })
 
     companion object {
         const val FETCH_IDLE_MS = 8_000L

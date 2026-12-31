@@ -99,6 +99,30 @@ class BlossomHistoryBlobs(
         return held.ifEmpty { null }
     }
 
+    /** A backup blob, to the first of the account's servers that takes it, authorized by the account. */
+    override suspend fun uploadAsAccount(bytes: ByteArray): String? {
+        val hash = sha256(bytes).toHexKey()
+        val auth = BlossomAuth.createUploadAuth(hash, bytes.size.toLong(), "Uploading $hash", signer)
+        for (server in servers().map { it.trimEnd('/') }.distinct()) {
+            uploadTo(server, bytes, hash, auth)?.let { return it }
+        }
+        return null
+    }
+
+    override suspend fun deleteAsAccount(
+        server: String,
+        sha256: String,
+    ): Boolean =
+        try {
+            val root = server.trimEnd('/')
+            val auth = BlossomAuth.createDeleteAuth(sha256, "Deleting $sha256", signer, listOf(root))
+            BlossomClient(clientFor(root)).delete(sha256, root, auth, "")
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w(TAG, "could not delete a backup blob from $server", e)
+            false
+        }
+
     /** [upload] with a fresh key nobody keeps: such a blob is left to expire on its host. */
     override suspend fun upload(
         blob: ByteArray,

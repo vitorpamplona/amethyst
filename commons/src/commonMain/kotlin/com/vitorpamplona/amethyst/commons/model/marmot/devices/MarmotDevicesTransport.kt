@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.model.marmot.devices
 
 import com.vitorpamplona.marmot.OutboundGroupEvent
 import com.vitorpamplona.marmot.WelcomeDelivery
+import com.vitorpamplona.marmot.features.accountSync.BackupPointerTransport
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupSignIns
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -65,4 +66,10 @@ interface MarmotDevicesTransport {
 
     /** A signed event of this account (a kind 5) to its outbox and KeyPackage relays. */
     suspend fun publishOwnEvent(event: Event): Boolean
+
+    /**
+     * The account's backup pointer (`transports/nostr.md` "Backup pointer": kind 30078 on its NIP-65
+     * write relays), or null where this front end carries none; backups are then off.
+     */
+    val backupPointers: BackupPointerTransport? get() = null
 }

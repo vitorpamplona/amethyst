@@ -1589,6 +1589,7 @@ class Account(
                 onChatsJoined = { chats -> marmot.onMarmotChatsJoinedBySibling(chats) },
                 importedReads = marmotImportedHistoryReads,
                 historyBlobs = marmotBlobs,
+                backupLedger = marmotLocalBlobs,
                 deviceGroupFetched = { marmotDevices?.deviceGroupFetchedFromRelays() ?: false },
             )
         }

@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSetting
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettings
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupList
 import com.vitorpamplona.amethyst.commons.model.preferences.SecretEncryption
+import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.marmot.OutboundGroupEvent
 import com.vitorpamplona.marmot.WelcomeDelivery
 import com.vitorpamplona.marmot.appComponents.GroupProfileV1
@@ -42,6 +43,10 @@ import com.vitorpamplona.marmot.client.MarmotInvitationState
 import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.client.MarmotPublisher
 import com.vitorpamplona.marmot.client.ingest
+import com.vitorpamplona.marmot.features.accountSync.BackupPointerTransport
+import com.vitorpamplona.marmot.features.accountSync.BackupRestoreOutcome
+import com.vitorpamplona.marmot.features.accountSync.BackupWriteOutcome
+import com.vitorpamplona.marmot.features.accountSync.PointerFetch
 import com.vitorpamplona.marmot.features.accountSync.SmallStateItem
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupMembership
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrust
@@ -477,6 +482,100 @@ class MarmotDevicesTest {
         val withBlobs = MarmotDevices(device.manager, device.signer, device.transport, { emptySet() }, { clock }, historyBlobs = blobs)
         assertTrue(withBlobs.groups.historyBlobFetcher != null && withBlobs.groups.historyBlobUploader != null)
     }
+
+    /** One account's Blossom server and write relays, for the backups: blobs by hash, pointers by address. */
+    private class BackupNetwork :
+        MarmotHistoryBlobs,
+        BackupPointerTransport {
+        val blobs = HashMap<String, ByteArray>()
+        val pointers = HashMap<HexKey, Pair<String, Long>>()
+
+        override suspend fun upload(ciphertext: ByteArray) = emptyList<String>()
+
+        override suspend fun uploadAsAccount(bytes: ByteArray): String {
+            blobs[sha256(bytes).toHexString()] = bytes
+            return SERVER
+        }
+
+        override suspend fun fetch(
+            url: String,
+            maxBytes: Long,
+        ) = blobs[url.removePrefix("$SERVER/")]
+
+        override suspend fun deleteAsAccount(
+            server: String,
+            sha256: HexKey,
+        ): Boolean {
+            blobs.remove(sha256)
+            return true
+        }
+
+        override suspend fun fetch(address: HexKey) = pointers[address].let { PointerFetch.Complete(it?.first, it?.second) }
+
+        override suspend fun publish(
+            address: HexKey,
+            content: String,
+            createdAt: Long,
+        ): Boolean {
+            pointers[address] = content to createdAt
+            return true
+        }
+
+        companion object {
+            const val SERVER = "https://blossom.invalid"
+        }
+    }
+
+    /**
+     * The account's backups through the same actions the screen and `amy` call: the typed words are
+     * checked, a device that trusts no device group keeps the key and writes, and the words restore
+     * what it wrote; other words open nothing, and turning backups off is shown.
+     */
+    @Test
+    fun backupsTurnOnWriteRestoreAndTurnOff() =
+        runBlocking<Unit> {
+            val device = Device(KeyPair(), folder.newFolder(), withMessages = true)
+            chatBeforeTheLink(device)
+            val network = BackupNetwork()
+            val transport =
+                object : MarmotDevicesTransport by device.transport {
+                    override val backupPointers = network
+                }
+            val devices =
+                MarmotDevices(device.manager, device.signer, transport, { emptySet() }, { clock }, historyBlobs = network, backupLedger = ReadBlobs())
+            devices.start(announce = false)
+            assertFalse(
+                "off until words are confirmed",
+                devices.state.value.backups!!
+                    .enabled,
+            )
+
+            val setup = RecoveryWordsSetup.fresh()
+            val wrong = setup.positions.map { setup.words[(it + 1) % setup.words.size] }
+            assertEquals(BackupEnableResult.MISMATCH, devices.enableBackups(setup, wrong))
+            assertEquals(BackupEnableResult.ENABLED, devices.enableBackups(setup, setup.positions.map { " " + setup.words[it].uppercase() }))
+            val on = devices.state.value.backups!!
+            assertTrue("on, kept here, written here: $on", on.enabled && on.keptLocally && on.isWriter && on.lastBackupAt == null)
+
+            val written = devices.backupNow()
+            assertTrue("a backup of the earlier chat: $written", written is BackupWriteOutcome.Written && written.chats == 1)
+            assertEquals(1, network.pointers.size)
+            assertTrue(
+                devices.state.value.backups!!
+                    .lastBackupAt != null,
+            )
+
+            val restored = devices.restoreFromBackup(setup.words.joinToString(" "))
+            assertTrue("the backup opens: $restored", restored is BackupRestoreOutcome.Restored && restored.complete && restored.backupsRead == 1)
+            assertEquals(BackupRestoreOutcome.NoBackup, devices.restoreFromBackup(RecoveryWordsSetup.fresh().words.joinToString(" ")))
+            assertEquals(BackupRestoreOutcome.InvalidWords, devices.restoreFromBackup("not recovery words"))
+
+            assertTrue(devices.disableBackups())
+            assertFalse(
+                devices.state.value.backups!!
+                    .enabled,
+            )
+        }
 
     @Test
     fun theFirstSignInCheckWaitsItsStartupJitter() =
