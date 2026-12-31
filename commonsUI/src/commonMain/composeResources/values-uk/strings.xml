@@ -1791,7 +1791,11 @@
     <string name="emoji_packs_not_in_use">Не використовуються</string>
     <string name="emoji_packs_not_in_use_explainer">Ваші набори та набори, які ви щойно вимкнули</string>
     <string name="emoji_pack_yours">Ваш</string>
-    <string name="emoji_packs_find_more">Знайти більше наборів</string>
+    <string name="emoji_packs_discover">Огляд</string>
+    <string name="emoji_packs_discover_explainer">Додайте набір, і він з’явиться серед ваших вище</string>
+    <string name="emoji_packs_discover_empty">Немає відповідних наборів</string>
+    <string name="emoji_packs_search_hint">Шукати за назвою, автором або шорткодом</string>
+    <string name="emoji_packs_search_relays">Шукати «%1$s» на релеях</string>
     <string name="my_emoji_list_by_author">від %1$s</string>
     <string name="add_emoji_fab">Додати емодзі</string>
     <string name="emoji_add_dialog_title">Додати власний емодзі</string>

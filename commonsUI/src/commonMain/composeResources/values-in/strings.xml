@@ -1691,7 +1691,11 @@
     <string name="emoji_packs_not_in_use">Tidak digunakan</string>
     <string name="emoji_packs_not_in_use_explainer">Paket Anda, dan paket yang baru saja Anda matikan</string>
     <string name="emoji_pack_yours">Milik Anda</string>
-    <string name="emoji_packs_find_more">Cari paket lainnya</string>
+    <string name="emoji_packs_discover">Jelajahi</string>
+    <string name="emoji_packs_discover_explainer">Tambahkan paket dan paket itu bergabung dengan milik Anda di atas</string>
+    <string name="emoji_packs_discover_empty">Tidak ada paket yang cocok</string>
+    <string name="emoji_packs_search_hint">Cari berdasarkan nama, pembuat, atau kode pendek</string>
+    <string name="emoji_packs_search_relays">Cari “%1$s” di relay</string>
     <string name="my_emoji_list_by_author">oleh %1$s</string>
     <string name="add_emoji_fab">Tambah emoji</string>
     <string name="emoji_add_dialog_title">Tambah emoji kustom</string>

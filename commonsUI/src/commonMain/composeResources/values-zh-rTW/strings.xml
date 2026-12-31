@@ -1716,7 +1716,11 @@
     <string name="emoji_packs_not_in_use">未使用</string>
     <string name="emoji_packs_not_in_use_explainer">你的表情包，以及你剛關閉的表情包</string>
     <string name="emoji_pack_yours">你的</string>
-    <string name="emoji_packs_find_more">尋找更多表情包</string>
+    <string name="emoji_packs_discover">探索</string>
+    <string name="emoji_packs_discover_explainer">加入表情包後，它會加入上方你的表情包</string>
+    <string name="emoji_packs_discover_empty">沒有符合的表情包</string>
+    <string name="emoji_packs_search_hint">依名稱、作者或短代碼搜尋</string>
+    <string name="emoji_packs_search_relays">在中繼站搜尋「%1$s」</string>
     <string name="my_emoji_list_by_author">由 %1$s 製作</string>
     <string name="add_emoji_fab">新增 emoji</string>
     <string name="emoji_add_dialog_title">新增自訂 emoji</string>

@@ -1770,7 +1770,11 @@
     <string name="emoji_packs_not_in_use">Netiek lietotas</string>
     <string name="emoji_packs_not_in_use_explainer">Tavas pakas un pakas, kuras tikko izslēdzi</string>
     <string name="emoji_pack_yours">Tava</string>
-    <string name="emoji_packs_find_more">Atrast vēl pakas</string>
+    <string name="emoji_packs_discover">Atklāt</string>
+    <string name="emoji_packs_discover_explainer">Pievieno paku, un tā pievienosies tavējām augšā</string>
+    <string name="emoji_packs_discover_empty">Nav atbilstošu paku</string>
+    <string name="emoji_packs_search_hint">Meklēt pēc nosaukuma, autora vai īskoda</string>
+    <string name="emoji_packs_search_relays">Meklēt “%1$s” relejos</string>
     <string name="my_emoji_list_by_author">no %1$s</string>
     <string name="add_emoji_fab">Pievienot emoji</string>
     <string name="emoji_add_dialog_title">Pievienot pielāgotu emoji</string>

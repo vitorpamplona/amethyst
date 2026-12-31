@@ -3177,7 +3177,11 @@
     <string name="emoji_packs_not_in_use">Används inte</string>
     <string name="emoji_packs_not_in_use_explainer">Dina paket och paket du nyss stängde av</string>
     <string name="emoji_pack_yours">Ditt</string>
-    <string name="emoji_packs_find_more">Hitta fler paket</string>
+    <string name="emoji_packs_discover">Upptäck</string>
+    <string name="emoji_packs_discover_explainer">Lägg till ett paket så hamnar det bland dina ovanför</string>
+    <string name="emoji_packs_discover_empty">Inga paket matchar</string>
+    <string name="emoji_packs_search_hint">Sök på namn, skapare eller kortkod</string>
+    <string name="emoji_packs_search_relays">Sök efter “%1$s” på reläer</string>
     <string name="my_emoji_list_by_author">av %1$s</string>
     <string name="add_emoji_fab">Lägg till emoji</string>
     <string name="emoji_add_dialog_title">Lägg till anpassad emoji</string>

@@ -1714,7 +1714,11 @@
     <string name="emoji_packs_not_in_use">未使用</string>
     <string name="emoji_packs_not_in_use_explainer">あなたのパックと、いまオフにしたパック</string>
     <string name="emoji_pack_yours">自分</string>
-    <string name="emoji_packs_find_more">パックをさらに探す</string>
+    <string name="emoji_packs_discover">見つける</string>
+    <string name="emoji_packs_discover_explainer">追加したパックは上のあなたのパックに加わります</string>
+    <string name="emoji_packs_discover_empty">一致するパックはありません</string>
+    <string name="emoji_packs_search_hint">名前・作成者・ショートコードで検索</string>
+    <string name="emoji_packs_search_relays">リレーで「%1$s」を検索</string>
     <string name="my_emoji_list_by_author">%1$s による</string>
     <string name="add_emoji_fab">絵文字を追加する</string>
     <string name="emoji_add_dialog_title">カスタム絵文字を追加する</string>

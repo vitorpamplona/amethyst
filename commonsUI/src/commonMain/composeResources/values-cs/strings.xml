@@ -3273,7 +3273,11 @@
     <string name="emoji_packs_not_in_use">Nepoužívané</string>
     <string name="emoji_packs_not_in_use_explainer">Vaše balíčky a balíčky, které jste právě vypnuli</string>
     <string name="emoji_pack_yours">Vaše</string>
-    <string name="emoji_packs_find_more">Najít další balíčky</string>
+    <string name="emoji_packs_discover">Objevit</string>
+    <string name="emoji_packs_discover_explainer">Přidaný balíček se zařadí k vašim nahoře</string>
+    <string name="emoji_packs_discover_empty">Žádné balíčky neodpovídají</string>
+    <string name="emoji_packs_search_hint">Hledat podle názvu, autora nebo zkratky</string>
+    <string name="emoji_packs_search_relays">Hledat “%1$s” na relé</string>
     <string name="my_emoji_list_by_author">od %1$s</string>
     <string name="add_emoji_fab">Přidat emoji</string>
     <string name="emoji_add_dialog_title">Přidat vlastní emoji</string>

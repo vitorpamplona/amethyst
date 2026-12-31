@@ -1732,7 +1732,11 @@
     <string name="emoji_packs_not_in_use">Sin usar</string>
     <string name="emoji_packs_not_in_use_explainer">Tus paquetes y los que acabas de desactivar</string>
     <string name="emoji_pack_yours">Tuyo</string>
-    <string name="emoji_packs_find_more">Buscar más paquetes</string>
+    <string name="emoji_packs_discover">Descubrir</string>
+    <string name="emoji_packs_discover_explainer">Agrega un paquete y se unirá a los tuyos arriba</string>
+    <string name="emoji_packs_discover_empty">Ningún paquete coincide</string>
+    <string name="emoji_packs_search_hint">Busca por nombre, autor o código corto</string>
+    <string name="emoji_packs_search_relays">Buscar “%1$s” en los relés</string>
     <string name="my_emoji_list_by_author">por %1$s</string>
     <string name="add_emoji_fab">Añadir emoji</string>
     <string name="emoji_add_dialog_title">Añadir emoji personalizado</string>

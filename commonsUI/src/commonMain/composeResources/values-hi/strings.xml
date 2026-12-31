@@ -3193,7 +3193,11 @@
     <string name="emoji_packs_not_in_use">उपयोग में नहीं</string>
     <string name="emoji_packs_not_in_use_explainer">आपके पैक, और जो आपने अभी बंद किए</string>
     <string name="emoji_pack_yours">आपका</string>
-    <string name="emoji_packs_find_more">और पैक खोजें</string>
+    <string name="emoji_packs_discover">खोजें</string>
+    <string name="emoji_packs_discover_explainer">पैक जोड़ें और वह ऊपर आपके पैक में शामिल हो जाएगा</string>
+    <string name="emoji_packs_discover_empty">कोई पैक मेल नहीं खाता</string>
+    <string name="emoji_packs_search_hint">नाम, निर्माता या शॉर्टकोड से खोजें</string>
+    <string name="emoji_packs_search_relays">रिले पर “%1$s” खोजें</string>
     <string name="my_emoji_list_by_author">%1$s द्वारा</string>
     <string name="add_emoji_fab">भावचिह्न जोडें</string>
     <string name="emoji_add_dialog_title">विशिष्ट भावचिह्न जोडें</string>

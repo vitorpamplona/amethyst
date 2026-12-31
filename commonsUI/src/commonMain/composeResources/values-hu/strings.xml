@@ -3193,7 +3193,11 @@
     <string name="emoji_packs_not_in_use">Nincs használatban</string>
     <string name="emoji_packs_not_in_use_explainer">A csomagjaid és az imént kikapcsolt csomagok</string>
     <string name="emoji_pack_yours">Saját</string>
-    <string name="emoji_packs_find_more">További csomagok keresése</string>
+    <string name="emoji_packs_discover">Felfedezés</string>
+    <string name="emoji_packs_discover_explainer">Adj hozzá egy csomagot, és felkerül a tieid közé</string>
+    <string name="emoji_packs_discover_empty">Nincs egyező csomag</string>
+    <string name="emoji_packs_search_hint">Keresés név, szerző vagy rövid kód alapján</string>
+    <string name="emoji_packs_search_relays">„%1$s” keresése a relékben</string>
     <string name="my_emoji_list_by_author">%1$s által</string>
     <string name="add_emoji_fab">Emodzsi hozzáadása</string>
     <string name="emoji_add_dialog_title">Egyéni emodzsi hozzáadása</string>

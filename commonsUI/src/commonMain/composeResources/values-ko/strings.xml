@@ -1703,7 +1703,11 @@
     <string name="emoji_packs_not_in_use">사용 안 함</string>
     <string name="emoji_packs_not_in_use_explainer">내 팩과 방금 끈 팩</string>
     <string name="emoji_pack_yours">내 팩</string>
-    <string name="emoji_packs_find_more">팩 더 찾기</string>
+    <string name="emoji_packs_discover">둘러보기</string>
+    <string name="emoji_packs_discover_explainer">팩을 추가하면 위의 내 팩에 들어갑니다</string>
+    <string name="emoji_packs_discover_empty">일치하는 팩이 없습니다</string>
+    <string name="emoji_packs_search_hint">이름, 만든 사람 또는 단축 코드로 검색</string>
+    <string name="emoji_packs_search_relays">릴레이에서 “%1$s” 검색</string>
     <string name="my_emoji_list_by_author">%1$s 제작</string>
     <string name="add_emoji_fab">Emoji 추가</string>
     <string name="emoji_add_dialog_title">커스텀 emoji 추가</string>

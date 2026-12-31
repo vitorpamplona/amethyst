@@ -1734,7 +1734,11 @@
     <string name="emoji_packs_not_in_use">Foydalanilmayapti</string>
     <string name="emoji_packs_not_in_use_explainer">To'plamlaringiz va hozirgina o'chirganlaringiz</string>
     <string name="emoji_pack_yours">Sizniki</string>
-    <string name="emoji_packs_find_more">Ko'proq to'plam topish</string>
+    <string name="emoji_packs_discover">Kashf eting</string>
+    <string name="emoji_packs_discover_explainer">To'plam qo'shing, u yuqoridagi to'plamlaringizga qo'shiladi</string>
+    <string name="emoji_packs_discover_empty">Mos to'plam yo'q</string>
+    <string name="emoji_packs_search_hint">Nomi, muallifi yoki qisqa kodi bo'yicha qidiring</string>
+    <string name="emoji_packs_search_relays">Releylardan “%1$s” qidirish</string>
     <string name="my_emoji_list_by_author">%1$s tomonidan</string>
     <string name="add_emoji_fab">Emoji qo'shish</string>
     <string name="emoji_add_dialog_title">Maxsus emoji qo'shish</string>

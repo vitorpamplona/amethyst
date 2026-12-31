@@ -1743,7 +1743,11 @@
     <string name="emoji_packs_not_in_use">Kullanımda değil</string>
     <string name="emoji_packs_not_in_use_explainer">Paketlerin ve az önce kapattığın paketler</string>
     <string name="emoji_pack_yours">Senin</string>
-    <string name="emoji_packs_find_more">Daha fazla paket bul</string>
+    <string name="emoji_packs_discover">Keşfet</string>
+    <string name="emoji_packs_discover_explainer">Bir paket ekle, yukarıda seninkilere katılsın</string>
+    <string name="emoji_packs_discover_empty">Eşleşen paket yok</string>
+    <string name="emoji_packs_search_hint">Ad, yapan veya kısa kodla ara</string>
+    <string name="emoji_packs_search_relays">Rölelerde “%1$s” ara</string>
     <string name="my_emoji_list_by_author">%1$s tarafından</string>
     <string name="add_emoji_fab">Emoji ekle</string>
     <string name="emoji_add_dialog_title">Özel emoji ekle</string>

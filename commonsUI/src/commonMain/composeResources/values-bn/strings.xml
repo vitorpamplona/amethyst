@@ -1736,7 +1736,11 @@
     <string name="emoji_packs_not_in_use">ব্যবহারে নেই</string>
     <string name="emoji_packs_not_in_use_explainer">আপনার প্যাক, আর যেগুলো এইমাত্র বন্ধ করেছেন</string>
     <string name="emoji_pack_yours">আপনার</string>
-    <string name="emoji_packs_find_more">আরও প্যাক খুঁজুন</string>
+    <string name="emoji_packs_discover">আবিষ্কার করুন</string>
+    <string name="emoji_packs_discover_explainer">একটি প্যাক যোগ করলে তা উপরে আপনার প্যাকে যুক্ত হবে</string>
+    <string name="emoji_packs_discover_empty">মিলে যাওয়া কোনো প্যাক নেই</string>
+    <string name="emoji_packs_search_hint">নাম, নির্মাতা বা শর্টকোড দিয়ে খুঁজুন</string>
+    <string name="emoji_packs_search_relays">রিলেতে “%1$s” খুঁজুন</string>
     <string name="my_emoji_list_by_author">%1$s কর্তৃক</string>
     <string name="add_emoji_fab">ইমোজি যোগ করুন</string>
     <string name="emoji_add_dialog_title">কাস্টম ইমোজি যোগ করুন</string>

@@ -1750,7 +1750,11 @@
     <string name="emoji_packs_not_in_use">Ne uzataj</string>
     <string name="emoji_packs_not_in_use_explainer">Viaj pakoj, kaj pakoj, kiujn vi ĵus malŝaltis</string>
     <string name="emoji_pack_yours">Via</string>
-    <string name="emoji_packs_find_more">Trovi pliajn pakojn</string>
+    <string name="emoji_packs_discover">Malkovri</string>
+    <string name="emoji_packs_discover_explainer">Aldonu pakon, kaj ĝi aliĝos al viaj supre</string>
+    <string name="emoji_packs_discover_empty">Neniu pako kongruas</string>
+    <string name="emoji_packs_search_hint">Serĉi laŭ nomo, aŭtoro aŭ mallongigo</string>
+    <string name="emoji_packs_search_relays">Serĉi “%1$s” en relajsoj</string>
     <string name="my_emoji_list_by_author">de %1$s</string>
     <string name="add_emoji_fab">Aldoni emodžion</string>
     <string name="emoji_add_dialog_title">Aldoni propran emodžion</string>

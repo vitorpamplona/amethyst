@@ -3193,7 +3193,11 @@
     <string name="emoji_packs_not_in_use">Niet in gebruik</string>
     <string name="emoji_packs_not_in_use_explainer">Je eigen pakketten en pakketten die je net hebt uitgezet</string>
     <string name="emoji_pack_yours">Van jou</string>
-    <string name="emoji_packs_find_more">Meer pakketten zoeken</string>
+    <string name="emoji_packs_discover">Ontdekken</string>
+    <string name="emoji_packs_discover_explainer">Voeg een pakket toe en het komt bij de jouwe hierboven</string>
+    <string name="emoji_packs_discover_empty">Geen pakketten gevonden</string>
+    <string name="emoji_packs_search_hint">Zoek op naam, maker of shortcode</string>
+    <string name="emoji_packs_search_relays">Relays doorzoeken op “%1$s”</string>
     <string name="my_emoji_list_by_author">door %1$s</string>
     <string name="add_emoji_fab">Emoji toevoegen</string>
     <string name="emoji_add_dialog_title">Eigen emoji toevoegen</string>

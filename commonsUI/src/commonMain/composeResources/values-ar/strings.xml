@@ -1850,7 +1850,11 @@
     <string name="emoji_packs_not_in_use">غير مستخدمة</string>
     <string name="emoji_packs_not_in_use_explainer">حزمك، والحزم التي أوقفتها للتو</string>
     <string name="emoji_pack_yours">لك</string>
-    <string name="emoji_packs_find_more">اعثر على مزيد من الحزم</string>
+    <string name="emoji_packs_discover">استكشف</string>
+    <string name="emoji_packs_discover_explainer">أضف حزمة لتنضم إلى حزمك في الأعلى</string>
+    <string name="emoji_packs_discover_empty">لا توجد حزم مطابقة</string>
+    <string name="emoji_packs_search_hint">ابحث بالاسم أو المؤلف أو الرمز المختصر</string>
+    <string name="emoji_packs_search_relays">ابحث في المرحّلات عن “%1$s”</string>
     <string name="my_emoji_list_by_author">بواسطة %1$s</string>
     <string name="add_emoji_fab">إضافة إيموجي</string>
     <string name="emoji_add_dialog_title">إضافة إيموجي مخصص</string>

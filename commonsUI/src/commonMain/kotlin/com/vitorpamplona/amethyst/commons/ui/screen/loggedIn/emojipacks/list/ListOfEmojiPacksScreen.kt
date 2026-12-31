@@ -44,10 +44,11 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -64,9 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,6 +73,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
+import com.vitorpamplona.amethyst.commons.feeds.FeedState
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
@@ -93,11 +94,15 @@ import com.vitorpamplona.amethyst.commons.resources.emoji_pack_actions_dialog_ti
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_add
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_emoji_count
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_yours
-import com.vitorpamplona.amethyst.commons.resources.emoji_packs_find_more
+import com.vitorpamplona.amethyst.commons.resources.emoji_packs_discover
+import com.vitorpamplona.amethyst.commons.resources.emoji_packs_discover_empty
+import com.vitorpamplona.amethyst.commons.resources.emoji_packs_discover_explainer
 import com.vitorpamplona.amethyst.commons.resources.emoji_packs_in_use
 import com.vitorpamplona.amethyst.commons.resources.emoji_packs_in_use_explainer
 import com.vitorpamplona.amethyst.commons.resources.emoji_packs_not_in_use
 import com.vitorpamplona.amethyst.commons.resources.emoji_packs_not_in_use_explainer
+import com.vitorpamplona.amethyst.commons.resources.emoji_packs_search_hint
+import com.vitorpamplona.amethyst.commons.resources.emoji_packs_search_relays
 import com.vitorpamplona.amethyst.commons.resources.emoji_packs_title
 import com.vitorpamplona.amethyst.commons.resources.my_emoji_list_by_author
 import com.vitorpamplona.amethyst.commons.resources.my_emoji_list_empty
@@ -105,11 +110,14 @@ import com.vitorpamplona.amethyst.commons.resources.new_emoji_pack
 import com.vitorpamplona.amethyst.commons.resources.quick_action_delete
 import com.vitorpamplona.amethyst.commons.resources.reactions_settings_reorder
 import com.vitorpamplona.amethyst.commons.resources.remove_from_emoji_list
+import com.vitorpamplona.amethyst.commons.search.SearchQuery
 import com.vitorpamplona.amethyst.commons.ui.components.ClickableBox
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionRow
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionSection
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
+import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
+import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.fabBottomBarPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
@@ -117,16 +125,19 @@ import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.VerticalDotsIcon
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.emojipacks.browse.BrowseEmojiSetsFollowListFilter
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.emojipacks.browse.WatchAccountForBrowseEmojiSetsScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.emojipacks.browse.datasource.BrowseEmojiSetsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.taggedEmojis
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.StringResource
 
 private val ContentMaxWidth = 960.dp
 private val CardShape = RoundedCornerShape(24.dp)
@@ -146,6 +157,12 @@ fun ListOfEmojiPacksScreen(
     val listState = rememberLazyGridState()
     val coroutineScope = rememberCoroutineScope()
 
+    // The Discover section runs the browse screen's feed and subscription.
+    val discoverFeedState = accountViewModel.feedStates.browseEmojiSetsFeed
+    WatchLifecycleAndUpdateModel(discoverFeedState)
+    WatchAccountForBrowseEmojiSetsScreen(discoverFeedState, accountViewModel)
+    BrowseEmojiSetsFilterAssemblerSubscription(accountViewModel)
+
     Scaffold(
         topBar = {
             TopBarWithBackButton(caption = stringRes(Res.string.emoji_packs_title), nav)
@@ -159,6 +176,12 @@ fun ListOfEmojiPacksScreen(
                 }
             }
         },
+        floatingActionButton = {
+            EmojiPackFab(
+                onAddPack = { nav.nav(Route.EmojiPackMetadataEdit()) },
+                modifier = Modifier.fabBottomBarPadding(nav),
+            )
+        },
     ) { paddingValues ->
         Box(
             Modifier
@@ -169,8 +192,8 @@ fun ListOfEmojiPacksScreen(
             ListOfEmojiPacksFeedView(
                 listSource = accountViewModel.account.ownedEmojiPacks.listFeedFlow,
                 selectedPackIdsFlow = accountViewModel.account.emoji.selectedPackIds,
-                createPack = { nav.nav(Route.EmojiPackMetadataEdit()) },
-                findMorePacks = { nav.nav(Route.BrowseEmojiSets) },
+                discoverFeedState = discoverFeedState,
+                searchRelays = { text -> nav.nav(Route.Search.of(SearchQuery(text = text.trim(), kinds = persistentListOf(EmojiPackEvent.KIND)))) },
                 openPack = { note ->
                     val route =
                         if (accountViewModel.isLoggedUser(note.author)) {
@@ -203,11 +226,11 @@ fun ListOfEmojiPacksScreen(
 fun ListOfEmojiPacksFeedView(
     listSource: StateFlow<List<OwnedEmojiPack>>,
     selectedPackIdsFlow: StateFlow<Set<String>>,
-    createPack: () -> Unit,
-    findMorePacks: () -> Unit,
     openPack: (AddressableNote) -> Unit,
     editItem: (OwnedEmojiPack) -> Unit,
     deleteItem: (OwnedEmojiPack) -> Unit,
+    discoverFeedState: FeedContentState,
+    searchRelays: (String) -> Unit,
     accountViewModel: AccountViewModel,
     nav: INav,
     listState: LazyGridState = rememberLazyGridState(),
@@ -254,6 +277,46 @@ fun ListOfEmojiPacksFeedView(
             (ownedById.keys + switchedOff).filter { it !in selectedPackIds }.distinct()
         }
 
+    // Everyone else's packs, from the browse feed and its follow-list filter, minus the packs
+    // the sections above already show; a search narrows them by name, author or shortcode.
+    val discoverFeed = discoverFeedState.feedContent.collectAsStateWithLifecycle().value
+    val discoverNotes =
+        (discoverFeed as? FeedState.Loaded)
+            ?.feed
+            ?.collectAsStateWithLifecycle()
+            ?.value
+            ?.list
+            .orEmpty()
+    var discoverQuery by remember { mutableStateOf("") }
+    val discover =
+        remember(discoverNotes, selectedPackIds, ownedById, switchedOff.toList(), discoverQuery) {
+            val shown = selectedPackIds + ownedById.keys + switchedOff
+            val words =
+                discoverQuery
+                    .trim()
+                    .lowercase()
+                    .split(" ")
+                    .filter { it.isNotBlank() }
+            // Name and author matches first, then packs that only match on a shortcode.
+            discoverNotes
+                .mapNotNull { note ->
+                    val event = note.event as? EmojiPackEvent ?: return@mapNotNull null
+                    val id = event.addressTag()
+                    if (id in shown) return@mapNotNull null
+                    if (words.isEmpty()) return@mapNotNull id to 0
+                    val named = "${event.titleOrName().orEmpty()} ${note.author?.toBestDisplayName().orEmpty()}".lowercase()
+                    val codes = event.taggedEmojis().joinToString(" ") { it.code }.lowercase()
+                    val terms = words.map { it.removeSurrounding(":") }
+                    when {
+                        terms.all { it in named } -> id to 0
+                        terms.all { it in named || it in codes } -> id to 1
+                        else -> null
+                    }
+                }.sortedBy { it.second }
+                .map { it.first }
+                .distinct()
+        }
+
     val toggle: (AddressableNote, Boolean) -> Unit = { note, use ->
         if (use) {
             accountViewModel.addEmojiPack(note)
@@ -273,12 +336,8 @@ fun ListOfEmojiPacksFeedView(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         userScrollEnabled = !dragState.isDragging,
     ) {
-        item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
-            EmojiKeyboardBanner(myPacks, createPack, findMorePacks)
-        }
-
         item(key = "h-in-use", span = { GridItemSpan(maxLineSpan) }) {
-            EmojiPackSectionHeader(Res.string.emoji_packs_in_use, null) {
+            EmojiPackSectionHeader(stringRes(Res.string.emoji_packs_in_use), inUseSummary(myPacks)) {
                 if (order.size > 1) {
                     TextButton(onClick = { reordering = !reordering }) {
                         if (!reordering) {
@@ -323,7 +382,7 @@ fun ListOfEmojiPacksFeedView(
 
         if (notInUse.isNotEmpty() && !reordering) {
             item(key = "h-not-in-use", span = { GridItemSpan(maxLineSpan) }) {
-                EmojiPackSectionHeader(Res.string.emoji_packs_not_in_use, Res.string.emoji_packs_not_in_use_explainer)
+                EmojiPackSectionHeader(stringRes(Res.string.emoji_packs_not_in_use), stringRes(Res.string.emoji_packs_not_in_use_explainer))
             }
             items(notInUse, key = { "n-$it" }) { id ->
                 EmojiPackCard(
@@ -340,75 +399,39 @@ fun ListOfEmojiPacksFeedView(
                 )
             }
         }
-    }
-}
 
-/**
- * What the user can react with: a mosaic that mixes every in-use pack's emojis, how many there
- * are, and the two ways to get more.
- */
-@Composable
-private fun EmojiKeyboardBanner(
-    packs: List<EmojiPackState.EmojiPackGroup>,
-    createPack: () -> Unit,
-    findMorePacks: () -> Unit,
-) {
-    // Round-robin over the packs, so the banner shows the mix instead of the first pack's rows.
-    val mixed =
-        remember(packs) {
-            val distinct = EmojiPackState.firstByCode(packs).map { it.link }.toSet()
-            val iterators = packs.map { it.emojis.iterator() }
-            buildList {
-                var added = true
-                while (added && size < 80) {
-                    added = false
-                    iterators.forEach { iterator ->
-                        if (iterator.hasNext()) {
-                            val link = iterator.next().link
-                            if (link in distinct && link !in this) add(link)
-                            added = true
-                        }
-                    }
+        if (!reordering) {
+            item(key = "h-discover", span = { GridItemSpan(maxLineSpan) }) {
+                DiscoverHeader(
+                    query = discoverQuery,
+                    onQueryChange = { discoverQuery = it },
+                    onSearchRelays = { searchRelays(discoverQuery) },
+                    accountViewModel = accountViewModel,
+                )
+            }
+            if (discover.isEmpty()) {
+                item(key = "e-discover", span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        text = stringRes(Res.string.emoji_packs_discover_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                    )
                 }
             }
-        }
-    val total = remember(packs) { EmojiPackState.firstByCode(packs).size }
-
-    val colors = MaterialTheme.colorScheme
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .clip(CardShape)
-            .background(Brush.linearGradient(listOf(colors.primaryContainer, colors.tertiaryContainer))),
-    ) {
-        Column(Modifier.padding(20.dp)) {
-            if (mixed.isNotEmpty()) {
-                EmojiMosaic(mixed, rows = 2, size = SmallEmoji, showMore = false)
-                Spacer(Modifier.height(16.dp))
-            }
-            Text(
-                text = pluralStringRes(Res.plurals.emoji_pack_emoji_count, total, total),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = colors.onPrimaryContainer,
-            )
-            Text(
-                text = stringRes(Res.string.emoji_packs_in_use_explainer),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onPrimaryContainer.copy(alpha = 0.8f),
-            )
-            Spacer(Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = createPack) {
-                    Icon(MaterialSymbols.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringRes(Res.string.new_emoji_pack))
-                }
-                OutlinedButton(onClick = findMorePacks) {
-                    Icon(MaterialSymbols.Search, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringRes(Res.string.emoji_packs_find_more))
-                }
+            items(discover, key = { "d-$it" }) { id ->
+                EmojiPackCard(
+                    packId = id,
+                    owned = null,
+                    inUse = false,
+                    modifier = Modifier.animateItem(),
+                    onOpen = openPack,
+                    onToggle = toggle,
+                    onEdit = editItem,
+                    onDelete = deleteItem,
+                    accountViewModel = accountViewModel,
+                    nav = nav,
+                )
             }
         }
     }
@@ -416,8 +439,8 @@ private fun EmojiKeyboardBanner(
 
 @Composable
 private fun EmojiPackSectionHeader(
-    title: StringResource,
-    explainer: StringResource?,
+    title: String,
+    explainer: String?,
     action: @Composable () -> Unit = {},
 ) {
     Row(
@@ -425,10 +448,10 @@ private fun EmojiPackSectionHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringRes(title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             if (explainer != null) {
                 Text(
-                    stringRes(explainer),
+                    explainer,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -436,6 +459,55 @@ private fun EmojiPackSectionHeader(
         }
         action()
     }
+}
+
+/** "119 emojis · Ready in your reactions…": what the In use packs add up to. */
+@Composable
+private fun inUseSummary(packs: List<EmojiPackState.EmojiPackGroup>): String {
+    val total = remember(packs) { EmojiPackState.firstByCode(packs).size }
+    return pluralStringRes(Res.plurals.emoji_pack_emoji_count, total, total) + " · " + stringRes(Res.string.emoji_packs_in_use_explainer)
+}
+
+@Composable
+private fun DiscoverHeader(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSearchRelays: () -> Unit,
+    accountViewModel: AccountViewModel,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        EmojiPackSectionHeader(stringRes(Res.string.emoji_packs_discover), stringRes(Res.string.emoji_packs_discover_explainer)) {
+            BrowseEmojiSetsFollowListFilter(accountViewModel)
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            shape = RoundedCornerShape(28.dp),
+            placeholder = { Text(stringRes(Res.string.emoji_packs_search_hint)) },
+            leadingIcon = { Icon(MaterialSymbols.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
+        )
+        if (query.isNotBlank()) {
+            TextButton(onClick = onSearchRelays) {
+                Text(stringRes(Res.string.emoji_packs_search_relays, query.trim()))
+            }
+        }
+    }
+}
+
+@Composable
+fun EmojiPackFab(
+    onAddPack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ExtendedFloatingActionButton(
+        text = { Text(text = stringRes(Res.string.new_emoji_pack)) },
+        icon = { Icon(symbol = MaterialSymbols.Add, contentDescription = null) },
+        onClick = onAddPack,
+        modifier = modifier,
+    )
 }
 
 /** A pack's note, event, title and emoji urls, the own pack's from its decrypted copy. */
@@ -488,7 +560,6 @@ private fun EmojiPackCard(
                         .height(SheetHeight)
                         .clip(SheetShape)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .alpha(if (inUse) 1f else 0.45f)
                         .padding(12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -522,7 +593,7 @@ private fun EmojiPackCard(
 
                 // Only a pack that is not in use asks for a tap; the section says the rest are.
                 if (!inUse) {
-                    Button(
+                    FilledTonalButton(
                         onClick = { onToggle(packNote, true) },
                         contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
                         modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 6.dp, top = 4.dp),

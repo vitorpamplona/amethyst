@@ -1759,7 +1759,11 @@
     <string name="emoji_packs_not_in_use">Nisu u upotrebi</string>
     <string name="emoji_packs_not_in_use_explainer">Vaši paketi i paketi koje ste upravo isključili</string>
     <string name="emoji_pack_yours">Vaš</string>
-    <string name="emoji_packs_find_more">Pronađi još paketa</string>
+    <string name="emoji_packs_discover">Otkrijte</string>
+    <string name="emoji_packs_discover_explainer">Dodajte paket i on će se pridružiti vašima gore</string>
+    <string name="emoji_packs_discover_empty">Nijedan paket se ne poklapa</string>
+    <string name="emoji_packs_search_hint">Pretražite po nazivu, autoru ili kratkom kodu</string>
+    <string name="emoji_packs_search_relays">Pretraži releje za “%1$s”</string>
     <string name="my_emoji_list_by_author">od %1$s</string>
     <string name="add_emoji_fab">Dodaj emoji</string>
     <string name="emoji_add_dialog_title">Dodaj prilagođeni emoji</string>

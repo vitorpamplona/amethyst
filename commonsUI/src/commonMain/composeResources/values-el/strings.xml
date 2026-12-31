@@ -1722,7 +1722,11 @@
     <string name="emoji_packs_not_in_use">Εκτός χρήσης</string>
     <string name="emoji_packs_not_in_use_explainer">Τα πακέτα σου και όσα μόλις απενεργοποίησες</string>
     <string name="emoji_pack_yours">Δικό σου</string>
-    <string name="emoji_packs_find_more">Βρες περισσότερα πακέτα</string>
+    <string name="emoji_packs_discover">Ανακάλυψε</string>
+    <string name="emoji_packs_discover_explainer">Πρόσθεσε ένα πακέτο και θα μπει στα δικά σου επάνω</string>
+    <string name="emoji_packs_discover_empty">Κανένα πακέτο δεν ταιριάζει</string>
+    <string name="emoji_packs_search_hint">Αναζήτηση με όνομα, δημιουργό ή συντόμευση</string>
+    <string name="emoji_packs_search_relays">Αναζήτηση στα relay για «%1$s»</string>
     <string name="my_emoji_list_by_author">από %1$s</string>
     <string name="add_emoji_fab">Προσθήκη emoji</string>
     <string name="emoji_add_dialog_title">Προσθήκη προσαρμοσμένου emoji</string>

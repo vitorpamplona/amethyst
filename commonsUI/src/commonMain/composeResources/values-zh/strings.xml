@@ -2203,7 +2203,11 @@
     <string name="emoji_packs_not_in_use">未使用</string>
     <string name="emoji_packs_not_in_use_explainer">你的表情包，以及你刚关闭的表情包</string>
     <string name="emoji_pack_yours">你的</string>
-    <string name="emoji_packs_find_more">查找更多表情包</string>
+    <string name="emoji_packs_discover">发现</string>
+    <string name="emoji_packs_discover_explainer">添加表情包后，它会加入上方你的表情包</string>
+    <string name="emoji_packs_discover_empty">没有匹配的表情包</string>
+    <string name="emoji_packs_search_hint">按名称、作者或短代码搜索</string>
+    <string name="emoji_packs_search_relays">在中继上搜索“%1$s”</string>
     <string name="my_emoji_list_by_author">作者：%1$s</string>
     <string name="add_emoji_fab">添加表情</string>
     <string name="emoji_add_dialog_title">添加自定义表情</string>

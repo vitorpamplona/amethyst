@@ -3267,7 +3267,11 @@
     <string name="emoji_packs_not_in_use">Nieużywane</string>
     <string name="emoji_packs_not_in_use_explainer">Twoje pakiety i pakiety, które właśnie wyłączyłeś</string>
     <string name="emoji_pack_yours">Twój</string>
-    <string name="emoji_packs_find_more">Znajdź więcej pakietów</string>
+    <string name="emoji_packs_discover">Odkrywaj</string>
+    <string name="emoji_packs_discover_explainer">Dodaj pakiet, a dołączy do Twoich powyżej</string>
+    <string name="emoji_packs_discover_empty">Brak pasujących pakietów</string>
+    <string name="emoji_packs_search_hint">Szukaj po nazwie, autorze lub skrócie</string>
+    <string name="emoji_packs_search_relays">Szukaj „%1$s” na przekaźnikach</string>
     <string name="my_emoji_list_by_author">przez %1$s</string>
     <string name="add_emoji_fab">Dodaj emotikonę</string>
     <string name="emoji_add_dialog_title">Dodaj własne emotikony</string>

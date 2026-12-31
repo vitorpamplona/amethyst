@@ -1729,7 +1729,11 @@
     <string name="emoji_packs_not_in_use">Hazitumiki</string>
     <string name="emoji_packs_not_in_use_explainer">Vifurushi vyako, na vile ulivyozima sasa hivi</string>
     <string name="emoji_pack_yours">Chako</string>
-    <string name="emoji_packs_find_more">Tafuta vifurushi zaidi</string>
+    <string name="emoji_packs_discover">Gundua</string>
+    <string name="emoji_packs_discover_explainer">Ongeza kifurushi nacho kitajiunga na vyako hapo juu</string>
+    <string name="emoji_packs_discover_empty">Hakuna kifurushi kinacholingana</string>
+    <string name="emoji_packs_search_hint">Tafuta kwa jina, mwandishi au msimbo mfupi</string>
+    <string name="emoji_packs_search_relays">Tafuta “%1$s” kwenye relay</string>
     <string name="my_emoji_list_by_author">na %1$s</string>
     <string name="add_emoji_fab">Ongeza emoji</string>
     <string name="emoji_add_dialog_title">Ongeza emoji maalum</string>

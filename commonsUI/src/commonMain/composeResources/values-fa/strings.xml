@@ -1750,7 +1750,11 @@
     <string name="emoji_packs_not_in_use">بدون استفاده</string>
     <string name="emoji_packs_not_in_use_explainer">بسته\u200cهای شما و بسته\u200cهایی که همین حالا خاموش کردید</string>
     <string name="emoji_pack_yours">مال شما</string>
-    <string name="emoji_packs_find_more">یافتن بسته\u200cهای بیشتر</string>
+    <string name="emoji_packs_discover">کشف کنید</string>
+    <string name="emoji_packs_discover_explainer">یک بسته اضافه کنید تا به بسته\u200cهای شما در بالا بپیوندد</string>
+    <string name="emoji_packs_discover_empty">هیچ بسته\u200cای پیدا نشد</string>
+    <string name="emoji_packs_search_hint">جستجو با نام، سازنده یا کد کوتاه</string>
+    <string name="emoji_packs_search_relays">جستجوی «%1$s» در رله\u200cها</string>
     <string name="my_emoji_list_by_author">توسط %1$s</string>
     <string name="add_emoji_fab">افزودن ایموجی</string>
     <string name="emoji_add_dialog_title">افزودن ایموجی سفارشی</string>

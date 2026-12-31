@@ -1735,7 +1735,11 @@
     <string name="emoji_packs_not_in_use">Ei käytössä</string>
     <string name="emoji_packs_not_in_use_explainer">Omat pakettisi ja juuri poistamasi paketit</string>
     <string name="emoji_pack_yours">Oma</string>
-    <string name="emoji_packs_find_more">Etsi lisää paketteja</string>
+    <string name="emoji_packs_discover">Löydä</string>
+    <string name="emoji_packs_discover_explainer">Lisää paketti, niin se liittyy omiisi ylhäällä</string>
+    <string name="emoji_packs_discover_empty">Ei osuvia paketteja</string>
+    <string name="emoji_packs_search_hint">Hae nimellä, tekijällä tai lyhytkoodilla</string>
+    <string name="emoji_packs_search_relays">Hae releistä “%1$s”</string>
     <string name="my_emoji_list_by_author">tekijä: %1$s</string>
     <string name="add_emoji_fab">Lisää emoji</string>
     <string name="emoji_add_dialog_title">Lisää mukautettu emoji</string>

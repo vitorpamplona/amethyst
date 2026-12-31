@@ -1699,7 +1699,11 @@
     <string name="emoji_packs_not_in_use">Chưa dùng</string>
     <string name="emoji_packs_not_in_use_explainer">Gói của bạn, và các gói bạn vừa tắt</string>
     <string name="emoji_pack_yours">Của bạn</string>
-    <string name="emoji_packs_find_more">Tìm thêm gói</string>
+    <string name="emoji_packs_discover">Khám phá</string>
+    <string name="emoji_packs_discover_explainer">Thêm một gói và nó sẽ vào nhóm của bạn ở trên</string>
+    <string name="emoji_packs_discover_empty">Không có gói nào khớp</string>
+    <string name="emoji_packs_search_hint">Tìm theo tên, tác giả hoặc mã ngắn</string>
+    <string name="emoji_packs_search_relays">Tìm “%1$s” trên relay</string>
     <string name="my_emoji_list_by_author">bởi %1$s</string>
     <string name="add_emoji_fab">Thêm emoji</string>
     <string name="emoji_add_dialog_title">Thêm emoji tùy chỉnh</string>
