@@ -329,14 +329,14 @@ class LocalGitRepositoryTest {
                 val watching =
                     launch {
                         while (true) {
-                            ProcessHandle.current().descendants().forEach { started += it }
+                            started += ProcessHandle.current().descendants().toList() - before
                             delay(5)
                         }
                     }
                 // More than once: a killed git is often, not always, still there right after.
                 repeat(3) {
                     target.fetchAll(listOf(silent), patience = GitPatience(tryNextMillis = 100, giveUpMillis = 500))
-                    assertEquals(emptyList(), (started - before.toSet()).filter { it.isAlive })
+                    assertEquals(emptyList(), started.filter { it.isAlive })
                 }
                 watching.cancel()
             }

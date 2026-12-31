@@ -25,6 +25,7 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
@@ -69,7 +70,7 @@ class LocalGit(
     /** Ends every git that runs here and starts no other: for a program that is exiting, so that nothing it started writes on. */
     fun stop() {
         stopped = true
-        end(running.toList())
+        end(running)
     }
 
     /** `git --version`, checked once: config from the environment needs git 2.31, a three-way apply on an index alone 2.32. */
@@ -224,7 +225,7 @@ class LocalGit(
      * Kills [processes] and what they started, and waits until they are gone: Windows deletes no folder
      * one of them still runs in. The parent goes first: one that sees its child die moves on to its next step.
      */
-    private fun end(processes: List<Process>) {
+    private fun end(processes: Iterable<Process>) {
         val killed =
             processes.flatMap { process ->
                 val children = process.descendants().toList()
@@ -232,12 +233,10 @@ class LocalGit(
                 children.forEach { it.destroyForcibly() }
                 children + process.toHandle()
             }
-        killed.forEach {
-            try {
-                it.onExit().get(STOP_MILLIS, TimeUnit.MILLISECONDS)
-            } catch (_: TimeoutException) {
-                // Killed already; the system is slow to say so.
-            }
+        try {
+            CompletableFuture.allOf(*killed.map { it.onExit() }.toTypedArray()).get(STOP_MILLIS, TimeUnit.MILLISECONDS)
+        } catch (_: TimeoutException) {
+            // Killed already; the system is slow to say so.
         }
     }
 
