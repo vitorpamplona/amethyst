@@ -251,11 +251,12 @@ fun fullBlock(
 
 /**
  * Pass 2's last message part: the posts in full, the plan as guidance, the instruction. With no
- * plan (pass 1 failed) it is the instruction alone: today's single pass.
+ * plan (pass 1 failed) it is the instruction alone: today's single pass. [look] says which picture goes on top.
  */
 fun writeMessage(
     plan: EditionPlan?,
     full: FullBlock?,
+    look: Look? = null,
 ): String =
     buildList {
         full?.let { add(it.text) }
@@ -263,6 +264,7 @@ fun writeMessage(
             // Its `full` is what the block holds: an id that wasn't in the corpus isn't echoed back.
             add("Your plan, from a first pass over the digest. It is guidance: change it where the full texts change your mind.\n\n" + it.withFull(full?.ids.orEmpty()).toJson())
         }
+        look?.let { add(lookForPage(it)) }
         add(WRITE_INSTRUCTION)
     }.joinToString("\n\n")
 

@@ -86,6 +86,7 @@ class FrontPagePressTest {
         calls: MutableList<WriteCall> = mutableListOf(),
         plans: MutableList<String> = mutableListOf(plan),
         planFailure: WriterFailure? = null,
+        look: (List<ChatImage>) -> String = { "{\"pictures\": []}" },
     ) = FrontPagePress(
         client = client,
         relay = relay,
@@ -95,6 +96,16 @@ class FrontPagePressTest {
             if (call.purpose == WriteCall.Purpose.PLAN) {
                 planFailure?.let { throw WriterException(it, 500) }
                 Written(plans.removeAt(0), Usage(10, 5))
+            } else if (call.purpose == WriteCall.Purpose.LOOK) {
+                Written(
+                    look(
+                        call.messages
+                            .single()
+                            .images
+                            .orEmpty(),
+                    ),
+                    Usage(3, 2),
+                )
             } else {
                 val text = pages.removeAt(0)
                 onEvent(WriterEvent.Text(text, text.length))
@@ -225,6 +236,75 @@ class FrontPagePressTest {
             assertFalse(write.contains("f".repeat(64)))
             assertTrue(write.indexOf("</full>") < write.indexOf("The relay held"))
             assertTrue(write.endsWith(WRITE_INSTRUCTION))
+        }
+
+    private val photos = (1..3).map { event(20 + it, 20, tags = arrayOf(arrayOf("imeta", "url https://ex.example/$it.jpg", "m image/jpeg"))) }
+
+    private fun relayWithPhotos() =
+        ScriptedRelay(
+            ranked = {
+                when {
+                    it.kinds == listOf(1) -> listOf(note)
+                    it.kinds.orEmpty().contains(20) -> photos
+                    else -> emptyList()
+                }
+            },
+            anonymous = { if (it.kinds == listOf(1)) listOf(note, event(2)) else emptyList() },
+        )
+
+    private fun saw(
+        images: List<ChatImage>,
+        fit: Int,
+    ) = "{\"pictures\": [" + images.joinToString { "{\"id\": \"${it.label.substringBefore(':')}\", \"fit\": ${it.url.contains("/$fit.")}, \"shows\": \"a lake\"}" } + "]}"
+
+    @Test
+    fun thePageIsToldWhichPictureGoesOnTopAfterTheModelSawThem() =
+        runBlocking {
+            val calls = mutableListOf<WriteCall>()
+            val result = press(relayWithPhotos(), mutableListOf(goodPage), calls, look = { saw(it, fit = 2) }).print(OBSERVER, "Alice")
+            assertEquals(listOf(WriteCall.Purpose.PLAN, WriteCall.Purpose.LOOK, WriteCall.Purpose.PAGE), calls.map { it.purpose })
+            assertEquals(
+                3,
+                calls[1]
+                    .messages
+                    .single()
+                    .images
+                    ?.size,
+            )
+            assertTrue(calls[2].messages[1].content.contains(" goes at the top of the page, on its own: it belongs to no story. It shows: a lake"))
+            assertEquals(170L, assertIs<PrintResult.Printed>(result).usage?.total)
+        }
+
+    @Test
+    fun aRefusedLookIsAskedOnePictureAtATimeAndNeverEndsThePrint() =
+        runBlocking {
+            val calls = mutableListOf<WriteCall>()
+            val result =
+                press(relayWithPhotos(), mutableListOf(goodPage), calls, look = {
+                    if (it.size > 1 || it.single().url.contains("/1.")) throw WriterException(WriterFailure.HTTP, 400)
+                    saw(it, fit = 3)
+                }).print(OBSERVER, "Alice")
+            assertIs<PrintResult.Printed>(result)
+            assertEquals(4, calls.count { it.purpose == WriteCall.Purpose.LOOK })
+            assertTrue(
+                calls
+                    .last()
+                    .messages[1]
+                    .content
+                    .contains("goes at the top"),
+            )
+
+            val blind = mutableListOf<WriteCall>()
+            assertIs<PrintResult.Printed>(press(relayWithPhotos(), mutableListOf(goodPage), blind, look = { throw WriterException(WriterFailure.HTTP, 400) }).print(OBSERVER, "Alice"))
+            // All together, then two alone: a model that can't see.
+            assertEquals(3, blind.count { it.purpose == WriteCall.Purpose.LOOK })
+            assertFalse(
+                blind
+                    .last()
+                    .messages[1]
+                    .content
+                    .contains("were looked at"),
+            )
         }
 
     @Test

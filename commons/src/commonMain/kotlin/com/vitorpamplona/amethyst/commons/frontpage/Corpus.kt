@@ -371,7 +371,7 @@ fun parseImeta(tag: Array<String>): Map<String, String> {
 private val COVERS = listOf("kitchen" to 3, "articles" to 6, "classifieds" to 3)
 
 /** The desk of posts made to share a picture, and how many of its pictures the shortlist takes. */
-private const val PHOTO_DESK = "pictures"
+internal const val PHOTO_DESK = "pictures"
 private const val PHOTO_POSTS = 20
 
 /** How many pictures one post may put on the shortlist. */

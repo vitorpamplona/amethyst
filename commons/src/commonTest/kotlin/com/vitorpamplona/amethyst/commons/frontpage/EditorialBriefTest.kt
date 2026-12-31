@@ -60,6 +60,6 @@ class EditorialBriefTest {
     }
 
     companion object {
-        const val BRIEF_SHA256 = "33557d31b7858ec66420411945fbbeb1b7f40a8e0fffe46d22f9fd41fdc6825e"
+        const val BRIEF_SHA256 = "5b8e689efa9e42beb01ca96e2c459d2d100e0588bd9fe22e17c1b2deaae76b2f"
     }
 }

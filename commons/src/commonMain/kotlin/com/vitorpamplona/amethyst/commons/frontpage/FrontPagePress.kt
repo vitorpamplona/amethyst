@@ -111,12 +111,15 @@ sealed interface PrintResult {
     ) : PrintResult
 }
 
-/** One writer call: its messages, and whether it plans or writes the page (the caller sets the output limit by it). */
+/** One writer call: its messages, and whether it plans, looks at pictures or writes the page (the caller sets the output limit by it). */
 class WriteCall(
     val messages: List<ChatMessage>,
     val purpose: Purpose,
 ) {
-    enum class Purpose { PLAN, PAGE }
+    enum class Purpose { PLAN, LOOK, PAGE }
+
+    /** The effort it is made with: looking at pictures isn't the writing the reader chose [chosen] for. */
+    fun effort(chosen: WritingEffort) = if (purpose == Purpose.LOOK) WritingEffort.STANDARD else chosen
 }
 
 /** Repairs after the first page, each sending only what to fix: up to four page calls in all. */
@@ -313,8 +316,12 @@ class FrontPagePress(
             log.add(PrintLogKind.PLAN_FAILED)
         }
 
+        // The pictures that could stand at the top, seen before the page is written.
+        val looked = plan?.let { look(lookCandidates(corpus, it)) }
+        usage = looked?.usage?.let { usage?.plus(it) ?: it } ?: usage
+
         // Pass 2: the page, then up to MAX_REPAIR_ROUNDS repairs, each sending only what to fix.
-        val first = listOf(system, ChatMessage("user", "\n\n" + writeMessage(plan, full), prefix))
+        val first = listOf(system, ChatMessage("user", "\n\n" + writeMessage(plan, full, looked?.look), prefix))
         var messages = first
         for (round in 1..1 + MAX_REPAIR_ROUNDS) {
             val tracker = WriteTracker(round, now(), log)
@@ -391,7 +398,60 @@ class FrontPagePress(
         return Planned(written?.let { parsePlan(it.text) }, written?.usage)
     }
 
+    private class Looked(
+        val look: Look?,
+        val usage: Usage?,
+    )
+
+    /**
+     * Between the plan and the page: the pictures for the top shown to the writer's model
+     * ([lookMessage]). One picture a provider can't fetch refuses them all, so a refused look is
+     * asked again a picture at a time, until two in a row are refused: a model that can't see
+     * refuses each. No failure ends the print here: the page call, right after, meets any that matters.
+     */
+    private suspend fun look(candidates: List<LookCandidate>): Looked? {
+        if (candidates.isEmpty()) return null
+        var usage: Usage? = null
+        val seen = mutableListOf<SeenPicture>()
+        var best: String? = null
+
+        suspend fun ask(some: List<LookCandidate>) {
+            val written = write(WriteCall(listOf(lookMessage(some)), WriteCall.Purpose.LOOK)) {}
+            usage = usage?.plus(written.usage) ?: written.usage
+            readLook(written.text, some)?.let {
+                seen.addAll(it.seen)
+                best = it.best
+            }
+        }
+        try {
+            withTimeoutOrNull(LOOK_TIMEOUT_MS) {
+                try {
+                    ask(candidates)
+                } catch (e: WriterException) {
+                    if (e.status !in LOOK_REFUSED || candidates.size == 1) throw e
+                    var refused = 0
+                    for (one in candidates) {
+                        try {
+                            ask(listOf(one))
+                            refused = 0
+                        } catch (again: WriterException) {
+                            if (again.status !in LOOK_REFUSED) throw again
+                            refused += 1
+                            if (refused == 2) break
+                        }
+                    }
+                }
+            }
+        } catch (e: WriterException) {
+            Log.w(TAG) { "No look at the pictures: ${e.failure} ${e.status ?: ""}" }
+        }
+        return Looked(if (seen.isEmpty()) null else topOf(LookAnswer(seen, best), candidates), usage)
+    }
+
     companion object {
+        /** How a provider refuses a call for a picture in it. */
+        private val LOOK_REFUSED = setOf(400, 413, 415, 422)
+
         private const val TAG = "FrontPagePress"
 
         /** Authors per kind 0 REQ: under the relay's 262,144-byte frame with room to spare. */

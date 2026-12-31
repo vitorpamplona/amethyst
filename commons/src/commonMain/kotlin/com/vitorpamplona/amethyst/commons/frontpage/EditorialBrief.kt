@@ -343,6 +343,9 @@ You will be given a shortlist of available art, each with an id like `art-3`.
 - **Put one at the top of the page**, with the lead or a main story beside it. When none
   of those stories has a picture, run a photograph the list marks `photo post` there
   instead: somebody shared it on a picture app, for its own sake. It stands on its own.
+  When you are told that the pictures were looked at, use the one named for the top and
+  leave off the ones ruled out. When you are not, take a photo post only if its words say
+  what the photograph is.
   Its caption says who took it and what their post says, and nothing about it may suggest
   that it shows the story next to it.
 - Three to five pictures on an ordinary day: the one at the top, one or two with other
@@ -350,7 +353,7 @@ You will be given a shortlist of available art, each with an id like `art-3`.
 - Never describe a picture you have not seen. You see what the post says, not
   the picture: the caption and the `alt` come from the post, attributed
   ("filed with his note about the harvest"), never from what the picture might
-  show.
+  show. When you are told what a picture shows, its `alt` may say that too.
 - Every `<img>` has an `alt`.
 
 ## Highlights, and who said it
