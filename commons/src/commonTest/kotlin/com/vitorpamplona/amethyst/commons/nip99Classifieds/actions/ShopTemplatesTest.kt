@@ -30,6 +30,8 @@ import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.tags.ShippingService
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ShopTemplatesTest {
@@ -167,6 +169,23 @@ class ShopTemplatesTest {
         assertEquals(emptySet(), form.problems())
         val edited = ShippingTemplates.edit(option, form.copy(title = "Parcel").toDetails(), 200)
         assertEquals(names(foreign) - setOf(listOf("title", "Post")) + setOf(listOf("title", "Parcel")), names(edited.tags))
+    }
+
+    @Test
+    fun aRateWithoutACurrencyIsKeptAndOneWrittenHasIt() {
+        val foreign = arrayOf(arrayOf("d", "x"), arrayOf("title", "Post"), arrayOf("price", "4.50"), arrayOf("country", "PT"), arrayOf("service", "standard"), arrayOf("price-weight", "0.75", "kg"))
+        val option = ShippingOptionEvent(id, seller, 100, foreign, "", sig)
+        assertNull(option.unitPrices().single().currency)
+        val form = ShippingForm.of(option)
+
+        // Untouched, it stays as another app wrote it.
+        val renamed = ShippingTemplates.edit(option, form.copy(title = "Parcel").toDetails(), 200)
+        assertTrue(listOf("price-weight", "0.75", "kg") in names(renamed.tags))
+        // The form asks for the currency, and the rate gets it.
+        assertTrue(ShippingProblem.BAD_CURRENCY in form.copy(pricePerWeight = "1").problems())
+        val priced = ShippingTemplates.edit(option, form.copy(pricePerWeight = "1", currency = "EUR").toDetails(), 200)
+        assertTrue(listOf("price-weight", "1", "EUR", "kg") in names(priced.tags))
+        assertFailsWith<IllegalArgumentException> { ShippingTemplates.edit(option, form.toDetails().copy(pricePerWeight = ShippingTemplates.WeightRate("1", "", "kg")), 200) }
     }
 
     @Test

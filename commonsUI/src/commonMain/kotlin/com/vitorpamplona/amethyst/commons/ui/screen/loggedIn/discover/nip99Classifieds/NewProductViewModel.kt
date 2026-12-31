@@ -467,10 +467,7 @@ open class NewProductViewModel :
         shop: ShopSnapshot,
     ) = listOfNotNull(shop.listing(event.address()), ShopCatalog.listing(event.address())).maxByOrNull { it.createdAt }
 
-    private fun publishedAs(
-        listing: ClassifiedsEvent,
-        collectionsBefore: List<Address>? = null,
-    ) = PublishedListing(listing, ShopCatalog.variationsOf(listing), collectionsBefore) { ShopCatalog.listing(it.address()) }
+    private fun publishedAs(listing: ClassifiedsEvent) = PublishedListing(listing, ShopCatalog.variationsOf(listing)) { ShopCatalog.listing(it.address()) }
 
     private fun fill(
         draftEvent: ClassifiedsEvent,
@@ -549,9 +546,10 @@ open class NewProductViewModel :
         var result: PublishResult? = null
         try {
             val description = describe(sent.message, original)
+            val written = sent.form.copy(description = description.text)
             val plan =
                 ListingPlanner.plan(
-                    form = sent.form.copy(description = description.text),
+                    form = written,
                     seller = account.signer.pubKey,
                     published = original,
                     extras = sentExtras.takeIf { original == null || extrasChanged || filledWith?.extras != sent.extras },
@@ -568,13 +566,11 @@ open class NewProductViewModel :
                 account.deleteDraftInBackground(draftToDelete)
             } else {
                 result.listing?.let { listing ->
-                    // Collections are compared again from where they stood, since one of them may have failed.
-                    val now = publishedAs(listing, original?.form?.collections.orEmpty())
+                    val now = (original ?: publishedAs(listing)).after(plan, written, result)
                     onUiThread {
                         published = now
                         editBase = EditBase.of(now)
                         isEditing = true
-                        filledWith = sent
                     }
                 }
             }
