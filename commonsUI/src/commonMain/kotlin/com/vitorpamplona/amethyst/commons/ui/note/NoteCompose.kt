@@ -988,8 +988,10 @@ import com.vitorpamplona.quartz.nip94FileMetadata.FileMetadataEvent
 import com.vitorpamplona.quartz.nip96FileStorage.config.FileServersEvent
 import com.vitorpamplona.quartz.nip98HttpAuth.HTTPAuthorizationEvent
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
+import com.vitorpamplona.quartz.nip99Classifieds.InactiveClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.UnrecognizedKind30405Event
+import com.vitorpamplona.quartz.nip99Classifieds.orders.PaymentReceiptEvent
 import com.vitorpamplona.quartz.nip99Classifieds.review.ProductReviewEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.UnrecognizedKind30406Event
@@ -2434,6 +2436,15 @@ internal fun RenderNoteRow(
                     accountViewModel,
                     nav,
                 )
+            }
+
+            // A listing that is not for sale, and a buyer's private claim to have paid an order: the
+            // unknown-kind card. EventCache stores neither, so nothing draws them today. Give the
+            // receipt a card of its own before it does: its proof can be spendable ecash.
+            is InactiveClassifiedsEvent,
+            is PaymentReceiptEvent,
+            -> {
+                RenderUnknownKind(baseNote, makeItShort, quotesLeft, backgroundColor, accountViewModel, nav)
             }
 
             // Open Markets, around the NIP-99 listings.
