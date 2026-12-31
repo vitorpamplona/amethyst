@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHolder
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.LifecycleAwareKeyDataSourceSubscription
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 
 @Composable
 fun UserProfileFilterAssemblerSubscription(
@@ -34,12 +35,18 @@ fun UserProfileFilterAssemblerSubscription(
     assembler: UserProfileFilterAssembler,
     /** The screen's feeds: they hold what this loads, and a new set asks the relays from scratch. */
     feeds: List<RelayCursorHolder> = emptyList(),
+    /** The user's notes and replies, and the apps and repos that come with them. */
+    loadPosts: Boolean = true,
+    /** Pictures and videos, for the gallery. */
+    loadMedia: Boolean = true,
+    /** Whose follow lists to ask for, to say who of them follows [user], without loading every follower. */
+    knownFollowers: Set<HexKey> = emptySet(),
 ) {
     // different screens get different states
     // even if they are tracking the same tag.
     val state =
-        remember(user, loadFollowers, loadZapsReceived, feeds) {
-            UserProfileQueryState(user, loadFollowers, loadZapsReceived, feeds)
+        remember(user, loadFollowers, loadZapsReceived, feeds, loadPosts, loadMedia, knownFollowers) {
+            UserProfileQueryState(user, loadFollowers, loadZapsReceived, feeds, loadPosts, loadMedia, knownFollowers)
         }
 
     LifecycleAwareKeyDataSourceSubscription(state, assembler)

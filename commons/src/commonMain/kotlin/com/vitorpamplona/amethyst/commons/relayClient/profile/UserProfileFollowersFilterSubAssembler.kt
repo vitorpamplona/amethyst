@@ -36,10 +36,14 @@ class UserProfileFollowersFilterSubAssembler(
         key: UserProfileQueryState,
         since: SincePerRelayMap?,
     ): List<RelayBasedFilter> =
-        if (key.loadFollowers) {
-            filterUserProfileFollowers(cache, user(key), since)
-        } else {
-            emptyList()
+        allKeys().let { keys ->
+            if (keys.anyFor(key.user) { it.loadFollowers }) {
+                filterUserProfileFollowers(cache, user(key), since)
+            } else {
+                // Without the full list, only the follow lists of the people the account knows.
+                val known = keys.filter { it.user == key.user }.flatMapTo(mutableSetOf()) { it.knownFollowers }
+                filterUserProfileKnownFollowers(cache, user(key), known, since)
+            }
         }
 
     override fun user(key: UserProfileQueryState) = key.user

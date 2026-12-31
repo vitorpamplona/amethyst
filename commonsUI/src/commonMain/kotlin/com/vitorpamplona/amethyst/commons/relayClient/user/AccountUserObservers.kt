@@ -515,6 +515,19 @@ fun observeUserAssertionsFollowerCount(
     return flow.collectAsStateWithLifecycle("--")
 }
 
+/** The sats [user] received, from the NIP-85 cards the account trusts; null when none says. */
+@Composable
+fun observeUserAssertionsZapAmount(
+    user: User,
+    accountViewModel: AccountViewModel,
+): State<Long?> {
+    UserFinderFilterAssemblerSubscription(user, accountViewModel)
+
+    val flow = remember(user) { user.cards().zapAmountReceivedFlow(accountViewModel.account.trustProviderList) }
+
+    return flow.collectAsStateWithLifecycle(null)
+}
+
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @Composable
 fun observeUserStatuses(

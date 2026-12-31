@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 
@@ -47,6 +48,39 @@ fun filterUserProfileFollowers(
                 ExplainedFilter(
                     purpose = SubPurpose.USER_PROFILE,
                     kinds = UserProfileFollowersKinds,
+                    tags = mapOf("p" to listOf(user.pubkeyHex)),
+                    since = since?.get(it)?.time,
+                ),
+        )
+    }
+}
+
+/**
+ * The follow lists of [authors] that name [user]: who among them follows this profile. Bounded by
+ * [authors], unlike [filterUserProfileFollowers], which asks for every follower's list.
+ */
+fun filterUserProfileKnownFollowers(
+    cache: ICacheProvider,
+    user: User,
+    authors: Set<HexKey>,
+    since: SincePerRelayMap?,
+): List<RelayBasedFilter> {
+    if (authors.isEmpty()) return emptyList()
+
+    val relays =
+        user.inboxRelays()?.ifEmpty { null }
+            ?: user.allUsedRelaysOrNull()
+            ?: cache.relayHints.hintsForKey(user.pubkeyHex)
+
+    val sortedAuthors = authors.sorted()
+    return relays.map {
+        RelayBasedFilter(
+            relay = it,
+            filter =
+                ExplainedFilter(
+                    purpose = SubPurpose.USER_PROFILE,
+                    kinds = UserProfileFollowersKinds,
+                    authors = sortedAuthors,
                     tags = mapOf("p" to listOf(user.pubkeyHex)),
                     since = since?.get(it)?.time,
                 ),
