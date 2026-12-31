@@ -92,8 +92,21 @@ class CorpusTest {
                 "classifieds" to listOf(cover(31, 30402, arrayOf("status", "sold")), cover(32, 30402, arrayOf("status", "active"))),
             )
         val art = shortlist(desks, emptyMap())
-        assertEquals((11..22).map { id(it) } + id(32) + id(1), art.map { it.eventId })
+        assertEquals((11..16).map { id(it) } + id(32) + id(1), art.map { it.eventId })
         assertEquals("Cover 11", art[0].alt)
+    }
+
+    @Test
+    fun photoPostsComeBeforeNotesTheMostAnsweredFirstAndTwoPicturesAtMostFromOnePost() {
+        fun pictures(
+            n: Int,
+            kind: Int,
+            count: Int,
+        ) = event(n, kind, tags = Array(count) { arrayOf("imeta", "url https://img.example/$n-$it.jpg", "m image/jpeg") })
+        val desks = mapOf("notes" to listOf(pictures(1, 1, 1), pictures(2, 1, 4)), "pictures" to listOf(pictures(3, 20, 1), pictures(4, 20, 1)))
+        val responses = mapOf(id(2) to Responses(9), id(1) to Responses(3), id(4) to Responses(2), id(3) to Responses(1))
+        val art = shortlist(desks, emptyMap(), responses = responses)
+        assertEquals(listOf(id(4), id(3), id(2), id(2), id(1)), art.map { it.eventId })
     }
 
     @Test

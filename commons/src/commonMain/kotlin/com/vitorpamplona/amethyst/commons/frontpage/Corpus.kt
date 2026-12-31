@@ -368,7 +368,14 @@ fun parseImeta(tag: Array<String>): Map<String, String> {
 }
 
 /** The desks whose posts have a cover, and how many of each the shortlist takes. */
-private val COVERS = listOf("kitchen" to 40, "articles" to 12, "classifieds" to 6)
+private val COVERS = listOf("kitchen" to 3, "articles" to 6, "classifieds" to 3)
+
+/** The desk of posts made to share a picture, and how many of its pictures the shortlist takes. */
+private const val PHOTO_DESK = "pictures"
+private const val PHOTO_POSTS = 20
+
+/** How many pictures one post may put on the shortlist. */
+private const val ART_PER_POST = 2
 
 /**
  * The shortlist, from `imeta` tags alone. NOTHING IS FETCHED. THE ID IS THE WHOLE POINT:
@@ -379,15 +386,18 @@ private val COVERS = listOf("kitchen" to 40, "articles" to 12, "classifieds" to 
 fun shortlist(
     byDesk: Map<String, List<Event>>,
     profiles: Map<HexKey, Profile>,
-    max: Int = 40,
+    max: Int = 60,
+    responses: Map<HexKey, Responses>? = null,
 ): List<Art> {
     val art = mutableListOf<Art>()
     val seen = HashSet<String>()
-    // The covers first, so a busy day of notes can't fill the list before them. A recipe, an
+
+    fun answered(event: Event) = responses?.get(event.id)?.people ?: 0
+    // The covers first, the most answered of each desk, so a busy day of notes can't fill the list before them. A recipe, an
     // article and a listing have theirs in the NIP-23 `image`, or as the first picture in the text.
     for ((deskKey, most) in COVERS) {
         var left = most
-        for (event in byDesk[deskKey].orEmpty()) {
+        for (event in byDesk[deskKey].orEmpty().sortedByDescending(::answered)) {
             if (left == 0) break
             if (event.firstTagValue("status")?.lowercase() == "sold") continue
             val url = (event.firstTagValue("image") ?: firstImageIn(event.content))?.trim() ?: continue
@@ -411,9 +421,19 @@ fun shortlist(
             left -= 1
         }
     }
-    for ((deskKey, events) in byDesk) {
-        for (event in events) {
+    // Then the posts made to share a picture, then every other post, the most answered first.
+    val photos = byDesk[PHOTO_DESK].orEmpty().sortedByDescending(::answered).map { PHOTO_DESK to it }
+    val others =
+        byDesk
+            .filterKeys { it != PHOTO_DESK }
+            .flatMap { (deskKey, events) -> events.map { deskKey to it } }
+            .sortedByDescending { answered(it.second) }
+    for ((from, most) in listOf(photos to PHOTO_POSTS, others to max)) {
+        val before = art.size
+        for ((deskKey, event) in from) {
+            var ofPost = 0
             for (tag in event.tagsNamed("imeta")) {
+                if (ofPost == ART_PER_POST || art.size - before == most) break
                 val meta = parseImeta(tag)
                 val url = meta["url"] ?: continue
                 if (url in seen || !url.lowercase().startsWith("https://")) continue
@@ -447,6 +467,7 @@ fun shortlist(
                                 .take(160),
                     ),
                 )
+                ofPost += 1
                 if (art.size >= max) return art
             }
         }
@@ -745,7 +766,7 @@ fun digest(
         p("is indistinguishable from one you invented, and the validator will reject it.")
         p()
         for (item in corpus.art) {
-            p("- ${item.id} · ${item.byline} · ${item.width ?: "?"}x${item.height ?: "?"} · ${item.mime ?: "no declared type"}")
+            p("- ${item.id} · ${item.byline} · ${item.width ?: "?"}x${item.height ?: "?"} · ${item.mime ?: "no declared type"}${artNote(item, corpus.responses)}")
             if (item.alt != null) p("  alt: ${item.alt}")
             if (item.caption.isNotEmpty()) p("  from: ${item.caption}")
             p("  event: ${item.eventId}")
@@ -753,6 +774,15 @@ fun digest(
         p()
     }
     return out.toString().removeSuffix("\n")
+}
+
+/** What the shortlist says of a picture beyond its size: that it is a photo post, and how many people responded. */
+private fun artNote(
+    item: Art,
+    responses: Map<HexKey, Responses>?,
+): String {
+    val people = responses?.get(item.eventId)?.people ?: 0
+    return (if (item.desk == PHOTO_DESK) " · photo post" else "") + (if (people > 0) " · $people responded" else "")
 }
 
 /** Assemble a corpus from what the desks returned. */
@@ -785,7 +815,7 @@ fun assemble(
         control = control,
         overlap = control.count { it.id in rankedNoteIds },
         profiles = profiles,
-        art = shortlist(desks, profiles),
+        art = shortlist(desks, profiles, responses = responses),
         links = links,
         context = context,
         picked = picked,

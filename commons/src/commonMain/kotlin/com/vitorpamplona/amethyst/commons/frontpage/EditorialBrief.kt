@@ -337,7 +337,16 @@ You will be given a shortlist of available art, each with an id like `art-3`.
 - Keep a picture with its story: in the same column, right above the story's
   headline or its words. Never give it a column of its own beside them. A recipe's
   picture goes with the recipe.
-- Prefer two or three pictures that earn their place over ten that do not.
+- **Choose** a real photograph of what the story is about. Between two as good, take the
+  one more people responded to: the list says how many did. Leave out memes, screenshots,
+  logos and pictures posted with a greeting, as far as the post's words tell you.
+- **Put one at the top of the page**, with the lead or a main story beside it. When none
+  of those stories has a picture, run a photograph the list marks `photo post` there
+  instead: somebody shared it on a picture app, for its own sake. It stands on its own.
+  Its caption says who took it and what their post says, and nothing about it may suggest
+  that it shows the story next to it.
+- Three to five pictures on an ordinary day: the one at the top, one or two with other
+  stories, one with a long read or the recipe. Fewer when fewer earn their place.
 - Never describe a picture you have not seen. You see what the post says, not
   the picture: the caption and the `alt` come from the post, attributed
   ("filed with his note about the harvest"), never from what the picture might
