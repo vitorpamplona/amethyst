@@ -150,6 +150,8 @@ class CheckoutViewModel(
     private val payments: OrderPayments,
     private val store: MarketDeviceStore,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    quantity: Long = 1,
+    private val sellsDigitalGoods: Boolean = true,
     private val now: () -> Long = TimeUtils::now,
 ) : ViewModel() {
     /** The draft of the last try. The same form keeps its order id, so trying again can't order twice. */
@@ -172,6 +174,7 @@ class CheckoutViewModel(
             CheckoutState(
                 listing = listing,
                 selected = selected,
+                quantity = quantity.coerceIn(1, CheckoutQuote.MAX_QUANTITY),
                 delivery = saved ?: DeliveryDetails(),
                 rememberDelivery = saved != null,
                 quote = CheckoutQuote.of(listing.pubKey, emptyList(), ShippingQuote.NONE, null, emptyMap()),
@@ -182,7 +185,8 @@ class CheckoutViewModel(
         loadListing()
     }
 
-    fun selectVariation(product: ClassifiedsEvent) = edit { it.copy(selected = product) }
+    /** Null puts the choice back: nothing is ordered until one is picked. */
+    fun selectVariation(product: ClassifiedsEvent?) = edit { it.copy(selected = product) }
 
     fun setQuantity(quantity: Long) = edit { it.copy(quantity = quantity.coerceIn(1, CheckoutQuote.MAX_QUANTITY)) }
 
@@ -204,6 +208,16 @@ class CheckoutViewModel(
         if (_state.value.seller == null) loadSeller()
         loadListing()
         edit { it.copy(rates = it.rates.filterValues { rate -> rate is ExchangeRateLookup.Found }) }
+    }
+
+    /** Asks for the bitcoin price again; the one in use stays until the answer. */
+    fun refreshRates() {
+        if (_state.value.step != CheckoutStep.FILLING) return
+        val known =
+            _state.value.rates.keys
+                .toList()
+        known.forEach { ask(it) }
+        askForRates()
     }
 
     /**
@@ -310,7 +324,7 @@ class CheckoutViewModel(
     private fun loadSeller() {
         viewModelScope.launch(dispatcher) {
             val seller = source.seller(_state.value.listing)
-            _state.update { it.copy(seller = SellerCheckoutOptions.of(it.listing, seller, me)).quoted() }
+            _state.update { it.copy(seller = SellerCheckoutOptions.of(it.listing, seller, me, sellsDigitalGoods)).quoted() }
         }
     }
 
@@ -335,15 +349,21 @@ class CheckoutViewModel(
         val now = _state.value
         val cart = now.cart()
         val wanted = CheckoutQuote.currenciesToConvert(cart, now.shipping) - now.rates.keys
-        wanted.forEach { currency ->
-            if (currency in asking.getAndUpdate { it + currency }) return@forEach
-            viewModelScope.launch(dispatcher) {
-                try {
-                    val answer = exchangeRates.rateOf(currency)
-                    _state.update { it.copy(rates = it.rates + (currency to answer)).quoted() }
-                } finally {
-                    asking.update { it - currency }
+        wanted.forEach { ask(it) }
+    }
+
+    private fun ask(currency: String) {
+        if (currency in asking.getAndUpdate { it + currency }) return
+        viewModelScope.launch(dispatcher) {
+            try {
+                val answer = exchangeRates.rateOf(currency)
+                // A form being sent keeps the total its buyer agreed to.
+                _state.update { state ->
+                    val keepsOld = answer !is ExchangeRateLookup.Found && state.rates[currency] is ExchangeRateLookup.Found
+                    if (keepsOld || state.step != CheckoutStep.FILLING) state else state.copy(rates = state.rates + (currency to answer)).quoted()
                 }
+            } finally {
+                asking.update { it - currency }
             }
         }
     }
@@ -381,6 +401,8 @@ class CheckoutViewModel(
         private val listing: ClassifiedsEvent,
         private val exchangeRates: ExchangeRates,
         private val lnurl: LnurlHttpTransport,
+        private val quantity: Long = 1,
+        private val sellsDigitalGoods: Boolean = true,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(
@@ -396,6 +418,8 @@ class CheckoutViewModel(
                 actions = account.orderActions,
                 payments = account.orderPayments(lnurl),
                 store = account.marketStore,
+                quantity = quantity,
+                sellsDigitalGoods = sellsDigitalGoods,
             ) as T
     }
 

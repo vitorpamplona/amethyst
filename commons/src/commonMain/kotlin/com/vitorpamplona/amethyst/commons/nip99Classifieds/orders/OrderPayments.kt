@@ -50,12 +50,30 @@ class EcashSent(
     val token: String,
 )
 
+/** Which wallet pays a Lightning invoice. */
+sealed interface PayWith {
+    /** The user's payment order: the first wallet that can. */
+    data object PaymentOrder : PayWith
+
+    /** The in-app wallet [id] and no other. */
+    data class Wallet(
+        val id: String,
+    ) : PayWith
+
+    /** An app outside this one: the answer is [OrderPaymentOutcome.PayElsewhere]. */
+    data object AnotherWallet : PayWith
+}
+
 /** What pays an order: the account's own payers in the app, whatever amy has in a terminal. */
 interface OrderWallet {
     /** Whether an in-app payer can pay an invoice. Without one, the invoice goes to another wallet. */
     fun canPayInvoices(): Boolean
 
-    suspend fun payInvoice(bolt11: String): InvoiceOutcome
+    /** [payer] is the id of the one wallet that may pay; null leaves it to the payment order. */
+    suspend fun payInvoice(
+        bolt11: String,
+        payer: String? = null,
+    ): InvoiceOutcome
 
     /**
      * An invoice of [sats] from a Lightning address.
@@ -169,6 +187,7 @@ class OrderPayments(
         request: PaymentRequestEvent,
         option: PaymentOptionTag,
         accepted: Set<RequestWarning> = emptySet(),
+        payWith: PayWith = PayWith.PaymentOrder,
     ): OrderPaymentOutcome =
         paying {
             unsettled(key, option.bolt11())?.let { return@paying it }
@@ -181,7 +200,7 @@ class OrderPayments(
             if (!check.isPayable || amount == null || check.option(option)?.isPayable != true) return@paying OrderPaymentOutcome.Blocked(check)
             if (!accepted.containsAll(check.warnings)) return@paying OrderPaymentOutcome.NeedsConfirmation(check)
 
-            payOption(key, request.id, option, amount, request.requestExpiration())
+            payOption(key, request.id, option, amount, request.requestExpiration(), payWith)
         }
 
     /**
@@ -191,12 +210,13 @@ class OrderPayments(
     suspend fun payDirectly(
         key: OrderKey,
         lightningAddress: String,
+        payWith: PayWith = PayWith.PaymentOrder,
     ): OrderPaymentOutcome =
         paying {
             unsettled(key, null)?.let { return@paying it }
             paidBefore(key) { true }?.let { return@paying it }
             val amount = directAmount(key)
-            payOption(key, null, PaymentOptionTag(PaymentMedium.LIGHTNING, lightningAddress), amount, null)
+            payOption(key, null, PaymentOptionTag(PaymentMedium.LIGHTNING, lightningAddress), amount, null, payWith)
         }
 
     /** [payDirectly] with ecash of one of the seller's [mints], for sellers who prefer `ecash`. */
@@ -315,6 +335,7 @@ class OrderPayments(
         option: PaymentOptionTag,
         amount: Long,
         requestExpiration: Long?,
+        payWith: PayWith,
     ): OrderPaymentOutcome {
         val address = option.lightningAddress()
         val bolt11 =
@@ -338,8 +359,8 @@ class OrderPayments(
             val elsewhere = PaymentElsewhere(key, requestId, option.mediumCode, bolt11, amount)
             // No payer here takes an amount beside the invoice, so one without an amount is typed into another wallet.
             val hasAmount = LnInvoiceUtil.parseInvoice(bolt11)?.amountMsat != null
-            if (!hasAmount || !wallet.canPayInvoices()) return OrderPaymentOutcome.PayElsewhere(elsewhere)
-            return payInvoice(elsewhere.record(OrderPaymentState.PAYING, null))
+            if (!hasAmount || payWith == PayWith.AnotherWallet || !wallet.canPayInvoices()) return OrderPaymentOutcome.PayElsewhere(elsewhere)
+            return payInvoice(elsewhere.record(OrderPaymentState.PAYING, null).copy(payer = (payWith as? PayWith.Wallet)?.id))
         }
 
         if (option.medium == PaymentMedium.ECASH) {
@@ -370,7 +391,7 @@ class OrderPayments(
 
         val outcome =
             try {
-                wallet.payInvoice(record.reference)
+                wallet.payInvoice(record.reference, record.payer)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

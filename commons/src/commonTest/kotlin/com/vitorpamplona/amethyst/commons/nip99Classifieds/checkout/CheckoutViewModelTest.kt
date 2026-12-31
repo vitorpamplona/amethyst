@@ -92,7 +92,10 @@ class CheckoutViewModelTest {
             object : OrderWallet {
                 override fun canPayInvoices() = true
 
-                override suspend fun payInvoice(bolt11: String): InvoiceOutcome {
+                override suspend fun payInvoice(
+                    bolt11: String,
+                    payer: String?,
+                ): InvoiceOutcome {
                     paid += bolt11
                     return InvoiceOutcome.Paid(OrderTestKit.preimage().toHexKey())
                 }
@@ -116,6 +119,8 @@ class CheckoutViewModelTest {
         fun open(
             scope: TestScope,
             listing: ClassifiedsEvent,
+            quantity: Long = 1,
+            sellsDigitalGoods: Boolean = true,
         ): CheckoutViewModel {
             val source =
                 object : CheckoutSource {
@@ -125,7 +130,7 @@ class CheckoutViewModelTest {
 
                     override suspend fun shippingFor(products: List<ClassifiedsEvent>) = shipping
                 }
-            return CheckoutViewModel(listing, buyer.pubKey, source, { rate }, book, actions, payments, store, UnconfinedTestDispatcher(scope.testScheduler)) { T0 }
+            return CheckoutViewModel(listing, buyer.pubKey, source, { rate }, book, actions, payments, store, UnconfinedTestDispatcher(scope.testScheduler), quantity, sellsDigitalGoods) { T0 }
         }
 
         fun orders() = book.orders.value.values

@@ -75,6 +75,7 @@ class OrderPaymentsTest {
 
     private class Wallet : OrderWallet {
         val paid = ArrayList<String>()
+        val payers = ArrayList<String?>()
         var answer: suspend (String) -> InvoiceOutcome = { InvoiceOutcome.Paid(preimage().toHexKey()) }
         var connected = true
         var fetched: String = invoice()
@@ -82,8 +83,12 @@ class OrderPaymentsTest {
 
         override fun canPayInvoices() = connected
 
-        override suspend fun payInvoice(bolt11: String): InvoiceOutcome {
+        override suspend fun payInvoice(
+            bolt11: String,
+            payer: String?,
+        ): InvoiceOutcome {
             paid += bolt11
+            payers += payer
             return answer(bolt11)
         }
 

@@ -103,6 +103,8 @@ data class OrderPaymentRecord(
     /** The preimage, the transaction id or the ecash itself. */
     val proof: String? = null,
     val startedAt: Long,
+    /** The wallet the buyer picked, to ask the same one again. Null when the payment order chose. */
+    val payer: String? = null,
 ) {
     val key: OrderKey? get() = OrderKey.parse(order)
 

@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.cashu.ops.normalizeMintUrl
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
+import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
 import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
 
@@ -36,7 +37,15 @@ class AccountOrderWallet(
 
     override fun canPayInvoices() = account.invoicePayments.canPay()
 
-    override suspend fun payInvoice(bolt11: String) = account.invoicePayments.pay(bolt11)
+    override suspend fun payInvoice(
+        bolt11: String,
+        payer: String?,
+    ): InvoiceOutcome {
+        if (payer == null) return account.invoicePayments.pay(bolt11)
+        // Turned off or removed since it was picked: no other wallet takes its place.
+        val source = account.invoicePayments.payers().firstOrNull { it.id == payer } ?: return InvoiceOutcome.Refused(null)
+        return account.invoicePayments.pay(bolt11, only = source)
+    }
 
     // No comment: the address's server is a third party, and the receipt names the order to the seller.
     override suspend fun invoiceFor(
