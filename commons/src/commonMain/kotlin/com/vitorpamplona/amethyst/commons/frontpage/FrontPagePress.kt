@@ -153,6 +153,8 @@ class FrontPagePress(
     private val planTimeoutMs: Long = PLAN_TIMEOUT_MS,
     /** Where this app's citations and bylines point ([PaperLinkSet]). */
     private val links: PaperLinkSet = PaperLinkSet.JUMBLE,
+    /** False for a model whose provider lists it as taking no pictures: it isn't asked to look at any ([AgentModel.seesPictures]). */
+    private val seesPictures: Boolean = true,
 ) {
     /** In the relay's own order, which is the reader's ranking: `fetchAll` would sort it by time. */
     private suspend fun ask(
@@ -166,6 +168,12 @@ class FrontPagePress(
     ): FetchAllResult {
         val seen = HashSet<HexKey>()
         return client.fetchAllWithHooks(mapOf(relay to listOf(filter)), idleMs) { _, event -> seen.add(event.id) }
+    }
+
+    /** [read], once more when the relay didn't finish answering. */
+    private suspend fun readTwice(filter: Filter): FetchAllResult {
+        val first = read(filter, deskIdleMs)
+        return if (first.anyRelayServed) first else read(filter, deskIdleMs)
     }
 
     /**
@@ -196,7 +204,8 @@ class FrontPagePress(
     ): Corpus =
         coroutineScope {
             val since = until - FRONT_PAGE_WINDOW_SECONDS
-            val total = DESKS.size + 1
+            // The desks and the control run, then what was said of the posts, then who said it.
+            val total = DESKS.size + 3
             var done = 0
             var events = 0
             // The desks finish on whatever thread their relay answered on.
@@ -231,9 +240,60 @@ class FrontPagePress(
             // A read that fails or finds nobody says nothing about the posts, so then none is
             // dropped for having no response.
             val asked = read["notes"].orEmpty().filterNot(::isShortReply) + read.filterKeys { it != "notes" && showsResponse(it) }.values.flatten()
-            val reads = responseFilters(asked, observer, floor).map { async { gate.withPermit { read(it, deskIdleMs) } } }.awaitAll()
+            val ranked = pulled.flatMap { it.third }.associateBy { it.id }
+
+            // Bylines, chunked: one REQ with every author of a busy day is the largest frame
+            // this builds, and the relay DROPS an oversized frame in silence.
+            val nameGate = Semaphore(3)
+
+            suspend fun namesOf(authors: Collection<HexKey>): List<Event> =
+                coroutineScope {
+                    authors
+                        .chunked(PROFILE_CHUNK)
+                        .map { some -> async { nameGate.withPermit { ask(Filter(kinds = listOf(0), authors = some, search = INCLUDE_SPAM)) } } }
+                        .awaitAll()
+                        .flatten()
+                }
+
+            fun authorsOf(events: Collection<Event>) = events.flatMapTo(LinkedHashSet()) { listOf(it.pubKey) + highlightAuthorKeys(it) }
+
+            // The names of those who posted are read beside what was said of the posts.
+            val posters = authorsOf(asked + read.filterKeys { !showsResponse(it) }.values.flatten())
+            val posterNames = async { namesOf(posters) }
+
+            // The posts short notes answer. Through the reader's ranking and its floor like all
+            // else, so nobody outside the web of trust gets words in by being replied to, but from
+            // any day. A paper without them is a poorer one, never no paper.
+            val unread = read["notes"].orEmpty().filterNot(::isShortReply).mapNotNullTo(LinkedHashSet()) { contextOf(it)?.id } - ranked.keys
+            val parentsRead =
+                async {
+                    if (unread.isEmpty()) emptyList() else ask(Filter(ids = unread.toList(), limit = unread.size, search = "observer:$observer filter:rank:gte:$floor"))
+                }
+            val filters = responseFilters(asked, observer, floor)
+            val reads = filters.map { async { gate.withPermit { readTwice(it) } } }.awaitAll()
             val said = reads.flatMap { it.events }.map { it.second }
-            val responses = countResponses(asked, said).takeIf { it.isNotEmpty() && reads.all { r -> r.anyRelayServed } }
+            val parents = parentsRead.await()
+            report(0)
+
+            // A wallet the reader trusts takes anybody's money, so who paid a zap is ranked too: a
+            // profile read through the reader's ranking answers for those above the floor alone.
+            val known = (ranked.values + said + parents).filter { it.kind != 9735 }.mapTo(HashSet()) { it.pubKey }
+            val payers = payersToCheck(said, known)
+            val payersRead =
+                async {
+                    if (payers.isEmpty()) null else readTwice(Filter(kinds = listOf(0), authors = payers.toList(), limit = payers.size, search = "observer:$observer filter:rank:gte:$floor"))
+                }
+            val laterNames = namesOf(authorsOf(said.filter { it.kind == 1 || it.kind == 1111 } + parents) - posters)
+            val trusted = payersRead.await()
+            val strangers = if (trusted?.anyRelayServed == true) payers - trusted.events.mapTo(HashSet()) { it.second.pubKey } else emptySet()
+            report(0)
+
+            val counted = countResponses(asked, said, strangers)
+            // What was said of articles is one read, of the posts themselves two others: without
+            // the first, only the posts it was about are unread.
+            val (ofAddresses, ofPosts) = filters.zip(reads).partition { readsAddresses(it.first) }
+            val unheard = if (ofAddresses.all { it.second.anyRelayServed }) emptyMap() else asked.filter { addressIn(it) != null && it.id !in counted }.associate { it.id to UNREAD }
+            val responses = (counted + unheard).takeIf { counted.isNotEmpty() && ofPosts.all { it.second.anyRelayServed } }
 
             val picked = selectNotes(read["notes"].orEmpty(), responses)
             val answered = read.mapValues { (key, list) -> if (responses != null && key in NEEDS_RESPONSE) list.filter { it.id in responses } else list } + ("notes" to picked.kept)
@@ -245,38 +305,13 @@ class FrontPagePress(
                 }
             val desks = if (answers.isEmpty()) answered else answered + (ANSWERS_DESK to answers)
 
-            // The posts short notes answer. Through the reader's ranking and its floor like all
-            // else, so nobody outside the web of trust gets words in by being replied to, but from
-            // any day. A paper without them is a poorer one, never no paper.
+            // What the kept notes answer, but for the posts the paper has already.
             val held = desks.values.flatten().mapTo(HashSet()) { it.id }
-            val wanted =
-                picked.kept
-                    .mapNotNull { contextOf(it)?.id }
-                    .filter { it !in held }
-                    .distinct()
-            val parents =
-                if (wanted.isEmpty()) {
-                    emptyList()
-                } else {
-                    ask(Filter(ids = wanted, limit = wanted.size, search = "observer:$observer filter:rank:gte:$floor"))
-                }
-            val context = parents.filter { it.id in wanted }.associateBy { it.id }
+            val wanted = picked.kept.mapNotNullTo(HashSet()) { contextOf(it)?.id } - held
+            val context = (parents + ranked.values).filter { it.id in wanted }.associateBy { it.id }
+            val profiles = posterNames.await() + laterNames
 
-            // Bylines, chunked: one REQ with every author of a busy day is the largest frame
-            // this builds, and the relay DROPS an oversized frame in silence.
-            val authors =
-                (desks.values.flatten() + context.values)
-                    .flatMap { listOf(it.pubKey) + highlightAuthorKeys(it) }
-                    .distinct()
-            val nameGate = Semaphore(3)
-            val profiles =
-                authors
-                    .chunked(PROFILE_CHUNK)
-                    .map { some -> async { nameGate.withPermit { ask(Filter(kinds = listOf(0), authors = some, search = INCLUDE_SPAM)) } } }
-                    .awaitAll()
-                    .flatten()
-
-            assemble(observer, relay.url, floor, since, until, desks, control.await(), profilesFrom(profiles), links, context, picked, responses, dayRead(pulled.flatMap { it.third } + said + parents))
+            assemble(observer, relay.url, floor, since, until, desks, control.await(), profilesFrom(profiles), links, context, picked, responses, dayRead(ranked.values + said + parents))
         }
 
     suspend fun print(
@@ -406,43 +441,63 @@ class FrontPagePress(
     /**
      * Between the plan and the page: the pictures for the top shown to the writer's model
      * ([lookMessage]). One picture a provider can't fetch refuses them all, so a refused look is
-     * asked again a picture at a time, until two in a row are refused: a model that can't see
-     * refuses each. No failure ends the print here: the page call, right after, meets any that matters.
+     * asked again a picture at a time, [LOOKS_AT_ONCE] together, unless the first two are refused as
+     * well: a model that can't see refuses each. No failure ends the print here, as the page call,
+     * right after, meets any that matters; but one that was charged for does ([planFailureFallsBack]).
      */
     private suspend fun look(candidates: List<LookCandidate>): Looked? {
-        if (candidates.isEmpty()) return null
+        if (candidates.isEmpty() || !seesPictures) return null
         var usage: Usage? = null
         val seen = mutableListOf<SeenPicture>()
         var best: String? = null
+        val answers = Mutex()
 
         suspend fun ask(some: List<LookCandidate>) {
             val written = write(WriteCall(listOf(lookMessage(some)), WriteCall.Purpose.LOOK)) {}
-            usage = usage?.plus(written.usage) ?: written.usage
-            readLook(written.text, some)?.let {
-                seen.addAll(it.seen)
-                best = it.best
+            answers.withLock {
+                usage = usage?.plus(written.usage) ?: written.usage
+                readLook(written.text, some)?.let {
+                    seen.addAll(it.seen)
+                    // Asked about alone, every fit picture is the best one.
+                    if (some.size > 1) best = it.best
+                }
             }
         }
+
+        /** Asks about each of [some] alone; how each failed, or null. */
+        suspend fun askEach(some: List<LookCandidate>): List<WriterException?> =
+            some.chunked(LOOKS_AT_ONCE).flatMap { together ->
+                coroutineScope {
+                    together
+                        .map { one ->
+                            async {
+                                try {
+                                    ask(listOf(one))
+                                    null
+                                } catch (e: WriterException) {
+                                    if (e.failure == WriterFailure.SETTLEMENT_FAILED) throw e
+                                    e
+                                }
+                            }
+                        }.awaitAll()
+                }
+            }
         try {
             withTimeoutOrNull(LOOK_TIMEOUT_MS) {
                 try {
                     ask(candidates)
                 } catch (e: WriterException) {
                     if (e.status !in LOOK_REFUSED || candidates.size == 1) throw e
-                    var refused = 0
-                    for (one in candidates) {
-                        try {
-                            ask(listOf(one))
-                            refused = 0
-                        } catch (again: WriterException) {
-                            if (again.status !in LOOK_REFUSED) throw again
-                            refused += 1
-                            if (refused == 2) break
-                        }
-                    }
+                    val firstTwo = askEach(candidates.take(2))
+                    val rest = candidates.drop(2)
+                    // Anything but a refused picture would meet the others too.
+                    val stop = firstTwo.firstOrNull { it != null && it.status !in LOOK_REFUSED }
+                    if (stop != null) throw stop
+                    if (firstTwo.any { it == null }) askEach(rest)
                 }
             }
         } catch (e: WriterException) {
+            if (e.failure == WriterFailure.SETTLEMENT_FAILED) throw e
             Log.w(TAG) { "No look at the pictures: ${e.failure} ${e.status ?: ""}" }
         }
         return Looked(if (seen.isEmpty()) null else topOf(LookAnswer(seen, best), candidates), usage)

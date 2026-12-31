@@ -277,4 +277,63 @@ class CorpusTest {
         assertEquals(id(5), fromNevent(nevent))
         assertNull(fromNevent("nope"))
     }
+
+    private fun zap(
+        n: Int,
+        post: Event,
+        payer: String,
+        vararg tags: String,
+    ) = event(n, 9735, pubkey = "9".repeat(64), tags = arrayOf(arrayOf("e", post.id), arrayOf("description", "{\"kind\":9734,\"pubkey\":\"$payer\",\"tags\":[${tags.joinToString { "[\"$it\"]" }}]}")))
+
+    @Test
+    fun aZapCountsOnlyFromSomebodyKnownAndTrusted() {
+        val post = event(1, content = "a post")
+        val friend = "4".repeat(64)
+        val stranger = "5".repeat(64)
+        val zaps = listOf(zap(2, post, friend), zap(3, post, stranger), zap(4, post, "6".repeat(64), "anon"), zap(5, post, "7".repeat(64), "anon"), zap(6, post, "junk"))
+        assertEquals(setOf(friend, stranger), payersToCheck(zaps, emptySet()))
+        assertEquals(setOf(stranger), payersToCheck(zaps, setOf(friend)))
+        assertEquals(1, countResponses(listOf(post), zaps, setOf(stranger))[post.id]?.people)
+        assertEquals(2, countResponses(listOf(post), zaps)[post.id]?.zapped)
+        assertTrue(countResponses(listOf(post), zaps.drop(2)).isEmpty())
+    }
+
+    @Test
+    fun aCommentOnAnArticleIsShownUnderItByItsAddress() {
+        val long = "A considered answer to the article that says a good deal more than a hundred bytes of text would need to say it."
+        val article = event(1, 30023, content = "An article", tags = arrayOf(arrayOf("d", "a")))
+        val address = arrayOf("a", recipeAddress(article))
+        val byAddress = event(2, 1111, long, "3".repeat(64), arrayOf(address, arrayOf("k", "30023")))
+        val onEarlierVersion = event(3, 1111, long, "4".repeat(64), arrayOf(address, arrayOf("e", Fixtures.id(77)), arrayOf("k", "30023")))
+        val toAComment = event(4, 1111, long, "5".repeat(64), arrayOf(address, arrayOf("e", byAddress.id), arrayOf("k", "1111")))
+        val answers = pickAnswers(listOf(article), listOf(byAddress, onEarlierVersion, toAComment), OBSERVER, setOf(article.id))
+        assertEquals(listOf(byAddress, onEarlierVersion), answers)
+        val desks = mapOf("articles" to listOf(article), ANSWERS_DESK to answers)
+        assertEquals(answers, fit(desks).kept[ANSWERS_DESK])
+        assertEquals(2, digest(Fixtures.corpus(desks)).lines().count { it.startsWith("  answer [") })
+    }
+
+    @Test
+    fun answersGiveWaySoTheDigestStaysInItsBudget() {
+        val text = "x".repeat(400)
+        val notes = (1..350).map { event(it, content = text) }
+        val answers = (1..900).map { event(1_000 + it, content = text, pubkey = "4".repeat(64), tags = arrayOf(arrayOf("e", Fixtures.id(1 + it % 350)))) }
+        val fitted = fit(mapOf("notes" to notes, ANSWERS_DESK to answers))
+        assertTrue(fitted.size <= DEFAULT_DIGEST_BUDGET)
+        assertTrue(fitted.kept.getValue("notes").size >= 300)
+        val left = fitted.kept.getValue(ANSWERS_DESK)
+        // The best-ranked stay, and what is held back is said.
+        assertEquals(answers.first(), left.first())
+        assertEquals(900 - left.size, fitted.trimmed[ANSWERS_DESK])
+    }
+
+    @Test
+    fun aCoverIsTheFirstPictureThatCanBeShownAndNothingSoldHasOne() {
+        for (declared in listOf("", "http://ex.example/h.jpg", "https://ex.example/v.mp4")) {
+            val article = event(1, 30023, "![c](https://ex.example/c.jpg)", tags = arrayOf(arrayOf("image", declared)))
+            assertEquals(listOf("https://ex.example/c.jpg"), shortlist(mapOf("articles" to listOf(article)), emptyMap()).map { it.url })
+        }
+        val sold = event(2, 30402, tags = arrayOf(arrayOf("status", "sold"), arrayOf("imeta", "url https://ex.example/s.jpg", "m image/jpeg")))
+        assertTrue(shortlist(mapOf("classifieds" to listOf(sold)), emptyMap()).isEmpty())
+    }
 }

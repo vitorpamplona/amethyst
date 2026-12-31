@@ -572,6 +572,8 @@ class AgentModel(
     val maxOutputTokens: Long? = null,
     /** Its context window, prompt and answer together: `context_length` (OpenRouter, Routstr). */
     val contextLength: Long? = null,
+    /** Whether it takes pictures, by the endpoint's list of what it reads: OpenRouter's `architecture.input_modalities`. Null when it doesn't say. */
+    val seesPictures: Boolean? = null,
 ) {
     val priced get() = promptPerToken != null && completionPerToken != null
 
@@ -616,6 +618,7 @@ fun readModels(body: String): List<AgentModel> {
                         RoutstrJson.satsPricing(entry["sats_pricing"])?.takeIf { sats -> sats.priced || sats.maxCost != null },
                         maxOutputTokens = count(topProvider, "max_completion_tokens") ?: count(entry, "max_tokens"),
                         contextLength = count(entry, "context_length") ?: count(topProvider, "context_length"),
+                        seesPictures = ((entry["architecture"] as? JsonObject)?.get("input_modalities") as? JsonArray)?.let { reads -> reads.any { (it as? JsonPrimitive)?.content == "image" } },
                     )
                 }
             }

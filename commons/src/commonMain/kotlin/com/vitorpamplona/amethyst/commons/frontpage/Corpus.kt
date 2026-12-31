@@ -26,6 +26,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Instant
@@ -188,6 +189,9 @@ data class Responses(
     val zapped: Int = 0,
 )
 
+/** What is said of a post whose responses couldn't be read, when the others' could. */
+internal val UNREAD = Responses(0)
+
 /** Replies and comments, reposts, reactions and zaps. */
 private val RESPONSE_KINDS = listOf(1, 1111, 6, 16, 7, 9735)
 
@@ -208,12 +212,12 @@ const val ANSWERS_DESK = "answers"
 /** The most replies shown under one post: the best-ranked that say something. */
 const val ANSWERS_PER_POST = 3
 
-private fun addressIn(event: Event): String? = if (event.kind in 30_000..39_999) recipeAddress(event) else null
+internal fun addressIn(event: Event): String? = if (event.kind in 30_000..39_999) recipeAddress(event) else null
 
 /**
  * The reads for everything said about [posts]. Through the reader's ranking and floor, so a crowd
  * of bots is nobody. A zap receipt is signed by the wallet that took the payment, so there the
- * floor is on the wallet: one nobody trusts can't invent a zap.
+ * floor is on the wallet: one nobody trusts can't invent a zap. Who paid is checked apart ([payersToCheck]).
  */
 fun responseFilters(
     posts: List<Event>,
@@ -232,17 +236,29 @@ fun responseFilters(
     return listOfNotNull(ask(RESPONSE_KINDS, "e", ids), ask(listOf(1), "q", ids), ask(RESPONSE_KINDS, "a", addresses))
 }
 
-/** Who a response is from: for a zap, whoever paid it. */
+/** Whether [filter] is the read of what was said about addressable posts ([responseFilters]). */
+internal fun readsAddresses(filter: Filter) = filter.tags?.containsKey("a") == true
+
+/** Who a response is from: for a zap, whoever paid it, or null when it was paid anonymously, with a key made for it alone. */
 private fun responder(event: Event): HexKey? {
     if (event.kind != 9735) return event.pubKey
-    event.firstTagValue("P")?.let { return it.lowercase() }
-    return try {
-        val request = Json.parseToJsonElement(event.firstTagValue("description").orEmpty()) as? JsonObject
-        (request?.get("pubkey") as? JsonPrimitive)?.content
-    } catch (_: IllegalArgumentException) {
-        null
-    }
+    val request =
+        try {
+            Json.parseToJsonElement(event.firstTagValue("description").orEmpty()) as? JsonObject
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    val anonymous = (request?.get("tags") as? JsonArray).orEmpty().any { ((it as? JsonArray)?.firstOrNull() as? JsonPrimitive)?.content == "anon" }
+    if (anonymous) return null
+    val payer = event.firstTagValue("P") ?: (request?.get("pubkey") as? JsonPrimitive)?.content
+    return payer?.lowercase()?.takeIf(::isEventIdHex)
 }
+
+/** Who paid the zaps in [responses] and isn't among [known], people the reader's ranking already let through. */
+fun payersToCheck(
+    responses: List<Event>,
+    known: Set<HexKey>,
+): Set<HexKey> = responses.filter { it.kind == 9735 }.mapNotNullTo(LinkedHashSet(), ::responder) - known
 
 /** The size of a day: how many different events were read for the paper, and the people behind them. */
 data class DayRead(
@@ -258,22 +274,26 @@ fun dayRead(events: List<Event>): DayRead {
 
 /**
  * How many different people responded to each of [posts], by post id. People, not events, so nobody
- * counts twice for reacting and replying. A post nobody responded to has no entry.
+ * counts twice for reacting and replying. A post nobody responded to has no entry. A zap paid
+ * anonymously is nobody's, and one paid by any of [strangers], outside the reader's web of trust,
+ * doesn't count.
  */
 fun countResponses(
     posts: List<Event>,
     responses: List<Event>,
+    strangers: Set<HexKey> = emptySet(),
 ): Map<HexKey, Responses> {
     val byId = posts.associateBy { it.id }
     val byAddress = posts.mapNotNull { post -> addressIn(post)?.let { it to post } }.toMap()
     val found = LinkedHashMap<HexKey, HashMap<String, HashSet<HexKey>>>()
     for (event in responses.distinctBy { it.id }) {
         val who = responder(event) ?: continue
+        if (event.kind == 9735 && who in strangers) continue
         for (tag in event.tags) {
             if (tag.size < 2) continue
             val post =
                 when (tag[0]) {
-                    "e", "q" -> byId[tag[1]]
+                    "e", "q" -> byId[tag[1].lowercase()]
                     "a" -> byAddress[tag[1]]
                     else -> null
                 }
@@ -303,6 +323,22 @@ fun countResponses(
     }
 }
 
+/** Finds which of [posts] a reply answers: by the post's id, or by the address of one that has it. */
+private class Answered(
+    posts: List<Event>,
+) {
+    private val byId = posts.associateBy { it.id }
+    private val byAddress = posts.mapNotNull { post -> addressIn(post)?.let { it to post } }.toMap()
+
+    /** A comment on an earlier version of an article has that version's id, so its `k` says what the address is of. */
+    fun by(reply: Event): Event? {
+        val id = repliesTo(reply)
+        byId[id]?.let { return it }
+        val post = reply.tagsNamed("a").firstNotNullOfOrNull { byAddress[it.getOrNull(1)] } ?: return null
+        return post.takeIf { id == null || reply.firstTagValue("k") == post.kind.toString() }
+    }
+}
+
 /**
  * The replies shown under [posts]: at most [ANSWERS_PER_POST] each, best-ranked first, straight
  * answers only (one deeper in the thread answers somebody else), long enough to say something, and
@@ -314,11 +350,11 @@ fun pickAnswers(
     observer: HexKey,
     held: Set<HexKey>,
 ): List<Event> {
-    val byId = posts.associateBy { it.id }
+    val answered = Answered(posts)
     val counts = HashMap<HexKey, Int>()
     return responses.distinctBy { it.id }.filter { event ->
         if ((event.kind != 1 && event.kind != 1111) || event.id in held || event.pubKey == observer || isShort(event)) return@filter false
-        val post = repliesTo(event)?.let { byId[it] } ?: return@filter false
+        val post = answered.by(event) ?: return@filter false
         val count = counts[post.id] ?: 0
         if (post.pubKey == event.pubKey || count >= ANSWERS_PER_POST) return@filter false
         counts[post.id] = count + 1
@@ -326,9 +362,10 @@ fun pickAnswers(
     }
 }
 
-/** "12 people (5 replied, 3 shared, 8 reacted, 2 zapped)", or "none yet". */
+/** "12 people (5 replied, 3 shared, 8 reacted, 2 zapped)", or "none yet"; [UNREAD] when nobody could tell. */
 private fun responseLine(counts: Responses?): String {
     if (counts == null) return "none yet"
+    if (counts == UNREAD) return "couldn't be read"
     val how =
         listOf("replied" to counts.replied, "shared" to counts.shared, "reacted" to counts.reacted, "zapped" to counts.zapped)
             .filter { it.second > 0 }
@@ -370,6 +407,14 @@ fun parseImeta(tag: Array<String>): Map<String, String> {
 /** The desks whose posts have a cover, and how many of each the shortlist takes. */
 private val COVERS = listOf("kitchen" to 3, "articles" to 6, "classifieds" to 3)
 
+/** Its NIP-23 `image`, or the first picture in its text when that is none a page can show. */
+private fun coverOf(event: Event): String? =
+    sequenceOf(event.firstTagValue("image"), firstImageIn(event.content))
+        .mapNotNull { it?.trim() }
+        .firstOrNull { it.lowercase().startsWith("https://") && !VIDEO_EXT.containsMatchIn(it) }
+
+private fun isSold(event: Event) = event.firstTagValue("status")?.lowercase() == "sold"
+
 /** The desk of posts made to share a picture, and how many of its pictures the shortlist takes. */
 internal const val PHOTO_DESK = "pictures"
 private const val PHOTO_POSTS = 20
@@ -399,9 +444,9 @@ fun shortlist(
         var left = most
         for (event in byDesk[deskKey].orEmpty().sortedByDescending(::answered)) {
             if (left == 0) break
-            if (event.firstTagValue("status")?.lowercase() == "sold") continue
-            val url = (event.firstTagValue("image") ?: firstImageIn(event.content))?.trim() ?: continue
-            if (!url.lowercase().startsWith("https://") || VIDEO_EXT.containsMatchIn(url) || !seen.add(url)) continue
+            if (isSold(event)) continue
+            val url = coverOf(event) ?: continue
+            if (!seen.add(url)) continue
             art.add(
                 Art(
                     id = "art-${art.size + 1}",
@@ -427,6 +472,7 @@ fun shortlist(
         byDesk
             .filterKeys { it != PHOTO_DESK }
             .flatMap { (deskKey, events) -> events.map { deskKey to it } }
+            .filterNot { (deskKey, event) -> deskKey == "classifieds" && isSold(event) }
             .sortedByDescending { answered(it.second) }
     for ((from, most) in listOf(photos to PHOTO_POSTS, others to max)) {
         val before = art.size
@@ -546,7 +592,7 @@ private const val DEFAULT_EXCERPT = 500
 const val DEFAULT_DIGEST_BUDGET = 260_000
 
 /** What a desk keeps when the budget bites: trimming by size alone punishes the notes, the spine. */
-private val FLOOR = mapOf("notes" to 300)
+private val FLOOR = mapOf("notes" to 300, ANSWERS_DESK to 0)
 private const val DEFAULT_FLOOR = 20
 
 private fun excerptOf(key: String) = EXCERPT[key] ?: DEFAULT_EXCERPT
@@ -585,38 +631,51 @@ fun fit(
         return if (post == null) 0 else minOf(post.content.length, CONTEXT_CHARS) + 40
     }
 
-    fun cost(
-        key: String,
-        events: List<Event>,
-    ) = events.sumOf { minOf(it.content.length, excerptOf(key)) + 160 + around(key, it) }
+    // What each post costs is worked out once: it reads the whole post.
+    class Priced(
+        val event: Event,
+        val cost: Int,
+        /** The post an answer is printed under. */
+        val under: HexKey?,
+    )
 
-    val kept = LinkedHashMap(desks.mapValues { it.value.toList() })
-    val trimmed = LinkedHashMap<String, Int>()
+    fun List<Priced>.cost() = sumOf { it.cost }
+
+    val answered = Answered(desks.filterKeys { it != ANSWERS_DESK }.values.flatten())
+    val kept =
+        desks.mapValuesTo(LinkedHashMap()) { (key, events) ->
+            events.map { Priced(it, minOf(it.content.length, excerptOf(key)) + 160 + around(key, it), if (key == ANSWERS_DESK) answered.by(it)?.id else null) }
+        }
+    val costs = kept.mapValuesTo(HashMap()) { it.value.cost() }
 
     // An answer is printed under its post, so it goes when that goes.
     fun dropOrphans() {
         val answers = kept[ANSWERS_DESK] ?: return
-        val posts = kept.filterKeys { it != ANSWERS_DESK }.values.flatMapTo(HashSet()) { list -> list.map { it.id } }
-        kept[ANSWERS_DESK] = answers.filter { repliesTo(it) in posts }
+        val posts = kept.filterKeys { it != ANSWERS_DESK }.values.flatMapTo(HashSet()) { list -> list.map { it.event.id } }
+        kept[ANSWERS_DESK] = answers.filter { it.under in posts }
+        costs[ANSWERS_DESK] = kept.getValue(ANSWERS_DESK).cost()
     }
     dropOrphans()
 
-    fun total() = kept.entries.sumOf { cost(it.key, it.value) }
-    var size = total()
-    while (size > budget) {
+    val trimmed = LinkedHashMap<String, Int>()
+    while (costs.values.sum() > budget) {
         // The desk costing the most gives up its tail first: the notes the
         // fewest people responded to, and the lowest-ranked of any other desk.
-        val trimmable = kept.entries.filter { it.key != ANSWERS_DESK && it.value.size > floorOf(it.key) }
-        if (trimmable.isEmpty()) break
-        val key = trimmable.maxBy { cost(it.key, it.value) }.key
+        val key =
+            kept.entries
+                .filter { it.value.size > floorOf(it.key) }
+                .maxByOrNull { costs.getValue(it.key) }
+                ?.key ?: break
         val list = kept.getValue(key)
         val drop = minOf(maxOf(1, (list.size + 9) / 10), list.size - floorOf(key))
         kept[key] = list.dropLast(drop)
+        costs[key] = kept.getValue(key).cost()
         trimmed[key] = (trimmed[key] ?: 0) + drop
-        dropOrphans()
-        size = total()
+        if (key != ANSWERS_DESK) dropOrphans()
     }
-    return Fitted(kept, trimmed, size)
+    // With the ones that went with their posts.
+    if (ANSWERS_DESK in trimmed) trimmed[ANSWERS_DESK] = desks.getValue(ANSWERS_DESK).size - kept.getValue(ANSWERS_DESK).size
+    return Fitted(kept.mapValuesTo(LinkedHashMap()) { (_, list) -> list.map { it.event } }, trimmed, costs.values.sum())
 }
 
 /** A recipe's text as lines, blank runs closed up, at most [KITCHEN_TEXT_CHARS]. */
@@ -691,7 +750,14 @@ fun digest(
     // What a short note answers, from the corpus itself or read for it alone.
     val inCorpus = corpus.events.associateBy { it.id }
     val printed = fitted.kept.values.flatMapTo(HashSet()) { list -> list.map { it.id } }
-    val answers = fitted.kept[ANSWERS_DESK].orEmpty().groupBy { repliesTo(it) }
+    val answered =
+        Answered(
+            fitted.kept
+                .filterKeys { it != ANSWERS_DESK }
+                .values
+                .flatten(),
+        )
+    val answers = fitted.kept[ANSWERS_DESK].orEmpty().groupBy { answered.by(it)?.id }
 
     if (corpus.responses != null) {
         p("## Response")

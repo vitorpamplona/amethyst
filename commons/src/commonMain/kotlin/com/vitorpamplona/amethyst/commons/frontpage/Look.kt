@@ -52,6 +52,9 @@ const val LOOK_PHOTO_POSTS = 4
 /** The answer's limit: a few lines, with room for a model that reasons first. */
 const val LOOK_MAX_TOKENS = 4_000
 
+/** How many pictures are asked about at a time when each is asked about alone. */
+const val LOOKS_AT_ONCE = 3
+
 /** A look that isn't back in this long is given up on. */
 const val LOOK_TIMEOUT_MS = 90_000L
 
@@ -105,9 +108,12 @@ fun lookCandidates(
                 val ids: List<HexKey> = story.ids
                 pictures.filter { it.eventId in ids }.map { LookCandidate(it, story.angle) }
             }.distinctBy { it.art.id }
-    val taken = own.mapTo(HashSet()) { it.art.id }
-    val posts = pictures.filter { it.desk == PHOTO_DESK && it.id !in taken }.take(LOOK_PHOTO_POSTS).map { LookCandidate(it, null) }
-    return own.take(LOOK_FROM_STORIES) + posts
+    // A story's photo post past the most from the stories is looked at with the photo posts, still as its story's.
+    val first = own.take(LOOK_FROM_STORIES)
+    val taken = first.mapTo(HashSet()) { it.art.id }
+    val storyOf = own.associate { it.art.id to it.story }
+    val posts = pictures.filter { it.desk == PHOTO_DESK && it.id !in taken }.take(LOOK_PHOTO_POSTS).map { LookCandidate(it, storyOf[it.id]) }
+    return first + posts
 }
 
 private val LOOK_INSTRUCTION =

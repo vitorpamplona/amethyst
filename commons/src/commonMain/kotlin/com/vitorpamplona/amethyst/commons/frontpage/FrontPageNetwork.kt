@@ -165,7 +165,8 @@ expect suspend fun IRoleBasedHttpClientBuilder.listAgentModels(key: AgentKeyTag)
  * ([onEvent]: sent, first byte, reasoning, text); non-streamed when the provider refuses a stream,
  * said with [WriterEvent.AllAtOnce] before the whole answer comes. [maxTokens] and [effort] go
  * out as [chatRequestBody] maps them; a provider that refuses the request outright (400 or 422)
- * while it carries them is asked once more without them, as before they existed.
+ * while it carries them is asked once more without them, as before they existed. A call with
+ * pictures is sent once: what is refused there is a picture, which the caller asks about apart.
  * @throws WriterException
  */
 expect suspend fun IRoleBasedHttpClientBuilder.chatComplete(

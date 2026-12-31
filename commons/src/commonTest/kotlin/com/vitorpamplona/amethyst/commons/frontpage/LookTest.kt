@@ -88,4 +88,24 @@ class LookTest {
         )
         assertTrue(lookForPage(saw(best = null)).contains("Run no photo post there."))
     }
+
+    @Test
+    fun aStorysPhotoPostPastTheFirstPicturesIsStillLookedAtAsItsStorys() {
+        fun pictured(
+            n: Int,
+            kind: Int,
+        ) = Fixtures.event(n, kind, "p", tags = arrayOf(arrayOf("imeta", "url https://ex.example/$n-a.jpg", "m image/jpeg"), arrayOf("imeta", "url https://ex.example/$n-b.jpg", "m image/jpeg")))
+        val corpus = Fixtures.corpus(mapOf("notes" to listOf(pictured(1, 1), pictured(2, 1)), PHOTO_DESK to listOf(pictured(3, 20), pictured(4, 20))))
+        val stories = (2..3).joinToString { "{\"ids\":[\"${Fixtures.id(it)}\"],\"angle\":\"story $it\"}" }
+        val plan = parsePlan("{\"lead\":{\"ids\":[\"${Fixtures.id(1)}\"],\"angle\":\"story 1\"},\"stories\":[$stories],\"full\":[]}")!!
+        val looked = lookCandidates(corpus, plan).groupBy({ it.story }, { it.art.url.substringAfterLast('/') })
+        assertEquals(listOf("3-a.jpg", "3-b.jpg"), looked["story 3"])
+        assertEquals(listOf("4-a.jpg", "4-b.jpg"), looked[null])
+    }
+
+    @Test
+    fun aModelSaysWhetherItTakesPictures() {
+        val models = readModels("""{"data":[{"id":"a","architecture":{"input_modalities":["text","image"]}},{"id":"b","architecture":{"input_modalities":["text"]}},{"id":"c"}]}""")
+        assertEquals(listOf(true, false, null), models.map { it.seesPictures })
+    }
 }

@@ -47,6 +47,8 @@ class FrontPagePressTest {
     private class ScriptedRelay(
         val ranked: (Filter) -> List<Event>,
         val anonymous: (Filter) -> List<Event>,
+        /** The reads it never finishes. */
+        val stalls: (Filter) -> Boolean = { false },
     ) : INostrClient by EmptyNostrClient() {
         val filters = mutableListOf<Filter>()
 
@@ -61,7 +63,7 @@ class FrontPagePressTest {
                     val answer = if (filter.search.orEmpty().startsWith("observer:")) ranked(filter) else anonymous(filter)
                     answer.forEach { runBlocking { listener?.onEvent(it, isLive = false, relay = relay, forFilters = null) } }
                 }
-                listener?.onEose(relay, forFilters = null)
+                if (list.none(stalls)) listener?.onEose(relay, forFilters = null)
             }
         }
 
@@ -86,6 +88,7 @@ class FrontPagePressTest {
         calls: MutableList<WriteCall> = mutableListOf(),
         plans: MutableList<String> = mutableListOf(plan),
         planFailure: WriterFailure? = null,
+        seesPictures: Boolean = true,
         look: (List<ChatImage>) -> String = { "{\"pictures\": []}" },
     ) = FrontPagePress(
         client = client,
@@ -115,6 +118,7 @@ class FrontPagePressTest {
         deskIdleMs = 2_000,
         probeIdleMs = 2_000,
         now = { 1_794_268_800L },
+        seesPictures = seesPictures,
     )
 
     @Test
@@ -412,5 +416,120 @@ class FrontPagePressTest {
             }
 
             override fun reasoning(delta: String) {}
+        }
+
+    @Test
+    fun askedAboutAloneTheFirstStorysPictureStaysOnTop() =
+        runBlocking {
+            val calls = mutableListOf<WriteCall>()
+            press(relayWithPhotos(), mutableListOf(goodPage), calls, look = { images ->
+                if (images.size > 1) throw WriterException(WriterFailure.HTTP, 400)
+                val id = images.single().label.substringBefore(':')
+                "{\"pictures\": [{\"id\": \"$id\", \"fit\": true, \"shows\": \"a lake\"}], \"best\": \"$id\"}"
+            }).print(OBSERVER, "Alice")
+            assertTrue(
+                calls
+                    .last()
+                    .messages[1]
+                    .content
+                    .contains("- art-1 goes at the top"),
+            )
+        }
+
+    @Test
+    fun aLookChargedForWithoutAnAnswerEndsThePrint() {
+        for (alone in listOf(false, true)) {
+            val calls = mutableListOf<WriteCall>()
+            val failure =
+                assertFailsWith<WriterException> {
+                    runBlocking {
+                        press(relayWithPhotos(), mutableListOf(goodPage), calls, look = {
+                            throw if (alone && it.size > 1) WriterException(WriterFailure.HTTP, 400) else WriterException(WriterFailure.SETTLEMENT_FAILED, 503)
+                        }).print(OBSERVER, "Alice")
+                    }
+                }
+            assertEquals(WriterFailure.SETTLEMENT_FAILED, failure.failure)
+            assertTrue(calls.none { it.purpose == WriteCall.Purpose.PAGE })
+        }
+    }
+
+    @Test
+    fun aModelListedAsTakingNoPicturesIsNotAskedToLook() =
+        runBlocking {
+            val calls = mutableListOf<WriteCall>()
+            press(relayWithPhotos(), mutableListOf(goodPage), calls, seesPictures = false).print(OBSERVER, "Alice")
+            assertTrue(calls.none { it.purpose == WriteCall.Purpose.LOOK })
+        }
+
+    @Test
+    fun aReadOfArticleResponsesThatFailsLeavesTheNotesPickedByTheirs() =
+        runBlocking {
+            val long = "Said at enough length that it stands up in a newspaper column by itself, with nothing around it at all."
+            val quiet = event(1, content = long)
+            val liked = event(2, content = long)
+            val article = event(3, 30023, content = "An article", tags = arrayOf(arrayOf("d", "a")))
+
+            fun relay(stalls: (Filter) -> Boolean) =
+                ScriptedRelay(
+                    ranked = {
+                        when {
+                            it.tags?.containsKey("e") == true -> listOf(event(6, 7, content = "+", pubkey = "5".repeat(64), tags = arrayOf(arrayOf("e", liked.id))))
+                            it.tags != null -> emptyList()
+                            it.kinds == listOf(1) -> listOf(quiet, liked)
+                            it.kinds.orEmpty().contains(30023) -> listOf(article)
+                            else -> emptyList()
+                        }
+                    },
+                    anonymous = { emptyList() },
+                    stalls = stalls,
+                )
+            val failing = relay { it.tags?.containsKey("a") == true }
+            val corpus = press(failing, mutableListOf()).pull(OBSERVER, 1_794_268_800L)
+            assertEquals(listOf(liked), corpus.desks["notes"])
+            assertEquals(2, failing.filters.count { it.tags?.containsKey("a") == true })
+            assertTrue(digest(corpus).contains("response: couldn't be read"))
+            // Asked again, it answered.
+            var once = true
+            val back = press(relay { (it.tags?.containsKey("e") == true && once).also { stalled -> if (stalled) once = false } }, mutableListOf()).pull(OBSERVER, 1_794_268_800L)
+            assertEquals(listOf(liked), back.desks["notes"])
+            assertFalse(digest(back).contains("couldn't be read"))
+        }
+
+    @Test
+    fun aZapPaidByAStrangerThroughATrustedWalletIsNoResponse() =
+        runBlocking {
+            val long = "Said at enough length that it stands up in a newspaper column by itself, with nothing around it at all."
+            val byFriend = event(1, content = long)
+            val byStranger = event(2, content = long)
+            val friend = "4".repeat(64)
+            val stranger = "5".repeat(64)
+
+            fun zap(
+                n: Int,
+                post: Event,
+                payer: String,
+            ) = event(n, 9735, pubkey = "9".repeat(64), tags = arrayOf(arrayOf("e", post.id), arrayOf("P", payer)))
+            val client =
+                ScriptedRelay(
+                    ranked = {
+                        when {
+                            it.kinds == listOf(0) -> listOf(event(9, 0, content = "{}", pubkey = friend))
+                            it.tags?.containsKey("e") == true -> listOf(zap(6, byFriend, friend), zap(7, byStranger, stranger))
+                            it.tags != null -> emptyList()
+                            it.kinds == listOf(1) -> listOf(byStranger, byFriend)
+                            else -> emptyList()
+                        }
+                    },
+                    anonymous = { emptyList() },
+                )
+            val corpus = press(client, mutableListOf()).pull(OBSERVER, 1_794_268_800L)
+            assertEquals(listOf(byFriend), corpus.desks["notes"])
+            assertEquals(
+                setOf(friend, stranger),
+                client.filters
+                    .single { it.kinds == listOf(0) && it.search!!.startsWith("observer:") }
+                    .authors
+                    ?.toSet(),
+            )
         }
 }
