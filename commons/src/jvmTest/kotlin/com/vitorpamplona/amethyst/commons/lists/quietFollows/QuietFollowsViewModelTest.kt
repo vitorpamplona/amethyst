@@ -120,7 +120,8 @@ class QuietFollowsViewModelTest {
                         .single(),
                 )
             assertTrue(moved.unfollowed)
-            assertEquals(setOf(active.hex), follows(account))
+            // The account's follow list is derived on another dispatcher, after the move is done.
+            account.kind3FollowList.flow.awaitValue { it.authors == setOf(active.hex) }
             val list = assertIs<FollowSetEvent>(harness.published(FollowSetEvent.KIND).last())
             assertEquals("Dormant", list.title())
             // Moved out of the blocks: nobody left to act on.
