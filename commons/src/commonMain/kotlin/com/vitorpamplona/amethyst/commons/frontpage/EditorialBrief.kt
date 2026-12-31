@@ -97,7 +97,7 @@ Never pad. A quiet day makes a short paper, and one thin column is enough.
 
 ## How many stories
 
-An ordinary day fills a broadsheet. Aim for fifteen to twenty separate stories,
+An ordinary day fills a broadsheet. Aim for twenty to twenty-five separate stories,
 from as many different people as the day gives you:
 
 - the lead, and four to six more reported at some length;
@@ -108,7 +108,7 @@ from as many different people as the day gives you:
 
 More stories, not more words: make room by telling each one shorter. A brief
 still says something that happened. Greetings and spam are not briefs, and when
-the day does not hold fifteen stories, run the ones it has.
+the day does not hold twenty stories, run the ones it has.
 
 ## Yesterday's paper
 
