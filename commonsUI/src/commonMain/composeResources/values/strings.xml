@@ -13499,4 +13499,6 @@
     <string name="market_price_per_week">%1$s / week</string>
     <string name="market_price_per_month">%1$s / month</string>
     <string name="market_price_per_year">%1$s / year</string>
+    <string name="market_shipping_cost_by_seller">Cost set by the seller</string>
+    <string name="market_shipping_not_loaded">Shipping details haven’t loaded</string>
 </resources>
