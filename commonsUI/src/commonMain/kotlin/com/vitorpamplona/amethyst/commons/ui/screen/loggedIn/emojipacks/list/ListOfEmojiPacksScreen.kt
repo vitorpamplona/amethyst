@@ -24,6 +24,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -118,7 +119,8 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
 private val EmojiPreviewShape = RoundedCornerShape(6.dp)
-private const val PREVIEW_EMOJIS = 5
+private val EmojiPreviewSize = 40.dp
+private val EmojiPreviewSpacing = 6.dp
 
 @Composable
 fun ListOfEmojiPacksScreen(
@@ -417,7 +419,7 @@ private fun EmojiPackRow(
 
             Column(Modifier.weight(1f).alpha(if (inUse) 1f else 0.6f)) {
                 EmojiStrip(emojiUrls)
-                Spacer(Modifier.size(4.dp))
+                Spacer(Modifier.size(6.dp))
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
@@ -439,25 +441,34 @@ private fun EmojiPackRow(
     }
 }
 
+/**
+ * As many of the pack's emojis as the row's width holds, at a size that shows what each one is
+ * (the GIF and meme packs are unreadable at icon size); the last slot turns into "+N" when the
+ * pack has more. Fit, not crop, so a wide meme stays whole.
+ */
 @Composable
 private fun EmojiStrip(urls: List<String>) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        urls.take(PREVIEW_EMOJIS).forEach { url ->
-            AsyncImage(
-                model = url,
-                contentDescription = null,
-                modifier = Modifier.size(28.dp).clip(EmojiPreviewShape),
-                contentScale = ContentScale.Fit,
-            )
-        }
-        val more = urls.size - PREVIEW_EMOJIS
-        if (more > 0) {
-            Text(
-                text = "+$more",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.CenterVertically),
-            )
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val slots = ((maxWidth + EmojiPreviewSpacing) / (EmojiPreviewSize + EmojiPreviewSpacing)).toInt().coerceAtLeast(1)
+        val shown = if (urls.size > slots) slots - 1 else urls.size
+        Row(horizontalArrangement = Arrangement.spacedBy(EmojiPreviewSpacing)) {
+            urls.take(shown).forEach { url ->
+                AsyncImage(
+                    model = url,
+                    contentDescription = null,
+                    modifier = Modifier.size(EmojiPreviewSize).clip(EmojiPreviewShape),
+                    contentScale = ContentScale.Fit,
+                )
+            }
+            if (urls.size > shown) {
+                Box(Modifier.size(EmojiPreviewSize), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "+${urls.size - shown}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }
