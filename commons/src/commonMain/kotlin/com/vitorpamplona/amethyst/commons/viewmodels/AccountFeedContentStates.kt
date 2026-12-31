@@ -1027,7 +1027,7 @@ class AccountFeedContentStates(
             notificationsFollowing.deleteFromFeed(newNotes)
             notificationsEveryone.deleteFromFeed(newNotes)
         }
-        notificationSummary.invalidateInsertData(newNotes)
+        notificationSummary.invalidateDeletedData(newNotes)
 
         drafts.deleteFromFeed(newNotes)
 

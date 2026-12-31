@@ -207,33 +207,40 @@ class FeedContentState(
     private var writersInFlight = 0
     private val deletedWhileWriting = mutableSetOf<Note>()
 
+    // Guarded by [commitLock]. Likewise for inserts, while a rebuild runs: it may have read the cache
+    // before they arrived, and its list replaces the one they were added to.
+    private var rebuildsInFlight = 0
+    private val insertedWhileRebuilding = LinkedHashSet<Note>()
+
+    // Guarded by [commitLock]. Rebuilds are numbered as they start.
+    private var rebuildsStarted = 0L
+    private var lastRebuildCommitted = 0L
+
+    private fun withoutDeletedLocked(notes: ImmutableList<Note>): ImmutableList<Note> = if (deletedWhileWriting.isEmpty()) notes else notes.filterNot { it in deletedWhileWriting }.toImmutableList()
+
+    private fun writerDoneLocked() {
+        if (--writersInFlight == 0) deletedWhileWriting.clear()
+    }
+
     /**
-     * Runs [compute] with no lock held, then commits the list it returns minus the notes deleted
-     * in the meantime. A null result commits nothing.
+     * Runs [compute], which starts from the shown list, with no lock held, then commits the list it
+     * returns minus the notes deleted in the meantime. A null result commits nothing. When a rebuild
+     * replaced the shown list meanwhile, it computes again from the new one.
      */
     private inline fun write(compute: () -> ImmutableList<Note>?) {
         commitLock.withLock { writersInFlight++ }
-        var notes: ImmutableList<Note>? = null
         try {
-            notes = compute()
-        } finally {
-            commitLock.withLock {
-                try {
-                    val computed = notes
-                    if (computed != null) {
-                        commitLocked(
-                            if (deletedWhileWriting.isEmpty()) {
-                                computed
-                            } else {
-                                computed.filterNot { it in deletedWhileWriting }.toImmutableList()
-                            },
-                        )
+            while (true) {
+                val base = commitLock.withLock { lastRebuildCommitted }
+                val notes = compute() ?: break
+                val done =
+                    commitLock.withLock {
+                        (base == lastRebuildCommitted).also { if (it) commitLocked(withoutDeletedLocked(notes)) }
                     }
-                } finally {
-                    writersInFlight--
-                    if (writersInFlight == 0) deletedWhileWriting.clear()
-                }
+                if (done) break
             }
+        } finally {
+            commitLock.withLock { writerDoneLocked() }
         }
     }
 
@@ -246,12 +253,52 @@ class FeedContentState(
     fun refreshSuspended() {
         isRefreshing.value = true
         try {
-            write {
-                builtWithKey(localFilter.feedKey())
-                localFilter.loadTop().distinctBy { it.idHex }.toImmutableList()
-            }
+            rebuild()
         } finally {
             isRefreshing.value = false
+        }
+    }
+
+    /**
+     * Commits what the cache holds, plus what was inserted since this read it. Of two rebuilds side
+     * by side, the one that started last wins, whichever ends last.
+     */
+    private fun rebuild() {
+        val number =
+            commitLock.withLock {
+                writersInFlight++
+                rebuildsInFlight++
+                ++rebuildsStarted
+            }
+        try {
+            builtWithKey(localFilter.feedKey())
+            var notes = localFilter.loadTop().distinctBy { it.idHex }.toImmutableList()
+            var merged = 0
+            while (true) {
+                val late =
+                    commitLock.withLock {
+                        if (insertedWhileRebuilding.size > merged) {
+                            insertedWhileRebuilding.toSet()
+                        } else {
+                            if (number > lastRebuildCommitted) {
+                                lastRebuildCommitted = number
+                                commitLocked(withoutDeletedLocked(notes))
+                            }
+                            null
+                        }
+                    } ?: break
+                merged = late.size
+                val missing = late - notes.toSet()
+                // Only an additive filter's inserts are recorded.
+                if (localFilter is AdditiveFeedFilter && missing.isNotEmpty()) {
+                    notes = localFilter.updateListWith(notes, missing).distinctBy { it.idHex }.toImmutableList()
+                }
+            }
+        } finally {
+            commitLock.withLock {
+                if (--rebuildsInFlight == 0) insertedWhileRebuilding.clear()
+                writerDoneLocked()
+            }
         }
     }
 
@@ -334,6 +381,9 @@ class FeedContentState(
 
     fun refreshFromOldState(newItems: Set<Note>) {
         var refreshEverything = false
+        if (localFilter is AdditiveFeedFilter) {
+            commitLock.withLock { if (rebuildsInFlight > 0) insertedWhileRebuilding.addAll(newItems) }
+        }
         write {
             // Read inside [write], so a deletion from here on is either already in this copy or
             // remembered for the commit.

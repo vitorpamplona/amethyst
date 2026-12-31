@@ -38,6 +38,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSocket
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip03Timestamp.EmptyOtsResolverBuilder
+import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
@@ -184,6 +185,27 @@ class AccountFeedsLeaseTest {
                 if (it % 2 == 0) delay(2)
             }
             lease.awaitReactions(600)
+            lease.release()
+            scope.cancel()
+        }
+
+    @Test
+    fun aDeletedReactionLeavesTheTotals() =
+        runBlocking {
+            val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+            val account = account(scope)
+            val lease = AccountFeeds.lease(account, emptyFlow())
+            val reaction = reactionTo(account)
+            arrives(reaction)
+            arrives(reactionTo(account))
+            lease.awaitReactions(2)
+
+            arrives(DeletionRequestEvent(randomId(), reaction.pubKey, TimeUtils.now() + 1, arrayOf(arrayOf("e", reaction.id)), "", "0".repeat(128)))
+            withTimeoutOrNull(5_000) {
+                lease.states.notificationSummary.chartData
+                    .first { it?.reactions?.sum()?.toInt() == 1 }
+            }
+            lease.awaitReactions(1)
             lease.release()
             scope.cancel()
         }

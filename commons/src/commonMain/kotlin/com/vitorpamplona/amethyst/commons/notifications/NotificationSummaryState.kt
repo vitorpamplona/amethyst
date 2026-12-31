@@ -42,12 +42,14 @@ import com.vitorpamplona.quartz.nip10Notes.BaseThreadedEvent
 import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
+import com.vitorpamplona.quartz.nip40Expiration.isExpirationBefore
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import com.vitorpamplona.quartz.utils.BigDecimal
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
+import com.vitorpamplona.quartz.utils.minus
 import com.vitorpamplona.quartz.utils.plus
 import com.vitorpamplona.quartz.utils.toDoubleValue
 import kotlinx.collections.immutable.PersistentSet
@@ -234,6 +236,45 @@ class NotificationSummaryState(
             }
         }
 
+        /** Takes [event] back out, if it was counted. */
+        fun remove(
+            event: Event,
+            stat: Stat,
+        ) {
+            if (!taken.remove(event.id)) return
+            val netDate = formatDate(event.createdAt, days)
+            val epochHour = event.createdAt / TimeUtils.ONE_HOUR
+            when (stat) {
+                Stat.REACTION -> {
+                    removeOne(reactions, hourlyReactions, netDate, epochHour)
+                }
+
+                Stat.BOOST -> {
+                    removeOne(boosts, hourlyBoosts, netDate, epochHour)
+                }
+
+                Stat.REPLY -> {
+                    removeOne(replies, hourlyReplies, netDate, epochHour)
+                }
+
+                Stat.ZAP -> {
+                    val delta = zapAmountOf(event)
+                    zaps[netDate]?.let { zaps[netDate] = it - delta }
+                    hourlyZaps[epochHour]?.let { hourlyZaps[epochHour] = it - delta }
+                }
+            }
+        }
+
+        private fun removeOne(
+            daily: MutableMap<String, Int>,
+            hourly: MutableMap<Long, Int>,
+            netDate: String,
+            epochHour: Long,
+        ) {
+            daily[netDate]?.let { daily[netDate] = (it - 1).coerceAtLeast(0) }
+            hourly[epochHour]?.let { hourly[epochHour] = (it - 1).coerceAtLeast(0) }
+        }
+
         private fun addOne(
             daily: MutableMap<String, Int>,
             hourly: MutableMap<Long, Int>,
@@ -267,6 +308,15 @@ class NotificationSummaryState(
     /** Counts everything the cache holds, in place of what was counted before. */
     suspend fun initializeSuspend() = counting.withLock { countAll() }
 
+    /** Takes the deleted among [removedNotes] out of the counts. */
+    suspend fun removeFromStatsSuspend(removedNotes: Set<Set<Note>>) = counting.withLock { uncount(removedNotes) }
+
+    /**
+     * Deleted by its author, or expired. Not every note that leaves the cache: one it only let go of
+     * to free memory was a notification all the same.
+     */
+    private fun isGone(event: Event) = LocalCache.hasBeenDeleted(event) || event.isExpirationBefore(TimeUtils.now())
+
     suspend fun addToStatsSuspend(newBlockNotes: Set<Set<Note>>) = counting.withLock { count(newBlockNotes) }
 
     private suspend fun countAll() {
@@ -277,7 +327,7 @@ class NotificationSummaryState(
         // once their first walk is done; else a walk over the cache.
         val visit = { note: Note ->
             val event = note.event
-            if (event != null) statOf(event, me)?.let { tally.add(event, it) }
+            if (event != null) statOf(event, me)?.let { if (!isGone(event)) tally.add(event, it) }
         }
         val candidates = notificationCandidates?.snapshot()
         if (candidates != null) candidates.forEach { visit(it) } else LocalCache.notes.forEach { _, note -> visit(note) }
@@ -293,28 +343,48 @@ class NotificationSummaryState(
         newBlockNotes.forEach { newNotes ->
             newNotes.forEach { note ->
                 val event = note.event
-                if (event != null && event.id !in takenIntoAccount) statOf(event, me)?.let { fresh.add(event to it) }
+                if (event != null && event.id !in takenIntoAccount) statOf(event, me)?.let { if (!isGone(event)) fresh.add(event to it) }
             }
         }
         if (fresh.isEmpty()) return
 
-        val hourlyCutoff = TimeUtils.now() - HOURLY_RETENTION_SECONDS
-        val minRetainedHour = hourlyCutoff / TimeUtils.ONE_HOUR
-        val tally =
-            Tally(
-                reactions = reactions.value.toMutableMap(),
-                boosts = boosts.value.toMutableMap(),
-                zaps = zaps.value.toMutableMap(),
-                replies = replies.value.toMutableMap(),
-                hourlyReactions = hourlyReactions.value.filterKeys { it >= minRetainedHour }.toMutableMap(),
-                hourlyBoosts = hourlyBoosts.value.filterKeys { it >= minRetainedHour }.toMutableMap(),
-                hourlyZaps = hourlyZaps.value.filterKeys { it >= minRetainedHour }.toMutableMap(),
-                hourlyReplies = hourlyReplies.value.filterKeys { it >= minRetainedHour }.toMutableMap(),
-                taken = takenIntoAccount,
-                hourlyCutoff = hourlyCutoff,
-            )
+        val tally = tallyOfShown()
         fresh.forEach { (event, stat) -> tally.add(event, stat) }
         tally.publish()
+    }
+
+    private suspend fun uncount(removedNotes: Set<Set<Note>>) {
+        val me = user.pubkeyHex
+        val gone = ArrayList<Pair<Event, Stat>>()
+        removedNotes.forEach { notes ->
+            notes.forEach { note ->
+                val event = note.event
+                if (event != null && event.id in takenIntoAccount && isGone(event)) statOf(event, me)?.let { gone.add(event to it) }
+            }
+        }
+        if (gone.isEmpty()) return
+
+        val tally = tallyOfShown()
+        gone.forEach { (event, stat) -> tally.remove(event, stat) }
+        tally.publish()
+    }
+
+    /** Copies of what is shown, to change and publish. */
+    private fun tallyOfShown(): Tally {
+        val hourlyCutoff = TimeUtils.now() - HOURLY_RETENTION_SECONDS
+        val minRetainedHour = hourlyCutoff / TimeUtils.ONE_HOUR
+        return Tally(
+            reactions = reactions.value.toMutableMap(),
+            boosts = boosts.value.toMutableMap(),
+            zaps = zaps.value.toMutableMap(),
+            replies = replies.value.toMutableMap(),
+            hourlyReactions = hourlyReactions.value.filterKeys { it >= minRetainedHour }.toMutableMap(),
+            hourlyBoosts = hourlyBoosts.value.filterKeys { it >= minRetainedHour }.toMutableMap(),
+            hourlyZaps = hourlyZaps.value.filterKeys { it >= minRetainedHour }.toMutableMap(),
+            hourlyReplies = hourlyReplies.value.filterKeys { it >= minRetainedHour }.toMutableMap(),
+            taken = takenIntoAccount,
+            hourlyCutoff = hourlyCutoff,
+        )
     }
 
     private suspend fun refreshChartModel() {
@@ -408,8 +478,16 @@ class NotificationSummaryState(
         bundlerInsert.invalidateList(newItems) { addToStatsSuspend(it) }
     }
 
+    private val bundlerDelete = BundledInsert<Set<Note>>(250, Dispatchers.IO)
+
+    /** [removed] left the cache: the deleted among them leave the counts. */
+    fun invalidateDeletedData(removed: Set<Note>) {
+        bundlerDelete.invalidateList(removed) { removeFromStatsSuspend(it) }
+    }
+
     fun destroy() {
         bundlerInsert.cancel()
+        bundlerDelete.cancel()
         Log.d("Init") { "OnCleared: ${this::class.simpleName}" }
     }
 }

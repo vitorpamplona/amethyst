@@ -139,4 +139,126 @@ class FeedContentStateRaceTest {
             scope.cancel()
         }
     }
+
+    @Test
+    fun aNoteThatArrivesDuringAFullRefreshIsKept() {
+        val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+        try {
+            val filter = SlowLoadFilter(listOf(a))
+            val state = FeedContentState(filter, scope, StubCache())
+            state.refreshSuspended()
+
+            filter.slow = true
+            val refresh = thread { state.refreshSuspended() }
+            assertTrue(filter.loading.await(5, TimeUnit.SECONDS), "the refresh never started loading")
+
+            val insert = thread { state.refreshFromOldState(setOf(b)) }
+            insert.join(2_000)
+            assertTrue(!insert.isAlive, "the insert waited for the refresh")
+            assertEquals(listOf(a, b), state.visibleNotes())
+
+            // The rebuild read the cache before the note arrived, so its copy lacks it.
+            filter.release.countDown()
+            refresh.join(5_000)
+
+            assertEquals(listOf(a, b), state.visibleNotes())
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    /** Holds the merge open while the test changes what the cache holds ([all]). */
+    private class ChangingFilter(
+        @Volatile var all: List<Note>,
+    ) : AdditiveFeedFilter<Note>() {
+        val merging = CountDownLatch(1)
+        val release = CountDownLatch(1)
+
+        override fun feedKey(): Any = "feed"
+
+        override fun feed(): List<Note> = all
+
+        override fun applyFilter(newItems: Set<Note>): Set<Note> {
+            merging.countDown()
+            release.await(5, TimeUnit.SECONDS)
+            return newItems
+        }
+
+        override fun sort(items: Set<Note>): List<Note> = items.sortedBy { it.idHex }
+    }
+
+    @Test
+    fun anInsertDoesNotUndoARefreshThatFinishedDuringIt() {
+        val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+        try {
+            val c = Note("c".repeat(64))
+            val filter = ChangingFilter(listOf(a))
+            val state = FeedContentState(filter, scope, StubCache())
+            state.refreshSuspended()
+
+            val insert = thread { state.refreshFromOldState(setOf(b)) }
+            assertTrue(filter.merging.await(5, TimeUnit.SECONDS), "the insert never started merging")
+
+            // A note only a rebuild can bring, an unmuted author's.
+            filter.all = listOf(a, c)
+            val refresh = thread { state.refreshSuspended() }
+            Thread.sleep(200)
+            filter.release.countDown()
+            insert.join(5_000)
+            refresh.join(5_000)
+
+            assertEquals(listOf(a, b, c), state.visibleNotes())
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    /** Not additive, like a thread: every change is a full refresh. The first after [slow] waits. */
+    private class SlowOnceFilter(
+        @Volatile var all: List<Note>,
+    ) : FeedFilter<Note>() {
+        @Volatile var slow = false
+        val loading = CountDownLatch(1)
+        val release = CountDownLatch(1)
+
+        override fun feedKey(): Any = "feed"
+
+        override fun limit() = 100
+
+        override fun feed(): List<Note> {
+            val read = all
+            if (slow) {
+                slow = false
+                loading.countDown()
+                release.await(5, TimeUnit.SECONDS)
+            }
+            return read
+        }
+    }
+
+    @Test
+    fun anOlderRefreshThatFinishesLastDoesNotUndoANewerOne() {
+        val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+        try {
+            val filter = SlowOnceFilter(listOf(a))
+            val state = FeedContentState(filter, scope, StubCache())
+            state.refreshSuspended()
+
+            filter.slow = true
+            val older = thread { state.refreshSuspended() }
+            assertTrue(filter.loading.await(5, TimeUnit.SECONDS), "the refresh never started loading")
+
+            // The user's own reply rebuilds the thread at once, beside the running rebuild.
+            filter.all = listOf(a, b)
+            state.refreshSuspended()
+            assertEquals(listOf(a, b), state.visibleNotes())
+
+            filter.release.countDown()
+            older.join(5_000)
+
+            assertEquals(listOf(a, b), state.visibleNotes())
+        } finally {
+            scope.cancel()
+        }
+    }
 }

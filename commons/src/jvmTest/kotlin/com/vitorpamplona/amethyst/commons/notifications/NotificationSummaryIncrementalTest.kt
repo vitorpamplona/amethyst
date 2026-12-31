@@ -25,8 +25,10 @@ import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.UserContext
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.observables.CandidateSet
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
@@ -39,10 +41,12 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import java.util.UUID
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /**
  * The counts built up bundle by bundle are the ones a first count of the same notes gives, and both
@@ -135,5 +139,45 @@ class NotificationSummaryIncrementalTest {
             val before = state.chartData.value
             state.addToStatsSuspend(setOf(setOf(note(ReactionEvent("1".repeat(64), me, now, arrayOf(arrayOf("p", them)), "+", sig)))))
             assertSame(before, state.chartData.value)
+        }
+
+    private fun hex64() = (UUID.randomUUID().toString() + UUID.randomUUID().toString()).replace("-", "")
+
+    private fun consume(event: Event) = LocalCache.getOrCreateNote(event.id).also { assertTrue(LocalCache.justConsume(event, null, true)) }
+
+    @Test
+    fun aDeletedNotificationLeavesTheTotals() =
+        runBlocking {
+            val sender = hex64()
+            val kept = consume(ReactionEvent(hex64(), sender, now, arrayOf(arrayOf("p", me)), "+", sig))
+            val before = summary(setOf(kept)).also { it.initializeSuspend() }.shown()
+
+            val reaction = consume(ReactionEvent(hex64(), sender, now, arrayOf(arrayOf("p", me)), "+", sig))
+            val zap = consume(OnchainZapEvent(hex64(), sender, now, arrayOf(arrayOf("p", me), arrayOf("amount", "21")), "", sig))
+            val reply = consume(TextNoteEvent(hex64(), sender, now, arrayOf(arrayOf("p", me)), "hi", sig))
+            val gone = setOf(reaction, zap, reply)
+            val state = summary(gone + kept)
+            state.initializeSuspend()
+
+            consume(DeletionRequestEvent(hex64(), sender, now + 1, gone.map { arrayOf("e", it.idHex) }.toTypedArray(), "", sig))
+            state.removeFromStatsSuspend(setOf(gone))
+            assertEquals(before, state.shown())
+
+            // Told twice, or its arrival handled only now: it stays out.
+            state.removeFromStatsSuspend(setOf(gone))
+            state.addToStatsSuspend(setOf(gone))
+            assertEquals(before, state.shown())
+        }
+
+    @Test
+    fun aNoteTheCacheOnlyLetGoOfStaysInTheTotals() =
+        runBlocking {
+            val notes = setOf(note(ReactionEvent(hex64(), them, now, arrayOf(arrayOf("p", me)), "+", sig)))
+            val state = summary(notes)
+            state.initializeSuspend()
+            val before = state.shown()
+            // Pruning reports it like a deletion, with no deletion of it known.
+            state.removeFromStatsSuspend(setOf(notes))
+            assertEquals(before, state.shown())
         }
 }
