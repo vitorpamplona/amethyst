@@ -20,8 +20,6 @@
  */
 package com.vitorpamplona.amethyst.web
 
-import com.vitorpamplona.amethyst.commons.service.AppForeground
-import com.vitorpamplona.amethyst.commons.service.connectivity.networkIdentityChanges
 import com.vitorpamplona.agents.agentFile
 import com.vitorpamplona.amethyst.commons.account.AccountCacheState
 import com.vitorpamplona.amethyst.commons.account.AccountSessionHooks
@@ -69,23 +67,27 @@ import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettin
 import com.vitorpamplona.amethyst.commons.privacylock.hidesPrivateMessages
 import com.vitorpamplona.amethyst.commons.relayClient.RelayDialParking
 import com.vitorpamplona.amethyst.commons.relayClient.RelayProxyClientConnector
+import com.vitorpamplona.amethyst.commons.relayClient.connectionlimit.RelayPriorities
+import com.vitorpamplona.amethyst.commons.relayClient.connectionlimit.relayPrioritiesFlow
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
 import com.vitorpamplona.amethyst.commons.relays.eventsync.FileCopyCheckpoints
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
+import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.UsageCounter
+import com.vitorpamplona.amethyst.commons.service.connectivity.networkIdentityChanges
 import com.vitorpamplona.amethyst.commons.service.georelay.GeoRelay
 import com.vitorpamplona.amethyst.commons.service.georelay.KtorGeoRelayCsvLoader
 import com.vitorpamplona.amethyst.commons.service.http.DualKtorClients
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.http.KtorEsploraTransport
-import com.vitorpamplona.amethyst.commons.service.http.uploadHttpPort
 import com.vitorpamplona.amethyst.commons.service.http.KtorLnurlTransport
 import com.vitorpamplona.amethyst.commons.service.http.KtorMintTransport
 import com.vitorpamplona.amethyst.commons.service.http.KtorNip05Fetcher
 import com.vitorpamplona.amethyst.commons.service.http.KtorWebSocket
 import com.vitorpamplona.amethyst.commons.service.http.RoleBasedKtorClients
 import com.vitorpamplona.amethyst.commons.service.http.browserHttpClient
+import com.vitorpamplona.amethyst.commons.service.http.uploadHttpPort
 import com.vitorpamplona.amethyst.commons.service.pow.PoWJobStore
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.service.pow.PowJobRestorer
@@ -113,8 +115,8 @@ import com.vitorpamplona.amethyst.commons.util.isDebug
 import com.vitorpamplona.amethyst.commons.util.platformTempDirectory
 import com.vitorpamplona.amethyst.commons.wot.network.checkPeriodically
 import com.vitorpamplona.amethyst.web.call.WebCallCoordinator
-import com.vitorpamplona.cordn.client.CordnBlobCipher
 import com.vitorpamplona.amethyst.web.napplet.WebNappletHost
+import com.vitorpamplona.cordn.client.CordnBlobCipher
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
@@ -134,6 +136,7 @@ import io.ktor.http.isSuccess
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -148,6 +151,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -229,14 +233,26 @@ class WebAppModules private constructor(
     // Relays that keep failing wait out a parking that outlives their relay client (see RelayDialParking).
     val relayDialParking = RelayDialParking()
 
-    val websocketBuilder =
+    /** A browser may refuse the page more sockets (Brave Shields does from the 31st): what is left is shared out here. */
+    val connectionLimit: WebConnectionLimit =
+        WebConnectionLimit(
+            scope = applicationIOScope,
+            store = sharedSettingsStore,
+            parking = relayDialParking,
+            client = { graph.client },
+        )
+
+    private val browserWebsocketBuilder =
         KtorWebSocket.Builder(
             httpClient = { httpClients.direct },
             scope = applicationIOScope,
         )
 
+    val websocketBuilder = connectionLimit.budget.onDemand(browserWebsocketBuilder)
+
     // For the app's pool and side clients only; crawls and the user's own checks dial [websocketBuilder].
-    private val parkingWebsocketBuilder = relayDialParking.wrap(websocketBuilder)
+    private val sideWebsocketBuilder = relayDialParking.wrap(websocketBuilder)
+    private val poolWebsocketBuilder = relayDialParking.wrap(connectionLimit.budget.forPool(browserWebsocketBuilder))
 
     val keyCache = EncryptionKeyCache()
 
@@ -327,14 +343,16 @@ class WebAppModules private constructor(
             override val appForeground get() = AppForeground.of(isForeground)
 
             override fun baseRelayClient(): INostrClient =
-                NostrClient(parkingWebsocketBuilder, applicationIOScope, relayFrameDecoder())
+                NostrClient(poolWebsocketBuilder, applicationIOScope, relayFrameDecoder())
                     .also { relayDialParking.attach(it) }
                     .also { it.expectsAuthChallenge = { relay -> nip11Cache.promisesAuthChallenge(relay) } }
 
-            override val sideClientBuilder: () -> INostrClient = { NostrClient(parkingWebsocketBuilder) }
+            override val sideClientBuilder: () -> INostrClient = { NostrClient(sideWebsocketBuilder) }
 
             // A browser has no Tor: every relay is direct.
             override val torRelayState: TorRelayState? = null
+
+            override val signerRelayRouting get() = connectionLimit.signIns
             override val nip11Cache get() = this@WebAppModules.nip11Cache
             override val nip05Client get() = this@WebAppModules.nip05Client
 
@@ -405,7 +423,7 @@ class WebAppModules private constructor(
             override fun onAccountCreated(account: Account) {}
         }
 
-    val graph = AppGraph(platform)
+    val graph: AppGraph = AppGraph(platform)
 
     val relayConnector =
         RelayProxyClientConnector(
@@ -531,6 +549,16 @@ class WebAppModules private constructor(
         }
     }
 
+    init {
+        @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+        connectionLimit.follow(
+            sessionManager.accountContent
+                .map { (it as? AccountState.LoggedIn)?.account }
+                .distinctUntilChanged()
+                .flatMapLatest { account -> account?.let { relayPrioritiesFlow(it).debounce(RELAY_PRIORITIES_DEBOUNCE_MS) } ?: flowOf(RelayPriorities.EMPTY) },
+        )
+    }
+
     private inner class SessionHooks : AccountSessionHooks {
         override fun cashuCountersFor(npub: String) = this@WebAppModules.cashuCountersFor(npub)
 
@@ -621,6 +649,7 @@ class WebAppModules private constructor(
         private const val TAG = "WebAppModules"
 
         private const val UI_PREFS_SAVE_DEBOUNCE_MS = 1_000L
+        private const val RELAY_PRIORITIES_DEBOUNCE_MS = 2_000L
         private const val MEMORY_HIGH_WATER = 0.70
         private val MEMORY_CHECK_INTERVAL = 30.seconds
         private val MIN_RECLAIM_INTERVAL = 2.minutes

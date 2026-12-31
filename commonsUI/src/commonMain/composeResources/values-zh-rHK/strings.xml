@@ -4393,6 +4393,21 @@
         <item quantity="other">%1$d/%2$d 個中繼</item>
     </plurals>
     <string name="relay_settings_connected_explainer">除了你自己清單中的中繼，應用程式還會連線到你追蹤的人發文所用的中繼。</string>
+    <string name="connection_limit_brave_title">Brave Shields 正在限制你的中繼</string>
+    <string name="connection_limit_browser_title">你的瀏覽器正在限制你的中繼</string>
+    <string name="connection_limit_effect">部分帖子可能會延遲或缺漏。</string>
+    <string name="connection_limit_how_to_fix">如何解決</string>
+    <string name="connection_limit_brave_step_lion">按一下網址列中的橙色獅子。</string>
+    <string name="connection_limit_brave_step_options">開啟「進階選項」。</string>
+    <string name="connection_limit_brave_step_fingerprinting">關閉「封鎖指紋識別功能」。</string>
+    <string name="connection_limit_brave_note">頁面會自動重新載入。廣告封鎖會保持開啟。</string>
+    <string name="connection_limit_firefox_step_open">在新分頁中開啟此頁面：</string>
+    <string name="connection_limit_firefox_step_raise">調高此設定，例如 1000：</string>
+    <string name="connection_limit_firefox_step_reload">回到這裡並重新載入頁面。</string>
+    <string name="connection_limit_other_fix">Android 版和桌面版 Amethyst 可以連線到更多中繼。</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="other">%1$d 個中繼正在排隊等候連線。</item>
+    </plurals>
     <string name="relay_settings_board_relay">中繼</string>
     <string name="relay_settings_board_hint">按一下儲存格即可為中繼指定或取消用途。有外框的儲存格是應用程式的預設值。</string>
     <string name="assistant_card_sync_between">僅限 %1$s 至 %2$s 的事件</string>

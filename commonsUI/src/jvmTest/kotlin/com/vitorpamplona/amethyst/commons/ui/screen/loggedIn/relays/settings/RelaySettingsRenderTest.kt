@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
+import com.vitorpamplona.amethyst.commons.relayClient.connectionlimit.ConnectionLimit
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupState
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.settings.RelayJob
@@ -62,6 +63,7 @@ class RelaySettingsRenderTest {
         heightDp: Int,
         state: RelaySettingsUiState,
         fontScale: Float = 1f,
+        connectionLimit: ConnectionLimit? = null,
     ) {
         listOf(false, true).forEach { dark ->
             val density = 1.5f
@@ -69,7 +71,7 @@ class RelaySettingsRenderTest {
                 ImageComposeScene(width = (widthDp * density).toInt(), height = (heightDp * density).toInt(), density = Density(density, fontScale)) {
                     AmethystPreviewTheme(dark = dark) {
                         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-                            RelaySettingsContent(state, connected = 7, wanted = 12, actions = RelaySettingsActions()) { _, _ -> }
+                            RelaySettingsContent(state, connected = 7, wanted = 12, actions = RelaySettingsActions(), connectionLimit = connectionLimit) { _, _ -> }
                         }
                     }
                 }
@@ -88,9 +90,10 @@ class RelaySettingsRenderTest {
     private fun renderBoth(
         name: String,
         state: RelaySettingsUiState,
+        connectionLimit: ConnectionLimit? = null,
     ) {
-        render("$name-phone", 412, 1500, state)
-        render("$name-wide", 1240, 860, state)
+        render("$name-phone", 412, 1500, state, connectionLimit = connectionLimit)
+        render("$name-wide", 1240, 860, state, connectionLimit = connectionLimit)
     }
 
     @Test
@@ -109,6 +112,12 @@ class RelaySettingsRenderTest {
     fun allHealthy() {
         val checkup = RelayCheckupSamples.doneAllGood()
         renderBoth("healthy", RelaySettingsUiState(listsOf(checkup), emptyMap(), checkup))
+    }
+
+    @Test
+    fun limitedByTheBrowser() {
+        val checkup = RelayCheckupSamples.doneAllGood()
+        renderBoth("limited", RelaySettingsUiState(listsOf(checkup), emptyMap(), checkup), ConnectionLimit(30, 12, ConnectionLimit.Cause.BRAVE_SHIELDS))
     }
 
     @Test

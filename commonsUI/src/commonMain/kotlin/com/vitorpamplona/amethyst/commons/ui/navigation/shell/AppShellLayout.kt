@@ -134,6 +134,7 @@ val LocalAccountSwitcher = staticCompositionLocalOf<AccountSwitcherAccess?> { nu
  * [edgeSwipePopsScreens] (iOS, whose edge swipe is back) the drawer takes no swipe on a pushed
  * screen, so the swipe reaches the back handler and pops it; root screens still open it. [chrome] is
  * what the navigation layout adds around the main screen; its screen windows are declared by the caller.
+ * [content] is laid out as a column, so a banner it puts before the screens sits above them.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -206,7 +207,7 @@ fun AppShellLayout(
             movableContentOf {
                 val multiPane = LocalScreenLayout.current.navigationStyle != NavigationStyle.BOTTOM_BAR
                 val overlay = if (multiPane) LocalTitleBarOverlay.current else 0.dp
-                Box(Modifier.consumeWindowInsets(PaddingValues(top = overlay))) {
+                Column(Modifier.consumeWindowInsets(PaddingValues(top = overlay))) {
                     currentContent()
                 }
             }

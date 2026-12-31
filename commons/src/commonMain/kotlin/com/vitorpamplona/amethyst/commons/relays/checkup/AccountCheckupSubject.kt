@@ -53,6 +53,8 @@ class AccountCheckupSubject(
 
     override fun canDial(relay: NormalizedRelayUrl): Boolean = deps.canDial(relay)
 
+    override fun relaysAtOnce(most: Int): Int = deps.relaysAtOnce(most)
+
     override fun crawlClient(): INostrClient = deps.crawlClient()
 
     override fun anonymousClient(): INostrClient = deps.anonymousClient()

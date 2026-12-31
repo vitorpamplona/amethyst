@@ -11837,6 +11837,22 @@
         <item quantity="other">%2$d में से %1$d पुनःप्रसारक</item>
     </plurals>
     <string name="relay_settings_connected_explainer">आपकी अपनी सूचियों के अतिरिक्त क्रमक उन पुनःप्रसारकों से संयोजित होता है जहाँ आपके अनुचरित लोग प्रकाशित करते हैं।</string>
+    <string name="connection_limit_brave_title">Brave Shields आपके पुनःप्रसारकों को सीमित कर रहा है</string>
+    <string name="connection_limit_browser_title">आपका जालवीक्षक आपके पुनःप्रसारकों को सीमित कर रहा है</string>
+    <string name="connection_limit_effect">कुछ पत्र विलम्ब से आ सकते हैं अथवा नहीं दिख सकते।</string>
+    <string name="connection_limit_how_to_fix">समाधान कैसे करें</string>
+    <string name="connection_limit_brave_step_lion">पता पट्टी में नारंगी सिंह टाँकें।</string>
+    <string name="connection_limit_brave_step_options">“उन्नत विकल्प” खोलें।</string>
+    <string name="connection_limit_brave_step_fingerprinting">“फ़िंगरप्रिंटिंग ब्लॉक करें” निष्क्रिय करें।</string>
+    <string name="connection_limit_brave_note">पृष्ठ का पुनः आवहन स्वयं होता है। विज्ञापन बाधन सक्रिय रहता है।</string>
+    <string name="connection_limit_firefox_step_open">यह पृष्ठ नए टैब में खोलें:</string>
+    <string name="connection_limit_firefox_step_raise">इस विकल्प का मान बढ़ाएँ, जैसे 1000:</string>
+    <string name="connection_limit_firefox_step_reload">यहाँ लौटकर पृष्ठ का पुनः आवहन करें।</string>
+    <string name="connection_limit_other_fix">Amethyst के आण्ड्रोइड तथा लेखनपीठ संगणक संस्करण अधिक पुनःप्रसारकों से संयोजित हो सकते हैं।</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d पुनःप्रसारक संयोजित होने के लिए अपनी बारी की प्रतीक्षा कर रहा है।</item>
+        <item quantity="other">%1$d पुनःप्रसारक संयोजित होने के लिए अपनी बारी की प्रतीक्षा कर रहे हैं।</item>
+    </plurals>
     <string name="relay_settings_board_relay">पुनःप्रसारक</string>
     <string name="relay_settings_board_hint">किसी पुनःप्रसारक को कार्य देने अथवा उससे कार्य वापस लेने के लिए कोष्ठ दबाएँ। रेखा से घिरे कोष्ठ क्रमक के मूलविकल्प हैं।</string>
     <string name="assistant_card_sync_between">केवल %1$s से %2$s तक की घटनाएँ</string>

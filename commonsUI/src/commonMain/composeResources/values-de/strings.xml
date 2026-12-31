@@ -13026,6 +13026,22 @@
         <item quantity="other">%1$d von %2$d Relays</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Zusätzlich zu deinen eigenen Listen verbindet sich die App mit den Relays, auf denen Personen posten, denen du folgst.</string>
+    <string name="connection_limit_brave_title">Brave Shields begrenzt deine Relays</string>
+    <string name="connection_limit_browser_title">Dein Browser begrenzt deine Relays</string>
+    <string name="connection_limit_effect">Einige Beiträge können verspätet erscheinen oder fehlen.</string>
+    <string name="connection_limit_how_to_fix">So behebst du es</string>
+    <string name="connection_limit_brave_step_lion">Klicke auf den orangefarbenen Löwen in der Adressleiste.</string>
+    <string name="connection_limit_brave_step_options">Öffne „Erweiterte Optionen“.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Schalte „Fingerprinting blockieren“ aus.</string>
+    <string name="connection_limit_brave_note">Die Seite lädt von selbst neu. Werbung wird weiterhin blockiert.</string>
+    <string name="connection_limit_firefox_step_open">Öffne diese Seite in einem neuen Tab:</string>
+    <string name="connection_limit_firefox_step_raise">Erhöhe diese Einstellung, zum Beispiel auf 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Komm hierher zurück und lade die Seite neu.</string>
+    <string name="connection_limit_other_fix">Amethyst für Android und für Desktop-Computer kann sich mit mehr Relays verbinden.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d Relay wartet darauf, sich verbinden zu können.</item>
+        <item quantity="other">%1$d Relays warten darauf, sich verbinden zu können.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Klicke auf eine Zelle, um einem Relay eine Aufgabe zu geben oder sie ihm zu entziehen. Umrandete Zellen sind die Standardeinstellungen der App.</string>
     <string name="assistant_card_sync_between">Nur Ereignisse von %1$s bis %2$s</string>

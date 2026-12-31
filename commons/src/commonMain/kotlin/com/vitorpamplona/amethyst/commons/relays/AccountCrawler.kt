@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.relays
 
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.relayClient.BlockedRelayFilteringClient
+import com.vitorpamplona.amethyst.commons.relayClient.connectionlimit.relaysAtOnce
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.kiteDiagnosticParser
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModelHost
@@ -67,6 +68,9 @@ class AccountCrawler(
      * crawls (Cashu wallet discovery, the Checkup). The caller must `close()` it.
      */
     fun crawlClient(): INostrClient = authenticated(relayFrameDecoder())
+
+    /** How many relays a crawl may ask at once, of the [most] it would: fewer where the browser limits the connections. */
+    fun relaysAtOnce(most: Int): Int = host.connectionLimit.value.relaysAtOnce(most)
 
     /**
      * [crawlClient] for copying whole histories (Relay Sync, Relay Move): without the

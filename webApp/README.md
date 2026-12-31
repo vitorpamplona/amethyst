@@ -71,6 +71,14 @@ browser's console.
   sees as no answer. Ollama and LM Studio must be told to let the page's origin in, and Safari lets
   no https page call `http://localhost`. "Connect with OpenRouter" comes back through
   `openrouter.html`, which hands the answer to the app's tab.
+- **The browser limits the relays.** Brave stops a site at 30 WebSockets while its Shields block
+  fingerprinting (a user can turn that off for the site), Firefox at 200 (`network.websocket.max-connections`),
+  Chromium at 255. It never says so: a refused socket fails like one to a dead relay. `RelaySocketBudget`
+  (`commons`) finds out by opening a second socket to a relay that is connected, then gives most places to
+  the user's own relays and those that reach the most follows, and lets the others take turns.
+  `WebConnectionLimit` counts the page's sockets for it and holds what the banner and the relay screens say.
+  Dial relays through `WebAppModules.websocketBuilder`, never a bare `KtorWebSocket.Builder`. WebKit on
+  Linux stops at 199 without any event, which is not detected.
 - **HLS** (`.m3u8`) plays through hls.js (Apache-2.0, `HlsStream.kt`), a file of its own that loads with
   the first stream. It reads the playlist and segments itself, so it needs a server with CORS headers;
   without them the browser's own HLS has a try where there is one (Chrome). Safari always plays HLS
@@ -130,6 +138,7 @@ password across visits. It fails on anything the Content-Security-Policy refuses
 ```bash
 cd webApp/smoke && npm ci && npx playwright install chromium
 npm run smoke -- ../build/dist/wasmJs/productionExecutable
+npm run limits -- ../build/dist/wasmJs/productionExecutable   # many relays; BROWSER_PATH=… for Brave
 npm run sandbox   # apps that try to get out of their frames; needs no build
 ```
 

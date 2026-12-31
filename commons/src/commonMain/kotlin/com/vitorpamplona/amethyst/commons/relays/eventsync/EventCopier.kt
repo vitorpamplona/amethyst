@@ -292,6 +292,8 @@ class EventCopier(
     private val pageSize: Int = PAGE_SIZE,
     /** How long a target that is over its rate limit is left alone at first. */
     private val putOffPauseMs: Long = CopyWindow.PUT_OFF_PAUSE_MS,
+    /** How many relays may be connected at once, sources and targets, of the most it would like. */
+    private val relaysAtOnce: (Int) -> Int = { it },
 ) {
     companion object {
         /** Maximum number of source relays read at the same time. */
@@ -703,7 +705,7 @@ class EventCopier(
                                         }
                                     }
 
-                                val semaphore = Semaphore(MAX_CONCURRENT_RELAYS)
+                                val semaphore = Semaphore((relaysAtOnce(MAX_CONCURRENT_RELAYS + targets.size) - targets.size).coerceAtLeast(1))
                                 coroutineScope {
                                     from.forEach { source ->
                                         if (number > 1 && targets.none { needs(source, it) }) return@forEach
