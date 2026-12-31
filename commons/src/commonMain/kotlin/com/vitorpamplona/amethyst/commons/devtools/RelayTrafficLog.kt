@@ -171,7 +171,7 @@ class RelayTrafficLog(
         batch.add(first)
         while (true) batch.add(queue.tryReceive().getOrNull() ?: break)
         _frames.update { current ->
-            val next = current.addAll(batch)
+            val next = current.addingAll(batch)
             if (next.size > maxFrames) next.subList(next.size - maxFrames, next.size).toPersistentList() else next
         }
     }
