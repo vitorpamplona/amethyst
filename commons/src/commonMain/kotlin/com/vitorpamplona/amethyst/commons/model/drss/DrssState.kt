@@ -189,7 +189,9 @@ class DrssState(
      * references it: progress, saves and provenance load with the account but no screen holds them,
      * and a collected note comes back empty until a screen fetches it again.
      */
-    private val pinned = MutableStateFlow<Set<AddressableNote>>(PINNED_KINDS.flatMapTo(mutableSetOf()) { kind -> existing(kind).filter { isPinned(it.address) } })
+    private val pinned = MutableStateFlow(pinnedInCache())
+
+    private fun pinnedInCache(): Set<AddressableNote> = PINNED_KINDS.flatMapTo(mutableSetOf()) { kind -> existing(kind).filter { isPinned(it.address) } }
 
     /** The user's drss records by kind, and of the user's NIP-78 preferences only the listening records. */
     private fun isPinned(address: Address) =
@@ -199,6 +201,13 @@ class DrssState(
     private fun pin(notes: Set<Note>) {
         val mine = notes.filterIsInstance<AddressableNote>().filter { it.address.pubKeyHex == me && isPinned(it.address) }
         if (mine.isNotEmpty()) pinned.update { it + mine }
+    }
+
+    /** Reads the user's records and lists from the cache again. */
+    fun forceRefresh() {
+        pinned.update { it + pinnedInCache() }
+        versions.update { it + 1 }
+        progressVersions.update { it + 1 }
     }
 
     fun newNotes(newNotes: Set<Note>) {

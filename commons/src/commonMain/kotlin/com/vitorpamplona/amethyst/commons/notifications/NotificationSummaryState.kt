@@ -58,6 +58,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Time window shown by the notification summary counters in `UserReactionsRow`. */
 enum class NotificationSummaryPeriod {
@@ -112,6 +114,7 @@ class NotificationSummaryState(
     val chartData = _chartData.asStateFlow()
 
     // Persistent: it holds every notification counted, and a bundle adds a few to it.
+    // Under [counting].
     private var takenIntoAccount: PersistentSet<HexKey> = persistentHashSetOf()
 
     val todaysReplyCount = replies.map { showCount(it[today()]) }.distinctUntilChanged()
@@ -257,7 +260,16 @@ class NotificationSummaryState(
         }
     }
 
-    suspend fun initializeSuspend() {
+    // A first count and a bundle both build on what the other published: one at a time, or the later
+    // one to publish drops what the other counted.
+    private val counting = Mutex()
+
+    /** Counts everything the cache holds, in place of what was counted before. */
+    suspend fun initializeSuspend() = counting.withLock { countAll() }
+
+    suspend fun addToStatsSuspend(newBlockNotes: Set<Set<Note>>) = counting.withLock { count(newBlockNotes) }
+
+    private suspend fun countAll() {
         val me = user.pubkeyHex
         val tally = Tally(hourlyCutoff = TimeUtils.now() - HOURLY_RETENTION_SECONDS)
 
@@ -273,16 +285,15 @@ class NotificationSummaryState(
         tally.publish()
     }
 
-    suspend fun addToStatsSuspend(newBlockNotes: Set<Set<Note>>) {
+    private suspend fun count(newBlockNotes: Set<Set<Note>>) {
         val me = user.pubkeyHex
-        val counted = takenIntoAccount
 
         // Most bundles hold nothing for this user: find that out before copying the counts.
         val fresh = ArrayList<Pair<Event, Stat>>()
         newBlockNotes.forEach { newNotes ->
             newNotes.forEach { note ->
                 val event = note.event
-                if (event != null && event.id !in counted) statOf(event, me)?.let { fresh.add(event to it) }
+                if (event != null && event.id !in takenIntoAccount) statOf(event, me)?.let { fresh.add(event to it) }
             }
         }
         if (fresh.isEmpty()) return
@@ -299,7 +310,6 @@ class NotificationSummaryState(
                 hourlyBoosts = hourlyBoosts.value.filterKeys { it >= minRetainedHour }.toMutableMap(),
                 hourlyZaps = hourlyZaps.value.filterKeys { it >= minRetainedHour }.toMutableMap(),
                 hourlyReplies = hourlyReplies.value.filterKeys { it >= minRetainedHour }.toMutableMap(),
-                // Read again: a first count may have published since.
                 taken = takenIntoAccount,
                 hourlyCutoff = hourlyCutoff,
             )

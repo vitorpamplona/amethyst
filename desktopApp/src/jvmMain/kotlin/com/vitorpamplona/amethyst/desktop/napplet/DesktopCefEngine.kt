@@ -217,7 +217,7 @@ class DesktopCefEngine(
                     override fun onContextInitialized() = context.apply()
 
                     // macOS Quit, which JCEF intercepts. Left to JCEF, it disposes Chromium on the AWT
-                    // thread, which macOS 27 aborts the app for (see MacCefShutdown); true keeps it ours.
+                    // thread, which macOS 27 aborts the app for (see CefShutdown); true keeps it ours.
                     override fun onBeforeTerminate(): Boolean {
                         onQuit()
                         return true
@@ -400,9 +400,8 @@ class DesktopCefEngine(
         val app = (mutableState.value as? State.Ready)?.app
         webContexts.keys.toList().forEach(::forget)
         if (app != null) {
-            val dispose = { if (OS.isMacintosh()) MacCefShutdown.shutdown(app) else app.dispose() }
             val teardown =
-                Thread({ runCatching(dispose).onFailure { Log.w(TAG, "Chromium did not shut down cleanly", it) } }, "cef-shutdown")
+                Thread({ runCatching { CefShutdown.shutdown(app) }.onFailure { Log.w(TAG, "Chromium did not shut down cleanly", it) } }, "cef-shutdown")
             teardown.isDaemon = true
             teardown.start()
             teardown.join(SHUTDOWN_WAIT_MS)

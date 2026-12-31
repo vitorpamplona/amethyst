@@ -22,20 +22,29 @@ package com.vitorpamplona.amethyst.desktop.napplet
 
 import org.cef.CefApp
 import org.cef.CefApp.CefAppState
+import org.cef.OS
+import javax.swing.SwingUtilities
 
 /**
- * Shuts Chromium down on macOS, where JCEF's own [CefApp.dispose] kills the app: it runs CEF's
- * shutdown on the AWT event thread, and CEF closes a window of its own there (`TempWindowMac`),
- * which macOS 27 aborts the process for, since AppKit windows may only be closed on the main thread.
+ * Shuts Chromium down in place of JCEF's own [CefApp.dispose], which crashes the app two ways:
  *
- * This runs the same native shutdown on the main thread, then marks the app terminated so that
- * jcefmaven's exit hook, which calls [CefApp.dispose] again, does nothing. JCEF keeps both steps
- * private, so they are reached by reflection; a JCEF that renames them fails here, and the caller
- * logs it, rather than crashing.
+ * - It posts CEF's native shutdown again for each client that reports itself closed once the
+ *   shutdown began, and a client can report twice (when disposed and when its last browser closed).
+ *   The second native shutdown reads freed memory, and the app quit with a crash instead of an exit.
+ * - On macOS it runs that shutdown on the AWT event thread, and CEF closes a window of its own there
+ *   (`TempWindowMac`), which macOS 27 aborts the process for, since AppKit windows may only be closed
+ *   on the main thread.
+ *
+ * This runs the same native shutdown once, on the main thread on macOS and on the event thread, where
+ * Chromium's loop runs, elsewhere. Then it marks the app terminated, so that jcefmaven's exit hook,
+ * which calls [CefApp.dispose] again, does nothing. JCEF keeps both steps private, so they are
+ * reached by reflection; a JCEF that renames them fails here, and the caller logs it, rather than
+ * crashing.
  */
-internal object MacCefShutdown {
+internal object CefShutdown {
     private const val CLIENTS_WAIT_MS = 1_500L
 
+    /** Not on the event thread: the clients close there while this waits for them. */
     fun shutdown(app: CefApp) {
         // Every browser must be gone first: the windows close theirs on the AWT thread, and a client
         // leaves this set only once its browsers have closed.
@@ -45,8 +54,19 @@ internal object MacCefShutdown {
         if (CefApp.getState() >= CefAppState.SHUTTING_DOWN) return
         val nativeShutdown = CefApp::class.java.getDeclaredMethod("N_Shutdown").apply { isAccessible = true }
         val setState = CefApp::class.java.getDeclaredMethod("setState", CefAppState::class.java).apply { isAccessible = true }
-        MacMainThread.run { nativeShutdown.invoke(app) }
-        setState.invoke(null, CefAppState.TERMINATED)
+        if (OS.isMacintosh()) {
+            MacMainThread.run { nativeShutdown.invoke(app) }
+            setState.invoke(null, CefAppState.TERMINATED)
+        } else if (openClients(app) > 0) {
+            // A browser that won't close: JCEF's way closes it, and shuts down once it reports.
+            app.dispose()
+        } else {
+            SwingUtilities.invokeAndWait {
+                nativeShutdown.invoke(app)
+                // In the same event: CefMessagePump goes by it, and must not call into Chromium again.
+                setState.invoke(null, CefAppState.TERMINATED)
+            }
+        }
     }
 
     private fun openClients(app: CefApp): Int {

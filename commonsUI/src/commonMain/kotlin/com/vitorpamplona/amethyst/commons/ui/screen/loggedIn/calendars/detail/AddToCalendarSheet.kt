@@ -58,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip52Calendar.calendar.CalendarCollectionEvent
+import kotlinx.coroutines.flow.onSubscription
 
 /**
  * Bottom sheet that lists the current user's own kind-31924 calendars as a card of checkbox
@@ -79,7 +80,7 @@ fun AddToCalendarSheet(
     val myPubKey = accountViewModel.userProfile().pubkeyHex
 
     val ownCalendars by produceState<List<CalendarCollectionEvent>>(initialValue = ownCalendars(myPubKey), myPubKey) {
-        LocalCache.live.newEventBundles.collect {
+        LocalCache.live.newEventBundles.onSubscription { value = ownCalendars(myPubKey) }.collect {
             value = ownCalendars(myPubKey)
         }
     }

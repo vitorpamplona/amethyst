@@ -75,6 +75,7 @@ import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
 import com.vitorpamplona.quartz.nip58Badges.definition.BadgeDefinitionEvent
 import com.vitorpamplona.quartz.nip58Badges.profile.ProfileBadgesEvent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.launch
 
 @Composable
@@ -110,7 +111,8 @@ fun ProfileBadgesScreen(
     var bundleTick by remember { mutableIntStateOf(0) }
     LaunchedEffect(myPubkey) {
         launch(Dispatchers.IO) {
-            LocalCache.live.newEventBundles.collect { bundle ->
+            // One tick once listening: an award that landed since the first read brings no bundle here.
+            LocalCache.live.newEventBundles.onSubscription { bundleTick++ }.collect { bundle ->
                 val touchesMe =
                     bundle.any { note ->
                         val ev = note.event

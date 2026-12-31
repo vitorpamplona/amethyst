@@ -5631,6 +5631,7 @@ class Account(
                     ownedMuteSets.forceRefresh()
                     subscribedMuteSets.forceRefresh()
                     ownedEmojiPacks.forceRefresh()
+                    drss.forceRefresh()
                 }
             newBundles.collect { newNotes ->
                 logTime("Account ${userProfile().toBestDisplayName()} newEventBundle Update with ${newNotes.size} new notes") {
@@ -5651,7 +5652,19 @@ class Account(
         }
 
         scope.launch {
-            cache.live.deletedEventBundles.collect { deletedNotes ->
+            // As above, for a list deleted before this listened.
+            val deletedBundles =
+                cache.live.deletedEventBundles.onSubscription {
+                    followSets.forceRefresh()
+                    starterPacks.forceRefresh()
+                    bookmarkSets.forceRefresh()
+                    interestSets.forceRefresh()
+                    ownedMuteSets.forceRefresh()
+                    subscribedMuteSets.forceRefresh()
+                    ownedEmojiPacks.forceRefresh()
+                    drss.forceRefresh()
+                }
+            deletedBundles.collect { deletedNotes ->
                 logTime("Account ${userProfile().toBestDisplayName()} deletedEventBundle Update with ${deletedNotes.size} new notes") {
                     newNotesPreProcessor.runDeleted(deletedNotes)
                     followSets.deletedNotes(deletedNotes)

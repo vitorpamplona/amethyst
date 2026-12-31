@@ -85,6 +85,7 @@ import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.nipXXPodcasting20.episode.Podcasting20EpisodeEvent
 import com.vitorpamplona.quartz.nipXXPodcasting20.metadata.Podcasting20PodcastMetadata
 import com.vitorpamplona.quartz.nipXXPodcasting20.trailer.Podcasting20TrailerEvent
+import kotlinx.coroutines.flow.onSubscription
 
 /**
  * "Your podcast" — the authoring hub. Shows the creator's own Podcasting-2.0 show (or a create CTA),
@@ -112,7 +113,8 @@ fun PodcastAuthoringScreen(
         onPauseOrDispose { }
     }
     LaunchedEffect(me) {
-        LocalCache.live.newEventBundles.collect { bundle ->
+        // Once more when listening: what landed since the first scan brings no bundle here.
+        LocalCache.live.newEventBundles.onSubscription { refresh++ }.collect { bundle ->
             val mine =
                 bundle.any {
                     val e = it.event

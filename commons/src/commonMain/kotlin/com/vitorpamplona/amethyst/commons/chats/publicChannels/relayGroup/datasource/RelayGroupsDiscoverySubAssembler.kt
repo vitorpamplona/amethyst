@@ -172,17 +172,16 @@ class RelayGroupsDiscoverySubAssembler(
                 },
                 // A #p roster hit (39001/39002) discovers a group but carries no 39000, so re-run
                 // the assembly when rosters land — that fires the #d metadata backfill for groups
-                // where a follow is an admin/member but whose metadata isn't cached yet.
+                // where a follow is an admin/member but whose metadata isn't cached yet. Filtered before
+                // sampling, so a later bundle without a roster can't replace one that has it.
                 key.account.scope.launch(Dispatchers.IO) {
-                    LocalCache.live.newEventBundles.sampleOnChange(2000).collectLatest { bundle ->
-                        if (bundle.any { it.event is GroupAdminsEvent || it.event is GroupMembersEvent }) {
-                            invalidateFilters()
-                        }
-                    }
+                    LocalCache.live.newEventBundles
+                        .filter { bundle -> bundle.any { it.event is GroupAdminsEvent || it.event is GroupMembersEvent } }
+                        .sampleOnChange(2000)
+                        .collectLatest { invalidateFilters() }
                 },
                 // Who is in a group's LiveKit room is asked by group id once its 39000 says it has one,
-                // so re-run the assembly when such a 39000 lands. Filtered before sampling, so a later
-                // bundle without one can't replace it.
+                // so re-run the assembly when such a 39000 lands. Filtered before sampling, as above.
                 key.account.scope.launch(Dispatchers.IO) {
                     LocalCache.live.newEventBundles
                         .filter { bundle -> bundle.any { (it.event as? GroupMetadataEvent)?.hasLivekit() == true } }

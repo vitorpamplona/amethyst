@@ -98,6 +98,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 
@@ -130,7 +131,9 @@ fun rememberConcordChannelPins(
                 }
                 // Only deletes and Edits that name a message this list carries can change the read.
                 val evidence =
-                    account.cache.live.newEventBundles.filter { notes ->
+                    // Empty: one read once listening, for a delete or Edit that landed before.
+                    account.cache.live.newEventBundles.onSubscription { emit(emptySet()) }.filter { notes ->
+                        if (notes.isEmpty()) return@filter true
                         val carried = value?.rumorIds ?: return@filter true
                         notes.any { note ->
                             when (val event = note.event) {
