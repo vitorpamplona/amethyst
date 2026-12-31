@@ -89,6 +89,7 @@ class CheckoutUiKit {
                 payer: String?,
                 onTry: suspend (payer: String) -> Unit,
             ): InvoiceOutcome {
+                onTry("first")
                 paid += bolt11
                 return answer
             }
