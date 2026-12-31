@@ -473,6 +473,122 @@ class ListingPlannerTest {
         }
     }
 
+    /** Presses Publish. Null once everything is out. */
+    private suspend fun press(
+        relay: ShopRelay,
+        form: ListingForm,
+        before: PublishedListing?,
+        now: Long,
+    ): PublishedListing? {
+        val plan = ListingPlanner.plan(form, seller, before, myCollections = relay.held.values.filterIsInstance<ProductCollectionEvent>(), now = now)
+        val result = SellerActions(relay).publish(plan, before?.event)
+        if (result.isComplete) return null
+        return (before ?: PublishedListing(assertNotNull(result.listing))).after(plan, form, result)
+    }
+
+    /** Keeps the last of each address. */
+    private inner class ShopRelay(
+        start: List<Event> = emptyList(),
+    ) : ShopPublisher {
+        val held = start.associateByTo(LinkedHashMap()) { it.kind to it.tags.first { tag -> tag[0] == "d" }[1] }
+        var refused = emptySet<String>()
+
+        @Suppress("UNCHECKED_CAST")
+        override suspend fun <T : Event> send(template: EventTemplate<T>): T {
+            val dTag = template.tags.first { it[0] == "d" }[1]
+            check(dTag !in refused) { "refused" }
+            val event = if (template.kind == ProductCollectionEvent.KIND) ProductCollectionEvent((++ids).toString().padStart(64, '0'), seller, template.createdAt, template.tags, template.content, "0".repeat(128)) else event(template.tags, template.content, template.createdAt)
+            held[template.kind to dTag] = event
+            return event as T
+        }
+
+        override suspend fun delete(events: List<Event>) {
+            held.values.removeAll(events.toSet())
+        }
+
+        fun listing(form: ListingForm): PublishedListing {
+            val listings = held.values.filterIsInstance<ClassifiedsEvent>()
+            return PublishedListing(listings.first { it.dTag() == form.dTag }, listings.filter { it.dTag() != form.dTag })
+        }
+
+        fun says() = held.mapValues { (_, event) -> event.names().filter { it[0] != "published_at" }.toSet() to event.content }
+    }
+
+    @Test
+    fun aPressAfterAFailedOneBringsEveryVariationToTheNewForm() =
+        runTest {
+            val first = withRows(VariantOption("Size", listOf("S", "M", "L"))).copy(collections = listOf(Address(30405, seller, "old")))
+
+            fun shop() = ShopRelay(listOf(collection(arrayOf("d", "old")), collection(arrayOf("d", "new"))))
+
+            fun renamed(form: ListingForm) = form.copy(options = form.options.map { it.copy(name = "Fit") }, variants = form.variants.map { row -> row.copy(choices = row.choices.map { SpecTag("Fit", it.value) }) })
+
+            // Changed again after the failure, some of it back to what it was.
+            val steps =
+                listOf<(ListingForm) -> ListingForm>(
+                    { renamed(it).copy(title = "Linen shirt", weight = "150", description = "Linen", collections = listOf(Address(30405, seller, "new"))) },
+                    { renamed(it).copy(title = "Hemp shirt", price = "30", description = "Hemp") },
+                )
+            first.variants.map { it.dTag }.plus(first.dTag).forEach { refused ->
+                val clean = shop().also { assertNull(press(it, first, null, 1_000)) }
+                val opened = clean.listing(first)
+                assertNull(press(clean, steps[1](opened.form), opened, 3_000))
+
+                val relay = shop().also { assertNull(press(it, first, null, 1_000)) }
+                val before = relay.listing(first)
+                relay.refused = setOf(refused)
+                val left = assertNotNull(press(relay, steps[0](before.form), before, 2_000))
+                relay.refused = emptySet()
+                assertNull(press(relay, steps[1](before.form), left, 3_000))
+                assertEquals(clean.says(), relay.says())
+            }
+        }
+
+    @Test
+    fun theProductIsEditedOnlyOnceItsVariationsAre() =
+        runTest {
+            val form = withRows(size)
+            val relay = ShopRelay().also { press(it, form, null, 1_000) }
+            val before = relay.listing(form)
+            relay.refused = setOf(form.variants.last().dTag)
+            press(relay, before.form.copy(title = "Linen shirt"), before, 2_000)
+            // Read again from the relays, as another device would: the edit can still be told.
+            val again = relay.listing(form)
+            assertEquals("Shirt", again.event.title())
+            assertEquals(listOf("M"), ListingPlanner.plan(again.form.copy(title = "Linen shirt"), seller, again, now = 3_000).variations.map { it.label })
+
+            relay.refused = setOf(form.dTag)
+            val simple = PublishedListing(again.event)
+            assertNull(SellerActions(relay).publish(ListingPlanner.plan(simple.form.copy(price = "9"), seller, simple), simple.event).listing, "nothing went out")
+        }
+
+    @Test
+    fun aVariationSentLaterTakesItsPlace() =
+        runTest {
+            val form = withRows(VariantOption("Size", listOf("S", "M", "L")))
+            form.variants.forEach { row ->
+                val relay = ShopRelay()
+                relay.refused = setOf(row.dTag)
+                val left = press(relay, form, null, 1_000)
+                relay.refused = emptySet()
+                assertNull(press(relay, form, left, 2_000))
+                assertEquals(form.options, relay.listing(form).form.options)
+            }
+            // No room between two that are out: it comes last, and they stay as they were.
+            val relay = ShopRelay().also { press(it, form, null, 1_000) }
+            val before = relay.listing(form)
+            val rows = before.form.variants
+            val extra = VariantRow(listOf(SpecTag("Size", "XS")))
+            assertNull(press(relay, before.form.copy(variants = rows.take(1) + extra + rows.drop(1)), before, 2_000))
+            assertEquals(
+                listOf("S", "M", "L", "XS"),
+                relay
+                    .listing(form)
+                    .form.variants
+                    .map { it.label() },
+            )
+        }
+
     @Test
     fun aRefusedVariationIsNamedAndTheRestGoesOut() =
         runTest {
