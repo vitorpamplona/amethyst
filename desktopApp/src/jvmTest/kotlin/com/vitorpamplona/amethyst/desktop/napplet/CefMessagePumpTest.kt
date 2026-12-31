@@ -22,9 +22,11 @@ package com.vitorpamplona.amethyst.desktop.napplet
 
 import java.lang.management.ManagementFactory
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -43,7 +45,8 @@ class CefMessagePumpTest {
                 threads += Thread.currentThread()
                 onWork()
             },
-            hasPages = { pages > 0 },
+            // As JCEF, which has no CefApp to ask once it is over.
+            hasPages = { if (over) error("CefApp was terminated") else pages > 0 },
             isOver = { over },
         )
 
@@ -65,7 +68,7 @@ class CefMessagePumpTest {
         pump.schedule(0)
         val inTwoSeconds = worksIn(2_000)
         assertTrue(inTwoSeconds in 25..65, "$inTwoSeconds")
-        over = true
+        SwingUtilities.invokeAndWait { over = true }
     }
 
     @Test
@@ -96,19 +99,28 @@ class CefMessagePumpTest {
         pages = 1
         pump.schedule(0)
         assertTrue(worksIn(1_000) >= 12)
-        over = true
+        SwingUtilities.invokeAndWait { over = true }
     }
 
     @Test
     fun nothingIsPumpedOnceChromiumIsGone() {
         pump.schedule(0)
         Thread.sleep(200)
-        over = true
-        Thread.sleep(100)
-        assertEquals(0, worksIn(300))
-        pump.schedule(0)
-        pump.schedule(10)
-        assertEquals(0, worksIn(300))
+        val thrown = CopyOnWriteArrayList<Throwable>()
+        val before = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> thrown += e }
+        try {
+            // On the event thread, where JCEF shuts down: never halfway through an iteration.
+            SwingUtilities.invokeAndWait { over = true }
+            Thread.sleep(100)
+            assertEquals(0, worksIn(300))
+            pump.schedule(0)
+            pump.schedule(10)
+            assertEquals(0, worksIn(300))
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(before)
+        }
+        assertEquals(emptyList(), thrown.toList())
     }
 
     /** Opt-in: `AMETHYST_PUMP_BENCH=1`. The CPU of the pump alone (Chromium's own work is a no-op here). */
@@ -127,6 +139,6 @@ class CefMessagePumpTest {
         cpuOver20s("page open (JCEF's rate)")
         becomeIdle()
         cpuOver20s("no page")
-        over = true
+        SwingUtilities.invokeAndWait { over = true }
     }
 }

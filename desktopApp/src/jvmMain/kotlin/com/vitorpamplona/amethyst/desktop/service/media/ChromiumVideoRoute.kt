@@ -48,8 +48,8 @@ object ChromiumVideoRoute {
     // More than a session shows; past it they are learned again.
     private const val MAX_UNDECODABLE = 2_000
 
-    // The names an MP4's index gives H.264.
-    private val H264_CODECS = setOf("avc1", "avc3")
+    // The names an MP4's index gives H.264 and HEVC: this Chromium has a decoder for neither.
+    private val CODECS_CHROMIUM_LACKS = setOf("avc1", "avc3", "hvc1", "hev1")
 
     private val CHROMIUM_TYPES = setOf("video/webm", "audio/webm", "video/ogg", "audio/ogg")
     private val CHROMIUM_EXTENSIONS = setOf("webm", "ogv")
@@ -101,7 +101,7 @@ object ChromiumVideoRoute {
      * fail, after starting all of Chromium for it. Its index says so ([checkCodec]), or Chromium did
      * ([cannotDecode]).
      */
-    fun isUndecodable(url: String): Boolean = url in undecodable || VideoIndexPrefetch.videoCodecOf(url) in H264_CODECS
+    fun isUndecodable(url: String): Boolean = url in undecodable || VideoIndexPrefetch.videoCodecOf(url) in CODECS_CHROMIUM_LACKS
 
     /** Reads which codec [url] is in, when it is an MP4 whose index doesn't say yet. */
     suspend fun checkCodec(url: String) {

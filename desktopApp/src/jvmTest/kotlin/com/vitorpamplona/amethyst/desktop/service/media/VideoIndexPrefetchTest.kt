@@ -55,6 +55,8 @@ class VideoIndexPrefetchTest {
 
     private val h264File by lazy { box("ftyp", 24) + box("mdat", 200 * 1024) + container("moov", trak("vide", "avc1") + trak("soun", "mp4a")) }
 
+    private val hevcFile by lazy { box("ftyp", 24) + box("mdat", 200 * 1024) + container("moov", trak("vide", "hvc1") + trak("soun", "mp4a")) }
+
     private lateinit var upstream: HttpServer
     private lateinit var base: String
     private val ranges = Collections.synchronizedList(mutableListOf<String?>())
@@ -66,6 +68,19 @@ class VideoIndexPrefetchTest {
             .readTimeout(10, TimeUnit.SECONDS)
             .build()
 
+    /** Sizes no file has, which the position in the file can't hold: not an index, and no exception. */
+    @Test
+    fun aBoxOfAnImpossibleSizeIsNoIndex() {
+        fun huge(type: String) = byteArrayOf(0, 0, 0, 1) + type.toByteArray(Charsets.ISO_8859_1) + byteArrayOf(0x7F) + ByteArray(7) { -1 }
+
+        for (head in listOf(huge("ftyp") + ByteArray(48), box("ftyp", 24) + huge("moov") + ByteArray(48), box("ftyp", 24) + huge("mdat") + ByteArray(48))) {
+            assertNull(VideoIndexPrefetch.endOfLeadingIndex(head))
+            assertNull(VideoIndexPrefetch.startOfTrailingIndex(head))
+            assertNull(VideoIndexPrefetch.videoCodec(head))
+        }
+        assertNull(VideoIndexPrefetch.videoCodec(container("moov", huge("trak") + ByteArray(48))))
+    }
+
     @BeforeTest
     fun startUpstream() {
         upstream =
@@ -75,6 +90,7 @@ class VideoIndexPrefetchTest {
                         when (exchange.requestURI.path) {
                             "/tail.mp4" -> tailFile
                             "/h264.mp4" -> h264File
+                            "/hevc.mp4" -> hevcFile
                             else -> file
                         }
                     val range = exchange.requestHeaders.getFirst("Range")
@@ -158,13 +174,15 @@ class VideoIndexPrefetchTest {
     }
 
     @Test
-    fun onlyAnH264VideoIsKnownNotToPlayInChromium() =
+    fun h264AndHevcVideosAreKnownNotToPlayInChromium() =
         runBlocking {
             ChromiumVideoRoute.checkCodec("$base/h264.mp4")
+            ChromiumVideoRoute.checkCodec("$base/hevc.mp4")
             ChromiumVideoRoute.checkCodec("$base/tail.mp4")
             ChromiumVideoRoute.checkCodec("$base/unnamed.mp4")
 
             assertTrue(ChromiumVideoRoute.isUndecodable("$base/h264.mp4"))
+            assertTrue(ChromiumVideoRoute.isUndecodable("$base/hevc.mp4"))
             assertFalse(ChromiumVideoRoute.isUndecodable("$base/tail.mp4"))
             assertFalse(ChromiumVideoRoute.isUndecodable("$base/unnamed.mp4"))
         }

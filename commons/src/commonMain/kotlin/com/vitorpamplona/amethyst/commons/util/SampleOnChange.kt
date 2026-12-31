@@ -20,13 +20,13 @@
  */
 package com.vitorpamplona.amethyst.commons.util
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.produce
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlin.time.Duration
@@ -46,6 +46,7 @@ import kotlin.time.TimeSource
  * dropped; a slow collector never holds the source back, and after it the multiples count from when
  * it was done.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 fun <T> Flow<T>.sampleOnChange(
     periodMs: Long,
     timeSource: TimeSource = TimeSource.Monotonic,
@@ -54,7 +55,9 @@ fun <T> Flow<T>.sampleOnChange(
     val period = periodMs.milliseconds
     return flow {
         coroutineScope {
-            val values = this@sampleOnChange.buffer(Channel.CONFLATED).produceIn(this)
+            // Not buffer(CONFLATED).produceIn(this): a state flow drops that buffer as redundant, and
+            // its old values would then queue up behind a slow collector.
+            val values = produce(capacity = Channel.CONFLATED) { this@sampleOnChange.collect { send(it) } }
             val start = timeSource.markNow()
             // The last multiple of the period that passed.
             var tick = Duration.ZERO

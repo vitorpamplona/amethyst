@@ -262,6 +262,27 @@ class ClaudeSessionStoreTest {
     }
 
     @Test
+    fun anIndexSharedWithAnotherConfigFolderIsNotRewrittenOnEveryLook() {
+        // One launch with CLAUDE_CONFIG_DIR set, the next without: the same index file for both.
+        val index = File(config, "index/sessions.json")
+        val other = File(config, "other")
+        for (folder in listOf(config, other)) {
+            val project = File(folder, "projects/-big").apply { mkdirs() }
+            val padding = """{"type":"progress","text":"${"x".repeat(1_000)}"}""" + "\n"
+            File(project, "${Fixtures.SESSION_WRITE.dropLast(1)}0.jsonl").writeText(Fixtures.text("session-write-resumed.jsonl") + padding.repeat(6_000))
+        }
+        ClaudeSessionStore(config, index).listSessions()
+        val store = ClaudeSessionStore(other, index)
+        store.listSessions()
+        assertTrue(index.readText().contains("/other/projects/"))
+        assertTrue(index.readText().contains("/projects/-work/"), "the first folder keeps its head start")
+
+        assertTrue(index.setLastModified(1_000_000))
+        store.listSessions()
+        assertEquals(1_000_000, index.lastModified())
+    }
+
+    @Test
     fun anIndexGivesTheSameListAndReadsOnlyWhatChanged() {
         val index = File(config, "index/sessions.json")
         val project = File(config, "projects/-work")

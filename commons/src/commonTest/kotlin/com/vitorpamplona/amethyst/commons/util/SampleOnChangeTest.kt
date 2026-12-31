@@ -177,6 +177,36 @@ class SampleOnChangeTest {
             assertEquals(1_000, sourceEndedAt)
         }
 
+    /** A state flow skips a `buffer(CONFLATED)` put on it: its old values must not queue up either. */
+    @Test
+    fun aSlowCollectorOfAStateFlowGoesStraightToTheNewestValue() =
+        runTest {
+            suspend fun record(sampled: (Flow<Int>) -> Flow<Int>): List<Pair<Long, Int>> {
+                val source = MutableStateFlow(0)
+                val start = currentTime
+                val seen = mutableListOf<Pair<Long, Int>>()
+                val job =
+                    launch {
+                        sampled(source).collect {
+                            seen.add(currentTime - start to it)
+                            delay(300)
+                        }
+                    }
+                delay(105)
+                repeat(20) {
+                    source.value = it + 1
+                    delay(5)
+                }
+                delay(5_000)
+                job.cancel()
+                return seen
+            }
+
+            val expected = record { it.sample(100) }
+            assertEquals(listOf(0, 20), expected.map { it.second })
+            assertEquals(expected, record { it.sampleOnChange(100, testTimeSource) })
+        }
+
     /** On the real clock, as the app runs it. */
     @Test
     fun emptyAndSingleSources() =

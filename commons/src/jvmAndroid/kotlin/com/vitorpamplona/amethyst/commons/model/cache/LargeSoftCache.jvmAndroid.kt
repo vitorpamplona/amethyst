@@ -99,22 +99,20 @@ actual class LargeSoftCache<K : Any, V : Any> actual constructor(
         key: K,
         builder: (key: K) -> V,
     ): V {
-        val softRef = cache[key]
-
-        return if (softRef == null) {
-            val newObject = builder(key)
-            cache.putIfAbsent(key, WeakReference(newObject))?.get() ?: newObject
-        } else {
-            val value = softRef.get()
-            if (value != null) {
-                value
-            } else {
-                // removes first to make sure the putIfAbsent works.
-                // another thread may put in between
-                cache.remove(key, softRef)
-                val newObject = builder(key)
-                cache.putIfAbsent(key, WeakReference(newObject))?.get() ?: newObject
-            }
+        val ref = cache[key]
+        if (ref != null) {
+            ref.get()?.let { return it }
+            // Removed first, so that putIfAbsent works. Another thread may put in between.
+            cache.remove(key, ref)
+        }
+        val newObject = builder(key)
+        val newRef = WeakReference(newObject)
+        while (true) {
+            val existing = cache.putIfAbsent(key, newRef) ?: return newObject
+            existing.get()?.let { return it }
+            // Another thread's object, already collected: returning ours without storing it would
+            // leave the next caller to build a second one for the same key.
+            cache.remove(key, existing)
         }
     }
 

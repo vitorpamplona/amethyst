@@ -138,7 +138,7 @@ class ClaudeSessionStore(
                 .parallelStream()
                 .map { info(it) }
                 .toList()
-        if (index != null && (unindexedBytes.get() >= INDEX_AFTER_BYTES || !seen.containsAll(pathsInIndex()))) saveIndex()
+        if (index != null && (unindexedBytes.get() >= INDEX_AFTER_BYTES || isIndexStale(seen))) saveIndex()
         return infos
             .filterNotNull()
             .filter { cwd == null || it.cwd == cwd }
@@ -273,7 +273,16 @@ class ClaudeSessionStore(
         return Cached(entry.length, if (whole) entry.modified else NEVER, toInfo(file, entry.scan, entry.length, entry.modified), entry.scan)
     }
 
-    private fun pathsInIndex(): Set<String> = synchronized(unindexedBytes) { indexedPaths ?: indexed.keys }
+    /**
+     * Whether the index holds a session that is gone from this [configDir], whose files now are
+     * [seen]. Those of another one (the app started with `CLAUDE_CONFIG_DIR` set, then without)
+     * are never seen here, and stay for its next run.
+     */
+    private fun isIndexStale(seen: Set<String>): Boolean {
+        val here = projectsDir.absolutePath + File.separator
+        val paths = synchronized(unindexedBytes) { indexedPaths ?: indexed.keys }
+        return paths.any { it.startsWith(here) && it !in seen }
+    }
 
     private fun saveIndex() {
         val index = index ?: return

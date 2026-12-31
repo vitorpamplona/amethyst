@@ -53,7 +53,9 @@ internal class CefMessagePump(
     /** Chromium wants its loop run in [delayMs] (at once for 0 or less). From any thread. */
     fun schedule(delayMs: Long) =
         SwingUtilities.invokeLater {
-            if (delayMs <= 0) {
+            if (isOver()) {
+                // Asked for as Chromium shut down: there is no CefApp left for interval() to ask.
+            } else if (delayMs <= 0) {
                 pump()
             } else {
                 arm(delayMs.coerceAtMost(interval().toLong()).toInt())

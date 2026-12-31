@@ -563,7 +563,8 @@ class ChatroomListKnownFeedFilter(
 
         return when (account.settings.relayGroupViewMode.value) {
             RelayGroupViewMode.INLINE -> {
-                val joinedGroupIds = joined.mapTo(HashSet()) { it.groupId }
+                // Both only once a bundle brings a group's message: most bring none.
+                val joinedGroupIds by lazy(LazyThreadSafetyMode.NONE) { joined.mapTo(HashSet()) { it.groupId } }
                 val result = mutableMapOf<String, Note>()
                 newItems.forEach { newNote ->
                     val gid = newNote.event?.takeIf { isRelayGroupTimelineMessage(newNote, account) }?.groupId()
@@ -578,9 +579,12 @@ class ChatroomListKnownFeedFilter(
             }
 
             RelayGroupViewMode.GROUPED -> {
-                val groupToRelay = HashMap<String, NormalizedRelayUrl>()
-                joined.forEach { tag ->
-                    RelayUrlNormalizer.normalizeOrNull(tag.relayUrl)?.let { groupToRelay[tag.groupId] = it }
+                val groupToRelay by lazy(LazyThreadSafetyMode.NONE) {
+                    HashMap<String, NormalizedRelayUrl>().also { map ->
+                        joined.forEach { tag ->
+                            RelayUrlNormalizer.normalizeOrNull(tag.relayUrl)?.let { map[tag.groupId] = it }
+                        }
+                    }
                 }
                 // Newest new message per host relay, collapsed into one per-relay row.
                 val newestPerRelay = HashMap<NormalizedRelayUrl, Note>()
