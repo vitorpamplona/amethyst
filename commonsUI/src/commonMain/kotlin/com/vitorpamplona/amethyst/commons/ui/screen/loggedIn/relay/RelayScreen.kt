@@ -201,7 +201,7 @@ private fun RelayScreen(
 
     val inlineComposer = LocalInlineFeedComposer.current
     // Made here, outside the feed, so it outlives the feed item that draws it.
-    val composer = if (inlineComposer) rememberInlineNoteComposer(accountViewModel, nav, key = "inlineRelayComposer:${relay.url}") else null
+    val composer = if (inlineComposer) rememberInlineNoteComposer(accountViewModel, nav, key = "inlineRelayComposer:${relay.url}", relay = relay) else null
 
     Scaffold(
         topBar = {
@@ -216,7 +216,7 @@ private fun RelayScreen(
         floatingActionButton = {
             // Beside the docked drawer the feed opens with its composer instead.
             if (!inlineComposer && tabs[pagerState.currentPage] == RelayPageTab.FEED) {
-                NewRelayNoteButton(accountViewModel, nav)
+                NewRelayNoteButton(relay, nav)
             }
         },
     ) { pad ->

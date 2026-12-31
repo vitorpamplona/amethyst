@@ -14450,4 +14450,8 @@
     <string name="relay_trust_remove">Перестати довіряти цьому relay-серверу</string>
     <string name="relay_connects_via_tor">Через Tor</string>
     <string name="relay_connects_directly">Без Tor</string>
+    <string name="post_relay_target">Публікація в %1$s</string>
+    <string name="post_relay_target_also_outbox">Ваші вихідні relay-сервери теж її отримають</string>
+    <string name="post_relay_target_only">Лише цей relay-сервер</string>
+    <string name="post_relay_target_only_hint">Її побачать лише читачі цього relay-сервера</string>
 </resources>

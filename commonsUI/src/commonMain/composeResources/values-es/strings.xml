@@ -13387,4 +13387,8 @@
     <string name="relay_trust_remove">Dejar de confiar en este relé</string>
     <string name="relay_connects_via_tor">A través de Tor</string>
     <string name="relay_connects_directly">Sin Tor</string>
+    <string name="post_relay_target">Publicando en %1$s</string>
+    <string name="post_relay_target_also_outbox">Tus relés de salida también lo reciben</string>
+    <string name="post_relay_target_only">Solo este relé</string>
+    <string name="post_relay_target_only_hint">Solo lo verá quien lea este relé</string>
 </resources>

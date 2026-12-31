@@ -13370,4 +13370,8 @@
     <string name="relay_trust_remove">এই Relay-কে আর বিশ্বাস করবেন না</string>
     <string name="relay_connects_via_tor">Tor দিয়ে</string>
     <string name="relay_connects_directly">Tor ছাড়া</string>
+    <string name="post_relay_target">%1$s-এ পোস্ট করা হচ্ছে</string>
+    <string name="post_relay_target_also_outbox">আপনার আউটবক্স Relay-গুলোও এটি পাবে</string>
+    <string name="post_relay_target_only">শুধু এই Relay</string>
+    <string name="post_relay_target_only_hint">শুধু যারা এই Relay পড়েন তারাই এটি দেখবেন</string>
 </resources>

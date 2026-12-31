@@ -13907,4 +13907,8 @@
     <string name="relay_trust_remove">Pārtraukt uzticēties šim relejam</string>
     <string name="relay_connects_via_tor">Caur Tor</string>
     <string name="relay_connects_directly">Bez Tor</string>
+    <string name="post_relay_target">Publicē uz %1$s</string>
+    <string name="post_relay_target_also_outbox">To saņems arī tavi izejošie Relay</string>
+    <string name="post_relay_target_only">Tikai šis Relay</string>
+    <string name="post_relay_target_only_hint">To redzēs tikai tie, kas lasa šo Relay</string>
 </resources>

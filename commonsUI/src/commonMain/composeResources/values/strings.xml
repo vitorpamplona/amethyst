@@ -13510,4 +13510,8 @@
     <string name="relay_trust_remove">Stop trusting this relay</string>
     <string name="relay_connects_via_tor">Through Tor</string>
     <string name="relay_connects_directly">Without Tor</string>
+    <string name="post_relay_target">Posting to %1$s</string>
+    <string name="post_relay_target_also_outbox">Your outbox relays get it too</string>
+    <string name="post_relay_target_only">Only this relay</string>
+    <string name="post_relay_target_only_hint">Only people reading this relay will see it</string>
 </resources>

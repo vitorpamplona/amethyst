@@ -44,6 +44,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.geohash.rememberInl
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.hashtag.rememberInlineHashtagComposer
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 // Home keeps one comment composer for every topic and place it is pointed at, as its feed changes.
 private const val HOME_COMMENT_COMPOSER = "homeInlineCommentComposer"
@@ -101,9 +102,11 @@ fun rememberInlineNoteComposer(
     accountViewModel: AccountViewModel,
     nav: INav,
     key: String = "homeInlineComposer",
+    relay: NormalizedRelayUrl? = null,
 ): @Composable () -> Unit {
     val postViewModel: ShortNotePostViewModel = rememberViewModel(key = key) { ShortNotePostViewModel() }
     remember(postViewModel, accountViewModel) { postViewModel.init(accountViewModel) }
+    postViewModel.setRelayTarget(relay?.url)
     // Once per composer: a signature the user took out stays out when the feed comes back.
     LaunchedEffect(postViewModel) {
         if (postViewModel.inline.setUpFor == null) {
@@ -160,9 +163,9 @@ private fun InlineNoteComposer(
                         postViewModel.applySignature()
                         val route =
                             if (draft != null && text.isNotBlank()) {
-                                Route.NewShortNote(draft = draft)
+                                Route.NewShortNote(draft = draft, relay = postViewModel.relayTarget?.relay?.url, relayOnly = postViewModel.relayTarget?.exclusive == true)
                             } else {
-                                Route.NewShortNote(message = text.ifBlank { null })
+                                Route.NewShortNote(message = text.ifBlank { null }, relay = postViewModel.relayTarget?.relay?.url, relayOnly = postViewModel.relayTarget?.exclusive == true)
                             }
                         nav.nav(route)
                     }

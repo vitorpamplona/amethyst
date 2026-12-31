@@ -13370,4 +13370,8 @@
     <string name="relay_trust_remove">Bu relayga ishonishni to‘xtatish</string>
     <string name="relay_connects_via_tor">Tor orqali</string>
     <string name="relay_connects_directly">Torsiz</string>
+    <string name="post_relay_target">%1$s ga joylanmoqda</string>
+    <string name="post_relay_target_also_outbox">Chiquvchi Relay laringiz ham uni oladi</string>
+    <string name="post_relay_target_only">Faqat shu Relay</string>
+    <string name="post_relay_target_only_hint">Uni faqat shu Relay ni o‘qiydiganlar ko‘radi</string>
 </resources>

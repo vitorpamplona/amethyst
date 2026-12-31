@@ -1642,6 +1642,10 @@ sealed class Route {
         val groupThreadRelayUrl: String? = null,
         /** The files another app shared, besides [attachment]. */
         val attachments: List<String> = emptyList(),
+        /** The relay whose feed the post was started from: it goes there too, or only there (see PostRelayTarget). */
+        val relay: String? = null,
+        /** Whether the post goes to [relay] alone: carried over when an inline composer expands. */
+        val relayOnly: Boolean = false,
     ) : Route()
 
     @Serializable

@@ -13370,4 +13370,8 @@
     <string name="relay_trust_remove">Deze relay niet meer vertrouwen</string>
     <string name="relay_connects_via_tor">Via Tor</string>
     <string name="relay_connects_directly">Zonder Tor</string>
+    <string name="post_relay_target">Plaatsen op %1$s</string>
+    <string name="post_relay_target_also_outbox">Je outbox-relays krijgen het ook</string>
+    <string name="post_relay_target_only">Alleen deze relay</string>
+    <string name="post_relay_target_only_hint">Alleen wie deze relay leest, ziet het</string>
 </resources>

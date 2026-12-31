@@ -13370,4 +13370,8 @@
     <string name="relay_trust_remove">توقف اعتماد به این رله</string>
     <string name="relay_connects_via_tor">از طریق Tor</string>
     <string name="relay_connects_directly">بدون Tor</string>
+    <string name="post_relay_target">ارسال به %1$s</string>
+    <string name="post_relay_target_also_outbox">relay های خروجی شما هم آن را دریافت می‌کنند</string>
+    <string name="post_relay_target_only">فقط همین relay</string>
+    <string name="post_relay_target_only_hint">فقط کسانی که این relay را می‌خوانند آن را می‌بینند</string>
 </resources>

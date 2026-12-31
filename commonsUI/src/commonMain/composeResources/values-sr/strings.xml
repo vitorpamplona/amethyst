@@ -13910,4 +13910,8 @@
     <string name="relay_trust_remove">Prestani da veruješ ovom relay-u</string>
     <string name="relay_connects_via_tor">Preko Tor-a</string>
     <string name="relay_connects_directly">Bez Tor-a</string>
+    <string name="post_relay_target">Objava na %1$s</string>
+    <string name="post_relay_target_also_outbox">Dobijaju je i tvoji odlazni relay-i</string>
+    <string name="post_relay_target_only">Samo ovaj relay</string>
+    <string name="post_relay_target_only_hint">Videće je samo oni koji čitaju ovaj relay</string>
 </resources>

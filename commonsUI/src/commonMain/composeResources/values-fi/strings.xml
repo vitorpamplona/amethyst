@@ -13370,4 +13370,8 @@
     <string name="relay_trust_remove">Lopeta tähän relay-palvelimeen luottaminen</string>
     <string name="relay_connects_via_tor">Torin kautta</string>
     <string name="relay_connects_directly">Ilman Toria</string>
+    <string name="post_relay_target">Julkaistaan kohteeseen %1$s</string>
+    <string name="post_relay_target_also_outbox">Myös lähtevät relay-palvelimesi saavat sen</string>
+    <string name="post_relay_target_only">Vain tämä relay-palvelin</string>
+    <string name="post_relay_target_only_hint">Vain tätä relay-palvelinta lukevat näkevät sen</string>
 </resources>

@@ -15530,4 +15530,8 @@
     <string name="relay_trust_remove">إيقاف الوثوق بهذا المرحل</string>
     <string name="relay_connects_via_tor">عبر Tor</string>
     <string name="relay_connects_directly">بدون Tor</string>
+    <string name="post_relay_target">النشر إلى %1$s</string>
+    <string name="post_relay_target_also_outbox">تصل أيضًا إلى مرحّلات الإرسال الخاصة بك</string>
+    <string name="post_relay_target_only">هذا المرحّل فقط</string>
+    <string name="post_relay_target_only_hint">لن يراها إلا من يقرأ هذا المرحّل</string>
 </resources>

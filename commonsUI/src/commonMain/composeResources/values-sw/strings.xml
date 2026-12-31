@@ -13370,4 +13370,8 @@
     <string name="relay_trust_remove">Acha kuamini relay hii</string>
     <string name="relay_connects_via_tor">Kupitia Tor</string>
     <string name="relay_connects_directly">Bila Tor</string>
+    <string name="post_relay_target">Inachapisha kwenye %1$s</string>
+    <string name="post_relay_target_also_outbox">Relay zako za kutuma pia zinaipata</string>
+    <string name="post_relay_target_only">Relay hii pekee</string>
+    <string name="post_relay_target_only_hint">Wanaosoma relay hii pekee ndio wataiona</string>
 </resources>

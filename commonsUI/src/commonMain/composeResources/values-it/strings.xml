@@ -13383,4 +13383,8 @@
     <string name="relay_trust_remove">Non considerare più affidabile questo relay</string>
     <string name="relay_connects_via_tor">Tramite Tor</string>
     <string name="relay_connects_directly">Senza Tor</string>
+    <string name="post_relay_target">Pubblicazione su %1$s</string>
+    <string name="post_relay_target_also_outbox">Lo ricevono anche i tuoi relay in uscita</string>
+    <string name="post_relay_target_only">Solo questo relay</string>
+    <string name="post_relay_target_only_hint">Lo vedrà solo chi legge questo relay</string>
 </resources>

@@ -13370,4 +13370,8 @@
     <string name="relay_trust_remove">Nem bízom többé ebben az átjátszóban</string>
     <string name="relay_connects_via_tor">Toron keresztül</string>
     <string name="relay_connects_directly">Tor nélkül</string>
+    <string name="post_relay_target">Közzététel ide: %1$s</string>
+    <string name="post_relay_target_also_outbox">A kimenő átjátszóid is megkapják</string>
+    <string name="post_relay_target_only">Csak ez az átjátszó</string>
+    <string name="post_relay_target_only_hint">Csak azok látják, akik ezt az átjátszót olvassák</string>
 </resources>

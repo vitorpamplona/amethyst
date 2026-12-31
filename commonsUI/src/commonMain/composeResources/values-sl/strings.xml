@@ -14450,4 +14450,8 @@
     <string name="relay_trust_remove">Prenehaj zaupati temu releju</string>
     <string name="relay_connects_via_tor">Prek Tora</string>
     <string name="relay_connects_directly">Brez Tora</string>
+    <string name="post_relay_target">Objava na %1$s</string>
+    <string name="post_relay_target_also_outbox">Prejmejo jo tudi tvoji odhodni releji</string>
+    <string name="post_relay_target_only">Samo ta rele</string>
+    <string name="post_relay_target_only_hint">Videli jo bodo samo bralci tega releja</string>
 </resources>

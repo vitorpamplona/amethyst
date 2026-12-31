@@ -12830,4 +12830,8 @@
     <string name="relay_trust_remove">이 Relay 신뢰 중지</string>
     <string name="relay_connects_via_tor">Tor 경유</string>
     <string name="relay_connects_directly">Tor 없이</string>
+    <string name="post_relay_target">%1$s에 게시</string>
+    <string name="post_relay_target_also_outbox">보낼 편지함 Relay에도 전송됩니다</string>
+    <string name="post_relay_target_only">이 Relay만</string>
+    <string name="post_relay_target_only_hint">이 Relay를 읽는 사람만 볼 수 있습니다</string>
 </resources>

@@ -13281,4 +13281,8 @@
     <string name="relay_trust_remove">Ngừng tin cậy relay này</string>
     <string name="relay_connects_via_tor">Qua Tor</string>
     <string name="relay_connects_directly">Không qua Tor</string>
+    <string name="post_relay_target">Đăng lên %1$s</string>
+    <string name="post_relay_target_also_outbox">Các relay gửi đi của bạn cũng nhận được</string>
+    <string name="post_relay_target_only">Chỉ relay này</string>
+    <string name="post_relay_target_only_hint">Chỉ người đọc relay này mới thấy</string>
 </resources>

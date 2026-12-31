@@ -34,16 +34,16 @@ import com.vitorpamplona.amethyst.commons.ui.painterRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.Size26Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.Size55Modifier
-import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 @Composable
 fun NewRelayNoteButton(
-    accountViewModel: AccountViewModel,
+    relay: NormalizedRelayUrl,
     nav: INav,
 ) {
     FloatingActionButton(
         onClick = {
-            nav.nav(Route.NewShortNote())
+            nav.nav(Route.NewShortNote(relay = relay.url))
         },
         modifier = Size55Modifier,
         shape = CircleShape,

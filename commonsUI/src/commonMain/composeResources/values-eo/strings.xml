@@ -13370,4 +13370,8 @@
     <string name="relay_trust_remove">Ĉesi fidi ĉi tiun relajson</string>
     <string name="relay_connects_via_tor">Tra Tor</string>
     <string name="relay_connects_directly">Sen Tor</string>
+    <string name="post_relay_target">Afiŝante al %1$s</string>
+    <string name="post_relay_target_also_outbox">Viaj elirkestaj relay-oj ankaŭ ricevas ĝin</string>
+    <string name="post_relay_target_only">Nur ĉi tiu relay</string>
+    <string name="post_relay_target_only_hint">Nur tiuj, kiuj legas ĉi tiun relay-on, vidos ĝin</string>
 </resources>

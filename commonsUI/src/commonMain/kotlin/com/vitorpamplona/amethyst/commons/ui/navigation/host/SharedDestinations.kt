@@ -917,6 +917,8 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
             draftId = it.draft,
             groupThreadId = it.groupThreadId,
             groupThreadRelayUrl = it.groupThreadRelayUrl,
+            relayUrl = it.relay,
+            relayOnly = it.relayOnly,
             accountViewModel = accountViewModel,
             nav = nav,
         )

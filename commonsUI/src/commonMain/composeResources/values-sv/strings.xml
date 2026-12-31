@@ -13370,4 +13370,8 @@
     <string name="relay_trust_remove">Sluta lita på det här reläet</string>
     <string name="relay_connects_via_tor">Via Tor</string>
     <string name="relay_connects_directly">Utan Tor</string>
+    <string name="post_relay_target">Publicerar till %1$s</string>
+    <string name="post_relay_target_also_outbox">Dina utgående reläer får det också</string>
+    <string name="post_relay_target_only">Bara det här reläet</string>
+    <string name="post_relay_target_only_hint">Bara de som läser det här reläet ser det</string>
 </resources>

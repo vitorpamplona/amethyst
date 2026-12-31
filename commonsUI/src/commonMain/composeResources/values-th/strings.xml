@@ -12830,4 +12830,8 @@
     <string name="relay_trust_remove">เลิกเชื่อถือรีเลย์นี้</string>
     <string name="relay_connects_via_tor">ผ่าน Tor</string>
     <string name="relay_connects_directly">ไม่ผ่าน Tor</string>
+    <string name="post_relay_target">กำลังโพสต์ไปที่ %1$s</string>
+    <string name="post_relay_target_also_outbox">Relay ขาออกของคุณจะได้รับด้วย</string>
+    <string name="post_relay_target_only">เฉพาะ Relay นี้</string>
+    <string name="post_relay_target_only_hint">เฉพาะคนที่อ่าน Relay นี้เท่านั้นที่จะเห็น</string>
 </resources>
