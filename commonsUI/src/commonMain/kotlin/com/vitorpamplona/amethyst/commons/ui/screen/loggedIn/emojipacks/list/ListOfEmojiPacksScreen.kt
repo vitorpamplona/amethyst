@@ -198,15 +198,7 @@ fun ListOfEmojiPacksScreen(
                 selectedPackIdsFlow = accountViewModel.account.emoji.selectedPackIds,
                 discoverFeedState = discoverFeedState,
                 searchRelays = { text -> nav.nav(Route.Search.of(SearchQuery(text = text.trim(), kinds = persistentListOf(EmojiPackEvent.KIND)))) },
-                openPack = { note ->
-                    val route =
-                        if (accountViewModel.isLoggedUser(note.author)) {
-                            Route.EmojiPackView(note.dTag())
-                        } else {
-                            Route.Note(note.idHex)
-                        }
-                    nav.nav(route)
-                },
+                openPack = { note -> nav.nav(Route.EmojiPackView(note.dTag(), note.address.pubKeyHex)) },
                 editItem = { pack -> nav.nav(Route.EmojiPackMetadataEdit(pack.identifier)) },
                 deleteItem = { pack ->
                     accountViewModel.launchSigner { accountViewModel.account.deleteOwnedEmojiPack(pack.identifier) }
