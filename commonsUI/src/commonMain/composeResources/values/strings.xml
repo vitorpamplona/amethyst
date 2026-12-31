@@ -13492,4 +13492,11 @@
     <string name="catallax_sort_newest">Newest</string>
     <string name="catallax_sort_reward">Highest reward</string>
     <string name="catallax_sort_deadline">Due soonest</string>
+
+    <!-- Open Markets: browsing and product pages -->
+    <string name="market_price_per_hour">%1$s / hour</string>
+    <string name="market_price_per_day">%1$s / day</string>
+    <string name="market_price_per_week">%1$s / week</string>
+    <string name="market_price_per_month">%1$s / month</string>
+    <string name="market_price_per_year">%1$s / year</string>
 </resources>
