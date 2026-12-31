@@ -208,7 +208,7 @@ private fun NewProductBody(
                 .fillMaxWidth()
                 .padding(horizontal = Size10dp)
                 .then(composerBody())
-                .keyboardVerticalScroll(scrollState, reverseScrolling = true),
+                .keyboardVerticalScroll(scrollState),
         ) {
             if (postViewModel.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (postViewModel.isMissing) {
