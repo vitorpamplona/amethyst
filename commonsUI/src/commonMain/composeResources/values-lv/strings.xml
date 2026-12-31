@@ -13736,7 +13736,6 @@
     <string name="composer_option_pow">Darba pierādījums</string>
     <string name="zap_split_you">Tu</string>
     <string name="zap_split_keep_share">Paturēt daļu sev</string>
-    <string name="zap_split_keep_share_subtitle">Izslēgts: katrs zap aiziet uzskaitītajām personām</string>
     <string name="zap_split_add_mentioned">Pievienot visus tekstā pieminētos</string>
     <string name="zap_split_summary_empty">Pievieno, kam aiziet zapi</string>
     <string name="zap_split_summary_you">Tu %1$s</string>

@@ -13208,7 +13208,6 @@
     <string name="composer_option_pow">श्रमप्रमाण</string>
     <string name="zap_split_you">आप</string>
     <string name="zap_split_keep_share">अपने लिए एक हिस्सा रखें</string>
-    <string name="zap_split_keep_share_subtitle">बंद: हर ज्साप सूचीबद्ध लोगों को जाता है</string>
     <string name="zap_split_add_mentioned">पाठ में उल्लिखित सभी को जोड़ें</string>
     <string name="zap_split_summary_empty">जोड़ें कि ज्साप किसे जाएँ</string>
     <string name="zap_split_summary_you">आप %1$s</string>

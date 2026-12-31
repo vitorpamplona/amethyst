@@ -15332,7 +15332,6 @@
     <string name="composer_option_pow">إثبات العمل</string>
     <string name="zap_split_you">أنت</string>
     <string name="zap_split_keep_share">احتفظ بحصة لنفسك</string>
-    <string name="zap_split_keep_share_subtitle">معطّل: كل زاب يذهب إلى الأشخاص المدرجين</string>
     <string name="zap_split_add_mentioned">أضف كل من ذُكر في النص</string>
     <string name="zap_split_summary_empty">أضف من تذهب إليهم الزابات</string>
     <string name="zap_split_summary_you">أنت %1$s</string>

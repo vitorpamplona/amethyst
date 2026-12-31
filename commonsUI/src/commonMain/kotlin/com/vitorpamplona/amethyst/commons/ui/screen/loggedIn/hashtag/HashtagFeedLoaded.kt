@@ -72,6 +72,7 @@ fun HashtagFeedLoaded(
     listState: LazyListState,
     accountViewModel: AccountViewModel,
     nav: INav,
+    header: (@Composable () -> Unit)? = null,
 ) {
     val items by loaded.feed.collectAsStateWithLifecycle()
 
@@ -84,6 +85,9 @@ fun HashtagFeedLoaded(
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = listState,
     ) {
+        if (header != null) {
+            item(key = "feedHeader", contentType = "feedHeader") { header() }
+        }
         itemsIndexed(
             items.list,
             key = { _, item -> item.idHex },

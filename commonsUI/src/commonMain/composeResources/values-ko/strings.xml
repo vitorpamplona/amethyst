@@ -12677,7 +12677,6 @@
     <string name="composer_option_pow">작업 증명</string>
     <string name="zap_split_you">나</string>
     <string name="zap_split_keep_share">내 몫 남기기</string>
-    <string name="zap_split_keep_share_subtitle">끔: 모든 Zap이 목록의 사람들에게 갑니다</string>
     <string name="zap_split_add_mentioned">본문에서 언급한 모든 사람 추가</string>
     <string name="zap_split_summary_empty">Zap 받을 사람 추가</string>
     <string name="zap_split_summary_you">나 %1$s</string>

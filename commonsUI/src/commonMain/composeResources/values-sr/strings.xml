@@ -13739,7 +13739,6 @@
     <string name="composer_option_pow">Dokaz rada</string>
     <string name="zap_split_you">Vi</string>
     <string name="zap_split_keep_share">Zadržite deo za sebe</string>
-    <string name="zap_split_keep_share_subtitle">Isključeno: svaki zap ide navedenim osobama</string>
     <string name="zap_split_add_mentioned">Dodaj sve pomenute u tekstu</string>
     <string name="zap_split_summary_empty">Dodajte kome idu zap-ovi</string>
     <string name="zap_split_summary_you">Vi %1$s</string>

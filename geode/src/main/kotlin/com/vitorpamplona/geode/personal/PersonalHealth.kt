@@ -48,7 +48,8 @@ import kotlin.math.floor
 /**
  * The server's health over time, so an owner who looks once a day still sees the crunch at 3 a.m.:
  * every [intervalSeconds] a sample of the machine (memory and swap from `/proc/meminfo`, load from
- * `/proc/loadavg`, which a container reads for the whole host), of geode (heap, time spent
+ * `/proc/loadavg`; both describe the whole host even inside a container, so where the container
+ * has limits of its own, [ContainerLimits] stands in for them), of geode (heap, time spent
  * collecting garbage since the last sample) and of the data's disk; and the events in between:
  * `started`, and `died` when the last run ended without shutting down (the host's out-of-memory
  * killer, a crash), dated by its last heartbeat. Kept for [keepSeconds] in `health.log`, one JSON
@@ -58,10 +59,12 @@ import kotlin.math.floor
 class PersonalHealth(
     private val dataDir: File?,
     private val proc: File = File("/proc"),
+    cgroup: File = File("/sys/fs/cgroup"),
     private val intervalSeconds: Long = INTERVAL_SECONDS,
     private val keepSeconds: Long = KEEP_SECONDS,
     private val now: () -> Long = TimeUtils::now,
 ) {
+    private val limits = ContainerLimits(cgroup)
     private val log = dataDir?.let { File(it, LOG_FILE) }
     private val marker = dataDir?.let { File(it, MARKER_FILE) }
 
@@ -107,7 +110,9 @@ class PersonalHealth(
     fun sample(): JsonObject {
         val at = now()
         val meminfo = readMeminfo()
-        val load = runCatching { File(proc, "loadavg").readText().trim().split(' ') }.getOrNull()
+        val container = limits.memory()?.takeIf { it.limit < (meminfo["MemTotal"] ?: Long.MAX_VALUE) }
+        // Under a processor limit the host's load is the neighbours' work, not ours.
+        val load = if (limits.hasCpuLimit()) null else runCatching { File(proc, "loadavg").readText().trim().split(' ') }.getOrNull()
         val runtime = Runtime.getRuntime()
         val gc = gcMs()
         val sample =
@@ -117,10 +122,11 @@ class PersonalHealth(
                 put("cores", runtime.availableProcessors())
                 put("load1", load?.getOrNull(0)?.toDoubleOrNull())
                 put("load5", load?.getOrNull(1)?.toDoubleOrNull())
-                put("mem_total", meminfo["MemTotal"])
-                put("mem_available", meminfo["MemAvailable"])
-                put("swap_total", meminfo["SwapTotal"])
-                put("swap_free", meminfo["SwapFree"])
+                put("mem_total", container?.limit ?: meminfo["MemTotal"])
+                put("mem_available", container?.available ?: meminfo["MemAvailable"])
+                // The host's swap, which a container with its own memory limit may not get.
+                put("swap_total", if (container == null) meminfo["SwapTotal"] else null)
+                put("swap_free", if (container == null) meminfo["SwapFree"] else null)
                 put("heap_used", runtime.totalMemory() - runtime.freeMemory())
                 put("heap_max", runtime.maxMemory())
                 put("gc_ms", (gc - lastGcMs).coerceAtLeast(0))

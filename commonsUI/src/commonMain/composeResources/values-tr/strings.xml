@@ -13208,7 +13208,6 @@
     <string name="composer_option_pow">İş kanıtı</string>
     <string name="zap_split_you">Sen</string>
     <string name="zap_split_keep_share">Kendine bir pay ayır</string>
-    <string name="zap_split_keep_share_subtitle">Kapalı: her zap listelenen kişilere gider</string>
     <string name="zap_split_add_mentioned">Metinde bahsedilen herkesi ekle</string>
     <string name="zap_split_summary_empty">Zaplerin kime gideceğini ekle</string>
     <string name="zap_split_summary_you">Sen %1$s</string>

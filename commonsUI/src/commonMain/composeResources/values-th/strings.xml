@@ -12677,7 +12677,6 @@
     <string name="composer_option_pow">Proof of work</string>
     <string name="zap_split_you">คุณ</string>
     <string name="zap_split_keep_share">เก็บส่วนแบ่งไว้เอง</string>
-    <string name="zap_split_keep_share_subtitle">ปิด: ทุก Zap จะไปยังคนในรายการ</string>
     <string name="zap_split_add_mentioned">เพิ่มทุกคนที่กล่าวถึงในข้อความ</string>
     <string name="zap_split_summary_empty">เพิ่มผู้รับ Zap</string>
     <string name="zap_split_summary_you">คุณ %1$s</string>

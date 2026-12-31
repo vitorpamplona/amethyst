@@ -24,11 +24,13 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.rememberSharedMediaResolver
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.CommentPostViewModel
 import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.GenericCommentPostScreen
+import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.rememberInlineCommentComposer
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip73ExternalIds.location.GeohashId
@@ -77,3 +79,23 @@ fun GeoHashPostScreen(
 
     GenericCommentPostScreen(postViewModel, accountViewModel, nav)
 }
+
+/**
+ * The place's inline composer: a comment to the geohash (NIP-22), as its button posts. [key]
+ * names the composer; Home passes its own, as its place changes with its feed and the device.
+ */
+@Composable
+fun rememberInlineGeohashComposer(
+    geohash: String,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+    key: String = "inlineGeohashComposer:$geohash",
+): @Composable () -> Unit =
+    rememberInlineCommentComposer(
+        key = key,
+        scopeKey = geohash,
+        accountViewModel = accountViewModel,
+        nav = nav,
+        scopeTo = { it.newPostFor(GeohashId(geohash)) },
+        fullComposer = { message, draft -> Route.GeoPost(geohash, message = message, draft = draft) },
+    )

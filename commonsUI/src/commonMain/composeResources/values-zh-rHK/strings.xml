@@ -12638,7 +12638,6 @@
     <string name="composer_option_pow">工作量證明</string>
     <string name="zap_split_you">你</string>
     <string name="zap_split_keep_share">為自己保留一份</string>
-    <string name="zap_split_keep_share_subtitle">關閉：每筆打閃都會給列出的人</string>
     <string name="zap_split_add_mentioned">加入內文中提到的所有人</string>
     <string name="zap_split_summary_empty">加入打閃的接收者</string>
     <string name="zap_split_summary_you">你 %1$s</string>

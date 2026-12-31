@@ -13208,7 +13208,6 @@
     <string name="composer_option_pow">Απόδειξη εργασίας</string>
     <string name="zap_split_you">Εσύ</string>
     <string name="zap_split_keep_share">Κράτα ένα μερίδιο για σένα</string>
-    <string name="zap_split_keep_share_subtitle">Ανενεργό: κάθε zap πηγαίνει στα άτομα της λίστας</string>
     <string name="zap_split_add_mentioned">Προσθήκη όλων όσων αναφέρονται στο κείμενο</string>
     <string name="zap_split_summary_empty">Πρόσθεσε σε ποιους πηγαίνουν τα zap</string>
     <string name="zap_split_summary_you">Εσύ %1$s</string>

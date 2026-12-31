@@ -13220,7 +13220,6 @@
     <string name="composer_option_pow">Proof of work</string>
     <string name="zap_split_you">Tu</string>
     <string name="zap_split_keep_share">Tieni una quota per te</string>
-    <string name="zap_split_keep_share_subtitle">Disattivato: ogni zap va alle persone elencate</string>
     <string name="zap_split_add_mentioned">Aggiungi tutti i menzionati nel testo</string>
     <string name="zap_split_summary_empty">Aggiungi a chi vanno gli zap</string>
     <string name="zap_split_summary_you">Tu %1$s</string>

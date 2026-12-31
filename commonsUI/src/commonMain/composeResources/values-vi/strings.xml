@@ -13125,7 +13125,6 @@
     <string name="composer_option_pow">Bằng chứng công việc</string>
     <string name="zap_split_you">Bạn</string>
     <string name="zap_split_keep_share">Giữ một phần cho bạn</string>
-    <string name="zap_split_keep_share_subtitle">Tắt: mọi zap đến những người trong danh sách</string>
     <string name="zap_split_add_mentioned">Thêm mọi người được nhắc đến trong văn bản</string>
     <string name="zap_split_summary_empty">Thêm người nhận zap</string>
     <string name="zap_split_summary_you">Bạn %1$s</string>

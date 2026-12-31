@@ -251,9 +251,15 @@ fun FlowRowScope.ComposerOptionTile(
 // as a tooltip and the accent when on: the same tiles the sheet holds, in the same order.
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * True where a composer keeps its options behind the options button whatever the window: the
+ * inline composer at the top of Home's feed, whose toolbar stays one short row.
+ */
+val LocalComposerOptionsInSheet = staticCompositionLocalOf { false }
+
 /** Whether a composer's options show inline in its toolbar rather than behind the options button. */
 @Composable
-fun composerOptionsInline(): Boolean = LocalScreenLayout.current.navigationStyle == NavigationStyle.PERMANENT_DRAWER
+fun composerOptionsInline(): Boolean = !LocalComposerOptionsInSheet.current && LocalScreenLayout.current.navigationStyle == NavigationStyle.PERMANENT_DRAWER
 
 /**
  * A composer's options, put among its [com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerToolbar]'s

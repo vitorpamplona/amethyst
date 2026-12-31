@@ -101,6 +101,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.dock.panelsShownElsewher
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.DrawerSwipeClaims
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.LocalDrawerSwipeClaims
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
+import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.LocalInlineFeedComposer
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -498,8 +499,9 @@ private fun MultiPaneShell(
                 Box(Modifier.consumeWindowInsets(PaddingValues(top = LocalTitleBarOverlay.current))) { topStrip() }
             }
             Box(Modifier.weight(1f).fillMaxWidth().then(if (dock != null) Modifier.dockCenterZone(dock) else Modifier)) {
-                // The content takes back the window-controls inset itself (see AppShellLayout).
-                content()
+                // The content takes back the window-controls inset itself (see AppShellLayout). Beside
+                // the docked drawer, the feeds write posts at the top of the feed instead of in a FAB.
+                CompositionLocalProvider(LocalInlineFeedComposer provides resizableLeading) { content() }
                 if (dock != null) DockOverlayLayer(dock, layout, accountViewModel, panelNav)
             }
         }

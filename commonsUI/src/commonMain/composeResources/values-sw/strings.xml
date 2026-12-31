@@ -13208,7 +13208,6 @@
     <string name="composer_option_pow">Uthibitisho wa kazi</string>
     <string name="zap_split_you">Wewe</string>
     <string name="zap_split_keep_share">Baki na sehemu yako</string>
-    <string name="zap_split_keep_share_subtitle">Imezimwa: kila zap inaenda kwa watu walioorodheshwa</string>
     <string name="zap_split_add_mentioned">Ongeza wote waliotajwa kwenye maandishi</string>
     <string name="zap_split_summary_empty">Ongeza zap zinaenda kwa nani</string>
     <string name="zap_split_summary_you">Wewe %1$s</string>

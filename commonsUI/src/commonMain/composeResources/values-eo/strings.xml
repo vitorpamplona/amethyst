@@ -13208,7 +13208,6 @@
     <string name="composer_option_pow">Laborpruvo</string>
     <string name="zap_split_you">Vi</string>
     <string name="zap_split_keep_share">Konservi parton por vi</string>
-    <string name="zap_split_keep_share_subtitle">Malŝaltite: ĉiu zapo iras al la listigitaj homoj</string>
     <string name="zap_split_add_mentioned">Aldoni ĉiujn menciitajn en la teksto</string>
     <string name="zap_split_summary_empty">Aldonu, al kiu iras la zapoj</string>
     <string name="zap_split_summary_you">Vi %1$s</string>

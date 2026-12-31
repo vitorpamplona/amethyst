@@ -29,6 +29,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PersonalConfigTest {
@@ -48,10 +49,22 @@ class PersonalConfigTest {
     fun refusesWhatWouldBreakTheRule() {
         fun fails(toml: String) = assertFailsWith<IllegalArgumentException> { StaticConfig.fromToml(toml).validate() }
         fails("[personal]\nowner = \"not a key\"\n")
+        fails("[personal]\nowner = \"abcd\"\n")
         fails("[personal]\nowner = \"$owner\"\ntrust_provider = \"$owner\"\n")
         fails("[personal]\nowner = \"$owner\"\ndm_path = \"/\"\n")
         fails("[personal]\nowner = \"$owner\"\nmin_rank = 101\n")
         fails("[personal]\nowner = \"$owner\"\n\n[[mirror]]\nurl = \"wss://relay.example.com\"\n")
+    }
+
+    @Test
+    fun aFormLeftEmptyMeansNoTrustProviderButNeverNoOwner() {
+        val config = StaticConfig.fromToml("[personal]\nowner = \"$owner\"\ntrust_provider = \"\"\ntrust_relay = \"wss://scores.example.com\"\n")
+        assertNull(config.personal.trust_provider)
+        assertNull(config.personal.trust_relay)
+        config.validate()
+        assertFailsWith<IllegalArgumentException> { StaticConfig.fromToml("[personal]\nowner = \"\"\n").validate() }
+        // A provider with no relay is still a mistake.
+        assertFailsWith<IllegalArgumentException> { StaticConfig.fromToml("[personal]\nowner = \"$owner\"\ntrust_provider = \"$owner\"\n").validate() }
     }
 
     @Test
