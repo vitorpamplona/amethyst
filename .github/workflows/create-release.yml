@@ -1120,6 +1120,7 @@ jobs:
             LNVPS_TAGS="${LNVPS_TAGS},${IMAGE}:lnvps"
           fi
           echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
           echo "lnvps_tags=$LNVPS_TAGS" >> "$GITHUB_OUTPUT"
           echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
 
@@ -1163,7 +1164,7 @@ jobs:
           tags: ${{ steps.meta.outputs.lnvps_tags }}
           labels: |
             org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.version=${{ steps.meta.outputs.lnvps_tags }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
 
   # ---------------------------------------------------------------------------
   # Android build + sign + direct-upload. Logic preserved from previous workflow;

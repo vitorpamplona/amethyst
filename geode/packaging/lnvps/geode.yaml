@@ -35,10 +35,11 @@ config:
   - { name: owner_npub, label: "Owner npub", type: string, required: true,
       pattern: "npub1[02-9ac-hj-np-z]{58}" }
   # Without a provider only people the owner follows can write to the inbox, and the relay is unused.
+  # geode refuses to start on an address it can't parse, so the pattern takes only plain ones.
   - { name: trust_provider, label: "Trust score provider (npub or hex, blank for follows only)", type: string, default: "",
       pattern: "(npub1[02-9ac-hj-np-z]{58}|[0-9a-f]{64})?", group: "Web of trust" }
   - { name: trust_relay, label: "The provider's relay", type: string, default: "wss://scores.brainstorm.world",
-      pattern: 'wss://[^"\s\\]+', group: "Web of trust" }
+      pattern: 'wss://([A-Za-z0-9-]*[A-Za-z0-9]\.)+[A-Za-z]([A-Za-z0-9-]*[A-Za-z0-9])?(:[1-9][0-9]{0,4})?(/[A-Za-z0-9._~/-]*)?', group: "Web of trust" }
   - { name: min_rank, label: "Minimum trust score (0-100)", type: int, default: "5",
       pattern: "[0-9]|[1-9][0-9]|100", group: "Web of trust" }
   - { name: pull, label: "Copy my posts and mentions from my other relays", type: bool, default: "true", group: "Advanced" }

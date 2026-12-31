@@ -28,7 +28,13 @@ FROM geode
 COPY --from=natives --chmod=0755 /native /opt/geode/native
 # Half of the container's memory for the heap: the default quarter is too small for the first sync of
 # the trust scores (geode/plans/2026-12-20-personal-relay.md, "Memory").
-ENV JAVA_OPTS="-XX:MaxRAMPercentage=50 -Dfr.acinq.secp256k1.lib.path=/opt/geode/native -Dandroidx.sqlite.driver.bundled.path=/opt/geode/native"
+# JAVA_OPTS is the operator's to replace.
+ENV JAVA_OPTS=-XX:MaxRAMPercentage=50
+# Apart from JAVA_OPTS, so replacing that can't send the libraries back to /tmp.
+ENV GEODE_OPTS="-Dfr.acinq.secp256k1.lib.path=/opt/geode/native -Dandroidx.sqlite.driver.bundled.path=/opt/geode/native"
+# SQLite sorts on disk while it builds an index. On the data volume, not in /tmp, which is small there:
+# a pod that fills it is evicted.
+ENV SQLITE_TMPDIR=/var/lib/geode
 # LNVPS mounts the config here and can't pass arguments. Without the file geode refuses to start,
 # where the plain image would run an open relay in memory.
 CMD ["--config", "/etc/geode/geode.toml"]

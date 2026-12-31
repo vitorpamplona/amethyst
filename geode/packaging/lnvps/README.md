@@ -40,5 +40,7 @@ new digest: geode's own `update` method is off there, since `[personal].update_d
 - **Custom domain.** Once LNVPS has verified one, `${HOSTNAME}` becomes that domain, and geode
   no longer accepts sign-ins (NIP-42, NIP-98) that name the first address. Clients have to move to
   the new one.
+- **A mistyped npub.** The order form checks its shape, not its checksum, so one wrong letter is paid
+  for and then geode refuses to start. The customer fixes it by editing the deployment's settings.
 - **Upload size** is whatever LNVPS's web proxy allows. Ask before promising large files.
 - **Backups** stop geode while they copy its data. A volume can grow later but never shrink.

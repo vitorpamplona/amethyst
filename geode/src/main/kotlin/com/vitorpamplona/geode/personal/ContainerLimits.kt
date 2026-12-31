@@ -50,7 +50,7 @@ class ContainerLimits(
         return Memory(limit, (limit - used + cache).coerceIn(0, limit))
     }
 
-    /** Whether the container gets less processor time than the host has. */
+    /** Whether the container's processor time is capped. */
     fun hasCpuLimit(): Boolean {
         val v2 = text("cpu.max")?.substringBefore(' ')
         if (v2 != null) return v2.toLongOrNull() != null
