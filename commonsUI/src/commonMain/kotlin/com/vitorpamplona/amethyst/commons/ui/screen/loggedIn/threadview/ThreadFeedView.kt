@@ -39,14 +39,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
@@ -64,9 +61,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -74,7 +68,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import com.vitorpamplona.amethyst.commons.chats.ui.ThinSendButton
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -85,15 +78,12 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeEditDraftTo
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
-import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeToMessage
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitThreadTimelineRow
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.LocalGitThreadRoot
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.isGitTimelineEvent
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.isHiddenInGitThread
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitRepositoryAnnouncements
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ClassifiedsOpenMarketsDetails
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingStatusBadge
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingPageHeader
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderProductCollection
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.RenderNipHeaderForThread
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.datasource.WatchNipSubscription
@@ -101,24 +91,15 @@ import com.vitorpamplona.amethyst.commons.relayClient.event.observeCommunityAppr
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.expand
 import com.vitorpamplona.amethyst.commons.resources.fork
-import com.vitorpamplona.amethyst.commons.resources.hi_seller_is_this_still_available
-import com.vitorpamplona.amethyst.commons.resources.hi_there_is_this_still_available
-import com.vitorpamplona.amethyst.commons.resources.ic_dm
 import com.vitorpamplona.amethyst.commons.resources.preview_card_image_for
-import com.vitorpamplona.amethyst.commons.resources.reply_here
-import com.vitorpamplona.amethyst.commons.resources.send_a_direct_message
-import com.vitorpamplona.amethyst.commons.resources.send_the_seller_a_message
 import com.vitorpamplona.amethyst.commons.resources.thread_collapsed_reply_count
 import com.vitorpamplona.amethyst.commons.resources.thread_reply_outside_network
 import com.vitorpamplona.amethyst.commons.resources.wiki_action_edit
 import com.vitorpamplona.amethyst.commons.resources.wiki_all_versions
-import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
-import com.vitorpamplona.amethyst.commons.ui.components.AutoNonlazyGrid
 import com.vitorpamplona.amethyst.commons.ui.components.GenericLoadable
 import com.vitorpamplona.amethyst.commons.ui.components.LoadNote
 import com.vitorpamplona.amethyst.commons.ui.components.MyAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.ShowFullTextCache
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.feeds.RefresheableBox
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
@@ -167,7 +148,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.elements.TimeAgo
 import com.vitorpamplona.amethyst.commons.ui.note.elements.TimeAgoStyle
 import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.DisplayCommentScope
 import com.vitorpamplona.amethyst.commons.ui.note.observeEdits
-import com.vitorpamplona.amethyst.commons.ui.note.platform.ZoomableContentView
 import com.vitorpamplona.amethyst.commons.ui.note.types.BadgeDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.types.DisplayStarterPack
 import com.vitorpamplona.amethyst.commons.ui.note.types.DrssEpisodeAudio
@@ -185,7 +165,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.dlists.isDListItemPage
 import com.vitorpamplona.amethyst.commons.ui.note.types.estimateReadingMinutes
 import com.vitorpamplona.amethyst.commons.ui.note.types.observeZapSender
 import com.vitorpamplona.amethyst.commons.ui.note.types.publishedAtWorthShowing
-import com.vitorpamplona.amethyst.commons.ui.painterRes
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.RenderFeedState
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.nip28PublicChat.PublicChatChannelHeader
@@ -193,15 +172,12 @@ import com.vitorpamplona.amethyst.commons.ui.screen.rememberReplyLevelStyle
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
-import com.vitorpamplona.amethyst.commons.ui.theme.EditFieldBorder
-import com.vitorpamplona.amethyst.commons.ui.theme.EditFieldTrailingIconModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.FeedPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.PaddingHorizontal12Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.Size20dp
 import com.vitorpamplona.amethyst.commons.ui.theme.Size40dp
 import com.vitorpamplona.amethyst.commons.ui.theme.Size55dp
 import com.vitorpamplona.amethyst.commons.ui.theme.Size5dp
-import com.vitorpamplona.amethyst.commons.ui.theme.StdHorzSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
@@ -210,7 +186,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.ui.theme.selectedNote
 import com.vitorpamplona.amethyst.commons.ui.thread.drawReplyLevel
 import com.vitorpamplona.amethyst.commons.util.IO
-import com.vitorpamplona.amethyst.commons.util.showAmount
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.thread.LevelFeedViewModel
@@ -247,7 +222,6 @@ import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nipC0CodeSnippets.CodeSnippetEvent
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
-import com.vitorpamplona.quartz.utils.parseBigDecimalOrNull
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -996,7 +970,7 @@ private fun FullBleedNoteCompose(
                 }
 
                 is ClassifiedsEvent -> {
-                    RenderClassifiedsReaderForThread(noteEvent, baseNote, accountViewModel, nav)
+                    ListingPageHeader(noteEvent, baseNote, accountViewModel, nav)
                 }
 
                 is CodeSnippetEvent -> {
@@ -1156,217 +1130,6 @@ private fun RenderApprovalIfNeeded(
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-@Suppress("StateFlowValueCalledInComposition")
-@Composable
-private fun RenderClassifiedsReaderForThread(
-    noteEvent: ClassifiedsEvent,
-    note: Note,
-    accountViewModel: AccountViewModel,
-    nav: INav,
-) {
-    val imageSet =
-        noteEvent.imageMetas().ifEmpty { null }?.map {
-            MediaUrlImage(
-                url = it.url,
-                description = it.alt,
-                hash = it.hash,
-                blurhash = it.blurhash,
-                dim = it.dimension,
-                uri = note.toNostrUri(),
-                mimeType = it.mimeType,
-                thumbhash = it.thumbhash,
-            )
-        }
-
-    val title = remember(noteEvent) { noteEvent.title() }
-    val summary =
-        remember(noteEvent) {
-            val sum = noteEvent.summary()
-            if (sum != noteEvent.content) {
-                sum
-            } else {
-                null
-            }
-        }
-    val price = remember(noteEvent) { noteEvent.price() }
-    val location = remember(noteEvent) { noteEvent.location() }
-    val status = remember(noteEvent) { noteEvent.listingStatus() }
-
-    Row(modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
-        Column {
-            if (!imageSet.isNullOrEmpty()) {
-                AutoNonlazyGrid(imageSet.size) {
-                    ZoomableContentView(
-                        content = imageSet[it],
-                        images = imageSet.toImmutableList(),
-                        roundedCorner = false,
-                        contentScale = ContentScale.Crop,
-                        accountViewModel = accountViewModel,
-                    )
-                }
-            } else {
-                DefaultImageHeader(note, accountViewModel)
-            }
-
-            Row(
-                Modifier.padding(top = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                title?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                status?.let {
-                    Spacer(Modifier.width(5.dp))
-                    ListingStatusBadge(it)
-                }
-            }
-
-            price?.let {
-                Row(
-                    Modifier.padding(top = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val newAmount = parseBigDecimalOrNull(price.amount)?.let { showAmount(it) } ?: price.amount
-
-                    val priceTag =
-                        remember(noteEvent) {
-                            if (price.frequency != null && price.currency != null) {
-                                "$newAmount ${price.currency}/${price.frequency}"
-                            } else if (price.currency != null) {
-                                "$newAmount ${price.currency}"
-                            } else {
-                                newAmount
-                            }
-                        }
-
-                    Text(
-                        text = priceTag,
-                        maxLines = 1,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f),
-                    )
-
-                    location?.let {
-                        Text(
-                            text = it,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-
-            summary?.let {
-                Row(
-                    Modifier.padding(top = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.weight(1f),
-                        color = Color.Gray,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            ClassifiedsOpenMarketsDetails(noteEvent, accountViewModel, nav)
-
-            Row(
-                Modifier
-                    .padding(start = 20.dp, end = 20.dp, bottom = 5.dp, top = 15.dp)
-                    .fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    painter = painterRes(Res.drawable.ic_dm, 5),
-                    stringRes(Res.string.send_a_direct_message),
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-
-                Spacer(modifier = StdHorzSpacer)
-
-                Text(stringRes(id = Res.string.send_the_seller_a_message))
-            }
-
-            Row(
-                modifier =
-                    Modifier
-                        .padding(start = 10.dp, end = 10.dp, bottom = 5.dp, top = 5.dp)
-                        .fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val sellerName =
-                    note.author
-                        ?.metadataOrNull()
-                        ?.flow
-                        ?.value
-                        ?.info
-                        ?.bestName()
-
-                val msg =
-                    if (sellerName != null) {
-                        stringRes(
-                            id = Res.string.hi_seller_is_this_still_available,
-                            sellerName,
-                        )
-                    } else {
-                        stringRes(id = Res.string.hi_there_is_this_still_available)
-                    }
-
-                var message by remember { mutableStateOf(TextFieldValue(msg)) }
-
-                SpellCheckedTextField(
-                    value = message,
-                    onValueChange = { message = it },
-                    keyboardOptions =
-                        KeyboardOptions.Default.copy(
-                            capitalization = KeyboardCapitalization.Sentences,
-                        ),
-                    shape = EditFieldBorder,
-                    modifier = Modifier.weight(1f, true),
-                    placeholder = {
-                        Text(
-                            text = stringRes(Res.string.reply_here),
-                            color = MaterialTheme.colorScheme.placeholderText,
-                        )
-                    },
-                    textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-                    trailingIcon = {
-                        ThinSendButton(
-                            isActive = message.text.isNotBlank(),
-                            modifier = EditFieldTrailingIconModifier,
-                        ) {
-                            note.author?.let {
-                                nav.nav {
-                                    routeToMessage(
-                                        it,
-                                        draftMessage = note.toNostrUri() + "\n\n" + msg,
-                                        accountViewModel = accountViewModel,
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    colors =
-                        TextFieldDefaults.colors(
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                        ),
-                )
             }
         }
     }

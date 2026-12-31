@@ -13499,8 +13499,12 @@
     <string name="market_price_per_week">%1$s / week</string>
     <string name="market_price_per_month">%1$s / month</string>
     <string name="market_price_per_year">%1$s / year</string>
+    <string name="market_weight">Weight</string>
+    <string name="market_dimensions">Size</string>
     <string name="market_shipping_cost_by_seller">Cost set by the seller</string>
     <string name="market_shipping_not_loaded">Shipping details haven’t loaded</string>
+    <string name="market_continue_in_chat">Continue in chat</string>
+    <string name="market_continue_in_chat_hint">Nothing is sent yet. You can check the message in the chat first.</string>
     <string name="market_empty_title">No products here</string>
     <string name="market_empty_filtered">This filter found nothing for sale. Pick another one at the top, or show all products.</string>
     <string name="market_empty_everything">Your relays have nothing for sale right now. Try again in a moment.</string>

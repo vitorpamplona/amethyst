@@ -60,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeToMessage
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.messageToSeller
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.chips_n_more
@@ -385,7 +386,7 @@ fun MessageSellerButton(
             nav.nav {
                 routeToMessage(
                     author,
-                    draftMessage = note.toNostrUri() + "\n\n" + greeting,
+                    draftMessage = messageToSeller(note, greeting),
                     accountViewModel = accountViewModel,
                 )
             }
