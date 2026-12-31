@@ -238,11 +238,15 @@ private val EXCERPT = mapOf("notes" to 700, "articles" to 400, "wiki" to 300, "c
 private const val KITCHEN_TEXT_CHARS = 20_000
 private const val DEFAULT_EXCERPT = 500
 
-/** Characters of digest to aim for, roughly a quarter of it in tokens. Stops a runaway window. */
-const val DEFAULT_DIGEST_BUDGET = 200_000
+/**
+ * Characters of digest to aim for, roughly a quarter of it in tokens. Stops a runaway window. An
+ * ordinary day with 600 notes comes to about 253,000 (measured 2026-12-30). Much more and the
+ * brief, the digest and the posts in full leave a 128k-context model no room for the page.
+ */
+const val DEFAULT_DIGEST_BUDGET = 260_000
 
 /** What a desk keeps when the budget bites: trimming by size alone punishes the notes, the spine. */
-private val FLOOR = mapOf("notes" to 300)
+private val FLOOR = mapOf("notes" to 400)
 private const val DEFAULT_FLOOR = 20
 
 private fun excerptOf(key: String) = EXCERPT[key] ?: DEFAULT_EXCERPT

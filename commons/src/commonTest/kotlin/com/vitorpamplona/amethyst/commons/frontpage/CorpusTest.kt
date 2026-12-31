@@ -79,12 +79,12 @@ class CorpusTest {
 
     @Test
     fun fitTrimsTheBiggestDeskButKeepsItsFloorAndSaysSo() {
-        val notes = (1..400).map { event(it, content = "x".repeat(700)) }
-        val articles = (401..450).map { event(it, 30023, content = "y".repeat(400)) }
+        val notes = (1..600).map { event(it, content = "x".repeat(700)) }
+        val articles = (601..650).map { event(it, 30023, content = "y".repeat(400)) }
         val fitted = fit(mapOf("notes" to notes, "articles" to articles), budget = 100_000)
-        assertTrue(fitted.kept.getValue("notes").size >= 300)
+        assertTrue(fitted.kept.getValue("notes").size >= 400)
         assertTrue(fitted.trimmed.isNotEmpty())
-        assertTrue(fitted.size <= 100_000 || fitted.kept.getValue("notes").size == 300)
+        assertTrue(fitted.size <= 100_000 || fitted.kept.getValue("notes").size == 400)
     }
 
     @Test

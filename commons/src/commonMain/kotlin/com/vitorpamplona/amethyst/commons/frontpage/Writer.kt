@@ -592,7 +592,7 @@ fun readModels(body: String): List<AgentModel> {
 // --- cost --------------------------------------------------------------------
 
 /** What a page usually takes to write: a full HTML document. A repair round is not counted. */
-const val EXPECTED_OUTPUT_TOKENS = 14_000
+const val EXPECTED_OUTPUT_TOKENS = 16_000
 
 /** What the posts in full usually come to, for the estimate: half the block's cap. */
 const val EXPECTED_FULL_CHARS = FULL_BLOCK_CHARS / 2

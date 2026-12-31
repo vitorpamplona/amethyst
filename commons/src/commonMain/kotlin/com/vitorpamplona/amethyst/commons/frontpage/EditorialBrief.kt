@@ -95,6 +95,21 @@ sentence in a diary column.
 
 Never pad. A quiet day makes a short paper, and one thin column is enough.
 
+## How many stories
+
+An ordinary day fills a broadsheet. Aim for fifteen to twenty separate stories,
+from as many different people as the day gives you:
+
+- the lead, and four to six more reported at some length;
+- the rest as briefs, each with its own small headline, one or two sentences and
+  a Source link, gathered in a column or two;
+- a Long Reads column with a line on every long-form post worth the reader's
+  time — who wrote it and what it argues — not only the one or two you report.
+
+More stories, not more words: make room by telling each one shorter. A brief
+still says something that happened. Greetings and spam are not briefs, and when
+the day does not hold fifteen stories, run the ones it has.
+
 ## Yesterday's paper
 
 The paper has a memory. The next message lists the last few front pages'

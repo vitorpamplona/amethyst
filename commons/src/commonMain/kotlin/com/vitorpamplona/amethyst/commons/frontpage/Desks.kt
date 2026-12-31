@@ -109,11 +109,15 @@ fun pickRecipe(
  */
 val DESKS: List<Desk> =
     listOf(
-        Desk("notes", listOf(1), "Notes", 400),
+        // 600, not more: measured 2026-12-30, notes alone fill any limit asked for (1,200 of 1,200);
+        // 400 to 600 took the desk from 136 authors to 195, and 800 makes a digest that leaves a
+        // model with a 128k context too little room to write the page.
+        Desk("notes", listOf(1), "Notes", 600),
         Desk("pictures", listOf(20), "Picture posts", 60),
         // A kind 30311 is replaceable and carries a `status`: a finished stream sits in the
-        // window looking exactly like a running one (measured: 7 of 18 had ended).
-        Desk("live", listOf(30311), "Live now", 30) { (it.firstTagValue("status") ?: "").lowercase() == "live" },
+        // window looking exactly like a running one (measured: 23 of 33 had ended). They are dropped
+        // after the limit, so the limit has room for them.
+        Desk("live", listOf(30311), "Live now", 60) { (it.firstTagValue("status") ?: "").lowercase() == "live" },
         Desk("polls", listOf(1068), "Polls", 20),
         // NIP-71 moved video to 21/22 from 34235/34236; measured, the old kinds still carry
         // nearly all of it. Asking only for the new ones would print no video.
