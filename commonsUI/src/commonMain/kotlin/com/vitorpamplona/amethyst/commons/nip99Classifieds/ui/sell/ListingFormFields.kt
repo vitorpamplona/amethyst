@@ -509,7 +509,7 @@ private fun ShippingGroup(
 /** "4.50 EUR · Standard". */
 @Composable
 fun shippingSummary(option: ShippingOptionEvent): String {
-    val cost = shippingCost(option.price(), null, null)?.let { shippingCostText(it) }
+    val cost = shippingCostText(shippingCost(option.price(), null, null))
     return listOfNotNull(cost, shippingServiceText(option.service()), countriesSummary(option.countryCodes())).joinToString(" · ")
 }
 
