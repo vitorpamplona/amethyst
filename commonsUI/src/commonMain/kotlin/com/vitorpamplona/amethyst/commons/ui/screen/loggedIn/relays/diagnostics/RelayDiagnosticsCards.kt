@@ -59,8 +59,10 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.and_more
+import com.vitorpamplona.amethyst.commons.resources.collapse
 import com.vitorpamplona.amethyst.commons.resources.duplicated_post
 import com.vitorpamplona.amethyst.commons.resources.errors
+import com.vitorpamplona.amethyst.commons.resources.expand
 import com.vitorpamplona.amethyst.commons.resources.relay_filter_authors
 import com.vitorpamplona.amethyst.commons.resources.relay_filter_ids
 import com.vitorpamplona.amethyst.commons.resources.relay_filter_limit
@@ -363,6 +365,13 @@ internal fun SubscriptionCard(
                     text = stringRes(Res.string.relay_info_filter_count, filters.size),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                )
+                // Tells the reader the card opens: the whole card is the button.
+                Icon(
+                    symbol = if (expanded) MaterialSymbols.ExpandLess else MaterialSymbols.ExpandMore,
+                    contentDescription = stringRes(if (expanded) Res.string.collapse else Res.string.expand),
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
