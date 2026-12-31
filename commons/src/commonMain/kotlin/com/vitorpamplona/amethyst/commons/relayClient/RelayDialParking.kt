@@ -95,8 +95,17 @@ class RelayDialParking(
     /** The relays that opened at least once in this run. Under [lock]. */
     private val opened = HashSet<NormalizedRelayUrl>()
 
+    /** The relays that failed and never opened in this run; [clear] keeps them. Under [lock]. */
+    private val neverOpened = HashSet<NormalizedRelayUrl>()
+
     /** False while [url] is parked. */
     fun canDial(url: NormalizedRelayUrl): Boolean = msUntilDial(url) == 0L
+
+    /**
+     * Whether [url] is worth betting a scarce connection on: not parked, nor only ever seen failing.
+     * Unless no relay opened yet, when their failures say nothing about them.
+     */
+    fun isGoodBet(url: NormalizedRelayUrl): Boolean = canDial(url) && lock.withLock { opened.isEmpty() || url !in neverOpened }
 
     /** How long [url] stays parked, 0 when it may dial. */
     fun msUntilDial(url: NormalizedRelayUrl): Long {
@@ -114,6 +123,7 @@ class RelayDialParking(
         lock.withLock {
             records.remove(url)
             opened.add(url)
+            neverOpened.remove(url)
         }
     }
 
@@ -126,6 +136,7 @@ class RelayDialParking(
             lock.withLock {
                 val record = records.getOrPut(url) { Record() }
                 record.dialing = false
+                if (url !in opened) neverOpened.add(url)
                 record.failures++
                 val parkMs = parkMsFor(record.failures, isDeadFailure(errorMessage))
                 record.parkedUntilMs = if (parkMs > 0) nowMs() + parkMs else 0L

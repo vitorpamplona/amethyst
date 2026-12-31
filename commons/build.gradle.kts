@@ -94,6 +94,9 @@ kotlin {
                 implementation(libs.djot)
                 // Markdown into the document model (commons/content), on every target.
                 implementation(libs.jetbrains.markdown)
+                // The HTML parser of the front page's paper boundary (frontpage/HtmlPaperBoundary),
+                // jsoup's Kotlin Multiplatform port, so every target checks a page the same way.
+                implementation(libs.ksoup)
                 // Chess engine behind ChessEngine: move validation and legal move generation for
                 // live NIP-64 games, on every target (Kotlin Multiplatform, iOS variants published).
                 // NOTE: 1.0.4+ uses Java 21's removeLast() which crashes on Android API < 34

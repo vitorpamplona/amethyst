@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.account.AccountState
 import com.vitorpamplona.amethyst.commons.account.startup.LocalOnlyNetwork
 import com.vitorpamplona.amethyst.commons.account.startup.StartupAccountOptions
 import com.vitorpamplona.amethyst.commons.account.startup.StartupAccountRunner
+import com.vitorpamplona.amethyst.commons.frontpage.PressRelayOverride
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.preferences.TorSettingsStore
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
@@ -150,6 +151,8 @@ class DebugStartup(
             )
         save(options)
         Log.i(TAG) { "Debug startup from the launch intent: $options" }
+        // This launch only, as the login: the front page reads the test run's relay.
+        options.normalizedPressRelay?.let { PressRelayOverride.relay = it }
 
         if (options.localOnly) {
             LocalOnlyNetwork.restrictTo(options.localOnlyRelays)
@@ -236,6 +239,7 @@ class DebugStartup(
         private val OPTION_KEYS =
             listOf(
                 StartupAccountOptions.LOGIN_KEY,
+                StartupAccountOptions.PRESS_RELAY_KEY,
                 StartupAccountOptions.LOGIN_FILE_KEY,
                 StartupAccountOptions.SIGNUP_KEY,
                 StartupAccountOptions.LOCAL_RELAYS_KEY,

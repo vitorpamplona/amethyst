@@ -43,6 +43,8 @@ import com.vitorpamplona.amethyst.commons.frontpage.DataStoreFrontPageScheduleSt
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPageEditionStore
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPageInstallInfo
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinters
+import com.vitorpamplona.amethyst.commons.frontpage.InAppFrontPageScheduler
+import com.vitorpamplona.amethyst.commons.frontpage.PressRelayOverride
 import com.vitorpamplona.amethyst.commons.graph.AppGraph
 import com.vitorpamplona.amethyst.commons.graph.PlatformFactories
 import com.vitorpamplona.amethyst.commons.hosting.HostingSecrets
@@ -132,11 +134,10 @@ import com.vitorpamplona.amethyst.commons.tor.redialTorRelays
 import com.vitorpamplona.amethyst.commons.tor.supportedOn
 import com.vitorpamplona.amethyst.commons.tor.torRelayDemand
 import com.vitorpamplona.amethyst.commons.ui.connectedApps.consent.QueuedNip46Consent
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.frontpage.FrontPageSystemNotifier
 import com.vitorpamplona.amethyst.commons.util.restrictToOwner
 import com.vitorpamplona.amethyst.commons.wot.network.checkPeriodically
 import com.vitorpamplona.amethyst.desktop.network.runSleepResumeMonitor
-import com.vitorpamplona.amethyst.desktop.service.frontpage.DesktopFrontPageNotifier
-import com.vitorpamplona.amethyst.desktop.service.frontpage.DesktopFrontPageScheduler
 import com.vitorpamplona.amethyst.desktop.service.frontpage.desktopInstallName
 import com.vitorpamplona.amethyst.desktop.service.media.GlobalMediaPlayer
 import com.vitorpamplona.amethyst.desktop.service.scheduledposts.DesktopScheduledPostScheduler
@@ -236,6 +237,7 @@ class DesktopAppModules(
     init {
         // Before anything below can connect: a local-only run reaches only its local and reachable relays.
         if (startupOptions.localOnly) LocalOnlyNetwork.restrictTo(startupOptions.localOnlyRelays)
+        startupOptions.normalizedPressRelay?.let { PressRelayOverride.relay = it }
     }
 
     private val filesPath: Path = filesDir.toOkioPath()
@@ -687,14 +689,14 @@ class DesktopAppModules(
             memory = DataStoreFrontPageModelMemory(appStores),
             store = FrontPageEditionStore(File(filesDir, FrontPageEditionStore.FOLDER).path),
             schedules = DataStoreFrontPageScheduleStore(appStores),
-            notifier = DesktopFrontPageNotifier(notifications),
+            notifier = FrontPageSystemNotifier(notifications.settings) { notifications.dispatcher },
             installs = DataStoreFrontPageInstallStore(appStores),
             // How this computer appears in the reader's synced schedule ("Desktop (Linux)").
             installInfo = FrontPageInstallInfo(name = desktopInstallName(), app = "amethyst-desktop"),
         )
     }
 
-    val frontPageScheduler by lazy { DesktopFrontPageScheduler(frontPagePrinters, accountsCache.accounts, applicationIOScope) }
+    val frontPageScheduler by lazy { InAppFrontPageScheduler(frontPagePrinters, accountsCache.accounts, applicationIOScope) }
 
     /** Routstr: each account's purchases, kept in DataStore until the key is saved, and followed again on launch. */
     val routstr by lazy {

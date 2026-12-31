@@ -49,7 +49,7 @@ internal fun HttpRequestBuilder.auth(key: AgentKeyTag) {
 }
 
 /** NIP-FA: a key is never sent in cleartext to a host off this device. */
-private fun rootOf(key: AgentKeyTag): String {
+internal fun rootOf(key: AgentKeyTag): String {
     if (!key.isUrlAllowed()) throw WriterException(WriterFailure.INSECURE_URL)
     return key.apiRoot()
 }
@@ -70,10 +70,11 @@ actual suspend fun IRoleBasedHttpClientBuilder.postChatCompletion(
 }
 
 /** Sends [body] and hands the open response to [read], so a stream is read as it comes. */
-private suspend fun <T> IRoleBasedHttpClientBuilder.post(
+internal suspend fun <T> IRoleBasedHttpClientBuilder.post(
     url: String,
     key: AgentKeyTag,
     body: String,
+    timeoutMs: Long = COMPLETION_TIMEOUT_MS,
     read: suspend (HttpResponse) -> T,
 ): T =
     try {
@@ -83,11 +84,14 @@ private suspend fun <T> IRoleBasedHttpClientBuilder.post(
                 contentType(ContentType.Application.Json)
                 setBody(body)
                 // A model can think for minutes before the first byte, as on the JVM.
-                timeout { socketTimeoutMillis = COMPLETION_TIMEOUT_MS }
+                timeout { socketTimeoutMillis = timeoutMs }
             }.execute { read(it) }
     } catch (e: CancellationException) {
         throw e
     } catch (e: IOException) {
+        throw e
+    } catch (e: WriterException) {
+        // The front page's own failures, raised while [read] reads the answer.
         throw e
     } catch (e: Throwable) {
         // A browser's connection that breaks off mid-answer is not an Exception there.
@@ -108,7 +112,13 @@ private suspend fun readStreamed(
     if (response.status.value in STREAM_REFUSALS) return null
     if (!response.status.isSuccess() || !response.headers["Content-Type"].orEmpty().contains("text/event-stream")) return readWhole(response)
     val stream = ChatCompletionStream(onText)
-    val channel = response.bodyAsChannel()
+    response.readLines(stream::read)
+    return stream.finish()
+}
+
+/** Hands [read] each line of the body as it arrives, until it says the stream ended (true) or the body does. */
+internal suspend fun HttpResponse.readLines(read: (String) -> Boolean) {
+    val channel = bodyAsChannel()
     val chunk = ByteArray(CHUNK_BYTES)
     // Lines are cut from bytes: a chunk may end inside a character.
     val pending = Buffer()
@@ -117,11 +127,12 @@ private suspend fun readStreamed(
         if (n < 0) break
         pending.write(chunk, 0, n)
         while (pending.indexOf(NEW_LINE) >= 0) {
-            if (stream.read(pending.readUtf8Line().orEmpty())) return stream.finish()
+            if (read(pending.readUtf8Line().orEmpty())) return
         }
     }
-    pending.readUtf8Line()?.let(stream::read)
-    return stream.finish()
+    // The last line, when the body ends without a newline: whether it ends the stream no longer matters.
+    val last = pending.readUtf8Line() ?: return
+    if (read(last)) return
 }
 
 actual suspend fun IRoleBasedHttpClientBuilder.listAgentModels(key: AgentKeyTag): List<AgentModel> {

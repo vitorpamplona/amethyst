@@ -143,8 +143,18 @@ the dock. `IosAppModules.assistant` keeps its conversation under Application Sup
 `agentCore`, `assistant` and `assistantUI` modules have iOS targets: paths are `AgentFile`, files go
 through okio, and the HTTP calls (the completions, the Blossom tools' raw requests) use the
 role-based Ktor clients. iOS has no screen tools (`what_is_on_screen`, screenshots), so the
-assistant asks which note or person the user means, and the Observer's tools report it unavailable,
-as the front page doesn't print here.
+assistant asks which note or person the user means.
+
+## The Observer
+
+The front page prints here as on the other platforms, on the same key and providers as the
+assistant: `commons`' Ktor writer and the paper boundary they all share (`HtmlPaperBoundary`, on
+Ksoup), wired in `IosAppModules.frontPagePrinters`. A print runs only while the app runs:
+`IosFrontPagePrintHost` asks iOS for background time when one starts, so leaving the app mid-print
+doesn't cut it off at once, but iOS ends that time after about 30 seconds. This install never takes
+the morning edition (`installInfo = null`, so "Print from this device" stays off); a schedule set
+here prints on a desktop or Android install that has the key. A debug run points the press at a
+local relay with `AMETHYST_PRESS_RELAY` (`tools/desktop-run/README.md`).
 
 ## Notifications
 
@@ -180,7 +190,7 @@ Each of these stays off on iOS, and names the plan step that fills it:
   broadcast extension the app does not have (its button is hidden).
 - **Screens still in `jvmAndroid`** (A4): scan QR from a shared image, My Fitness, Now Playing settings, Resource usage, the HLS composer.
 - **On-device AI and media extras** (B13): translation, the writing assistant, alt-text
-  suggestions, the voice anonymizer, the trim preview, Cast, the front page printer, Routstr.
+  suggestions, the voice anonymizer, the trim preview, Cast, Routstr.
 - **Git repositories** run on iOS (browse, issues, pull requests, merge), cloning over the Ktor
   client (`KtorGitHttpTransport`), which reads each response whole instead of streaming it; the
   "Check out locally" IDE links are hidden. They are not yet in the App Store listing.

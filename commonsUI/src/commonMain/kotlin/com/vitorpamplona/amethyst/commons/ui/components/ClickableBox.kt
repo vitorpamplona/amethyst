@@ -27,19 +27,21 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.semantics.Role
 import com.vitorpamplona.amethyst.commons.ui.theme.ripple24dp
+
+// `interactionSource = null` here and wherever a card has a tap target: `clickable` then makes the
+// source and the ripple when they are first needed. A remembered source makes it attach the ripple,
+// and the coroutine that listens to it, for every button of every card that scrolls in.
 
 @Composable
 fun ClickableBox(
@@ -50,7 +52,7 @@ fun ClickableBox(
     Box(
         modifier.clickable(
             role = Role.Button,
-            interactionSource = remember { MutableInteractionSource() },
+            interactionSource = null,
             indication = ripple24dp,
             onClick = onClick,
         ),
@@ -70,7 +72,7 @@ fun ClickableBox(
     Box(
         modifier.combinedClickable(
             role = Role.Button,
-            interactionSource = remember { MutableInteractionSource() },
+            interactionSource = null,
             indication = ripple24dp,
             onClick = onClick,
             onLongClick = onLongClick,
@@ -106,7 +108,7 @@ fun ToggleableBox(
             .background(backgroundColor, CircleShape)
             .clickable(
                 role = Role.Button,
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = null,
                 indication = ripple24dp,
                 onClick = onClick,
             ),

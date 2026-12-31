@@ -22,9 +22,9 @@ package com.vitorpamplona.amethyst.commons.ui.note
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.PendingActions
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserIsFollowing
@@ -39,8 +39,9 @@ fun observePendingAction(
     key: PendingActions.Key,
     accountViewModel: AccountViewModel,
 ): State<PendingActions.Entry?> {
-    val flow = remember(key, accountViewModel) { accountViewModel.pendingActions.entryFlow(key) }
-    return flow.collectAsStateWithLifecycle(accountViewModel.pendingActions.entryNow(key))
+    // Read from snapshot state, not collected: every card has four of these, and a tap is rare.
+    val pendingActions = accountViewModel.pendingActions
+    return remember(key, pendingActions) { derivedStateOf { pendingActions.entryShown(key) } }
 }
 
 /** Whether the follow button shows [user] as followed: the user's tap from the tap on, else the contact list. */

@@ -290,4 +290,22 @@ class RelayDialParkingTest {
                 client.close()
             }
         }
+
+    @Test
+    fun aRelayOnlySeenFailingStaysABadBetOnceForgiven() {
+        val parking = RelayDialParking()
+        parking.dialFailed(dead, "Connection reset")
+        // Nothing opened yet: it may well be the network.
+        assertTrue(parking.isGoodBet(dead))
+
+        parking.dialOpened(alive)
+        parking.dialFailed(alive, "Connection reset")
+        parking.clear()
+        assertTrue(parking.canDial(dead))
+        assertFalse(parking.isGoodBet(dead))
+        assertTrue(parking.isGoodBet(alive))
+
+        parking.dialOpened(dead)
+        assertTrue(parking.isGoodBet(dead))
+    }
 }

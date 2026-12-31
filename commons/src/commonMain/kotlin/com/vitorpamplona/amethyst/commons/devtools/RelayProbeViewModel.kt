@@ -108,6 +108,7 @@ class RelayProbeViewModel(
     private val seedRelays: Set<NormalizedRelayUrl>,
     private val clientBuilder: () -> INostrClient,
     private val canDial: (NormalizedRelayUrl) -> Boolean = { true },
+    private val relaysAtOnce: (Int) -> Int = { it },
 ) : ViewModel() {
     private val _state = MutableStateFlow(RelayProbeState())
     val state: StateFlow<RelayProbeState> = _state
@@ -156,7 +157,7 @@ class RelayProbeViewModel(
                 results = relays.associateWith { RelayProbeResult(it, RelayProbeStatus.WAITING) }.toPersistentMap(),
             )
 
-        val permits = Semaphore(PARALLEL_RELAYS)
+        val permits = Semaphore(relaysAtOnce(PARALLEL_RELAYS))
         coroutineScope {
             relays.forEach { relay ->
                 launch {
@@ -254,11 +255,13 @@ class RelayProbeViewModel(
             seeds: Set<NormalizedRelayUrl>,
             clientBuilder: () -> INostrClient,
             canDial: (NormalizedRelayUrl) -> Boolean,
+            relaysAtOnce: (Int) -> Int = { it },
         ) = RelayProbeViewModel(
             filter = Filter(ids = listOf(id)),
             seedRelays = seeds,
             clientBuilder = clientBuilder,
             canDial = canDial,
+            relaysAtOnce = relaysAtOnce,
         )
     }
 }

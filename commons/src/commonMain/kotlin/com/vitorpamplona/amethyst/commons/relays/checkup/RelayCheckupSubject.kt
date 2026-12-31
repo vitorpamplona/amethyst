@@ -61,6 +61,9 @@ interface RelayCheckupSubject {
     /** False while the socket builder would not dial [relay] (Tor not up yet). */
     fun canDial(relay: NormalizedRelayUrl): Boolean
 
+    /** How many relays may be asked at once, of the [most] a run would: fewer where the platform limits the connections. */
+    fun relaysAtOnce(most: Int): Int = most
+
     /** A fresh client that logs in where asked. The caller closes it. */
     fun crawlClient(): INostrClient
 

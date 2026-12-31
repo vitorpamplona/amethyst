@@ -115,14 +115,35 @@ val UserProfileShopKinds = listOf(ClassifiedsEvent.KIND, ProductCollectionEvent.
 // bare kind 30 without an author: NKBIP-03 shares the kind.
 val UserProfileChessKinds = listOf(JesterProtocol.KIND)
 
+/**
+ * The user's notes and everything the profile shows beside them. [appsOnly] asks only for
+ * [UserProfileAppKinds], for a screen that shows the apps or repos and none of the notes.
+ */
 fun filterUserProfilePosts(
     cache: ICacheProvider,
     user: User,
     since: SincePerRelayMap?,
+    appsOnly: Boolean = false,
 ): List<RelayBasedFilter> {
     val relays =
         user.outboxRelays()?.ifEmpty { null }
             ?: (user.allUsedRelays() + cache.relayHints.hintsForKey(user.pubkeyHex))
+
+    if (appsOnly) {
+        return relays.map { relay ->
+            RelayBasedFilter(
+                relay = relay,
+                filter =
+                    ExplainedFilter(
+                        purpose = SubPurpose.USER_PROFILE,
+                        kinds = UserProfileAppKinds,
+                        authors = listOf(user.pubkeyHex),
+                        limit = 50,
+                        since = since?.get(relay)?.time,
+                    ),
+            )
+        }
+    }
 
     return relays.flatMap { relay ->
         listOf(

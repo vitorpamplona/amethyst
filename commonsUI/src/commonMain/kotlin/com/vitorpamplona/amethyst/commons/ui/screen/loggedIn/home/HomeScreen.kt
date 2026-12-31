@@ -57,7 +57,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.feeds.ChannelFeedContentState
 import com.vitorpamplona.amethyst.commons.feeds.ChannelFeedState
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
@@ -108,6 +107,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.keyBackup.BackupKey
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.keyBackup.rememberShowBackupKeysNudge
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wotNudge.WebOfTrustNudge
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wotNudge.rememberWebOfTrustNudge
+import com.vitorpamplona.amethyst.commons.ui.state.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.FeedPadding

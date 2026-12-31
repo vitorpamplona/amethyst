@@ -254,6 +254,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.polls.results.PollR
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.privacy.PrivacyOptionsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.products.ProductsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.ProfileScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.ProfileSectionScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.payment.SendPaymentScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.publicChats.PublicChatsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.ShowQRScreen
@@ -628,7 +629,9 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.EditPaymentTargets> { PaymentTargetsScreen(accountViewModel, nav) }
     composableFromEnd<Route.EditBolt12Offers> { Bolt12OffersScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.ContentDiscovery> { DvmContentDiscoveryScreen(it.id, accountViewModel, nav) }
-    composableFromEndArgs<Route.Profile> { ProfileScreen(it.id, accountViewModel, nav) }
+    // Sizes itself: a reading column on narrow panes, identity and feed side by side on wide ones.
+    composableFromEndArgs<Route.Profile>(capWidth = false) { ProfileScreen(it.id, accountViewModel, nav) }
+    composableFromEndArgs<Route.ProfileSection> { ProfileSectionScreen(it.id, it.section, accountViewModel, nav) }
     composableFromEndArgs<Route.Note>(capWidth = false) {
         // A product page has two columns where there is room.
         CappedScreenContent(if (listingAddress(it.id) != null) ListingPageMaxWidth else FeedContentMaxWidth) { ThreadScreen(it.id, accountViewModel, nav) }

@@ -85,6 +85,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
@@ -611,9 +612,19 @@ fun FrontPageScreen(
             Box(Modifier.padding(padding).fillMaxSize()) {
                 PaperPane(paper, page, loading = page == null, Modifier.fillMaxSize())
                 // What goes on meanwhile (a print again, a publish to confirm or that failed) floats
-                // over the foot of the paper, at a reading width.
+                // over the foot of the paper, at a reading width. The cards and the gaps between them
+                // take the pointer, so a tap on a card's empty space never falls through to the paper
+                // under it, and the web's frame, which asks the pointer what covers it, leaves them a hole.
+                // That hole is the column's rectangle, so the column draws the paper's colour behind its
+                // cards: the rounded corners and the gaps read as paper, not as whatever the web page
+                // has under its canvas.
                 Column(
-                    Modifier.align(Alignment.BottomCenter).then(readable).padding(12.dp),
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .then(readable)
+                        .padding(12.dp)
+                        .background(Newsprint)
+                        .pointerInput(Unit) {},
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     reading?.let { PaperReaderBar(it, viewModel) }

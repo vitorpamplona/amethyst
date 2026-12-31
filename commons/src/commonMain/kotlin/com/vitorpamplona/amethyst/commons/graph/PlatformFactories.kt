@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.service.georelay.GeoRelay
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
+import com.vitorpamplona.amethyst.commons.tor.SignerRelayRouting
 import com.vitorpamplona.amethyst.commons.tor.TorRelayState
 import com.vitorpamplona.cordn.client.CordnBlobCipher
 import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqSeedStore
@@ -112,6 +113,9 @@ interface PlatformFactories {
      * comparisons. Null: this front end runs no Tor, and every relay is direct.
      */
     val torRelayState: TorRelayState?
+
+    /** Hears which relays a sign-in with a remote signer talks through, while it runs. */
+    val signerRelayRouting: SignerRelayRouting get() = torRelayState ?: SignerRelayRouting.None
 
     /** The relays' NIP-11 documents, each fetched over the relay's own route. */
     val nip11Cache: Nip11CachedRetriever

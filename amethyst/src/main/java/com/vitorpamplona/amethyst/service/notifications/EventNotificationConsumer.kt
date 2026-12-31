@@ -398,7 +398,7 @@ class EventNotificationConsumer(
             }
 
             launch {
-                val accountState = ScreenAuthAccount(account)
+                val accountState = ScreenAuthAccount(account, inBackground = true)
                 val eventStates = referencedNotes.map { EventFinderQueryState(it, account) }
                 val authorStates = authorCandidates.map { UserFinderQueryState(it, account) }
 

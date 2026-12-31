@@ -121,6 +121,7 @@ fun KindLookupScreen(
                 },
                 clientBuilder = accountViewModel::buildCrawlClient,
                 canDial = accountViewModel.host.websocketBuilder::canConnect,
+                relaysAtOnce = accountViewModel::crawlRelaysAtOnce,
             )
         }
     val state by viewModel.state.collectAsStateWithLifecycle()

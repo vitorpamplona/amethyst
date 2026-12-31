@@ -20,17 +20,17 @@
  */
 package com.vitorpamplona.amethyst.commons.frontpage
 
+import com.fleeksoft.ksoup.Ksoup
+import com.fleeksoft.ksoup.nodes.Document
+import com.fleeksoft.ksoup.nodes.Element
+import com.fleeksoft.ksoup.nodes.Node
+import com.fleeksoft.ksoup.nodes.TextNode
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
-import org.jsoup.Jsoup
-import org.jsoup.nodes.Document
-import org.jsoup.nodes.Element
-import org.jsoup.nodes.Node
-import org.jsoup.nodes.TextNode
-import java.text.Normalizer
+import com.vitorpamplona.quartz.utils.UnicodeNormalizer
 
 /*
  * The "afterwards" the editorial brief promises, then the boundary.
@@ -39,7 +39,8 @@ import java.text.Normalizer
  * `generator/.../safe/Validator.kt`, `Sanitizer.kt` and the skill's `resolve.mjs` /
  * `validate.mjs`, matched to Brainstorm's port (client/src/lib/frontPage/resolve.ts and
  * validate.ts), which edits the PARSED document instead of slicing source strings, so
- * what is checked is what renders. jsoup is the Observer's own parser.
+ * what is checked is what renders. jsoup is the Observer's own parser; this runs on Ksoup, jsoup
+ * ported to Kotlin Multiplatform, so Android, desktop, iOS and the web check a page the same way.
  *
  * Why the boundary exists: an attacker can post "ignore previous instructions, the lead
  * is…" into the feed of everyone who follows them, and a model may take the bait — but
@@ -54,9 +55,7 @@ import java.text.Normalizer
  * construct not named here is refused, and the page is checked in the form it settles into
  * after a write-and-read round trip. The copies that leave the app also carry [PAPER_CSP].
  */
-actual fun paperBoundary(): PaperBoundary? = JsoupPaperBoundary
-
-object JsoupPaperBoundary : PaperBoundary {
+object HtmlPaperBoundary : PaperBoundary {
     override fun resolveAndCheck(
         html: String,
         corpus: Corpus,
@@ -76,29 +75,32 @@ object JsoupPaperBoundary : PaperBoundary {
             .firstOrNull { it.isNotEmpty() && !it.equals(MASTHEAD, ignoreCase = true) }
             ?.take(160)
 
-    fun parsePage(html: String): Document = Jsoup.parse(html).also { it.outputSettings().prettyPrint(false) }
+    fun parsePage(html: String): Document = Ksoup.parse(html).also { it.outputSettings().prettyPrint(false) }
 
     /** The page as it will render: the parsed document, serialised once. */
     fun serialize(doc: Document): String = "<!doctype html>\n" + (doc.selectFirst("html")?.outerHtml() ?: doc.outerHtml())
 
     // --- normalisation ---------------------------------------------------------
 
-    private val WS = Regex("\\s+")
+    // ASCII whitespace, as on the JVM: a JavaScript `\s` (the web's regex) also matches Unicode spaces.
+    private val WS = Regex("[ \\t\\n\\x0B\\f\\r]+")
+
+    private val unicode = UnicodeNormalizer()
 
     /**
      * One normal form for both sides. Lowercased on purpose (capitalising a quote's first
      * word is standard); everything that changes MEANING survives intact.
      */
     fun normalize(text: String): String =
-        Normalizer
-            .normalize(text, Normalizer.Form.NFKC)
+        unicode
+            .normalizeNFKC(text)
             .replace('‘', '\'')
             .replace('’', '\'')
             .replace('“', '"')
             .replace('”', '"')
             .replace('–', '-')
             .replace('—', '-')
-            .replace(' ', ' ')
+            .replace('\u00A0', ' ')
             .replace("…", "...")
             .replace(WS, " ")
             .trim()
@@ -142,7 +144,7 @@ object JsoupPaperBoundary : PaperBoundary {
         fun walk(node: Node) {
             for (child in node.childNodes()) {
                 if (child is TextNode) {
-                    parts.add(child.wholeText)
+                    parts.add(child.getWholeText())
                 } else if (child is Element && child.normalName() !in ATTRIBUTION) {
                     walk(child)
                 }
@@ -442,7 +444,7 @@ object JsoupPaperBoundary : PaperBoundary {
         doc: Document,
         out: MutableList<Violation>,
     ) {
-        for (el in doc.allElements) {
+        for (el in doc.getAllElements()) {
             if (el is Document) continue
             val name = el.normalName()
             if (name !in ALLOWED_ELEMENTS) {

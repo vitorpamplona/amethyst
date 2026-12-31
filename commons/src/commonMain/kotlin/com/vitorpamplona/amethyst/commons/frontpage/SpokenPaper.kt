@@ -42,8 +42,8 @@ data class SpokenPaper(
  *
  * Left out, because a listener has no use for them: the nameplate, folio, dateline and footer (with
  * the edition [code]), pictures and their captions, kickers, and the "Source" link after each quote.
- * A band's heading with no text of its own is said with the headline under it. A small scanner and not
- * jsoup: the page already passed the paper's boundary, and commons has no parser on every platform.
+ * A band's heading with no text of its own is said with the headline under it. A small scanner, not
+ * a full HTML parser: the page already passed the paper's boundary.
  */
 fun spokenPaper(
     html: String,

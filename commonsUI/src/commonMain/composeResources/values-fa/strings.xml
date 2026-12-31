@@ -4657,6 +4657,22 @@
         <item quantity="other">%1$d از %2$d رله</item>
     </plurals>
     <string name="relay_settings_connected_explainer">علاوه بر فهرست\u200Cهای خودتان، برنامه به رله\u200Cهایی وصل می\u200Cشود که افراد دنبال\u200Cشده شما در آن\u200Cها پست می\u200Cگذارند.</string>
+    <string name="connection_limit_brave_title">Brave Shields رله\u200Cهای شما را محدود می\u200Cکند</string>
+    <string name="connection_limit_browser_title">مرورگر شما رله\u200Cهایتان را محدود می\u200Cکند</string>
+    <string name="connection_limit_effect">ممکن است برخی پست\u200Cها دیر برسند یا دیده نشوند.</string>
+    <string name="connection_limit_how_to_fix">روش رفع مشکل</string>
+    <string name="connection_limit_brave_step_lion">روی شیر نارنجی در نوار نشانی کلیک کنید.</string>
+    <string name="connection_limit_brave_step_options">«گزینه\u200Cهای پیشرفته» را باز کنید.</string>
+    <string name="connection_limit_brave_step_fingerprinting">«مسدود کردن تشخیص اثر انگشت» را خاموش کنید.</string>
+    <string name="connection_limit_brave_note">صفحه خودبه\u200Cخود دوباره بارگیری می\u200Cشود. مسدودسازی تبلیغات روشن می\u200Cماند.</string>
+    <string name="connection_limit_firefox_step_open">این صفحه را در زبانه\u200Cای جدید باز کنید:</string>
+    <string name="connection_limit_firefox_step_raise">این تنظیم را بیشتر کنید، مثلاً تا 1000:</string>
+    <string name="connection_limit_firefox_step_reload">به اینجا برگردید و صفحه را دوباره بارگیری کنید.</string>
+    <string name="connection_limit_other_fix">Amethyst برای Android و برای رایانه\u200Cهای دسکتاپ می\u200Cتواند به رله\u200Cهای بیشتری وصل شود.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d رله در انتظار نوبت خود برای اتصال است.</item>
+        <item quantity="other">%1$d رله در انتظار نوبت خود برای اتصال هستند.</item>
+    </plurals>
     <string name="relay_settings_board_relay">رله</string>
     <string name="relay_settings_board_hint">برای سپردن کاری به یک رله یا گرفتن آن، روی یک خانه کلیک کنید. خانه\u200Cهای کادردار پیش\u200Cفرض\u200Cهای برنامه هستند.</string>
     <string name="assistant_card_sync_between">فقط رویدادهای %1$s تا %2$s</string>
@@ -6422,6 +6438,22 @@
     <string name="git_repo_push_first_get_ngit">دریافت ngit</string>
     <string name="profile_tab_repos">مخزن\u200Cها</string>
     <string name="profile_tab_lists">فهرست\u200Cها</string>
+    <string name="profile_tab_more">بیشتر</string>
+    <string name="profile_stat_zapped">%1$s زپ</string>
+    <string name="profile_followed_by_one">دنبال‌شده توسط %1$s</string>
+    <string name="profile_followed_by_two">دنبال‌شده توسط %1$s و %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">دنبال‌شده توسط %1$s، %2$s و %3$d نفر دیگر که دنبال می‌کنید</item>
+        <item quantity="other">دنبال‌شده توسط %1$s، %2$s و %3$d نفر دیگر که دنبال می‌کنید</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">دنبال‌شده توسط %1$s و %2$d نفر دیگر که دنبال می‌کنید</item>
+        <item quantity="other">دنبال‌شده توسط %1$s و %2$d نفر دیگر که دنبال می‌کنید</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">دنبال‌شده توسط %1$d نفر که دنبال می‌کنید</item>
+        <item quantity="other">دنبال‌شده توسط %1$d نفر که دنبال می‌کنید</item>
+    </plurals>
     <string name="draft">پیش\u200Cنویس</string>
     <string name="bounty_label">جایزه</string>
     <string name="add_follow_set_to_favorites">افزودن مجموعهٔ دنبال\u200Cکردن به فیدهای دلخواه</string>

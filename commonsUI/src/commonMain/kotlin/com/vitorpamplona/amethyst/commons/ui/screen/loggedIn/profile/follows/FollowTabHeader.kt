@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.profile.follows.dal.UserProfileFollowsUserFeedViewModel
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.following
 import com.vitorpamplona.amethyst.commons.resources.number_following
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -37,11 +38,12 @@ fun FollowTabHeader(
 ) {
     val followCount by followsFeedViewModel.followCount.collectAsStateWithLifecycle()
 
+    // Until the follow list arrives, the label alone: a "--" count reads as broken.
     val text =
         if (followCount > 0) {
             stringRes(Res.string.number_following, followCount)
         } else {
-            stringRes(Res.string.number_following, "--")
+            stringRes(Res.string.following).trim()
         }
 
     Text(text = text)

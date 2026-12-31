@@ -83,6 +83,8 @@ class PersonalTrustWorkerTest {
                 assertFalse(trust.isTrusted(nobody))
 
                 // A restart with no relay to reach filters from the saved set at once.
+                // The worker filters with a new set before it has saved it; the index file is written last.
+                withTimeout(20_000) { while (!cache.resolve(PersonalTrustWorker.INDEX_FILE).exists()) delay(100) }
                 val restarted = PersonalTrust(owner, minRank = 5)
                 PersonalTrustWorker(restarted, inbox, client = null, provider.pubKey, relay = null, cache, refreshMs = 3_600_000).loadCache()
                 assertNotNull(restarted.network)

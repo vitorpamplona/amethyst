@@ -61,7 +61,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.audio.hasPlayableAudio
 import com.vitorpamplona.amethyst.commons.birdstar.ui.RenderBirdDetection
 import com.vitorpamplona.amethyst.commons.birdstar.ui.RenderBirdex
@@ -98,10 +97,16 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderProductRevie
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderShippingOption
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.OrderMessageCard
 import com.vitorpamplona.amethyst.commons.nipC0CodeSnippets.ui.RenderCodeSnippetEvent
+import com.vitorpamplona.amethyst.commons.relayClient.event.LocalEventFinderSubscribedNote
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeCommunityApprovalNeedStatus
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteModifications
+import com.vitorpamplona.amethyst.commons.relayClient.event.rememberEventFinderSubscribedNote
+import com.vitorpamplona.amethyst.commons.relayClient.eventFinderOf
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.channel.observeChannelPicture
+import com.vitorpamplona.amethyst.commons.relayClient.user.LocalUserFinderSubscribedUser
+import com.vitorpamplona.amethyst.commons.relayClient.user.rememberUserFinderSubscribedUser
+import com.vitorpamplona.amethyst.commons.relayClient.userFinderOf
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.approve
 import com.vitorpamplona.amethyst.commons.resources.draft
@@ -530,6 +535,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.PodcastTrailerListItem
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.ExerciseTemplateDisplay
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.WorkoutDisplay
+import com.vitorpamplona.amethyst.commons.ui.state.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.ui.state.produceCachedStateAsync
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
@@ -1514,7 +1520,19 @@ fun InnerNoteWithReactions(
     moreOptions: (@Composable () -> Unit)? = null,
 ) {
     val notBoostedNorQuote = !isBoostedNote && !isQuotedNote
-    val editState = observeEdits(baseNote = baseNote, accountViewModel = accountViewModel)
+
+    // One relay subscription for all the card's observers of the note, and one for those of its author.
+    val subscribedNote = rememberEventFinderSubscribedNote(baseNote, accountViewModel.account, eventFinderOf(accountViewModel))
+    val author = baseNote.author
+    val subscribedAuthor =
+        if (author != null && baseNote.event !is ZapReceiptEvent) {
+            rememberUserFinderSubscribedUser(author, accountViewModel.account, userFinderOf(accountViewModel))
+        } else {
+            // A zap receipt's author is the lightning provider, whom its card never shows.
+            null
+        }
+
+    val editState = observeEdits(baseNote = baseNote, accountViewModel = accountViewModel, subscribe = false)
     val isNotRepost = baseNote.event !is RepostEvent && baseNote.event !is GenericRepostEvent
     val showSecondRow = isNotRepost && notBoostedNorQuote && accountViewModel.settings.isCompleteUIMode()
 
@@ -1539,7 +1557,11 @@ fun InnerNoteWithReactions(
     // A full-width repost heads itself with both authors' rows, so the note it boosts skips its own.
     val repostedNote = if (fullWidth && !isNotRepost) headedRepostedNote(baseNote, accountViewModel) else null
 
-    CompositionLocalProvider(LocalExpandedTextGutter provides providedGutter) {
+    CompositionLocalProvider(
+        LocalExpandedTextGutter provides providedGutter,
+        LocalEventFinderSubscribedNote provides subscribedNote,
+        LocalUserFinderSubscribedUser provides subscribedAuthor,
+    ) {
         NoteComposeLayout(
             modifier =
                 clickModifier
@@ -4390,6 +4412,7 @@ fun CheckAndDisplayEditStatus(editState: State<GenericLoadable<EditState>>) {
 fun observeEdits(
     baseNote: Note,
     accountViewModel: AccountViewModel,
+    subscribe: Boolean = true,
 ): State<GenericLoadable<EditState>> {
     val event = baseNote.event
     // A git issue, patch or PR is edited by cover notes, presented as kind-1 edits are.
@@ -4419,10 +4442,11 @@ fun observeEdits(
     // Upstream resolves on IO and `distinctUntilChanged`s, so this LaunchedEffect only
     // fires when the actual modification list changes — no more recomputing + reassigning
     // editState on every unrelated emission of the edits flow.
-    val modifications by observeNoteModifications(baseNote, accountViewModel)
+    val modifications by observeNoteModifications(baseNote, accountViewModel, subscribe)
 
-    LaunchedEffect(modifications) {
-        val mods = modifications ?: return@LaunchedEffect
+    val mods = modifications ?: return editState
+
+    LaunchedEffect(mods) {
         if (mods.isEmpty()) {
             if (editState.value !is GenericLoadable.Empty) {
                 editState.value = GenericLoadable.Empty()

@@ -31,6 +31,11 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.ShowUserButton
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
+/**
+ * The header's buttons: message, zap, then follow and lists as the two halves of one pill (or
+ * edit, on your own profile). The follow list is one of the user's lists, so the two sit together,
+ * drawn the same way as in every row of people (`UserActionOptions`).
+ */
 @Composable
 fun ProfileActions(
     baseUser: User,
@@ -49,6 +54,8 @@ fun ProfileActions(
     if (isHidden) {
         ShowUserButton { accountViewModel.showUser(baseUser.pubkeyHex) }
     } else {
+        ProfileZapButton(baseUser, accountViewModel, nav)
+
         DisplayFollowUnfollowButton(baseUser, accountViewModel)
 
         ListButton { nav.nav(Route.PeopleListManagement(baseUser.pubkeyHex)) }
