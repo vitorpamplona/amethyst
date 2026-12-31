@@ -27,7 +27,6 @@ import com.vitorpamplona.amethyst.commons.model.chatMessageMarksRoomAsRead
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.syncMetadataTo
 import com.vitorpamplona.amethyst.commons.model.privateChatLastReadRoute
 import com.vitorpamplona.amethyst.commons.model.privateChats.ChatroomList
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.isMisattributedOrder
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallManager
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.marmot.GroupEventResult
@@ -729,7 +728,16 @@ class SealEventHandler(
                 Log.w("RumorEvent", "Fail to decrypt or parse Rumor", e)
                 return
             }
-        val innerRumor = event.unsealed(rumor)
+        val innerRumor =
+            try {
+                event.unsealed(rumor)
+            } catch (e: IllegalArgumentException) {
+                // An order message that names another author than its sealer. It never becomes one, so
+                // its content goes too: a later copy of the envelope must not cost the signer again.
+                Log.w("RumorEvent", "Dropped what the seal ${event.id} holds", e)
+                eventNote.event = event.copyNoContent()
+                return
+            }
 
         // A Concord Direct Invite (CORD-05 §6) is a standard NIP-59 giftwrap, so the DM inbox sees
         // it too — tagged `k=3313` or not. It is not a DM: its rumor carries a community's keys. Hand
@@ -750,12 +758,6 @@ class SealEventHandler(
                 account.marmotReadyForIngest()
                 devices.onPairingRumor(event.pubKey, innerRumor)
             }
-            return
-        }
-        // An order message by somebody other than its sealer: never cached, shown or counted.
-        if (isMisattributedOrder(innerRumor, rumor, event)) {
-            Log.w("RumorEvent") { "Dropped an order message sealed by another key: ${event.id}" }
-            eventNote.event = event.copyNoContent()
             return
         }
         // Tagged as an invite but carrying something else: never one, so the inbox sweep skips it.

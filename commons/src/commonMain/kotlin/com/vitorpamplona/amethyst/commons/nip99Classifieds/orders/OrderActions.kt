@@ -64,7 +64,7 @@ class OrderActions(
     suspend fun place(draft: OrderDraft): OrderSent {
         if (draft.merchant == me) refuse(MarketNotice.OwnListing)
         val key = OrderKey(me, draft.merchant, draft.orderId)
-        if (book[key]?.creation != null || book[OrderKey(draft.merchant, me, draft.orderId)] != null) refuse(MarketNotice.NotPossibleNow)
+        if (book[key]?.creation != null || book[key.swapped()] != null) refuse(MarketNotice.NotPossibleNow)
         return send(key, OrderTemplates.order(draft, now()))
     }
 
