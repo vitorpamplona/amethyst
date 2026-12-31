@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.ownListingNoteActions
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add_hashtag_label
 import com.vitorpamplona.amethyst.commons.resources.add_to_emoji_list
@@ -97,6 +98,7 @@ import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import com.vitorpamplona.quartz.nip28PublicChat.message.ChannelMessageEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
+import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -327,6 +329,8 @@ fun noteActionSections(
                             nav.nav { Route.NewLongFormPost(version = note.idHex) }
                         },
                     )
+                } else if (state.isLoggedUser) {
+                    (note.event as? ClassifiedsEvent)?.let { addAll(ownListingNoteActions(it, accountViewModel, nav, handlers.onDismiss)) }
                 }
             }
             // Rumors are rebroadcast as their delivering gift wrap; hidden when the

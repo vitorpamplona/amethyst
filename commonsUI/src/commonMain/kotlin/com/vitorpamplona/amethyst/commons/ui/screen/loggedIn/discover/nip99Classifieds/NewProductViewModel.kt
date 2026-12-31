@@ -50,6 +50,16 @@ import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
 import com.vitorpamplona.amethyst.commons.model.refuseSecretKey
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.actions.ClassifiedTemplates
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.DescriptionExtras
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.ListingForm
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.ListingPlanner
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.PublishResult
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.PublishedListing
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.SellerActions
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.ShopCatalog
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.VariantMatrix
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.VariantOption
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.VariantRow
 import com.vitorpamplona.amethyst.commons.service.upload.MediaUploadTracker
 import com.vitorpamplona.amethyst.commons.service.upload.SuspendableConfirmation
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploadOptions
@@ -72,8 +82,8 @@ import com.vitorpamplona.amethyst.commons.ui.text.replaceCurrentWord
 import com.vitorpamplona.amethyst.commons.ui.uploads.uploadDrawing
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
-import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.geohash
@@ -91,9 +101,10 @@ import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiserAmount
 import com.vitorpamplona.quartz.nip92IMeta.imetas
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.ProductImageMeta
-import com.vitorpamplona.quartz.nip99Classifieds.tags.ConditionTag
+import com.vitorpamplona.quartz.nip99Classifieds.tags.ProductType
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
+import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
@@ -135,7 +146,38 @@ open class NewProductViewModel :
         }
     }
 
-    var productImages by mutableStateOf<List<ProductImageMeta>>(emptyList())
+    /** Every field of the listing but its description, which is [message]. */
+    var form by mutableStateOf(ListingForm())
+        private set
+
+    /** What is being edited, as it was opened; null for a new product. */
+    private var published: PublishedListing? = null
+
+    /** The screen as it was filled: what the seller didn't change is neither saved nor drafted. */
+    private var filledWith: Snapshot? = null
+
+    private var extrasChanged = false
+
+    var isEditing by mutableStateOf(false)
+        private set
+
+    /** Waiting for the relays: an edit needs the product's variations before it can change them. */
+    var isLoading by mutableStateOf(false)
+        private set
+
+    /** The listing to edit wasn't found: saving would write a second one over it. */
+    var isMissing by mutableStateOf(false)
+        private set
+
+    var isPublishing by mutableStateOf(false)
+        private set
+
+    private class Snapshot(
+        val form: ListingForm,
+        val message: String,
+        val extras: List<Any?>,
+    )
+
     val iMetaDescription = IMetaAttachments()
 
     override val message = TextFieldState()
@@ -158,11 +200,33 @@ open class NewProductViewModel :
     val strippingFailureConfirmation = SuspendableConfirmation()
 
     // Classifieds
-    val title = TextFieldState()
-    val price = TextFieldState()
-    val locationText = TextFieldState()
-    val category = TextFieldState()
-    var condition by mutableStateOf(ConditionTag.CONDITION.USED_LIKE_NEW)
+    fun edit(change: ListingForm.() -> ListingForm) {
+        val next = form.change()
+        if (next == form) return
+        form = next
+        draftTag.newVersion()
+    }
+
+    /** The last change to the options was refused: it made more combinations than one product takes. */
+    var hasTooManyVariants by mutableStateOf(false)
+        private set
+
+    /** Every row this form has held, so an option value typed again is the same listing. */
+    private var knownRows: List<VariantRow> = emptyList()
+
+    fun editOptions(options: List<VariantOption>) {
+        hasTooManyVariants = VariantMatrix.isTooMany(options)
+        if (hasTooManyVariants) return
+        knownRows = knownRows.filter { known -> form.variants.none { it.dTag == known.dTag } } + form.variants
+        edit { copy(options = options, variants = if (options.isEmpty()) emptyList() else VariantMatrix.rows(options, knownRows)) }
+    }
+
+    fun editVariant(
+        dTag: String,
+        change: VariantRow.() -> VariantRow,
+    ) = edit { copy(variants = variants.map { if (it.dTag == dTag) it.change() else it }) }
+
+    private fun addPicture(picture: ProductImageMeta) = edit { copy(pictures = pictures + picture) }
 
     // Invoices
     override var canAddInvoice by mutableStateOf(false)
@@ -226,7 +290,7 @@ open class NewProductViewModel :
                         draftTag.set(oldTag)
                         draftNote = account.getOrCreateDraftNote(oldTag)
                     }
-                    onUiThread { loadFromDraft(innerNote) }
+                    loadFromDraft(innerNote)
                 }
             }
         }
@@ -258,14 +322,61 @@ open class NewProductViewModel :
         urlPreviews.update(message.text.toString())
     }
 
-    private fun loadFromDraft(draft: Note) {
-        val draftEvent = draft.event ?: return
-        if (draftEvent !is ClassifiedsEvent) return
-
-        loadFromDraft(draftEvent)
+    private suspend fun loadFromDraft(draft: Note) {
+        val draftEvent = draft.event as? ClassifiedsEvent ?: return
+        val original = if (VariantMatrix.isDraftOfAnEdit(draftEvent)) find(Address(ClassifiedsEvent.KIND, account.signer.pubKey, draftEvent.dTag())) else null
+        onUiThread {
+            if (VariantMatrix.isDraftOfAnEdit(draftEvent)) {
+                isEditing = true
+                isMissing = original == null
+                published = original
+                // The draft's options may differ from the listing's: publishing writes them all.
+                extrasChanged = true
+            }
+            fill(draftEvent, ListingForm.of(draftEvent))
+        }
     }
 
-    private fun loadFromDraft(draftEvent: ClassifiedsEvent) {
+    /**
+     * Opens the seller's own listing at [address], or a copy of it as a new product. One the cache
+     * holds shows at once, unless it is sold in variations: those are asked of the relays first.
+     */
+    fun open(
+        address: Address,
+        duplicate: Boolean,
+    ) {
+        if (published != null || isLoading || filledWith != null) return
+        isEditing = !duplicate
+        isLoading = true
+        viewModelScope.launch(Dispatchers.IO) {
+            val found = find(address)
+            onUiThread {
+                isLoading = false
+                isMissing = found == null
+                if (found != null) {
+                    published = found.takeIf { !duplicate }
+                    fill(found.event, if (duplicate) SellerActions.duplicate(found.form) else found.form)
+                }
+            }
+        }
+    }
+
+    private suspend fun find(address: Address): PublishedListing? {
+        val held = ShopCatalog.listing(address)
+        if (held == null || held.productType()?.type == ProductType.VARIABLE) runCatchingCancellable { ShopCatalog.load(account) }
+        val listing = ShopCatalog.listing(address) ?: held ?: return null
+        return publishedAs(listing)
+    }
+
+    private fun publishedAs(
+        listing: ClassifiedsEvent,
+        collectionsBefore: List<Address>? = null,
+    ) = PublishedListing(listing, ShopCatalog.variationsOf(listing), collectionsBefore) { ShopCatalog.listing(it.address()) }
+
+    private fun fill(
+        draftEvent: ClassifiedsEvent,
+        filled: ListingForm,
+    ) {
         val localfowardZapTo = draftEvent.tags.filter { it.size > 1 && it[0] == "zap" }
         forwardZapTo.value = SplitBuilder()
         localfowardZapTo.forEach {
@@ -294,97 +405,127 @@ open class NewProductViewModel :
             zapRaiserAmount.value = zapraiser
         }
 
-        title.setTextAndPlaceCursorAtEnd(draftEvent.title() ?: "")
-        price.setTextAndPlaceCursorAtEnd(draftEvent.price()?.amount ?: "")
-        category.setTextAndPlaceCursorAtEnd(draftEvent.categories().firstOrNull() ?: "")
-        locationText.setTextAndPlaceCursorAtEnd(draftEvent.location() ?: "")
-        condition = draftEvent.conditionValid() ?: ConditionTag.CONDITION.USED_LIKE_NEW
-
-        val imageSet = draftEvent.images().toMutableSet()
-
-        draftEvent.imetas().forEach {
-            if (it.url in imageSet) {
-                productImages = productImages + ProductImageMeta.parse(it)
-                imageSet.remove(it.url)
-            } else {
-                iMetaDescription.add(it)
-            }
-        }
-
-        imageSet.forEach {
-            productImages = productImages + ProductImageMeta(it)
-        }
+        form = filled
+        val images = draftEvent.images().toSet()
+        draftEvent.imetas().filter { it.url !in images }.forEach { iMetaDescription.add(it) }
 
         message.setTextAndPlaceCursorAtEnd(draftEvent.content)
+        filledWith = snapshot()
 
         urlPreviews.update(message.text.toString())
     }
 
-    suspend fun sendPostSync() {
-        val template = createTemplate() ?: return
-        // Before the composer is cleared, so a refused text stays in it.
-        accountViewModel.account.signer.refuseSecretKey(template)
+    private fun snapshot() = Snapshot(form, message.text.toString(), extrasState())
 
-        val draftToDelete = draftNote
-        onUiThread { cancel() }
+    /** The post options as the screen holds them, to tell whether the seller touched any. */
+    private fun extrasState(): List<Any?> =
+        listOf(
+            wantsToAddGeoHash,
+            pickedGeoHash,
+            zapRaiserAmount.value.takeIf { wantsZapRaiser },
+            wantsForwardZapTo,
+            forwardZapTo.value.items.map { it.key.pubkeyHex to it.percentage },
+            contentWarningDescription.takeIf { wantsToMarkAsSensitive },
+            expirationDate.takeIf { wantsExpirationDate },
+        )
 
-        accountViewModel.account.signAndSendPrivatelyOrBroadcast(template, relayList = { relayList })
-        accountViewModel.account.deleteDraftInBackground(draftToDelete)
+    private fun hasChanges(): Boolean {
+        val before = filledWith ?: return true
+        return before.form != form || before.message != message.text.toString() || before.extras != extrasState()
     }
 
-    suspend fun sendDraftSync() {
-        if (message.text.toString().isBlank()) {
-            accountViewModel.account.deleteDraftIgnoreErrors(draftNote)
-        } else if (accountViewModel.settings.automaticallyCreateDrafts()) {
-            val template = createTemplate() ?: return
-            accountViewModel.account.createAndSendDraftIgnoreErrors(draftTag.current, template)
+    /**
+     * Signs and sends the product, its variations and whatever else the form changed. Null when a
+     * text was refused. An incomplete result leaves the form open on what is out already, so
+     * publishing again sends only the rest.
+     */
+    suspend fun publish(): PublishResult? {
+        if (isPublishing) return null
+        isPublishing = true
+        try {
+            val description = describe()
+            val original = published
+            val plan =
+                ListingPlanner.plan(
+                    form = form.copy(description = description.text),
+                    seller = account.signer.pubKey,
+                    published = original,
+                    extras = extras().takeIf { original == null || extrasChanged || filledWith?.extras != extrasState() },
+                    description = description.extras,
+                    myCollections = ShopCatalog.collections(account.signer.pubKey),
+                )
+            // Before the composer is cleared, so a refused text stays in it.
+            plan.listing?.let { account.signer.refuseSecretKey(it) }
+            plan.variations.forEach { account.signer.refuseSecretKey(it.template) }
+
+            val result = SellerActions.of(account).publish(plan, original?.event)
+            if (result.isComplete) {
+                val draftToDelete = draftNote
+                onUiThread { cancel() }
+                account.deleteDraftInBackground(draftToDelete)
+            } else {
+                result.listing?.let { listing ->
+                    // Collections are compared again from where they stood, since one of them may have failed.
+                    val now = publishedAs(listing, original?.form?.collections.orEmpty())
+                    onUiThread {
+                        published = now
+                        isEditing = true
+                        filledWith = Snapshot(form, message.text.toString(), extrasState())
+                    }
+                }
+            }
+            return result
+        } finally {
+            isPublishing = false
         }
     }
 
-    private suspend fun createTemplate(): EventTemplate<out Event>? {
-        val accountViewModel = accountViewModel
-
-        val tagger =
-            NewMessageTagger(
-                message = message.text.toString(),
-                dao = accountViewModel,
-            )
-        tagger.run()
-
-        val emojis = account.emoji.findEmojiTags(tagger.message)
-        val urls = findURLs(tagger.message)
-        iMetaDescription.awaitLinkedImages()
-        val usedAttachments = iMetaDescription.filterIsIn(urls.toSet())
-
-        val geoHash = if (wantsToAddGeoHash) (pickedGeoHash ?: (location?.value as? LocationResult.Success)?.geoHash?.toString()) else null
-
-        val zapReceiver = if (wantsForwardZapTo) forwardZapTo.value.toZapSplitSetup() else null
-        val localZapRaiserAmount = if (wantsZapRaiser) zapRaiserAmount.value else null
-        val contentWarningReason = if (wantsToMarkAsSensitive) contentWarningDescription else null
-        val localExpirationDate = if (wantsExpirationDate) expirationDate else null
-
-        val template =
-            ClassifiedTemplates.listing(
-                ClassifiedTemplates.Listing(
-                    title = title.text.toString(),
-                    priceSats = price.text.toString(),
-                    description = tagger.message,
-                    location = locationText.text.toString(),
-                    condition = condition,
-                    category = category.text.toString(),
-                    pictures = productImages,
-                    geohash = geoHash,
-                    zapRaiserAmount = localZapRaiserAmount,
-                    zapSplits = zapReceiver,
-                    contentWarning = contentWarningReason,
-                    expiration = localExpirationDate,
-                    emojis = emojis,
-                    imetas = usedAttachments,
-                ),
-            )
-
-        return template
+    suspend fun sendDraftSync() {
+        if (isLoading || isMissing || isPublishing) return
+        if (form.isBlank() && message.text.isBlank()) {
+            account.deleteDraftIgnoreErrors(draftNote)
+        } else if (accountViewModel.settings.automaticallyCreateDrafts() && hasChanges()) {
+            account.createAndSendDraftIgnoreErrors(draftTag.current, draftTemplate())
+        }
     }
+
+    /** The whole form in one private event: the listing as typed, and the rows of its variations. */
+    private suspend fun draftTemplate(): EventTemplate<ClassifiedsEvent> {
+        val description = describe()
+        val listing =
+            ClassifiedTemplates.listing(
+                form.copy(description = description.text).toListing(extras()).copy(emojis = description.extras.emojis, imetas = description.extras.imetas),
+            )
+        return EventTemplate(listing.createdAt, listing.kind, listing.tags + VariantMatrix.draftTags(form, isAnEdit = isEditing), listing.content)
+    }
+
+    private class Description(
+        val text: String,
+        val extras: DescriptionExtras,
+    )
+
+    private suspend fun describe(): Description {
+        val typed = message.text.toString()
+        // An untouched description is published as it was written, not as this app would tag it.
+        val text =
+            if (typed == published?.event?.content) {
+                typed
+            } else {
+                NewMessageTagger(message = typed, dao = accountViewModel).also { it.run() }.message
+            }
+        val urls = findURLs(text)
+        iMetaDescription.awaitLinkedImages()
+        return Description(text, DescriptionExtras(account.emoji.findEmojiTags(text), iMetaDescription.filterIsIn(urls.toSet())))
+    }
+
+    private fun extras() =
+        ClassifiedTemplates.Extras(
+            geohash = if (wantsToAddGeoHash) (pickedGeoHash ?: (location?.value as? LocationResult.Success)?.geoHash?.toString()) else null,
+            zapRaiserAmount = if (wantsZapRaiser) zapRaiserAmount.value else null,
+            zapSplits = if (wantsForwardZapTo) forwardZapTo.value.toZapSplitSetup() else null,
+            contentWarning = if (wantsToMarkAsSensitive) contentWarningDescription else null,
+            expiration = if (wantsExpirationDate) expirationDate else null,
+        )
 
     /** Uploads a hand drawing ([uploadDrawing]) and adds its GIF to the product's pictures. */
     override fun uploadDrawing(
@@ -396,7 +537,7 @@ open class NewProductViewModel :
             // A listing's pictures have no `image` preview, so the drawing's still would be an orphan.
             val uploaded = uploadDrawing(drawing, alt, account, accountViewModel.mediaUploader, mediaUploadTracker, uploadStill = false, onError) ?: return@launch
             val header = uploaded.gif.fileHeader
-            productImages = productImages +
+            addPicture(
                 ProductImageMeta(
                     url = uploaded.link,
                     mimeType = header.mimeType,
@@ -406,7 +547,8 @@ open class NewProductViewModel :
                     hash = header.hash,
                     size = header.size,
                     thumbhash = header.thumbHash?.thumbhash,
-                )
+                ),
+            )
         }
     }
 
@@ -434,7 +576,7 @@ open class NewProductViewModel :
                         val uploaded = done.finished.result as? UploadOrchestrator.OrchestratorResult.ServerResult ?: return@mapNotNull null
                         val options = done.item.options
                         if (uploaded.fileHeader.mimeType?.startsWith("image") == true) {
-                            productImages = productImages +
+                            addPicture(
                                 ProductImageMeta(
                                     url = uploaded.url,
                                     mimeType = uploaded.fileHeader.mimeType,
@@ -444,7 +586,8 @@ open class NewProductViewModel :
                                     hash = uploaded.fileHeader.hash,
                                     size = uploaded.fileHeader.size,
                                     thumbhash = uploaded.fileHeader.thumbHash?.thumbhash,
-                                )
+                                ),
+                            )
                             null
                         } else {
                             iMetaDescription.add(uploaded, options.altOrNull, options.contentWarningReason)
@@ -472,11 +615,14 @@ open class NewProductViewModel :
         wantsZapRaiser = false
         zapRaiserAmount.value = null
 
-        condition = ConditionTag.CONDITION.USED_LIKE_NEW
-        locationText.setTextAndPlaceCursorAtEnd("")
-        title.setTextAndPlaceCursorAtEnd("")
-        category.setTextAndPlaceCursorAtEnd("")
-        price.setTextAndPlaceCursorAtEnd("")
+        form = ListingForm()
+        knownRows = emptyList()
+        hasTooManyVariants = false
+        published = null
+        filledWith = null
+        extrasChanged = false
+        isEditing = false
+        isMissing = false
 
         wantsForwardZapTo = false
         wantsToMarkAsSensitive = false
@@ -493,7 +639,6 @@ open class NewProductViewModel :
         userSuggestions?.reset()
         userSuggestionsMainMessage = null
 
-        productImages = emptyList()
         iMetaDescription.reset()
 
         emojiSuggestions?.reset()
@@ -581,13 +726,13 @@ open class NewProductViewModel :
     }
 
     fun canPost(): Boolean =
-        message.text.isNotBlank() &&
+        !isLoading &&
+            !isMissing &&
+            !isPublishing &&
             !mediaUploadTracker.isUploading &&
             !wantsInvoice &&
             (!wantsZapRaiser || zapRaiserAmount.value != null) &&
-            title.text.isNotBlank() &&
-            price.text.isNotBlank() &&
-            category.text.isNotBlank() &&
+            form.isPublishable() &&
             multiOrchestrator == null
 
     override fun insertAtCursor(newElement: String) {
@@ -645,28 +790,6 @@ open class NewProductViewModel :
         if (wantsExpirationDate) {
             expirationDate = TimeUtils.oneDayAhead()
         }
-        draftTag.newVersion()
-    }
-
-    fun onTitleChanged() {
-        draftTag.newVersion()
-    }
-
-    fun onPriceChanged() {
-        draftTag.newVersion()
-    }
-
-    fun updateCondition(newCondition: ConditionTag.CONDITION) {
-        condition = newCondition
-        draftTag.newVersion()
-    }
-
-    fun updateCategory(text: String) {
-        category.setTextAndPlaceCursorAtEnd(text)
-        draftTag.newVersion()
-    }
-
-    fun onLocationChanged() {
         draftTag.newVersion()
     }
 

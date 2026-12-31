@@ -20,21 +20,29 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.products
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.feeds.FeedDefinition
 import com.vitorpamplona.amethyst.commons.feeds.TopNavFilterState
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.market_my_shop
 import com.vitorpamplona.amethyst.commons.resources.select_list_to_filter
 import com.vitorpamplona.amethyst.commons.search.SearchSeed
 import com.vitorpamplona.amethyst.commons.search.asSearchQuery
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.FeedFilterSpinner
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.UserDrawerSearchTopBar
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.Size22Modifier
+import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 
@@ -51,7 +59,21 @@ fun ProductsTopBar(
     val me = accountViewModel.userProfile().pubkeyHex
     val seed = remember(list, me) { SearchSeed.merge(SearchSeed.ofKinds(ClassifiedsEvent.KIND), list.asSearchQuery(me)) }
 
-    UserDrawerSearchTopBar(accountViewModel, nav, seed) {
+    UserDrawerSearchTopBar(
+        accountViewModel,
+        nav,
+        seed,
+        actions = {
+            IconButton(onClick = { nav.nav(Route.MyShop) }) {
+                Icon(
+                    MaterialSymbols.Storefront,
+                    contentDescription = stringRes(Res.string.market_my_shop),
+                    modifier = Size22Modifier,
+                    tint = MaterialTheme.colorScheme.placeholderText,
+                )
+            }
+        },
+    ) {
         ProductsTopNavFilterBar(
             followListsModel = accountViewModel.feedStates.feedListOptions,
             listName = list,

@@ -523,6 +523,7 @@ import com.vitorpamplona.quartz.nip90Dvms.userDiscoveryResponse.DvmUserDiscovery
 import com.vitorpamplona.quartz.nip94FileMetadata.FileMetadataEvent
 import com.vitorpamplona.quartz.nip96FileStorage.config.FileServersEvent
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
+import com.vitorpamplona.quartz.nip99Classifieds.InactiveClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import com.vitorpamplona.quartz.nip99Classifieds.review.ProductReviewEvent
@@ -4869,6 +4870,7 @@ open class EventCache :
                 is DmRelayListEvent,
                 is Bolt12OfferListEvent,
                 is ClassifiedsEvent,
+                is InactiveClassifiedsEvent,
                 // Open Markets. Shopstr's carts and escrow records on 30405/30406 split off as
                 // UnrecognizedKind3040xEvent and stay unconsumed, so their ciphertext is never drawn.
                 is ProductCollectionEvent,

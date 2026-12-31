@@ -60,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.locationCollection
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.locationText
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.messageToSeller
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.summaryBesideDescription
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.OwnListingActions
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -169,6 +170,10 @@ fun ListingPageHeader(
         }
 
         ClassifiedsOpenMarketsDetails(event, accountViewModel, nav)
+
+        if (accountViewModel.isLoggedUser(event.pubKey)) {
+            OwnListingActions(event, accountViewModel, nav)
+        }
 
         WriteToSeller(note, accountViewModel, nav, Modifier.padding(top = 15.dp))
     }

@@ -388,6 +388,13 @@ object ArgNames {
             "words",
             "wot",
             "zap-split",
+            "spec",
+            "shipping",
+            "collection",
+            "variant",
+            "product",
+            "add",
+            "country",
         )
 
     /** The verbs that build a filter: nak's short flags, where `-e`, `-p`, `-d` and `-h` are tag filters. */

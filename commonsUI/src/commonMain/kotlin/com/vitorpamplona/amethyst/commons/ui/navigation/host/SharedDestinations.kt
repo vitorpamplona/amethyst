@@ -25,6 +25,10 @@ import com.vitorpamplona.amethyst.commons.chats.ui.NewConversationScreen
 import com.vitorpamplona.amethyst.commons.llamagarden.ui.AddTorrentScreen
 import com.vitorpamplona.amethyst.commons.llamagarden.ui.RequestModelScreen
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.MyShopScreen
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.ProductCollectionEditorScreen
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.ShippingOptionEditorScreen
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.ShopOrdersScreen
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.EventKindScreen
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.NipsScreen
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.OfficialNipScreen
@@ -147,6 +151,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.devtools.Nip19ToolS
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.devtools.RelayConsoleScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.DiscoverScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.nip23LongForm.LongFormPostScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.nip99Classifieds.EditProductScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.nip99Classifieds.NewProductScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.drafts.DraftListScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.drss.DrssCollectToScreen
@@ -409,6 +414,13 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     }
     composerArgs<Route.NewCalendarCollection>(ComposerSize.FORM) { NewCalendarCollectionScreen(nav, accountViewModel, it.dTag) }
     composableFromEnd<Route.Products> { ProductsScreen(accountViewModel, nav) }
+    composableFromEnd<Route.MyShop> { MyShopScreen(accountViewModel, nav) }
+    composableFromEnd<Route.ShopOrders> { ShopOrdersScreen(nav) }
+    composerArgs<Route.EditProduct>(ComposerSize.FORM) {
+        EditProductScreen(Address(it.kind, it.pubKeyHex, it.dTag), it.duplicate, accountViewModel, nav)
+    }
+    composerArgs<Route.EditProductCollection>(ComposerSize.FORM) { ProductCollectionEditorScreen(it.dTag, accountViewModel, nav) }
+    composerArgs<Route.EditShippingOption>(ComposerSize.FORM) { ShippingOptionEditorScreen(it.dTag, accountViewModel, nav) }
     composableFromEndArgs<Route.Geocaches> { GeocachesScreen(it.initialTab, accountViewModel, nav) }
     composableFromEndArgs<Route.Bounties> { BountiesScreen(it.initialTab, accountViewModel, nav) }
     composableFromEndArgs<Route.GeocacheDetail> {

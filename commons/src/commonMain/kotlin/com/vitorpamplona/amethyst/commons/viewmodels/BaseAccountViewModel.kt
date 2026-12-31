@@ -83,7 +83,10 @@ import com.vitorpamplona.amethyst.commons.model.unwrapToNote
 import com.vitorpamplona.amethyst.commons.model.zapraiserStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ExchangeRates
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.MempoolExchangeRates
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.normalized
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderPayments
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.SellerActions
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.sell.ShopCatalog
 import com.vitorpamplona.amethyst.commons.notices.Bolt12OfferNotice
 import com.vitorpamplona.amethyst.commons.notices.CashuRedeemNotice
 import com.vitorpamplona.amethyst.commons.notices.ConcordNotice
@@ -206,6 +209,7 @@ import com.vitorpamplona.quartz.nip60Cashu.token.CashuToken
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
 import com.vitorpamplona.quartz.nip90Dvms.contentDiscoveryResponse.DvmContentDiscoveryResponseEvent
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
+import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.podcasts.PodcastBoostagram
 import com.vitorpamplona.quartz.podcasts.PodcastEpisode
 import com.vitorpamplona.quartz.podcasts.PodcastShow
@@ -617,7 +621,20 @@ open class BaseAccountViewModel(
      * otherwise. A public one would e-tag a private rumor id onto public relays.
      */
     fun deleteOwn(note: Note) {
+        val listing = note.event as? ClassifiedsEvent
+        if (listing != null && !note.isDraft()) return deleteProduct(listing)
         if (note.isPrivateRumor() && note.roomFor(account) == null) deletePrivately(note) else delete(note)
+    }
+
+    /** Deletes an own listing with its variations, which are listings of their own, and unfiles it from the collections. */
+    fun deleteProduct(listing: ClassifiedsEvent) {
+        val variations = ShopCatalog.variationsOf(listing)
+        val notes = (listOf(listing) + variations).map { LocalCache.getOrCreateNote(it) }
+        launchHidingDeleted(notes) {
+            val holding = ShopCatalog.holding(ShopCatalog.collections(listing.pubKey), listing.address().normalized())
+            SellerActions.of(account).delete(listing, variations, holding, ShopCatalog.inactive(listing.pubKey))
+            notes
+        }
     }
 
     /**

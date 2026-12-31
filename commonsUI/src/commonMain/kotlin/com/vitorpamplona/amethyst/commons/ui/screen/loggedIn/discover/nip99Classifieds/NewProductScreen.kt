@@ -20,8 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.nip99Classifieds
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,28 +29,33 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.ShowEmojiSuggestionList
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.ListingFormFields
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.sell.toastPublishProblem
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.description
+import com.vitorpamplona.amethyst.commons.resources.market_description_hint
+import com.vitorpamplona.amethyst.commons.resources.market_edit_product
+import com.vitorpamplona.amethyst.commons.resources.market_product_not_found
 import com.vitorpamplona.amethyst.commons.resources.new_product
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.rememberSharedMediaResolver
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.PublishingTopBar
-import com.vitorpamplona.amethyst.commons.ui.note.BaseUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.creators.emojiSuggestions.WatchAndLoadMyEmojiList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.kit.ComposerOptions
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.MessageField
@@ -64,12 +69,12 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.activePostOpt
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.composerBody
 import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.MediaStudioDialog
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
 import com.vitorpamplona.amethyst.commons.ui.theme.Size10dp
-import com.vitorpamplona.amethyst.commons.ui.theme.Size35dp
-import com.vitorpamplona.amethyst.commons.ui.theme.Size5dp
 import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightPage
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.FlowPreview
@@ -112,6 +117,25 @@ fun NewProductScreen(
     )
 }
 
+/** The listing form on the user's own listing at [address], or on a copy of it. */
+@Composable
+fun EditProductScreen(
+    address: Address,
+    duplicate: Boolean,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    val postViewModel: NewProductViewModel = rememberViewModel { NewProductViewModel() }
+    postViewModel.init(accountViewModel)
+
+    LaunchedEffect(postViewModel, address) {
+        postViewModel.reloadRelaySet()
+        postViewModel.open(address, duplicate)
+    }
+
+    NewProductScreen(postViewModel, accountViewModel, nav)
+}
+
 @OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
 @Composable
 fun NewProductScreen(
@@ -134,7 +158,7 @@ fun NewProductScreen(
     Scaffold(
         topBar = {
             PublishingTopBar(
-                titleRes = Res.string.new_product,
+                titleRes = if (postViewModel.isEditing) Res.string.market_edit_product else Res.string.new_product,
                 isActive = postViewModel::canPost,
                 onCancel = {
                     // uses the accountViewModel scope to avoid cancelling this
@@ -147,8 +171,8 @@ fun NewProductScreen(
                 },
                 onPost = {
                     accountViewModel.launchSigner {
-                        postViewModel.sendPostSync()
-                        nav.popBack()
+                        val result = postViewModel.publish() ?: return@launchSigner
+                        if (result.isComplete) onUiThread { nav.popBack() } else accountViewModel.toastPublishProblem(result)
                     }
                 },
             )
@@ -186,26 +210,25 @@ private fun NewProductBody(
                 .then(composerBody())
                 .keyboardVerticalScroll(scrollState, reverseScrolling = true),
         ) {
-            Row(
-                verticalAlignment = CenterVertically,
-                modifier = Modifier.padding(vertical = Size5dp, horizontal = Size10dp),
-            ) {
-                SellProduct(postViewModel = postViewModel)
+            if (postViewModel.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (postViewModel.isMissing) {
+                Text(
+                    stringRes(Res.string.market_product_not_found),
+                    modifier = Modifier.padding(Size10dp),
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
 
-            Row(
-                modifier = Modifier.padding(vertical = Size10dp),
-            ) {
-                BaseUserPicture(
-                    accountViewModel.userProfile(),
-                    Size35dp,
-                    accountViewModel = accountViewModel,
-                )
-                MessageField(
-                    Res.string.description,
-                    postViewModel,
-                    onContentReceived = { postViewModel.selectImage(it) },
-                )
+            Box(Modifier.padding(Size10dp)) {
+                ListingFormFields(postViewModel, accountViewModel, nav) {
+                    LabeledField(Res.string.description) {
+                        MessageField(
+                            Res.string.market_description_hint,
+                            postViewModel,
+                            onContentReceived = { postViewModel.selectImage(it) },
+                        )
+                    }
+                }
             }
 
             DisplayPreviews(postViewModel.urlPreviews, postViewModel.iMetaDescription, accountViewModel, nav)
