@@ -386,8 +386,21 @@ sealed class Route {
     /** The user's own shop: their listings, collections, shipping options and how they are paid. */
     @Serializable object MyShop : Route()
 
-    /** The orders the user's shop received. */
+    /** What the user bought and sold. */
+    @Serializable object MyOrders : Route()
+
+    /** The orders the user's shop received: [MyOrders], opened on what they sold. */
     @Serializable object ShopOrders : Route()
+
+    /** One order, by its `OrderKey` as text: `buyer:merchant:order id`. */
+    @Serializable data class MarketOrder(
+        val orderKey: String,
+    ) : Route()
+
+    /** The review form for a product's address, or for a seller as `p:<pubkey>`. */
+    @Serializable data class WriteProductReview(
+        val subject: String,
+    ) : Route()
 
     /** The listing form opened on the user's own listing, or with [duplicate] on a copy of it. */
     @Serializable data class EditProduct(

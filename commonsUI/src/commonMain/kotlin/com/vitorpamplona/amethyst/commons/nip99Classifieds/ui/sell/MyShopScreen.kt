@@ -25,13 +25,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -73,10 +71,8 @@ import com.vitorpamplona.amethyst.commons.resources.market_needs_fix
 import com.vitorpamplona.amethyst.commons.resources.market_new_collection
 import com.vitorpamplona.amethyst.commons.resources.market_new_shipping_option
 import com.vitorpamplona.amethyst.commons.resources.market_no_products
-import com.vitorpamplona.amethyst.commons.resources.market_open_messages
 import com.vitorpamplona.amethyst.commons.resources.market_orders
 import com.vitorpamplona.amethyst.commons.resources.market_orders_help
-import com.vitorpamplona.amethyst.commons.resources.market_orders_in_messages
 import com.vitorpamplona.amethyst.commons.resources.market_payment
 import com.vitorpamplona.amethyst.commons.resources.market_payment_ecash
 import com.vitorpamplona.amethyst.commons.resources.market_payment_ecash_help
@@ -103,7 +99,6 @@ import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
 import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
 import com.vitorpamplona.amethyst.commons.ui.components.FormRadioRow
 import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
-import com.vitorpamplona.amethyst.commons.ui.components.FormScreenPadding
 import com.vitorpamplona.amethyst.commons.ui.components.FormSection
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
@@ -307,21 +302,6 @@ private fun PaymentPreferenceSection(
                     )
                 }
             }
-        }
-    }
-}
-
-/** Where the orders of the user's shop go. */
-@Composable
-fun ShopOrdersScreen(nav: INav) {
-    Scaffold(topBar = { TopBarWithBackButton(stringRes(Res.string.market_orders), nav) }) { pad ->
-        Column(
-            Modifier.fillMaxSize().padding(pad).padding(FormScreenPadding),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(stringRes(Res.string.market_orders_in_messages), style = MaterialTheme.typography.bodyLarge)
-            FilledTonalButton(onClick = { nav.nav(Route.Message) }) { Text(stringRes(Res.string.market_open_messages)) }
         }
     }
 }
