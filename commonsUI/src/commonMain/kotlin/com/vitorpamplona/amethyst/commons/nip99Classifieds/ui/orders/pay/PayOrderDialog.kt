@@ -22,11 +22,13 @@ package com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.pay
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -421,7 +423,7 @@ private fun payerText(payer: PaymentSource): String = if (payer is PaymentSource
 
 /** The payment for another wallet: a code, the text, a way to open it, and what the buyer says happened. */
 @Composable
-private fun Elsewhere(
+private fun ColumnScope.Elsewhere(
     elsewhere: PaymentElsewhere,
     state: PayOrderState,
     payment: PayOrderViewModel,
@@ -438,10 +440,17 @@ private fun Elsewhere(
     val medium = PaymentMedium.of(elsewhere.medium)
     val canOpen = medium == PaymentMedium.LIGHTNING || medium == PaymentMedium.BITCOIN
 
-    Notice(state)
     Help(stringRes(Res.string.market_pay_elsewhere_help, satsText(elsewhere.amountInSats)))
     val qr = stringRes(Res.string.market_pay_qr)
-    QrCodeDrawer(contents = elsewhere.uri, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).semantics { contentDescription = qr })
+    QrCodeDrawer(
+        contents = elsewhere.uri,
+        modifier =
+            Modifier
+                .align(Alignment.CenterHorizontally)
+                .widthIn(max = 280.dp)
+                .fillMaxWidth()
+                .semantics { contentDescription = qr },
+    )
     Text(
         elsewhere.reference,
         style = MaterialTheme.typography.bodySmall,
@@ -499,6 +508,8 @@ private fun Elsewhere(
             modifier = Modifier.fillMaxWidth(),
         )
     }
+    // Beside the button, not at the top: the page is usually scrolled down to here.
+    Notice(state)
     MainButton(stringRes(Res.string.market_pay_i_paid)) { payment.iPaid(proof) }
     OtherButton(stringRes(Res.string.market_pay_i_did_not_pay), payment::iDidNotPay)
     CloseButton(onDismiss)
