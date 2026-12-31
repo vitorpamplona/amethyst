@@ -92,6 +92,7 @@ import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.RenderProduct
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.RenderStall
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitSummaryEdits
 import com.vitorpamplona.amethyst.commons.nip69P2pOrderEvents.ui.RenderMostroInfo
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ListingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderProductCollection
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderProductReview
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderShippingOption
@@ -983,6 +984,7 @@ import com.vitorpamplona.quartz.nip94FileMetadata.FileMetadataEvent
 import com.vitorpamplona.quartz.nip96FileStorage.config.FileServersEvent
 import com.vitorpamplona.quartz.nip98HttpAuth.HTTPAuthorizationEvent
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
+import com.vitorpamplona.quartz.nip99Classifieds.InactiveClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.UnrecognizedKind30405Event
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
@@ -2418,6 +2420,11 @@ internal fun RenderNoteRow(
                     accountViewModel,
                     nav,
                 )
+            }
+
+            // Off sale: the card of the listing it was, saying so. Never the page to buy it from.
+            is InactiveClassifiedsEvent -> {
+                RenderClassifieds(noteEvent.listing(), baseNote, accountViewModel, nav, ListingStatus.INACTIVE)
             }
 
             // Open Markets, around the NIP-99 listings.

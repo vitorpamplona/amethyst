@@ -39,6 +39,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ListingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.listingStatus
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingLocation
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.ListingPrice
@@ -66,6 +67,7 @@ fun RenderClassifieds(
     note: Note,
     accountViewModel: AccountViewModel,
     nav: INav,
+    status: ListingStatus? = remember(noteEvent) { noteEvent.listingStatus() },
 ) {
     val images = remember(noteEvent) { noteEvent.galleryImages(note) }
     val title = remember(noteEvent) { noteEvent.title() }
@@ -74,7 +76,6 @@ fun RenderClassifieds(
             noteEvent.summary()?.ifBlank { null } ?: noteEvent.content.take(200).ifBlank { null }
         }
     val price = remember(noteEvent) { noteEvent.price() }
-    val status = remember(noteEvent) { noteEvent.listingStatus() }
 
     Row(
         modifier =
