@@ -466,6 +466,7 @@ class AccountRelayMoveHost(
                     ?.supported_nips
                     ?.let { "77" in it }
             },
+            relaysAtOnce = deps.relaysAtOnce,
         )
 
     override fun relaysIn(role: RelayRole) = deps.account.relaysIn(role)

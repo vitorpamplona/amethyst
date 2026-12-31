@@ -52,6 +52,10 @@ class RelaySocketBudgetTest {
     ) : WebsocketBuilder,
         SocketGauge {
         val dead = HashSet<NormalizedRelayUrl>()
+
+        /** Servers that take a connection and drop it at once. */
+        val kicks = HashSet<NormalizedRelayUrl>()
+        val dialsOf = HashMap<NormalizedRelayUrl, Int>()
         val live = LinkedHashSet<FakeSocket>()
         var closing = 0
 
@@ -89,6 +93,7 @@ class RelaySocketBudgetTest {
 
             override fun connect() {
                 dials++
+                dialsOf[url] = (dialsOf[url] ?: 0) + 1
                 val refused = networkGone || inUse() >= limit
                 if (refused) refusals++ else live.add(this)
                 scope.launch {
@@ -102,6 +107,15 @@ class RelaySocketBudgetTest {
                     } else {
                         open = true
                         out.onOpen(80, false)
+                        if (url in kicks) {
+                            delay(20)
+                            if (ended) return@launch
+                            ended = true
+                            open = false
+                            live.remove(this@FakeSocket)
+                            out.onClosed(1008, "go away")
+                            onFreed()
+                        }
                     }
                 }
             }
@@ -453,4 +467,116 @@ class RelaySocketBudgetTest {
 
             assertTrue(setup.pool.open.containsAll(own))
         }
+
+    @Test
+    fun aRelayThatDropsEveryConnectionIsLeftAlone() =
+        runTest {
+            val setup = Setup(this, limit = 30)
+            val own = relay(1)
+            setup.budget.setPriorities(RelayPriorities(linkedSetOf(own), emptyMap()))
+            setup.pool.wanted += (2..60).map(::relay)
+            passes(setup, 10_000)
+            assertEquals(30, setup.found?.limit)
+            setup.browser.kicks += own
+            setup.pool.wanted += own
+            passes(setup, 10 * 60_000)
+
+            val dials = setup.browser.dialsOf.getValue(own)
+            assertTrue(dials in 3..12, "$dials dials in ten minutes")
+        }
+
+    @Test
+    fun aRelayTheUserJustOpenedDoesNotWaitForTheWholeFeed() =
+        runTest {
+            val setup = Setup(this, limit = 30)
+            setup.pool.wanted += (1..200).map(::relay)
+            passes(setup, 60_000)
+            setup.pool.wanted += relay(300)
+            passes(setup, 6_000)
+            assertTrue(relay(300) in setup.pool.everOpen)
+
+            // Back to it later, after it left the pool.
+            setup.pool.wanted -= relay(300)
+            setup.pool.sockets
+                .remove(relay(300))
+                ?.disconnect()
+            passes(setup, 30_000)
+            setup.pool.everOpen -= relay(300)
+            setup.pool.wanted += relay(300)
+            passes(setup, 6_000)
+            assertTrue(relay(300) in setup.pool.everOpen)
+        }
+
+    @Test
+    fun aCrawlLeavesRoomForWhatTheUserSends() =
+        runTest {
+            val setup = Setup(this, limit = 30)
+            setup.budget.setPriorities(RelayPriorities(LinkedHashSet((1..24).map(::relay)), emptyMap()))
+            setup.pool.wanted += (1..60).map(::relay)
+            passes(setup, 15_000)
+            val side = Pool(setup.budget.onDemand(setup.browser))
+            (200..300).forEach { side.connect(relay(it)) }
+            passes(setup, 12_000)
+            setup.unsent += relay(400)
+            setup.pool.wanted += relay(400)
+            passes(setup, 5_000)
+
+            assertTrue(relay(400) in setup.pool.open)
+        }
+
+    @Test
+    fun aCrawlDoesNotCutADelivery() =
+        runTest {
+            val setup = Setup(this, limit = 30)
+            setup.budget.setPriorities(RelayPriorities(LinkedHashSet((1..24).map(::relay)), emptyMap()))
+            setup.pool.wanted += (1..60).map(::relay)
+            passes(setup, 15_000)
+            setup.unsent += relay(400)
+            setup.pool.wanted += relay(400)
+            passes(setup, 2_000)
+            val delivering = assertNotNull(setup.pool.sockets[relay(400)])
+            val side = Pool(setup.budget.onDemand(setup.browser))
+            (200..230).forEach { side.connect(relay(it)) }
+            passes(setup, 5_000)
+
+            assertEquals(delivering, setup.pool.sockets[relay(400)])
+        }
+
+    @Test
+    fun deadRelaysUnderTheLimitDoNotKeepTheBrowserBusy() =
+        runTest {
+            val setup = Setup(this, limit = 30)
+            setup.pool.wanted += (1..60).map(::relay)
+            passes(setup, 10_000)
+            val before = setup.browser.refusals
+            val dead = (100..160).map(::relay)
+            setup.browser.dead += dead
+            setup.pool.wanted += dead
+            passes(setup, 5 * 60_000)
+
+            assertTrue(setup.pool.failed.size > 30, "${setup.pool.failed.size} failed")
+            val asked = setup.browser.refusals - before
+            assertTrue(asked <= 14, "$asked refused sockets")
+        }
+
+    @Test
+    fun aSignInsRelaysComeFirstUntilItEnds() {
+        val own = RelayPriorities(linkedSetOf(relay(1), relay(2)), mapOf(relay(3) to setOf("a")))
+        val signIns = SignInRelays()
+        signIns.registerSignerRelays(setOf(relay(9)))
+        signIns.registerSignerRelays(setOf(relay(9)))
+        signIns.unregisterSignerRelays(setOf(relay(9)))
+
+        assertEquals(listOf(relay(9), relay(1), relay(2)), own.withSignIns(signIns.flow.value).essential.toList())
+        signIns.unregisterSignerRelays(setOf(relay(9)))
+        assertEquals(own, own.withSignIns(signIns.flow.value))
+    }
+
+    @Test
+    fun aCrawlAsksNoMoreRelaysThanItGetsPlaces() {
+        val limit: ConnectionLimit? = ConnectionLimit(30, 0, ConnectionLimit.Cause.BRAVE_SHIELDS)
+        assertEquals(5, limit.relaysAtOnce(50))
+        assertEquals(3, limit.relaysAtOnce(3))
+        assertEquals(50, null.relaysAtOnce(50))
+    }
 }

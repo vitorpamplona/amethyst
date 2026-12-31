@@ -52,6 +52,7 @@ object KindSampler {
         kind: Int,
         client: INostrClient,
         relays: List<NormalizedRelayUrl>,
+        relaysAtOnce: Int = RelayProbeViewModel.PARALLEL_RELAYS,
         onProgress: (KindSamplerState) -> Unit = {},
     ): KindSamplerState {
         val collector = KindVariantCollector()
@@ -73,7 +74,7 @@ object KindSampler {
             )
 
         val filter = Filter(kinds = listOf(kind), limit = PER_RELAY)
-        val permits = Semaphore(RelayProbeViewModel.PARALLEL_RELAYS)
+        val permits = Semaphore(relaysAtOnce)
         coroutineScope {
             relays.forEach { relay ->
                 launch {

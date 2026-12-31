@@ -151,6 +151,7 @@ class CashuWalletWizardViewModel : ViewModel() {
                     relayDb = { accountViewModel.crawlRelayDb() },
                     clientBuilder = { accountViewModel.buildCrawlClient() },
                     scope = viewModelScope,
+                    relaysAtOnce = accountViewModel::crawlRelaysAtOnce,
                 )
         }
     }

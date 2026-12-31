@@ -56,8 +56,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * **Sharing it.** Under a limit, relays of the pool dial in turn ([pump]). The [RelayPriorities] fill most
  * places for good. The others go round: a relay keeps one for [LEASE_MS], then the one that waited longest
- * gets it, so every relay is read sooner or later. A relay held back is one whose builder says it can't
- * connect yet: no failure, no backoff, no parking.
+ * gets it, so every relay is read sooner or later. What the user sent and the relays they just opened
+ * something on don't wait that long. A relay held back is one whose builder says it can't connect yet:
+ * no failure, no backoff, no parking.
  *
  * [forPool] is for the app's relay client. [onDemand] is for side clients, crawls and the user's own
  * checks: never told to wait through `canConnect`, their dials queue inside the socket instead.
@@ -70,6 +71,8 @@ class RelaySocketBudget(
     private val isOnline: () -> Boolean = { true },
     /** Whether a relay is worth a permanent place now: false for one that keeps failing. */
     private val isUsable: (NormalizedRelayUrl) -> Boolean = { true },
+    /** The same for a relay that only the follows write on: false too for one that was only ever seen failing. */
+    private val isProven: (NormalizedRelayUrl) -> Boolean = isUsable,
     /** Whether the relay's server answers without a socket: when it doesn't either, the network is gone and not the places. */
     private val answers: suspend (NormalizedRelayUrl) -> Boolean = { true },
     /** Whether the pool still wants this relay. */
@@ -90,11 +93,17 @@ class RelaySocketBudget(
     private var probedAtMs = 0L
     private var probing: Deferred<Boolean?>? = null
 
+    /** The places taken when the last second socket was answered, its own among them. */
+    private var inUseAtAnswer = 0
+
     /** The pool's relays held back: when each first asked, and when it last did. */
     private val waiting = LinkedHashMap<NormalizedRelayUrl, Waiting>()
     private val granted = HashMap<NormalizedRelayUrl, Long>()
     private val lastServed = HashMap<NormalizedRelayUrl, Long>()
     private val queue = ArrayDeque<BudgetedSocket>()
+
+    /** The pool's relays that dropped a connection soon after it opened. */
+    private val rests = HashMap<NormalizedRelayUrl, Rest>()
 
     private var priorities = RelayPriorities.EMPTY
     private var permanent: Set<NormalizedRelayUrl> = emptySet()
@@ -112,6 +121,11 @@ class RelaySocketBudget(
     private class Waiting(
         val sinceMs: Long,
         var askedMs: Long,
+    )
+
+    private class Rest(
+        val untilMs: Long,
+        val lengthMs: Long,
     )
 
     /** Whose relays come first. Only read under a limit. */
@@ -187,18 +201,21 @@ class RelaySocketBudget(
             var free = limit - maxOf(gauge.inUse(), holders.size) - granted.size
             var closing = gauge.closing()
 
-            fun takeBack(victim: BudgetedSocket?) {
-                when {
-                    closing > 0 -> {
-                        closing--
-                    }
-
-                    victim != null -> {
-                        holders.remove(victim)
-                        evicted.add(victim)
-                    }
+            /** Makes room by ending the oldest turn of those that [mayEnd]; false when there is none, and no place on its way. */
+            fun takeBack(mayEnd: (BudgetedSocket) -> Boolean): Boolean {
+                if (closing > 0) {
+                    closing--
+                    return true
                 }
+                val victim = rotating().filter(mayEnd).minByOrNull { it.sinceMs } ?: return false
+                holders.remove(victim)
+                evicted.add(victim)
+                return true
             }
+
+            fun isPastDelivery(socket: BudgetedSocket) = now - socket.sinceMs >= DELIVERY_MS
+
+            fun hasDelivered(socket: BudgetedSocket) = isPastDelivery(socket) || !hasUnsent(socket.url)
 
             fun give(url: NormalizedRelayUrl) {
                 free--
@@ -208,14 +225,22 @@ class RelaySocketBudget(
             }
 
             for (url in permanent) {
-                if (url !in waiting) continue
-                if (free > 0) give(url) else takeBack(rotating().minByOrNull { it.sinceMs })
+                if (url !in waiting || isResting(url, now)) continue
+                if (free > 0) give(url) else takeBack { true }
             }
-            // Side clients share what the permanent relays leave, even while some of those are down.
-            var side = (limit - permanent.size).coerceAtLeast(2) - holders.count { !it.inPool }
+            // Urls and not entries: outside the JVM an entry can't be read once the map has changed.
+            val (toDeliver, toRead) = waiting.keys.filter { it !in permanent && !isResting(it, now) }.partition(hasUnsent)
+            // What the user sent doesn't wait for a turn, only for others like it to be delivered.
+            for (url in toDeliver) {
+                if (free > 0) give(url) else takeBack(::hasDelivered)
+            }
+            // Side clients share what the permanent relays leave, even while some of those are down. One place
+            // stays with the pool while it needs any: a crawl keeps all it can get for minutes.
+            val forPool = if (toDeliver.isNotEmpty() || toRead.isNotEmpty() || rotating().any()) 1 else 0
+            var side = (limit - permanent.size - forPool).coerceAtLeast(1) - holders.count { !it.inPool }
             while (queue.isNotEmpty() && side > 0) {
                 if (free <= 0) {
-                    repeat(minOf(queue.size, side)) { takeBack(rotating().minByOrNull { it.sinceMs }) }
+                    repeat(minOf(queue.size, side)) { takeBack(::hasDelivered) }
                     break
                 }
                 free--
@@ -224,23 +249,23 @@ class RelaySocketBudget(
                 holders.add(next)
                 starts.add(next)
             }
-            // Then what the user sent, which doesn't wait for a turn, only for others like it to be delivered.
-            for (url in waiting.keys.filter { it !in permanent && hasUnsent(it) }) {
+            // Then a relay asked for just now, the last one first: most likely the user opened something on it.
+            val (justAsked, inTurn) = toRead.partition { it !in lastServed && now - (waiting[it]?.sinceMs ?: 0L) < JUST_ASKED_MS }
+            for (url in justAsked.asReversed()) {
                 if (free > 0) {
                     give(url)
-                } else {
-                    takeBack(rotating().filter { now - it.sinceMs >= DELIVERY_MS || !hasUnsent(it.url) }.minByOrNull { it.sinceMs })
+                } else if (!takeBack(::isPastDelivery)) {
+                    break
                 }
             }
-            // Urls and not entries: outside the JVM an entry can't be read once the map has changed.
-            val others = waiting.keys.filter { it !in permanent }.sortedWith(compareBy({ lastServed[it] ?: 0L }, { waiting[it]?.sinceMs }))
-            for (url in others) {
-                if (free > 0) {
-                    give(url)
-                } else {
-                    val over = rotating().filter { now - it.sinceMs >= LEASE_MS }.minByOrNull { it.sinceMs }
-                    if (over == null && closing == 0) break
-                    takeBack(over)
+            // Hundreds may wait, so they are put in order only when a place can change hands.
+            if (free > 0 || closing > 0 || rotating().any { now - it.sinceMs >= LEASE_MS }) {
+                for (url in inTurn.sortedWith(compareBy({ lastServed[it] ?: 0L }, { waiting[it]?.sinceMs }))) {
+                    if (free > 0) {
+                        give(url)
+                    } else if (!takeBack { now - it.sinceMs >= LEASE_MS }) {
+                        break
+                    }
                 }
             }
         }
@@ -248,8 +273,35 @@ class RelaySocketBudget(
         evicted.forEach { it.endTurn() }
         starts.forEach { it.dial() }
         if (dials.isNotEmpty()) redial(dials)
-        report()
     }
+
+    private fun isResting(
+        url: NormalizedRelayUrl,
+        now: Long,
+    ) = rests[url]?.let { now < it.untilMs } == true
+
+    /**
+     * Leaves a relay alone that dropped its connection after [livedMs], for longer each time. The relay
+     * client has a backoff for that, but asks here before it looks at it, and a turn clears it.
+     */
+    private fun restAfter(
+        url: NormalizedRelayUrl,
+        livedMs: Long,
+    ) = lock.withLock {
+        if (limit == null || livedMs >= STABLE_MS) {
+            rests.remove(url)
+        } else {
+            val length = rests[url]?.let { minOf(it.lengthMs * 2, LONGEST_REST_MS) } ?: FIRST_REST_MS
+            rests[url] = Rest(nowMs() + length, length)
+        }
+    }
+
+    /** Forgets what is only kept for relays the pool wants: one it asks for again later is new again. */
+    private fun forgetUnwanted() =
+        lock.withLock {
+            lastServed.keys.removeAll { !isWanted(it) }
+            rests.entries.removeAll { nowMs() >= it.value.untilMs && !isWanted(it.key) }
+        }
 
     /** The pool's sockets that hold a place for a while only. */
     private fun rotating() = holders.asSequence().filter { it.inPool && it.url !in permanent }
@@ -264,10 +316,11 @@ class RelaySocketBudget(
         val places = limit - rotatingPlaces(limit)
         // However many relays the user lists, a third of the places is for the people they follow.
         val essential = priorities.essential.filter(isUsable).take(places * 2 / 3)
-        val worthIt = RelayPriorities(LinkedHashSet(essential), priorities.coverage.filterKeys(isUsable))
+        val worthIt = RelayPriorities(LinkedHashSet(essential), priorities.coverage.filterKeys(isProven))
         permanent = LinkedHashSet(worthIt.permanentRelays(places))
     }
 
+    /** Every few seconds at most: the count follows every place that changes hands, and nobody can read that. */
     private fun report() {
         found.value =
             lock.withLock {
@@ -291,7 +344,9 @@ class RelaySocketBudget(
                         while (true) {
                             delay(TICK_MS)
                             recheck()
+                            forgetUnwanted()
                             pump()
+                            report()
                         }
                     }
             }
@@ -307,6 +362,7 @@ class RelaySocketBudget(
                 ticker?.cancel()
                 ticker = null
                 granted.clear()
+                rests.clear()
                 waiting.keys.toList().also { waiting.clear() }
             }
         Log.i(TAG) { "The browser allows more sockets now" }
@@ -322,9 +378,10 @@ class RelaySocketBudget(
             lock.withLock {
                 val now = nowMs()
                 if (now < recheckAtMs) return
-                limit?.takeIf { gauge.inUse() >= it }.also { if (it != null) recheckAtMs = now + RECHECK_MS }
+                // Not while a place is about to be free: the second socket would get that one.
+                limit?.takeIf { gauge.inUse() >= it && gauge.closing() == 0 }.also { if (it != null) recheckAtMs = now + RECHECK_MS }
             } ?: return
-        if (isOnline() && probe() == false && gauge.inUse() >= limit) liftLimit()
+        if (isOnline() && probe() == false && inUseAtAnswer > limit) liftLimit()
     }
 
     // ---- Finding the limit ----
@@ -429,6 +486,7 @@ class RelaySocketBudget(
         socket.connect()
         // One that neither opens nor fails was let through by the browser.
         val answer = withTimeoutOrNull(PROBE_ANSWER_MS) { opened.await() } ?: true
+        inUseAtAnswer = gauge.inUse()
         socket.disconnect()
         return answer
     }
@@ -443,6 +501,8 @@ class RelaySocketBudget(
         WebSocketListener {
         private var inner: WebSocket? = null
         private var ended = false
+        private var closedHere = false
+        private var openedAtMs = 0L
         private var judging: Job? = null
         private var deadline: Job? = null
 
@@ -507,6 +567,7 @@ class RelaySocketBudget(
 
         override fun disconnect() {
             if (ended) return
+            closedHere = true
             val dialed = inner
             if (dialed == null || judging != null) {
                 // It never opened: queued, or its failure is being judged.
@@ -527,6 +588,7 @@ class RelaySocketBudget(
         private inline fun end(report: () -> Unit) {
             if (ended) return
             ended = true
+            if (inPool && isOpen && !closedHere) restAfter(url, nowMs() - openedAtMs)
             isOpen = false
             judging?.cancel()
             deadline?.cancel()
@@ -550,6 +612,7 @@ class RelaySocketBudget(
         ) {
             if (ended) return
             isOpen = true
+            openedAtMs = nowMs()
             val open = gauge.open()
             lock.withLock { mostOpen = maxOf(mostOpen, open) }
             out.onOpen(pingMillis, compression)
@@ -632,6 +695,14 @@ class RelaySocketBudget(
         /** How long a relay keeps its place to take what the user sent, before another delivery needs it. */
         private const val DELIVERY_MS = 10_000L
 
+        /** How long a relay counts as just asked for. */
+        private const val JUST_ASKED_MS = 20_000L
+
+        /** A connection that lasted this long was a good one, as the relay client sees it too. */
+        private const val STABLE_MS = 60_000L
+        private const val FIRST_REST_MS = 5_000L
+        private const val LONGEST_REST_MS = 5 * 60_000L
+
         /** Sooner than the later ones: a limit that never was should not last. */
         private const val FIRST_RECHECK_MS = 60_000L
         const val RECHECK_MS = 5 * 60_000L
@@ -639,5 +710,8 @@ class RelaySocketBudget(
 
         /** The places that go round: a fifth, for the relays that are not worth one for good. */
         fun rotatingPlaces(limit: Int): Int = (limit / 5).coerceAtLeast(2)
+
+        /** What side clients can count on while the pool is busy: the places that go round, but for the pool's own. */
+        fun sidePlaces(limit: Int): Int = rotatingPlaces(limit) - 1
     }
 }

@@ -351,6 +351,8 @@ class WebAppModules private constructor(
 
             // A browser has no Tor: every relay is direct.
             override val torRelayState: TorRelayState? = null
+
+            override val signerRelayRouting get() = connectionLimit.signIns
             override val nip11Cache get() = this@WebAppModules.nip11Cache
             override val nip05Client get() = this@WebAppModules.nip05Client
 

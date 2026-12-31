@@ -51,4 +51,6 @@ class RelayToolsDeps(
     val relayHealth: RelayHealthStore?,
     /** The copy engine Relay Sync uses; Move and "Copy missing" drive it. */
     val eventSync: EventSync,
+    /** See `AccountCrawler.relaysAtOnce`. */
+    val relaysAtOnce: (Int) -> Int = { it },
 )

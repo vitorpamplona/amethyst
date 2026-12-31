@@ -30,7 +30,9 @@ import com.vitorpamplona.amethyst.commons.relayClient.RelayDialParking
 import com.vitorpamplona.amethyst.commons.relayClient.connectionlimit.ConnectionLimit
 import com.vitorpamplona.amethyst.commons.relayClient.connectionlimit.RelayPriorities
 import com.vitorpamplona.amethyst.commons.relayClient.connectionlimit.RelaySocketBudget
+import com.vitorpamplona.amethyst.commons.relayClient.connectionlimit.SignInRelays
 import com.vitorpamplona.amethyst.commons.relayClient.connectionlimit.SocketGauge
+import com.vitorpamplona.amethyst.commons.relayClient.connectionlimit.withSignIns
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -72,6 +74,7 @@ class WebConnectionLimit(
             cause = ::causeOf,
             isOnline = ::isOnline,
             isUsable = parking::canDial,
+            isProven = parking::isGoodBet,
             answers = { answersWithoutSocket(it.url) },
             isWanted = { it in client().availableRelaysFlow().value },
             hasUnsent = { client().activeOutboxCache(it).isNotEmpty() },
@@ -100,13 +103,16 @@ class WebConnectionLimit(
         scope.launch { store.edit { it[DISMISSED] = true } }
     }
 
+    /** Told of each sign-in with a remote signer, whose relays come before all others. */
+    val signIns = SignInRelays()
+
     /** Keeps the budget told which relays matter to the user, once there is a limit: the lists cost work to follow. */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun follow(priorities: Flow<RelayPriorities>) {
         limit
             .map { it != null }
             .distinctUntilChanged()
-            .flatMapLatest { limited -> if (limited) priorities else emptyFlow() }
+            .flatMapLatest { limited -> if (limited) combine(priorities, signIns.flow, RelayPriorities::withSignIns) else emptyFlow() }
             .onEach(budget::setPriorities)
             .launchIn(scope)
     }

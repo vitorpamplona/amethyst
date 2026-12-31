@@ -45,3 +45,9 @@ data class ConnectionLimit(
         BROWSER,
     }
 }
+
+/**
+ * How many relays a crawl or a check should ask at once, out of the [most] it would without a limit. More
+ * would wait for a place inside their sockets, while the crawl's own timeouts run and call them silent.
+ */
+fun ConnectionLimit?.relaysAtOnce(most: Int): Int = if (this == null) most else minOf(most, RelaySocketBudget.sidePlaces(limit))

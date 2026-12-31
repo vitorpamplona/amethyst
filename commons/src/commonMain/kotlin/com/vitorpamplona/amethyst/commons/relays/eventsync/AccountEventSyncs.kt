@@ -77,6 +77,7 @@ object AccountEventSyncs {
             dmTargets = { account.dmRelayList.flow.value },
             // creates a new client to make sure these events don't end up polluting the local cache.
             clientBuilder = crawler::copyClient,
+            copier = EventCopier(crawler::copyClient, relaysAtOnce = crawler::relaysAtOnce),
             scope = account.scope,
             checkpoints = host.relaySyncCheckpoints(account.signer.pubKey),
         )
