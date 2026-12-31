@@ -28,7 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.vitorpamplona.amethyst.commons.ui.note.PlayIcon
+import com.vitorpamplona.amethyst.commons.ui.note.SpeakNameIcon
 import com.vitorpamplona.amethyst.commons.ui.theme.StdButtonSizeModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.service.tts.TextToSpeechHelper
@@ -40,7 +40,7 @@ fun DrawPlayName(name: String) {
     val lifecycleOwner = LocalLifecycleOwner.current
 
     IconButton(onClick = { speak(name, context, lifecycleOwner) }, modifier = StdButtonSizeModifier) {
-        PlayIcon(
+        SpeakNameIcon(
             modifier = StdButtonSizeModifier,
             tint = MaterialTheme.colorScheme.placeholderText,
         )

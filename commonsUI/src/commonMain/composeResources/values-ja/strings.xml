@@ -11368,6 +11368,21 @@
         <item quantity="other">%2$d 個中 %1$d 個の relay</item>
     </plurals>
     <string name="relay_settings_connected_explainer">アプリは自分のリストの relay に加えて、フォロー中の人が投稿する relay にも接続します。</string>
+    <string name="connection_limit_brave_title">Brave Shields が relay への接続を制限しています</string>
+    <string name="connection_limit_browser_title">ブラウザが relay への接続を制限しています</string>
+    <string name="connection_limit_effect">一部の投稿が遅れたり表示されなかったりすることがあります。</string>
+    <string name="connection_limit_how_to_fix">解決方法</string>
+    <string name="connection_limit_brave_step_lion">アドレスバーのオレンジ色のライオンをクリックします。</string>
+    <string name="connection_limit_brave_step_options">「詳細設定」を開きます。</string>
+    <string name="connection_limit_brave_step_fingerprinting">「フィンガープリンティングをブロック」をオフにします。</string>
+    <string name="connection_limit_brave_note">ページは自動で再読み込みされます。広告ブロックはオンのままです。</string>
+    <string name="connection_limit_firefox_step_open">新しいタブでこのページを開きます:</string>
+    <string name="connection_limit_firefox_step_raise">この設定の値を大きくします（例: 1000）:</string>
+    <string name="connection_limit_firefox_step_reload">ここに戻ってページを再読み込みします。</string>
+    <string name="connection_limit_other_fix">Android 版とデスクトップ版の Amethyst は、より多くの relay に接続できます。</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="other">%1$d 個の relay が接続の順番を待っています。</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">セルをクリックすると、relay に役割を割り当てたり外したりできます。枠線付きのセルはアプリのデフォルトです。</string>
     <string name="assistant_card_sync_between">%1$s から %2$s までのイベントのみ</string>
@@ -11529,6 +11544,19 @@
         <item quantity="other">%1$d 件のコミットとして適用済み</item>
     </plurals>
     <string name="profile_tab_lists">リスト</string>
+    <string name="profile_tab_more">その他</string>
+    <string name="profile_stat_zapped">%1$s Zap</string>
+    <string name="profile_followed_by_one">%1$sさんがフォロー中</string>
+    <string name="profile_followed_by_two">%1$sさんと%2$sさんがフォロー中</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="other">%1$sさん、%2$sさん、ほか%3$d人のフォロー中の人がフォロー中</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="other">%1$sさん、ほか%2$d人のフォロー中の人がフォロー中</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="other">フォロー中の%1$d人がフォロー中</item>
+    </plurals>
     <string name="local_network_permission_title">ローカルネットワークへのアクセスを許可しますか？</string>
     <string name="local_network_permission_message">%1$s はローカルネットワーク上にあります。Amethyst がネットワーク上のデバイスに接続することを許可するまで、Android が接続をブロックします。</string>
     <string name="local_network_permission_allow">許可</string>

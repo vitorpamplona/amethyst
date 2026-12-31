@@ -4425,6 +4425,21 @@
         <item quantity="other">relay %2$d개 중 %1$d개</item>
     </plurals>
     <string name="relay_settings_connected_explainer">앱은 내 목록에 있는 relay 외에도 내가 팔로우하는 사람들이 게시하는 relay에 연결합니다.</string>
+    <string name="connection_limit_brave_title">Brave Shields가 relay 연결을 제한하고 있습니다</string>
+    <string name="connection_limit_browser_title">브라우저가 relay 연결을 제한하고 있습니다</string>
+    <string name="connection_limit_effect">일부 게시물이 늦게 표시되거나 누락될 수 있습니다.</string>
+    <string name="connection_limit_how_to_fix">해결 방법</string>
+    <string name="connection_limit_brave_step_lion">주소창의 주황색 사자를 클릭하세요.</string>
+    <string name="connection_limit_brave_step_options">“고급 옵션”을 여세요.</string>
+    <string name="connection_limit_brave_step_fingerprinting">“지문 차단”을 끄세요.</string>
+    <string name="connection_limit_brave_note">페이지가 자동으로 새로고침됩니다. 광고 차단은 계속 켜져 있습니다.</string>
+    <string name="connection_limit_firefox_step_open">새 탭에서 이 페이지를 여세요:</string>
+    <string name="connection_limit_firefox_step_raise">이 설정값을 높이세요(예: 1000):</string>
+    <string name="connection_limit_firefox_step_reload">여기로 돌아와 페이지를 새로고침하세요.</string>
+    <string name="connection_limit_other_fix">Android용 및 데스크톱용 Amethyst는 더 많은 relay에 연결할 수 있습니다.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="other">relay %1$d개가 연결 순서를 기다리고 있습니다.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">칸을 클릭하면 relay에 역할을 지정하거나 해제할 수 있습니다. 테두리가 있는 칸은 앱 기본값입니다.</string>
     <string name="assistant_card_sync_between">%1$s부터 %2$s까지의 이벤트만</string>
@@ -6197,6 +6212,19 @@
     <string name="git_repo_push_first_get_ngit">ngit 받기</string>
     <string name="profile_tab_repos">저장소</string>
     <string name="profile_tab_lists">목록</string>
+    <string name="profile_tab_more">더 보기</string>
+    <string name="profile_stat_zapped">%1$s 잽</string>
+    <string name="profile_followed_by_one">%1$s님이 팔로우함</string>
+    <string name="profile_followed_by_two">%1$s님과 %2$s님이 팔로우함</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="other">%1$s님, %2$s님 외 내가 팔로우하는 %3$d명이 팔로우함</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="other">%1$s님 외 내가 팔로우하는 %2$d명이 팔로우함</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="other">내가 팔로우하는 %1$d명이 팔로우함</item>
+    </plurals>
     <string name="draft">임시 저장</string>
     <string name="bounty_label">현상금</string>
     <string name="add_follow_set_to_favorites">즐겨찾는 피드에 팔로우 세트 추가</string>

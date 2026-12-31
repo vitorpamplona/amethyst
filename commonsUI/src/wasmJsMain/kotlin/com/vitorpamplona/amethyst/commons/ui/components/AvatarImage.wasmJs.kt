@@ -24,13 +24,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.icons.symbols.rememberMaterialSymbolPainter
-import com.vitorpamplona.amethyst.commons.robohash.CachedRobohash
-import com.vitorpamplona.amethyst.commons.ui.theme.isLight
+import com.vitorpamplona.amethyst.commons.robohash.rememberRobohashPainter
 import com.vitorpamplona.amethyst.commons.ui.theme.onBackgroundColorFilter
 
 // The web has no animated-avatar pipeline yet, so autoPlayGif is unused.
@@ -48,7 +46,7 @@ internal actual fun AvatarImage(
     if (pictureUrl != null && loadProfilePicture) {
         val fallbackPainter =
             if (loadRobohash) {
-                rememberVectorPainter(image = CachedRobohash.get(userHex, MaterialTheme.colorScheme.isLight))
+                rememberRobohashPainter(userHex)
             } else {
                 rememberMaterialSymbolPainter(MaterialSymbols.Face)
             }
@@ -65,7 +63,7 @@ internal actual fun AvatarImage(
         )
     } else if (loadRobohash) {
         Image(
-            imageVector = CachedRobohash.get(userHex, MaterialTheme.colorScheme.isLight),
+            painter = rememberRobohashPainter(userHex),
             contentDescription = contentDescription,
             modifier = modifier,
             contentScale = ContentScale.Crop,

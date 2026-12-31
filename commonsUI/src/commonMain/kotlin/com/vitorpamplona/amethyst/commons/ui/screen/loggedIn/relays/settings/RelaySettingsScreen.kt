@@ -73,6 +73,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.relayClient.connectionlimit.ConnectionLimit
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckupPhase
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
@@ -114,6 +115,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.chec
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.color
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.labelRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.rememberRelayCheckupActions
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.ConnectionLimitCard
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.relayListCollection
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
@@ -144,6 +146,7 @@ fun RelaySettingsScreen(
     val client = accountViewModel.account.client
     val connected by client.connectedRelaysFlow().collectAsStateWithLifecycle()
     val wanted by client.availableRelaysFlow().collectAsStateWithLifecycle()
+    val connectionLimit by accountViewModel.host.connectionLimit.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -159,6 +162,7 @@ fun RelaySettingsScreen(
             wanted = wanted.size,
             actions = actions,
             modifier = Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad),
+            connectionLimit = connectionLimit,
         ) { relay, close -> RelayInspector(relay, state, actions, accountViewModel, close) }
     }
 }
@@ -220,14 +224,15 @@ internal fun RelaySettingsContent(
     wanted: Int,
     actions: RelaySettingsActions,
     modifier: Modifier = Modifier,
+    connectionLimit: ConnectionLimit? = null,
     inspector: @Composable (relay: NormalizedRelayUrl, close: () -> Unit) -> Unit,
 ) {
     val relays = remember(state) { relaysInUse(state.lists, state.checkup) }
     BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
         if (maxWidth >= WideLayoutMinWidth) {
-            RelaySwitchboard(state, relays, connected, wanted, actions, hasSidePane = maxWidth >= SidePaneMinWidth, inspector = inspector)
+            RelaySwitchboard(state, relays, connected, wanted, actions, connectionLimit, hasSidePane = maxWidth >= SidePaneMinWidth, inspector = inspector)
         } else {
-            RelaySettingsColumn(state, relays, connected, wanted, actions)
+            RelaySettingsColumn(state, relays, connected, wanted, actions, connectionLimit)
         }
     }
 }
@@ -239,6 +244,7 @@ private fun RelaySettingsColumn(
     connected: Int,
     wanted: Int,
     actions: RelaySettingsActions,
+    connectionLimit: ConnectionLimit?,
 ) {
     var byRelay by rememberSaveable { mutableStateOf(false) }
     Column(
@@ -248,6 +254,7 @@ private fun RelaySettingsColumn(
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
     ) {
+        ConnectionLimitCard(connectionLimit, Modifier.padding(bottom = 16.dp))
         AttentionCard(state, relays, actions)
         Spacer(Modifier.height(16.dp))
         ByJobOrRelay(byRelay) { byRelay = it }

@@ -91,6 +91,19 @@ async function visit(name) {
             await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2 + below, { delay: 60 })
             await page.waitForTimeout(600)
         },
+        /** Waits until [text] stays put: a screen that is still loading moves it, and a press would miss it. */
+        async settles(text) {
+            await node(text).waitFor({ state: 'attached', timeout: SHOWN })
+            const until = Date.now() + SHOWN
+            let last = null
+            let still = 0
+            while (Date.now() < until && still < 3) {
+                const box = JSON.stringify(await node(text).boundingBox())
+                still = box === last ? still + 1 : 0
+                last = box
+                await page.waitForTimeout(300)
+            }
+        },
         // The canvas takes keys at a person's pace.
         type: text => page.keyboard.type(text, { delay: 40 }),
         screenshot: step => page.screenshot({ path: `${screenshots}/${name}-${step}.png` }),
@@ -114,6 +127,7 @@ async function npubLogin() {
     console.log('npub: a link opens in a tab that cannot reach this one')
     const open = async secret => visitor.page.evaluate(address => { location.hash = address }, `#/${bech32('npub', Buffer.from(publicKey(secret), 'hex'))}`)
     await open(writer)
+    await visitor.settles(new URL(elsewhereSite.url).host)
     const [tab] = await Promise.all([visitor.context.waitForEvent('page', { timeout: SHOWN }), visitor.press(new URL(elsewhereSite.url).host)])
     await tab.waitForLoadState()
     if (await tab.title() !== 'Elsewhere') throw new Error(`The link opened ${tab.url()}`)
@@ -122,6 +136,7 @@ async function npubLogin() {
 
     console.log('npub: a javascript: link opens nothing')
     await open(hostile)
+    await visitor.settles(SCRIPT_LINK)
     await visitor.press(SCRIPT_LINK)
     await visitor.sees('No app installed to open this link')
     // Clicked again and again it is still one notice, gone after its four seconds.

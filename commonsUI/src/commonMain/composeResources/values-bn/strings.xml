@@ -4594,6 +4594,22 @@
         <item quantity="other">%2$dটির মধ্যে %1$dটি relay</item>
     </plurals>
     <string name="relay_settings_connected_explainer">আপনার নিজের তালিকা ছাড়াও, আপনি যাদের ফলো করেন তারা যেসব relay-তে পোস্ট করেন, অ্যাপ সেগুলোর সঙ্গে সংযুক্ত হয়।</string>
+    <string name="connection_limit_brave_title">Brave Shields আপনার relay সীমিত করছে</string>
+    <string name="connection_limit_browser_title">আপনার ব্রাউজার আপনার relay সীমিত করছে</string>
+    <string name="connection_limit_effect">কিছু পোস্ট দেরিতে আসতে পারে বা না-ও দেখা যেতে পারে।</string>
+    <string name="connection_limit_how_to_fix">কীভাবে ঠিক করবেন</string>
+    <string name="connection_limit_brave_step_lion">ঠিকানা বারে কমলা সিংহটিতে ক্লিক করুন।</string>
+    <string name="connection_limit_brave_step_options">“উন্নত বিকল্পগুলি” (Advanced options) খুলুন।</string>
+    <string name="connection_limit_brave_step_fingerprinting">“আঙুলের ছাপ মূদ্রণ অবরুদ্ধ করুন” (Block fingerprinting) বন্ধ করুন।</string>
+    <string name="connection_limit_brave_note">পৃষ্ঠাটি নিজে থেকেই পুনরায় লোড হয়। বিজ্ঞাপন ব্লক করা চালু থাকে।</string>
+    <string name="connection_limit_firefox_step_open">নতুন ট্যাবে এই পৃষ্ঠাটি খুলুন:</string>
+    <string name="connection_limit_firefox_step_raise">এই সেটিংটি বাড়ান, যেমন 1000:</string>
+    <string name="connection_limit_firefox_step_reload">এখানে ফিরে এসে পৃষ্ঠাটি পুনরায় লোড করুন।</string>
+    <string name="connection_limit_other_fix">Android ও ডেস্কটপ কম্পিউটারের জন্য Amethyst আরও বেশি relay-এর সঙ্গে সংযুক্ত হতে পারে।</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$dটি relay সংযুক্ত হওয়ার জন্য নিজের পালার অপেক্ষায় আছে।</item>
+        <item quantity="other">%1$dটি relay সংযুক্ত হওয়ার জন্য নিজেদের পালার অপেক্ষায় আছে।</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">কোনো relay-কে কাজ দিতে বা তা ফিরিয়ে নিতে একটি ঘরে ক্লিক করুন। রেখা দিয়ে ঘেরা ঘরগুলো অ্যাপের ডিফল্ট।</string>
     <string name="assistant_card_sync_between">শুধু %1$s থেকে %2$s পর্যন্ত ইভেন্ট</string>
@@ -6396,6 +6412,22 @@
     <string name="git_repo_push_first_get_ngit">ngit নিন</string>
     <string name="profile_tab_repos">রিপো</string>
     <string name="profile_tab_lists">তালিকা</string>
+    <string name="profile_tab_more">আরও</string>
+    <string name="profile_stat_zapped">%1$s জ্যাপ</string>
+    <string name="profile_followed_by_one">%1$s অনুসরণ করেন</string>
+    <string name="profile_followed_by_two">%1$s ও %2$s অনুসরণ করেন</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">%1$s, %2$s ও আপনার অনুসরণ করা আরও %3$d জন অনুসরণ করেন</item>
+        <item quantity="other">%1$s, %2$s ও আপনার অনুসরণ করা আরও %3$d জন অনুসরণ করেন</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">%1$s ও আপনার অনুসরণ করা আরও %2$d জন অনুসরণ করেন</item>
+        <item quantity="other">%1$s ও আপনার অনুসরণ করা আরও %2$d জন অনুসরণ করেন</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">আপনার অনুসরণ করা %1$d জন অনুসরণ করেন</item>
+        <item quantity="other">আপনার অনুসরণ করা %1$d জন অনুসরণ করেন</item>
+    </plurals>
     <string name="draft">খসড়া</string>
     <string name="bounty_label">বাউন্টি</string>
     <string name="add_follow_set_to_favorites">ফলো সেট প্রিয় ফিডে যোগ করুন</string>

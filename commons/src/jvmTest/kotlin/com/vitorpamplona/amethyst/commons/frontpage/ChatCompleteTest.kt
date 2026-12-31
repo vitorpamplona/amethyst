@@ -275,4 +275,15 @@ class ChatCompleteTest {
                 thinking.interrupt()
             }
         }
+
+    @Test
+    fun aCallWithPicturesIsSentOnceWhenRefused() {
+        val withPicture = listOf(ChatMessage("user", "look", images = listOf(ChatImage("art-1", "https://ex.example/1.jpg"))))
+        val failure =
+            assertFailsWith<WriterException> {
+                runBlocking { clients(Answer(400, "application/json", "{}")).chatComplete(key, "m", withPicture, maxTokens = 4_000) {} }
+            }
+        assertEquals(400, failure.status)
+        assertEquals(1, requests.size)
+    }
 }

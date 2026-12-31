@@ -128,7 +128,7 @@ object NotificationEnricher {
     ) {
         val userSubs = users.map { UserFinderQueryState(it, account) }
         val noteSubs = notes.map { EventFinderQueryState(it, account) }
-        val authSub = ScreenAuthAccount(account)
+        val authSub = ScreenAuthAccount(account, inBackground = true)
 
         try {
             Amethyst.instance.authCoordinator.subscribe(authSub)

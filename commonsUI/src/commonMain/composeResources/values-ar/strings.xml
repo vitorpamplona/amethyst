@@ -5205,6 +5205,26 @@
         <item quantity="other">%1$d من %2$d مرحّل</item>
     </plurals>
     <string name="relay_settings_connected_explainer">إضافةً إلى قوائمك، يتصل التطبيق بالمرحّلات التي ينشر فيها من تتابعهم.</string>
+    <string name="connection_limit_brave_title">تحدّ Brave Shields من مرحّلاتك</string>
+    <string name="connection_limit_browser_title">يحدّ متصفحك من مرحّلاتك</string>
+    <string name="connection_limit_effect">قد تتأخر بعض المنشورات أو لا تظهر.</string>
+    <string name="connection_limit_how_to_fix">كيفية الإصلاح</string>
+    <string name="connection_limit_brave_step_lion">انقر على الأسد البرتقالي في شريط العنوان.</string>
+    <string name="connection_limit_brave_step_options">افتح "خيارات متقدمة".</string>
+    <string name="connection_limit_brave_step_fingerprinting">أوقف "حجب مسح البصمة".</string>
+    <string name="connection_limit_brave_note">يُعاد تحميل الصفحة تلقائيًا، ويبقى حظر الإعلانات مفعّلًا.</string>
+    <string name="connection_limit_firefox_step_open">افتح هذه الصفحة في علامة تبويب جديدة:</string>
+    <string name="connection_limit_firefox_step_raise">ارفع قيمة هذا الإعداد، إلى 1000 مثلًا:</string>
+    <string name="connection_limit_firefox_step_reload">عُد إلى هنا وأعد تحميل الصفحة.</string>
+    <string name="connection_limit_other_fix">يستطيع Amethyst لنظام Android ولسطح المكتب الاتصال بعدد أكبر من المرحّلات.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="zero">%1$d مرحّل ينتظر دوره للاتصال.</item>
+        <item quantity="one">%1$d مرحّل ينتظر دوره للاتصال.</item>
+        <item quantity="two">%1$d مرحّلين ينتظران دورهما للاتصال.</item>
+        <item quantity="few">%1$d مرحّلات تنتظر دورها للاتصال.</item>
+        <item quantity="many">%1$d مرحّلًا ينتظر دوره للاتصال.</item>
+        <item quantity="other">%1$d مرحّل ينتظر دوره للاتصال.</item>
+    </plurals>
     <string name="relay_settings_board_relay">المرحّل</string>
     <string name="relay_settings_board_hint">انقر على خلية لإسناد مهمة إلى مرحّل أو سحبها منه. الخلايا المحاطة بإطار هي إعدادات التطبيق الافتراضية.</string>
     <string name="assistant_card_sync_between">الأحداث من %1$s إلى %2$s فقط</string>
@@ -7137,6 +7157,34 @@
     <string name="git_repo_push_first_get_ngit">الحصول على ngit</string>
     <string name="profile_tab_repos">المستودعات</string>
     <string name="profile_tab_lists">القوائم</string>
+    <string name="profile_tab_more">المزيد</string>
+    <string name="profile_stat_zapped">%1$s زاب</string>
+    <string name="profile_followed_by_one">يتابعه %1$s</string>
+    <string name="profile_followed_by_two">يتابعه %1$s و%2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="zero">يتابعه %1$s و%2$s</item>
+        <item quantity="one">يتابعه %1$s و%2$s وشخص آخر تتابعه</item>
+        <item quantity="two">يتابعه %1$s و%2$s وشخصان آخران تتابعهما</item>
+        <item quantity="few">يتابعه %1$s و%2$s و%3$d آخرين تتابعهم</item>
+        <item quantity="many">يتابعه %1$s و%2$s و%3$d آخرًا تتابعهم</item>
+        <item quantity="other">يتابعه %1$s و%2$s و%3$d آخر تتابعهم</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="zero">يتابعه %1$s</item>
+        <item quantity="one">يتابعه %1$s وشخص آخر تتابعه</item>
+        <item quantity="two">يتابعه %1$s وشخصان آخران تتابعهما</item>
+        <item quantity="few">يتابعه %1$s و%2$d آخرين تتابعهم</item>
+        <item quantity="many">يتابعه %1$s و%2$d آخرًا تتابعهم</item>
+        <item quantity="other">يتابعه %1$s و%2$d آخر تتابعهم</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="zero">لا يتابعه أحد ممن تتابعهم</item>
+        <item quantity="one">يتابعه شخص واحد تتابعه</item>
+        <item quantity="two">يتابعه شخصان تتابعهما</item>
+        <item quantity="few">يتابعه %1$d أشخاص تتابعهم</item>
+        <item quantity="many">يتابعه %1$d شخصًا تتابعهم</item>
+        <item quantity="other">يتابعه %1$d شخص تتابعهم</item>
+    </plurals>
     <string name="draft">مسودة</string>
     <string name="bounty_label">مكافأة</string>
     <string name="add_follow_set_to_favorites">إضافة مجموعة المتابعة إلى الخلاصات المفضلة</string>

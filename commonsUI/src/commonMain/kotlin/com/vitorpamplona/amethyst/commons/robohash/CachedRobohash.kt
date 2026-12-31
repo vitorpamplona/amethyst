@@ -40,8 +40,10 @@ object CachedRobohash {
         return cache[msg]
     }
 
+    /** Drops the drawn robots too: the avatars on screen keep theirs. */
     fun trimToSize(maxItems: Int) {
         cache.trimToSize(maxItems)
+        RobohashBitmaps.clear()
     }
 
     fun get(

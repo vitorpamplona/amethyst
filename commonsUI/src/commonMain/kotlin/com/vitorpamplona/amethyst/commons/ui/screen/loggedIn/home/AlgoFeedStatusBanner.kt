@@ -39,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.algoFeeds.FavoriteAlgoFeedsSnapshot
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteAndMap
@@ -59,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.InvoicePaymen
 import com.vitorpamplona.amethyst.commons.ui.note.types.feedbackMessage
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.dvms.DvmPaymentActions
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.dvms.rememberDvmMayBeDown
+import com.vitorpamplona.amethyst.commons.ui.state.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.StdHorzSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer

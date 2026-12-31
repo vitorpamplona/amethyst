@@ -4537,6 +4537,22 @@
         <item quantity="other">%1$d από %2$d relay</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Εκτός από τις δικές σας λίστες, η εφαρμογή συνδέεται στα relay όπου δημοσιεύουν τα άτομα που ακολουθείτε.</string>
+    <string name="connection_limit_brave_title">Το Brave Shields περιορίζει τα relay σας</string>
+    <string name="connection_limit_browser_title">Ο περιηγητής σας περιορίζει τα relay σας</string>
+    <string name="connection_limit_effect">Κάποιες αναρτήσεις μπορεί να καθυστερούν ή να λείπουν.</string>
+    <string name="connection_limit_how_to_fix">Πώς διορθώνεται</string>
+    <string name="connection_limit_brave_step_lion">Κάντε κλικ στο πορτοκαλί λιοντάρι στη γραμμή διευθύνσεων.</string>
+    <string name="connection_limit_brave_step_options">Ανοίξτε τις «Ρυθμίσεις για προχωρημένους».</string>
+    <string name="connection_limit_brave_step_fingerprinting">Απενεργοποιήστε την επιλογή «Αποκλεισμός αναγνώρισης αποτυπώματος».</string>
+    <string name="connection_limit_brave_note">Η σελίδα φορτώνεται ξανά μόνη της. Ο αποκλεισμός διαφημίσεων παραμένει ενεργός.</string>
+    <string name="connection_limit_firefox_step_open">Ανοίξτε αυτή τη σελίδα σε νέα καρτέλα:</string>
+    <string name="connection_limit_firefox_step_raise">Αυξήστε αυτή τη ρύθμιση, για παράδειγμα σε 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Επιστρέψτε εδώ και φορτώστε ξανά τη σελίδα.</string>
+    <string name="connection_limit_other_fix">Το Amethyst για Android και για υπολογιστές μπορεί να συνδεθεί σε περισσότερα relay.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay περιμένει τη σειρά του για να συνδεθεί.</item>
+        <item quantity="other">%1$d relay περιμένουν τη σειρά τους για να συνδεθούν.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Κάντε κλικ σε ένα κελί για να δώσετε έναν ρόλο σε ένα relay ή για να τον αφαιρέσετε. Τα κελιά με περίγραμμα είναι οι προεπιλογές της εφαρμογής.</string>
     <string name="assistant_card_sync_between">Μόνο συμβάντα από %1$s έως %2$s</string>
@@ -6350,6 +6366,22 @@
     <string name="git_repo_push_first_get_ngit">Λήψη ngit</string>
     <string name="profile_tab_repos">Αποθετήρια</string>
     <string name="profile_tab_lists">Λίστες</string>
+    <string name="profile_tab_more">Περισσότερα</string>
+    <string name="profile_stat_zapped">%1$s σε zap</string>
+    <string name="profile_followed_by_one">Ακολουθείται από %1$s</string>
+    <string name="profile_followed_by_two">Ακολουθείται από %1$s και %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Ακολουθείται από %1$s, %2$s και %3$d ακόμη που ακολουθείτε</item>
+        <item quantity="other">Ακολουθείται από %1$s, %2$s και %3$d ακόμη που ακολουθείτε</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Ακολουθείται από %1$s και %2$d ακόμη που ακολουθείτε</item>
+        <item quantity="other">Ακολουθείται από %1$s και %2$d ακόμη που ακολουθείτε</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Ακολουθείται από %1$d άτομο που ακολουθείτε</item>
+        <item quantity="other">Ακολουθείται από %1$d άτομα που ακολουθείτε</item>
+    </plurals>
     <string name="draft">Πρόχειρο</string>
     <string name="bounty_label">Αμοιβή</string>
     <string name="add_follow_set_to_favorites">Προσθήκη της λίστας παρακολούθησης στις αγαπημένες ροές</string>

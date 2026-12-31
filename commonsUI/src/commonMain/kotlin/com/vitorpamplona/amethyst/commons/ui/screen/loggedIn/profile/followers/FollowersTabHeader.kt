@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.profile.followers.dal.UserProfileFollowersUserFeedViewModel
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserAssertionsFollowerCount
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.followers
 import com.vitorpamplona.amethyst.commons.resources.number_followers
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -54,5 +55,10 @@ fun FollowersTabHeaderLocal(
 ) {
     val followerCount by followersFeedViewModel.followerCount.collectAsStateWithLifecycle()
 
-    Text(text = stringRes(Res.string.number_followers, followerCount))
+    // Until any follower arrives, the label alone: a "0" count reads as a fact.
+    if (followerCount > 0) {
+        Text(text = stringRes(Res.string.number_followers, followerCount))
+    } else {
+        Text(text = stringRes(Res.string.followers).trim())
+    }
 }

@@ -30,7 +30,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
@@ -40,6 +39,7 @@ import com.vitorpamplona.amethyst.commons.model.nip28PublicChats.PublicChatChann
 import com.vitorpamplona.amethyst.commons.model.nip53LiveActivities.LiveActivitiesChannel
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteOts
 import com.vitorpamplona.amethyst.commons.ui.components.GenericLoadable
+import com.vitorpamplona.amethyst.commons.ui.state.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.experimental.ephemChat.chat.RoomId
@@ -142,19 +142,23 @@ fun LoadOts(
 
     val noteStatus by observeNoteOts(note, accountViewModel)
 
-    LaunchedEffect(key1 = noteStatus) {
-        val target = noteStatus?.note ?: note
-        val newOts =
-            withContext(Dispatchers.IO) {
-                target.earliestOtsVerifiedTime(accountViewModel.account.otsResolverBuilder())
-            }
+    // Nearly no note has a proof, and every card asks: no coroutine or trip to IO without one, but
+    // for taking a shown date back when its proof is gone.
+    val target = noteStatus?.note ?: note
+    if (target.timestamps.isNotEmpty() || earliestDate is GenericLoadable.Loaded) {
+        LaunchedEffect(key1 = noteStatus) {
+            val newOts =
+                withContext(Dispatchers.IO) {
+                    target.earliestOtsVerifiedTime(accountViewModel.account.otsResolverBuilder())
+                }
 
-        earliestDate =
-            if (newOts == null) {
-                GenericLoadable.Empty()
-            } else {
-                GenericLoadable.Loaded(newOts)
-            }
+            earliestDate =
+                if (newOts == null) {
+                    GenericLoadable.Empty()
+                } else {
+                    GenericLoadable.Loaded(newOts)
+                }
+        }
     }
 
     (earliestDate as? GenericLoadable.Loaded)?.let {

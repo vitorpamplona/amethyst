@@ -24,8 +24,9 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
 
 /**
- * The account's way to its Observer site: its relays, Blossom servers and signer. Null where
- * the platform has no Blossom client yet (iOS), and the front page then never publishes.
+ * The account's way to its Observer site ([AccountObserverSiteIO]): its relays, Blossom servers and
+ * signer, on the platform's HTTP client. Null only where there is none, and the front page then never
+ * publishes.
  */
 expect fun observerSiteIO(
     account: Account,

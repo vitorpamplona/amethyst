@@ -11849,6 +11849,22 @@
         <item quantity="other">%1$d / %2$d átjátszó</item>
     </plurals>
     <string name="relay_settings_connected_explainer">A saját listáin kívül az alkalmazás azokhoz az átjátszókhoz is kapcsolódik, ahol a követettjei posztolnak.</string>
+    <string name="connection_limit_brave_title">A Brave Shields korlátozza az átjátszóit</string>
+    <string name="connection_limit_browser_title">A böngészője korlátozza az átjátszóit</string>
+    <string name="connection_limit_effect">Egyes bejegyzések késhetnek vagy hiányozhatnak.</string>
+    <string name="connection_limit_how_to_fix">Hogyan javítható</string>
+    <string name="connection_limit_brave_step_lion">Kattintson a narancssárga oroszlánra a címsorban.</string>
+    <string name="connection_limit_brave_step_options">Nyissa meg a „Speciális beállítások” részt.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Kapcsolja ki az „Ujjlenyomat-leolvasás letiltása” beállítást.</string>
+    <string name="connection_limit_brave_note">Az oldal magától újratöltődik. A hirdetésblokkolás bekapcsolva marad.</string>
+    <string name="connection_limit_firefox_step_open">Nyissa meg ezt az oldalt egy új lapon:</string>
+    <string name="connection_limit_firefox_step_raise">Növelje ezt a beállítást, például 1000-re:</string>
+    <string name="connection_limit_firefox_step_reload">Térjen vissza ide, és töltse újra az oldalt.</string>
+    <string name="connection_limit_other_fix">Az Amethyst androidos és asztali számítógépes változata több átjátszóhoz tud kapcsolódni.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d átjátszó várja, hogy sorra kerüljön a kapcsolódásban.</item>
+        <item quantity="other">%1$d átjátszó várja, hogy sorra kerüljön a kapcsolódásban.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Átjátszó</string>
     <string name="relay_settings_board_hint">Kattintson egy cellára, hogy feladatot adjon egy átjátszónak, vagy elvegye tőle. A bekeretezett cellák az alkalmazás alapértelmezései.</string>
     <string name="assistant_card_sync_between">Csak a(z) %1$s és %2$s közötti események</string>
@@ -12013,6 +12029,22 @@
         <item quantity="other">Alkalmazva %1$d véglegesítésként</item>
     </plurals>
     <string name="profile_tab_lists">Listák</string>
+    <string name="profile_tab_more">Több</string>
+    <string name="profile_stat_zapped">%1$s zap</string>
+    <string name="profile_followed_by_one">Követi: %1$s</string>
+    <string name="profile_followed_by_two">Követi: %1$s és %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Követi: %1$s, %2$s és még %3$d általad követett</item>
+        <item quantity="other">Követi: %1$s, %2$s és még %3$d általad követett</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Követi: %1$s és még %2$d általad követett</item>
+        <item quantity="other">Követi: %1$s és még %2$d általad követett</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">%1$d általad követett személy követi</item>
+        <item quantity="other">%1$d általad követett személy követi</item>
+    </plurals>
     <string name="local_network_permission_title">Engedélyezi a helyi hálózat elérését?</string>
     <string name="local_network_permission_message">A(z) %1$s az Ön helyi hálózatán található. Az Android mindaddig blokkolja a kapcsolatot, amíg nem engedélyezi, hogy az Amethyst elérje a hálózatán lévő eszközöket.</string>
     <string name="local_network_permission_allow">Engedélyezés</string>

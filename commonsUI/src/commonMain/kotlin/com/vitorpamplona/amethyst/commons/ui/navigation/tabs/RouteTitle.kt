@@ -66,6 +66,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_settings_connected_now
 import com.vitorpamplona.amethyst.commons.resources.relay_setup
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavBarCatalog
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.ProfileSection
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.settings.nameRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -104,6 +105,17 @@ fun routeTitle(
             if (user != null) {
                 val info by observeUserInfo(user, accountViewModel)
                 return (info?.info?.bestName() ?: user.toBestDisplayName()).take(MAX_TITLE)
+            }
+        }
+
+        is Route.ProfileSection -> {
+            val user = remember(route.id) { LocalCache.checkGetOrCreateUser(route.id) }
+            val section = ProfileSection.entries.firstOrNull { it.name == route.section }
+            if (user != null && section != null) {
+                val info by observeUserInfo(user, accountViewModel)
+                val name = info?.info?.bestName() ?: user.toBestDisplayName()
+                // The section first: a tab cuts the end off, and the profile's own tab is the name.
+                return "${stringRes(section.label).trim()} \u00B7 $name".take(MAX_TITLE)
             }
         }
 
@@ -389,7 +401,7 @@ fun routeIcon(
             MaterialSymbols.Search
         }
 
-        is Route.Profile -> {
+        is Route.Profile, is Route.ProfileSection -> {
             MaterialSymbols.Person
         }
 

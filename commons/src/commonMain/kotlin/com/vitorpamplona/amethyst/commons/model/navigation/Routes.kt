@@ -1037,6 +1037,15 @@ sealed class Route {
         val id: String,
     ) : Route()
 
+    /**
+     * One part of a profile on a screen of its own (Followers, Gallery, Zaps, …), so the profile
+     * loads none of it until someone opens it. [section] is a `ProfileSection` name.
+     */
+    @Serializable data class ProfileSection(
+        val id: String,
+        val section: String,
+    ) : Route()
+
     @Serializable data class QRDisplay(
         val pubkey: String,
         /**

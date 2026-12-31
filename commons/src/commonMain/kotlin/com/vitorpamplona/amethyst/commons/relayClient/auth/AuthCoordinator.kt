@@ -40,6 +40,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.nip42RelayAuth.RelayAuthEvent
+import com.vitorpamplona.quartz.nip42RelayAuth.tags.ChallengeTag
 import com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
@@ -50,6 +51,8 @@ import kotlin.concurrent.Volatile
 
 class ScreenAuthAccount(
     val account: Account,
+    /** Registered for a moment by a notification: not worth reconnecting the on-screen account's relays for. */
+    val inBackground: Boolean = false,
 )
 
 @Stable
@@ -73,6 +76,8 @@ class AuthCoordinator(
         val key: NostrSignerInternal,
     )
 
+    private val lateLogins = LateLogins(client, ::isFirstParty)
+
     /** The keys of remote-signer logins under way, which no account holds yet. */
     private val loginKeys = MutableStateFlow<Set<LoginKey>>(emptySet())
 
@@ -87,6 +92,10 @@ class AuthCoordinator(
             scope,
             signWithAllLoggedInUsers = signAll@{ relayUrl, authTemplate, interactive ->
                 if (runPolicy == RelayAuthPolicy.NEVER) return@signAll emptyList()
+
+                val watched = authWithAccounts.distinctValues()
+                val challenge = authTemplate.tags.firstNotNullOfOrNull(ChallengeTag::parse)
+                lateLogins.asked(relayUrl, challenge, watched.map { it.account.pubKey })
 
                 // Concord plane traffic is gated behind NIP-42 as the derived *stream key*, not the
                 // user: a relay serves a plane's kind-1059 wraps only to a connection authenticated
@@ -125,7 +134,7 @@ class AuthCoordinator(
                 // account never signs, and there is no random-key fallback.
                 val signed = mutableListOf<RelayAuthEvent>()
 
-                authWithAccounts.distinctValues().forEach forEachAccount@{ screen ->
+                watched.forEach forEachAccount@{ screen ->
                     val account = screen.account
                     if (!account.signer.isWriteable()) return@forEachAccount
 
@@ -210,9 +219,15 @@ class AuthCoordinator(
                     }
                 }
 
+                lateLogins.answering(relayUrl, challenge, signed)
+
                 signerAuths + signed + streamAuths
             },
         )
+
+    init {
+        lateLogins.start(scope, receiver.authStateFlow)
+    }
 
     /** Lets a remote-signer login on the shared client in, also on a relay that sent its challenge before it. */
     override fun open(
@@ -423,6 +438,7 @@ class AuthCoordinator(
             )
 
     fun destroy() {
+        lateLogins.destroy()
         receiver.destroy()
     }
 
@@ -435,6 +451,7 @@ class AuthCoordinator(
         }
 
         authWithAccounts.add(account)
+        lateLogins.register(account)
     }
 
     // This is called by main. Keep it really fast.
@@ -446,5 +463,6 @@ class AuthCoordinator(
         }
 
         authWithAccounts.remove(account)
+        lateLogins.unregister(account)
     }
 }

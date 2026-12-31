@@ -11849,6 +11849,22 @@
         <item quantity="other">%2$d में से %1$d पुनःप्रसारक</item>
     </plurals>
     <string name="relay_settings_connected_explainer">आपकी अपनी सूचियों के अतिरिक्त क्रमक उन पुनःप्रसारकों से संयोजित होता है जहाँ आपके अनुचरित लोग प्रकाशित करते हैं।</string>
+    <string name="connection_limit_brave_title">Brave Shields आपके पुनःप्रसारकों को सीमित कर रहा है</string>
+    <string name="connection_limit_browser_title">आपका जालवीक्षक आपके पुनःप्रसारकों को सीमित कर रहा है</string>
+    <string name="connection_limit_effect">कुछ पत्र विलम्ब से आ सकते हैं अथवा नहीं दिख सकते।</string>
+    <string name="connection_limit_how_to_fix">समाधान कैसे करें</string>
+    <string name="connection_limit_brave_step_lion">पता पट्टी में नारंगी सिंह टाँकें।</string>
+    <string name="connection_limit_brave_step_options">“उन्नत विकल्प” खोलें।</string>
+    <string name="connection_limit_brave_step_fingerprinting">“फ़िंगरप्रिंटिंग ब्लॉक करें” निष्क्रिय करें।</string>
+    <string name="connection_limit_brave_note">पृष्ठ का पुनः आवहन स्वयं होता है। विज्ञापन बाधन सक्रिय रहता है।</string>
+    <string name="connection_limit_firefox_step_open">यह पृष्ठ नए टैब में खोलें:</string>
+    <string name="connection_limit_firefox_step_raise">इस विकल्प का मान बढ़ाएँ, जैसे 1000:</string>
+    <string name="connection_limit_firefox_step_reload">यहाँ लौटकर पृष्ठ का पुनः आवहन करें।</string>
+    <string name="connection_limit_other_fix">Amethyst के आण्ड्रोइड तथा लेखनपीठ संगणक संस्करण अधिक पुनःप्रसारकों से संयोजित हो सकते हैं।</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d पुनःप्रसारक संयोजित होने के लिए अपनी बारी की प्रतीक्षा कर रहा है।</item>
+        <item quantity="other">%1$d पुनःप्रसारक संयोजित होने के लिए अपनी बारी की प्रतीक्षा कर रहे हैं।</item>
+    </plurals>
     <string name="relay_settings_board_relay">पुनःप्रसारक</string>
     <string name="relay_settings_board_hint">किसी पुनःप्रसारक को कार्य देने अथवा उससे कार्य वापस लेने के लिए कोष्ठ दबाएँ। रेखा से घिरे कोष्ठ क्रमक के मूलविकल्प हैं।</string>
     <string name="assistant_card_sync_between">केवल %1$s से %2$s तक की घटनाएँ</string>
@@ -12013,6 +12029,22 @@
         <item quantity="other">%1$d स्थायी अभिलेखनों के रूप में लागू</item>
     </plurals>
     <string name="profile_tab_lists">सूचियाँ</string>
+    <string name="profile_tab_more">और अधिक</string>
+    <string name="profile_stat_zapped">%1$s ज़ैप</string>
+    <string name="profile_followed_by_one">%1$s फ़ॉलो करते हैं</string>
+    <string name="profile_followed_by_two">%1$s और %2$s फ़ॉलो करते हैं</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">%1$s, %2$s और आपके फ़ॉलो किए %3$d अन्य फ़ॉलो करते हैं</item>
+        <item quantity="other">%1$s, %2$s और आपके फ़ॉलो किए %3$d अन्य फ़ॉलो करते हैं</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">%1$s और आपके फ़ॉलो किए %2$d अन्य फ़ॉलो करते हैं</item>
+        <item quantity="other">%1$s और आपके फ़ॉलो किए %2$d अन्य फ़ॉलो करते हैं</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">आपके फ़ॉलो किए %1$d व्यक्ति फ़ॉलो करते हैं</item>
+        <item quantity="other">आपके फ़ॉलो किए %1$d लोग फ़ॉलो करते हैं</item>
+    </plurals>
     <string name="local_network_permission_title">स्थानीय जाल के अभिगमन की अनुमति दें?</string>
     <string name="local_network_permission_message">%1$s आपके स्थानीय जाल पर है। जब तक आप Amethyst को अपने जाल के यन्त्रों तक पहुँचने की अनुमति नहीं देते, Android यह संयोजन रोके रखता है।</string>
     <string name="local_network_permission_allow">अनुमति दें</string>

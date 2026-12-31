@@ -55,12 +55,13 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.wot.network.TrustVerdict
 
 /**
- * Whether [user] is in the account's Web of Trust network, under their name on the profile.
- * Nothing while no network is active and nothing on the user's own profile. Tapping it opens
- * the Web of Trust settings, where the minimum score lives.
+ * A warning under the name when [user] is outside the account's Web of Trust network. Nothing
+ * while no network is active, on the user's own profile, or for someone in the network: the
+ * avatar's score already says that. Tapping it opens the Web of Trust settings, where the minimum
+ * score lives.
  */
 @Composable
-fun ProfileTrustBadge(
+fun ProfileTrustWarning(
     user: User,
     accountViewModel: AccountViewModel,
     nav: INav,
@@ -68,9 +69,11 @@ fun ProfileTrustBadge(
     val verdicts by accountViewModel.account.trustVerdicts.collectAsStateWithLifecycle()
     if (!verdicts.isActive) return
 
+    val verdict = remember(user, verdicts) { verdicts.explain(user.pubkeyHex) }
+    if (verdict.isKnown != false) return
+
     // Also asks the provider for this person's card, so a newer score shows up here.
     val rank by observeUserAssertionsScore(user, accountViewModel)
-    val verdict = remember(user, verdicts) { verdicts.explain(user.pubkeyHex) }
 
     TrustVerdictBadge(verdict, rank, onClick = { nav.nav(Route.WebOfTrust) })
 }

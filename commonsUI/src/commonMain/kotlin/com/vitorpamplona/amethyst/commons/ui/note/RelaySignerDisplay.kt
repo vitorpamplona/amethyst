@@ -54,12 +54,21 @@ fun rememberProfilelessRelaySigner(baseNote: Note): NormalizedRelayUrl? {
     val signer = remember(baseNote, relayCount) { mutableStateOf(profilelessRelaySigner(baseNote)) }
     // The relay's `self` key comes from its NIP-11 document, which may not have loaded when the card
     // first composed: load the documents of the note's relays that have none yet, and look again as
-    // each one arrives, so the card names the relay instead of staying a bare npub.
+    // each one arrives, so the card names the relay instead of staying a bare npub. Decided once, so
+    // the first answer does not cancel the others; an author with a name needs none of it.
+    val missing =
+        remember(baseNote, relayCount) {
+            if (signer.value != null || baseNote.author?.metadataOrNull()?.bestName() != null) {
+                emptyList()
+            } else {
+                val nip11 = LocalCache.appHost.nip11Cache
+                baseNote.relays.filter { nip11.peek(it) == null }
+            }
+        }
+    if (missing.isEmpty()) return signer.value
+
     LaunchedEffect(baseNote, relayCount) {
-        if (signer.value != null || baseNote.author?.metadataOrNull()?.bestName() != null) return@LaunchedEffect
         val nip11 = LocalCache.appHost.nip11Cache
-        val missing = baseNote.relays.filter { nip11.peek(it) == null }
-        if (missing.isEmpty()) return@LaunchedEffect
         coroutineScope {
             missing.forEach { relay ->
                 launch {

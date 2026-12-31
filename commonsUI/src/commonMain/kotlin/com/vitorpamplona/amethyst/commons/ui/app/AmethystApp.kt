@@ -118,6 +118,8 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.relayGroup.datasource.RelayGroupJoinedStatePreload
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.favorites.FavoriteAppManifestPreloader
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.notifications.NotificationsDockPanel
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.ConnectionLimitBanner
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.belowConnectionLimitBanner
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.hosting.PersonalServerWatchHost
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotDevices.MarmotDevicesPromptHost
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -442,10 +444,12 @@ private fun AppNavigation(
                 edgeSwipePopsScreens = root.edgeSwipePopsScreens,
                 chrome = chrome,
             ) {
+                // Nothing unless a browser limits the connections.
+                ConnectionLimitBanner(accountViewModel.host)
                 // Inside the providers, so the panel reads the window's layout (its hover tooltips are
                 // for large screens).
                 EmojiPanelHost {
-                    Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().belowConnectionLimitBanner(accountViewModel.host)) {
                         BuildNavigation(nav, destinations, root)
                         // Each pinned nsite/napplet's manifest, pulled into LocalCache and kept on the device,
                         // so a favorite opens, and serves as an intent handler, on every platform.

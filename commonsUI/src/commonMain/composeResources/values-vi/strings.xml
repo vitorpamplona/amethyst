@@ -4487,6 +4487,21 @@
         <item quantity="other">%1$d trên %2$d relay</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Ngoài các danh sách của bạn, ứng dụng còn kết nối với các relay nơi những người bạn theo dõi đăng bài.</string>
+    <string name="connection_limit_brave_title">Brave Shields đang giới hạn relay của bạn</string>
+    <string name="connection_limit_browser_title">Trình duyệt đang giới hạn relay của bạn</string>
+    <string name="connection_limit_effect">Một số bài đăng có thể đến muộn hoặc bị thiếu.</string>
+    <string name="connection_limit_how_to_fix">Cách khắc phục</string>
+    <string name="connection_limit_brave_step_lion">Nhấp vào con sư tử màu cam trên thanh địa chỉ.</string>
+    <string name="connection_limit_brave_step_options">Mở “Tùy chọn nâng cao”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Tắt “Chặn quét vân tay”.</string>
+    <string name="connection_limit_brave_note">Trang tự tải lại. Tính năng chặn quảng cáo vẫn bật.</string>
+    <string name="connection_limit_firefox_step_open">Mở trang này trong thẻ mới:</string>
+    <string name="connection_limit_firefox_step_raise">Tăng cài đặt này, ví dụ lên 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Quay lại đây và tải lại trang.</string>
+    <string name="connection_limit_other_fix">Amethyst cho Android và cho máy tính có thể kết nối với nhiều relay hơn.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="other">%1$d relay đang chờ đến lượt kết nối.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Nhấp vào một ô để giao hoặc bỏ vai trò của relay. Các ô có viền là mặc định của ứng dụng.</string>
     <string name="assistant_card_sync_between">Chỉ các sự kiện từ %1$s đến %2$s</string>
@@ -6296,6 +6311,19 @@
     <string name="git_repo_push_first_get_ngit">Tải ngit</string>
     <string name="profile_tab_repos">Kho</string>
     <string name="profile_tab_lists">Danh sách</string>
+    <string name="profile_tab_more">Thêm</string>
+    <string name="profile_stat_zapped">Đã zap %1$s</string>
+    <string name="profile_followed_by_one">Được %1$s theo dõi</string>
+    <string name="profile_followed_by_two">Được %1$s và %2$s theo dõi</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="other">Được %1$s, %2$s và %3$d người khác bạn theo dõi theo dõi</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="other">Được %1$s và %2$d người khác bạn theo dõi theo dõi</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="other">Được %1$d người bạn theo dõi theo dõi</item>
+    </plurals>
     <string name="draft">Bản nháp</string>
     <string name="bounty_label">Tiền thưởng</string>
     <string name="add_follow_set_to_favorites">Thêm bộ theo dõi vào bảng tin yêu thích</string>

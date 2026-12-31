@@ -5,10 +5,12 @@
     "description": "Opens the built site in a browser and uses it (webApp/README.md, \"Tests\")",
     "scripts": {
         "smoke": "node smoke.mjs",
-        "sandbox": "node sandbox.mjs"
+        "sandbox": "node sandbox.mjs",
+        "limits": "node limits.mjs"
     },
     "dependencies": {
         "@noble/curves": "1.9.7",
-        "playwright": "1.63.0"
+        "playwright": "1.63.0",
+        "ws": "8.23.4"
     }
 }

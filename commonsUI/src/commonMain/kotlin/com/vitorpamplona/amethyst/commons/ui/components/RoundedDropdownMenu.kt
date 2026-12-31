@@ -78,6 +78,9 @@ val RoundedMenuFirstRowInset = 8.dp + MenuSectionPadding
 /**
  * A dropdown in the look of the app's action dialogs ([M3ActionDialog]): a rounded container
  * holding rounded [RoundedMenuSection]s, instead of Material's 4dp menu with flat dividers.
+ *
+ * Until it first opens it composes nothing: Material's keeps a transition, a scroll state and more
+ * for a closed menu, for every card that has one. Once opened it stays, so it can animate out.
  */
 @Composable
 fun RoundedDropdownMenu(
@@ -88,6 +91,10 @@ fun RoundedDropdownMenu(
     properties: PopupProperties = PopupProperties(focusable = true),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val opened = remember { booleanArrayOf(false) }
+    if (expanded) opened[0] = true
+    if (!opened[0]) return
+
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,

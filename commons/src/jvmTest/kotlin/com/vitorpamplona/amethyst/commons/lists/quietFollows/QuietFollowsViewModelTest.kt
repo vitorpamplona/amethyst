@@ -67,8 +67,6 @@ class QuietFollowsViewModelTest {
         suspend fun note(monthsAgo: Double): Event = signer.sign(EventTemplate<Event>(TimeUtils.now() - (monthsAgo * 2_629_746L).toLong(), 1, emptyArray(), "hello"))
     }
 
-    private fun follows(account: Account) = account.kind3FollowList.flow.value.authors
-
     /** An account following [contacts], seen by the view model as it opens. */
     private suspend fun accountFollowing(contacts: List<ContactTag>): Account {
         val account = harness.account()
@@ -120,7 +118,8 @@ class QuietFollowsViewModelTest {
                         .single(),
                 )
             assertTrue(moved.unfollowed)
-            assertEquals(setOf(active.hex), follows(account))
+            // Derived on another dispatcher, so it can lag behind the move.
+            account.kind3FollowList.flow.awaitValue { it.authors == setOf(active.hex) }
             val list = assertIs<FollowSetEvent>(harness.published(FollowSetEvent.KIND).last())
             assertEquals("Dormant", list.title())
             // Moved out of the blocks: nobody left to act on.
@@ -312,7 +311,8 @@ class QuietFollowsViewModelTest {
             val error = assertFailsWith<UserNoticeException> { viewModel.move(viewModel.uiState.value.selected) }
 
             assertEquals(PeopleListNotice.NotFound, error.notice)
-            assertEquals(setOf(quiet.hex), follows(account))
+            // The event, not the list derived from it: that one can still hold somebody just unfollowed.
+            assertEquals(listOf(quiet.hex), contactList(account)!!.follows().map { it.pubKey })
             // The screen state follows on another dispatcher: wait for the action to let go.
             val after = viewModel.uiState.awaitValue { !it.busy }
             assertTrue(after.outcomes.isEmpty())

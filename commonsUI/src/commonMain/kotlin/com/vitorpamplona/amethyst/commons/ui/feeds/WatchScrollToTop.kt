@@ -27,9 +27,9 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.notifications.CardFeedContentState
+import com.vitorpamplona.amethyst.commons.ui.state.collectAsStateWithLifecycle
 
 @Composable
 fun WatchScrollToTop(

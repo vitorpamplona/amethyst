@@ -130,4 +130,6 @@
     <string name="pay_order_app_desc">Si nada de lo anterior paga, abrir la factura en una app de monedero en este dispositivo</string>
     <string name="relay_diagnostics_no_subscriptions">La aplicación no mantiene ahora ninguna suscripción ni eventos sin enviar con este relé.</string>
     <string name="relay_diagnostics_no_log">Este relé no ha enviado errores ni avisos desde que se abrió la aplicación.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Desactiva “Bloquear huellas dactilares”.</string>
+    <string name="connection_limit_other_fix">Amethyst para Android y para ordenadores de escritorio puede conectarse a más relés.</string>
 </resources>

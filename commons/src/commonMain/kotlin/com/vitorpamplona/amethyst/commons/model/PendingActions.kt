@@ -21,6 +21,11 @@
 package com.vitorpamplona.amethyst.commons.model
 
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +33,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 
 /**
  * What the user's taps asked for, from the tap on. A like, boost, bookmark or follow takes a
@@ -109,6 +113,18 @@ class PendingActions {
     private val _state = MutableStateFlow<Map<Key, Entry>>(emptyMap())
     val state: StateFlow<Map<Key, Entry>> = _state.asStateFlow()
 
+    /** [state] as snapshot state, so a composable reads a key without a coroutine to collect it. */
+    private var entries: Map<Key, Entry> by mutableStateOf(emptyMap())
+    private val lock = KmpLock()
+
+    /** Every write goes through here: under the lock, so [entries] never ends behind [state]. */
+    private fun change(transform: (Map<Key, Entry>) -> Map<Key, Entry>) =
+        lock.withLock {
+            val next = transform(_state.value)
+            _state.value = next
+            entries = next
+        }
+
     /**
      * Records that the user asked for [target] on [key]. Returns the entry to settle with
      * [succeeded] or [failed], or null when an action on [key] is still running: the tap is
@@ -121,7 +137,7 @@ class PendingActions {
         replaceRunning: Boolean = false,
     ): Entry? {
         var created: Entry? = null
-        _state.update { current ->
+        change { current ->
             if (!replaceRunning && current[key]?.done == false) {
                 created = null
                 current
@@ -143,7 +159,7 @@ class PendingActions {
         entry: Entry,
     ): Entry? {
         var finished: Entry? = null
-        _state.update { current ->
+        change { current ->
             if (current[key] === entry) {
                 val done = Entry(entry.target, done = true)
                 finished = done
@@ -160,17 +176,20 @@ class PendingActions {
     fun failed(
         key: Key,
         entry: Entry,
-    ) = _state.update { current -> if (current[key] === entry) current - key else current }
+    ) = change { current -> if (current[key] === entry) current - key else current }
 
     /** Drops [finished] once its time to wait for the cache is up, unless a newer tap replaced it. */
     fun forget(
         key: Key,
         finished: Entry,
-    ) = _state.update { current -> if (current[key] === finished) current - key else current }
+    ) = change { current -> if (current[key] === finished) current - key else current }
 
     fun entryFlow(key: Key): Flow<Entry?> = state.map { it[key] }.distinctUntilChanged()
 
     fun entryNow(key: Key): Entry? = state.value[key]
+
+    /** [entryNow] for composition: what reads it runs again when the entries change. */
+    fun entryShown(key: Key): Entry? = entries[key]
 
     companion object {
         /** How long a finished action may wait for the cache to agree before the cache wins. */

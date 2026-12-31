@@ -3532,6 +3532,22 @@
     <string name="profile_tab_apps">Apps &amp; Sites</string>
     <string name="profile_tab_repos">Repos</string>
     <string name="profile_tab_lists">Lists</string>
+    <string name="profile_tab_more">More</string>
+    <string name="profile_stat_zapped">%1$s zapped</string>
+    <string name="profile_followed_by_one">Followed by %1$s</string>
+    <string name="profile_followed_by_two">Followed by %1$s and %2$s</string>
+    <plurals name="profile_followed_by_many">
+        <item quantity="one">Followed by %1$s, %2$s and %3$d other you follow</item>
+        <item quantity="other">Followed by %1$s, %2$s and %3$d others you follow</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_one_name">
+        <item quantity="one">Followed by %1$s and %2$d other you follow</item>
+        <item quantity="other">Followed by %1$s and %2$d others you follow</item>
+    </plurals>
+    <plurals name="profile_followed_by_many_only">
+        <item quantity="one">Followed by %1$d person you follow</item>
+        <item quantity="other">Followed by %1$d people you follow</item>
+    </plurals>
     <string name="edit_article">Edit Article</string>
     <string name="proposal_to_edit">Proposal to improve a post</string>
     <string name="accept_the_suggestion">Accept the Suggestion</string>
@@ -13160,6 +13176,22 @@
         <item quantity="other">%1$d of %2$d relays</item>
     </plurals>
     <string name="relay_settings_connected_explainer">Besides your own lists, the app connects to the relays where people you follow post.</string>
+    <string name="connection_limit_brave_title">Brave Shields is limiting your relays</string>
+    <string name="connection_limit_browser_title">Your browser is limiting your relays</string>
+    <string name="connection_limit_effect">Some posts may be late or missing.</string>
+    <string name="connection_limit_how_to_fix">How to fix</string>
+    <string name="connection_limit_brave_step_lion">Click the orange lion in the address bar.</string>
+    <string name="connection_limit_brave_step_options">Open “Advanced options”.</string>
+    <string name="connection_limit_brave_step_fingerprinting">Turn off “Block fingerprinting”.</string>
+    <string name="connection_limit_brave_note">The page reloads by itself. Ad blocking stays on.</string>
+    <string name="connection_limit_firefox_step_open">Open this page in a new tab:</string>
+    <string name="connection_limit_firefox_step_raise">Raise this setting, for example to 1000:</string>
+    <string name="connection_limit_firefox_step_reload">Come back here and reload the page.</string>
+    <string name="connection_limit_other_fix">Amethyst for Android and for desktop computers can connect to more relays.</string>
+    <plurals name="connection_limit_waiting">
+        <item quantity="one">%1$d relay is waiting for its turn to connect.</item>
+        <item quantity="other">%1$d relays are waiting for their turn to connect.</item>
+    </plurals>
     <string name="relay_settings_board_relay">Relay</string>
     <string name="relay_settings_board_hint">Click a cell to give a relay a job, or take it away. Outlined cells are the app's defaults.</string>
     <string name="assistant_card_sync_between">Only events from %1$s to %2$s</string>

@@ -30,7 +30,7 @@ import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationC
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationTarget
 import com.vitorpamplona.amethyst.commons.notifications.NotificationClickPlan
 import com.vitorpamplona.amethyst.commons.notifications.NotificationClickRules
-import com.vitorpamplona.amethyst.desktop.service.frontpage.DesktopFrontPageNotifier
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.frontpage.FrontPageSystemNotifier
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -118,7 +118,7 @@ class NotificationClickRouterTest {
 
     @Test
     fun theObserversNotificationsOpenTheFrontPageOfTheirReader() {
-        val spec = DesktopFrontPageNotifier.frontPageSpec(other, "Your paper is ready", "Headline")
+        val spec = FrontPageSystemNotifier.frontPageSpec(other, "Your paper is ready", "Headline")
         assertEquals(NotificationTarget.FrontPage, spec.target)
         assertEquals(other, spec.account)
         assertEquals(NotifKind.FRONT_PAGE, spec.kind)
