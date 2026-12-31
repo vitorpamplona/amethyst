@@ -35,6 +35,7 @@ import com.vitorpamplona.quartz.nip28PublicChat.message.ChannelMessageEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import com.vitorpamplona.quartz.utils.toLongValue
@@ -166,6 +167,8 @@ sealed class NotificationItem(
                 is ChatMessageEvent,
                 is GiftWrapEvent,
                 is ChatMessageEncryptedFileHeaderEvent,
+                // An order, its payment request, status or receipt: unsigned, out of a NIP-17 wrap.
+                is OrderMessageEvent,
                 -> {
                     Dm(event, event.createdAt)
                 }

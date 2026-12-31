@@ -24,6 +24,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip17Dm.files.ChatMessageEncryptedFileHeaderEvent
 import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import com.vitorpamplona.quartz.nipACWebRtcCalls.events.CallOfferEvent
 
 /**
@@ -45,7 +46,7 @@ import com.vitorpamplona.quartz.nipACWebRtcCalls.events.CallOfferEvent
  */
 object PrivateRumorGate {
     /** The unsigned kinds whose notifications are private by construction (DM and call renderers). */
-    fun isPrivatelyRoutedRumorKind(event: Event): Boolean = event is ChatMessageEvent || event is ChatMessageEncryptedFileHeaderEvent || event is CallOfferEvent
+    fun isPrivatelyRoutedRumorKind(event: Event): Boolean = event is ChatMessageEvent || event is ChatMessageEncryptedFileHeaderEvent || event is OrderMessageEvent || event is CallOfferEvent
 
     /**
      * True when [event] carries a valid signature by its author over its own id, and the id is the

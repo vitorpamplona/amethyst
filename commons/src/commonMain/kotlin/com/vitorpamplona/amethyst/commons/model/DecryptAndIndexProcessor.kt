@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.model.chatMessageMarksRoomAsRead
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.syncMetadataTo
 import com.vitorpamplona.amethyst.commons.model.privateChatLastReadRoute
 import com.vitorpamplona.amethyst.commons.model.privateChats.ChatroomList
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.isMisattributedOrder
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallManager
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.marmot.GroupEventResult
@@ -57,6 +58,7 @@ import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.seals.SealEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import com.vitorpamplona.quartz.nipACWebRtcCalls.events.CallAnswerEvent
 import com.vitorpamplona.quartz.nipACWebRtcCalls.events.CallHangupEvent
 import com.vitorpamplona.quartz.nipACWebRtcCalls.events.CallIceCandidateEvent
@@ -140,6 +142,8 @@ class EventProcessor(
             }
 
             is ChatroomKeyable -> {
+                // The order book keeps the message itself, whatever happens to the chat that shows it.
+                if (event is OrderMessageEvent) account.orderBook.add(event)
                 // A DM protocol turned off in Settings › Messages never reaches the rooms; admit checks
                 // and adds atomically with an unload, so nothing slips in as it turns off.
                 if (account.chatFeedToggles.admit(event) { account.chatroomList.add(event, eventNote) }) {
@@ -746,6 +750,12 @@ class SealEventHandler(
                 account.marmotReadyForIngest()
                 devices.onPairingRumor(event.pubKey, innerRumor)
             }
+            return
+        }
+        // An order message by somebody other than its sealer: never cached, shown or counted.
+        if (isMisattributedOrder(innerRumor, rumor, event)) {
+            Log.w("RumorEvent") { "Dropped an order message sealed by another key: ${event.id}" }
+            eventNote.event = event.copyNoContent()
             return
         }
         // Tagged as an invite but carrying something else: never one, so the inbox sweep skips it.

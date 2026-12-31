@@ -28,11 +28,14 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip13Pow.miner.PoWMiner
 import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
+import com.vitorpamplona.quartz.nip17Dm.base.BaseDMGroupEvent
 import com.vitorpamplona.quartz.nip17Dm.files.ChatMessageEncryptedFileHeaderEvent
 import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapTemplateConversion
+import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.withoutClientTag
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlin.coroutines.cancellation.CancellationException
@@ -59,7 +62,7 @@ interface Nip17SendPort {
      * send, for a bubble that failed.
      */
     fun showLocally(
-        rumor: ChatMessageEvent,
+        rumor: BaseDMGroupEvent,
         retry: suspend () -> Unit,
     ) {}
 
@@ -89,7 +92,7 @@ interface Nip17SendPort {
     suspend fun deliver(result: NIP17Factory.Result)
 
     /** The send of [rumor] threw: its bubble shows the failure. */
-    fun markFailed(rumor: ChatMessageEvent) {}
+    fun markFailed(rumor: BaseDMGroupEvent) {}
 }
 
 /**
@@ -165,6 +168,40 @@ class Nip17DmSender(
             }
         port.deliver(result)
         return result
+    }
+
+    /**
+     * Sends an Open Markets order message, shown under its final id like a chat message. Its rumor is
+     * never signed: a signature would turn a kind 16 or 17 into a public repost or reaction. Its wraps
+     * are mined here even when the port has a queue: a checkout has to know that the order went out.
+     * Returns null when NIP-17 is off.
+     */
+    suspend fun <T : OrderMessageEvent> sendOrder(template: EventTemplate<T>): NIP17Factory.Result? {
+        port.signer.refuseSecretKey(template)
+        val rumor: OrderMessageEvent = RumorAssembler.assembleRumor(port.signer, template)
+        return sendOrder(rumor)
+    }
+
+    /** [sendOrder] for a [rumor] already assembled: the retry of a send that failed. */
+    suspend fun sendOrder(rumor: OrderMessageEvent): NIP17Factory.Result? = port.holding(rumor.groupMembers()) { sendHeldOrder(rumor) }
+
+    private suspend fun sendHeldOrder(rumor: OrderMessageEvent): NIP17Factory.Result? {
+        if (!port.nip17Enabled()) return null
+        // It holds a home address or spendable proofs: one person reads it, never a group.
+        requireNotNull(rumor.recipient()) { "An order message goes to exactly one user" }
+        port.showLocally(rumor) { sendOrder(rumor) }
+        return try {
+            val difficulty = port.wrapPowDifficulty()
+            if (difficulty != null) {
+                NIP17Factory.Result(rumor, mineWrapsCancellably(PrivateWraps.seal(rumor, rumor.groupMembers(), port.signer), difficulty))
+            } else {
+                NIP17Factory().wrapOrderNIP17(rumor, port.signer.withoutClientTag())
+            }.also { port.deliver(it) }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            port.markFailed(rumor)
+            throw e
+        }
     }
 
     /** [mineWraps] inline, stopping (with a [CancellationException]) once the calling coroutine is cancelled. */

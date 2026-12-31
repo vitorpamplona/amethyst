@@ -235,6 +235,11 @@ import com.vitorpamplona.amethyst.commons.model.trustedAssertions.TrustProviderR
 import com.vitorpamplona.amethyst.commons.model.trustedAssertions.publicRows
 import com.vitorpamplona.amethyst.commons.moderation.TooFastReplies
 import com.vitorpamplona.amethyst.commons.moderation.actions.ReportTemplates
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.AccountOrderWallet
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MarketDeviceStore
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderActions
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderBook
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderPayments
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallManager
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallState
 import com.vitorpamplona.amethyst.commons.polls.actions.PollVoteTemplates
@@ -262,6 +267,7 @@ import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.InvoicePayments
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.http.Nip98Auth
+import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
 import com.vitorpamplona.amethyst.commons.service.pow.PersistedPoWJob
 import com.vitorpamplona.amethyst.commons.service.pow.PoWCategory
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPolicy
@@ -352,6 +358,7 @@ import com.vitorpamplona.quartz.nip10Notes.threadRootIdOrSelf
 import com.vitorpamplona.quartz.nip13Pow.miner.PoWMiner
 import com.vitorpamplona.quartz.nip13Pow.signer.PoWNostrSigner
 import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
+import com.vitorpamplona.quartz.nip17Dm.base.BaseDMGroupEvent
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
 import com.vitorpamplona.quartz.nip17Dm.base.NIP17Group
@@ -428,6 +435,7 @@ import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
 import com.vitorpamplona.quartz.nip92IMeta.imetas
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
 import com.vitorpamplona.quartz.nip98HttpAuth.HTTPAuthorizationEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import com.vitorpamplona.quartz.nipA0VoiceMessages.AudioMeta
 import com.vitorpamplona.quartz.nipA0VoiceMessages.BaseVoiceEvent
 import com.vitorpamplona.quartz.nipA3PaymentTargets.PaymentTarget
@@ -1327,6 +1335,9 @@ class Account(
     val lastWalletBalances = LastWalletBalances()
 
     override val chatroomList = cache.getOrCreateChatroomList(signer.pubKey)
+
+    /** Every order this account is part of, as a buyer or a merchant. */
+    val orderBook: OrderBook = cache.getOrCreateOrderBook(signer.pubKey)
     override val marmotGroupList =
         MarmotGroupList(signer.pubKey)
 
@@ -1401,6 +1412,12 @@ class Account(
 
     /** Pays a Lightning invoice through the user's payment order; every invoice screen uses it. */
     val invoicePayments by lazy { InvoicePayments(this) }
+
+    /** Delivery details and order payments kept on this device. A change is on disk when it returns. */
+    val marketStore = MarketDeviceStore(settings.marketState) { saveSettings(settings) }
+
+    /** Pays orders and sends their receipts; [lnurl] is the app's HTTP for Lightning addresses. */
+    fun orderPayments(lnurl: LnurlHttpTransport) = OrderPayments(orderBook, orderActions, marketStore, AccountOrderWallet(this, lnurl))
 
     /**
      * Relay routing + sign-and-publish choke point: computes which relays an event
@@ -3914,7 +3931,7 @@ class Account(
             ): T = cache.holding(cache.load(people), block)
 
             override fun showLocally(
-                rumor: ChatMessageEvent,
+                rumor: BaseDMGroupEvent,
                 retry: suspend () -> Unit,
             ) = showOwnNip17Locally(rumor, retry)
 
@@ -3934,10 +3951,13 @@ class Account(
             override suspend fun deliver(result: NIP17Factory.Result) = broadcastPrivately(result)
 
             // The bubble stays, marked failed, with the retry registered by showLocally.
-            override fun markFailed(rumor: ChatMessageEvent) = chatDeliveryTracker.markFailed(rumor.id)
+            override fun markFailed(rumor: BaseDMGroupEvent) = chatDeliveryTracker.markFailed(rumor.id)
         }
 
     private val nip17Sender = Nip17DmSender(nip17Port)
+
+    /** Places, answers and follows Open Markets orders; [orderBook] has their state. */
+    val orderActions = OrderActions(signer.pubKey, orderBook, nip17Sender)
 
     override suspend fun sendNip17EncryptedFile(template: EventTemplate<ChatMessageEncryptedFileHeaderEvent>) {
         if (!isWriteable()) return
@@ -3967,12 +3987,13 @@ class Account(
      * the failed bubble.
      */
     private fun showOwnNip17Locally(
-        rumor: ChatMessageEvent,
+        rumor: BaseDMGroupEvent,
         retry: suspend () -> Unit,
     ) {
         // Before the note is indexed, so the bubble never renders a frame without its state.
         chatDeliveryTracker.markSending(rumor.id, retry)
         cache.justConsume(rumor, null, true)
+        if (rumor is OrderMessageEvent) orderBook.add(rumor)
         val note = cache.getOrCreateNote(rumor.id)
         chatFeedToggles.admit(rumor) { chatroomList.add(rumor, note) }
     }

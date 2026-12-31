@@ -62,6 +62,7 @@ import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.amethyst.commons.model.payments.StoredPaymentOrder
 import com.vitorpamplona.amethyst.commons.model.preferences.FollowListSlot
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MarketDeviceState
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import com.vitorpamplona.amethyst.commons.service.pow.PoWCategory
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEvent
@@ -238,6 +239,8 @@ class AccountSettings(
     // The payment order ([PaymentOrder]); null until the user edits it, which reads as the
     // order [defaultPaymentSourceId] implies.
     val paymentOrder: MutableStateFlow<StoredPaymentOrder?> = MutableStateFlow(null),
+    // The marketplace's own: delivery details the buyer kept and order payments. Encrypted, on this device only.
+    val marketState: MutableStateFlow<MarketDeviceState> = MutableStateFlow(MarketDeviceState()),
     // Local-only: synced to a device without the wallets, it could overwrite the good backup.
     val backupNwcWallets: MutableStateFlow<Boolean> = MutableStateFlow(false),
     val backupNwcCardDismissed: MutableStateFlow<Boolean> = MutableStateFlow(false),

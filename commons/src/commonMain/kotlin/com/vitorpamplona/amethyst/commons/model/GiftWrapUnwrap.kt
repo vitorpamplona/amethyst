@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model
 
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.unsealCheckingOrders
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip59Giftwrap.seals.SealEvent
@@ -92,7 +93,7 @@ private suspend fun unwrapSeal(
         if (existingNoteEvent != null) {
             unwrapIfNeeded(existingNoteEvent, signer)
         } else {
-            val newEvent = event.unsealThrowing(signer)
+            val newEvent = event.unsealCheckingOrders(signer) ?: return null
             // clear the encrypted payload to save memory
             LocalCache.getOrCreateNote(event.id).event = event.copyNoContent()
 
@@ -101,7 +102,7 @@ private suspend fun unwrapSeal(
             unwrapIfNeeded(newEvent, signer)
         }
     } else {
-        val newEvent = event.unsealThrowing(signer)
+        val newEvent = event.unsealCheckingOrders(signer) ?: return null
         // clear the encrypted payload to save memory
         LocalCache.getOrCreateNote(event.id).event = event.copyNoContent()
 

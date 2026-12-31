@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.preferences
 
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MarketDeviceState
 
 /**
  * The per-account values that used to live in the encrypted
@@ -56,6 +57,8 @@ data class AccountSecrets(
     val localSignerSocket: String? = null,
     /** NIP-5F login: the secret that signer gave this client. */
     val localSignerSecret: String? = null,
+    /** Marketplace: the delivery details the buyer chose to keep, and the order payments made from here ([MarketDeviceState]). */
+    val marketState: String? = null,
 )
 
 /**
@@ -80,6 +83,7 @@ internal object AccountSecretKeys {
     val remoteSignerTransportKey = stringPreferencesKey("remoteSignerTransportKey")
     val localSignerSocket = stringPreferencesKey("localSignerSocket")
     val localSignerSecret = stringPreferencesKey("localSignerSecret")
+    val marketState = stringPreferencesKey("marketState")
 
     /** Records that the one-off copy out of the legacy file has run for this account. */
     val migrated = stringPreferencesKey("migrated.accountSecrets")
