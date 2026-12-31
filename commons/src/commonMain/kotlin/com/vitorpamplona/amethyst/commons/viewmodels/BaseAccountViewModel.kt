@@ -81,6 +81,9 @@ import com.vitorpamplona.amethyst.commons.model.rooms.reactionsOfAuthorLike
 import com.vitorpamplona.amethyst.commons.model.rooms.roomFor
 import com.vitorpamplona.amethyst.commons.model.unwrapToNote
 import com.vitorpamplona.amethyst.commons.model.zapraiserStatus
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.ExchangeRates
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.checkout.MempoolExchangeRates
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderPayments
 import com.vitorpamplona.amethyst.commons.notices.Bolt12OfferNotice
 import com.vitorpamplona.amethyst.commons.notices.CashuRedeemNotice
 import com.vitorpamplona.amethyst.commons.notices.ConcordNotice
@@ -3545,6 +3548,12 @@ open class BaseAccountViewModel(
                 DvmSentRequest(LocalCache.getOrCreateNote(it), pubkeyHex, account.relaysForDvmRequest(dvm))
             }
         }
+
+    /** The bitcoin price for marketplace checkouts, kept a few minutes. Asks the network only when read. */
+    val exchangeRates: ExchangeRates by lazy { MempoolExchangeRates(host.lnurlTransport) }
+
+    /** Pays marketplace orders and sends their receipts. */
+    val orderPayments: OrderPayments by lazy { account.orderPayments(host.lnurlTransport) }
 
     /**
      * Pays [bolt11] through the payment order ([InvoicePayments]), or through [only] alone when

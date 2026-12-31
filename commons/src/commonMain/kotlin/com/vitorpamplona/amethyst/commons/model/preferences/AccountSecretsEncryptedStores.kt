@@ -150,6 +150,7 @@ class AccountSecretsEncryptedStores(
             remoteSignerTransportKey = stored[AccountSecretKeys.remoteSignerTransportKey],
             localSignerSocket = stored[AccountSecretKeys.localSignerSocket],
             localSignerSecret = stored[AccountSecretKeys.localSignerSecret],
+            marketState = stored[AccountSecretKeys.marketState],
         )
     }
 
@@ -179,6 +180,7 @@ class AccountSecretsEncryptedStores(
             putOrRemove(AccountSecretKeys.clinkDebitWallets, value.clinkDebitWalletsJson)
             putOrRemove(AccountSecretKeys.defaultPaymentSourceId, value.defaultPaymentSourceId)
             putOrRemove(AccountSecretKeys.paymentOrder, value.paymentOrder)
+            putOrRemove(AccountSecretKeys.marketState, value.marketState)
             putOrRemove(AccountSecretKeys.legacyDefaultNwcWalletId, value.legacyDefaultNwcWalletId)
             putOrRemove(AccountSecretKeys.legacyZapPaymentRequestServer, value.legacyZapPaymentRequestServer)
             putOrRemove(AccountSecretKeys.remoteSignerBunkerUri, value.remoteSignerBunkerUri)

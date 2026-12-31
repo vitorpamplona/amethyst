@@ -1,0 +1,188 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.nip99Classifieds.orders
+
+import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17DmSender
+import com.vitorpamplona.amethyst.commons.notices.MarketNotice
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderRole
+import com.vitorpamplona.quartz.nip99Classifieds.orders.checkInvoice
+import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.OrderStatus
+import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentOptionTag
+import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentProofTag
+import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.ShippingStatus
+import com.vitorpamplona.quartz.utils.TimeUtils
+
+/**
+ * A message that was handed to the relays. [message] is the unsigned rumor both sides read under the
+ * same id; in the app its delivery, relay by relay, is `Account.chatDeliveryTracker`'s for that id.
+ */
+class OrderSent(
+    val key: OrderKey,
+    val message: OrderMessageEvent,
+    val wraps: List<GiftWrapEvent>,
+)
+
+/**
+ * The moves on an order, for the app and `amy order`: each builds one unsigned message, shows it in
+ * [book] and sends it through [sender], gift-wrapped to the other side and to ourselves, over the
+ * relays a direct message to them would use.
+ *
+ * A move the order doesn't allow, or with NIP-17 off, throws [UserNoticeException] with a
+ * [MarketNotice], and nothing is sent. A failed send throws too, and [resend] tries the same message again.
+ */
+class OrderActions(
+    private val me: HexKey,
+    private val book: OrderBook,
+    private val sender: Nip17DmSender,
+    private val now: () -> Long = TimeUtils::now,
+) {
+    /** Sends the order. The same draft can't be placed twice. */
+    suspend fun place(draft: OrderDraft): OrderSent {
+        if (draft.merchant == me) refuse(MarketNotice.OwnListing)
+        val key = OrderKey(me, draft.merchant, draft.orderId)
+        if (book[key]?.creation != null || book[OrderKey(draft.merchant, me, draft.orderId)] != null) refuse(MarketNotice.NotPossibleNow)
+        return send(key, OrderTemplates.order(draft, now()))
+    }
+
+    /** Either side cancels. After a payment this only says so: it moves no money. */
+    suspend fun cancel(
+        key: OrderKey,
+        message: String = "",
+    ): OrderSent {
+        val order = orderFor(key, OrderAction.CANCEL)
+        return send(key, OrderTemplates.status(key, me, OrderStatus.CANCELLED, message, timeAfter(order)))
+    }
+
+    /** The merchant asks for [amountInSats] with the ways to pay it. An invoice among them must be for that amount and still be payable. */
+    suspend fun requestPayment(
+        key: OrderKey,
+        amountInSats: Long,
+        options: List<PaymentOptionTag>,
+        expiresAt: Long? = null,
+        message: String = "",
+    ): OrderSent {
+        val order = orderFor(key, OrderAction.REQUEST_PAYMENT)
+        options.forEach { option ->
+            val invoice = option.bolt11() ?: return@forEach
+            val problems = checkInvoice(invoice, amountInSats, now(), expiresAt)
+            if (problems.isNotEmpty()) refuse(MarketNotice.InvoiceDoesNotFit(problems))
+        }
+        return send(key, OrderTemplates.paymentRequest(key, amountInSats, options, expiresAt, message, timeAfter(order)))
+    }
+
+    /**
+     * The merchant moves the order to [status]. [OrderStatus.CONFIRMED] says they checked the
+     * payment themselves: nothing in the app sends it for them.
+     */
+    suspend fun setStatus(
+        key: OrderKey,
+        status: OrderStatus,
+        message: String = "",
+    ): OrderSent {
+        val action =
+            when (status) {
+                OrderStatus.PENDING -> OrderAction.ACKNOWLEDGE
+                OrderStatus.CONFIRMED -> OrderAction.CONFIRM_PAYMENT
+                OrderStatus.PROCESSING -> OrderAction.START_PROCESSING
+                OrderStatus.COMPLETED -> OrderAction.COMPLETE
+                OrderStatus.CANCELLED -> return cancel(key, message)
+            }
+        val order = orderFor(key, action)
+        return send(key, OrderTemplates.status(key, me, status, message, timeAfter(order)))
+    }
+
+    suspend fun updateShipping(
+        key: OrderKey,
+        status: ShippingStatus,
+        tracking: String? = null,
+        carrier: String? = null,
+        eta: Long? = null,
+        message: String = "",
+    ): OrderSent {
+        val order = orderFor(key, OrderAction.UPDATE_SHIPPING)
+        return send(key, OrderTemplates.shipping(key, status, tracking, carrier, eta, message, timeAfter(order)))
+    }
+
+    /** The buyer tells the merchant about a payment. Allowed whatever the order's state: money that moved has to be said. */
+    suspend fun sendReceipt(
+        key: OrderKey,
+        amountInSats: Long,
+        proofs: List<PaymentProofTag>,
+        message: String = "",
+    ): OrderSent {
+        val order = book[key]?.takeIf { it.creation != null && it.myRole == OrderRole.BUYER } ?: refuse(MarketNotice.OrderNotFound)
+        return send(key, OrderTemplates.receipt(key, amountInSats, proofs, message, timeAfter(order)))
+    }
+
+    /** Sends a message of ours again, under the same id, after a send that failed. */
+    suspend fun resend(message: OrderMessageEvent): OrderSent {
+        val order = book.orderOf(message)?.takeIf { message.pubKey == me } ?: refuse(MarketNotice.OrderNotFound)
+        val sent = sender.sendOrder(message) ?: refuse(MarketNotice.MessagesOff)
+        return OrderSent(order.key, message, sent.wraps)
+    }
+
+    private suspend fun <T : OrderMessageEvent> send(
+        key: OrderKey,
+        template: EventTemplate<T>,
+    ): OrderSent {
+        val sent = sender.sendOrder(template) ?: refuse(MarketNotice.MessagesOff)
+        val message = sent.msg as OrderMessageEvent
+        // The app's port already showed it; amy's has no screen, and its next move reads the book too.
+        book.add(message)
+        return OrderSent(key, message, sent.wraps)
+    }
+
+    private fun orderFor(
+        key: OrderKey,
+        action: OrderAction,
+    ): MarketOrder {
+        val order = book[key] ?: refuse(MarketNotice.OrderNotFound)
+        if (action !in order.actions(now())) refuse(MarketNotice.NotPossibleNow)
+        return order
+    }
+
+    /**
+     * Now, or just after what we answer when the other clock runs a little ahead: messages are read in
+     * the order they were written, and an answer dated before its question would not count. A date far
+     * in the future is not followed.
+     */
+    private fun timeAfter(order: MarketOrder): Long {
+        val now = now()
+        val last =
+            order.timeline
+                .lastOrNull { it.message.createdAt <= now + CLOCK_DRIFT }
+                ?.message
+                ?.createdAt ?: return now
+        return if (last >= now) last + 1 else now
+    }
+
+    private fun refuse(notice: MarketNotice): Nothing = throw UserNoticeException(notice)
+
+    companion object {
+        private const val CLOCK_DRIFT = 15 * 60L
+    }
+}

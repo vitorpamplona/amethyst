@@ -613,7 +613,7 @@ object NwcCommands {
         }
     }
 
-    private fun describeFailure(result: NwcResult<*>): String =
+    internal fun describeFailure(result: NwcResult<*>): String =
         when (result) {
             is NwcResult.WalletError -> result.message ?: result.code ?: "the wallet refused"
             NwcResult.Unreadable -> "the wallet's reply could not be decrypted or parsed"

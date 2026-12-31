@@ -149,6 +149,8 @@ kotlin {
                 // JSON for custom-feed definitions (KMP — replaces Jackson
                 // for the one commonMain serializer that was blocking iOS).
                 implementation(libs.kotlinx.serialization.json)
+                // Cashu payment requests (NUT-18) in market orders.
+                implementation(libs.kotlinx.serialization.cbor)
             }
         }
 

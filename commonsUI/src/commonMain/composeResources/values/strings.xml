@@ -13509,4 +13509,48 @@
     <string name="market_empty_filtered">This filter found nothing for sale. Pick another one at the top, or show all products.</string>
     <string name="market_empty_everything">Your relays have nothing for sale right now. Try again in a moment.</string>
     <string name="market_empty_show_all">Show all products</string>
+    <!-- Open Markets: orders -->
+    <string name="market_order_error_title">Order not updated</string>
+    <string name="market_notice_own_listing">This listing is yours.</string>
+    <string name="market_notice_messages_off">Orders are sent as private messages (NIP-17), which are turned off in Messages settings. Turn them on and try again.</string>
+    <string name="market_notice_order_not_sent">The order was not sent. Try again: it won't be placed twice.</string>
+    <string name="market_notice_order_not_found">This order isn't on this device yet.</string>
+    <string name="market_notice_not_possible_now">The order has changed. Check its latest status.</string>
+    <string name="market_total_changed_title">The total changed</string>
+    <string name="market_notice_total_changed">The bitcoin price moved. Check the new total and send the order again.</string>
+    <string name="market_payment_error_title">Payment problem</string>
+    <string name="market_notice_invoice_other_amount">The invoice asks for a different amount.</string>
+    <string name="market_notice_invoice_expired">The invoice has expired. A new one is needed.</string>
+    <string name="market_notice_invoice_unusable">The invoice can't be used.</string>
+    <string name="market_receipt_not_sent_title">Paid, but the seller doesn't know yet</string>
+    <string name="market_notice_receipt_not_sent">Send the receipt again. You won't be charged again.</string>
+    <string name="market_notice_payment_unclear">This payment may have gone through. Check your wallet before paying again.</string>
+    <string name="market_notice_ecash_unreadable">The seller's ecash request can't be read. Pay another way.</string>
+    <string name="market_notice_ecash_other_amount">The seller's ecash request is for a different amount. Pay another way.</string>
+    <string name="market_notice_ecash_other_unit">The seller's ecash request isn't in sats. Pay another way.</string>
+    <string name="market_notice_ecash_locked">The seller wants locked ecash, which this wallet can't send. Pay another way.</string>
+    <string name="market_notice_ecash_no_funds">You don't have enough ecash at a mint this seller accepts.</string>
+    <string name="market_notice_ecash_no_wallet">You don't have an ecash wallet here.</string>
+    <string name="market_notice_proof_does_not_match">That isn't the proof of payment for this invoice.</string>
+    <string name="market_order_message_new">Placed an order</string>
+    <string name="market_order_message_payment_asked_no_amount">Asked for payment</string>
+    <string name="market_order_message_payment_claimed_no_amount">Sent a payment receipt</string>
+    <string name="market_order_message_pending">Received the order</string>
+    <string name="market_order_message_confirmed">Confirmed the payment</string>
+    <string name="market_order_message_processing">Is preparing the order</string>
+    <string name="market_order_message_completed">Completed the order</string>
+    <string name="market_order_message_cancelled">Cancelled the order</string>
+    <string name="market_order_message_preparing">Is getting the package ready</string>
+    <string name="market_order_message_shipped">Shipped the order</string>
+    <string name="market_order_message_delivered">The order was delivered</string>
+    <string name="market_order_message_exception">There's a problem with the delivery</string>
+    <string name="market_order_message_unsupported">Sent an order update this app doesn't know</string>
+    <plurals name="market_order_message_payment_asked">
+        <item quantity="one">Asked for %1$s sat</item>
+        <item quantity="other">Asked for %1$s sats</item>
+    </plurals>
+    <plurals name="market_order_message_payment_claimed">
+        <item quantity="one">Says they paid %1$s sat</item>
+        <item quantity="other">Says they paid %1$s sats</item>
+    </plurals>
 </resources>

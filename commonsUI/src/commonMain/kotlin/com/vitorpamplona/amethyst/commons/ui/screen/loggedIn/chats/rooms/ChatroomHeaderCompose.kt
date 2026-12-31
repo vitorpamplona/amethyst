@@ -81,6 +81,8 @@ import com.vitorpamplona.amethyst.commons.model.privateChats.ChatPreviewLabels
 import com.vitorpamplona.amethyst.commons.model.privateChats.ChatPreviewText
 import com.vitorpamplona.amethyst.commons.model.privateChats.chatPreviewOf
 import com.vitorpamplona.amethyst.commons.model.relayGroupChannelLastReadRoute
+import com.vitorpamplona.amethyst.commons.notices.ui.renderText
+import com.vitorpamplona.amethyst.commons.notices.ui.txt
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteHasEvent
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.channel.observeChannel
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderByParentFilterAssemblerSubscription
@@ -1595,6 +1597,12 @@ private fun RowScope.LastMessagePreview(
                     } else {
                         stringRes(Res.string.chat_system_renamed_conversation_to, observeUserNameByHex(authorHex, accountViewModel), preview.subject)
                     }
+                }
+
+                is ChatPreview.Order -> {
+                    val summary = preview.summary.txt().renderText()
+                    val sentByMe = lastMessage.author?.pubkeyHex == accountViewModel.account.signer.pubKey
+                    if (sentByMe) stringRes(Res.string.chat_preview_you_prefix, summary) else summary
                 }
 
                 ChatPreview.Decrypting -> {

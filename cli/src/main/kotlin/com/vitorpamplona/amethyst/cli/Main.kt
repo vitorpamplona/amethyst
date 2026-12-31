@@ -102,6 +102,7 @@ import com.vitorpamplona.amethyst.cli.commands.NsiteCommands
 import com.vitorpamplona.amethyst.cli.commands.NwcCommands
 import com.vitorpamplona.amethyst.cli.commands.OfferCommands
 import com.vitorpamplona.amethyst.cli.commands.OnchainCommands
+import com.vitorpamplona.amethyst.cli.commands.OrderCommands
 import com.vitorpamplona.amethyst.cli.commands.OtsCommands
 import com.vitorpamplona.amethyst.cli.commands.OutboxCommand
 import com.vitorpamplona.amethyst.cli.commands.PaymentTargetsCommand
@@ -883,6 +884,10 @@ private suspend fun dispatch(
             CatallaxCommands.dispatch(dataDir, tail)
         }
 
+        "order" -> {
+            OrderCommands.dispatch(dataDir, tail)
+        }
+
         "workout" -> {
             WorkoutCommand.dispatch(dataDir, tail)
         }
@@ -1030,7 +1035,7 @@ private val VERB_LIST =
         |               llamagarden git
         |  http:        curl http-auth
         |  content:     nest live calendar geocache relay-member badge community article highlight wiki
-        |               goal catallax workout classified market p2p music webbookmark report label
+        |               goal catallax workout classified order market p2p music webbookmark report label
         |               user-status
         |               edit poll dvm app bookmark pin list pack interest
         |  releases:    releases software
@@ -1561,6 +1566,9 @@ private fun usageText(): String =
         |  catallax bid TASK | catallax conclude TASK   … a worker's bid, the arbiter's ruling
         |  workout log|list|stats                       workout records and the My Fitness totals
         |  classified publish|edit|status|list|show     NIP-99 classified listings
+        |  order quote|place|list|show                  Open Markets orders, private like DMs
+        |  order request|status|ship ORDER              … the seller's side of one
+        |  order pay|receipt|cancel ORDER               … paying it, telling the seller, calling it off
         |  market list|bids                             NIP-15 stalls, products and auctions (read only)
         |  p2p list                                     NIP-69 peer-to-peer orders (read only)
         |  webbookmark save|list|delete                 NIP-B0 web bookmarks

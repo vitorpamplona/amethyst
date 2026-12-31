@@ -1,0 +1,139 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.nip99Classifieds.orders
+
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.BUYER
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.KEY
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.MERCHANT
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.STRANGER
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.T0
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.order
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.receipt
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.request
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.rumor
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.status
+import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderRole
+import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.OrderItemTag
+import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.OrderStatus
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+class OrderBookTest {
+    @Test
+    fun messagesFindTheirOrderInAnyOrder() {
+        val book = OrderBook(BUYER)
+        assertTrue(book.add(request()))
+        assertNull(book[KEY]?.creation)
+        assertTrue(book.add(order()))
+        assertFalse(book.add(order()), "seen already")
+        assertEquals(1, book.orders.value.size)
+        assertEquals(1, book[KEY]?.requests?.size)
+        assertNotNull(book[KEY]?.creation)
+    }
+
+    @Test
+    fun aGuessedBuyerIsCorrectedByTheOrder() {
+        // A lone cancellation reads as the merchant's. The order then says it was the buyer's.
+        val book = OrderBook(MERCHANT)
+        book.add(status(OrderStatus.CANCELLED, T0 + 9, author = BUYER))
+        book.add(order())
+        assertEquals(setOf(KEY), book.orders.value.keys)
+        assertTrue(book[KEY]!!.isCancelled)
+        assertEquals(OrderRole.BUYER, book[KEY]!!.cancellation?.by)
+        assertEquals(KEY, book.orderOf(status(OrderStatus.CANCELLED, T0 + 9, author = BUYER))?.key)
+    }
+
+    @Test
+    fun theSameOrderTheOtherWayAroundIsRefused() {
+        // The merchant answers my order with one of theirs, of the same id, where I am the seller.
+        val swapped = rumor(MERCHANT, OrderTemplates.order(OrderDraft(BUYER, listOf(OrderItemTag(Address(ClassifiedsEvent.KIND, BUYER, "cup"), 1)), 1, orderId = KEY.orderId), T0 - 5))
+        listOf(listOf(order(), swapped), listOf(swapped, order())).forEach { arrival ->
+            val book = OrderBook(BUYER)
+            arrival.forEach { book.add(it) }
+            assertEquals(setOf(KEY), book.orders.value.keys)
+            assertEquals(21_000, book[KEY]?.proposedSats)
+            assertEquals(IgnoredReason.WRONG_ROLE, book[KEY]?.timeline?.first { it.message.id == swapped.id }?.ignored)
+        }
+    }
+
+    @Test
+    fun theSameIdWithAnotherMerchantIsAnotherOrder() {
+        val book = OrderBook(MERCHANT)
+        book.add(order())
+        book.add(order(author = STRANGER))
+        assertEquals(setOf(KEY, OrderKey(STRANGER, MERCHANT, "o1")), book.orders.value.keys)
+    }
+
+    @Test
+    fun otherPeoplesMessagesStayOut() {
+        assertFalse(OrderBook(STRANGER).add(order()))
+        assertTrue(OrderBook(STRANGER).orders.value.isEmpty())
+    }
+
+    @Test
+    fun aMessageReReadsOnlyItsOwnOrder() {
+        val book = OrderBook(BUYER)
+        book.add(order(orderId = "other"))
+        val untouched = book[OrderKey(BUYER, MERCHANT, "other")]
+        book.addAll(listOf(order(), request()))
+        assertSame(untouched, book[OrderKey(BUYER, MERCHANT, "other")])
+    }
+
+    @Test
+    fun aFloodOfTheirsDoesNotHideMine() {
+        val book = OrderBook(BUYER)
+        book.add(order())
+        book.addAll((1..700).map { status(OrderStatus.PENDING, T0 + it) })
+        assertEquals(500, book[KEY]!!.timeline.size)
+        assertTrue(book.add(receipt(at = T0 + 800)))
+        assertTrue(book[KEY]!!.hasPaymentClaim)
+    }
+
+    @Test
+    fun ordersByCounterpartNewestFirst() =
+        runTest {
+            val book = OrderBook(BUYER)
+            book.addAll(listOf(order(orderId = "old"), order(at = T0 + 100, orderId = "new")))
+            assertEquals(listOf("new", "old"), book.withCounterpart(MERCHANT).first().map { it.key.orderId })
+            assertEquals(emptyList(), book.withCounterpart(STRANGER).first())
+            assertEquals(listOf("new", "old"), book.newestFirst().first().map { it.key.orderId })
+        }
+
+    @Test
+    fun aProofUsedInAnotherOrderIsFound() {
+        val book = OrderBook(MERCHANT)
+        val receipt = receipt()
+        book.addAll(listOf(order(), receipt))
+        val identity = OrderTestKit.proof().identity()
+        assertEquals(emptySet(), book.otherUsesOf(identity, receipt.id))
+        assertEquals(setOf(receipt.id), book.otherUsesOf(identity, "another"))
+    }
+}

@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip40Expiration.isExpired
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 
 /**
  * The rumors of a NIP-17 inbox that a chat still shows, from the rumors its gift wraps carried:
@@ -51,7 +52,7 @@ fun visibleDmNotes(
         }
     return loaded.filter { (rumor, note) ->
         rumor !is DeletionRequestEvent &&
-            !rumor.isExpired() &&
+            (rumor is OrderMessageEvent || !rumor.isExpired()) &&
             !cache.deletionIndex.hasBeenDeleted(rumor) &&
             note.event != null
     }

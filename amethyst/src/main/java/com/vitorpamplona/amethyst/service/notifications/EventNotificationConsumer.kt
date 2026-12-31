@@ -72,6 +72,7 @@ import com.vitorpamplona.quartz.nip28PublicChat.message.ChannelMessageEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip64Chess.challenge.accept.LiveChessGameAcceptEvent
 import com.vitorpamplona.quartz.nip64Chess.move.LiveChessMoveEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import com.vitorpamplona.quartz.nipACWebRtcCalls.events.CallOfferEvent
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.Log
@@ -237,6 +238,8 @@ class EventNotificationConsumer(
             is ChatMessageEvent -> DirectMessageNotification.notify(applicationContext, account, event)
 
             is ChatMessageEncryptedFileHeaderEvent -> DirectMessageNotification.notify(applicationContext, account, event)
+
+            is OrderMessageEvent -> DirectMessageNotification.notify(applicationContext, account, event)
 
             // NIP-29 relay-group messages for me (the predicate already scoped them).
             is StreamMessageV2Event -> notifyRelayGroupMessage(event, account)
