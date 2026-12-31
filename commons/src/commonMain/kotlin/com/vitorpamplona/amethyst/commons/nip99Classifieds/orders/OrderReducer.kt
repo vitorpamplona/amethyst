@@ -36,10 +36,10 @@ import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.OrderStatus
 val OrderMessageOrder: Comparator<OrderMessageEvent> = compareBy<OrderMessageEvent> { it.createdAt }.thenBy { it.id }
 
 /**
- * Whether this receipt may stand for a payment: one of its proofs is not disproved by its own
- * numbers. One that is (a preimage of another invoice) says nothing about the order being paid.
+ * Whether this receipt may stand for a payment: one of its proofs is not plainly false. One that
+ * is (a preimage of another invoice) says nothing about the order being paid.
  */
-fun PaymentReceiptEvent.claimsPayment(): Boolean = paymentProofs().any { proof -> !OrderMoneyChecks.disprove(OrderMoneyChecks.ofProof(this, proof)) }
+fun PaymentReceiptEvent.claimsPayment(): Boolean = paymentProofs().any { proof -> !OrderMoneyChecks.isDisproved(this, proof) }
 
 /**
  * Turns an order's messages into its state. Pure: the same messages in any order, with any

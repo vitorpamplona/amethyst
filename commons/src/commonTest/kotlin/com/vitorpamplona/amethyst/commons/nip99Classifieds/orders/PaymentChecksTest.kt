@@ -105,7 +105,7 @@ class PaymentChecksTest {
             receipt: PaymentReceiptEvent,
         ) = ReceiptCheck.of(receipt, reduce(order(), request, receipt, me = MERCHANT)).best
         assertEquals(ProofVerdict.MATCHES_MY_INVOICE, verdict(request(), receipt()))
-        assertEquals(ProofVerdict.CHECK_YOURSELF, verdict(request(sats = 21_000, options = listOf(lightning(invoice(1_000)))), receipt(sats = 1_000)), "less than asked for")
+        assertEquals(ProofVerdict.DOES_NOT_PROVE_IT, verdict(request(sats = 21_000, options = listOf(lightning(invoice(1_000)))), receipt(sats = 1_000)), "less than asked for")
         assertEquals(ProofVerdict.CHECK_YOURSELF, verdict(request(options = listOf(lightning(invoice(null)))), receipt(proofs = listOf(proof(null)))), "the invoice names no amount")
     }
 
@@ -176,7 +176,7 @@ class PaymentChecksTest {
         val request = request()
         val receipt = receipt(sats = 1, proofs = listOf(proof(sats = 1, seed = 3)))
         val check = ReceiptCheck.of(receipt, reduce(order(), request, receipt, me = MERCHANT))
-        assertEquals(ProofVerdict.CHECK_YOURSELF, check.best)
+        assertEquals(ProofVerdict.DOES_NOT_PROVE_IT, check.best)
         assertEquals(1, check.amountInSats)
     }
 
@@ -208,7 +208,33 @@ class PaymentChecksTest {
 
     @Test
     fun ecashAndBitcoinRequestsAreReadToo() {
-        val request = request(options = listOf(PaymentOptionTag(PaymentMedium.BITCOIN, "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4")))
-        assertTrue(check(request, reduce(order(), request)).isPayable)
+        fun payable(
+            medium: PaymentMedium,
+            to: String,
+        ) = request(options = listOf(PaymentOptionTag(medium, to))).let { check(it, reduce(order(), it)).isPayable }
+        assertTrue(payable(PaymentMedium.BITCOIN, ADDRESS))
+        assertFalse(payable(PaymentMedium.BITCOIN, "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx"), "a test network's address")
+        assertFalse(payable(PaymentMedium.BITCOIN, "bitcoin:$ADDRESS?amount=1"), "another amount")
+        assertTrue(payable(PaymentMedium.ECASH, "creqAabc"), "the wallet reads it when the buyer pays")
+        assertTrue(payable(PaymentMedium.FIAT, "pay me at the shop"))
+    }
+
+    @Test
+    fun aTransactionInTwoReceiptsIsDoubted() {
+        fun paidTo(
+            address: String,
+            at: Long,
+        ) = receipt(at = at, proofs = listOf(PaymentProofTag(PaymentMedium.BITCOIN, address, "AB".repeat(32))))
+        val request = request(options = listOf(PaymentOptionTag(PaymentMedium.BITCOIN, ADDRESS)))
+        val order = reduce(order(), request, paidTo(ADDRESS, T0 + 20), paidTo("another address", T0 + 21), me = MERCHANT)
+        order.receipts.forEach { receipt ->
+            val check = ReceiptCheck.of(receipt, order).proofs.single()
+            assertTrue(ProofDoubt.ALREADY_USED in check.doubts)
+            assertEquals(ProofVerdict.CHECK_YOURSELF, check.verdict)
+        }
+    }
+
+    private companion object {
+        const val ADDRESS = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4"
     }
 }
