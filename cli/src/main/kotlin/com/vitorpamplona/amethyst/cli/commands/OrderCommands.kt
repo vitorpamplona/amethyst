@@ -408,7 +408,7 @@ object OrderCommands {
             .getUserIfExists(seller)
             ?.authorRelayList()
             ?.let { account.cache.justConsume(it, null, true) }
-        val catalog = AccountCheckoutSource(account).shippingFor(lines.map { it.product })
+        val catalog = AccountCheckoutSource(account, alsoAsk = RawEventSupport.relayFlag(args).ifEmpty { ctx.outboxRelays() }).shippingFor(lines.map { it.product })
         val shipping = ShippingQuote.of(lines, Destination(delivery.country, delivery.region), catalog)
         val wanted = ship?.let { given -> shipping.choices.firstOrNull { it.address.toValue() == given || it.address.dTag == given } ?: throw CliFailure("no_shipping", "$given is not a way this order can be sent", mapOf("shipping" to describe(shipping))) }
         val rates = HashMap<String, ExchangeRate>()

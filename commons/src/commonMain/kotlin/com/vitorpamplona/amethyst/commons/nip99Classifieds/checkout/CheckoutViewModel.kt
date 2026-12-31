@@ -41,11 +41,15 @@ import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
 import com.vitorpamplona.amethyst.commons.util.IO
 import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
+import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.newOrderId
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.OrderItemTag
+import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
@@ -59,7 +63,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.concurrent.Volatile
 import kotlin.reflect.KClass
 
 /** What still keeps the order from being sent, in the order a form asks for it. */
@@ -127,6 +130,8 @@ data class CheckoutState(
     val notice: UserNotice? = null,
     /** What a direct payment came to. */
     val payment: OrderPaymentOutcome? = null,
+    /** Besides [listing], what the seller could publish again and change this order: hand each new version to [CheckoutViewModel.follow]. */
+    val dependsOn: List<Address> = emptyList(),
 ) {
     val shipping: ShippingQuote get() = quote.shipping
 
@@ -147,7 +152,8 @@ data class CheckoutState(
 
 /**
  * One checkout, with one seller. [state] is the whole form; each change works out the quote again
- * from what the seller published. [submit] sends the order once, however often it is called.
+ * from what the seller published, and [follow] takes what they publish while it is open. [submit]
+ * sends the order once, however often it is called.
  */
 @Stable
 class CheckoutViewModel(
@@ -167,8 +173,8 @@ class CheckoutViewModel(
     /** The draft of the last try. The same form keeps its order id, so trying again can't order twice. */
     private var tried: OrderDraft? = null
 
-    @Volatile
-    private var catalog = ShippingCatalog()
+    /** The newest version of each listing, option and collection seen here. */
+    private val published = MutableStateFlow(Published(mapOf(listing.address().normalized() to listing)))
 
     /** The buyer's pick; the quote falls back to the only choice there is. */
     private val wantedShipping = MutableStateFlow<Address?>(null)
@@ -212,6 +218,38 @@ class CheckoutViewModel(
         edit { it }
     }
 
+    /**
+     * The seller published [event], a listing, a shipping option or a collection. The form shows what
+     * it changes; an order on its way stays as it was sent.
+     */
+    fun follow(event: Event) {
+        if (!publish(listOf(event)) || !_state.value.canChange) return
+        val isTheFamily = event is ClassifiedsEvent && event.productType()?.isVariable() == true
+        // What it names for the first time has to be looked for, and the order waits for it.
+        val hasSomethingNew =
+            when (event) {
+                is ClassifiedsEvent -> !published.value.hasShippingOf(event)
+                is ProductCollectionEvent -> !published.value.hasShippingOf(_state.value.let { it.selected ?: it.listing })
+                else -> false
+            }
+        if (isTheFamily || hasSomethingNew) loadListing()
+    }
+
+    /** Takes the ones that are newer than what is here, and shows what they change. False when there are none. */
+    private fun publish(events: List<Event>): Boolean {
+        val before = published.getAndUpdate { it.with(events) }
+        val after = published.value
+        if (after === before) return false
+        // What loads for the first time is no change of the seller's.
+        val isAnotherVersion = events.any { event -> event is AddressableEvent && before.events[event.address().normalized()].let { it != null && it !== after.events[event.address().normalized()] } }
+        _state.update { state ->
+            val next = state.quotedWhileAForm()
+            if (isAnotherVersion && next.quote.isAnotherTotalThan(state.quote)) next.copy(notice = MarketNotice.ListingChanged) else next
+        }
+        askForRates()
+        return true
+    }
+
     fun dismissNotice() = _state.update { it.copy(notice = null) }
 
     /** Asks again for whatever didn't load: the seller, the options or a rate. */
@@ -238,16 +276,25 @@ class CheckoutViewModel(
 
     /**
      * Sends the order, or sends it again when the last try failed. With [payNow] it then pays the
-     * seller the way they prefer ([CheckoutState.directPayment]).
+     * seller the way they prefer ([CheckoutState.directPayment]). [seen] is the quote on the screen
+     * when the buyer pressed: with another total nothing is sent.
      */
-    fun submit(payNow: Boolean = false) {
+    fun submit(
+        payNow: Boolean = false,
+        seen: CheckoutQuote? = null,
+    ) {
         val before = _state.value
         if (!before.canSubmit) return
+        if (seen != null && before.quote.isAnotherTotalThan(seen)) {
+            val why = if (seen.rates == before.quote.rates) MarketNotice.ListingChanged else MarketNotice.TotalChanged
+            _state.update { it.copy(notice = it.notice ?: why) }
+            return
+        }
         // One of two quick taps wins; the other finds the step changed.
         if (!_state.compareAndSet(before, before.copy(step = CheckoutStep.SENDING, notice = null))) return
         viewModelScope.launch(dispatcher) {
             try {
-                if (!ratesAreFresh(before)) return@launch
+                if (!isAsAgreed(before)) return@launch
                 val key = send(before)
                 rememberOrForget(before)
                 _state.update { it.copy(step = CheckoutStep.PLACED, order = key) }
@@ -328,26 +375,30 @@ class CheckoutViewModel(
         _state.update { it.copy(step = CheckoutStep.PAID_OR_NOT, payment = outcome) }
     }
 
-    /** A total made with an old rate is worked out again, and when it moved the buyer sees it before anything is sent. */
-    private suspend fun ratesAreFresh(form: CheckoutState): Boolean {
-        val old =
-            form.quote.rates.values
-                .filter { now() - it.time > MAX_RATE_AGE }
-        if (old.isEmpty()) return true
-        old.forEach { rate ->
-            val answer = exchangeRates.rateOf(rate.currency)
-            _state.update { it.copy(rates = it.rates + (rate.currency to answer)) }
-        }
-        _state.update { it.quoted() }
-        if (_state.value.quote.totalInSats == form.quote.totalInSats) return true
-        _state.update { it.copy(step = CheckoutStep.FILLING, notice = MarketNotice.TotalChanged).quoted() }
+    /**
+     * Whether the order is still what the buyer pressed for. An old rate is asked for again, and the
+     * seller may have published another version since: when the total moved or it can't be ordered any
+     * more, the buyer sees that before anything is sent. An order that may have gone out goes again as it is.
+     */
+    private suspend fun isAsAgreed(form: CheckoutState): Boolean {
+        if (form.order != null) return true
+        form.quote.rates.values
+            .filter { now() - it.time > MAX_RATE_AGE }
+            .forEach { rate ->
+                val answer = exchangeRates.rateOf(rate.currency)
+                _state.update { it.copy(rates = it.rates + (rate.currency to answer)) }
+            }
+        val latest = _state.value.quoted()
+        if (latest.missing.isEmpty() && !latest.quote.isAnotherTotalThan(form.quote)) return true
+        val isTheRate = !form.quoted().quote.isAnotherTotalThan(form.quote) && form.quoted().missing.isEmpty()
+        _state.update { it.copy(step = CheckoutStep.FILLING, notice = if (isTheRate) MarketNotice.TotalChanged else MarketNotice.ListingChanged).quoted() }
         return false
     }
 
     private fun loadSeller() {
         viewModelScope.launch(dispatcher) {
             val seller = source.seller(_state.value.listing)
-            _state.update { it.copy(seller = SellerCheckoutOptions.of(it.listing, seller, me, sellsDigitalGoods)).quoted() }
+            _state.update { it.copy(seller = SellerCheckoutOptions.of(it.listing, seller, me, sellsDigitalGoods)).quotedWhileAForm() }
         }
     }
 
@@ -381,11 +432,11 @@ class CheckoutViewModel(
         val variations = source.variationsOf(listing)
         val products = variations.ifEmpty { listOf(listing) }
         val found = source.shippingFor(products)
-        catalog = found
+        publish(variations + found.options.values + found.collections.values)
         _state.update { it.copy(variations = variations, isLoadingListing = false).quotedWhileAForm() }
         askForRates()
         val isAFamily = listing.productType()?.isVariable() == true
-        return (!isAFamily || variations.isNotEmpty()) && products.all { it.deliveryNeed() == DeliveryNeed.NONE || found.hasAllOf(it) }
+        return (!isAFamily || variations.isNotEmpty()) && products.all { published.value.hasShippingOf(it) }
     }
 
     /** Changes the form while it is one: an order on its way no longer changes. */
@@ -422,13 +473,35 @@ class CheckoutViewModel(
     /** An order on its way keeps the total its buyer agreed to. */
     private fun CheckoutState.quotedWhileAForm(): CheckoutState = if (canChange) quoted() else this
 
-    private fun CheckoutState.quoted(): CheckoutState {
+    /** The form with the newest version of what it holds. */
+    private fun CheckoutState.withNewest(): CheckoutState {
+        val events = published.value
+        val newest = events.newest(listing)
+        val isAFamily = newest.productType()?.isVariable() == true
+        return copy(
+            listing = newest,
+            variations = if (variations.any { events.newest(it) !== it }) variations.map { events.newest(it) } else variations,
+            selected = if (selected == null || selected.address() == newest.address()) newest.takeIf { !isAFamily && (selected != null || variations.isEmpty()) } else events.newest(selected),
+            seller = if (newest === listing) seller else seller?.let { SellerCheckoutOptions.of(newest, it.seller, me, sellsDigitalGoods) },
+        )
+    }
+
+    private fun CheckoutState.quoted(): CheckoutState = withNewest().priced()
+
+    private fun CheckoutState.priced(): CheckoutState {
+        val catalog = published.value.catalog
         val cart = cart()
         val shipping = ShippingQuote.of(cart, Destination(delivery.country, delivery.region), catalog)
         val choice = shipping.choice(wantedShipping.value) ?: shipping.onlyChoice
         val found = rates.values.filterIsInstance<ExchangeRateLookup.Found>().associate { it.rate.currency to it.rate }
-        val next = copy(quote = CheckoutQuote.of(listing.pubKey, cart, shipping, choice, found))
+        val next = copy(quote = CheckoutQuote.of(listing.pubKey, cart, shipping, choice, found), dependsOn = dependsOn(catalog))
         return next.copy(missing = next.whatIsMissing())
+    }
+
+    private fun CheckoutState.dependsOn(catalog: ShippingCatalog): List<Address> {
+        val named = (selected ?: listing).shippingOptions().map { it.address.normalized() }
+        val shared = named.flatMap { catalog.collections[it]?.shippingOptions().orEmpty() }.map { it.address.normalized() }
+        return (listOfNotNull(selected?.address()?.normalized()?.takeIf { it != listing.address().normalized() }) + named + shared).distinct().take(MAX_FOLLOWED)
     }
 
     private fun CheckoutState.whatIsMissing(): Set<CheckoutMissing> =
@@ -482,7 +555,38 @@ class CheckoutViewModel(
         /** How long the buyer waits for a shipping cost that hasn't loaded, before the form says so and lets them go on. */
         internal const val PATIENCE_MS = 20_000L
 
+        /** Each one is a subscription while the form is open. Sellers name a few. */
+        private const val MAX_FOLLOWED = 30
+
         /** The pauses between looks. They go on past [PATIENCE_MS]: a cost that loads late still counts. */
         private val LOOK_AGAIN_AFTER_MS = longArrayOf(1_000, 2_000, 4_000, 8_000, 15_000, 30_000, 60_000, 120_000)
+    }
+}
+
+/** What a seller published about one order, the newest version of each. */
+private class Published(
+    val events: Map<Address, Event>,
+) {
+    val catalog =
+        ShippingCatalog(
+            events.values.filterIsInstance<ShippingOptionEvent>().associateBy { it.address().normalized() },
+            events.values.filterIsInstance<ProductCollectionEvent>().associateBy { it.address().normalized() },
+        )
+
+    fun newest(listing: ClassifiedsEvent): ClassifiedsEvent = events[listing.address().normalized()] as? ClassifiedsEvent ?: listing
+
+    /** Every way to send [product] is known here, or it needs none. */
+    fun hasShippingOf(product: ClassifiedsEvent): Boolean = product.deliveryNeed() == DeliveryNeed.NONE || catalog.hasAllOf(product)
+
+    /** This one when none of [more] is newer. */
+    fun with(more: List<Event>): Published {
+        val next = HashMap(events)
+        more.forEach { event ->
+            val address = (event as? AddressableEvent)?.address()?.normalized() ?: return@forEach
+            val old = next[address]
+            // Of two from the same second, relays keep the lower id.
+            if (old == null || event.createdAt > old.createdAt || (event.createdAt == old.createdAt && event.id < old.id)) next[address] = event
+        }
+        return if (next.size == events.size && next.all { (address, event) -> events[address] === event }) this else Published(next)
     }
 }
