@@ -14165,4 +14165,6 @@
     <string name="market_unconfirmed_still">Bado hakuna jibu kutoka kwa relay yoyote. Angalia muunganisho wako kisha ujaribu tena.</string>
     <string name="market_notice_payment_running">Malipo haya bado yanaendelea, kwa hivyo hayajafutwa. Subiri yaishe, kisha uangalie mkoba wako tena.</string>
     <string name="market_checkout_shipping_not_loaded">Gharama ya usafirishaji ya muuzaji haikupakiwa, kwa hivyo haimo kwenye jumla. Muuzaji anaweza kuiongeza kwenye ombi la malipo.</string>
+    <string name="market_listing_changed_title">Tangazo la bidhaa limebadilika</string>
+    <string name="market_notice_listing_changed">Muuzaji amebadilisha bidhaa au usafirishaji wake. Angalia hayo na jumla kabla ya kutuma oda.</string>
 </resources>

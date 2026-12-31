@@ -15293,4 +15293,6 @@
     <string name="market_unconfirmed_still">Žádný relay stále neodpověděl. Zkontrolujte připojení a zkuste to znovu.</string>
     <string name="market_notice_payment_running">Tato platba stále probíhá, proto nebyla vymazána. Počkejte, až skončí, a pak znovu zkontrolujte peněženku.</string>
     <string name="market_checkout_shipping_not_loaded">Cenu dopravy prodejce se nepodařilo načíst, proto v celkové částce chybí. Prodejce ji může přičíst do žádosti o platbu.</string>
+    <string name="market_listing_changed_title">Nabídka se změnila</string>
+    <string name="market_notice_listing_changed">Prodejce změnil produkt nebo jeho dopravu. Než objednávku odešlete, zkontrolujte produkt i celkovou částku.</string>
 </resources>

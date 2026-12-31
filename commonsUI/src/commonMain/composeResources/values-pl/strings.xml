@@ -15293,4 +15293,6 @@
     <string name="market_unconfirmed_still">Nadal brak odpowiedzi od transmitera. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="market_notice_payment_running">Ta płatność nadal trwa, więc nie została wyczyszczona. Poczekaj, aż się zakończy, a potem ponownie sprawdź portfel.</string>
     <string name="market_checkout_shipping_not_loaded">Nie udało się wczytać kosztu wysyłki sprzedawcy, więc suma go nie obejmuje. Sprzedawca może doliczyć go do prośby o płatność.</string>
+    <string name="market_listing_changed_title">Oferta się zmieniła</string>
+    <string name="market_notice_listing_changed">Sprzedawca zmienił produkt lub jego wysyłkę. Sprawdź je oraz łączną kwotę, zanim wyślesz zamówienie.</string>
 </resources>

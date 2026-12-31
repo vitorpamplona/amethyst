@@ -14204,4 +14204,6 @@
     <string name="market_unconfirmed_still">Noch immer keine Antwort von einem Relay. Prüfe deine Verbindung und versuche es erneut.</string>
     <string name="market_notice_payment_running">Diese Zahlung läuft noch, daher wurde sie nicht zurückgesetzt. Warte, bis sie beendet ist, und prüfe dann erneut deine Wallet.</string>
     <string name="market_checkout_shipping_not_loaded">Die Versandkosten des Verkäufers konnten nicht geladen werden, daher fehlen sie in der Gesamtsumme. Der Verkäufer fügt sie möglicherweise der Zahlungsanforderung hinzu.</string>
+    <string name="market_listing_changed_title">Das Angebot hat sich geändert</string>
+    <string name="market_notice_listing_changed">Der Verkäufer hat das Produkt oder den Versand geändert. Prüfe beides und den Gesamtbetrag, bevor du die Bestellung sendest.</string>
 </resources>

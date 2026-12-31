@@ -14726,4 +14726,6 @@
     <string name="market_unconfirmed_still">Joprojām neviens relay nav atbildējis. Pārbaudiet savienojumu un mēģiniet vēlreiz.</string>
     <string name="market_notice_payment_running">Šis maksājums vēl notiek, tāpēc tas netika notīrīts. Pagaidiet, līdz tas beidzas, un tad vēlreiz pārbaudiet maku.</string>
     <string name="market_checkout_shipping_not_loaded">Pārdevēja piegādes cena netika ielādēta, tāpēc kopsummā tā nav iekļauta. Pārdevējs var to pieskaitīt maksājuma pieprasījumam.</string>
+    <string name="market_listing_changed_title">Piedāvājums mainījās</string>
+    <string name="market_notice_listing_changed">Pārdevējs mainīja preci vai tās piegādi. Pirms sūtāt pasūtījumu, pārbaudiet to un kopsummu.</string>
 </resources>

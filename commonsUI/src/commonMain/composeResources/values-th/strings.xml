@@ -13601,4 +13601,6 @@
     <string name="market_unconfirmed_still">ยังไม่มีคำตอบจาก relay ใดเลย ตรวจการเชื่อมต่อแล้วลองอีกครั้ง</string>
     <string name="market_notice_payment_running">การชำระเงินนี้ยังดำเนินการอยู่ จึงยังไม่ถูกล้างออก รอจนกว่าจะสิ้นสุด แล้วตรวจกระเป๋าเงินอีกครั้ง</string>
     <string name="market_checkout_shipping_not_loaded">โหลดค่าจัดส่งของผู้ขายไม่สำเร็จ ยอดรวมจึงยังไม่รวมค่านี้ ผู้ขายอาจบวกเพิ่มในคำขอชำระเงิน</string>
+    <string name="market_listing_changed_title">รายการสินค้ามีการเปลี่ยนแปลง</string>
+    <string name="market_notice_listing_changed">ผู้ขายเปลี่ยนสินค้าหรือการจัดส่ง ตรวจสินค้าและยอดรวมก่อนส่งคำสั่งซื้อ</string>
 </resources>

@@ -15293,4 +15293,6 @@
     <string name="market_unconfirmed_still">Še vedno ni odgovora od nobenega releja. Preveri povezavo in poskusi znova.</string>
     <string name="market_notice_payment_running">To plačilo še poteka, zato ni bilo počiščeno. Počakaj, da se konča, nato znova preveri denarnico.</string>
     <string name="market_checkout_shipping_not_loaded">Prodajalčev strošek dostave se ni naložil, zato ga skupni znesek ne vključuje. Prodajalec ga lahko doda v zahtevek za plačilo.</string>
+    <string name="market_listing_changed_title">Oglas se je spremenil</string>
+    <string name="market_notice_listing_changed">Prodajalec je spremenil izdelek ali njegovo dostavo. Preden pošlješ naročilo, ju preveri skupaj s skupnim zneskom.</string>
 </resources>

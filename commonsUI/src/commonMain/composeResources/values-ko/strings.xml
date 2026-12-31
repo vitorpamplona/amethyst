@@ -13601,4 +13601,6 @@
     <string name="market_unconfirmed_still">아직 응답한 relay가 없습니다. 연결을 확인하고 다시 시도하세요.</string>
     <string name="market_notice_payment_running">이 결제는 아직 진행 중이므로 지워지지 않았습니다. 끝날 때까지 기다린 다음 지갑을 다시 확인하세요.</string>
     <string name="market_checkout_shipping_not_loaded">판매자의 배송비를 불러오지 못해 총액에 포함되지 않았습니다. 판매자가 결제 요청에 더할 수 있습니다.</string>
+    <string name="market_listing_changed_title">상품 정보가 변경되었습니다</string>
+    <string name="market_notice_listing_changed">판매자가 상품이나 배송 정보를 변경했습니다. 주문을 보내기 전에 변경된 내용과 총액을 확인하세요.</string>
 </resources>

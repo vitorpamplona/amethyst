@@ -14165,4 +14165,6 @@
     <string name="market_unconfirmed_still">Καμία απάντηση ακόμη από κάποιο relay. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.</string>
     <string name="market_notice_payment_running">Αυτή η πληρωμή είναι ακόμη σε εξέλιξη, οπότε δεν διαγράφηκε. Περιμένετε να τελειώσει και μετά ελέγξτε ξανά το πορτοφόλι σας.</string>
     <string name="market_checkout_shipping_not_loaded">Το κόστος αποστολής του πωλητή δεν φορτώθηκε, οπότε δεν περιλαμβάνεται στο σύνολο. Ο πωλητής μπορεί να το προσθέσει στο αίτημα πληρωμής.</string>
+    <string name="market_listing_changed_title">Η αγγελία άλλαξε</string>
+    <string name="market_notice_listing_changed">Ο πωλητής άλλαξε το προϊόν ή την αποστολή του. Ελέγξτε το και το σύνολο πριν στείλετε την παραγγελία.</string>
 </resources>

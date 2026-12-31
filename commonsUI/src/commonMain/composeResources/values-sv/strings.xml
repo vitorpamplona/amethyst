@@ -14165,4 +14165,6 @@
     <string name="market_unconfirmed_still">Fortfarande inget svar från något relä. Kontrollera anslutningen och försök igen.</string>
     <string name="market_notice_payment_running">Den här betalningen pågår fortfarande, så den har inte rensats. Vänta tills den är klar och kontrollera sedan din plånbok igen.</string>
     <string name="market_checkout_shipping_not_loaded">Säljarens fraktkostnad kunde inte läsas in, så den ingår inte i totalsumman. Säljaren kan lägga till den i betalningsbegäran.</string>
+    <string name="market_listing_changed_title">Annonsen har ändrats</string>
+    <string name="market_notice_listing_changed">Säljaren har ändrat produkten eller frakten. Kontrollera den och totalsumman innan du skickar beställningen.</string>
 </resources>

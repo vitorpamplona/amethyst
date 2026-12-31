@@ -14178,4 +14178,6 @@
     <string name="market_unconfirmed_still">Ancora nessuna risposta da un relay. Controlla la connessione e riprova.</string>
     <string name="market_notice_payment_running">Questo pagamento è ancora in corso, quindi non è stato rimosso. Aspetta che finisca, poi controlla di nuovo il portafoglio.</string>
     <string name="market_checkout_shipping_not_loaded">Il costo di spedizione del venditore non è stato caricato, quindi il totale non lo include. Il venditore potrebbe aggiungerlo alla richiesta di pagamento.</string>
+    <string name="market_listing_changed_title">L'annuncio è cambiato</string>
+    <string name="market_notice_listing_changed">Il venditore ha modificato il prodotto o la spedizione. Controlla entrambi e il totale prima di inviare l'ordine.</string>
 </resources>

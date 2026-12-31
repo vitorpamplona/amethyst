@@ -14176,4 +14176,6 @@
     <string name="market_unconfirmed_still">Ainda sem resposta de nenhum relay. Verifique sua conexão e tente novamente.</string>
     <string name="market_notice_payment_running">Este pagamento ainda está em andamento, então não foi apagado. Espere ele terminar e confira sua carteira novamente.</string>
     <string name="market_checkout_shipping_not_loaded">O custo do frete do vendedor não carregou, então o total não o inclui. O vendedor pode somá-lo à solicitação de pagamento.</string>
+    <string name="market_listing_changed_title">O anúncio mudou</string>
+    <string name="market_notice_listing_changed">O vendedor alterou o produto ou o frete. Confira ambos e o total antes de enviar o pedido.</string>
 </resources>

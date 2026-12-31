@@ -14179,4 +14179,6 @@
     <string name="market_unconfirmed_still">Toujours aucune réponse d'un relais. Vérifiez votre connexion et réessayez.</string>
     <string name="market_notice_payment_running">Ce paiement est toujours en cours, il n'a donc pas été effacé. Attendez qu'il se termine, puis vérifiez à nouveau votre portefeuille.</string>
     <string name="market_checkout_shipping_not_loaded">Les frais de livraison du vendeur n'ont pas pu être chargés, le total ne les inclut donc pas. Le vendeur les ajoutera peut-être à la demande de paiement.</string>
+    <string name="market_listing_changed_title">L'annonce a changé</string>
+    <string name="market_notice_listing_changed">Le vendeur a modifié le produit ou sa livraison. Vérifiez-les ainsi que le total avant d'envoyer la commande.</string>
 </resources>

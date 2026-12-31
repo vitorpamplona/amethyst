@@ -14165,4 +14165,6 @@
     <string name="market_unconfirmed_still">Nog steeds geen antwoord van een relay. Controleer je verbinding en probeer het opnieuw.</string>
     <string name="market_notice_payment_running">Deze betaling loopt nog, dus ze is niet gewist. Wacht tot ze klaar is en controleer dan opnieuw je wallet.</string>
     <string name="market_checkout_shipping_not_loaded">De verzendkosten van de verkoper zijn niet geladen, dus ze zitten niet in het totaal. De verkoper telt ze mogelijk op bij het betaalverzoek.</string>
+    <string name="market_listing_changed_title">De aanbieding is gewijzigd</string>
+    <string name="market_notice_listing_changed">De verkoper heeft het product of de verzending gewijzigd. Controleer die en het totaal voordat je de bestelling verzendt.</string>
 </resources>

@@ -14165,4 +14165,6 @@
     <string name="market_unconfirmed_still">এখনও কোনো রিলে থেকে উত্তর আসেনি। আপনার সংযোগ দেখে আবার চেষ্টা করুন।</string>
     <string name="market_notice_payment_running">এই পেমেন্টটি এখনও চলছে, তাই এটি মুছে ফেলা হয়নি। এটি শেষ হওয়া পর্যন্ত অপেক্ষা করুন, তারপর আবার আপনার ওয়ালেট দেখুন।</string>
     <string name="market_checkout_shipping_not_loaded">বিক্রেতার শিপিং খরচ লোড হয়নি, তাই মোটে এটি ধরা হয়নি। বিক্রেতা এটি পেমেন্ট অনুরোধে যোগ করতে পারেন।</string>
+    <string name="market_listing_changed_title">পণ্যের তালিকা বদলেছে</string>
+    <string name="market_notice_listing_changed">বিক্রেতা পণ্য বা এর শিপিং বদলেছেন। অর্ডার পাঠানোর আগে পণ্য ও মোট অঙ্ক দেখে নিন।</string>
 </resources>

@@ -14729,4 +14729,6 @@
     <string name="market_unconfirmed_still">I dalje nema odgovora ni od jednog relay-a. Proverite vezu i pokušajte ponovo.</string>
     <string name="market_notice_payment_running">Ovo plaćanje je još u toku, pa nije obrisano. Sačekajte da se završi, pa ponovo proverite novčanik.</string>
     <string name="market_checkout_shipping_not_loaded">Cena dostave prodavca nije učitana, pa nije uključena u ukupan iznos. Prodavac je može dodati u zahtev za plaćanje.</string>
+    <string name="market_listing_changed_title">Oglas se promenio</string>
+    <string name="market_notice_listing_changed">Prodavac je promenio proizvod ili njegovu dostavu. Proverite ih, kao i ukupan iznos, pre nego što pošaljete narudžbinu.</string>
 </resources>

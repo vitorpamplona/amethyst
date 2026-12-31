@@ -14165,4 +14165,6 @@
     <string name="market_unconfirmed_still">هنوز هیچ رله\u200Cای پاسخ نداده است. اتصال خود را بررسی کنید و دوباره امتحان کنید.</string>
     <string name="market_notice_payment_running">این پرداخت هنوز در حال انجام است، بنابراین پاک نشد. صبر کنید تا تمام شود، سپس کیف پول خود را دوباره بررسی کنید.</string>
     <string name="market_checkout_shipping_not_loaded">هزینهٔ ارسال فروشنده بارگیری نشد، بنابراین در مبلغ کل نیامده است. ممکن است فروشنده آن را به درخواست پرداخت اضافه کند.</string>
+    <string name="market_listing_changed_title">آگهی تغییر کرد</string>
+    <string name="market_notice_listing_changed">فروشنده محصول یا ارسال آن را تغییر داد. پیش از فرستادن سفارش، محصول و مبلغ کل را بررسی کنید.</string>
 </resources>

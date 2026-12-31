@@ -14165,4 +14165,6 @@
     <string name="market_unconfirmed_still">अभी तक किसी पुनःप्रसारक से उत्तर नहीं मिला। अपना संयोजन जाँचें तथा पुनःप्रयास करें।</string>
     <string name="market_notice_payment_running">यह भुगतान अभी चल रहा है, अतः इसे हटाया नहीं गया। इसके समाप्त होने तक प्रतीक्षा करें, फिर अपना धनकोष पुनः जाँचें।</string>
     <string name="market_checkout_shipping_not_loaded">विक्रेता का परिवहन शुल्क लोड नहीं हुआ, अतः कुल राशि में यह सम्मिलित नहीं है। सम्भव है कि विक्रेता इसे भुगतान अनुरोध में जोडें।</string>
+    <string name="market_listing_changed_title">उत्पाद की सूची बदल गई</string>
+    <string name="market_notice_listing_changed">विक्रेता ने उत्पाद या उसके परिवहन में परिवर्तन किया है। ऑर्डर भेजने से पूर्व उत्पाद तथा कुल राशि जाँचें।</string>
 </resources>

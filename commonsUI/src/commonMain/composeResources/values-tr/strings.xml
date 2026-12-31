@@ -14165,4 +14165,6 @@
     <string name="market_unconfirmed_still">Hâlâ hiçbir relay yanıt vermedi. Bağlantınızı kontrol edip tekrar deneyin.</string>
     <string name="market_notice_payment_running">Bu ödeme hâlâ sürüyor, bu yüzden temizlenmedi. Bitmesini bekleyin, sonra cüzdanınızı tekrar kontrol edin.</string>
     <string name="market_checkout_shipping_not_loaded">Satıcının gönderim ücreti yüklenemedi, bu yüzden toplama dahil değil. Satıcı bunu ödeme isteğine ekleyebilir.</string>
+    <string name="market_listing_changed_title">İlan değişti</string>
+    <string name="market_notice_listing_changed">Satıcı ürünü veya gönderimini değiştirdi. Siparişi göndermeden önce bunları ve toplamı kontrol edin.</string>
 </resources>

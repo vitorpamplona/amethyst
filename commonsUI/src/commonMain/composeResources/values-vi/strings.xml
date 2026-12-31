@@ -14072,4 +14072,6 @@
     <string name="market_unconfirmed_still">Vẫn chưa có relay nào trả lời. Hãy kiểm tra kết nối và thử lại.</string>
     <string name="market_notice_payment_running">Khoản thanh toán này vẫn đang được xử lý nên chưa bị xóa. Hãy đợi đến khi nó kết thúc rồi kiểm tra lại ví của bạn.</string>
     <string name="market_checkout_shipping_not_loaded">Không tải được phí vận chuyển của người bán nên tổng tiền chưa gồm phí này. Người bán có thể cộng vào yêu cầu thanh toán.</string>
+    <string name="market_listing_changed_title">Tin đăng đã thay đổi</string>
+    <string name="market_notice_listing_changed">Người bán đã thay đổi sản phẩm hoặc cách vận chuyển. Hãy kiểm tra lại cùng với tổng tiền trước khi gửi đơn.</string>
 </resources>

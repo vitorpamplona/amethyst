@@ -13601,4 +13601,6 @@
     <string name="market_unconfirmed_still">Masih belum ada jawaban dari relay. Periksa koneksi Anda lalu coba lagi.</string>
     <string name="market_notice_payment_running">Pembayaran ini masih berlangsung, jadi tidak dihapus. Tunggu sampai selesai, lalu periksa dompet Anda lagi.</string>
     <string name="market_checkout_shipping_not_loaded">Ongkos kirim penjual tidak berhasil dimuat, jadi belum termasuk dalam total. Penjual mungkin menambahkannya ke permintaan pembayaran.</string>
+    <string name="market_listing_changed_title">Penawaran berubah</string>
+    <string name="market_notice_listing_changed">Penjual mengubah produk atau pengirimannya. Periksa produk dan totalnya sebelum mengirim pesanan.</string>
 </resources>

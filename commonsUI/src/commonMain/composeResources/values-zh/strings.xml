@@ -13638,4 +13638,6 @@
     <string name="market_unconfirmed_still">仍然没有中继回应。请检查网络连接后重试。</string>
     <string name="market_notice_payment_running">这笔付款仍在进行中，因此没有被清除。请等它结束后再次查看您的钱包。</string>
     <string name="market_checkout_shipping_not_loaded">未能加载卖家的运费，因此总价不包含运费。卖家可能会将其计入付款请求。</string>
+    <string name="market_listing_changed_title">商品信息已更改</string>
+    <string name="market_notice_listing_changed">卖家更改了商品或其配送方式。发送订单前，请核对更改内容和总价。</string>
 </resources>

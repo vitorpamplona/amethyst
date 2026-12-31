@@ -14165,4 +14165,6 @@
     <string name="market_unconfirmed_still">Hali ham hech bir relaydan javob yo'q. Ulanishni tekshirib, qayta urinib ko'ring.</string>
     <string name="market_notice_payment_running">Bu to'lov hali davom etmoqda, shuning uchun u tozalanmadi. Tugashini kuting, keyin hamyoningizni yana tekshiring.</string>
     <string name="market_checkout_shipping_not_loaded">Sotuvchining yetkazib berish narxi yuklanmadi, shuning uchun u jamiga kirmagan. Sotuvchi uni to'lov so'roviga qo'shishi mumkin.</string>
+    <string name="market_listing_changed_title">E'lon o'zgardi</string>
+    <string name="market_notice_listing_changed">Sotuvchi mahsulotni yoki uning yetkazib berilishini o'zgartirdi. Buyurtmani yuborishdan oldin ularni va jami summani tekshiring.</string>
 </resources>

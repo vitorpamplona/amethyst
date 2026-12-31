@@ -15293,4 +15293,6 @@
     <string name="market_unconfirmed_still">Досі немає відповіді від жодного relay. Перевірте з'єднання й спробуйте знову.</string>
     <string name="market_notice_payment_running">Цей платіж ще триває, тому його не скинуто. Дочекайтеся завершення, а потім знову перевірте гаманець.</string>
     <string name="market_checkout_shipping_not_loaded">Вартість доставки продавця не завантажилася, тож вона не входить у загальну суму. Продавець може додати її до запиту на оплату.</string>
+    <string name="market_listing_changed_title">Оголошення змінилося</string>
+    <string name="market_notice_listing_changed">Продавець змінив товар або його доставку. Перевірте їх і загальну суму, перш ніж надсилати замовлення.</string>
 </resources>

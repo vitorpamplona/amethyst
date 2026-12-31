@@ -14165,4 +14165,6 @@
     <string name="market_unconfirmed_still">Yksikään relay ei ole vieläkään vastannut. Tarkista yhteys ja yritä uudelleen.</string>
     <string name="market_notice_payment_running">Tämä maksu on yhä kesken, joten sitä ei tyhjennetty. Odota, että se päättyy, ja tarkista sitten lompakkosi uudelleen.</string>
     <string name="market_checkout_shipping_not_loaded">Myyjän toimituskuluja ei saatu ladattua, joten ne puuttuvat loppusummasta. Myyjä voi lisätä ne maksupyyntöön.</string>
+    <string name="market_listing_changed_title">Ilmoitus muuttui</string>
+    <string name="market_notice_listing_changed">Myyjä muutti tuotetta tai sen toimitusta. Tarkista tuote ja loppusumma ennen kuin lähetät tilauksen.</string>
 </resources>

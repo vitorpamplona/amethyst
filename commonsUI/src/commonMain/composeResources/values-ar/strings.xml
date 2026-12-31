@@ -16421,4 +16421,6 @@
     <string name="market_unconfirmed_still">لا يوجد رد من أي مرحّل حتى الآن. تحقق من اتصالك وحاول مجددًا.</string>
     <string name="market_notice_payment_running">لا تزال هذه الدفعة قيد التنفيذ، لذا لم تُمسح. انتظر حتى تنتهي، ثم تحقق من محفظتك مجددًا.</string>
     <string name="market_checkout_shipping_not_loaded">لم يتم تحميل تكلفة الشحن لدى البائع، لذا لا يشملها الإجمالي. قد يضيفها البائع إلى طلب الدفع.</string>
+    <string name="market_listing_changed_title">تغيّر العرض</string>
+    <string name="market_notice_listing_changed">غيّر البائع المنتج أو شحنه. راجعه وراجع الإجمالي قبل إرسال الطلب.</string>
 </resources>

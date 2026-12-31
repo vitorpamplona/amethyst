@@ -13601,4 +13601,6 @@
     <string name="market_unconfirmed_still">まだどのリレーからも応答がありません。接続を確認してもう一度お試しください。</string>
     <string name="market_notice_payment_running">この支払いはまだ処理中のため、消去されませんでした。終わるまで待ってから、もう一度ウォレットを確認してください。</string>
     <string name="market_checkout_shipping_not_loaded">出品者の送料を読み込めなかったため、合計には含まれていません。出品者が支払いリクエストに加算する場合があります。</string>
+    <string name="market_listing_changed_title">商品の内容が変更されました</string>
+    <string name="market_notice_listing_changed">出品者が商品または配送の内容を変更しました。注文を送信する前に、内容と合計金額を確認してください。</string>
 </resources>

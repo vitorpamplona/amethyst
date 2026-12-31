@@ -13562,4 +13562,6 @@
     <string name="market_unconfirmed_still">仍然沒有中繼回應。請檢查網絡連接後再試。</string>
     <string name="market_notice_payment_running">這筆付款仍在進行中，因此沒有被清除。請等它完結後，再次查看你的錢包。</string>
     <string name="market_checkout_shipping_not_loaded">未能載入賣家的運費，因此總額不包括運費。賣家可能會將它加到付款要求中。</string>
+    <string name="market_listing_changed_title">商品資料已更改</string>
+    <string name="market_notice_listing_changed">賣家更改了商品或其運送方式。傳送訂單前，請核對更改內容和總額。</string>
 </resources>

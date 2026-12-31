@@ -14183,4 +14183,6 @@
     <string name="market_unconfirmed_still">Ningún relé ha respondido todavía. Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="market_notice_payment_running">Este pago sigue en curso, así que no se borró. Espera a que termine y vuelve a revisar tu billetera.</string>
     <string name="market_checkout_shipping_not_loaded">No se cargó el costo de envío del vendedor, así que el total no lo incluye. Es posible que el vendedor lo agregue a la solicitud de pago.</string>
+    <string name="market_listing_changed_title">La publicación cambió</string>
+    <string name="market_notice_listing_changed">El vendedor cambió el producto o su envío. Revísalo, junto con el total, antes de enviar el pedido.</string>
 </resources>

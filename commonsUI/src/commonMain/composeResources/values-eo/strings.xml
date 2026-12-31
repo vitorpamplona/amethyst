@@ -14165,4 +14165,6 @@
     <string name="market_unconfirmed_still">Ankoraŭ neniu respondo de relay. Kontrolu vian konekton kaj reprovu.</string>
     <string name="market_notice_payment_running">Ĉi tiu pago ankoraŭ daŭras, do ĝi ne estis forigita. Atendu ĝis ĝi finiĝos, kaj poste kontrolu vian monujon denove.</string>
     <string name="market_checkout_shipping_not_loaded">La sendkosto de la vendisto ne ŝargiĝis, do la sumo ne inkluzivas ĝin. La vendisto eble aldonos ĝin al la pagopeto.</string>
+    <string name="market_listing_changed_title">La oferto ŝanĝiĝis</string>
+    <string name="market_notice_listing_changed">La vendisto ŝanĝis la produkton aŭ ĝian sendadon. Kontrolu ĝin kaj la sumon antaŭ ol sendi la mendon.</string>
 </resources>

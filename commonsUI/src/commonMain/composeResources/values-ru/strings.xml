@@ -15293,4 +15293,6 @@
     <string name="market_unconfirmed_still">По-прежнему нет ответа ни от одного relay. Проверьте соединение и повторите попытку.</string>
     <string name="market_notice_payment_running">Этот платёж ещё выполняется, поэтому он не был сброшен. Дождитесь его завершения и снова проверьте кошелёк.</string>
     <string name="market_checkout_shipping_not_loaded">Стоимость доставки продавца не загрузилась, поэтому итог её не включает. Продавец может добавить её в запрос на оплату.</string>
+    <string name="market_listing_changed_title">Объявление изменилось</string>
+    <string name="market_notice_listing_changed">Продавец изменил товар или его доставку. Проверьте их и итоговую сумму, прежде чем отправить заказ.</string>
 </resources>

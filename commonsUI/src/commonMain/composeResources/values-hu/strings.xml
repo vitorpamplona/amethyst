@@ -14165,4 +14165,6 @@
     <string name="market_unconfirmed_still">Még mindig egyik átjátszó sem válaszolt. Ellenőrizze a kapcsolatot, és próbálja újra.</string>
     <string name="market_notice_payment_running">Ez a fizetés még folyamatban van, ezért nem lett törölve. Várja meg, amíg véget ér, majd ellenőrizze újra a pénztárcáját.</string>
     <string name="market_checkout_shipping_not_loaded">Az eladó szállítási díja nem töltődött be, ezért a végösszeg nem tartalmazza. Az eladó hozzáadhatja a fizetési kérelemhez.</string>
+    <string name="market_listing_changed_title">A hirdetés megváltozott</string>
+    <string name="market_notice_listing_changed">Az eladó módosította a terméket vagy a szállítását. Ellenőrizze ezeket és a végösszeget, mielőtt elküldi a rendelést.</string>
 </resources>
