@@ -13552,6 +13552,8 @@
     <plurals name="market_order_message_payment_claimed">
         <item quantity="one">Says they paid %1$s sat</item>
         <item quantity="other">Says they paid %1$s sats</item>
+    </plurals>
+
     <!-- Open Markets: selling -->
     <string name="market_my_shop">My shop</string>
     <string name="market_group_expand">Show more</string>
@@ -13598,8 +13600,6 @@
     <string name="market_spec_name">Name</string>
     <string name="market_spec_value">Value</string>
     <string name="market_add_spec">Add specification</string>
-    <string name="market_weight">Weight</string>
-    <string name="market_dimensions">Size</string>
     <string name="market_dimensions_wrong">Fill in length, width and height with numbers</string>
     <string name="market_length">Length</string>
     <string name="market_width">Width</string>
@@ -13678,6 +13678,7 @@
     <string name="market_shipping_name_example">Standard, Europe</string>
     <string name="market_shipping_price_help">Use 0 for free shipping</string>
     <string name="market_shipping_countries">Ships to</string>
+    <string name="market_countries_done">Done</string>
     <string name="market_shipping_search_country">Search countries</string>
     <string name="market_add_countries">Add countries</string>
     <string name="market_pickup_place">Pickup place</string>
