@@ -53,6 +53,7 @@ import com.vitorpamplona.amethyst.commons.search.SearchScope
 import com.vitorpamplona.amethyst.commons.search.SearchSortOrder
 import com.vitorpamplona.amethyst.commons.search.SearchSource
 import com.vitorpamplona.amethyst.commons.search.SearchState
+import com.vitorpamplona.amethyst.commons.search.linkPastedAfter
 import com.vitorpamplona.amethyst.commons.search.wholeInputNip19
 import com.vitorpamplona.amethyst.commons.ui.components.namecoin.namecoinLookupTerm
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.userUriPrefixes
@@ -135,7 +136,7 @@ class SearchBarViewModel(
      * `kind:article` off the articles feed. It is ordinary field text from here on: the reader
      * can edit or delete it like anything they typed themselves.
      */
-    initialQuery: String? = null,
+    private val initialQuery: String? = null,
 ) : ViewModel(),
     InvalidatableContent {
     val focusRequester = FocusRequester()
@@ -770,8 +771,9 @@ class SearchBarViewModel(
     }
 
     fun updateSearchValue(newValue: String) {
-        searchValue = newValue
-        state.updateText(newValue)
+        val text = linkPastedAfter(initialQuery, newValue)
+        searchValue = text
+        state.updateText(text)
     }
 
     fun clear() = updateSearchValue("")
