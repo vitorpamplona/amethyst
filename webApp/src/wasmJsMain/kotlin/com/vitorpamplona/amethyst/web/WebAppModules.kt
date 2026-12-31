@@ -331,6 +331,8 @@ class WebAppModules private constructor(
                     .also { relayDialParking.attach(it) }
                     .also { it.expectsAuthChallenge = { relay -> nip11Cache.promisesAuthChallenge(relay) } }
 
+            override val dialParking get() = this@WebAppModules.relayDialParking
+
             override val sideClientBuilder: () -> INostrClient = { NostrClient(parkingWebsocketBuilder) }
 
             // A browser has no Tor: every relay is direct.

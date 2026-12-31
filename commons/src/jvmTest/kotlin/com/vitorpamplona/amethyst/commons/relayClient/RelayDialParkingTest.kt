@@ -144,6 +144,31 @@ class RelayDialParkingTest {
         }
 
     @Test
+    fun onlyTheRelaysTheUserTriesAgainAreForgiven() =
+        runTest {
+            var now = 1_000_000L
+            val other = NormalizedRelayUrl("wss://other.example.com/")
+            val parking = RelayDialParking(nowMs = { now })
+            val builder = CountingBuilder(failing = setOf(dead, other))
+            val client = NostrClient(parking.wrap(builder), this)
+            parking.attach(client)
+            try {
+                settle()
+                client.churn(3, listOf(dead, other)) {
+                    now += 1_000
+                    settle()
+                }
+                assertEquals(2, builder.dials[dead])
+                client.forgiveDials(setOf(dead), parking)
+                client.churn(1, listOf(dead, other)) { settle() }
+                assertEquals(3, builder.dials[dead], "dialed at once")
+                assertEquals(2, builder.dials[other], "still parked")
+            } finally {
+                client.close()
+            }
+        }
+
+    @Test
     fun aReconnectThatSkipsRetryDelaysLeavesAParkedRelayAlone() =
         runTest {
             // A relay moving between the trusted, DM and money sets asks for a reconnect that skips

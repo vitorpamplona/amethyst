@@ -45,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_ignored_malformed
 import com.vitorpamplona.amethyst.commons.resources.market_ignored_repeated
 import com.vitorpamplona.amethyst.commons.resources.market_ignored_unsupported
 import com.vitorpamplona.amethyst.commons.resources.market_ignored_wrong_role
+import com.vitorpamplona.amethyst.commons.resources.market_not_confirmed_title
 import com.vitorpamplona.amethyst.commons.resources.market_proof_check_yourself
 import com.vitorpamplona.amethyst.commons.resources.market_proof_does_not_prove
 import com.vitorpamplona.amethyst.commons.resources.market_proof_matches
@@ -100,6 +101,7 @@ import com.vitorpamplona.amethyst.commons.resources.market_stand_versions
 import com.vitorpamplona.amethyst.commons.resources.market_turn_buyer
 import com.vitorpamplona.amethyst.commons.resources.market_turn_seller
 import com.vitorpamplona.amethyst.commons.resources.market_turn_yours
+import com.vitorpamplona.amethyst.commons.resources.market_unconfirmed_help
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderCreationEvent
@@ -157,6 +159,7 @@ class OrderStanding(
         ): Triple<StringResource, StringResource, MaterialSymbol> =
             when (step) {
                 OrderStep.ORDER_NOT_SEEN -> Triple(Res.string.market_stand_not_seen, Res.string.market_stand_not_seen_help, MaterialSymbols.HourglassEmpty)
+                OrderStep.SEND_AGAIN -> Triple(Res.string.market_not_confirmed_title, Res.string.market_unconfirmed_help, MaterialSymbols.Warning)
                 OrderStep.REQUEST_PAYMENT -> Triple(Res.string.market_stand_buyer_sent, Res.string.market_stand_buyer_sent_help, MaterialSymbols.Schedule)
                 OrderStep.CHOOSE_VERSION -> Triple(Res.string.market_stand_versions, Res.string.market_stand_seller_versions_help, MaterialSymbols.Warning)
                 OrderStep.RENEW_REQUEST -> Triple(renewTitle(order, now), Res.string.market_stand_buyer_renew_help, MaterialSymbols.Schedule)
@@ -174,15 +177,25 @@ class OrderStanding(
             now: Long,
         ): Triple<StringResource, StringResource, MaterialSymbol> =
             when (step) {
-                OrderStep.ORDER_NOT_SEEN -> Triple(Res.string.market_stand_not_seen, Res.string.market_stand_not_seen_help, MaterialSymbols.HourglassEmpty)
+                // Only a buyer's own order is ever sent again.
+                OrderStep.ORDER_NOT_SEEN, OrderStep.SEND_AGAIN -> Triple(Res.string.market_stand_not_seen, Res.string.market_stand_not_seen_help, MaterialSymbols.HourglassEmpty)
+
                 OrderStep.REQUEST_PAYMENT -> Triple(Res.string.market_stand_seller_new, Res.string.market_stand_seller_new_help, MaterialSymbols.MoveToInbox)
+
                 OrderStep.CHOOSE_VERSION -> Triple(Res.string.market_stand_versions, Res.string.market_stand_seller_versions_help, MaterialSymbols.Warning)
+
                 OrderStep.RENEW_REQUEST -> Triple(renewTitle(order, now), Res.string.market_stand_seller_renew_help, MaterialSymbols.Schedule)
+
                 OrderStep.PAY -> Triple(Res.string.market_stand_seller_pay, Res.string.market_stand_seller_pay_help, MaterialSymbols.HourglassEmpty)
+
                 OrderStep.VERIFY_PAYMENT -> Triple(Res.string.market_stand_seller_verify, Res.string.market_stand_seller_verify_help, MaterialSymbols.Payment)
+
                 OrderStep.SHIP -> Triple(Res.string.market_stand_seller_ship, Res.string.market_stand_seller_ship_help, MaterialSymbols.Paid)
+
                 OrderStep.DELIVER -> deliver(order, Res.string.market_stand_seller_deliver_help, Res.string.market_stand_seller_exception_help)
+
                 OrderStep.COMPLETE -> Triple(Res.string.market_stand_delivered, Res.string.market_stand_seller_complete_help, MaterialSymbols.CheckCircle)
+
                 OrderStep.CLOSED -> closed(order)
             }
 

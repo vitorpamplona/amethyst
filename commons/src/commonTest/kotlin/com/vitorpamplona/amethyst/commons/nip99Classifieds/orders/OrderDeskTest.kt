@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.notices.NwcFailure
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
@@ -45,6 +46,7 @@ import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentMedium
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -68,6 +70,14 @@ class OrderDeskTest {
         var fails = false
         var takes = true
         var gate: CompletableDeferred<Unit>? = null
+        val forgiven = ArrayList<String>()
+        val late = MutableStateFlow(false)
+
+        override fun forgiveDials(result: NIP17Factory.Result) {
+            forgiven += result.msg.id
+        }
+
+        override fun acceptance(message: HexKey) = late
 
         override suspend fun isAccepted(result: NIP17Factory.Result) = takes
 
@@ -146,7 +156,8 @@ class OrderDeskTest {
         val book = OrderBook(me.pubKey)
         val port = Port(me, book)
         val invoices = Invoices()
-        private val actions = OrderActions(me.pubKey, book, Nip17DmSender(port)) { T0 + 20 }
+        val store = MarketDeviceStore()
+        val actions = OrderActions(me.pubKey, book, Nip17DmSender(port), keepUnconfirmed = store::keepUnconfirmed) { T0 + 20 }
         val payments = OrderPayments(book, actions, MarketDeviceStore(MutableStateFlow(MarketDeviceState())) {}, NoWallet()) { T0 + 20 }
         val desk = OrderDesk(book, actions, payments, invoices, scope.backgroundScope) { T0 + 20 }
 
@@ -178,6 +189,94 @@ class OrderDeskTest {
                     .distinct()
                     .size,
             )
+        }
+
+    /** An order of a buyer who left checkout after no relay answered. */
+    private fun TestScope.queuedOrder() =
+        Shop(this, asBuyer = true).also { shop ->
+            shop.port.takes = false
+            launch { shop.actions.resend(assertNotNull(shop.order().creation)) }
+            runCurrent()
+        }
+
+    @Test
+    fun anOrderNoRelayHasIsSentAgainAsItWas() =
+        runTest {
+            val shop = queuedOrder()
+            val id = shop.order().creation?.id
+            assertTrue(shop.order().isUnconfirmed)
+            assertEquals(OrderStep.SEND_AGAIN, shop.order().nextStep())
+            assertEquals(setOf(OrderAction.SEND_AGAIN, OrderAction.CANCEL), shop.order().actions())
+            assertTrue(shop.order().needsMe())
+
+            assertTrue(shop.desk.sendAgain(shop.key))
+            runCurrent()
+            assertEquals(MarketNotice.NotConfirmedByRelay, shop.desk.moveOf(shop.key)?.failure)
+            shop.port.takes = true
+            assertTrue(shop.desk.sendAgain(shop.key))
+            runCurrent()
+            assertNull(shop.desk.moveOf(shop.key))
+            assertFalse(shop.order().isUnconfirmed)
+            assertEquals(OrderStep.REQUEST_PAYMENT, shop.order().nextStep())
+            assertEquals(setOf(id), shop.port.sent.mapTo(HashSet()) { it.msg.id })
+            assertTrue(shop.store.unconfirmed().isEmpty())
+        }
+
+    @Test
+    fun onlyWhatIsSentAgainIsDialedAtOnce() =
+        runTest {
+            val shop = Shop(this).also { it.port.takes = false }
+            shop.desk.cancel(shop.key)
+            runCurrent()
+            assertTrue(shop.port.forgiven.isEmpty(), "a first send waits like everything else")
+            shop.desk.retry(shop.key)
+            runCurrent()
+            assertEquals(1, shop.port.forgiven.size)
+        }
+
+    @Test
+    fun aRelayThatTakesTheOrderLateConfirmsIt() =
+        runTest {
+            val shop = queuedOrder()
+            backgroundScope.launch { shop.actions.watchUnconfirmed() }
+            shop.desk.sendAgain(shop.key)
+            runCurrent()
+            assertTrue(shop.order().isUnconfirmed)
+            assertNotNull(shop.desk.moveOf(shop.key))
+            shop.port.late.value = true
+            runCurrent()
+            assertFalse(shop.order().isUnconfirmed)
+            assertNull(shop.desk.moveOf(shop.key), "nothing failed after all")
+            assertTrue(shop.store.unconfirmed().isEmpty())
+        }
+
+    @Test
+    fun aSellerWhoAnswersHasTheOrder() =
+        runTest {
+            val shop = queuedOrder()
+            backgroundScope.launch { shop.actions.watchUnconfirmed() }
+            shop.book.add(RumorAssembler.assembleRumor(shop.merchant.pubKey, OrderTemplates.paymentRequest(shop.key, 21_000, listOf(lightning(invoice())), null, "", T0 + 10)))
+            runCurrent()
+            assertTrue(OrderAction.PAY in shop.order().actions(T0 + 20))
+            assertTrue(shop.store.unconfirmed().isEmpty())
+        }
+
+    @Test
+    fun anUnconfirmedOrderOutlivesARestart() =
+        runTest {
+            val shop = queuedOrder()
+            val saved =
+                MarketDeviceState.restore(
+                    shop.store.flow.value
+                        .encode(),
+                )
+            assertFalse("Main St" in saved.toString())
+            val order = MarketDeviceStore(MutableStateFlow(saved)).unconfirmed().single()
+            val book = OrderBook(shop.me.pubKey)
+            book.add(order)
+            book.setConfirmed(order, false)
+            assertEquals(OrderStep.SEND_AGAIN, book[shop.key]?.nextStep())
+            assertEquals(shop.order().creation?.id, book[shop.key]?.creation?.id)
         }
 
     @Test

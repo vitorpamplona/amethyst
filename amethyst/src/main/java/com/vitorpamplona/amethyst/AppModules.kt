@@ -839,6 +839,8 @@ class AppModules(
                         if (BuildConfig.DEBUG) UntaggedFilterWarningClient(it) else it
                     }
 
+            override val dialParking get() = this@AppModules.relayDialParking
+
             // Same sockets as the app (Tor, blocked relays), but never filed into LocalCache.
             override val sideClientBuilder: () -> INostrClient = { NostrClient(parkingWebsocketBuilder) }
             override val torRelayState: TorRelayState get() = torEvaluatorFlow

@@ -33,6 +33,20 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
+ * Lets the next publish or reconnect dial [relays] at once, those that are down: the user asked to
+ * try them again, so what they failed before no longer counts. Every other relay keeps its wait.
+ */
+fun INostrClient.forgiveDials(
+    relays: Set<NormalizedRelayUrl>,
+    parking: RelayDialParking?,
+) {
+    val down = relays - connectedRelaysFlow().value
+    if (down.isEmpty()) return
+    parking?.clear { it in down }
+    down.forEach { resetBackoff(it) }
+}
+
+/**
  * Keeps the relays that keep failing to dial off the network for a while, by url, for the life
  * of the app.
  *

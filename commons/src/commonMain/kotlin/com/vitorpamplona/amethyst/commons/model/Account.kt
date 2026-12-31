@@ -244,6 +244,7 @@ import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallManager
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallState
 import com.vitorpamplona.amethyst.commons.polls.actions.PollVoteTemplates
 import com.vitorpamplona.amethyst.commons.relayClient.LocalRelayCopyClient
+import com.vitorpamplona.amethyst.commons.relayClient.RelayDialParking
 import com.vitorpamplona.amethyst.commons.relayClient.auth.InMemoryRelayAuthPermissionStore
 import com.vitorpamplona.amethyst.commons.relayClient.auth.RelayAuthPermissionCache
 import com.vitorpamplona.amethyst.commons.relayClient.auth.RelayAuthPermissionLedger
@@ -255,6 +256,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.CursorHolders
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.HeldNotes
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHolder
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursors
+import com.vitorpamplona.amethyst.commons.relayClient.forgiveDials
 import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.notify.NotifyRequestsCache
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
@@ -455,6 +457,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -657,6 +660,8 @@ class Account(
      * run; the front end does what it needs itself.
      */
     val eagerBackgroundWork: Boolean = true,
+    /** What holds [client] back from relays that keep failing; null when nothing does. */
+    private val dialParking: RelayDialParking? = null,
     nip46ClientStore: Nip46ClientStore = InMemoryNip46ClientStore(),
 ) : IAccount,
     UserFinderAccount,
@@ -3956,12 +3961,16 @@ class Account(
                 return true
             }
 
+            override fun forgiveDials(result: NIP17Factory.Result) = client.forgiveDials(result.wraps.flatMapTo(HashSet(), ::computeRelayListToBroadcast), dialParking)
+
             override suspend fun deliver(result: NIP17Factory.Result) = broadcastPrivately(result)
 
             override suspend fun isAccepted(result: NIP17Factory.Result): Boolean =
                 withTimeoutOrNull(ORDER_ANSWER_TIMEOUT_MS) {
                     chatDeliveryTracker.deliveryFlow(result.msg.id).mapNotNull { it?.isTakenByOthers }.first()
                 } == true
+
+            override fun acceptance(message: HexKey): Flow<Boolean> = chatDeliveryTracker.deliveryFlow(message).map { it?.isTakenByOthers == true }
 
             // The bubble stays, marked failed, with the retry registered by showLocally.
             override fun markFailed(rumor: BaseDMGroupEvent) = chatDeliveryTracker.markFailed(rumor.id)
@@ -3970,10 +3979,15 @@ class Account(
     private val nip17Sender = Nip17DmSender(nip17Port)
 
     /** Places, answers and follows Open Markets orders; [orderBook] has their state. */
-    val orderActions = OrderActions(signer.pubKey, orderBook, nip17Sender, marketStore::keepVersion)
+    val orderActions = OrderActions(signer.pubKey, orderBook, nip17Sender, marketStore::keepVersion, marketStore::keepUnconfirmed)
 
     init {
         orderBook.settle(marketStore.versions())
+        marketStore.unconfirmed().forEach { order ->
+            orderBook.add(order)
+            orderBook.setConfirmed(order, false)
+        }
+        if (eagerBackgroundWork) scope.launch { orderActions.watchUnconfirmed() }
         orderBook.isKnown = { it in followingKeySet() || chatroomList.hasSentMessagesTo(ChatroomKey(setOf(it))) }
     }
 

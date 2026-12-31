@@ -598,6 +598,8 @@ private fun CountryField(
             enabled = isEnabled,
             shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            // As the text fields of a locked form.
+            contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isEnabled) 1f else 0.38f),
             border = if (isMissing) BorderStroke(1.dp, MaterialTheme.colorScheme.error) else null,
             modifier = Modifier.fillMaxWidth(),
         ) {

@@ -41,8 +41,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -77,9 +77,18 @@ class OrderDesk(
 ) {
     private val moves = MutableStateFlow<PersistentMap<OrderKey, OrderMove>>(persistentMapOf())
 
-    fun moveOf(key: OrderKey): OrderMove? = moves.value[key]
+    fun moveOf(key: OrderKey): OrderMove? = moves.value[key]?.takeUnless { it.isOver(book[key]) }
 
-    fun moveFlow(key: OrderKey): Flow<OrderMove?> = moves.map { it[key] }.distinctUntilChanged()
+    fun moveFlow(key: OrderKey): Flow<OrderMove?> = combine(moves, book.orderFlow(key)) { all, order -> all[key]?.takeUnless { it.isOver(order) } }.distinctUntilChanged()
+
+    /** The order went out by itself after [sendAgain] gave up on it. */
+    private fun OrderMove.isOver(order: MarketOrder?) = action == OrderAction.SEND_AGAIN && !isSending && order?.isUnconfirmed == false
+
+    /** The buyer sends an order no relay said it has once more: the same message, so it can't count twice. */
+    fun sendAgain(key: OrderKey) =
+        start(key, OrderAction.SEND_AGAIN) {
+            if (!actions.isPlaced(key)) throw UserNoticeException(MarketNotice.NotConfirmedByRelay)
+        }
 
     /** What the seller last said about the package, to start the next update from. */
     fun shippingOf(key: OrderKey): ShippingUpdateEvent? = book[key]?.shipping

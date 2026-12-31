@@ -24,6 +24,7 @@ import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderCreationEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.PaymentReceiptEvent
@@ -77,6 +78,11 @@ class OrderBook(
     private val chosen = HashMap<OrderKey, HexKey>()
     private val proofUses = HashMap<String, MutableSet<HexKey>>()
 
+    private val mutableUnconfirmed = MutableStateFlow<PersistentMap<HexKey, OrderCreationEvent>>(persistentMapOf())
+
+    /** The orders I placed that no relay said it has, by id. */
+    val unconfirmed: StateFlow<Map<HexKey, OrderCreationEvent>> = mutableUnconfirmed.asStateFlow()
+
     private val mutableOrders = MutableStateFlow<PersistentMap<OrderKey, MarketOrder>>(persistentMapOf())
 
     val orders: StateFlow<Map<OrderKey, MarketOrder>> = mutableOrders.asStateFlow()
@@ -113,6 +119,17 @@ class OrderBook(
             changed.keys.forEach { next = reread(Conversation(it.counterpartOf(me), it.orderId), next) }
             mutableOrders.value = next
         }
+
+    /** Says whether a relay has [order], which I placed. */
+    fun setConfirmed(
+        order: OrderCreationEvent,
+        isConfirmed: Boolean,
+    ) = lock.withLock {
+        val before = mutableUnconfirmed.value
+        if (order.pubKey != me || (order.id !in before) == isConfirmed) return@withLock
+        mutableUnconfirmed.value = if (isConfirmed) before.removing(order.id) else before.putting(order.id, order)
+        conversationOf(order)?.let { mutableOrders.value = reread(it, mutableOrders.value) }
+    }
 
     /** Adds [messages] in one update. Returns how many were new and stayed. */
     fun addAll(messages: Collection<OrderMessageEvent>): Int =
@@ -248,7 +265,7 @@ class OrderBook(
         held.keys.forEach { if (it !in keys) next = next.removing(it) }
         held.keys = keys
         keys.forEach { key ->
-            val order = OrderReducer.reduce(key, messages, me, chosen[key])
+            val order = OrderReducer.reduce(key, messages, me, chosen[key], mutableUnconfirmed.value.keys)
             order.receipts.forEach { receipt -> identitiesOf(receipt).forEach { proofUses.getOrPut(it) { HashSet() }.add(receipt.id) } }
             next = next.putting(key, order)
         }

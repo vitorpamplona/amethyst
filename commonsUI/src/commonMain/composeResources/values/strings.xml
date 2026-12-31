@@ -14195,6 +14195,8 @@
     <string name="market_checkout_try_again">Try again</string>
     <string name="market_checkout_place">Place order</string>
     <string name="market_checkout_send_again">Send again</string>
+    <string name="market_unconfirmed_help">No relay has confirmed your order, so the seller may not have it. Send it again before you pay. It won't count twice.</string>
+    <string name="market_unconfirmed_still">Still no answer from a relay. Check your connection and try again.</string>
     <string name="market_checkout_sending">Sending the order…</string>
     <string name="market_checkout_nothing_paid">You don't pay yet.</string>
     <string name="market_checkout_fix">Fill in what is marked above.</string>

@@ -20,12 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.checkout
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -34,15 +38,20 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.payments.PayerFailure
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.DeliveryDetails
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MarketDeviceState
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.MyOrders
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.PayOrderViewModel
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.DraftListingCard
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.WriteToSeller
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.MyOrdersContent
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.OlderOrders
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.OrderContent
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.orders.pay.PayOrderContent
 import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -190,6 +199,7 @@ class CheckoutUiTest {
         compose.onNodeWithText("Order sent").assertDoesNotExist()
         compose.onNodeWithText("Pay now").assertDoesNotExist()
         compose.onNodeWithText("Place order").assertDoesNotExist()
+        compose.onNodeWithText("United States").assertIsNotEnabled()
         kit.takes = true
         compose.onNodeWithText("Send again").performClick()
         compose.waitForIdle()
@@ -201,6 +211,29 @@ class CheckoutUiTest {
                 .distinct()
                 .size,
         )
+    }
+
+    @Test
+    fun anOrderNoRelayHasSaysSoInTheListAndOnItsScreen() {
+        kit.takes = false
+        val checkout = kit.checkout(kit.mug)
+        checkout.setDelivery(DeliveryDetails(name = "Ann", line1 = "1 Main St", city = "Miami", country = "US"))
+        checkout.selectShipping(kit.mailOption)
+        checkout.submit()
+        val order =
+            kit.book.orders.value.values
+                .single()
+        val now = TimeUtils.now()
+        show {
+            Column {
+                Box(Modifier.height(300.dp)) { MyOrdersContent(MyOrders.of(listOf(order), now), false, false, OlderOrders(false, true) {}, it, nav) }
+                Box(Modifier.height(900.dp)) { OrderContent(order, null, null, now, it.orderDesk, it, nav, null) }
+            }
+        }
+        compose.onAllNodesWithText("Not confirmed yet").assertCountEquals(2)
+        compose.onNodeWithText("Send again").assertIsEnabled()
+        compose.onNodeWithText("Order sent").assertDoesNotExist()
+        compose.onNodeWithText("Pay", substring = false).assertDoesNotExist()
     }
 
     @Test

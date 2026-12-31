@@ -24,6 +24,8 @@ import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.browse.MarketRelayChoice
 import com.vitorpamplona.amethyst.commons.notices.MarketNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderCreationEvent
 import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderKey
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.OrderAddress
 import com.vitorpamplona.quartz.nip99Classifieds.orders.tags.PaymentMedium
@@ -131,6 +133,17 @@ data class OrderPaymentRecord(
     override fun toString(): String = "OrderPaymentRecord($medium, $amountInSats sats, $state)"
 }
 
+/** An order I placed that no relay said it has: [rumor] is the message, sent again as it is. */
+@Immutable
+@Serializable
+data class UnconfirmedOrder(
+    val id: String,
+    val rumor: String,
+) {
+    /** Without the message: it holds an address. */
+    override fun toString(): String = "UnconfirmedOrder($id)"
+}
+
 /** What the marketplace keeps on this device, encrypted and never synced. */
 @Immutable
 @Serializable
@@ -146,6 +159,8 @@ data class MarketDeviceState(
     val relays: MarketRelayChoice = MarketRelayChoice.UNASKED,
     /** For each order somebody placed with me, [OrderKey.toValue], the id of the creation I answered or chose. */
     val versions: Map<String, String> = emptyMap(),
+    /** Kept until a relay takes them: nowhere else has them once the app closes. */
+    val unconfirmed: List<UnconfirmedOrder> = emptyList(),
 ) {
     fun encode(): String = JSON.encodeToString(serializer(), this)
 
@@ -222,6 +237,17 @@ class MarketDeviceStore(
         now.copy(versions = others.associate { it.key to it.value } + (key.toValue() to version))
     }
 
+    fun unconfirmed(): List<OrderCreationEvent> = state.value.unconfirmed.mapNotNull { Event.fromJsonOrNull(it.rumor) as? OrderCreationEvent }
+
+    /** Keeps [order] while [isConfirmed] is false, and drops it once a relay has it. */
+    suspend fun keepUnconfirmed(
+        order: OrderCreationEvent,
+        isConfirmed: Boolean,
+    ) = update { now ->
+        val others = now.unconfirmed.filterNot { it.id == order.id }
+        now.copy(unconfirmed = if (isConfirmed) others else others.takeLast(MAX_UNCONFIRMED - 1) + UnconfirmedOrder(order.id, order.toJson()))
+    }
+
     suspend fun saveDelivery(details: DeliveryDetails?) = update { it.copy(delivery = details) }
 
     fun paymentOf(key: OrderKey): OrderPaymentRecord? = state.value.payments.lastOrNull { it.order == key.toValue() }
@@ -278,5 +304,6 @@ class MarketDeviceStore(
     companion object {
         private const val MAX_SETTLED = 200
         private const val MAX_VERSIONS = 2_000
+        private const val MAX_UNCONFIRMED = 50
     }
 }

@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderActions
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderBook
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderPaymentOutcome
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderPayments
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderStep
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderTestKit.T0
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.orders.OrderWallet
@@ -262,6 +263,7 @@ class CheckoutViewModelTest {
             assertEquals(CheckoutStep.FILLING, model.state.value.step)
             assertEquals(MarketNotice.NotConfirmedByRelay, model.state.value.notice)
             assertEquals(0, setup.paid.size)
+            assertEquals(OrderStep.SEND_AGAIN, setup.orders().single().nextStep(), "it stays reachable once checkout is left")
             model.setQuantity(3)
             setup.queued = false
             model.submit()
@@ -274,6 +276,7 @@ class CheckoutViewModelTest {
                     .size,
                 "the queued one may still arrive: never a second order",
             )
+            assertEquals(OrderStep.REQUEST_PAYMENT, setup.orders().single().nextStep())
         }
 
     @Test
