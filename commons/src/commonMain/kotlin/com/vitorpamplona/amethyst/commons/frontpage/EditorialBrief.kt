@@ -348,6 +348,9 @@ You will be given a shortlist of available art, each with an id like `art-3`.
   what the photograph is.
   Its caption says who took it and what their post says, and nothing about it may suggest
   that it shows the story next to it.
+- **Never put a picture to the left of the lead.** The lead is the first thing on the
+  page: it starts at the left edge, and comes first in the HTML. A picture beside it goes
+  on its right; its own picture may also sit above its headline, in its own column.
 - Three to five pictures on an ordinary day: the one at the top, one or two with other
   stories, one with a long read or the recipe. Fewer when fewer earn their place.
 - Never describe a picture you have not seen. You see what the post says, not
