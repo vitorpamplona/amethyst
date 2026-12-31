@@ -169,9 +169,13 @@ internal fun openSandboxFrame(
                     holder.style.width = width + 'px'
                     holder.style.height = height + 'px'
                     // The rounding: Chromium skips what an opaque box hides, and with it the rest of the canvas.
-                    // A hole cut out of the clip, evenodd, shows the canvas there and gives it the pointer.
+                    // A hole cut out of the clip, evenodd, shows the canvas there and gives it the pointer. The
+                    // outline keeps the inset's 1px rounding.
+                    const l = clipLeft, t = clipTop, r = width - clipRight, b = height - clipBottom
+                    const arc = (x, y) => 'A1 1 0 0 1 ' + x + ' ' + y
                     holder.style.clipPath = holes
-                        ? "path(evenodd, '" + 'M' + clipLeft + ' ' + clipTop + 'H' + (width - clipRight) + 'V' + (height - clipBottom) + 'H' + clipLeft + 'Z' + holes + "')"
+                        ? "path(evenodd, 'M" + (l + 1) + ' ' + t + 'H' + (r - 1) + arc(r, t + 1) + 'V' + (b - 1) + arc(r - 1, b) +
+                            'H' + (l + 1) + arc(l, b - 1) + 'V' + (t + 1) + arc(l + 1, t) + 'Z' + holes + "')"
                         : 'inset(' + clipTop + 'px ' + clipRight + 'px ' + clipBottom + 'px ' + clipLeft + 'px round 1px)'
                     holder.style.visibility = 'visible'
                     frame.style.width = (width / zoom) + 'px'

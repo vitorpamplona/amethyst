@@ -162,6 +162,10 @@ private class SandboxPlacement(
     // of rectangles in the frame's pixels; empty for none.
     private var holes = ""
 
+    // Checks since the last look for [holes]: that look takes dozens of probes, so it runs on every
+    // [SCAN_EVERY]th check, and at once when the frame rises or a bar moves.
+    private var sinceScan = 0
+
     private var zoom = 1.0
     private var up = false
     private var wanted = alwaysUp
@@ -245,9 +249,15 @@ private class SandboxPlacement(
         if (reaches(x, middle)) {
             val newTop = coveredFrom(x, seenTop + EDGE, middle)
             val newBottom = coveredFrom(x, seenBottom - EDGE, middle)
+            val scan = !up || newTop != coveredTop || newBottom != coveredBottom || ++sinceScan >= SCAN_EVERY
             val newHoles =
-                floatingOver(x, from = seenTop + newTop, middle) +
-                    floatingOver(x, from = seenBottom - newBottom, middle)
+                if (scan) {
+                    sinceScan = 0
+                    val inside = seenTop + newTop..seenBottom - newBottom
+                    floatingOver(x, from = inside.start, middle, inside) + floatingOver(x, from = inside.endInclusive, middle, inside)
+                } else {
+                    holes
+                }
             val changed = newTop != coveredTop || newBottom != coveredBottom || newHoles != holes || !up
             coveredTop = newTop
             coveredBottom = newBottom
@@ -290,6 +300,7 @@ private class SandboxPlacement(
         x: Double,
         from: Double,
         middle: Double,
+        inside: ClosedFloatingPointRange<Double>,
     ): String {
         val toward = if (middle > from) 1.0 else -1.0
         var free = from
@@ -301,7 +312,7 @@ private class SandboxPlacement(
                 val row = (near + far) / 2
                 val west = if (reaches(seenLeft + EDGE, row)) boundary(covered = x, free = seenLeft + EDGE) { reaches(it, row) } else seenLeft
                 val east = if (reaches(seenRight - EDGE, row)) boundary(covered = x, free = seenRight - EDGE) { reaches(it, row) } else seenRight
-                return hole(minOf(west, east), minOf(near, far), maxOf(west, east), maxOf(near, far))
+                return hole(minOf(west, east), minOf(near, far), maxOf(west, east), maxOf(near, far), inside)
             }
             free = y
             y += toward * STEP
@@ -324,17 +335,22 @@ private class SandboxPlacement(
         return outside
     }
 
-    /** A rectangle of the page, a pixel wider all round, as a closed SVG path in the frame's pixels. */
+    /**
+     * A rectangle of the page, a pixel wider all round, as a closed SVG path in the frame's pixels.
+     * Kept within what shows of the frame, sideways and [inside] its bars: the clip's evenodd fill
+     * would show any part of a hole outside it.
+     */
     private fun hole(
         l: Double,
         t: Double,
         r: Double,
         b: Double,
+        inside: ClosedFloatingPointRange<Double>,
     ): String {
-        val x0 = (l - left - 1).coerceAtLeast(0.0)
-        val y0 = (t - top - 1).coerceAtLeast(0.0)
-        val x1 = (r - left + 1).coerceAtMost(width)
-        val y1 = (b - top + 1).coerceAtMost(height)
+        val x0 = (l - 1).coerceAtLeast(seenLeft) - left
+        val y0 = (t - 1).coerceAtLeast(inside.start) - top
+        val x1 = (r + 1).coerceAtMost(seenRight) - left
+        val y1 = (b + 1).coerceAtMost(inside.endInclusive) - top
         return "M$x0 ${y0}H${x1}V${y1}H${x0}Z"
     }
 
@@ -414,6 +430,9 @@ private class SandboxPlacement(
 
         /** How far apart, in CSS pixels, the middle of the frame is asked for what floats over it. */
         const val STEP = 24.0
+
+        /** Every how many checks [holes] are looked for again: about every 360 ms while the frame is up. */
+        const val SCAN_EVERY = 3
     }
 }
 

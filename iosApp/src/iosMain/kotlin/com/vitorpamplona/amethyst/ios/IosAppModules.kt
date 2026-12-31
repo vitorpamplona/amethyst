@@ -912,7 +912,8 @@ internal class IosAppModules(
             powPublishQueue.cancelForOwner(pubkey)
             powJobStore.removeForAccount(pubkey)
             IosNotificationSubjects.dismiss(NotificationDismissal.OfAccount(pubkey))
-            if (frontPagePrintersLazy.isInitialized()) frontPagePrinters.forget(pubkey)
+            // Even when nothing printed this run: its papers and schedule are on disk.
+            frontPagePrinters.forget(pubkey)
             FileCopyCheckpoints.ofAccount(filesPath, pubkey).clear()
             if (nappletHostLazy.isInitialized()) {
                 nappletHost.removeAccount(pubkey)
@@ -953,7 +954,7 @@ internal class IosAppModules(
      * info, so this device never takes a morning edition: iOS suspends a backgrounded app long
      * before a page is written.
      */
-    private val frontPagePrintersLazy =
+    val frontPagePrinters by
         lazy {
             FrontPagePrinters(
                 http = roleBasedHttpClientBuilder,
@@ -966,7 +967,6 @@ internal class IosAppModules(
                 host = IosFrontPagePrintHost,
             )
         }
-    val frontPagePrinters by frontPagePrintersLazy
 
     private val trimmingService = MemoryTrimmingService(cache)
 
