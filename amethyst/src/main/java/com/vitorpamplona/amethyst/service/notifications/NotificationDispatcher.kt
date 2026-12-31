@@ -71,6 +71,7 @@ import com.vitorpamplona.quartz.nip71Video.VideoNormalEvent
 import com.vitorpamplona.quartz.nip71Video.VideoShortEvent
 import com.vitorpamplona.quartz.nip84Highlights.HighlightEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
+import com.vitorpamplona.quartz.nip99Classifieds.orders.OrderMessageEvent
 import com.vitorpamplona.quartz.nipACWebRtcCalls.events.CallOfferEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
@@ -205,7 +206,8 @@ class NotificationDispatcher(
             pubkeys: Set<HexKey>,
             dispatcherSince: Long,
         ): Boolean {
-            if (event.kind !in NOTIFICATION_KINDS) return false
+            // An order's receipt is a kind 17 like a public reaction to a web page: told apart by type.
+            if (event.kind !in NOTIFICATION_KINDS && event !is OrderMessageEvent) return false
             if (event.createdAt < dispatcherSince) return false
             if (event.createdAt < TimeUtils.fifteenMinutesAgo()) return false
             if (event is WakeUpEvent) return true
